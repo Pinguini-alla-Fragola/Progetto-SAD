@@ -67,7 +67,7 @@ final class ValidazioneAccordo {
 <span class="fc" id="L67">        return new AccordoADistanza(dataOra, link);</span>
     }
 
-    private static Instant validaData(Instant data, Instant ora, Map&lt;String, String&gt; errori) {
+    static Instant validaData(Instant data, Instant ora, Map&lt;String, String&gt; errori) {
 <span class="pc bpc" id="L71" title="2 of 6 branches missed.">        if (data == null || data.isBefore(PRIMA_DATA) || !data.isBefore(LIMITE_DATA)) {</span>
 <span class="fc" id="L72">            errori.put(&quot;dataOra&quot;, &quot;Indica una data e un orario validi&quot;);</span>
 <span class="fc" id="L73">            return null;</span>
@@ -79,9 +79,9 @@ final class ValidazioneAccordo {
 <span class="fc" id="L79">        return data.truncatedTo(ChronoUnit.MICROS);</span>
     }
 
-    private static String testo(String valore, String campo, String etichetta, int limite, Map&lt;String, String&gt; errori) {
+    static String testo(String valore, String campo, String etichetta, int limite, Map&lt;String, String&gt; errori) {
 <span class="fc bfc" id="L83" title="All 2 branches covered.">        String pulito = valore == null ? &quot;&quot; : valore.strip();</span>
-<span class="pc bpc" id="L84" title="1 of 4 branches missed.">        if (pulito.isEmpty() || pulito.length() &gt; limite</span>
+<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (pulito.isEmpty() || pulito.length() &gt; limite</span>
 <span class="pc bpc" id="L85" title="1 of 2 branches missed.">                || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.VIETATA)) {</span>
 <span class="fc" id="L86">            errori.put(campo, &quot;Indica &quot; + etichetta + &quot; in testo semplice, fino a &quot; + limite + &quot; caratteri&quot;);</span>
         }

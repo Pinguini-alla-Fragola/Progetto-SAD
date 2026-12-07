@@ -127,19 +127,24 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
 <span class="fc bfc" id="L127" title="All 2 branches covered.">        return !inCodaBanco();</span>
     }
 
+    /** {@return se Banco ed erogatore assegnato possono scambiarsi proposte di appuntamento (#398)} */
+    default boolean consenteTrattativa() {
+<span class="fc" id="L132">        return false;</span>
+    }
+
     /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
     default boolean annullabilePerRevocaErogatore() {
-<span class="fc" id="L132">        return false;</span>
+<span class="fc" id="L137">        return false;</span>
     }
 
     /** {@return se l'erogatore interpellato può ancora rispondere al contatto di disponibilità} */
     default boolean consenteRispostaAiContatti() {
-<span class="fc" id="L137">        return false;</span>
+<span class="fc" id="L142">        return false;</span>
     }
 
     /** {@return se il rifiuto è ammesso solo dopo il diniego di tutte le opzioni compatibili} */
     default boolean rifiutoRichiedeOpzioniEsaurite() {
-<span class="fc" id="L142">        return false;</span>
+<span class="fc" id="L147">        return false;</span>
     }
 
     /**
@@ -148,7 +153,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @return indice della tappa a partire da 0; vuoto per gli stati di chiusura senza tappa
      */
     default OptionalInt tappa() {
-<span class="fc" id="L151">        return OptionalInt.empty();</span>
+<span class="fc" id="L156">        return OptionalInt.empty();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

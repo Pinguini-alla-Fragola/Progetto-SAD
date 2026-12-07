@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParoleCercate.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ParoleCercate.java</span></div><h1>ParoleCercate.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste.Corrispondenze;
+import it.unina.picus.shared.RicercaTestuale;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Traduce le parole cercate negli elenchi delle richieste negli identificativi che le tabelle delle richieste
+ * conoscono: misure e stati per tutti gli elenchi, OPT e comuni solo per gli elenchi del Banco, che li mostrano.
+ * I nomi vivono nel Catalogo e in Utenze, così la ricerca usa gli stessi indici dell'elenco senza filtro.
+ */
+final class ParoleCercate {
+    /** Etichette degli stati scritte negli elenchi delle richieste: la ricerca libera trova anche queste. */
+<span class="fc" id="L23">    private static final Map&lt;StatoRichiesta, String&gt; ETICHETTE_STATO = Map.of(</span>
+            StatoRichiesta.CREATA, &quot;Creata&quot;, StatoRichiesta.PRESA_IN_CARICO, &quot;Presa in carico&quot;,
+            StatoRichiesta.IN_PROGRAMMAZIONE, &quot;In programmazione&quot;, StatoRichiesta.CONFERMATA, &quot;Confermata&quot;,
+            StatoRichiesta.RIFIUTATA, &quot;Rifiutata&quot;, StatoRichiesta.ANNULLATA, &quot;Annullata&quot;);
+
+    private final ConsultazioneCatalogoApi catalogo;
+    private final NomiAccountApi nomiAccount;
+
+<span class="fc" id="L31">    ParoleCercate(ConsultazioneCatalogoApi catalogo, NomiAccountApi nomiAccount) {</span>
+<span class="fc" id="L32">        this.catalogo = catalogo;</span>
+<span class="fc" id="L33">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * Corrispondenze di ogni parola del testo. Dopo una parola senza corrispondenze le altre non servono: l'elenco è
+     * comunque vuoto.
+     *
+     * @param testo testo cercato, vuoto per non filtrare
+     * @param conOptEComuni se cercare anche nei nomi delle OPT e dei comuni, mostrati solo al Banco
+     * @return corrispondenze nell'ordine delle parole
+     */
+    List&lt;Corrispondenze&gt; corrispondenze(String testo, boolean conOptEComuni) {
+<span class="fc" id="L45">        List&lt;Corrispondenze&gt; parole = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        for (String parola : RicercaTestuale.termini(testo)) {</span>
+<span class="fc" id="L47">            Corrispondenze corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(parola),</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                    conOptEComuni ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">                    conOptEComuni ? catalogo.cercaComuniPerNome(parola) : Set.of(), statiPerEtichetta(parola));</span>
+<span class="fc" id="L50">            parole.add(corrispondenze);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (corrispondenze.nessuna()) {</span>
+<span class="fc" id="L52">                break;</span>
+            }
+<span class="fc" id="L54">        }</span>
+<span class="fc" id="L55">        return parole;</span>
+    }
+
+    /** Stati la cui etichetta, scritta nella riga dell'elenco, contiene la parola cercata. */
+    private static Set&lt;StatoRichiesta&gt; statiPerEtichetta(String parola) {
+<span class="fc" id="L60">        return ETICHETTE_STATO.entrySet().stream()</span>
+<span class="fc" id="L61">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
+<span class="fc" id="L62">                .map(Map.Entry::getKey)</span>
+<span class="fc" id="L63">                .collect(Collectors.toUnmodifiableSet());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

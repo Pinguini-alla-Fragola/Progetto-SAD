@@ -74,6 +74,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#avvisaRisposta(it.unina.picus.comunicazioni.api.RiferimentoPratica,boolean)" tabindex="0">avvisaRisposta(RiferimentoPratica, boolean)</a></li>
 <li><a href="#avvisaRifiuto(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" tabindex="0">avvisaRifiuto(RiferimentoPratica, UUID)</a></li>
 <li><a href="#avvisaAccordo(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID)" tabindex="0">avvisaAccordo(RiferimentoPratica, UUID, UUID)</a></li>
+<li><a href="#avvisaTrattativaAlBanco(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica)" tabindex="0">avvisaTrattativaAlBanco(AvvisiOperativiApi.EventoTrattativa, RiferimentoPratica)</a></li>
+<li><a href="#avvisaTrattativaAllErogatore(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" tabindex="0">avvisaTrattativaAllErogatore(AvvisiOperativiApi.EventoTrattativa, RiferimentoPratica, UUID)</a></li>
 <li><a href="#notificaSchedeComplete(int,int)" tabindex="0">notificaSchedeComplete(int, int)</a></li>
 <li><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoAvvisiOperativi(IdentitaAutenticata)</a></li>
 </ol>
@@ -113,6 +115,9 @@ al Banco vanno a tutti i suoi account attivi.</div>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/AvvisiAnnullamentoApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a></h3>
 <code><a href="../../api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a></code></div>
+<div class="inherited-list">
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.AvvisiOperativiApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/AvvisiOperativiApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></h3>
+<code><a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -188,6 +193,19 @@ respinta.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Avvisa il destinatario che il contatto è stato ritirato e non attende più risposta.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaTrattativaAlBanco(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica)" class="member-name-link">avvisaTrattativaAlBanco</a><wbr>(<a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a>&nbsp;evento,
+ <a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica a ogni account attivo del Banco la proposta o l'assenso dell'erogatore assegnato (#398).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaTrattativaAllErogatore(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" class="member-name-link">avvisaTrattativaAllErogatore</a><wbr>(<a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a>&nbsp;evento,
+ <a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica all'erogatore assegnato la proposta o l'assenso del Banco (#398).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoAvvisiOperativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
@@ -372,6 +390,46 @@ della conferma; più chiamate per la stessa pratica producono una sola notifica 
 <dt>Parameters:</dt>
 <dd><code>pratica</code> - pratica confermata</dd>
 <dd><code>titolareId</code> - OPT che ha inviato la richiesta</dd>
+<dd><code>erogatoreId</code> - erogatore assegnato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="avvisaTrattativaAlBanco(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica)">
+<h3>avvisaTrattativaAlBanco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaTrattativaAlBanco</span><wbr><span class="parameters">(<a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a>&nbsp;evento,
+ <a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica)</span></div>
+<div class="block">Notifica a ogni account attivo del Banco la proposta o l'assenso dell'erogatore assegnato (#398). Va chiamato
+nella transazione che registra l'evento; ogni proposta e ogni assenso producono una notifica.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/AvvisiOperativiApi.html#avvisaTrattativaAlBanco(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica)">avvisaTrattativaAlBanco</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>evento</code> - proposta o assenso</dd>
+<dd><code>pratica</code> - pratica dello scambio</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="avvisaTrattativaAllErogatore(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)">
+<h3>avvisaTrattativaAllErogatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaTrattativaAllErogatore</span><wbr><span class="parameters">(<a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a>&nbsp;evento,
+ <a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId)</span></div>
+<div class="block">Notifica all'erogatore assegnato la proposta o l'assenso del Banco (#398). Va chiamato nella transazione che
+registra l'evento; ogni proposta e ogni assenso producono una notifica.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/AvvisiOperativiApi.html#avvisaTrattativaAllErogatore(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)">avvisaTrattativaAllErogatore</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>evento</code> - proposta o assenso</dd>
+<dd><code>pratica</code> - pratica dello scambio</dd>
 <dd><code>erogatoreId</code> - erogatore assegnato</dd>
 </dl>
 </div>

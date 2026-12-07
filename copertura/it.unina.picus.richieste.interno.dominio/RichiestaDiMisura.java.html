@@ -160,14 +160,30 @@ import java.util.UUID;
         }
 <span class="fc" id="L161">    }</span>
 
+    /** {@return se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)} */
+    public boolean trattativaAperta() {
+<span class="pc bpc" id="L165" title="1 of 4 branches missed.">        return statoPratica().consenteTrattativa() &amp;&amp; erogatoreId != null;</span>
+    }
+
+    /**
+     * Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento.
+     *
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione con erogatore assegnato
+     */
+    public void verificaTrattativaAperta() {
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (!trattativaAperta()) {</span>
+<span class="fc" id="L175">            throw new ConflittoRichiestaException(&quot;Le proposte si scambiano solo con la richiesta In programmazione&quot;);</span>
+        }
+<span class="fc" id="L177">    }</span>
+
     /** {@return se l'accordo si tiene a distanza: solo con il Centro PICUS assegnato a distanza (#49)} */
     public boolean accordoADistanza() {
-<span class="fc bfc" id="L165" title="All 2 branches covered.">        return erogatoreAmbito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        return erogatoreAmbito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;</span>
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
-<span class="fc bfc" id="L170" title="All 4 branches covered.">        return stessiDatiOltreLaDescrizione(dati) &amp;&amp; Objects.equals(description, dati.description());</span>
+<span class="fc bfc" id="L186" title="All 4 branches covered.">        return stessiDatiOltreLaDescrizione(dati) &amp;&amp; Objects.equals(description, dati.description());</span>
     }
 
     /**
@@ -178,9 +194,9 @@ import java.util.UUID;
      * @return se misura, destinatario, comune e numero di persone coincidono
      */
     public boolean stessiDatiOltreLaDescrizione(DatiInvio dati) {
-<span class="fc bfc" id="L181" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
-<span class="fc bfc" id="L182" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
-<span class="pc bpc" id="L183" title="1 of 2 branches missed.">                &amp;&amp; Objects.equals(personeNucleo, dati.personeNucleo());</span>
+<span class="fc bfc" id="L197" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">                &amp;&amp; Objects.equals(personeNucleo, dati.personeNucleo());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

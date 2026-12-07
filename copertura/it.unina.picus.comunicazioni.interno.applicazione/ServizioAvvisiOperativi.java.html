@@ -108,22 +108,36 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaTrattativaAlBanco(EventoTrattativa evento, RiferimentoPratica pratica) {
+<span class="fc" id="L112">        archivio.registraEsito(evento.tipo(), pratica, accountDelBanco(), clock.instant());</span>
+<span class="fc" id="L113">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId) {
+<span class="fc" id="L119">        archivio.registraEsito(evento.tipo(), pratica, Set.of(erogatoreId), clock.instant());</span>
+<span class="fc" id="L120">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public void notificaSchedeComplete(int anno, int trimestre) {
-<span class="pc bpc" id="L112" title="2 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
-<span class="nc" id="L113">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
+<span class="pc bpc" id="L126" title="2 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
+<span class="nc" id="L127">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
         }
-<span class="fc" id="L115">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
-<span class="fc" id="L116">    }</span>
+<span class="fc" id="L129">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
+<span class="fc" id="L130">    }</span>
 
     private List&lt;UUID&gt; accountDelBanco() {
-<span class="fc" id="L119">        return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();</span>
+<span class="fc" id="L133">        return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();</span>
     }
 
     @Override
     public List&lt;AvvisoOperativo&gt; elencoAvvisiOperativi(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L124" title="2 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
+<span class="pc bpc" id="L138" title="2 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
                 &quot;Identità verificata obbligatoria&quot;);
-<span class="fc" id="L126">        return archivio.elencoPer(attore.accountId());</span>
+<span class="fc" id="L140">        return archivio.elencoPer(attore.accountId());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

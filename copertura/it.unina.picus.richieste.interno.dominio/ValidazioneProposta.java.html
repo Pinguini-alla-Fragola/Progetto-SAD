@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidazioneProposta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.dominio</a> &gt; <span class="el_source">ValidazioneProposta.java</span></div><h1>ValidazioneProposta.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.dominio;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
+/**
+ * Verifica i campi di una proposta di appuntamento con le stesse regole della conferma dell'accordo e produce i
+ * valori da registrare. Le preferenze organizzative non possono contenere identificativi delle persone assistite.
+ */
+public final class ValidazioneProposta {
+    /** Lunghezza massima di luogo e preferenze. */
+    static final int LUNGHEZZA_MASSIMA = 500;
+
+    private ValidazioneProposta() {
+    }
+
+    /**
+     * Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.
+     *
+     * @param proposta dati ricevuti
+     * @param ammessa modalità dell'assegnazione
+     * @param ora istante dell'invio: un appuntamento già passato non si può proporre
+     * @return dati normalizzati, con l'istante alla precisione del database
+     * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi non è valido
+     */
+    public static PropostaAppuntamento.Dati valida(NuovaProposta proposta, Modalita ammessa, Instant ora) {
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (proposta == null || proposta.modalita() == null) {</span>
+<span class="fc" id="L35">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, &quot;Seleziona la modalità&quot;));</span>
+        }
+<span class="fc" id="L37">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (proposta.modalita() != ammessa) {</span>
+<span class="fc" id="L39">            errori.put(&quot;modalita&quot;, &quot;La modalità deve corrispondere all'ambito dell'assegnazione&quot;);</span>
+        }
+<span class="fc" id="L41">        Instant dataOra = ValidazioneAccordo.validaData(proposta.dataOra(), ora, errori);</span>
+<span class="fc" id="L42">        String luogo = luogo(proposta, errori);</span>
+<span class="fc" id="L43">        String preferenze = preferenze(proposta.preferenze(), errori);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L45">            throw new DatiRichiestaNonValidiException(errori);</span>
+        }
+<span class="fc" id="L47">        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, preferenze);</span>
+    }
+
+    private static String luogo(NuovaProposta proposta, Map&lt;String, String&gt; errori) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (proposta.modalita() == Modalita.IN_PRESENZA) {</span>
+<span class="fc" id="L52">            return ValidazioneAccordo.testo(proposta.luogo(), &quot;luogo&quot;, &quot;il luogo&quot;, LUNGHEZZA_MASSIMA, errori);</span>
+        }
+<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (proposta.luogo() != null &amp;&amp; !proposta.luogo().isBlank()) {</span>
+<span class="fc" id="L55">            errori.put(&quot;luogo&quot;, &quot;Il luogo serve solo per un appuntamento in presenza&quot;);</span>
+        }
+<span class="fc" id="L57">        return null;</span>
+    }
+
+    private static String preferenze(String valore, Map&lt;String, String&gt; errori) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        String pulito = valore == null ? &quot;&quot; : valore.strip();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (pulito.isEmpty()) {</span>
+<span class="fc" id="L63">            return null;</span>
+        }
+<span class="fc bfc" id="L65" title="All 4 branches covered.">        if (pulito.length() &gt; LUNGHEZZA_MASSIMA || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.AMMESSA)) {</span>
+<span class="fc" id="L66">            errori.put(&quot;preferenze&quot;, &quot;Indica le preferenze in testo semplice, fino a &quot; + LUNGHEZZA_MASSIMA</span>
+                    + &quot; caratteri&quot;);
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        } else if (FormatiIdentificativi.contieneIdentificativi(pulito)) {</span>
+<span class="fc" id="L69">            errori.put(&quot;preferenze&quot;, &quot;Togli email, telefoni, codici fiscali e IBAN: le preferenze non riguardano&quot;</span>
+                    + &quot; le persone assistite&quot;);
+        }
+<span class="fc" id="L72">        return pulito;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

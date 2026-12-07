@@ -50,46 +50,54 @@ final class FormatiIdentificativi {
 <span class="fc" id="L50">        return frammenti;</span>
     }
 
+    /**
+     * @param testo testo da controllare
+     * @return se il testo contiene almeno un valore con la forma di un identificativo
+     */
+    static boolean contieneIdentificativi(String testo) {
+<span class="fc" id="L58">        return IDENTIFICATIVO.matcher(testo).find();</span>
+    }
+
     private static void aggiungiTesto(List&lt;FrammentoDescrizione&gt; frammenti, String testo) {
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (!testo.isEmpty()) {</span>
-<span class="fc" id="L55">            frammenti.add(new Testo(testo));</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (!testo.isEmpty()) {</span>
+<span class="fc" id="L63">            frammenti.add(new Testo(testo));</span>
         }
-<span class="fc" id="L57">    }</span>
+<span class="fc" id="L65">    }</span>
 
     private static DatoPersonale dato(Matcher identificativo) {
-<span class="fc" id="L60">        Formato formato = Arrays.stream(Formato.values())</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">                .filter(candidato -&gt; identificativo.group(candidato.gruppo()) != null)</span>
-<span class="fc" id="L62">                .findFirst()</span>
-<span class="fc" id="L63">                .orElseThrow();</span>
-<span class="fc" id="L64">        String valore = SEPARATORI.matcher(identificativo.group()).replaceAll(&quot;&quot;).toUpperCase(Locale.ROOT);</span>
-<span class="fc" id="L65">        return new DatoPersonale(formato.categoria, &quot;formato:&quot; + valore);</span>
+<span class="fc" id="L68">        Formato formato = Arrays.stream(Formato.values())</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                .filter(candidato -&gt; identificativo.group(candidato.gruppo()) != null)</span>
+<span class="fc" id="L70">                .findFirst()</span>
+<span class="fc" id="L71">                .orElseThrow();</span>
+<span class="fc" id="L72">        String valore = SEPARATORI.matcher(identificativo.group()).replaceAll(&quot;&quot;).toUpperCase(Locale.ROOT);</span>
+<span class="fc" id="L73">        return new DatoPersonale(formato.categoria, &quot;formato:&quot; + valore);</span>
     }
 
     /** Formati controllati, in ordine di precedenza quando due iniziano nello stesso punto. */
-<span class="fc" id="L69">    private enum Formato {</span>
-<span class="fc" id="L70">        EMAIL(CategoriaDatoPersonale.EMAIL,</span>
+<span class="fc" id="L77">    private enum Formato {</span>
+<span class="fc" id="L78">        EMAIL(CategoriaDatoPersonale.EMAIL,</span>
                 &quot;(?&lt;![\\w.%+-])[\\w.%+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}(?![\\w-])&quot;),
         /** IBAN italiano di 27 caratteri, anche diviso in gruppi da spazi. */
-<span class="fc" id="L73">        IBAN(CategoriaDatoPersonale.IBAN,</span>
+<span class="fc" id="L81">        IBAN(CategoriaDatoPersonale.IBAN,</span>
                 &quot;(?&lt;![a-z0-9])IT(?: ?\\d){2} ?[a-z](?: ?\\d){10}(?: ?[a-z0-9]){12}(?![a-z0-9])&quot;),
         /** Codice fiscale di una persona, anche con le lettere dell'omocodia al posto delle cifre. */
-<span class="fc" id="L76">        CODICE_FISCALE(CategoriaDatoPersonale.CODICE_FISCALE,</span>
+<span class="fc" id="L84">        CODICE_FISCALE(CategoriaDatoPersonale.CODICE_FISCALE,</span>
                 &quot;(?&lt;![a-z0-9])[a-z]{6}[0-9lmnp-v]{2}[abcdehlmprst][0-9lmnp-v]{2}[a-z][0-9lmnp-v]{3}[a-z](?![a-z0-9])&quot;),
         /** Cellulare o fisso italiano, con prefisso internazionale facoltativo e cifre a gruppi. */
-<span class="fc" id="L79">        TELEFONO(CategoriaDatoPersonale.TELEFONO,</span>
+<span class="fc" id="L87">        TELEFONO(CategoriaDatoPersonale.TELEFONO,</span>
                 &quot;(?&lt;![\\w+])(?:(?:\\+|00)39[ .-]?)?(?:3\\d{2}|0\\d{1,3})[ .-]?\\d{3,4}[ .-]?\\d{3,4}(?!\\w)&quot;);
 
         private final CategoriaDatoPersonale categoria;
         private final String espressione;
 
-<span class="fc" id="L85">        Formato(CategoriaDatoPersonale categoria, String espressione) {</span>
-<span class="fc" id="L86">            this.categoria = categoria;</span>
-<span class="fc" id="L87">            this.espressione = espressione;</span>
-<span class="fc" id="L88">        }</span>
+<span class="fc" id="L93">        Formato(CategoriaDatoPersonale categoria, String espressione) {</span>
+<span class="fc" id="L94">            this.categoria = categoria;</span>
+<span class="fc" id="L95">            this.espressione = espressione;</span>
+<span class="fc" id="L96">        }</span>
 
         /** Nome del gruppo nell'espressione complessiva: solo lettere, come richiesto dai gruppi con nome. */
         String gruppo() {
-<span class="fc" id="L92">            return name().replace(&quot;_&quot;, &quot;&quot;).toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L100">            return name().replace(&quot;_&quot;, &quot;&quot;).toLowerCase(Locale.ROOT);</span>
         }
     }
 }

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchivioEsitiController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.web</a> &gt; <span class="el_source">ArchivioEsitiController.java</span></div><h1>ArchivioEsitiController.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.web;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.ArchivioEsitiApi;
+import it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio;
+import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/** Archivio degli esiti delle richieste, riservato al Banco (#394). */
+@RestController
+class ArchivioEsitiController {
+<span class="fc" id="L29">    private static final Map&lt;String, StatoRichiesta&gt; ESITI = Map.of(&quot;confermata&quot;, StatoRichiesta.CONFERMATA,</span>
+            &quot;rifiutata&quot;, StatoRichiesta.RIFIUTATA, &quot;annullata&quot;, StatoRichiesta.ANNULLATA);
+    /** Ordini ammessi: dall'esito più recente, il predefinito, oppure dal meno recente. */
+<span class="fc" id="L32">    private static final Map&lt;String, Boolean&gt; ORDINI = Map.of(&quot;recenti&quot;, true, &quot;meno-recenti&quot;, false);</span>
+
+    private final ArchivioEsitiApi archivio;
+    private final NomiAccountApi utenze;
+    private final ConsultazioneCatalogoApi catalogo;
+
+<span class="fc" id="L38">    ArchivioEsitiController(ArchivioEsitiApi archivio, NomiAccountApi utenze, ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L39">        this.archivio = archivio;</span>
+<span class="fc" id="L40">        this.utenze = utenze;</span>
+<span class="fc" id="L41">        this.catalogo = catalogo;</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Pagina dell'archivio con i nomi di OPT e comuni letti in blocco. Ogni parametro è facoltativo; uno non ammesso
+     * riceve {@code 400} sul suo campo.
+     *
+     * @param attore identità verificata del Banco
+     * @param testo parole cercate nel nome della misura, della OPT o del comune
+     * @param esito {@code confermata}, {@code rifiutata} o {@code annullata}
+     * @param dal primo giorno dell'esito, {@code 2026-03-14}
+     * @param al ultimo giorno dell'esito, non precedente a {@code dal}
+     * @param ordine {@code recenti} (predefinito) o {@code meno-recenti}
+     * @param pagina numero della pagina, da zero
+     * @param dimensione righe per pagina
+     * @return righe della pagina con il totale
+     */
+    @GetMapping(value = &quot;/api/richieste/archivio&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+    PaginaArchivio archivio(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
+            @RequestParam(required = false) String esito, @RequestParam(required = false) String dal,
+            @RequestParam(required = false) String al, @RequestParam(required = false) String ordine,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, &quot;Archivio riservato al Banco&quot;);</span>
+<span class="fc" id="L64">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L65">        String cercato = parametri.testo(testo);</span>
+<span class="fc" id="L66">        StatoRichiesta filtroEsito = parametri.scelta(&quot;esito&quot;, esito, ESITI);</span>
+<span class="fc" id="L67">        LocalDate primoGiorno = parametri.data(&quot;dal&quot;, dal);</span>
+<span class="fc" id="L68">        LocalDate ultimoGiorno = parametri.data(&quot;al&quot;, al);</span>
+<span class="fc bfc" id="L69" title="All 6 branches covered.">        if (primoGiorno != null &amp;&amp; ultimoGiorno != null &amp;&amp; ultimoGiorno.isBefore(primoGiorno)) {</span>
+<span class="fc" id="L70">            parametri.segnala(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
+        }
+<span class="fc" id="L72">        Boolean piuRecentiPrima = parametri.scelta(&quot;ordine&quot;, ordine, ORDINI);</span>
+<span class="fc" id="L73">        var paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L74">        parametri.verifica();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        Pagina&lt;VoceArchivio&gt; voci = archivio.archivio(attore, new RicercaArchivio(cercato, filtroEsito, primoGiorno,</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">                ultimoGiorno, piuRecentiPrima == null || piuRecentiPrima, paginazione));</span>
+<span class="fc" id="L77">        NomiDellaPagina nomi = NomiDellaPagina.leggi(utenze, catalogo,</span>
+<span class="fc" id="L78">                voci.elementi().stream().map(VoceArchivio::titolareId).toList(),</span>
+<span class="fc" id="L79">                voci.elementi().stream().map(VoceArchivio::comuneCodice).toList());</span>
+<span class="fc" id="L80">        List&lt;RigaArchivio&gt; righe = voci.elementi().stream().map(voce -&gt; new RigaArchivio(voce.richiesta(),</span>
+<span class="fc" id="L81">                nomi.opt(voce.titolareId()), nomi.comune(voce.comuneCodice()), voce.esitoIl(),</span>
+<span class="fc" id="L82">                voce.statoPrimaAnnullamento())).toList();</span>
+<span class="fc" id="L83">        return new PaginaArchivio(righe, voci.pagina(), voci.dimensione(), voci.totale());</span>
+    }
+
+    /**
+     * Riga dell'archivio, senza descrizione né dati sulle persone assistite.
+     *
+     * @param richiesta sintesi con misura ed esito attuale
+     * @param optRichiedente nome della OPT richiedente
+     * @param comune nome del comune della richiesta
+     * @param esitoIl istante dell'esito attuale; {@code null} se non registrato
+     * @param statoPrimaAnnullamento stato da cui la richiesta è stata annullata, se noto
+     */
+<span class="fc" id="L95">    public record RigaArchivio(RichiestaSintesi richiesta, String optRichiedente, String comune, Instant esitoIl,</span>
+            StatoRichiesta statoPrimaAnnullamento) {}
+
+    /**
+     * Pagina dell'archivio.
+     *
+     * @param elementi righe della pagina
+     * @param pagina numero della pagina, da zero
+     * @param dimensione numero massimo di righe per pagina
+     * @param totale righe che rispettano la ricerca in tutto l'archivio
+     */
+<span class="fc" id="L106">    public record PaginaArchivio(List&lt;RigaArchivio&gt; elementi, int pagina, int dimensione, long totale) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

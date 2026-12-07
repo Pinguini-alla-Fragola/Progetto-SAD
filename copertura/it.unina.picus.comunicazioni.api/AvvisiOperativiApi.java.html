@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvvisiOperativiApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.api</a> &gt; <span class="el_source">AvvisiOperativiApi.java</span></div><h1>AvvisiOperativiApi.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.api;
+
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Avvisi in-app degli eventi della pratica, indipendenti dalle comunicazioni generali del Banco: il centro notifiche li
+ * mostra come notifiche. Ogni scrittura usa la transazione del comando che produce l'evento.
+ */
+public interface AvvisiOperativiApi {
+    /**
+     * Registra un avviso idempotente nella transazione che crea il contatto.
+     * @param richiestaId pratica associata
+     * @param contattoId contatto da aprire per rispondere
+     * @param destinatarioId unico account interpellato
+     */
+    void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId);
+
+    /**
+     * Avvisa il destinatario che il contatto è stato ritirato e non attende più risposta. Va chiamato
+     * nella transazione che ritira il contatto; più chiamate per lo stesso contatto producono un solo avviso.
+     * @param richiestaId pratica associata
+     * @param contattoId contatto ritirato
+     * @param destinatarioId account interpellato con il contatto
+     * @throws IllegalArgumentException se i riferimenti mancano o non corrispondono al contatto
+     */
+    void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId);
+
+    /**
+     * Avvisa il destinatario che la sua risposta è arrivata dopo il ritiro del contatto ed è stata
+     * respinta. Va chiamato nella transazione che respinge la risposta; i ritenti dello stesso
+     * destinatario producono un solo avviso.
+     * @param richiestaId pratica associata
+     * @param contattoId contatto ritirato
+     * @param destinatarioId account interpellato con il contatto
+     * @throws IllegalArgumentException se i riferimenti mancano o non corrispondono al contatto
+     */
+    void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId);
+
+    /**
+     * Notifica a ogni account attivo del Banco la risposta dell'erogatore al contatto di disponibilità. Va chiamato
+     * nella transazione che registra la risposta, che avviene una sola volta per contatto.
+     * @param pratica pratica del contatto
+     * @param disponibile {@code true} se l'erogatore è disponibile
+     */
+    void avvisaRisposta(RiferimentoPratica pratica, boolean disponibile);
+
+    /**
+     * Notifica alla OPT richiedente il rifiuto della richiesta. Va chiamato nella transazione del rifiuto; più
+     * chiamate per la stessa pratica producono una sola notifica.
+     * @param pratica pratica rifiutata
+     * @param titolareId OPT che ha inviato la richiesta
+     */
+    void avvisaRifiuto(RiferimentoPratica pratica, UUID titolareId);
+
+    /**
+     * Notifica alla OPT richiedente e all'erogatore assegnato la conferma dell'accordo. Va chiamato nella transazione
+     * della conferma; più chiamate per la stessa pratica producono una sola notifica per account.
+     * @param pratica pratica confermata
+     * @param titolareId OPT che ha inviato la richiesta
+     * @param erogatoreId erogatore assegnato
+     */
+    void avvisaAccordo(RiferimentoPratica pratica, UUID titolareId, UUID erogatoreId);
+
+    /**
+     * Notifica a ogni account attivo del Banco la proposta o l'assenso dell'erogatore assegnato (#398). Va chiamato
+     * nella transazione che registra l'evento; ogni proposta e ogni assenso producono una notifica.
+     * @param evento proposta o assenso
+     * @param pratica pratica dello scambio
+     */
+    void avvisaTrattativaAlBanco(EventoTrattativa evento, RiferimentoPratica pratica);
+
+    /**
+     * Notifica all'erogatore assegnato la proposta o l'assenso del Banco (#398). Va chiamato nella transazione che
+     * registra l'evento; ogni proposta e ogni assenso producono una notifica.
+     * @param evento proposta o assenso
+     * @param pratica pratica dello scambio
+     * @param erogatoreId erogatore assegnato
+     */
+    void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId);
+
+    /**
+     * Elenca gli avvisi del solo account autenticato.
+     * @param attore identità verificata del destinatario
+     * @return avvisi di disponibilità, ritiro, risposta tardiva e annullamento, senza dati della pratica
+     */
+    List&lt;AvvisoOperativo&gt; elencoAvvisiOperativi(IdentitaAutenticata attore);
+
+    /** Eventi dello scambio di proposte di appuntamento notificati all'altra parte. */
+<span class="fc" id="L93">    enum EventoTrattativa {</span>
+        /** Nuova proposta che sostituisce quella corrente. */
+<span class="fc" id="L95">        PROPOSTA(TipoAvviso.PROPOSTA_APPUNTAMENTO),</span>
+        /** Assenso alla proposta corrente. */
+<span class="fc" id="L97">        ASSENSO(TipoAvviso.PROPOSTA_ACCETTATA);</span>
+
+        private final TipoAvviso tipo;
+
+<span class="fc" id="L101">        EventoTrattativa(TipoAvviso tipo) {</span>
+<span class="fc" id="L102">            this.tipo = tipo;</span>
+<span class="fc" id="L103">        }</span>
+
+        /** {@return tipo della notifica registrata} */
+        public TipoAvviso tipo() {
+<span class="fc" id="L107">            return tipo;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -7,26 +7,33 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli dei percorsi di richieste: invio della OPT, coordinamento e privacy del Banco, risposte ai contatti. */
+/**
+ * Ruoli dei percorsi di richieste: invio della OPT, coordinamento, archivio e privacy del Banco, risposte ai contatti
+ * e proposte di appuntamento tra Banco ed erogatori.
+ */
 @Component
-<span class="fc" id="L12">class RegoleHttpRichieste implements RegoleHttpModulo {</span>
+<span class="fc" id="L15">class RegoleHttpRichieste implements RegoleHttpModulo {</span>
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
-<span class="fc" id="L17">        regole.requestMatchers(HttpMethod.POST, &quot;/api/richieste&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L18">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/mie&quot;, &quot;/api/richieste/modulo&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L19">                .requestMatchers(&quot;/api/richieste/privacy&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L20">                .requestMatchers(HttpMethod.GET, &quot;/api/contatti-disponibilita&quot;, &quot;/api/contatti-disponibilita/*&quot;)</span>
-<span class="fc" id="L21">                        .hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L22">                .requestMatchers(HttpMethod.POST, &quot;/api/contatti-disponibilita/*/risposta&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L23">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
+<span class="fc" id="L20">        regole.requestMatchers(HttpMethod.POST, &quot;/api/richieste&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L21">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/mie&quot;, &quot;/api/richieste/modulo&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L22">                .requestMatchers(&quot;/api/richieste/privacy&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L23">                .requestMatchers(HttpMethod.GET, &quot;/api/contatti-disponibilita&quot;, &quot;/api/contatti-disponibilita/*&quot;)</span>
+<span class="fc" id="L24">                        .hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L25">                .requestMatchers(HttpMethod.POST, &quot;/api/contatti-disponibilita/*/risposta&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L26">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
                         &quot;/api/richieste/*/contatti&quot;, &quot;/api/contatti-disponibilita/*/assegnazione&quot;,
                         &quot;/api/richieste/*/conferma&quot;, &quot;/api/richieste/*/rifiuta&quot;,
-<span class="fc" id="L26">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/coda/nuove&quot;,</span>
+<span class="fc" id="L29">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L30">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/coda/nuove&quot;,</span>
+                        &quot;/api/richieste/archivio&quot;,
                         &quot;/api/richieste/*/candidati&quot;, &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;,
-<span class="fc" id="L29">                        &quot;/api/richieste/*/fasce-accordo&quot;).hasRole(&quot;BANCO&quot;);</span>
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L33">                        &quot;/api/richieste/*/fasce-accordo&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L34">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/*/proposte&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L35">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/proposte&quot;, &quot;/api/richieste/*/proposte/*/assenso&quot;)</span>
+<span class="fc" id="L36">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L37">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

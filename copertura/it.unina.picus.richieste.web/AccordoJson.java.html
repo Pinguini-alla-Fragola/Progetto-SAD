@@ -76,33 +76,44 @@ import java.util.Map;
     }
 
     private Instant data(Errori errori) {
-<span class="pc bpc" id="L79" title="1 of 4 branches missed.">        if (dataOra == null || dataOra.isBlank()) {</span>
-<span class="fc" id="L80">            return null;</span>
+<span class="fc" id="L79">        return dataOra(dataOra, errori);</span>
+    }
+
+    /**
+     * Legge la data e l'ora di un appuntamento; senza fuso valgono in ora di Roma.
+     *
+     * @param testo valore ricevuto
+     * @param errori errori del corpo, a cui si aggiunge quello sulla data
+     * @return istante letto, {@code null} se manca o non si legge
+     */
+    static Instant dataOra(String testo, Errori errori) {
+<span class="pc bpc" id="L90" title="1 of 4 branches missed.">        if (testo == null || testo.isBlank()) {</span>
+<span class="fc" id="L91">            return null;</span>
         }
         try {
-<span class="fc" id="L83">            return OraDiRoma.leggi(dataOra);</span>
-<span class="fc" id="L84">        } catch (DateTimeParseException ex) {</span>
-<span class="fc" id="L85">            errori.aggiungi(&quot;dataOra&quot;, &quot;Indica una data e un orario esistenti, in ora di Roma&quot;);</span>
-<span class="fc" id="L86">            return null;</span>
+<span class="fc" id="L94">            return OraDiRoma.leggi(testo);</span>
+<span class="fc" id="L95">        } catch (DateTimeParseException ex) {</span>
+<span class="fc" id="L96">            errori.aggiungi(&quot;dataOra&quot;, &quot;Indica una data e un orario esistenti, in ora di Roma&quot;);</span>
+<span class="fc" id="L97">            return null;</span>
         }
     }
 
     private URI indirizzo(Errori errori) {
-<span class="pc bpc" id="L91" title="1 of 4 branches missed.">        if (link == null || link.isBlank()) {</span>
-<span class="fc" id="L92">            return null;</span>
+<span class="pc bpc" id="L102" title="1 of 4 branches missed.">        if (link == null || link.isBlank()) {</span>
+<span class="fc" id="L103">            return null;</span>
         }
         try {
-<span class="fc" id="L95">            return URI.create(link.strip());</span>
-<span class="nc" id="L96">        } catch (IllegalArgumentException ex) {</span>
-<span class="nc" id="L97">            errori.aggiungi(&quot;link&quot;, &quot;Indica un link valido&quot;);</span>
-<span class="nc" id="L98">            return null;</span>
+<span class="fc" id="L106">            return URI.create(link.strip());</span>
+<span class="nc" id="L107">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L108">            errori.aggiungi(&quot;link&quot;, &quot;Indica un link valido&quot;);</span>
+<span class="nc" id="L109">            return null;</span>
         }
     }
 
     private static void nonPrevisto(String campo, String valore, Errori errori) {
-<span class="pc bpc" id="L103" title="1 of 4 branches missed.">        if (valore != null &amp;&amp; !valore.isBlank()) {</span>
-<span class="fc" id="L104">            errori.aggiungi(campo, MESSAGGIO_NON_PREVISTO);</span>
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        if (valore != null &amp;&amp; !valore.isBlank()) {</span>
+<span class="fc" id="L115">            errori.aggiungi(campo, MESSAGGIO_NON_PREVISTO);</span>
         }
-<span class="fc" id="L106">    }</span>
+<span class="fc" id="L117">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

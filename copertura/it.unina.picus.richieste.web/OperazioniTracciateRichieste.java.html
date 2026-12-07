@@ -37,13 +37,17 @@ import it.unina.picus.shared.OperazioniTracciate;
 <span class="fc" id="L37">                        &quot;/api/contatti-disponibilita/{contattoId}/risposta&quot;).conRisorsa(&quot;contattoId&quot;, uuid()),</span>
 <span class="fc" id="L38">                comando(RICHIESTE, &quot;RICHIESTA_ASSEGNAZIONE&quot;, &quot;Assegnazione dell'erogatore&quot;, POST,</span>
 <span class="fc" id="L39">                        &quot;/api/contatti-disponibilita/{id}/assegnazione&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L40">                comando(RICHIESTE, &quot;RICHIESTA_CONFERMA&quot;, &quot;Conferma dell'accordo&quot;, POST,</span>
-<span class="fc" id="L41">                        &quot;/api/richieste/{id}/conferma&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L42">                comando(RICHIESTE, &quot;RICHIESTA_RIFIUTO&quot;, &quot;Rifiuto di una richiesta&quot;, POST,</span>
-<span class="fc" id="L43">                        &quot;/api/richieste/{id}/rifiuta&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L44">                comando(RICHIESTE, &quot;RICHIESTA_ANNULLAMENTO&quot;, &quot;Annullamento di una richiesta&quot;, POST,</span>
-<span class="fc" id="L45">                        &quot;/api/richieste/{id}/annullamento&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L46">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_PRIVACY&quot;, &quot;Modifica dell'oscuramento dei dati&quot;, PUT,</span>
+<span class="fc" id="L40">                comando(RICHIESTE, &quot;RICHIESTA_PROPOSTA&quot;, &quot;Proposta di appuntamento&quot;, POST,</span>
+<span class="fc" id="L41">                        &quot;/api/richieste/{id}/proposte&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L42">                comando(RICHIESTE, &quot;RICHIESTA_ASSENSO_PROPOSTA&quot;, &quot;Assenso alla proposta di appuntamento&quot;, POST,</span>
+<span class="fc" id="L43">                        &quot;/api/richieste/{id}/proposte/{numero}/assenso&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L44">                comando(RICHIESTE, &quot;RICHIESTA_CONFERMA&quot;, &quot;Conferma dell'accordo&quot;, POST,</span>
+<span class="fc" id="L45">                        &quot;/api/richieste/{id}/conferma&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L46">                comando(RICHIESTE, &quot;RICHIESTA_RIFIUTO&quot;, &quot;Rifiuto di una richiesta&quot;, POST,</span>
+<span class="fc" id="L47">                        &quot;/api/richieste/{id}/rifiuta&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L48">                comando(RICHIESTE, &quot;RICHIESTA_ANNULLAMENTO&quot;, &quot;Annullamento di una richiesta&quot;, POST,</span>
+<span class="fc" id="L49">                        &quot;/api/richieste/{id}/annullamento&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L50">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_PRIVACY&quot;, &quot;Modifica dell'oscuramento dei dati&quot;, PUT,</span>
                         &quot;/api/richieste/privacy&quot;));
     }
 }

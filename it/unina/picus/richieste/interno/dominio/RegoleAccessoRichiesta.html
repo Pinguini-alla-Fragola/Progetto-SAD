@@ -72,6 +72,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#verificaDestinatarioContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaDestinatarioContatto(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#verificaIdentita(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaIdentita(IdentitaAutenticata)</a></li>
 <li><a href="#vedeDatiDelTitolare(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">vedeDatiDelTitolare(IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
+<li><a href="#verificaRuoloTrattativa(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaRuoloTrattativa(IdentitaAutenticata)</a></li>
+<li><a href="#parteNellaTrattativa(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">parteNellaTrattativa(IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
 </ol>
 </li>
 </ol>
@@ -143,64 +145,75 @@ copie. Se il comando è ammesso dallo stato lo decide invece <a href="StatoPrati
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Unica regola dei comandi sulla pratica.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#puoConsultare(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">puoConsultare</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../api/ProposteAppuntamentoApi.Parte.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Parte</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parteNellaTrattativa(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">parteNellaTrattativa</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Parte dell'attore nello scambio di proposte: il Banco oppure l'erogatore assegnato.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#puoConsultare(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">puoConsultare</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Versione booleana di <a href="#verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>verificaConsultazione(IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a>, per omettere le pratiche non consultabili
 dalle letture in blocco.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">richiedi</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">richiedi</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
  <a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Impone <a href="#consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>consente(AzioneRichiesta, IdentitaAutenticata, Soggetti)</code></a> sulla pratica letta.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiediRuolo(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">richiediRuolo</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiediRuolo(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">richiediRuolo</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
  <a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Controlla il ruolo prima di leggere la pratica.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#vedeDatiDelTitolare(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">vedeDatiDelTitolare</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#vedeDatiDelTitolare(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">vedeDatiDelTitolare</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Dice se l'attore può vedere titolare e descrizione nel <a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api"><code>RichiesteApi.RichiestaDettaglio</code></a>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Letture riservate al Banco di coordinamento: coda, ricerca degli erogatori e storico dei
 contatti.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Consultazione del dettaglio: il Banco, la OPT titolare o l'erogatore assegnato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaDestinatarioContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaDestinatarioContatto</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaDestinatarioContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaDestinatarioContatto</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Risposta e consultazione di un contatto: solo l'account a cui il contatto è indirizzato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaErogatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaErogatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Contatti di disponibilità, riservati a chi può erogare: OPT e operatori.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaIdentita(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaIdentita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaIdentita(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaIdentita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Le operazioni che non dipendono dal ruolo richiedono comunque un'identità completa.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Operazioni della OPT richiedente: invio ed elenco delle proprie richieste.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRuoloTrattativa(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaRuoloTrattativa</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Controlla il ruolo prima di leggere la pratica per le proposte di appuntamento (#398).</div>
 </div>
 </div>
 </div>
@@ -442,6 +455,41 @@ Li vedono solo il Banco e la OPT titolare: all'erogatore assegnato quei campi ar
 <dd><code>true</code> per il Banco e per la OPT titolare</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se i soggetti mancano per un attore con identità completa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaRuoloTrattativa(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>verificaRuoloTrattativa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaRuoloTrattativa</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Controlla il ruolo prima di leggere la pratica per le proposte di appuntamento (#398).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o il ruolo non può partecipare allo scambio</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="parteNellaTrattativa(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)">
+<h3>parteNellaTrattativa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="../../api/ProposteAppuntamentoApi.Parte.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Parte</a></span>&nbsp;<span class="element-name">parteNellaTrattativa</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</span></div>
+<div class="block">Parte dell'attore nello scambio di proposte: il Banco oppure l'erogatore assegnato. La OPT titolare non vi
+partecipa (#38) e non vede le proposte.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>soggetti</code> - titolare ed erogatore letti dalla richiesta salvata</dd>
+<dt>Returns:</dt>
+<dd>parte dell'attore</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco né l'erogatore assegnato</dd>
 </dl>
 </div>
 </section>

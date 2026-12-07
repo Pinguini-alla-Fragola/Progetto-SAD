@@ -65,48 +65,61 @@ public class RichiestaJpa {
     /** Numero facoltativo di persone di un nucleo, scritto solo all'invio; assente per le richieste precedenti. */
     private Integer personeNucleo;
 
+    /** Istante dell'esito attuale; assente in lavorazione e per gli esiti precedenti allo storico. */
+    private Instant esitoIl;
+
     /** Costruttore riservato a JPA. */
-<span class="fc" id="L69">    protected RichiestaJpa() {</span>
-<span class="fc" id="L70">    }</span>
+<span class="fc" id="L72">    protected RichiestaJpa() {</span>
+<span class="fc" id="L73">    }</span>
 
     RichiestaDiMisura aDominio() {
-<span class="fc" id="L73">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,</span>
+<span class="fc" id="L76">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,</span>
                 comuneCodice, description, inviataIl, stato, erogatoreId,
-<span class="fc bfc" id="L75" title="All 2 branches covered.">                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,</span>
                 statoPrimaAnnullamento, personeNucleo);
     }
 
     /** {@return identificativo della richiesta} */
     UUID getId() {
-<span class="fc" id="L81">        return id;</span>
+<span class="fc" id="L84">        return id;</span>
     }
 
     /** {@return identificativo della misura richiesta} */
     long getMisuraId() {
-<span class="fc" id="L86">        return misuraId;</span>
+<span class="fc" id="L89">        return misuraId;</span>
     }
 
     /** {@return codice del comune della richiesta} */
     String getComuneCodice() {
-<span class="fc" id="L91">        return comuneCodice;</span>
+<span class="fc" id="L94">        return comuneCodice;</span>
     }
 
     /** {@return tipo di destinatario della misura} */
     TipoDestinatario getTipoDestinatario() {
-<span class="fc" id="L96">        return tipoDestinatario;</span>
+<span class="fc" id="L99">        return tipoDestinatario;</span>
     }
 
     StatoRichiesta getStato() {
-<span class="fc" id="L100">        return stato;</span>
+<span class="fc" id="L103">        return stato;</span>
     }
 
-    void aggiorna(RichiestaDiMisura richiesta) {
-<span class="fc" id="L104">        stato = richiesta.stato();</span>
-<span class="fc" id="L105">        erogatoreId = richiesta.erogatoreId();</span>
-<span class="fc" id="L106">        erogatoreAmbito = richiesta.erogatoreAmbito();</span>
-<span class="fc" id="L107">        accordo = AccordoJpa.daDto(richiesta.accordo());</span>
-<span class="fc" id="L108">        motivoAnnullamento = richiesta.motivoAnnullamento();</span>
-<span class="fc" id="L109">        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();</span>
-<span class="fc" id="L110">    }</span>
+    /** {@return istante dell'esito attuale, se la pratica ne ha uno con data nota} */
+    Instant getEsitoIl() {
+<span class="fc" id="L108">        return esitoIl;</span>
+    }
+
+    /**
+     * Salva la transizione sulla riga: un esito prende l'istante della transizione, che sostituisce quello di un
+     * esito precedente.
+     */
+    void aggiorna(RichiestaDiMisura richiesta, Instant avvenutaIl) {
+<span class="fc" id="L116">        stato = richiesta.stato();</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        esitoIl = richiesta.statoPratica().esito() ? avvenutaIl : null;</span>
+<span class="fc" id="L118">        erogatoreId = richiesta.erogatoreId();</span>
+<span class="fc" id="L119">        erogatoreAmbito = richiesta.erogatoreAmbito();</span>
+<span class="fc" id="L120">        accordo = AccordoJpa.daDto(richiesta.accordo());</span>
+<span class="fc" id="L121">        motivoAnnullamento = richiesta.motivoAnnullamento();</span>
+<span class="fc" id="L122">        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();</span>
+<span class="fc" id="L123">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

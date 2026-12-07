@@ -79,6 +79,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">transita(RichiesteApi.StatoRichiesta, UUID, RichiesteApi.AmbitoContatto, RichiesteApi.DettagliAccordo)</a></li>
 <li><a href="#annullata(java.lang.String)" tabindex="0">annullata(String)</a></li>
 <li><a href="#verificaAccordoDaRegistrare()" tabindex="0">verificaAccordoDaRegistrare()</a></li>
+<li><a href="#trattativaAperta()" tabindex="0">trattativaAperta()</a></li>
+<li><a href="#verificaTrattativaAperta()" tabindex="0">verificaTrattativaAperta()</a></li>
 <li><a href="#accordoADistanza()" tabindex="0">accordoADistanza()</a></li>
 <li><a href="#stessoInvio(it.unina.picus.richieste.api.RichiesteApi.DatiInvio)" tabindex="0">stessoInvio(RichiesteApi.DatiInvio)</a></li>
 <li><a href="#stessiDatiOltreLaDescrizione(it.unina.picus.richieste.api.RichiesteApi.DatiInvio)" tabindex="0">stessiDatiOltreLaDescrizione(RichiesteApi.DatiInvio)</a></li>
@@ -349,15 +351,25 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccordoDaRegistrare()" class="member-name-link">verificaAccordoDaRegistrare</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trattativaAperta()" class="member-name-link">trattativaAperta</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Impone che la pratica attenda l'accordo con l'erogatore assegnato, cioè che il Banco possa confermarlo.</div>
+<div class="block">Returns se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaPresaInCarico()" class="member-name-link">verificaPresaInCarico</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccordoDaRegistrare()" class="member-name-link">verificaAccordoDaRegistrare</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Impone che la pratica attenda l'accordo con l'erogatore assegnato, cioè che il Banco possa confermarlo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaPresaInCarico()" class="member-name-link">verificaPresaInCarico</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Impone lo stato previsto per contatto e assegnazione.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaTrattativaAperta()" class="member-name-link">verificaTrattativaAperta</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento.</div>
 </div>
 </div>
 </div>
@@ -629,6 +641,32 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica non è In programmazione con erogatore assegnato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="trattativaAperta()">
+<h3>trattativaAperta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">trattativaAperta</span>()</div>
+<div class="block">Returns se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398).</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaTrattativaAperta()">
+<h3>verificaTrattativaAperta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaTrattativaAperta</span>()</div>
+<div class="block">Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento.</div>
+<dl class="notes">
+<dt>Throws:</dt>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la richiesta non è In programmazione con erogatore assegnato</dd>
 </dl>
 </div>
 </section>

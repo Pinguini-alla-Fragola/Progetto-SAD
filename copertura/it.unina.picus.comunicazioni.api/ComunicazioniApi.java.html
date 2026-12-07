@@ -75,7 +75,7 @@ public final class ComunicazioniApi {
 
     /** Filtri del centro notifiche: ogni tipo notificabile appartiene a uno solo. */
 <span class="fc" id="L77">    public enum CategoriaNotifica {</span>
-        /** Annullamento, rifiuto e accordo confermato della pratica. */
+        /** Annullamento, rifiuto, proposte di appuntamento e accordo confermato della pratica. */
 <span class="fc" id="L79">        RICHIESTE,</span>
         /** Contatti di disponibilità e risposte degli erogatori. */
 <span class="fc" id="L81">        DISPONIBILITA,</span>
@@ -109,43 +109,45 @@ public final class ComunicazioniApi {
 <span class="fc" id="L109">        CONTATTO_RITIRATO(CategoriaNotifica.DISPONIBILITA),</span>
         /** Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto. */
 <span class="fc" id="L111">        RISPOSTA_TARDIVA(null),</span>
-        /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica (#187). */
-<span class="fc" id="L113">        PROPOSTA_APPUNTAMENTO(null),</span>
+        /** All'altra parte dello scambio: nuova proposta di appuntamento nella pratica (#187, #398). */
+<span class="fc" id="L113">        PROPOSTA_APPUNTAMENTO(CategoriaNotifica.RICHIESTE),</span>
+        /** A chi ha inviato la proposta corrente: l'altra parte ha dato l'assenso (#398). */
+<span class="fc" id="L115">        PROPOSTA_ACCETTATA(CategoriaNotifica.RICHIESTE),</span>
         /** Al Banco: l'erogatore interpellato è disponibile. */
-<span class="fc" id="L115">        RISPOSTA_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
+<span class="fc" id="L117">        RISPOSTA_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
         /** Al Banco: l'erogatore interpellato non è disponibile. */
-<span class="fc" id="L117">        RISPOSTA_NON_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
+<span class="fc" id="L119">        RISPOSTA_NON_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
         /** Alla OPT richiedente: il Banco ha rifiutato la richiesta. */
-<span class="fc" id="L119">        RICHIESTA_RIFIUTATA(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L121">        RICHIESTA_RIFIUTATA(CategoriaNotifica.RICHIESTE),</span>
         /** Alla OPT richiedente e all'erogatore assegnato: il Banco ha confermato l'accordo. */
-<span class="fc" id="L121">        ACCORDO_CONFERMATO(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L123">        ACCORDO_CONFERMATO(CategoriaNotifica.RICHIESTE),</span>
         /** Alla OPT o all'operatore destinatario: nuova comunicazione del Banco. */
-<span class="fc" id="L123">        COMUNICAZIONE_RICEVUTA(CategoriaNotifica.COMUNICAZIONI),</span>
+<span class="fc" id="L125">        COMUNICAZIONE_RICEVUTA(CategoriaNotifica.COMUNICAZIONI),</span>
         /** Alla OPT o all'operatore destinatario: nuovo promemoria del Banco. */
-<span class="fc" id="L125">        PROMEMORIA_RICEVUTO(CategoriaNotifica.COMUNICAZIONI),</span>
+<span class="fc" id="L127">        PROMEMORIA_RICEVUTO(CategoriaNotifica.COMUNICAZIONI),</span>
         /** Al Banco: ogni operatore attivo ha inviato la scheda del trimestre. */
-<span class="fc" id="L127">        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO);</span>
+<span class="fc" id="L129">        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO);</span>
 
         private final CategoriaNotifica categoria;
 
-<span class="fc" id="L131">        TipoAvviso(CategoriaNotifica categoria) {</span>
-<span class="fc" id="L132">            this.categoria = categoria;</span>
-<span class="fc" id="L133">        }</span>
+<span class="fc" id="L133">        TipoAvviso(CategoriaNotifica categoria) {</span>
+<span class="fc" id="L134">            this.categoria = categoria;</span>
+<span class="fc" id="L135">        }</span>
 
         /** {@return filtro del centro notifiche, vuoto se il tipo non è una notifica} */
         public Optional&lt;CategoriaNotifica&gt; categoria() {
-<span class="nc" id="L137">            return Optional.ofNullable(categoria);</span>
+<span class="nc" id="L139">            return Optional.ofNullable(categoria);</span>
         }
 
         /** {@return tipi mostrati nel centro notifiche} */
         public static Set&lt;TipoAvviso&gt; notificabili() {
-<span class="nc" id="L142">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
-<span class="nc bnc" id="L143" title="All 2 branches missed.">            for (TipoAvviso tipo : values()) {</span>
-<span class="nc bnc" id="L144" title="All 2 branches missed.">                if (tipo.categoria != null) {</span>
-<span class="nc" id="L145">                    tipi.add(tipo);</span>
+<span class="nc" id="L144">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">            for (TipoAvviso tipo : values()) {</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                if (tipo.categoria != null) {</span>
+<span class="nc" id="L147">                    tipi.add(tipo);</span>
                 }
             }
-<span class="nc" id="L148">            return tipi;</span>
+<span class="nc" id="L150">            return tipi;</span>
         }
     }
 }

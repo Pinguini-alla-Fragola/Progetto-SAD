@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RichiestaRepositoryJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.persistenza</a> &gt; <span class="el_source">RichiestaRepositoryJpa.java</span></div><h1>RichiestaRepositoryJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
+import it.unina.picus.richieste.interno.dominio.FiltroArchivio;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
@@ -34,48 +36,49 @@ import java.util.HashMap;
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
 @Repository
 public class RichiestaRepositoryJpa implements RichiestaRepository {
-<span class="fc" id="L37">    private static final Set&lt;StatoRichiesta&gt; CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);</span>
-<span class="fc" id="L38">    private static final Set&lt;StatoRichiesta&gt; ANNULLABILI_PER_REVOCA =</span>
-<span class="fc" id="L39">            StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);</span>
+<span class="fc" id="L39">    private static final Set&lt;StatoRichiesta&gt; CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);</span>
+<span class="fc" id="L40">    private static final Set&lt;StatoRichiesta&gt; ESITI = StatiPratica.codici(StatoPratica::esito);</span>
+<span class="fc" id="L41">    private static final Set&lt;StatoRichiesta&gt; ANNULLABILI_PER_REVOCA =</span>
+<span class="fc" id="L42">            StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);</span>
 
     private final EntityManager entityManager;
 
-<span class="fc" id="L43">    public RichiestaRepositoryJpa(EntityManager entityManager) {</span>
-<span class="fc" id="L44">        this.entityManager = entityManager;</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L46">    public RichiestaRepositoryJpa(EntityManager entityManager) {</span>
+<span class="fc" id="L47">        this.entityManager = entityManager;</span>
+<span class="fc" id="L48">    }</span>
 
     @Override
     public List&lt;RichiestaDiMisura&gt; cercaPerAggiornamentoDaErogatore(UUID erogatoreId) {
-<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (erogatoreId == null) {</span>
-<span class="nc" id="L50">            return List.of();</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if (erogatoreId == null) {</span>
+<span class="nc" id="L53">            return List.of();</span>
         }
-<span class="fc" id="L52">        var giaCaricate = LetturaConLock.gestite(entityManager, RichiestaJpa.class);</span>
-<span class="fc" id="L53">        var entita = entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L55">        var giaCaricate = LetturaConLock.gestite(entityManager, RichiestaJpa.class);</span>
+<span class="fc" id="L56">        var entita = entityManager.createQuery(&quot;&quot;&quot;</span>
                 select r from RichiestaJpa r
                 where r.erogatoreId = :erogatore
                   and r.stato in :stati
                 order by r.id
                 &quot;&quot;&quot;, RichiestaJpa.class)
-<span class="fc" id="L59">                .setParameter(&quot;erogatore&quot;, erogatoreId)</span>
-<span class="fc" id="L60">                .setParameter(&quot;stati&quot;, ANNULLABILI_PER_REVOCA)</span>
-<span class="fc" id="L61">                .setLockMode(LockModeType.PESSIMISTIC_WRITE)</span>
-<span class="fc" id="L62">                .getResultList();</span>
-<span class="fc" id="L63">        entita.stream().filter(r -&gt; giaCaricate.contains(r.getId()))</span>
-<span class="pc" id="L64">                .forEach(r -&gt; entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));</span>
-<span class="fc" id="L65">        return entita.stream().map(RichiestaJpa::aDominio).toList();</span>
+<span class="fc" id="L62">                .setParameter(&quot;erogatore&quot;, erogatoreId)</span>
+<span class="fc" id="L63">                .setParameter(&quot;stati&quot;, ANNULLABILI_PER_REVOCA)</span>
+<span class="fc" id="L64">                .setLockMode(LockModeType.PESSIMISTIC_WRITE)</span>
+<span class="fc" id="L65">                .getResultList();</span>
+<span class="fc" id="L66">        entita.stream().filter(r -&gt; giaCaricate.contains(r.getId()))</span>
+<span class="pc" id="L67">                .forEach(r -&gt; entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));</span>
+<span class="fc" id="L68">        return entita.stream().map(RichiestaJpa::aDominio).toList();</span>
     }
     @Override
     public RichiestaDiMisura registra(RichiestaDiMisura richiesta) {
-<span class="fc" id="L69">        return inserisci(richiesta, null);</span>
+<span class="fc" id="L72">        return inserisci(richiesta, null);</span>
     }
 
     @Override
     public RichiestaDiMisura registra(RichiestaDiMisura richiesta, ImprontaDescrizione impronta) {
-<span class="fc" id="L74">        return inserisci(richiesta, impronta.valore());</span>
+<span class="fc" id="L77">        return inserisci(richiesta, impronta.valore());</span>
     }
 
     private RichiestaDiMisura inserisci(RichiestaDiMisura richiesta, byte[] impronta) {
-<span class="fc" id="L78">        int inserite = entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L81">        int inserite = entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into richieste
                     (id, titolare_id, misura_id, tipo_destinatario, comune_codice,
                      description, inviata_il, stato, riferimento_invio, persone_nucleo, impronta_descrizione)
@@ -83,225 +86,244 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                         :persone, :impronta)
                 on conflict (titolare_id, riferimento_invio) do nothing
                 &quot;&quot;&quot;)
-<span class="fc" id="L86">                .setParameter(&quot;id&quot;, richiesta.id())</span>
-<span class="fc" id="L87">                .setParameter(&quot;titolare&quot;, richiesta.titolareId())</span>
-<span class="fc" id="L88">                .setParameter(&quot;misura&quot;, richiesta.misuraId())</span>
-<span class="fc" id="L89">                .setParameter(&quot;tipo&quot;, richiesta.tipoDestinatario().name())</span>
-<span class="fc" id="L90">                .setParameter(&quot;comune&quot;, richiesta.comuneCodice())</span>
-<span class="fc" id="L91">                .setParameter(&quot;descrizione&quot;, richiesta.description())</span>
-<span class="fc" id="L92">                .setParameter(&quot;inviata&quot;, richiesta.inviataIl())</span>
-<span class="fc" id="L93">                .setParameter(&quot;stato&quot;, richiesta.stato().name())</span>
-<span class="fc" id="L94">                .setParameter(&quot;riferimento&quot;, richiesta.riferimentoInvio())</span>
-<span class="fc" id="L95">                .setParameter(&quot;persone&quot;, richiesta.personeNucleo())</span>
-<span class="fc" id="L96">                .setParameter(&quot;impronta&quot;, new TypedParameterValue&lt;&gt;(StandardBasicTypes.BINARY, impronta))</span>
-<span class="fc" id="L97">                .executeUpdate();</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (inserite == 1) {</span>
-<span class="fc" id="L99">            registraTransizione(richiesta.id(), null, richiesta.stato(), OrigineTransizione.invio(richiesta));</span>
-<span class="fc" id="L100">            return richiesta;</span>
+<span class="fc" id="L89">                .setParameter(&quot;id&quot;, richiesta.id())</span>
+<span class="fc" id="L90">                .setParameter(&quot;titolare&quot;, richiesta.titolareId())</span>
+<span class="fc" id="L91">                .setParameter(&quot;misura&quot;, richiesta.misuraId())</span>
+<span class="fc" id="L92">                .setParameter(&quot;tipo&quot;, richiesta.tipoDestinatario().name())</span>
+<span class="fc" id="L93">                .setParameter(&quot;comune&quot;, richiesta.comuneCodice())</span>
+<span class="fc" id="L94">                .setParameter(&quot;descrizione&quot;, richiesta.description())</span>
+<span class="fc" id="L95">                .setParameter(&quot;inviata&quot;, richiesta.inviataIl())</span>
+<span class="fc" id="L96">                .setParameter(&quot;stato&quot;, richiesta.stato().name())</span>
+<span class="fc" id="L97">                .setParameter(&quot;riferimento&quot;, richiesta.riferimentoInvio())</span>
+<span class="fc" id="L98">                .setParameter(&quot;persone&quot;, richiesta.personeNucleo())</span>
+<span class="fc" id="L99">                .setParameter(&quot;impronta&quot;, new TypedParameterValue&lt;&gt;(StandardBasicTypes.BINARY, impronta))</span>
+<span class="fc" id="L100">                .executeUpdate();</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (inserite == 1) {</span>
+<span class="fc" id="L102">            registraTransizione(richiesta.id(), null, richiesta.stato(), OrigineTransizione.invio(richiesta));</span>
+<span class="fc" id="L103">            return richiesta;</span>
         }
         // READ COMMITTED: dopo il conflitto il secondo comando vede l'invio già committato.
-<span class="fc" id="L103">        return cercaPerInvio(richiesta.titolareId(), richiesta.riferimentoInvio())</span>
-<span class="pc" id="L104">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Impossibile registrare l'invio&quot;));</span>
+<span class="fc" id="L106">        return cercaPerInvio(richiesta.titolareId(), richiesta.riferimentoInvio())</span>
+<span class="pc" id="L107">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Impossibile registrare l'invio&quot;));</span>
     }
 
     @Override
     public Optional&lt;ImprontaDescrizione&gt; cercaImprontaDescrizione(UUID richiestaId) {
-<span class="fc" id="L109">        return entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L112">        return entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 select impronta_descrizione from richieste where id = :id and impronta_descrizione is not null
                 &quot;&quot;&quot;, byte[].class)
-<span class="fc" id="L112">                .setParameter(&quot;id&quot;, richiestaId)</span>
-<span class="fc" id="L113">                .getResultStream().findFirst().map(valore -&gt; new ImprontaDescrizione((byte[]) valore));</span>
+<span class="fc" id="L115">                .setParameter(&quot;id&quot;, richiestaId)</span>
+<span class="fc" id="L116">                .getResultStream().findFirst().map(valore -&gt; new ImprontaDescrizione((byte[]) valore));</span>
     }
 
     @Override
     public void bloccaRiferimentoPerRegistrazione(UUID titolareId, UUID riferimentoInvio) {
         // Condiviso: i ritenti concorrenti dello stesso invio restano ordinati dai lock del catalogo, come prima.
-<span class="fc" id="L119">        bloccaRiferimento(&quot;select 1 from pg_advisory_xact_lock_shared(:chiave)&quot;, titolareId, riferimentoInvio);</span>
-<span class="fc" id="L120">    }</span>
+<span class="fc" id="L122">        bloccaRiferimento(&quot;select 1 from pg_advisory_xact_lock_shared(:chiave)&quot;, titolareId, riferimentoInvio);</span>
+<span class="fc" id="L123">    }</span>
 
     @Override
     public void bloccaRiferimentoPerRifiuto(UUID titolareId, UUID riferimentoInvio) {
-<span class="fc" id="L124">        bloccaRiferimento(&quot;select 1 from pg_advisory_xact_lock(:chiave)&quot;, titolareId, riferimentoInvio);</span>
-<span class="fc" id="L125">    }</span>
+<span class="fc" id="L127">        bloccaRiferimento(&quot;select 1 from pg_advisory_xact_lock(:chiave)&quot;, titolareId, riferimentoInvio);</span>
+<span class="fc" id="L128">    }</span>
 
     private void bloccaRiferimento(String istruzione, UUID titolareId, UUID riferimentoInvio) {
         // Chiave del lock derivata da OPT e riferimento: una collisione fa solo attendere un altro invio.
-<span class="fc" id="L129">        long chiave = UUID.nameUUIDFromBytes((&quot;richieste.invio:&quot; + titolareId + &quot;:&quot; + riferimentoInvio)</span>
-<span class="fc" id="L130">                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();</span>
-<span class="fc" id="L131">        entityManager.createNativeQuery(istruzione, Integer.class)</span>
-<span class="fc" id="L132">                .setParameter(&quot;chiave&quot;, chiave)</span>
-<span class="fc" id="L133">                .getSingleResult();</span>
-<span class="fc" id="L134">    }</span>
+<span class="fc" id="L132">        long chiave = UUID.nameUUIDFromBytes((&quot;richieste.invio:&quot; + titolareId + &quot;:&quot; + riferimentoInvio)</span>
+<span class="fc" id="L133">                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();</span>
+<span class="fc" id="L134">        entityManager.createNativeQuery(istruzione, Integer.class)</span>
+<span class="fc" id="L135">                .setParameter(&quot;chiave&quot;, chiave)</span>
+<span class="fc" id="L136">                .getSingleResult();</span>
+<span class="fc" id="L137">    }</span>
 
     @Override
     public void registraRifiutoInvio(UUID titolareId, UUID riferimentoInvio, Instant istante) {
-<span class="fc" id="L138">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L141">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into richieste_invii_rifiutati (titolare_id, riferimento_invio, rifiutato_il)
                 values (:titolare, :riferimento, :istante)
                 on conflict (titolare_id, riferimento_invio) do nothing
                 &quot;&quot;&quot;)
-<span class="fc" id="L143">                .setParameter(&quot;titolare&quot;, titolareId)</span>
-<span class="fc" id="L144">                .setParameter(&quot;riferimento&quot;, riferimentoInvio)</span>
-<span class="fc" id="L145">                .setParameter(&quot;istante&quot;, istante)</span>
-<span class="fc" id="L146">                .executeUpdate();</span>
-<span class="fc" id="L147">    }</span>
+<span class="fc" id="L146">                .setParameter(&quot;titolare&quot;, titolareId)</span>
+<span class="fc" id="L147">                .setParameter(&quot;riferimento&quot;, riferimentoInvio)</span>
+<span class="fc" id="L148">                .setParameter(&quot;istante&quot;, istante)</span>
+<span class="fc" id="L149">                .executeUpdate();</span>
+<span class="fc" id="L150">    }</span>
 
     @Override
     public boolean invioRifiutato(UUID titolareId, UUID riferimentoInvio) {
-<span class="fc" id="L151">        return !entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L154">        return !entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 select 1 from richieste_invii_rifiutati
                 where titolare_id = :titolare and riferimento_invio = :riferimento
                 &quot;&quot;&quot;, Integer.class)
-<span class="fc" id="L155">                .setParameter(&quot;titolare&quot;, titolareId)</span>
-<span class="fc" id="L156">                .setParameter(&quot;riferimento&quot;, riferimentoInvio)</span>
-<span class="fc bfc" id="L157" title="All 2 branches covered.">                .getResultList().isEmpty();</span>
+<span class="fc" id="L158">                .setParameter(&quot;titolare&quot;, titolareId)</span>
+<span class="fc" id="L159">                .setParameter(&quot;riferimento&quot;, riferimentoInvio)</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">                .getResultList().isEmpty();</span>
     }
 
     @Override
     public Optional&lt;RichiestaDiMisura&gt; cercaPerId(UUID id) {
-<span class="fc" id="L162">        return Optional.ofNullable(entityManager.find(RichiestaJpa.class, id)).map(RichiestaJpa::aDominio);</span>
+<span class="fc" id="L165">        return Optional.ofNullable(entityManager.find(RichiestaJpa.class, id)).map(RichiestaJpa::aDominio);</span>
     }
 
     @Override
     public List&lt;RichiestaDiMisura&gt; cercaPerIds(Collection&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if (ids.isEmpty()) {</span>
-<span class="nc" id="L168">            return List.of();</span>
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if (ids.isEmpty()) {</span>
+<span class="nc" id="L171">            return List.of();</span>
         }
-<span class="fc" id="L170">        return entityManager.createQuery(&quot;select r from RichiestaJpa r where r.id in :ids&quot;, RichiestaJpa.class)</span>
-<span class="fc" id="L171">                .setParameter(&quot;ids&quot;, Set.copyOf(ids))</span>
-<span class="fc" id="L172">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
+<span class="fc" id="L173">        return entityManager.createQuery(&quot;select r from RichiestaJpa r where r.id in :ids&quot;, RichiestaJpa.class)</span>
+<span class="fc" id="L174">                .setParameter(&quot;ids&quot;, Set.copyOf(ids))</span>
+<span class="fc" id="L175">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
     }
 
     @Override
     public boolean esiste(UUID id) {
-<span class="fc" id="L177">        return !entityManager.createQuery(&quot;select r.id from RichiestaJpa r where r.id = :id&quot;, UUID.class)</span>
-<span class="pc bpc" id="L178" title="1 of 2 branches missed.">                .setParameter(&quot;id&quot;, id).getResultList().isEmpty();</span>
+<span class="fc" id="L180">        return !entityManager.createQuery(&quot;select r.id from RichiestaJpa r where r.id = :id&quot;, UUID.class)</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">                .setParameter(&quot;id&quot;, id).getResultList().isEmpty();</span>
     }
 
     @Override
     public Optional&lt;RichiestaDiMisura&gt; cercaPerAggiornamento(UUID id) {
-<span class="fc" id="L183">        return LetturaConLock.blocca(entityManager, RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE)</span>
-<span class="fc" id="L184">                .map(RichiestaJpa::aDominio);</span>
+<span class="fc" id="L186">        return LetturaConLock.blocca(entityManager, RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE)</span>
+<span class="fc" id="L187">                .map(RichiestaJpa::aDominio);</span>
     }
 
     @Override
     public boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine) {
-<span class="fc" id="L189">        var entita = entityManager.find(RichiestaJpa.class, richiesta.id());</span>
-<span class="pc bpc" id="L190" title="2 of 4 branches missed.">        if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {</span>
-<span class="nc" id="L191">            throw new IllegalStateException(&quot;Aggiornamento senza lock della richiesta&quot;);</span>
+<span class="fc" id="L192">        var entita = entityManager.find(RichiestaJpa.class, richiesta.id());</span>
+<span class="pc bpc" id="L193" title="2 of 4 branches missed.">        if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {</span>
+<span class="nc" id="L194">            throw new IllegalStateException(&quot;Aggiornamento senza lock della richiesta&quot;);</span>
         }
         // Sotto lock l'entità riflette la riga bloccata e le modifiche della transazione: una
         // transizione già salvata o calcolata da una lettura precedente al lock non passa.
-<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (entita.getStato() != statoAtteso) {</span>
-<span class="fc" id="L196">            return false;</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (entita.getStato() != statoAtteso) {</span>
+<span class="fc" id="L199">            return false;</span>
         }
-<span class="pc bpc" id="L198" title="1 of 2 branches missed.">        if (richiesta.stato() == statoAtteso) {</span>
-<span class="nc" id="L199">            throw new IllegalArgumentException(&quot;La transizione non cambia lo stato della pratica&quot;);</span>
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">        if (richiesta.stato() == statoAtteso) {</span>
+<span class="nc" id="L202">            throw new IllegalArgumentException(&quot;La transizione non cambia lo stato della pratica&quot;);</span>
         }
-<span class="fc" id="L201">        entita.aggiorna(richiesta);</span>
-<span class="fc" id="L202">        registraTransizione(richiesta.id(), statoAtteso, richiesta.stato(), origine);</span>
-<span class="fc" id="L203">        return true;</span>
+<span class="fc" id="L204">        entita.aggiorna(richiesta, origine.avvenutaIl());</span>
+<span class="fc" id="L205">        registraTransizione(richiesta.id(), statoAtteso, richiesta.stato(), origine);</span>
+<span class="fc" id="L206">        return true;</span>
     }
 
     @Override
     public Map&lt;UUID, Instant&gt; entrateNegliStati(Map&lt;UUID, StatoRichiesta&gt; statiLetti) {
-<span class="pc bpc" id="L208" title="1 of 2 branches missed.">        if (statiLetti.isEmpty()) {</span>
-<span class="nc" id="L209">            return Map.of();</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">        if (statiLetti.isEmpty()) {</span>
+<span class="nc" id="L212">            return Map.of();</span>
         }
         // Lo stato viene da chi ha letto la pratica, non dalla riga attuale: una transizione
         // registrata nel frattempo non può dare a quello stato l'istante di un altro.
-<span class="fc" id="L213">        var righe = entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L216">        var righe = entityManager.createQuery(&quot;&quot;&quot;</span>
                 select t.richiestaId, t.statoA, max(t.avvenutaIl) from TransizioneRichiestaJpa t
                 where t.richiestaId in :ids
                 group by t.richiestaId, t.statoA
                 &quot;&quot;&quot;, Object[].class)
-<span class="fc" id="L218">                .setParameter(&quot;ids&quot;, Set.copyOf(statiLetti.keySet()))</span>
-<span class="fc" id="L219">                .getResultList();</span>
-<span class="fc" id="L220">        Map&lt;UUID, Instant&gt; risultato = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L221" title="All 2 branches covered.">        righe.stream().filter(r -&gt; r[1] == statiLetti.get((UUID) r[0]))</span>
-<span class="fc" id="L222">                .forEach(r -&gt; risultato.put((UUID) r[0], (Instant) r[2]));</span>
-<span class="fc" id="L223">        return Map.copyOf(risultato);</span>
+<span class="fc" id="L221">                .setParameter(&quot;ids&quot;, Set.copyOf(statiLetti.keySet()))</span>
+<span class="fc" id="L222">                .getResultList();</span>
+<span class="fc" id="L223">        Map&lt;UUID, Instant&gt; risultato = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">        righe.stream().filter(r -&gt; r[1] == statiLetti.get((UUID) r[0]))</span>
+<span class="fc" id="L225">                .forEach(r -&gt; risultato.put((UUID) r[0], (Instant) r[2]));</span>
+<span class="fc" id="L226">        return Map.copyOf(risultato);</span>
     }
 
     /** Aggiunge allo storico il cambio di stato, che si salva con la transazione chiamante. */
     private void registraTransizione(UUID richiestaId, StatoRichiesta da, StatoRichiesta a,
             OrigineTransizione origine) {
-<span class="fc" id="L229">        entityManager.persist(new TransizioneRichiestaJpa(richiestaId, da, a, origine));</span>
-<span class="fc" id="L230">    }</span>
+<span class="fc" id="L232">        entityManager.persist(new TransizioneRichiestaJpa(richiestaId, da, a, origine));</span>
+<span class="fc" id="L233">    }</span>
 
     @Override
     public Map&lt;UUID, Integer&gt; carichiConfermati(Instant da) {
-<span class="fc" id="L234">        var righe = entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L237">        var righe = entityManager.createQuery(&quot;&quot;&quot;</span>
                 select r.erogatoreId, count(r) from RichiestaJpa r
                 where r.stato = :stato and r.accordo.dataOra &gt;= :da and r.erogatoreId is not null
                 group by r.erogatoreId
                 &quot;&quot;&quot;, Object[].class)
-<span class="fc" id="L239">                .setParameter(&quot;stato&quot;, StatoRichiesta.CONFERMATA).setParameter(&quot;da&quot;, da).getResultList();</span>
-<span class="fc" id="L240">        Map&lt;UUID, Integer&gt; risultato = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L241">        righe.forEach(r -&gt; risultato.put((UUID) r[0], Math.toIntExact((Long) r[1])));</span>
-<span class="fc" id="L242">        return Map.copyOf(risultato);</span>
+<span class="fc" id="L242">                .setParameter(&quot;stato&quot;, StatoRichiesta.CONFERMATA).setParameter(&quot;da&quot;, da).getResultList();</span>
+<span class="fc" id="L243">        Map&lt;UUID, Integer&gt; risultato = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L244">        righe.forEach(r -&gt; risultato.put((UUID) r[0], Math.toIntExact((Long) r[1])));</span>
+<span class="fc" id="L245">        return Map.copyOf(risultato);</span>
     }
 
     @Override
     public Optional&lt;RichiestaDiMisura&gt; cercaPerInvio(UUID titolareId, UUID riferimentoInvio) {
-<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
-<span class="fc" id="L248">            return Optional.empty();</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
+<span class="fc" id="L251">            return Optional.empty();</span>
         }
-<span class="fc" id="L250">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L253">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select r from RichiestaJpa r
                 where r.titolareId = :titolare and r.riferimentoInvio = :riferimento
                 &quot;&quot;&quot;, RichiestaJpa.class)
-<span class="fc" id="L254">                .setParameter(&quot;titolare&quot;, titolareId).setParameter(&quot;riferimento&quot;, riferimentoInvio)</span>
-<span class="fc" id="L255">                .getResultStream().findFirst().map(RichiestaJpa::aDominio);</span>
+<span class="fc" id="L257">                .setParameter(&quot;titolare&quot;, titolareId).setParameter(&quot;riferimento&quot;, riferimentoInvio)</span>
+<span class="fc" id="L258">                .getResultStream().findFirst().map(RichiestaJpa::aDominio);</span>
     }
 
     @Override
     public List&lt;RichiestaDiMisura&gt; cercaPerTitolare(UUID titolareId, FiltroRichieste filtro, Paginazione pagina) {
-<span class="fc" id="L260">        return leggi(Condizioni.perTitolare(titolareId, filtro), filtro, pagina);</span>
+<span class="fc" id="L263">        return leggi(Condizioni.perTitolare(titolareId, filtro), filtro, pagina);</span>
     }
 
     @Override
     public long contaPerTitolare(UUID titolareId, FiltroRichieste filtro) {
-<span class="fc" id="L265">        return conta(Condizioni.perTitolare(titolareId, filtro));</span>
+<span class="fc" id="L268">        return conta(Condizioni.perTitolare(titolareId, filtro));</span>
     }
 
     @Override
     public List&lt;RichiestaDiMisura&gt; codaBanco(FiltroRichieste filtro, Paginazione pagina) {
-<span class="fc" id="L270">        return leggi(Condizioni.codaBanco(filtro), filtro, pagina);</span>
+<span class="fc" id="L273">        return leggi(Condizioni.codaBanco(filtro), filtro, pagina);</span>
     }
 
     @Override
     public long contaCodaBanco(FiltroRichieste filtro) {
-<span class="fc" id="L275">        return conta(Condizioni.codaBanco(filtro));</span>
+<span class="fc" id="L278">        return conta(Condizioni.codaBanco(filtro));</span>
     }
 
     @Override
     public Map&lt;StatoRichiesta, Long&gt; contaCodaPerStato() {
-<span class="fc" id="L280">        Map&lt;StatoRichiesta, Long&gt; conteggi = new EnumMap&lt;&gt;(StatoRichiesta.class);</span>
-<span class="fc" id="L281">        CODA_BANCO.forEach(stato -&gt; conteggi.put(stato, 0L));</span>
-<span class="fc" id="L282">        entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L283">        Map&lt;StatoRichiesta, Long&gt; conteggi = new EnumMap&lt;&gt;(StatoRichiesta.class);</span>
+<span class="fc" id="L284">        CODA_BANCO.forEach(stato -&gt; conteggi.put(stato, 0L));</span>
+<span class="fc" id="L285">        entityManager.createQuery(&quot;&quot;&quot;</span>
                 select r.stato, count(r) from RichiestaJpa r where r.stato in :stati group by r.stato
                 &quot;&quot;&quot;, Object[].class)
-<span class="fc" id="L285">                .setParameter(&quot;stati&quot;, CODA_BANCO)</span>
-<span class="fc" id="L286">                .getResultList()</span>
-<span class="fc" id="L287">                .forEach(riga -&gt; conteggi.put((StatoRichiesta) riga[0], (Long) riga[1]));</span>
-<span class="fc" id="L288">        return Collections.unmodifiableMap(conteggi);</span>
+<span class="fc" id="L288">                .setParameter(&quot;stati&quot;, CODA_BANCO)</span>
+<span class="fc" id="L289">                .getResultList()</span>
+<span class="fc" id="L290">                .forEach(riga -&gt; conteggi.put((StatoRichiesta) riga[0], (Long) riga[1]));</span>
+<span class="fc" id="L291">        return Collections.unmodifiableMap(conteggi);</span>
+    }
+
+    @Override
+    public List&lt;EsitoArchiviato&gt; archivioEsiti(FiltroArchivio filtro, Paginazione pagina) {
+        // Stesso ordine dell'indice dell'archivio, letto in un verso o nell'altro: senza data in fondo ai recenti.
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        String ordine = filtro.ricerca().piuRecentiPrima()</span>
+<span class="fc" id="L298">                ? &quot; order by r.esitoIl desc nulls last, r.id desc&quot;</span>
+<span class="fc" id="L299">                : &quot; order by r.esitoIl asc nulls first, r.id asc&quot;;</span>
+<span class="fc" id="L300">        Condizioni condizioni = Condizioni.archivio(filtro);</span>
+<span class="fc" id="L301">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(&quot;select r from RichiestaJpa r where &quot;,</span>
+<span class="fc" id="L302">                        condizioni.clausola(), ordine), RichiestaJpa.class))</span>
+<span class="fc" id="L303">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L304">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L305">                .getResultList().stream().map(r -&gt; new EsitoArchiviato(r.aDominio(), r.getEsitoIl())).toList();</span>
+    }
+
+    @Override
+    public long contaArchivioEsiti(FiltroArchivio filtro) {
+<span class="fc" id="L310">        return conta(Condizioni.archivio(filtro));</span>
     }
 
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
     private List&lt;RichiestaDiMisura&gt; leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
-<span class="fc bfc" id="L293" title="All 2 branches covered.">        String verso = filtro.piuRecentiPrima() ? &quot; desc&quot; : &quot;&quot;;</span>
-<span class="fc" id="L294">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(&quot;select r from RichiestaJpa r where &quot;,</span>
-<span class="fc" id="L295">                        condizioni.clausola(), &quot; order by r.inviataIl&quot;, verso, &quot;, r.id&quot;, verso), RichiestaJpa.class))</span>
-<span class="fc" id="L296">                .setFirstResult(pagina.primo())</span>
-<span class="fc" id="L297">                .setMaxResults(pagina.dimensione())</span>
-<span class="fc" id="L298">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">        String verso = filtro.piuRecentiPrima() ? &quot; desc&quot; : &quot;&quot;;</span>
+<span class="fc" id="L316">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(&quot;select r from RichiestaJpa r where &quot;,</span>
+<span class="fc" id="L317">                        condizioni.clausola(), &quot; order by r.inviataIl&quot;, verso, &quot;, r.id&quot;, verso), RichiestaJpa.class))</span>
+<span class="fc" id="L318">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L319">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L320">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
     }
 
     private long conta(Condizioni condizioni) {
-<span class="fc" id="L302">        return condizioni.parametri(entityManager.createQuery(</span>
-<span class="fc" id="L303">                QueryHql.componi(&quot;select count(r) from RichiestaJpa r where &quot;, condizioni.clausola()), Long.class))</span>
-<span class="fc" id="L304">                .getSingleResult();</span>
+<span class="fc" id="L324">        return condizioni.parametri(entityManager.createQuery(</span>
+<span class="fc" id="L325">                QueryHql.componi(&quot;select count(r) from RichiestaJpa r where &quot;, condizioni.clausola()), Long.class))</span>
+<span class="fc" id="L326">                .getSingleResult();</span>
     }
 
     /**
@@ -311,52 +333,83 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
      */
     private static final class Condizioni {
         private final StringBuilder clausola;
-<span class="fc" id="L314">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L336">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
 
-<span class="fc" id="L316">        private Condizioni(String perimetro, String nome, Object valore, FiltroRichieste filtro) {</span>
-<span class="fc" id="L317">            clausola = new StringBuilder(perimetro);</span>
-<span class="fc" id="L318">            valori.put(nome, valore);</span>
-<span class="fc bfc" id="L319" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
-<span class="fc" id="L320">                clausola.append(&quot; and r.stato = :stato&quot;);</span>
-<span class="fc" id="L321">                valori.put(&quot;stato&quot;, filtro.stato());</span>
+<span class="fc" id="L338">        private Condizioni(String perimetro, String nome, Object valore, FiltroRichieste filtro) {</span>
+<span class="fc" id="L339">            clausola = new StringBuilder(perimetro);</span>
+<span class="fc" id="L340">            valori.put(nome, valore);</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
+<span class="fc" id="L342">                clausola.append(&quot; and r.stato = :stato&quot;);</span>
+<span class="fc" id="L343">                valori.put(&quot;stato&quot;, filtro.stato());</span>
             }
-<span class="fc bfc" id="L323" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
-<span class="fc" id="L324">                var corrispondenze = filtro.parole().get(indice);</span>
-<span class="fc" id="L325">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L326">                aggiungi(alternative, &quot;r.misuraId in :misure&quot; + indice, &quot;misure&quot; + indice, corrispondenze.misure());</span>
-<span class="fc" id="L327">                aggiungi(alternative, &quot;r.titolareId in :titolari&quot; + indice, &quot;titolari&quot; + indice,</span>
-<span class="fc" id="L328">                        corrispondenze.titolari());</span>
-<span class="fc" id="L329">                aggiungi(alternative, &quot;r.comuneCodice in :comuni&quot; + indice, &quot;comuni&quot; + indice,</span>
-<span class="fc" id="L330">                        corrispondenze.comuni());</span>
-<span class="fc" id="L331">                aggiungi(alternative, &quot;r.stato in :statiCercati&quot; + indice, &quot;statiCercati&quot; + indice,</span>
-<span class="fc" id="L332">                        corrispondenze.stati());</span>
-<span class="pc bpc" id="L333" title="1 of 2 branches missed.">                clausola.append(alternative.isEmpty() ? &quot; and 1 = 0&quot; : &quot; and (&quot; + String.join(&quot; or &quot;, alternative) + &quot;)&quot;);</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
+<span class="fc" id="L346">                var corrispondenze = filtro.parole().get(indice);</span>
+<span class="fc" id="L347">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L348">                aggiungi(alternative, &quot;r.misuraId in :misure&quot; + indice, &quot;misure&quot; + indice, corrispondenze.misure());</span>
+<span class="fc" id="L349">                aggiungi(alternative, &quot;r.titolareId in :titolari&quot; + indice, &quot;titolari&quot; + indice,</span>
+<span class="fc" id="L350">                        corrispondenze.titolari());</span>
+<span class="fc" id="L351">                aggiungi(alternative, &quot;r.comuneCodice in :comuni&quot; + indice, &quot;comuni&quot; + indice,</span>
+<span class="fc" id="L352">                        corrispondenze.comuni());</span>
+<span class="fc" id="L353">                aggiungi(alternative, &quot;r.stato in :statiCercati&quot; + indice, &quot;statiCercati&quot; + indice,</span>
+<span class="fc" id="L354">                        corrispondenze.stati());</span>
+<span class="pc bpc" id="L355" title="1 of 2 branches missed.">                clausola.append(alternative.isEmpty() ? &quot; and 1 = 0&quot; : &quot; and (&quot; + String.join(&quot; or &quot;, alternative) + &quot;)&quot;);</span>
             }
-<span class="fc" id="L335">        }</span>
+<span class="fc" id="L357">        }</span>
 
         static Condizioni perTitolare(UUID titolareId, FiltroRichieste filtro) {
-<span class="fc" id="L338">            return new Condizioni(&quot;r.titolareId = :titolare&quot;, &quot;titolare&quot;, titolareId, filtro);</span>
+<span class="fc" id="L360">            return new Condizioni(&quot;r.titolareId = :titolare&quot;, &quot;titolare&quot;, titolareId, filtro);</span>
         }
 
         static Condizioni codaBanco(FiltroRichieste filtro) {
-<span class="fc" id="L342">            return new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, CODA_BANCO, filtro);</span>
+<span class="fc" id="L364">            return new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, CODA_BANCO, filtro);</span>
+        }
+
+        /** Archivio degli esiti: periodo dell'esito e dati scaduti si aggiungono a esito e parole. */
+        static Condizioni archivio(FiltroArchivio filtro) {
+<span class="fc" id="L369">            var condizioni = new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, ESITI, filtro.ricerca());</span>
+<span class="fc" id="L370">            condizioni.aggiungiSePresente(&quot; and r.esitoIl &gt;= :dal&quot;, &quot;dal&quot;, filtro.dal());</span>
+<span class="fc" id="L371">            condizioni.aggiungiSePresente(&quot; and r.esitoIl &lt; :al&quot;, &quot;al&quot;, filtro.al());</span>
+<span class="fc" id="L372">            condizioni.escludiDatiScaduti(filtro.datiScaduti());</span>
+<span class="fc" id="L373">            return condizioni;</span>
         }
 
         String clausola() {
-<span class="fc" id="L346">            return clausola.toString();</span>
+<span class="fc" id="L377">            return clausola.toString();</span>
         }
 
         &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
-<span class="fc" id="L350">            valori.forEach(query::setParameter);</span>
-<span class="fc" id="L351">            return query;</span>
+<span class="fc" id="L381">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L382">            return query;</span>
         }
 
-        private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
-<span class="fc bfc" id="L355" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
-<span class="fc" id="L356">                alternative.add(condizione);</span>
-<span class="fc" id="L357">                valori.put(nome, ammessi);</span>
+        private void aggiungiSePresente(String condizione, String nome, Object valore) {
+<span class="fc bfc" id="L386" title="All 2 branches covered.">            if (valore != null) {</span>
+<span class="fc" id="L387">                clausola.append(condizione);</span>
+<span class="fc" id="L388">                valori.put(nome, valore);</span>
             }
-<span class="fc" id="L359">        }</span>
+<span class="fc" id="L390">        }</span>
+
+        /**
+         * Una condizione per OPT: le OPT con i dati scaduti sono poche, quelle revocate da oltre il periodo di
+         * conservazione, e il confronto con la data d'invio lascia visibili le richieste inviate dopo una riattivazione.
+         */
+        private void escludiDatiScaduti(Map&lt;UUID, Instant&gt; datiScaduti) {
+<span class="fc" id="L397">            int indice = 0;</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">            for (var scadenza : datiScaduti.entrySet()) {</span>
+<span class="fc" id="L399">                clausola.append(&quot; and not (r.titolareId = :scaduto&quot;).append(indice)</span>
+<span class="fc" id="L400">                        .append(&quot; and r.inviataIl &lt;= :scadutoFino&quot;).append(indice).append(')');</span>
+<span class="fc" id="L401">                valori.put(&quot;scaduto&quot; + indice, scadenza.getKey());</span>
+<span class="fc" id="L402">                valori.put(&quot;scadutoFino&quot; + indice, scadenza.getValue());</span>
+<span class="fc" id="L403">                indice++;</span>
+<span class="fc" id="L404">            }</span>
+<span class="fc" id="L405">        }</span>
+
+        private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
+<span class="fc bfc" id="L408" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
+<span class="fc" id="L409">                alternative.add(condizione);</span>
+<span class="fc" id="L410">                valori.put(nome, ammessi);</span>
+            }
+<span class="fc" id="L412">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

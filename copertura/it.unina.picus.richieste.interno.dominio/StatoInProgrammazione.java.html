@@ -56,14 +56,20 @@ import java.util.Set;
 <span class="fc" id="L56">        return true;</span>
     }
 
+    /** Lo scambio di proposte precede la conferma e si chiude con essa. */
+    @Override
+    public boolean consenteTrattativa() {
+<span class="fc" id="L62">        return true;</span>
+    }
+
     @Override
     public boolean annullabilePerRevocaErogatore() {
-<span class="fc" id="L61">        return true;</span>
+<span class="fc" id="L67">        return true;</span>
     }
 
     @Override
     public OptionalInt tappa() {
-<span class="fc" id="L66">        return OptionalInt.of(2);</span>
+<span class="fc" id="L72">        return OptionalInt.of(2);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

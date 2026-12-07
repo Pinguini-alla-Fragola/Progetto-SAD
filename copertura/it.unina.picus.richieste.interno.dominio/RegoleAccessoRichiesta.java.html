@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.shared.ControlloAccesso;
@@ -41,65 +42,70 @@ public final class RegoleAccessoRichiesta {
      */
     public record Soggetti(UUID titolareId, UUID erogatoreId) {
         /** Una richiesta ha sempre un titolare. */
-<span class="fc" id="L44">        public Soggetti {</span>
-<span class="fc" id="L45">            Objects.requireNonNull(titolareId, &quot;titolareId&quot;);</span>
-<span class="fc" id="L46">        }</span>
+<span class="fc" id="L45">        public Soggetti {</span>
+<span class="fc" id="L46">            Objects.requireNonNull(titolareId, &quot;titolareId&quot;);</span>
+<span class="fc" id="L47">        }</span>
     }
 
     /** Attore e soggetti della richiesta su cui si decide. */
-<span class="fc" id="L50">    private record Contesto(IdentitaAutenticata attore, Soggetti soggetti) {</span>
+<span class="fc" id="L51">    private record Contesto(IdentitaAutenticata attore, Soggetti soggetti) {</span>
     }
 
     // -- regole come dati
     // Ruoli ammessi dalle operazioni che dipendono solo dal ruolo di chi le intende eseguire.
-<span class="fc" id="L55">    private static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
-<span class="fc" id="L56">    private static final Set&lt;RuoloUtente&gt; SOLO_OPT = Set.of(RuoloUtente.OPT);</span>
-<span class="fc" id="L57">    private static final Set&lt;RuoloUtente&gt; EROGATORI = Set.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L56">    private static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
+<span class="fc" id="L57">    private static final Set&lt;RuoloUtente&gt; SOLO_OPT = Set.of(RuoloUtente.OPT);</span>
+<span class="fc" id="L58">    private static final Set&lt;RuoloUtente&gt; EROGATORI = Set.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
 
     // Relazioni con la richiesta: una per riga della tabella della #28.
     // sono tre domande sull'attore che possono essere riusate in tutto il codice
     // la E iniziale sta per &quot;è&quot;: &quot;è il Banco?&quot;, &quot;è il titolare?&quot;, &quot;è l'erogatore assegnato?&quot;
     // serve per la quinta Acceptance criteria
-<span class="fc" id="L63">    private static final Predicate&lt;Contesto&gt; E_BANCO =</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">            c -&gt; c.attore().ruolo() == RuoloUtente.BANCO;</span>
+<span class="fc" id="L64">    private static final Predicate&lt;Contesto&gt; E_BANCO =</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">            c -&gt; c.attore().ruolo() == RuoloUtente.BANCO;</span>
 
     // due condizioni in and perché l'accesso ai dati per una richiesta deve essere consentito unicamente
     // all'account che ha come ruolo OPT ma che è anche il titolare della richiesta
     // Serve per soddisfare il primo Acceptance criteria.
-<span class="fc" id="L69">    private static final Predicate&lt;Contesto&gt; E_TITOLARE =</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">            c -&gt; c.attore().ruolo() == RuoloUtente.OPT</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">                    &amp;&amp; c.attore().accountId().equals(c.soggetti().titolareId());</span>
+<span class="fc" id="L70">    private static final Predicate&lt;Contesto&gt; E_TITOLARE =</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            c -&gt; c.attore().ruolo() == RuoloUtente.OPT</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">                    &amp;&amp; c.attore().accountId().equals(c.soggetti().titolareId());</span>
 
     // equals sull'attore: se l'erogatore non c'è ancora (null) il risultato è false, mai true.
-<span class="fc" id="L74">    private static final Predicate&lt;Contesto&gt; E_EROGATORE_ASSEGNATO =</span>
-<span class="pc bpc" id="L75" title="1 of 2 branches missed.">            c -&gt; EROGATORI.contains(c.attore().ruolo())</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">                    &amp;&amp; c.attore().accountId().equals(c.soggetti().erogatoreId());</span>
+<span class="fc" id="L75">    private static final Predicate&lt;Contesto&gt; E_EROGATORE_ASSEGNATO =</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            c -&gt; EROGATORI.contains(c.attore().ruolo())</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                    &amp;&amp; c.attore().accountId().equals(c.soggetti().erogatoreId());</span>
 
     // Politiche: chi può fare cosa. Oggi coincidono, ma nascono da requisiti diversi e restano
     // separate, così cambiarne una non modifica l'altra.
-<span class="fc" id="L80">    private static final Predicate&lt;Contesto&gt; PUO_CONSULTARE =</span>
-<span class="fc" id="L81">            E_BANCO.or(E_TITOLARE).or(E_EROGATORE_ASSEGNATO);</span>
+<span class="fc" id="L81">    private static final Predicate&lt;Contesto&gt; PUO_CONSULTARE =</span>
+<span class="fc" id="L82">            E_BANCO.or(E_TITOLARE).or(E_EROGATORE_ASSEGNATO);</span>
 
-<span class="fc" id="L83">    private static final Predicate&lt;Contesto&gt; PUO_ANNULLARE =</span>
-<span class="fc" id="L84">            E_BANCO.or(E_TITOLARE).or(E_EROGATORE_ASSEGNATO);</span>
+<span class="fc" id="L84">    private static final Predicate&lt;Contesto&gt; PUO_ANNULLARE =</span>
+<span class="fc" id="L85">            E_BANCO.or(E_TITOLARE).or(E_EROGATORE_ASSEGNATO);</span>
 
-<span class="fc" id="L86">    private static final Predicate&lt;Contesto&gt; VEDE_DATI_DEL_TITOLARE =</span>
-<span class="fc" id="L87">            E_BANCO.or(E_TITOLARE);</span>
+<span class="fc" id="L87">    private static final Predicate&lt;Contesto&gt; VEDE_DATI_DEL_TITOLARE =</span>
+<span class="fc" id="L88">            E_BANCO.or(E_TITOLARE);</span>
+
+    /** Ruoli che possono partecipare a uno scambio di proposte: il Banco e chi può essere assegnato. */
+<span class="fc" id="L91">    private static final Set&lt;RuoloUtente&gt; TRATTATIVA = Set.of(RuoloUtente.BANCO, RuoloUtente.OPT,</span>
+            RuoloUtente.OPERATORE);
+    private static final String TRATTATIVA_RISERVATA = &quot;Proposte riservate al Banco e all'erogatore assegnato&quot;;
 
     /**
      * Regola di un comando: i ruoli si controllano prima di leggere la pratica, così un ruolo
      * estraneo riceve {@code 403} e non {@code 404} o {@code 409}; la relazione si controlla sui
      * soggetti salvati.
      */
-<span class="fc" id="L94">    private record Politica(Set&lt;RuoloUtente&gt; ruoli, Predicate&lt;Contesto&gt; relazione, String messaggio) {</span>
+<span class="fc" id="L100">    private record Politica(Set&lt;RuoloUtente&gt; ruoli, Predicate&lt;Contesto&gt; relazione, String messaggio) {</span>
     }
 
     // I comandi di coordinamento dipendono solo dal ruolo: per il Banco la relazione è sempre vera.
-<span class="fc" id="L98">    private static final Politica COORDINAMENTO =</span>
+<span class="fc" id="L104">    private static final Politica COORDINAMENTO =</span>
             new Politica(SOLO_BANCO, E_BANCO, &quot;Operazione riservata al Banco&quot;);
 
-<span class="fc" id="L101">    private static final Politica ANNULLAMENTO = new Politica(</span>
-<span class="fc" id="L102">            Set.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), PUO_ANNULLARE,</span>
+<span class="fc" id="L107">    private static final Politica ANNULLAMENTO = new Politica(</span>
+<span class="fc" id="L108">            Set.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), PUO_ANNULLARE,</span>
             &quot;Annullamento non consentito&quot;);
 
     private RegoleAccessoRichiesta() {
@@ -115,8 +121,8 @@ public final class RegoleAccessoRichiesta {
      * @see CoordinamentoRichiesteApi#cercaErogatoriOrdinati
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L118">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L119">    }</span>
+<span class="fc" id="L124">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
+<span class="fc" id="L125">    }</span>
 
     /**
      * Operazioni della OPT richiedente: invio ed elenco delle proprie richieste.
@@ -127,8 +133,8 @@ public final class RegoleAccessoRichiesta {
      * @see InvioRichiesteApi#elencoRichiesteOpt
      */
     public static void verificaOpt(IdentitaAutenticata attore) {
-<span class="fc" id="L130">        richiediRuolo(attore, SOLO_OPT, &quot;Operazione riservata alle OPT&quot;);</span>
-<span class="fc" id="L131">    }</span>
+<span class="fc" id="L136">        richiediRuolo(attore, SOLO_OPT, &quot;Operazione riservata alle OPT&quot;);</span>
+<span class="fc" id="L137">    }</span>
 
     /**
      * Contatti di disponibilità, riservati a chi può erogare: OPT e operatori. Il destinatario
@@ -138,8 +144,8 @@ public final class RegoleAccessoRichiesta {
      * @throws SecurityException se l'identità è incompleta o l'attore non ha un ruolo da erogatore
      */
     public static void verificaErogatore(IdentitaAutenticata attore) {
-<span class="fc" id="L141">        richiediRuolo(attore, EROGATORI, &quot;Operazione riservata agli erogatori&quot;);</span>
-<span class="fc" id="L142">    }</span>
+<span class="fc" id="L147">        richiediRuolo(attore, EROGATORI, &quot;Operazione riservata agli erogatori&quot;);</span>
+<span class="fc" id="L148">    }</span>
 
     /**
      * Consultazione del dettaglio: il Banco, la OPT titolare o l'erogatore assegnato.
@@ -151,8 +157,8 @@ public final class RegoleAccessoRichiesta {
      * @see InvioRichiesteApi#consultaRichiesta
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Soggetti soggetti) {
-<span class="fc" id="L154">        ControlloAccesso.richiedi(puoConsultare(attore, soggetti), &quot;Accesso negato alla richiesta&quot;);</span>
-<span class="fc" id="L155">    }</span>
+<span class="fc" id="L160">        ControlloAccesso.richiedi(puoConsultare(attore, soggetti), &quot;Accesso negato alla richiesta&quot;);</span>
+<span class="fc" id="L161">    }</span>
 
     /**
      * Versione booleana di {@link #verificaConsultazione}, per omettere le pratiche non consultabili
@@ -164,7 +170,7 @@ public final class RegoleAccessoRichiesta {
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
      */
     public static boolean puoConsultare(IdentitaAutenticata attore, Soggetti soggetti) {
-<span class="fc" id="L167">        return consente(PUO_CONSULTARE, attore, soggetti);</span>
+<span class="fc" id="L173">        return consente(PUO_CONSULTARE, attore, soggetti);</span>
     }
 
     /**
@@ -179,9 +185,9 @@ public final class RegoleAccessoRichiesta {
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
      */
     public static boolean consente(AzioneRichiesta azione, IdentitaAutenticata attore, Soggetti soggetti) {
-<span class="fc" id="L182">        var politica = politica(azione);</span>
-<span class="fc bfc" id="L183" title="All 4 branches covered.">        return identitaCompleta(attore) &amp;&amp; politica.ruoli().contains(attore.ruolo())</span>
-<span class="fc bfc" id="L184" title="All 2 branches covered.">                &amp;&amp; consente(politica.relazione(), attore, soggetti);</span>
+<span class="fc" id="L188">        var politica = politica(azione);</span>
+<span class="fc bfc" id="L189" title="All 4 branches covered.">        return identitaCompleta(attore) &amp;&amp; politica.ruoli().contains(attore.ruolo())</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">                &amp;&amp; consente(politica.relazione(), attore, soggetti);</span>
     }
 
     /**
@@ -193,8 +199,8 @@ public final class RegoleAccessoRichiesta {
      * @throws SecurityException se l'attore non può eseguire il comando su questa pratica
      */
     public static void richiedi(AzioneRichiesta azione, IdentitaAutenticata attore, Soggetti soggetti) {
-<span class="fc" id="L196">        ControlloAccesso.richiedi(consente(azione, attore, soggetti), politica(azione).messaggio());</span>
-<span class="fc" id="L197">    }</span>
+<span class="fc" id="L202">        ControlloAccesso.richiedi(consente(azione, attore, soggetti), politica(azione).messaggio());</span>
+<span class="fc" id="L203">    }</span>
 
     /**
      * Controlla il ruolo prima di leggere la pratica. Per i comandi del Banco è il controllo
@@ -208,9 +214,9 @@ public final class RegoleAccessoRichiesta {
      * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     public static void richiediRuolo(AzioneRichiesta azione, IdentitaAutenticata attore) {
-<span class="fc" id="L211">        var politica = politica(azione);</span>
-<span class="fc" id="L212">        richiediRuolo(attore, politica.ruoli(), politica.messaggio());</span>
-<span class="fc" id="L213">    }</span>
+<span class="fc" id="L217">        var politica = politica(azione);</span>
+<span class="fc" id="L218">        richiediRuolo(attore, politica.ruoli(), politica.messaggio());</span>
+<span class="fc" id="L219">    }</span>
 
     /**
      * Risposta e consultazione di un contatto: solo l'account a cui il contatto è indirizzato.
@@ -221,9 +227,9 @@ public final class RegoleAccessoRichiesta {
      * @throws SecurityException se il contatto è indirizzato a un altro account
      */
     public static void verificaDestinatarioContatto(IdentitaAutenticata attore, UUID destinatarioId) {
-<span class="fc bfc" id="L224" title="All 4 branches covered.">        ControlloAccesso.richiedi(identitaCompleta(attore) &amp;&amp; attore.accountId().equals(destinatarioId),</span>
+<span class="fc bfc" id="L230" title="All 4 branches covered.">        ControlloAccesso.richiedi(identitaCompleta(attore) &amp;&amp; attore.accountId().equals(destinatarioId),</span>
                 &quot;Contatto indirizzato a un altro account&quot;);
-<span class="fc" id="L226">    }</span>
+<span class="fc" id="L232">    }</span>
 
     /**
      * Le operazioni che non dipendono dal ruolo richiedono comunque un'identità completa.
@@ -232,8 +238,8 @@ public final class RegoleAccessoRichiesta {
      * @throws SecurityException se mancano account o ruolo
      */
     public static void verificaIdentita(IdentitaAutenticata attore) {
-<span class="fc" id="L235">        ControlloAccesso.richiedi(identitaCompleta(attore), &quot;Identità verificata obbligatoria&quot;);</span>
-<span class="fc" id="L236">    }</span>
+<span class="fc" id="L241">        ControlloAccesso.richiedi(identitaCompleta(attore), &quot;Identità verificata obbligatoria&quot;);</span>
+<span class="fc" id="L242">    }</span>
 
     /**
      * Dice se l'attore può vedere titolare e descrizione nel {@link RichiesteApi.RichiestaDettaglio}.
@@ -246,25 +252,52 @@ public final class RegoleAccessoRichiesta {
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
      */
     public static boolean vedeDatiDelTitolare(IdentitaAutenticata attore, Soggetti soggetti) {
-<span class="fc" id="L249">        return consente(VEDE_DATI_DEL_TITOLARE, attore, soggetti);</span>
+<span class="fc" id="L255">        return consente(VEDE_DATI_DEL_TITOLARE, attore, soggetti);</span>
+    }
+
+    /**
+     * Controlla il ruolo prima di leggere la pratica per le proposte di appuntamento (#398).
+     *
+     * @param attore identità verificata della sessione
+     * @throws SecurityException se l'identità è incompleta o il ruolo non può partecipare allo scambio
+     */
+    public static void verificaRuoloTrattativa(IdentitaAutenticata attore) {
+<span class="fc" id="L265">        richiediRuolo(attore, TRATTATIVA, TRATTATIVA_RISERVATA);</span>
+<span class="fc" id="L266">    }</span>
+
+    /**
+     * Parte dell'attore nello scambio di proposte: il Banco oppure l'erogatore assegnato. La OPT titolare non vi
+     * partecipa (#38) e non vede le proposte.
+     *
+     * @param attore identità verificata della sessione
+     * @param soggetti titolare ed erogatore letti dalla richiesta salvata
+     * @return parte dell'attore
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     */
+    public static Parte parteNellaTrattativa(IdentitaAutenticata attore, Soggetti soggetti) {
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        if (consente(E_BANCO, attore, soggetti)) {</span>
+<span class="fc" id="L279">            return Parte.BANCO;</span>
+        }
+<span class="fc" id="L281">        ControlloAccesso.richiedi(consente(E_EROGATORE_ASSEGNATO, attore, soggetti), TRATTATIVA_RISERVATA);</span>
+<span class="fc" id="L282">        return Parte.EROGATORE;</span>
     }
 
     /** Lo {@code switch} è esaustivo: un nuovo comando senza regola non compila. */
     private static Politica politica(AzioneRichiesta azione) {
-<span class="fc bfc" id="L254" title="All 2 branches covered.">        return switch (Objects.requireNonNull(azione, &quot;azione&quot;)) {</span>
-<span class="fc" id="L255">            case PRENDI_IN_CARICO, INTERPELLA, RITIRA_CONTATTO, ASSEGNA, CONFERMA, RIFIUTA -&gt; COORDINAMENTO;</span>
-<span class="fc" id="L256">            case ANNULLA -&gt; ANNULLAMENTO;</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">        return switch (Objects.requireNonNull(azione, &quot;azione&quot;)) {</span>
+<span class="fc" id="L288">            case PRENDI_IN_CARICO, INTERPELLA, RITIRA_CONTATTO, ASSEGNA, CONFERMA, RIFIUTA -&gt; COORDINAMENTO;</span>
+<span class="fc" id="L289">            case ANNULLA -&gt; ANNULLAMENTO;</span>
         };
     }
 
     // richiediRuolo esiste per scrivere una sola volta il controllo &quot;il ruolo è tra quelli ammessi?&quot;
     private static void richiediRuolo(IdentitaAutenticata attore, Set&lt;RuoloUtente&gt; ammessi, String messaggio) {
-<span class="fc bfc" id="L262" title="All 4 branches covered.">        ControlloAccesso.richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
-<span class="fc" id="L263">    }</span>
+<span class="fc bfc" id="L295" title="All 4 branches covered.">        ControlloAccesso.richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
+<span class="fc" id="L296">    }</span>
 
     /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */
     private static boolean identitaCompleta(IdentitaAutenticata attore) {
-<span class="fc bfc" id="L267" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
+<span class="fc bfc" id="L300" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
     }
 
     /**
@@ -272,11 +305,11 @@ public final class RegoleAccessoRichiesta {
      * I soggetti sono una precondizione per un attore completo.
      */
     private static boolean consente(Predicate&lt;Contesto&gt; politica, IdentitaAutenticata attore, Soggetti soggetti) {
-<span class="pc bpc" id="L275" title="1 of 2 branches missed.">        if (!identitaCompleta(attore)) {</span>
-<span class="nc" id="L276">            return false;</span>
+<span class="pc bpc" id="L308" title="1 of 2 branches missed.">        if (!identitaCompleta(attore)) {</span>
+<span class="nc" id="L309">            return false;</span>
         }
-<span class="fc" id="L278">        Objects.requireNonNull(soggetti, &quot;soggetti&quot;);</span>
-<span class="fc" id="L279">        return politica.test(new Contesto(attore, soggetti));</span>
+<span class="fc" id="L311">        Objects.requireNonNull(soggetti, &quot;soggetti&quot;);</span>
+<span class="fc" id="L312">        return politica.test(new Contesto(attore, soggetti));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

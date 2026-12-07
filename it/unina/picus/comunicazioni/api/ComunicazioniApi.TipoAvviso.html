@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#CONTATTO_RITIRATO" tabindex="0">CONTATTO_RITIRATO</a></li>
 <li><a href="#RISPOSTA_TARDIVA" tabindex="0">RISPOSTA_TARDIVA</a></li>
 <li><a href="#PROPOSTA_APPUNTAMENTO" tabindex="0">PROPOSTA_APPUNTAMENTO</a></li>
+<li><a href="#PROPOSTA_ACCETTATA" tabindex="0">PROPOSTA_ACCETTATA</a></li>
 <li><a href="#RISPOSTA_DISPONIBILE" tabindex="0">RISPOSTA_DISPONIBILE</a></li>
 <li><a href="#RISPOSTA_NON_DISPONIBILE" tabindex="0">RISPOSTA_NON_DISPONIBILE</a></li>
 <li><a href="#RICHIESTA_RIFIUTATA" tabindex="0">RICHIESTA_RIFIUTATA</a></li>
@@ -149,36 +150,40 @@ informazioni del contatto o anteprime.</div>
 <div class="col-last odd-row-color">
 <div class="block">Alla OPT o all'operatore destinatario: nuovo promemoria del Banco.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#PROPOSTA_APPUNTAMENTO" class="member-name-link">PROPOSTA_APPUNTAMENTO</a></code></div>
+<div class="col-first even-row-color"><code><a href="#PROPOSTA_ACCETTATA" class="member-name-link">PROPOSTA_ACCETTATA</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Avviso previsto quando una proposta di appuntamento è disponibile nella pratica (#187).</div>
+<div class="block">A chi ha inviato la proposta corrente: l'altra parte ha dato l'assenso (#398).</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#RICHIESTA_ANNULLATA" class="member-name-link">RICHIESTA_ANNULLATA</a></code></div>
+<div class="col-first odd-row-color"><code><a href="#PROPOSTA_APPUNTAMENTO" class="member-name-link">PROPOSTA_APPUNTAMENTO</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">All'altra parte dello scambio: nuova proposta di appuntamento nella pratica (#187, #398).</div>
+</div>
+<div class="col-first even-row-color"><code><a href="#RICHIESTA_ANNULLATA" class="member-name-link">RICHIESTA_ANNULLATA</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Annullamento della richiesta.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#RICHIESTA_DISPONIBILITA" class="member-name-link">RICHIESTA_DISPONIBILITA</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#RICHIESTA_DISPONIBILITA" class="member-name-link">RICHIESTA_DISPONIBILITA</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Disponibilità da valutare per il contatto ricevuto.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#RICHIESTA_RIFIUTATA" class="member-name-link">RICHIESTA_RIFIUTATA</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#RICHIESTA_RIFIUTATA" class="member-name-link">RICHIESTA_RIFIUTATA</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Alla OPT richiedente: il Banco ha rifiutato la richiesta.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#RISPOSTA_DISPONIBILE" class="member-name-link">RISPOSTA_DISPONIBILE</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#RISPOSTA_DISPONIBILE" class="member-name-link">RISPOSTA_DISPONIBILE</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Al Banco: l'erogatore interpellato è disponibile.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#RISPOSTA_NON_DISPONIBILE" class="member-name-link">RISPOSTA_NON_DISPONIBILE</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#RISPOSTA_NON_DISPONIBILE" class="member-name-link">RISPOSTA_NON_DISPONIBILE</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Al Banco: l'erogatore interpellato non è disponibile.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#RISPOSTA_TARDIVA" class="member-name-link">RISPOSTA_TARDIVA</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#RISPOSTA_TARDIVA" class="member-name-link">RISPOSTA_TARDIVA</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#SCHEDE_TRIMESTRE_COMPLETE" class="member-name-link">SCHEDE_TRIMESTRE_COMPLETE</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#SCHEDE_TRIMESTRE_COMPLETE" class="member-name-link">SCHEDE_TRIMESTRE_COMPLETE</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Al Banco: ogni operatore attivo ha inviato la scheda del trimestre.</div>
 </div>
 </div>
@@ -277,7 +282,16 @@ the order they are declared.</div>
 <h3>PROPOSTA_APPUNTAMENTO</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">PROPOSTA_APPUNTAMENTO</span></div>
-<div class="block">Avviso previsto quando una proposta di appuntamento è disponibile nella pratica (#187).</div>
+<div class="block">All'altra parte dello scambio: nuova proposta di appuntamento nella pratica (#187, #398).</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="PROPOSTA_ACCETTATA">
+<h3>PROPOSTA_ACCETTATA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">PROPOSTA_ACCETTATA</span></div>
+<div class="block">A chi ha inviato la proposta corrente: l'altra parte ha dato l'assenso (#398).</div>
 </div>
 </section>
 </li>

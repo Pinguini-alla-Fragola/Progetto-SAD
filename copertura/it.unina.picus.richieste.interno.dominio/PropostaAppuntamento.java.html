@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PropostaAppuntamento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.dominio</a> &gt; <span class="el_source">PropostaAppuntamento.java</span></div><h1>PropostaAppuntamento.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.dominio;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
+
+/**
+ * Proposta di appuntamento scambiata tra Banco ed erogatore assegnato prima della conferma (#398).
+ *
+ * @param richiestaId richiesta
+ * @param numero progressivo nella richiesta, da 1
+ * @param autore parte che ha inviato la proposta
+ * @param autoreId account che l'ha inviata
+ * @param dati modalità, data e ora, luogo e preferenze già validati
+ * @param propostaIl istante dell'invio
+ * @param accettataIl istante dell'assenso dell'altra parte, {@code null} senza assenso
+ * @param accettataDa account che ha dato l'assenso, {@code null} senza assenso
+ * @param superataIl istante della sostituzione con una proposta successiva, {@code null} per la proposta corrente
+ */
+public record PropostaAppuntamento(UUID richiestaId, int numero, Parte autore, UUID autoreId, Dati dati,
+        Instant propostaIl, Instant accettataIl, UUID accettataDa, Instant superataIl) {
+
+<span class="fc" id="L27">    public PropostaAppuntamento {</span>
+<span class="fc" id="L28">        Objects.requireNonNull(richiestaId, &quot;richiestaId&quot;);</span>
+<span class="fc" id="L29">        Objects.requireNonNull(autore, &quot;autore&quot;);</span>
+<span class="fc" id="L30">        Objects.requireNonNull(autoreId, &quot;autoreId&quot;);</span>
+<span class="fc" id="L31">        Objects.requireNonNull(dati, &quot;dati&quot;);</span>
+<span class="fc" id="L32">        Objects.requireNonNull(propostaIl, &quot;propostaIl&quot;);</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (numero &lt; 1) {</span>
+<span class="fc" id="L34">            throw new IllegalArgumentException(&quot;Il numero della proposta parte da 1&quot;);</span>
+        }
+<span class="fc bfc" id="L36" title="All 6 branches covered.">        if ((accettataIl == null) != (accettataDa == null)) {</span>
+<span class="fc" id="L37">            throw new IllegalArgumentException(&quot;Istante e autore dell'assenso vanno indicati insieme&quot;);</span>
+        }
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Nuova proposta corrente, in attesa di risposta.
+     *
+     * @param richiestaId richiesta
+     * @param numero progressivo successivo all'ultima proposta
+     * @param autore parte che la invia
+     * @param autoreId account che la invia
+     * @param dati dati validati
+     * @param ora istante dell'invio
+     * @return proposta in attesa
+     */
+    static PropostaAppuntamento nuova(UUID richiestaId, int numero, Parte autore, UUID autoreId, Dati dati,
+            Instant ora) {
+<span class="fc" id="L54">        return new PropostaAppuntamento(richiestaId, numero, autore, autoreId, dati, ora, null, null, null);</span>
+    }
+
+    /** {@return se è la proposta corrente, cioè non ancora sostituita} */
+    public boolean corrente() {
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        return superataIl == null;</span>
+    }
+
+    /** {@return se l'altra parte ha dato l'assenso} */
+    public boolean accettata() {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        return accettataIl != null;</span>
+    }
+
+    /** {@return stato mostrato alle parti} */
+    public StatoProposta stato() {
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!corrente()) {</span>
+<span class="fc" id="L70">            return StatoProposta.SUPERATA;</span>
+        }
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        return accettata() ? StatoProposta.ACCETTATA : StatoProposta.IN_ATTESA;</span>
+    }
+
+    /**
+     * Assenso dell'altra parte.
+     *
+     * @param accountId account che dà l'assenso
+     * @param ora istante dell'assenso
+     * @return proposta accettata
+     */
+    PropostaAppuntamento accettataDa(UUID accountId, Instant ora) {
+<span class="fc" id="L83">        return new PropostaAppuntamento(richiestaId, numero, autore, autoreId, dati, propostaIl, ora,</span>
+<span class="fc" id="L84">                Objects.requireNonNull(accountId, &quot;accountId&quot;), superataIl);</span>
+    }
+
+    /**
+     * Dati proposti.
+     *
+     * @param modalita modalità dell'appuntamento
+     * @param dataOra data e ora, alla precisione del database
+     * @param luogo luogo, solo in presenza
+     * @param preferenze preferenze organizzative, {@code null} se non indicate
+     */
+    public record Dati(Modalita modalita, Instant dataOra, String luogo, String preferenze) {
+
+<span class="fc" id="L97">        public Dati {</span>
+<span class="fc" id="L98">            Objects.requireNonNull(modalita, &quot;modalita&quot;);</span>
+<span class="fc" id="L99">            Objects.requireNonNull(dataOra, &quot;dataOra&quot;);</span>
+<span class="fc bfc" id="L100" title="All 6 branches covered.">            if ((modalita == Modalita.IN_PRESENZA) != (luogo != null)) {</span>
+<span class="fc" id="L101">                throw new IllegalArgumentException(&quot;Il luogo serve solo in presenza&quot;);</span>
+            }
+<span class="fc" id="L103">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

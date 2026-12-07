@@ -118,15 +118,15 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return data indicata, oppure {@code null} se il parametro manca o non è una data esistente
      */
     public LocalDate data(String campo, String valore) {
-<span class="nc bnc" id="L121" title="All 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
-<span class="nc" id="L122">            return null;</span>
+<span class="pc bpc" id="L121" title="1 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L122">            return null;</span>
         }
-<span class="nc" id="L124">        String testo = valore.strip();</span>
-<span class="nc bnc" id="L125" title="All 2 branches missed.">        LocalDate data = DATA.matcher(testo).matches() ? dataEsistente(testo) : null;</span>
-<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (data == null) {</span>
-<span class="nc" id="L127">            errori.put(campo, &quot;Data non valida&quot;);</span>
+<span class="fc" id="L124">        String testo = valore.strip();</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        LocalDate data = DATA.matcher(testo).matches() ? dataEsistente(testo) : null;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (data == null) {</span>
+<span class="fc" id="L127">            errori.put(campo, &quot;Data non valida&quot;);</span>
         }
-<span class="nc" id="L129">        return data;</span>
+<span class="fc" id="L129">        return data;</span>
     }
 
     /**
@@ -156,8 +156,8 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @param messaggio motivo
      */
     public void segnala(String campo, String messaggio) {
-<span class="nc" id="L159">        errori.putIfAbsent(campo, messaggio);</span>
-<span class="nc" id="L160">    }</span>
+<span class="fc" id="L159">        errori.putIfAbsent(campo, messaggio);</span>
+<span class="fc" id="L160">    }</span>
 
     /**
      * Segnala i parametri non ammessi letti finora.
@@ -185,9 +185,9 @@ import it.unina.picus.shared.Testo.Impaginazione;
     /** Il 30 febbraio ha la forma giusta ma non esiste. */
     private static LocalDate dataEsistente(String testo) {
         try {
-<span class="nc" id="L188">            return LocalDate.parse(testo);</span>
-<span class="nc" id="L189">        } catch (DateTimeParseException inesistente) {</span>
-<span class="nc" id="L190">            return null;</span>
+<span class="fc" id="L188">            return LocalDate.parse(testo);</span>
+<span class="fc" id="L189">        } catch (DateTimeParseException inesistente) {</span>
+<span class="fc" id="L190">            return null;</span>
         }
     }
 
