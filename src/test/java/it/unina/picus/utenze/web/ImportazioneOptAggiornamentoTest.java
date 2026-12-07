@@ -218,7 +218,8 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
     private void assertSoloNomeEComune(Istantanea prima, Account opt, Riga riga) {
         Map<UUID, Utenza> attese = new HashMap<>(prima.utenze());
         attese.computeIfPresent(opt.id(), (id, u) -> new Utenza(new AccountAmministrativo(id, riga.nome(),
-                u.dati().email(), u.dati().riferimento(), riga.comune(), u.dati().ruolo(), u.dati().stato()),
+                u.dati().email(), u.dati().riferimento(), riga.comune(), u.dati().ruolo(), u.dati().stato(),
+                u.dati().referente(), u.dati().revoca()),
                 u.codiceFiscale(), u.hashPassword()));
         assertEquals(new Istantanea(attese, prima.account(), prima.profiliOpt()), istantanea());
     }
