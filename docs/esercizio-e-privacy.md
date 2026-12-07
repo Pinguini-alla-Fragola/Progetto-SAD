@@ -64,11 +64,14 @@ nell'informativa sul trattamento dei dati.
 
 La revoca di un account ne registra la data (migrazione V58; gli account già
 revocati prendono la data della migrazione). Per 5 anni l'account si può
-riattivare con i dati di prima; dopo, la riattivazione di un'OPT svuota sede,
-foto e referente, che non tornano più. Il periodo si cambia con
-`picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per esempio
-`P5Y`). La cancellazione automatica dei dati scaduti degli altri moduli
-segue #42.
+riattivare con i dati di prima, fino alla scadenza esclusa (data di revoca
+più il periodo, in UTC: una revoca del 29 febbraio scade il 28 febbraio).
+Dopo, la riattivazione di un'OPT svuota sede, foto e referente, e l'account
+segna per sempre come scaduti i dati legati a lui fino a quel momento
+(colonna `dati_scaduti_fino_a`, che nessuna operazione azzera). Il periodo si
+cambia con `picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per
+esempio `P5Y`). La cancellazione automatica dei dati scaduti degli altri
+moduli segue #42.
 
 ## Oscuramento dei dati personali nelle descrizioni
 
