@@ -85,6 +85,7 @@ class SecurityConfig {
      */
     static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-opt"),
+            PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-schede"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/tracciati/**"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/richieste/privacy"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/registro/**"),

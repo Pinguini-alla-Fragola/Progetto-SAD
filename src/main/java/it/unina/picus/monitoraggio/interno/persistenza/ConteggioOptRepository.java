@@ -35,6 +35,9 @@ public interface ConteggioOptRepository extends JpaRepository<ConteggioOptJpa, U
             @Param("valore") long valore,
             @Param("aggiornatoIl") Instant aggiornatoIl);
 
+    /** {@return se la OPT ha dichiarato almeno un conteggio, anche zero, nel trimestre} */
+    boolean existsByOptIdAndAnnoAndTrimestre(UUID optId, int anno, int trimestre);
+
     /** Legge i codici distinti già dichiarati per il trimestre, anche quando il conteggio vale zero. */
     @Query("""
         select distinct c.voce from ConteggioOptJpa c

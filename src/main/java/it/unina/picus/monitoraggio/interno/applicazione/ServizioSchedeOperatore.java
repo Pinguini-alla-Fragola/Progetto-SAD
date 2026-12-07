@@ -35,9 +35,6 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ServizioSchedeOperatore implements MonitoraggioApi {
 
-    static final String CONFIGURAZIONE_NON_PUBBLICATA =
-            "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato";
-
     private final ArchivioSchedeOperatore archivio;
     private final CategorieSchedeRendicontabili categorie;
     private final VersioniProvvisorie provvisorie;
@@ -103,7 +100,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
         ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);
-        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
+        conf.richiediInvii(ControlloCategorieScheda.CONFIGURAZIONE_NON_PUBBLICATA);
         return conf.versioneAssegnata()
                 .map(versione -> new ConfigurazioneModulo(versione.codiceVersione(), versione.stato(), versione.voci()))
                 .orElseGet(() -> new ConfigurazioneModulo(

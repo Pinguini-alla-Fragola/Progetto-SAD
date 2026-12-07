@@ -165,10 +165,38 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
     /**
      * Scheda personale consultabile nei casi d'uso autorizzati.
      *
-     * @param sintesi riferimento e periodo della scheda
-     * @param dati dati personali, professionali e aggregati dichiarati
+     * @param sintesi riferimento e periodo della scheda; l'istante è quello del primo invio
+     * @param dati dati personali, professionali e aggregati in vigore, quelli dell'ultima versione accettata
+     * @param versione versione in vigore: il primo invio o l'ultima rettifica
      */
-    record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {}
+    record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati, VersioneScheda versione) {
+
+        /** Scheda appena inviata, alla sua prima versione. */
+        public SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {
+            this(sintesi, dati, VersioneScheda.PRIMO_INVIO);
+        }
+    }
+
+    /**
+     * Versione in vigore di una scheda: la rettifica ne sostituisce i dati e la fa avanzare di uno.
+     *
+     * @param numero 1 per il primo invio, poi una in più per ogni rettifica accettata
+     * @param rettificataIl istante dell'ultima rettifica; {@code null} per il primo invio
+     */
+    record VersioneScheda(int numero, Instant rettificataIl) {
+
+        /** Versione del primo invio. */
+        public static final VersioneScheda PRIMO_INVIO = new VersioneScheda(1, null);
+
+        /**
+         * @throws IllegalArgumentException se il numero non è positivo o se l'istante non corrisponde al numero
+         */
+        public VersioneScheda {
+            if (numero < 1 || (numero == 1) != (rettificataIl == null)) {
+                throw new IllegalArgumentException("Versione della scheda non valida");
+            }
+        }
+    }
 
     /**
      * Dati usati dal Banco per la rendicontazione trimestrale.
