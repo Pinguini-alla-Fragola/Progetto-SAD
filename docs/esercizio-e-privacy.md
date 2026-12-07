@@ -67,8 +67,8 @@ revocati prendono la data della migrazione). Per 5 anni l'account si può
 riattivare con i dati di prima; dopo, la riattivazione di un'OPT svuota sede,
 foto e referente, che non tornano più. Il periodo si cambia con
 `picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per esempio
-`P5Y`). La cancellazione automatica dei dati scaduti degli altri moduli segue
-#42.
+`P5Y`). La cancellazione automatica dei dati scaduti degli altri moduli
+segue #42.
 
 ## Oscuramento dei dati personali nelle descrizioni
 
