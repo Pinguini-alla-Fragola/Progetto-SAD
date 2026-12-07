@@ -255,6 +255,20 @@ Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico
 salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
 `manutenzioniDisponibili` vale `false` e la gestione riprende da sola appena il file è valido, come per gli incidenti.
 
+## Pagina di gestione del team (#435)
+
+Il team può usare una pagina al posto dei comandi `curl`: `/gestione/` sul servizio di stato (per esempio
+`http://127.0.0.1:8090/gestione/` da un tunnel SSH). Ha lo stesso stile della pagina pubblica. La pagina in sé non
+contiene dati e si apre senza token; ogni operazione invia la chiave del team (`STATO_GESTIONE_TOKEN`) alle API di
+gestione, e senza chiave valida risponde `401`. La chiave resta nella scheda del browser (`sessionStorage`) e sparisce
+chiudendola.
+
+Dalla pagina si può aprire un incidente, aggiungere aggiornamenti o commenti sul malfunzionamento, risolverlo con un
+messaggio finale facoltativo, e pubblicare, modificare, aggiornare e chiudere una manutenzione. Gli orari si inseriscono
+in ora italiana e la pagina aggiunge l'offset richiesto dall'API. Gli elenchi mostrano incidenti in corso e
+manutenzioni programmate o in corso, letti da `stato.json`; lo storico resta nella pagina pubblica. Il Caddyfile della
+demo non espone `/gestione/`: come per le API, serve un tunnel o un reverse proxy solo su HTTPS.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
