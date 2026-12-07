@@ -452,12 +452,10 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .account-esito[data-esito="errore"] { background: var(--color-danger-bg); color: var(--color-danger); }
 .account-identity .picus-meta { margin-top: .125rem; font-size: .8125rem; }
 .account-detail .panel-heading { margin-bottom: 1.25rem; }
-.account-detail .picus-card-title, .offer-availability .picus-card-title { overflow-wrap: anywhere; }
+.account-detail .picus-card-title { overflow-wrap: anywhere; }
 .account-detail-actions { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
 #offerta-opt .record-heading { align-items: center; }
 #offerta-opt .record-heading .picus-actions { margin: 0; }
-.offer-availability > .btn { margin-bottom: 1.25rem; }
-.offer-availability .picus-card-title { width: fit-content; max-width: 100%; }
 .cell-label { display: block; color: var(--color-slate-600); font-size: .8125rem; }
 .account-cell .cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Lo stato si legge sempre come etichetta, con lo stesso codice colore in tutte le liste. */
