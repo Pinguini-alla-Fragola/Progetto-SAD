@@ -672,6 +672,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .sblocco-password .campo-aiuto { margin: 0; }
 .sblocco-modi .picus-esito { margin: 0; scroll-margin-block: 6rem; }
 .sblocco-modi .picus-esito:empty { display: none; }
+.sblocco-con-passkey { display: grid; gap: 1rem; }
+.sblocco-alternativa { display: flex; align-items: center; gap: .75rem; margin: 0; color: var(--color-slate-600); font-size: .875rem; }
+.sblocco-alternativa::before, .sblocco-alternativa::after { content: ""; flex: 1; height: 1px; background: var(--color-line); }
 .sblocco-impostazioni[aria-busy="true"] .btn { cursor: progress; }
 .sblocco-attivo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; margin: 0 0 1.25rem; padding: .25rem .25rem .25rem .875rem; border-radius: var(--radius-sm); background: var(--color-mist); }
 .sblocco-attivo > .icon { width: 1.125rem; height: 1.125rem; color: var(--color-primary); }

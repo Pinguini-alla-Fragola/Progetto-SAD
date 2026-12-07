@@ -57,14 +57,17 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
  * log: i log riportano solo il tipo dell'errore.
  *
  * <p>Registrare e rimuovere richiedono la password dell'account, verificata a ogni richiesta. Un accesso fallito
- * ha sempre lo stesso esito, qualunque ne sia la causa, compreso un account revocato.</p>
+ * ha sempre lo stesso esito, qualunque ne sia la causa, compreso un account revocato. La conferma d'identità di un
+ * account già autenticato accetta solo una sua passkey.</p>
  */
 @Service
-class ServizioPasskey implements GestionePasskey, AccessoPasskey {
+class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasskey {
 
     static final int LUNGHEZZA_MAX_RISPOSTA = 16 * 1024;
     static final String ETICHETTA_PREDEFINITA = "Passkey";
     private static final int LUNGHEZZA_USER_HANDLE = 32;
+    private static final String ESITO_ACCESSO = "Accesso con passkey non riuscito";
+    private static final String ESITO_CONFERMA = "Conferma con passkey non riuscita";
     private static final Logger LOG = LoggerFactory.getLogger(ServizioPasskey.class);
     private static final SecureRandom CASUALE = new SecureRandom();
 
@@ -242,7 +245,79 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
     @Override
     @Transactional
     public AccessoVerificato concludiAccesso(SfidaPasskey sfida, String risposta) {
-        if (!sfidaValida(sfida, null) || risposta == null || risposta.length() > LUNGHEZZA_MAX_RISPOSTA) {
+        if (!sfidaValida(sfida, null)) {
+            throw nonRiuscito();
+        }
+        AssertionResult esito = verificaRisposta(sfida, risposta, ESITO_ACCESSO);
+        String credentialId = esito.getCredential().getCredentialId().getBase64Url();
+        PasskeyJpa usata = passkey.findByCredentialId(credentialId).orElseThrow(ServizioPasskey::nonRiuscito);
+        // Solo dopo la verifica: un account non attivo, revocato compreso, ha lo stesso esito di una passkey non valida.
+        AccountJpa account = accounts.findById(usata.getAccountId()).filter(AccountJpa::isAttivo)
+                .orElseThrow(ServizioPasskey::nonRiuscito);
+        registraUso(esito, credentialId, ESITO_ACCESSO);
+        return new AccessoVerificato(new IdentitaAutenticata(account.getId(), account.getRuolo()),
+                account.getVersioneCredenziali());
+    }
+
+    // ---------- conferma d'identità, da account autenticato ----------
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean disponibile(UUID accountId) {
+        return accountId != null && passkey.countByAccountId(accountId) > 0;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SfidaPasskey avviaConferma(IdentitaAutenticata identita) {
+        AccountJpa account = accountAttivo(identita);
+        UUID accountId = account.getId();
+        ByteArray userHandle = handles.findById(accountId)
+                .map(h -> CredenzialiWebAuthn.byteArray(h.getUserHandle())).orElse(null);
+        if (userHandle == null || passkey.countByAccountId(accountId) == 0) {
+            throw new PasskeyException(Motivo.NON_TROVATA);
+        }
+        // Con lo user handle dell'account la libreria elenca solo le sue passkey e, alla conclusione, rifiuta le altre.
+        AssertionRequest richiesta = rp.startAssertion(StartAssertionOptions.builder()
+                .userHandle(userHandle)
+                .userVerification(UserVerificationRequirement.REQUIRED)
+                .timeout(durataSfida.toMillis())
+                .build());
+        try {
+            return new SfidaPasskey(richiesta.toCredentialsGetJson(), richiesta.toJson(), accountId, null, scadenza());
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Opzioni di conferma WebAuthn non serializzabili", e);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void concludiConferma(IdentitaAutenticata identita, SfidaPasskey sfida, String risposta) {
+        UUID accountId = identita == null ? null : identita.accountId();
+        if (accountId == null || !sfidaValida(sfida, accountId)) {
+            throw nonRiuscito();
+        }
+        AssertionResult esito = verificaRisposta(sfida, risposta, ESITO_CONFERMA);
+        String credentialId = esito.getCredential().getCredentialId().getBase64Url();
+        // La libreria ha già legato la risposta allo user handle della sfida: qui si ricontrolla l'account.
+        boolean dellAccount = passkey.findByCredentialId(credentialId)
+                .filter(p -> accountId.equals(p.getAccountId())).isPresent();
+        boolean attivo = accounts.findById(accountId).filter(AccountJpa::isAttivo).isPresent();
+        if (!dellAccount || !attivo) {
+            LOG.info("{} (causa=account)", ESITO_CONFERMA);
+            throw nonRiuscito();
+        }
+        registraUso(esito, credentialId, ESITO_CONFERMA);
+    }
+
+    // ---------- supporto ----------
+
+    /**
+     * Verifica la risposta del dispositivo alla sfida: origine, contesto, firma, verifica dell'utente e contatore.
+     * Qualunque rifiuto diventa {@code ACCESSO_NON_RIUSCITO}; il log riporta solo il tipo dell'errore.
+     */
+    private AssertionResult verificaRisposta(SfidaPasskey sfida, String risposta, String esitoNegativo) {
+        if (risposta == null || risposta.length() > LUNGHEZZA_MAX_RISPOSTA) {
             throw nonRiuscito();
         }
         AssertionResult esito;
@@ -250,13 +325,13 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
             AssertionRequest richiesta = AssertionRequest.fromJson(sfida.stato());
             var credenziale = PublicKeyCredential.parseAssertionResponseJson(risposta);
             if (!ContestoBrowserPasskey.primoLivello(credenziale.getResponse().getClientDataJSON())) {
-                LOG.info("Accesso con passkey non riuscito (causa=contesto-non-di-primo-livello)");
+                LOG.info("{} (causa=contesto-non-di-primo-livello)", esitoNegativo);
                 throw nonRiuscito();
             }
             esito = rp.finishAssertion(FinishAssertionOptions.builder()
                     .request(richiesta).response(credenziale).build());
         } catch (IOException | AssertionFailedException e) {
-            LOG.info("Accesso con passkey non riuscito (causa={})", e.getClass().getSimpleName());
+            LOG.info("{} (causa={})", esitoNegativo, e.getClass().getSimpleName());
             throw nonRiuscito();
         } catch (RuntimeException e) {
             // Crypto.verifySignature (webauthn-server-core 2.9.0) avvolge in una RuntimeException generica una firma
@@ -266,29 +341,26 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
                     || e.getCause() instanceof IllegalArgumentException)) {
                 throw e;
             }
-            LOG.info("Accesso con passkey non riuscito (causa=firma-non-leggibile)");
+            LOG.info("{} (causa=firma-non-leggibile)", esitoNegativo);
             throw nonRiuscito();
         }
         if (!esito.isSuccess() || !esito.isSignatureCounterValid()) {
             throw nonRiuscito();
         }
-        String credentialId = esito.getCredential().getCredentialId().getBase64Url();
-        PasskeyJpa usata = passkey.findByCredentialId(credentialId).orElseThrow(ServizioPasskey::nonRiuscito);
-        // Solo dopo la verifica: un account non attivo, revocato compreso, ha lo stesso esito di una passkey non valida.
-        AccountJpa account = accounts.findById(usata.getAccountId()).filter(AccountJpa::isAttivo)
-                .orElseThrow(ServizioPasskey::nonRiuscito);
-        // La libreria ha controllato il contatore letto all'inizio: l'aggiornamento è condizionato, così un
-        // accesso concorrente con la stessa passkey non può far arretrare il valore (e il secondo viene respinto).
-        if (passkey.registraUso(credentialId, esito.getSignatureCount(), Instant.now(clock),
-                esito.isBackupEligible(), esito.isBackedUp()) != 1) {
-            LOG.info("Accesso con passkey non riuscito (causa=contatore)");
-            throw nonRiuscito();
-        }
-        return new AccessoVerificato(new IdentitaAutenticata(account.getId(), account.getRuolo()),
-                account.getVersioneCredenziali());
+        return esito;
     }
 
-    // ---------- supporto ----------
+    /**
+     * La libreria ha controllato il contatore letto all'inizio: l'aggiornamento è condizionato, così un uso
+     * concorrente della stessa passkey non può far arretrare il valore (e il secondo viene respinto).
+     */
+    private void registraUso(AssertionResult esito, String credentialId, String esitoNegativo) {
+        if (passkey.registraUso(credentialId, esito.getSignatureCount(), Instant.now(clock),
+                esito.isBackupEligible(), esito.isBackedUp()) != 1) {
+            LOG.info("{} (causa=contatore)", esitoNegativo);
+            throw nonRiuscito();
+        }
+    }
 
     private AccountJpa accountAttivo(IdentitaAutenticata identita) {
         UUID id = identita == null ? null : identita.accountId();

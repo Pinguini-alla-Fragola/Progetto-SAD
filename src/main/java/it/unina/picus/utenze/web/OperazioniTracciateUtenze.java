@@ -61,6 +61,8 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO", "Sblocco delle impostazioni", POST,
                         "/api/impostazioni/sblocco/password"),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO_PASSKEY", "Sblocco delle impostazioni con passkey", POST,
+                        "/api/impostazioni/sblocco/passkey"),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_BLOCCO", "Blocco delle impostazioni", DELETE,
                         "/api/impostazioni/sblocco"));
     }
