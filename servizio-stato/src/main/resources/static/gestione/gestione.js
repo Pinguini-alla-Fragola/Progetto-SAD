@@ -20,7 +20,7 @@ const MESSAGGI = {
     reteAssente: 'Il servizio non risponde. Riprova tra qualche minuto.',
     datiAssenti: 'Impossibile leggere gli eventi pubblicati. Riprova tra qualche minuto.',
     nessunServizio: 'Seleziona almeno un servizio.',
-    dateNonValide: 'Indica inizio e fine con data e ora.'
+    dateNonValide: 'Indica inizio e fine con data e ora. Alle 02:30 del giorno del passaggio all’ora legale l’ora non esiste.'
 };
 
 const el = (tag, testo, classe) => {
@@ -39,7 +39,7 @@ function scartoItalia(istante) {
     return trovato ? (trovato[1] === '-' ? -1 : 1) * (Number(trovato[2]) * 60 + Number(trovato[3])) : 0;
 }
 
-/** Da «2026-12-07T21:00», ora italiana, a «2026-12-07T21:00:00+01:00». Vuoto o malformato dà null. */
+/** Da «2026-12-07T21:00», ora italiana, a «2026-12-07T21:00:00+01:00». Vuoto, malformato o inesistente dà null. */
 export function istanteItaliano(locale) {
     const trovato = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(locale ?? '');
     if (!trovato) return null;
@@ -49,7 +49,9 @@ export function istanteItaliano(locale) {
     const segno = scarto < 0 ? '-' : '+';
     const assoluto = Math.abs(scarto);
     const due = numero => String(numero).padStart(2, '0');
-    return `${locale}:00${segno}${due(Math.floor(assoluto / 60))}:${due(assoluto % 60)}`;
+    const istante = `${locale}:00${segno}${due(Math.floor(assoluto / 60))}:${due(assoluto % 60)}`;
+    // Un'ora saltata dal passaggio all'ora legale tornerebbe indietro o avanti di un'ora: la si rifiuta.
+    return localeItaliano(istante) === locale ? istante : null;
 }
 
 /** Da un istante ISO a «2026-12-07T21:00», ora italiana, per riempire un campo data e ora. */
@@ -119,7 +121,16 @@ const pagina = {
     nuovoIncidente: trova('[data-nuovo-incidente]'),
     manutenzioneModulo: trova('[data-manutenzione-modulo]')
 };
-const stato = { chiave: sessionStorage.getItem(CHIAVE_SESSIONE), dati: null, modifica: null };
+const stato = {
+    chiave: sessionStorage.getItem(CHIAVE_SESSIONE),
+    dati: null,
+    /** Incidenti del team ancora aperti, letti dalle API di gestione. Assenti senza chiave. */
+    incidenti: null,
+    erroreIncidenti: null,
+    modifica: null,
+    /** Orari della manutenzione in modifica, come arrivati dall'API e come mostrati nei campi. */
+    originali: null
+};
 
 function mostraEsito(testo, tono = 'attenzione') {
     pagina.esito.textContent = testo ?? '';
@@ -149,6 +160,21 @@ async function chiama(percorso, metodo, corpo) {
     return dati;
 }
 
+/**
+ * Gli incidenti su cui il team può agire vengono dalle API di gestione e non da `stato.json`: la pagina pubblica
+ * comprende anche i disservizi rilevati dalle sonde, che non si possono aggiornare né risolvere.
+ */
+async function leggiIncidenti() {
+    stato.incidenti = null;
+    stato.erroreIncidenti = null;
+    if (!stato.chiave) return;
+    try {
+        stato.incidenti = await chiama('incidenti', 'GET');
+    } catch (errore) {
+        stato.erroreIncidenti = errore.message;
+    }
+}
+
 /** Legge `stato.json` e ridisegna la pagina. Un errore di lettura è già mostrato all'utente, non si propaga. */
 async function leggiDati() {
     try {
@@ -159,6 +185,7 @@ async function leggiDati() {
         mostraEsito(MESSAGGI.datiAssenti);
         return;
     }
+    await leggiIncidenti();
     mostra();
 }
 
@@ -284,11 +311,10 @@ function riempi(contenitore, schede, vuoto) {
 function mostra() {
     const dati = stato.dati;
     riempiComponenti();
-    if (dati.incidentiDisponibili === false) {
-        riempi(pagina.incidenti, [], 'L’archivio degli incidenti non è leggibile: non si può dire se ce ne siano.');
+    if (stato.erroreIncidenti) {
+        riempi(pagina.incidenti, [], stato.erroreIncidenti);
     } else {
-        riempi(pagina.incidenti, (dati.incidenti ?? []).filter(i => !i.risoltoIl).map(schedaIncidente),
-            'Nessun incidente in corso.');
+        riempi(pagina.incidenti, (stato.incidenti ?? []).map(schedaIncidente), 'Nessun incidente in corso.');
     }
     if (dati.manutenzioniDisponibili === false) {
         riempi(pagina.manutenzioni, [], 'L’archivio delle manutenzioni non è leggibile: non si può dire se ce ne siano.');
@@ -305,6 +331,10 @@ function avviaModifica(manutenzione) {
     modulo.elements.motivo.value = manutenzione.motivo ?? '';
     modulo.elements.inizio.value = localeItaliano(manutenzione.inizio);
     modulo.elements.fine.value = localeItaliano(manutenzione.fine);
+    stato.originali = {
+        inizio: { istante: manutenzione.inizio, campo: modulo.elements.inizio.value },
+        fine: { istante: manutenzione.fine, campo: modulo.elements.fine.value }
+    };
     const scelti = new Set(manutenzione.componenti ?? []);
     modulo.querySelectorAll('[data-componenti] input').forEach(campo => { campo.checked = scelti.has(campo.value); });
     trova('[data-titolo-manutenzione]').textContent = 'Modifica la manutenzione';
@@ -314,8 +344,17 @@ function avviaModifica(manutenzione) {
     modulo.elements.titolo.focus();
 }
 
+/**
+ * L'istante da inviare per un campo. Se l'operatore non l'ha toccato si rimanda quello originale: ricalcolarlo dai
+ * minuti mostrati perderebbe i secondi e, nell'ora che si ripete a ottobre, la prima occorrenza.
+ */
+function istanteDaInviare(valoreCampo, originale) {
+    return originale && valoreCampo === originale.campo ? originale.istante : istanteItaliano(valoreCampo);
+}
+
 function terminaModifica() {
     stato.modifica = null;
+    stato.originali = null;
     pagina.manutenzioneModulo.reset();
     pagina.manutenzioneModulo.querySelectorAll('[data-componenti] input').forEach(campo => { campo.checked = false; });
     trova('[data-titolo-manutenzione]').textContent = 'Pubblica una manutenzione';
@@ -350,8 +389,8 @@ pagina.manutenzioneModulo.addEventListener('submit', evento => {
     const modulo = pagina.manutenzioneModulo;
     const componenti = componentiScelti(modulo);
     if (!componenti.length) return mostraEsito(MESSAGGI.nessunServizio);
-    const inizio = istanteItaliano(modulo.elements.inizio.value);
-    const fine = istanteItaliano(modulo.elements.fine.value);
+    const inizio = istanteDaInviare(modulo.elements.inizio.value, stato.originali?.inizio);
+    const fine = istanteDaInviare(modulo.elements.fine.value, stato.originali?.fine);
     if (!inizio || !fine) return mostraEsito(MESSAGGI.dateNonValide);
     const corpo = { titolo: modulo.elements.titolo.value.trim(), motivo: modulo.elements.motivo.value.trim(),
         componenti, inizio, fine };
