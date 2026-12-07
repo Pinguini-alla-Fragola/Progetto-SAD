@@ -30,8 +30,7 @@ con tre contenuti: il manuale d'uso, la cookie policy e la privacy policy
    «In arrivo» restano fuori.
 2. Aggiorna versione e data in `ContenutoAiuto.MANUALE`: la versione minore
    per correzioni e aggiunte, la maggiore per una riorganizzazione.
-3. Aggiorna la tabella qui sopra ed esegui i test del menu Aiuto
-   (`ContenutoAiutoTest`, `PagineAiutoTest`, `AiutoIntegrazioneTest`).
+3. Aggiorna la tabella qui sopra ed esegui i test del menu Aiuto.
 
 ## Pubblicare un'informativa
 
