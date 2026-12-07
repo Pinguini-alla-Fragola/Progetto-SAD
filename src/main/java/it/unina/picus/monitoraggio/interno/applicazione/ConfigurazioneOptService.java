@@ -80,17 +80,11 @@ public class ConfigurazioneOptService {
         Instant scadenzaCorrezioni,
         Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
-        verificaRevisionePresente(versioneAttesa);
-        if (versioneAttesa < 0) {
-            throw new DatiConteggiNonValidiException("Revisione delle regole non valida.",
-                    Map.of("versioneRecord", "Indica una revisione non negativa."));
-        }
+        long attesa = RevisioneRegole.attesa(versioneAttesa, "Revisione delle regole non valida.");
         // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
         ConfigurazioneMonitoraggioJpa config = configRepo.bloccaInScrittura()
                 .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
-        if (config.getVersioneRecord() != versioneAttesa) {
-            throw new ConflittoMonitoraggioException("Le regole sono cambiate. Ricaricale prima di salvarle.");
-        }
+        RevisioneRegole.richiediInvariata(config.getVersioneRecord(), attesa);
         config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);
         configRepo.flush();
         return StatoCorrezioniOpt.di(config);
@@ -170,22 +164,7 @@ public class ConfigurazioneOptService {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
         PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
-        verificaRevisionePresente(versioneAttesa);
-        if (versioneAttesa < 0) {
-            throw new DatiConteggiNonValidiException("Revisione della versione non valida.",
-                    Map.of("versioneRecord", "Indica una revisione non negativa."));
-        }
-        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));
-    }
-
-    /**
-     * Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
-     * un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto.
-     */
-    private static void verificaRevisionePresente(Long versioneAttesa) {
-        if (versioneAttesa == null) {
-            throw new ConflittoMonitoraggioException(
-                    "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
-        }
+        long attesa = RevisioneRegole.attesa(versioneAttesa, "Revisione della versione non valida.");
+        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, attesa, Instant.now(clock));
     }
 }

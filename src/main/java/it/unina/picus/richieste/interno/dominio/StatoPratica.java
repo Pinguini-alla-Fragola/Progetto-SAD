@@ -127,6 +127,11 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
         return !inCodaBanco();
     }
 
+    /** {@return se Banco ed erogatore assegnato possono scambiarsi proposte di appuntamento (#398)} */
+    default boolean consenteTrattativa() {
+        return false;
+    }
+
     /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
     default boolean annullabilePerRevocaErogatore() {
         return false;

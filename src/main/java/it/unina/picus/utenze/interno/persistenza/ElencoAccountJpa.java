@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -29,7 +30,8 @@ public class ElencoAccountJpa {
 
     private static final String RIGHE = """
             select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
-                   coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato
+                   coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
+                   po.referenteNome, po.referenteCognome, a.revocatoIl
             """;
     private static final String PROFILI = """
              from AccountJpa a
@@ -152,7 +154,7 @@ public class ElencoAccountJpa {
     /**
      * Una parola cercata, con i valori che la contengono fuori dalle colonne di testo dell'account.
      *
-     * @param parola parola cercata in nome, email, codice struttura e tipologia
+     * @param parola parola cercata in nome, email, codice struttura, referente e tipologia
      * @param comuni comuni il cui nome contiene la parola
      * @param ruoli ruoli la cui etichetta contiene la parola
      * @param stati stati la cui etichetta contiene la parola
@@ -176,9 +178,12 @@ public class ElencoAccountJpa {
      * @param comuneCodice comune del profilo
      * @param ruolo ruolo dell'account
      * @param stato stato dell'account
+     * @param referenteNome nome del referente di una OPT, se indicato
+     * @param referenteCognome cognome del referente di una OPT, se indicato
+     * @param revocatoIl istante della revoca, solo per un account revocato che lo ha registrato
      */
     public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,
-            RuoloUtente ruolo, StatoUtenza stato) {}
+            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome, Instant revocatoIl) {}
 
     private static final class Condizioni {
         private final StringBuilder clausola = new StringBuilder("a.ruolo in :ruoli");
@@ -197,6 +202,8 @@ public class ElencoAccountJpa {
                         RicercaTestuale.contiene("a.nome", modello),
                         RicercaTestuale.contiene("a.email", modello),
                         RicercaTestuale.contiene("po.codiceStruttura", modello),
+                        RicercaTestuale.contiene("po.referenteNome", modello),
+                        RicercaTestuale.contiene("po.referenteCognome", modello),
                         RicercaTestuale.contiene("pr.tipologia", modello)));
                 valori.put(modello, RicercaTestuale.modello(parola.parola()));
                 aggiungi(alternative, "coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice,

@@ -67,7 +67,7 @@ final class ValidazioneAccordo {
         return new AccordoADistanza(dataOra, link);
     }
 
-    private static Instant validaData(Instant data, Instant ora, Map<String, String> errori) {
+    static Instant validaData(Instant data, Instant ora, Map<String, String> errori) {
         if (data == null || data.isBefore(PRIMA_DATA) || !data.isBefore(LIMITE_DATA)) {
             errori.put("dataOra", "Indica una data e un orario validi");
             return null;
@@ -79,7 +79,7 @@ final class ValidazioneAccordo {
         return data.truncatedTo(ChronoUnit.MICROS);
     }
 
-    private static String testo(String valore, String campo, String etichetta, int limite, Map<String, String> errori) {
+    static String testo(String valore, String campo, String etichetta, int limite, Map<String, String> errori) {
         String pulito = valore == null ? "" : valore.strip();
         if (pulito.isEmpty() || pulito.length() > limite
                 || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.VIETATA)) {

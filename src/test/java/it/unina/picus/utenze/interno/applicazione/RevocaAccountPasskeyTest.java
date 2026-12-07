@@ -66,7 +66,7 @@ class RevocaAccountPasskeyTest {
     @Test
     void unaRevocaRifiutataNonToccaLePasskey() {
         AccountJpa gia = attivo(RuoloUtente.OPT);
-        gia.revoca();
+        gia.revoca(Instant.parse("2026-12-01T10:00:00Z"));
         when(accounts.findByIdForUpdate(ACCOUNT)).thenReturn(Optional.of(gia));
 
         assertThatThrownBy(() -> amministrazione.revocaUtenzaOpt(banco, ACCOUNT)).isInstanceOf(RuntimeException.class);

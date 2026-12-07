@@ -34,12 +34,14 @@ public final class DatiSintetici {
     public void svuota() {
         jdbc.update("delete from monitoraggio_conteggi_opt");
         jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = false, scadenza_correzioni = null");
+        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = false, scadenza_correzioni = null");
         jdbc.update("update monitoraggio_categorie set attiva = true");
         jdbc.update("delete from comunicazioni_allegati");
         jdbc.update("delete from comunicazioni_destinatari");
         jdbc.update("delete from comunicazioni");
         jdbc.update("delete from comunicazioni_avvisi_operativi");
         jdbc.update("delete from richieste_contatti_disponibilita");
+        jdbc.update("delete from richieste_proposte");
         jdbc.update("delete from richieste_transizioni");
         jdbc.update("delete from richieste");
         jdbc.update("delete from catalogo_offerte_opt");

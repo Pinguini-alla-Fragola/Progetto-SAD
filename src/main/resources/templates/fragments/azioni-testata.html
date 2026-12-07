@@ -11,7 +11,11 @@
     <th:block th:replace="~{fragments/centro-notifiche :: campanella}"></th:block>
     <button type="button" class="testata-pulsante account-cerchio" popovertarget="menu-account" aria-haspopup="dialog"
             th:aria-label="|Menu dell’account ${account.nome}|" aria-label="Menu dell’account">
-        <th:block th:replace="~{fragments/azioni-testata :: avatar(${account})}"></th:block>
+        <th:block th:fragment="avatar(account)">
+            <span aria-hidden="true" th:text="${account.iniziali}">BD</span>
+            <img th:if="${account.area == 'opt'}" data-foto-account alt=""
+                 th:src="${account.urlFoto != null} ? @{${account.urlFoto}} : _" th:hidden="${account.urlFoto == null}">
+        </th:block>
     </button>
     <div class="pannello-testata menu-account" id="menu-account" popover role="dialog" aria-label="Menu dell’account">
         <p class="menu-account-chi">
@@ -36,10 +40,16 @@
                 <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#help"></use></svg><span>Aiuto</span>
                 <svg class="icon menu-account-freccia" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>
             </summary>
+            <!--/* Un contenuto pubblicato è un collegamento con la sua versione; uno in arrivo resta testo, senza
+                collegamenti inattivi (#422). */-->
             <ul>
-                <li>Manuale d’uso <span class="badge-anteprima">In arrivo</span></li>
-                <li>Cookie policy <span class="badge-anteprima">In arrivo</span></li>
-                <li>Privacy policy <span class="badge-anteprima">In arrivo</span></li>
+                <li th:each="voce : ${account.aiuto}">
+                    <a th:if="${voce.pubblicata}" class="menu-account-aiuto-voce" th:href="${voce.indirizzo}"
+                       href="/aiuto/manuale"><span th:text="${voce.titolo}">Manuale d’uso</span>
+                        <span class="menu-account-versione" th:text="|versione ${voce.versione}|">versione 1.0</span></a>
+                    <th:block th:unless="${voce.pubblicata}"><span th:text="${voce.titolo}">Cookie policy</span>
+                        <span class="badge-anteprima">In arrivo</span></th:block>
+                </li>
             </ul>
         </details>
         <button type="button" class="menu-account-voce" data-esci>
@@ -49,10 +59,5 @@
     </div>
     <script th:src="@{/js/avvio-menu-account.js}" type="module"></script>
 </div>
-<th:block th:fragment="avatar(account)">
-    <span aria-hidden="true" th:text="${account.iniziali}">BD</span>
-    <img th:if="${account.area == 'opt'}" data-foto-account alt=""
-         th:src="${account.urlFoto != null} ? @{${account.urlFoto}} : _" th:hidden="${account.urlFoto == null}">
-</th:block>
 </body>
 </html>

@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione;
+import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
 
 /**
@@ -19,9 +20,10 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
  * @param sezione voce del menu verso le impostazioni del Banco o il profilo
  * @param tema codice del tema scelto, valore di {@code data-tema}
  * @param temi temi fra cui scegliere
+ * @param aiuto voci del menu Aiuto
  */
 record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo, String area, SezioneAccount sezione,
-        String tema, List<TemaDisponibile> temi) {
+        String tema, List<TemaDisponibile> temi, List<VoceAiuto> aiuto) {
 
     static TestataAccount di(Intestazione intestazione) {
         RuoloUtente ruolo = intestazione.ruolo();
@@ -29,7 +31,7 @@ record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo
                 : "/api/erogatori/opt/" + intestazione.accountId() + "/foto?v=" + intestazione.fotoVersione();
         return new TestataAccount(intestazione.nome(), intestazione.iniziali(), urlFoto, nomeRuolo(ruolo),
                 ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),
-                TemiDisponibili.ELENCO);
+                TemiDisponibili.ELENCO, ContenutoAiuto.VOCI);
     }
 
     private static String nomeRuolo(RuoloUtente ruolo) {

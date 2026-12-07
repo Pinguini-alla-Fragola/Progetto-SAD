@@ -570,7 +570,8 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
                 .queryParam("testo", opt.email()))));
             for (Object voce : comeLista(pagina.get("elementi"))) {
                 Map<String, Object> account = comeMappa(voce);
-                assertEquals(Set.of("id", "nome", "riferimento", "stato"), account.keySet(), "nessun recapito email");
+                assertEquals(Set.of("id", "nome", "riferimento", "stato", "referente"), account.keySet(),
+                    "nessun recapito email: del referente solo il nome");
                 rubrica.put((String) account.get("id"), account);
             }
         }

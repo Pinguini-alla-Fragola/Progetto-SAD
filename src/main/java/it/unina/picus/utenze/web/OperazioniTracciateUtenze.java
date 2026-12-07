@@ -18,8 +18,9 @@ import it.unina.picus.shared.OperazioniTracciate;
 
 /**
  * Comandi di Utenze annotati nel registro delle operazioni: recupero della password e attivazione senza sessione,
- * gestione degli account del Banco, profilo dell'OPT e sblocco delle impostazioni. La verifica di un link non cambia
- * nulla e non si annota; il token dei link sta nel corpo, mai nel percorso.
+ * registrazione e rimozione delle passkey dell'account, gestione degli account del Banco, profilo dell'OPT e sblocco
+ * delle impostazioni. La verifica di un link e l'avvio della registrazione di una passkey non cambiano nulla e non si
+ * annotano; il token dei link sta nel corpo, mai nel percorso.
  */
 @Component
 class OperazioniTracciateUtenze implements OperazioniTracciate {
@@ -40,22 +41,36 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         .ancheSenzaSessione(),
                 comando(ACCESSI, "ATTIVAZIONE_NUOVO_LINK", "Richiesta di un nuovo link di attivazione", POST,
                         "/api/auth/attiva/reinvio").ancheSenzaSessione(),
+                comando(ACCESSI, "PASSKEY_REGISTRAZIONE", "Registrazione di una passkey", POST,
+                        "/api/utenze/passkey/registrazione/conferma"),
+                comando(ACCESSI, "PASSKEY_RIMOZIONE", "Rimozione di una passkey", POST,
+                        "/api/utenze/passkey/{id}/rimozione").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_CREAZIONE", "Creazione di un'OPT", POST, "/api/opt"),
                 comando(UTENZE, "OPT_IMPORTAZIONE", "Importazione delle OPT da CSV", POST, "/api/opt/importazioni"),
                 comando(UTENZE, "OPT_REINVIO_INVITO", "Nuovo invito a un'OPT", POST, "/api/opt/{id}/reinvia-invito")
                         .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_REVOCA", "Revoca di un'OPT", POST, "/api/opt/{id}/revoca")
                         .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_RIATTIVAZIONE", "Riattivazione di un'OPT", POST, "/api/opt/{id}/riattiva")
+                        .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_EMAIL", "Modifica dell'email di accesso di un'OPT", PUT, "/api/opt/{id}/email")
+                        .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_CREAZIONE", "Creazione di un operatore", POST, "/api/utenze/operatori"),
                 comando(UTENZE, "OPERATORE_REINVIO_INVITO", "Nuovo invito a un operatore", POST,
                         "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_REVOCA", "Revoca di un operatore", POST, "/api/operatori/{id}/revoca")
                         .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPERATORE_RIATTIVAZIONE", "Riattivazione di un operatore", POST,
+                        "/api/operatori/{id}/riattiva").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_SEDE", "Modifica della sede dell'OPT", PUT, "/api/opt/profilo/sede"),
+                comando(UTENZE, "OPT_REFERENTE", "Modifica del referente dell'OPT", PUT,
+                        "/api/opt/profilo/referente"),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO", "Sblocco delle impostazioni", POST,
                         "/api/impostazioni/sblocco/password"),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO_PASSKEY", "Sblocco delle impostazioni con passkey", POST,
+                        "/api/impostazioni/sblocco/passkey"),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_BLOCCO", "Blocco delle impostazioni", DELETE,
                         "/api/impostazioni/sblocco"));
     }

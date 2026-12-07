@@ -55,6 +55,24 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 - `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
 - `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
+## Referente delle OPT e conservazione dopo la revoca
+
+Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
+Banco contatta (migrazione V57). Li vede solo il Banco, nell'elenco Account e
+nella rubrica; gli altri moduli non li ricevono. Va riportato anche
+nell'informativa sul trattamento dei dati.
+
+La revoca di un account ne registra la data (migrazione V58; gli account già
+revocati prendono la data della migrazione). Per 5 anni l'account si può
+riattivare con i dati di prima, fino alla scadenza esclusa (data di revoca
+più il periodo, in UTC: una revoca del 29 febbraio scade il 28 febbraio).
+Dopo, la riattivazione di un'OPT svuota sede, foto e referente, e l'account
+segna per sempre come scaduti i dati legati a lui fino a quel momento
+(colonna `dati_scaduti_fino_a`, che nessuna operazione azzera). Il periodo si
+cambia con `picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per
+esempio `P5Y`). La cancellazione automatica dei dati scaduti degli altri
+moduli segue #42.
+
 ## Oscuramento dei dati personali nelle descrizioni
 
 Quando una OPT invia una richiesta con una descrizione, PICUS sostituisce i
@@ -198,7 +216,7 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
 | Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
-| Sblocco delle impostazioni del Banco con la password delle impostazioni | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Sblocco delle impostazioni del Banco, con la password delle impostazioni o con una passkey | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
 | Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
@@ -236,7 +254,8 @@ aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
 e un client non può dichiarare un indirizzo diverso dal proprio.
 
 Il limite del proxy sul corpo delle richieste deve essere almeno 32 KB per le
-POST delle passkey (`/api/auth/passkey/` e `/api/utenze/passkey/`), così ogni
+POST delle passkey (`/api/auth/passkey/`, `/api/utenze/passkey/` e
+`/api/impostazioni/sblocco/passkey/`), così ogni
 corpo valido arriva all'applicazione: con nginx, per esempio, il valore
 predefinito di `client_max_body_size` (1 MB) basta. Oltre i 32 KB risponde
 l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
@@ -265,6 +284,14 @@ Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
 BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
 troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
 variabile vuota, la protezione è spenta e il log lo segnala.
+
+Al posto della password delle impostazioni il Banco può confermare con una
+passkey del proprio account, con verifica dell'utente (impronta, volto o PIN
+del dispositivo): il dispositivo propone solo le passkey di quell'account e
+il server rifiuta le altre. Password e passkey sbagliate contano nello stesso
+limite di tentativi. Le passkey del Banco (elenco, aggiunta e rimozione) fanno
+parte delle impostazioni protette: la prima si aggiunge dopo uno sblocco con la
+password. Per OPT e operatori non cambia nulla.
 
 Lo sblocco vale per la sessione e per l'account che l'ha fatto. Si richiude
 dopo 15 minuti senza richieste alle impostazioni
@@ -310,9 +337,10 @@ password da una sessione aperta non le elimina (regole confermate dal PO).
 
 ## Registro delle operazioni
 
-PICUS annota ogni comando che cambia dati o accessi: login e uscita,
-recupero della password e attivazione, utenze, richieste, comunicazioni,
-catalogo, monitoraggio e impostazioni. Ogni voce riporta codice
+PICUS annota ogni comando che cambia dati o accessi: login con password o con
+passkey e uscita, registrazione e rimozione delle passkey, recupero della
+password e attivazione, utenze, richieste, comunicazioni, catalogo,
+monitoraggio e impostazioni. Ogni voce riporta codice
 dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
 dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le
 letture non si annotano.

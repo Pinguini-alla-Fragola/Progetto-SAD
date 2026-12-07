@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.api;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import java.util.List;
 import java.util.UUID;
@@ -65,9 +66,45 @@ public interface AvvisiOperativiApi {
     void avvisaAccordo(RiferimentoPratica pratica, UUID titolareId, UUID erogatoreId);
 
     /**
+     * Notifica a ogni account attivo del Banco la proposta o l'assenso dell'erogatore assegnato (#398). Va chiamato
+     * nella transazione che registra l'evento; ogni proposta e ogni assenso producono una notifica.
+     * @param evento proposta o assenso
+     * @param pratica pratica dello scambio
+     */
+    void avvisaTrattativaAlBanco(EventoTrattativa evento, RiferimentoPratica pratica);
+
+    /**
+     * Notifica all'erogatore assegnato la proposta o l'assenso del Banco (#398). Va chiamato nella transazione che
+     * registra l'evento; ogni proposta e ogni assenso producono una notifica.
+     * @param evento proposta o assenso
+     * @param pratica pratica dello scambio
+     * @param erogatoreId erogatore assegnato
+     */
+    void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId);
+
+    /**
      * Elenca gli avvisi del solo account autenticato.
      * @param attore identità verificata del destinatario
      * @return avvisi di disponibilità, ritiro, risposta tardiva e annullamento, senza dati della pratica
      */
     List<AvvisoOperativo> elencoAvvisiOperativi(IdentitaAutenticata attore);
+
+    /** Eventi dello scambio di proposte di appuntamento notificati all'altra parte. */
+    enum EventoTrattativa {
+        /** Nuova proposta che sostituisce quella corrente. */
+        PROPOSTA(TipoAvviso.PROPOSTA_APPUNTAMENTO),
+        /** Assenso alla proposta corrente. */
+        ASSENSO(TipoAvviso.PROPOSTA_ACCETTATA);
+
+        private final TipoAvviso tipo;
+
+        EventoTrattativa(TipoAvviso tipo) {
+            this.tipo = tipo;
+        }
+
+        /** {@return tipo della notifica registrata} */
+        public TipoAvviso tipo() {
+            return tipo;
+        }
+    }
 }

@@ -13,10 +13,9 @@ const MESSAGGI = {
     generico: 'Passkey non disponibile in questo momento. Riprova o usa la password.'
 };
 
-/** Il browser sa creare e usare passkey: senza, restano password e recupero. */
-export const passkeySupportate = () => typeof globalThis.PublicKeyCredential === 'function'
-    && typeof globalThis.navigator?.credentials?.get === 'function'
-    && typeof globalThis.navigator?.credentials?.create === 'function';
+/** @param {'get'|'create'} operazione verifica l'accesso e lo sblocco (get) oppure la registrazione (create). */
+export const passkeySupportate = (operazione = 'get') => typeof globalThis.PublicKeyCredential === 'function'
+    && typeof globalThis.navigator?.credentials?.[operazione] === 'function';
 
 export function daBase64Url(testo) {
     const base64 = testo.replaceAll('-', '+').replaceAll('_', '/').padEnd(Math.ceil(testo.length / 4) * 4, '=');

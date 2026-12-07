@@ -16,6 +16,7 @@ import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModuloNuovaOpt } from './nuova-opt.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
+import { collegaReferenteOpt } from './referente-opt.js';
 import { avviaSezioni } from './pagina.js';
 import { initSchedeBanco } from './schede-banco.js';
 import { avviaOperatori } from './operatori.js';
@@ -79,6 +80,8 @@ export function avviaDashboard() {
             ['registro delle operazioni', () => import('./registro-operazioni.js')
                 .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => caricaRichieste(area)],
+            ['archivio degli esiti', () => import('./archivio-esiti.js')
+                .then(({ initArchivioEsiti }) => initArchivioEsiti())],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
             ['offerte', () => initOfferteOpt('banco')],
@@ -90,7 +93,8 @@ export function avviaDashboard() {
         lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
         if (area === 'opt') {
             lavori.push(['conteggi', () => initConteggiOpt(area)], ['richieste', () => caricaRichieste(area)],
-                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
+                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt],
+                ['referente', collegaReferenteOpt]);
             avviaAggiornamentoDisponibilita();
         }
         if (area === 'operatore') lavori.push(['schede', initSchedeOperatore]);

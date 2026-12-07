@@ -121,6 +121,10 @@ class ContattiViewController {
             modello.addAttribute("accordoRemoto", accordo);
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
         }
+        // Le proposte di appuntamento (#398) riguardano solo il Banco e l'erogatore assegnato, in programmazione.
+        modello.addAttribute("trattativa", dettaglio.richiesta().stato() == StatoRichiesta.IN_PROGRAMMAZIONE
+                && (identita.ruolo() == RuoloUtente.BANCO
+                        || identita.accountId().equals(dettaglio.erogatoreAssegnatoId())));
         var consentite = azioni.per(identita, richiestaId);
         // La vista propone solo i comandi che il server accetterebbe ora da questo account.
         modello.addAttribute("azioni", consentite.stream().map(Enum::name).toList());
@@ -164,7 +168,7 @@ class ContattiViewController {
 
     private static void impostaRitorno(RuoloUtente ruolo, String provenienza, Model modello) {
         boolean valida = switch (provenienza) {
-            case "coda" -> ruolo == RuoloUtente.BANCO;
+            case "coda", "archivio" -> ruolo == RuoloUtente.BANCO;
             case "mie" -> ruolo == RuoloUtente.OPT;
             case "assegnazioni" -> ruolo != RuoloUtente.BANCO;
             case "avvisi" -> true;

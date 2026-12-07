@@ -25,6 +25,8 @@ const TITOLI = Object.freeze({
     RISPOSTA_NON_DISPONIBILE: 'Erogatore non disponibile',
     RICHIESTA_ANNULLATA: 'Richiesta annullata',
     RICHIESTA_RIFIUTATA: 'Richiesta rifiutata',
+    PROPOSTA_APPUNTAMENTO: 'Nuova proposta di appuntamento',
+    PROPOSTA_ACCETTATA: 'Proposta di appuntamento accettata',
     ACCORDO_CONFERMATO: 'Accordo confermato',
     COMUNICAZIONE_RICEVUTA: 'Nuova comunicazione del Banco',
     PROMEMORIA_RICEVUTO: 'Nuovo promemoria del Banco',
@@ -32,7 +34,10 @@ const TITOLI = Object.freeze({
 });
 
 /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
-const RITORNI = Object.freeze({ RICHIESTA_RIFIUTATA: 'mie', RICHIESTA_ANNULLATA: 'avvisi' });
+const RITORNI = Object.freeze({
+    RICHIESTA_RIFIUTATA: 'mie', RICHIESTA_ANNULLATA: 'avvisi',
+    PROPOSTA_APPUNTAMENTO: 'assegnazioni', PROPOSTA_ACCETTATA: 'assegnazioni'
+});
 
 /** {@return titolo della notifica} */
 export function titoloNotifica(notifica) {

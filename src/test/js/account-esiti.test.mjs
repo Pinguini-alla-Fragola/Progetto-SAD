@@ -72,9 +72,9 @@ class FakeNode {
     }
 }
 
-function creaRigaAccount({ id = 'opt-1', nome = 'OPT Alfa', stato = 'IN_ATTESA_DI_ATTIVAZIONE', ruolo = 'OPT', conInvito = true } = {}) {
+function creaRigaAccount({ id = 'opt-1', nome = 'OPT Alfa', stato = 'IN_ATTESA_DI_ATTIVAZIONE', ruolo = 'OPT', conInvito = true, ...altri } = {}) {
     const riga = new FakeNode('article', 'account-row');
-    riga.dataset = { id, nome, riferimento: 'OPT-01', ruolo, stato, email: 'opt@picus.test', comune: 'Napoli' };
+    riga.dataset = { id, nome, riferimento: 'OPT-01', ruolo, stato, email: 'opt@picus.test', comune: 'Napoli', ...altri };
     const statoEl = new FakeNode('span', 'status-label');
     statoEl.textContent = stato === 'REVOCATO' ? 'Revocato' : (stato === 'ATTIVO' ? 'Attivo' : 'In attesa di attivazione');
     const btnRevoca = new FakeNode('button');
@@ -93,6 +93,12 @@ function creaRigaAccount({ id = 'opt-1', nome = 'OPT Alfa', stato = 'IN_ATTESA_D
         riga.append(btnInvito);
     }
     riga.append(btnRevoca);
+    if (stato === 'REVOCATO') {
+        const btnRiattiva = new FakeNode('button');
+        btnRiattiva.setAttribute('data-riattiva', '');
+        btnRiattiva.textContent = 'Riattiva';
+        riga.append(btnRiattiva);
+    }
     return riga;
 }
 
@@ -110,13 +116,18 @@ function setupBancoAccount(t, fetchHandler, { righe = [{}], ...opzioni } = {}) {
         dettaglio.open = false;
         await dettaglio.dispatch('close', {});
     };
-    const profilo = Object.fromEntries(['nome', 'ruolo', 'riferimento', 'riferimento-label', 'email', 'comune', 'stato',
-        'modifica-email', 'riattiva', 'azioni'].map(campo => {
+    const profilo = Object.fromEntries(['nome', 'ruolo', 'riferimento', 'riferimento-label', 'referente', 'email', 'comune',
+        'stato', 'esito', 'modifica-email', 'riattiva', 'conservazione', 'azioni'].map(campo => {
         const nodo = new FakeNode();
         nodo.setAttribute('data-account-' + campo, '');
         dettaglio.append(nodo);
         return [campo, nodo];
     }));
+    profilo.referente.setAttribute('data-account-referente-voce', '');
+    const riattivaScheda = new FakeNode('button');
+    riattivaScheda.setAttribute('data-riattiva', '');
+    profilo.riattiva.append(riattivaScheda);
+    profilo.riattivaScheda = riattivaScheda;
 
     const titolo = new FakeNode('h2');
     titolo.id = 'account-titolo';
@@ -349,4 +360,104 @@ test('revoca fallita con un testo del server: si mostra quello, come per il rein
     }, { righe: [{ stato: 'ATTIVO' }] });
     await ui.accountBox.dispatch('click', { target: ui.rigaCorrente().querySelector('button[data-revoca-opt]') });
     assert.equal(esitoDi(ui.rigaCorrente()).textContent, 'L’OPT ha richieste in corso');
+});
+
+test('riattivazione dalla riga: la conferma dice cosa ritrova l’OPT, parte una POST e la riga torna attiva', async t => {
+    const richieste = [];
+    const conferme = [];
+    let letture = 0;
+    const ui = await setupBancoAccount(t, async (url, init) => {
+        if (url === '/api/auth/csrf') return csrf();
+        if (url.startsWith('/banco/dashboard/account?')) {
+            letture++;
+            return new Response(ui.registraSnapshot('riattivata', [{ stato: 'ATTIVO' }]));
+        }
+        richieste.push([url, init?.method]);
+        if (url === '/api/opt/opt-1/riattiva') {
+            return Response.json({ stato: 'ATTIVO', profilo: 'CONSERVATO', messaggio: 'Organizzazione partner riattivata.' });
+        }
+        throw new Error('URL imprevisto: ' + url);
+    }, { righe: [{ stato: 'REVOCATO', conservatoFino: '2031-12-01T10:00:00Z', profiloConservato: 'true' }],
+        conferma: dati => { conferme.push(dati); return true; } });
+
+    await ui.accountBox.dispatch('click', { target: ui.rigaCorrente().querySelector('button[data-riattiva]') });
+
+    assert.match(conferme[0].testo, /Profilo conservato fino al 1 dicembre 2031/);
+    assert.deepEqual(richieste, [['/api/opt/opt-1/riattiva', 'POST']]);
+    const riga = ui.rigaCorrente();
+    assert.equal(riga.dataset.stato, 'ATTIVO');
+    assert.equal(riga.querySelector('button[data-riattiva]'), null, 'la riga non offre più Riattiva');
+    assert.equal(esitoDi(riga).dataset.esito, 'ok');
+    assert.equal(esitoDi(riga).textContent, 'Organizzazione partner riattivata.');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(letture, 1, 'la pagina mostrata si rilegge');
+});
+
+test('riattivazione rifiutata: errore del server sulla riga, che resta revocata e si può riprovare', async t => {
+    let tentativi = 0;
+    const ui = await setupBancoAccount(t, async url => {
+        if (url === '/api/auth/csrf') return csrf();
+        if (url === '/api/operatori/op-1/riattiva') {
+            tentativi++;
+            return Response.json({ messaggio: 'L’account non è revocato: forse è già stato riattivato. Aggiorna l’elenco.' }, { status: 409 });
+        }
+        throw new Error('URL imprevisto: ' + url);
+    }, { righe: [{ id: 'op-1', nome: 'Mario Bianchi', ruolo: 'OPERATORE', stato: 'REVOCATO' }] });
+    const riattiva = () => ui.accountBox.dispatch('click', { target: ui.rigaCorrente('op-1').querySelector('button[data-riattiva]') });
+
+    await riattiva();
+    const riga = ui.rigaCorrente('op-1');
+    assert.equal(riga.dataset.stato, 'REVOCATO');
+    assert.equal(esitoDi(riga).dataset.esito, 'errore');
+    assert.match(esitoDi(riga).textContent, /già stato riattivato/);
+    assert.equal(riga.querySelector('button[data-riattiva]').disabled, false);
+    await riattiva();
+    assert.equal(tentativi, 2);
+});
+
+test('scheda: referente solo per le OPT, cambio email per le OPT non revocate, Riattiva con la conservazione per le revocate', async t => {
+    const ui = await setupBancoAccount(t, async () => { throw new Error('nessuna richiesta'); }, {
+        righe: [{ referente: 'Maria Rossi', stato: 'ATTIVO' },
+            { id: 'opt-2', nome: 'OPT Beta', stato: 'REVOCATO', profiloConservato: 'false' },
+            { id: 'op-1', nome: 'Mario Bianchi', ruolo: 'OPERATORE', stato: 'ATTIVO' }]
+    });
+    const apri = async id => {
+        await ui.accountBox.dispatch('click', { target: ui.rigaCorrente(id).querySelector('button[data-dettaglio-account]') });
+    };
+
+    await apri('opt-1');
+    assert.equal(ui.profilo.referente.textContent, 'Maria Rossi');
+    assert.equal(ui.profilo.referente.hidden, false);
+    assert.equal(ui.profilo['modifica-email'].hidden, false);
+    assert.equal(ui.profilo.riattiva.hidden, true);
+    await ui.dettaglio.close();
+
+    await apri('opt-2');
+    assert.equal(ui.profilo.referente.textContent, 'Non indicato');
+    assert.equal(ui.profilo['modifica-email'].hidden, true, 'l’email di un’OPT revocata non si cambia');
+    assert.equal(ui.profilo.riattiva.hidden, false);
+    assert.match(ui.profilo.conservazione.textContent, /sede, foto e referente vuoti/);
+    await ui.dettaglio.close();
+
+    await apri('op-1');
+    assert.equal(ui.profilo.referente.hidden, true);
+    assert.equal(ui.profilo.azioni.hidden, true, 'un operatore attivo non ha azioni nella scheda');
+});
+
+test('riattivazione dalla scheda: l’esito compare anche nella scheda aperta, che mostra il nuovo stato', async t => {
+    const ui = await setupBancoAccount(t, async url => {
+        if (url === '/api/auth/csrf') return csrf();
+        if (url.startsWith('/banco/dashboard/account?')) return new Promise(() => {});
+        if (url === '/api/operatori/op-1/riattiva') return Response.json({ stato: 'ATTIVO', messaggio: 'Operatore riattivato.' });
+        throw new Error('URL imprevisto: ' + url);
+    }, { righe: [{ id: 'op-1', nome: 'Mario Bianchi', ruolo: 'OPERATORE', stato: 'REVOCATO' }] });
+    await ui.accountBox.dispatch('click', { target: ui.rigaCorrente('op-1').querySelector('button[data-dettaglio-account]') });
+
+    await ui.profilo.riattivaScheda.dispatch('click', {});
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(ui.profilo.stato.textContent, 'Attivo');
+    assert.equal(ui.profilo.esito.textContent, 'Operatore riattivato.');
+    assert.equal(ui.profilo.esito.dataset.esito, 'ok');
+    assert.equal(ui.profilo.riattiva.hidden, true);
 });

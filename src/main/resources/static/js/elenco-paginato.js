@@ -10,6 +10,7 @@ const SOGLIA_STRUMENTI = 5;
 /** Limite di sicurezza per chi legge tutte le pagine: 200 pagine da 100 elementi. */
 const PAGINE_MASSIME = 200;
 const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 function pulsante(testo, azione) {
     const nodo = el('button', testo, 'btn btn-secondary btn-sm');
@@ -92,7 +93,8 @@ function identita(elemento) {
  * grafiche delle liste lette in una volta.
  *
  * La funzione {@code leggi} riceve i parametri e restituisce {@code { righe, pagina, dimensione, totale }}, con le
- * righe già pronte da mostrare. La funzione facoltativa {@code primaDiMostrare} riceve la stessa pagina solo quando
+ * righe già pronte da mostrare. Con {@code periodo} l'elenco aggiunge le date «Dal» e «Al», inviate come {@code dal} e
+ * {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa {@code primaDiMostrare} riceve la stessa pagina solo quando
  * viene davvero mostrata: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
  */
 export class ElencoPaginato {
@@ -100,7 +102,7 @@ export class ElencoPaginato {
     constructor(contenitore, {
         leggi, cercaEtichetta = 'Cerca nell’elenco', segnaposto = 'Nome o parola chiave', filtri = [], ordine = null,
         colonne = [], nomi = ['risultato', 'risultati'], vuoto = 'Nessun elemento disponibile.', chiaveStato = null,
-        primaDiMostrare = null
+        primaDiMostrare = null, periodo = false
     }) {
         this.contenitore = contenitore;
         this.leggi = leggi;
@@ -110,11 +112,11 @@ export class ElencoPaginato {
         this.chiaveStato = chiaveStato;
         this.pagina = 0;
         this.nuovaRichiesta = ultimaRichiesta();
-        this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne });
+        this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo });
         this.ripristina();
     }
 
-    costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne }) {
+    costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo }) {
         this.strumenti = el('div', null, 'list-tools');
         const ricerca = el('label', null, 'list-search campo');
         this.ricerca = el('input', null, 'form-control');
@@ -149,7 +151,14 @@ export class ElencoPaginato {
             scatolaFiltri.append(contenitore);
             this.ordine.addEventListener('change', () => this.vaiA(0));
         }
-        scatolaFiltri.hidden = !filtri.length && !ordine;
+        /** Date del periodo per parametro: «dal» e «al», primo e ultimo giorno compresi. */
+        this.date = new Map();
+        if (periodo) {
+            for (const [chiave, etichetta] of [['dal', 'Dal'], ['al', 'Al']]) {
+                scatolaFiltri.append(this.campoData(chiave, etichetta));
+            }
+        }
+        scatolaFiltri.hidden = !filtri.length && !ordine && !periodo;
         this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri());
         this.azzera.classList.add('btn-quiet');
         this.strumenti.append(ricerca, scatolaFiltri, this.azzera);
@@ -194,6 +203,29 @@ export class ElencoPaginato {
             this.pagine);
     }
 
+    campoData(chiave, etichetta) {
+        const contenitore = el('label', null, 'campo');
+        const data = el('input', null, 'form-control');
+        data.type = 'date';
+        data.dataset.filter = chiave;
+        contenitore.append(el('span', etichetta), data);
+        this.date.set(chiave, data);
+        data.addEventListener('change', () => {
+            this.limitaPeriodo();
+            return this.vaiA(0);
+        });
+        return contenitore;
+    }
+
+    /** Il calendario di ciascuna data non propone giorni che renderebbero il periodo vuoto. */
+    limitaPeriodo() {
+        const dal = this.date.get('dal');
+        const al = this.date.get('al');
+        if (!dal || !al) return;
+        dal.max = al.value;
+        al.min = dal.value;
+    }
+
     /** Sostituisce le scelte di un filtro, per esempio gli anni letti con la pagina, mantenendo quella attuale. */
     vociFiltro(chiave, voci, tutti = 'Tutti') {
         const scelta = this.filtri.get(chiave);
@@ -218,6 +250,11 @@ export class ElencoPaginato {
             if (this.ammette(scelta, valore)) scelta.value = valore;
         }
         if (this.ordine && this.ammette(this.ordine, salvato.ordine)) this.ordine.value = salvato.ordine;
+        for (const [chiave, data] of this.date) {
+            const valore = salvato.date?.[chiave];
+            if (typeof valore === 'string' && DATA.test(valore)) data.value = valore;
+        }
+        this.limitaPeriodo();
         this.pagina = Math.max(0, Number(salvato.pagina) || 0);
     }
 
@@ -226,13 +263,15 @@ export class ElencoPaginato {
         try {
             sessionStorage.setItem(this.chiaveStato, JSON.stringify({
                 testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
-                filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value]))
+                filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
+                date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
             }));
         } catch { /* Stato di sessione facoltativo. */ }
     }
 
     get filtrato() {
-        return Boolean(this.ricerca.value.trim()) || [...this.filtri.values()].some(scelta => scelta.value);
+        return Boolean(this.ricerca.value.trim()) || [...this.filtri.values()].some(scelta => scelta.value)
+            || [...this.date.values()].some(data => data.value);
     }
 
     parametri() {
@@ -241,6 +280,9 @@ export class ElencoPaginato {
         if (testo) parametri.set('testo', testo);
         for (const [chiave, scelta] of this.filtri) {
             if (scelta.value) parametri.set(chiave, scelta.value);
+        }
+        for (const [chiave, data] of this.date) {
+            if (data.value) parametri.set(chiave, data.value);
         }
         if (this.ordine) parametri.set('ordine', this.ordine.value);
         return parametri;
@@ -254,6 +296,8 @@ export class ElencoPaginato {
     cancellaFiltri() {
         this.ricerca.value = '';
         for (const scelta of this.filtri.values()) scelta.value = '';
+        for (const data of this.date.values()) data.value = '';
+        this.limitaPeriodo();
         this.ricerca.focus();
         return this.vaiA(0);
     }

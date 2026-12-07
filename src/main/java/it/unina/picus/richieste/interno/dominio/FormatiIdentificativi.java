@@ -50,6 +50,14 @@ final class FormatiIdentificativi {
         return frammenti;
     }
 
+    /**
+     * @param testo testo da controllare
+     * @return se il testo contiene almeno un valore con la forma di un identificativo
+     */
+    static boolean contieneIdentificativi(String testo) {
+        return IDENTIFICATIVO.matcher(testo).find();
+    }
+
     private static void aggiungiTesto(List<FrammentoDescrizione> frammenti, String testo) {
         if (!testo.isEmpty()) {
             frammenti.add(new Testo(testo));
