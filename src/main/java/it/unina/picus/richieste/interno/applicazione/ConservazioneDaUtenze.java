@@ -6,16 +6,23 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.utenze.api.UtenzeApi;
+
 /**
- * Conservazione dei dati secondo Utenze. Il periodo di cinque anni dalla revoca dell'account (#42) si conta dalla
- * data di revoca, che Utenze registra con la #432: finché quella data non è su main nessun account ha dati oltre la
- * conservazione, e questo adattatore va collegato a Utenze insieme a essa.
+ * Conservazione dei dati secondo Utenze, che sola decide quando scadono i dati di un account revocato (#42): qui non si
+ * fanno conti sulle date, così archivio, scheda del Banco e riattivazione applicano la stessa regola.
  */
 @Component
 class ConservazioneDaUtenze implements ConservazioneTitolari {
 
+    private final UtenzeApi utenze;
+
+    ConservazioneDaUtenze(UtenzeApi utenze) {
+        this.utenze = utenze;
+    }
+
     @Override
     public Map<UUID, Instant> datiScadutiFinoA(Instant ora) {
-        return Map.of();
+        return utenze.datiScadutiFinoA(ora);
     }
 }
