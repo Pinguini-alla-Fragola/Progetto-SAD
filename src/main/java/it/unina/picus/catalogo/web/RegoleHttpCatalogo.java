@@ -24,6 +24,9 @@ class RegoleHttpCatalogo implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.GET, "/api/catalogo/misure/tutte").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/catalogo/misure",
                         "/api/catalogo/misure/*/disattivazione").hasRole("BANCO")
-                .requestMatchers(HttpMethod.PUT, "/api/catalogo/misure/*").hasRole("BANCO");
+                .requestMatchers(HttpMethod.PUT, "/api/catalogo/misure/*").hasRole("BANCO")
+                // letture del catalogo: ogni account autenticato, con la sessione già verificata dal filtro
+                .requestMatchers(HttpMethod.GET, "/api/catalogo/misure", "/api/catalogo/misure/*",
+                        "/api/catalogo/comuni").authenticated();
     }
 }

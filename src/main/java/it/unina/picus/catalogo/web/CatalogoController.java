@@ -52,12 +52,10 @@ public class CatalogoController {
     /**
      * Elenca le misure attive selezionabili nelle nuove richieste e offerte.
      *
-     * @param attore sessione verificata: il parametro non è letto, ma la sua risoluzione richiede
-     *               un account attivo e una sessione ancora valida
      * @return misure attive ordinate per codice
      */
     @GetMapping("/misure")
-    public List<Misura> elencoMisureAttive(IdentitaAutenticata attore) {
+    public List<Misura> elencoMisureAttive() {
         return catalogo.elencoMisureAttive();
     }
 
@@ -79,12 +77,11 @@ public class CatalogoController {
      * Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.
      * Gli identificativi sconosciuti sono omessi.
      *
-     * @param attore identità autenticata corrente
      * @param ids identificativi stabili delle misure
      * @return misure trovate, nell'ordine richiesto
      */
     @GetMapping(value = "/misure", params = "ids")
-    public List<Misura> consultaMisure(IdentitaAutenticata attore, @RequestParam List<Long> ids) {
+    public List<Misura> consultaMisure(@RequestParam List<Long> ids) {
         if (ids.size() > MASSIMO_MISURE_IN_BLOCCO) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Troppe misure in una sola consultazione");
         }
@@ -95,14 +92,12 @@ public class CatalogoController {
     /**
      * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
      *
-     * @param attore sessione verificata: il parametro non è letto, ma la sua risoluzione richiede
-     *               un account attivo e una sessione ancora valida
      * @param id identificativo stabile della misura
      * @return dettaglio della misura trovata
      * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
      */
     @GetMapping("/misure/{id}")
-    public Misura consultaMisura(IdentitaAutenticata attore, @PathVariable long id) {
+    public Misura consultaMisura(@PathVariable long id) {
         return catalogo.cercaMisura(id).orElseThrow(MisuraNonTrovataException::new);
     }
 
@@ -160,11 +155,10 @@ public class CatalogoController {
     /**
      * Elenca i comuni censiti nel catalogo.
      *
-     * @param attore identità autenticata corrente
      * @return comuni ordinati per nome
      */
     @GetMapping("/comuni")
-    public List<Comune> elencoComuni(IdentitaAutenticata attore) {
+    public List<Comune> elencoComuni() {
         return catalogo.elencoComuni();
     }
 }
