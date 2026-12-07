@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.attoparser.dom.Element;
 import org.junit.jupiter.api.DisplayName;
@@ -49,6 +51,9 @@ import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
 class PagineAiutoTest {
     private static final SpringTemplateEngine MOTORE = motore();
     private static final List<String> AREE = List.of("banco", "opt", "operatore");
+    /** Dashboard di un'area, con la scheda facoltativa e la sezione: {@code /banco/dashboard?vista=archivio#richieste}. */
+    private static final Pattern COLLEGAMENTO =
+        Pattern.compile("/([a-z]+)/dashboard(?:\\?vista=([a-z-]+))?#([a-z-]+)");
 
     @Nested
     @DisplayName("Voce Aiuto del menu dell'account")
@@ -189,19 +194,34 @@ class PagineAiutoTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
-        @DisplayName("I collegamenti portano solo a sezioni esistenti della dashboard del ruolo")
+        @DisplayName("I collegamenti portano solo a sezioni e schede esistenti della dashboard del ruolo")
         void collegamentiAllaDashboardDelRuolo(RuoloUtente ruolo) {
             String area = area(ruolo);
             String dashboard = risorsa("templates/" + area + "/dashboard.html");
-            List<String> collegamenti = manuale(ruolo).tutti("article").stream()
+
+            assertThat(collegamenti(ruolo)).isNotEmpty().allSatisfy(href -> {
+                Matcher parti = COLLEGAMENTO.matcher(href);
+                assertThat(parti.matches()).as(href).isTrue();
+                assertThat(parti.group(1)).as(href).isEqualTo(area);
+                assertThat(dashboard).as(href).contains("id=\"" + parti.group(3) + "\"");
+                if (parti.group(2) != null) {
+                    assertThat(dashboard).as(href).contains("data-vista=\"" + parti.group(2) + "\"");
+                }
+            });
+        }
+
+        @Test
+        @DisplayName("Archivio e Avvisi delle richieste si aprono sulla propria scheda, non sulla Coda")
+        void collegamentiAlleSchedeDelleRichieste() {
+            assertThat(collegamenti(RuoloUtente.BANCO))
+                .contains("/banco/dashboard?vista=archivio#richieste", "/banco/dashboard?vista=avvisi#richieste");
+        }
+
+        private static List<String> collegamenti(RuoloUtente ruolo) {
+            return manuale(ruolo).tutti("article").stream()
                 .flatMap(articolo -> DocumentoHtml.dentro(articolo, "a").stream())
                 .map(a -> a.getAttributeValue("href"))
                 .toList();
-
-            assertThat(collegamenti).isNotEmpty().allSatisfy(href -> {
-                assertThat(href).startsWith("/" + area + "/dashboard#");
-                assertThat(dashboard).contains("id=\"" + href.substring(href.indexOf('#') + 1) + "\"");
-            });
         }
 
         @ParameterizedTest(name = "{0}")
