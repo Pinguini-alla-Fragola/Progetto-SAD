@@ -106,6 +106,10 @@
             </div>
                 <div role="tabpanel" id="conteggi-view-compila" aria-labelledby="conteggi-tab-compila" tabindex="0">
                     <header class="vista-testata"><h2>Compila i conteggi</h2><div class="picus-actions"></div></header><form id="conteggi" class="picus-form form-layout">
+                    <div class="avviso-rettifica" id="conteggi-correzione" role="region" aria-labelledby="conteggi-correzione-titolo" hidden>
+                        <div><strong id="conteggi-correzione-titolo" tabindex="-1">Correzione dei conteggi inviati</strong><p id="conteggi-correzione-testo"></p></div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="conteggi-correzione-annulla">Annulla correzione</button>
+                    </div>
                     <fieldset class="form-section"><legend>Periodo</legend><div class="form-section-content"><div class="picus-fields fields-period">
                         <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
                         <label class="campo ">Trimestre<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
@@ -127,7 +131,13 @@
                 <button class="btn btn-secondary btn-sm" id="conteggi-riprova" type="button" aria-controls="conteggi-lista" hidden>Riprova la consultazione</button>
                 <p class="picus-meta conteggi-avvertenza" id="conteggi-avvertenza" role="status" hidden></p>
                 <div class="picus-list" id="conteggi-lista" aria-live="polite"></div>
-                <div id="rettifica-conteggi" hidden><div th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></div></div>
+                <div class="stato-rettifiche barra-rettifica" id="rettifica-conteggi" data-stato="" hidden>
+                    <div class="stato-rettifiche-testo"><strong>Correggi invio</strong><p id="rettifica-conteggi-stato" role="status"></p></div>
+                    <div class="picus-actions">
+                        <label class="campo" id="rettifica-conteggi-scelta" hidden><span class="sr-only">Misura da correggere</span><select class="form-control" id="rettifica-conteggi-misura"></select></label>
+                        <button class="btn btn-secondary btn-sm" type="button" id="rettifica-conteggi-apri" disabled>Correggi invio</button>
+                    </div>
+                </div>
                 </div>
             </div>
         </section>
