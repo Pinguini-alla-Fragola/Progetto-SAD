@@ -17,6 +17,8 @@ import java.util.Map;
  * @param incidentiDisponibili falso se l'archivio degli incidenti non è leggibile: in quel caso {@code incidenti} è
  *                          vuoto perché sconosciuto, non perché non ce ne siano
  * @param manutenzioni      manutenzioni future, in corso e concluse
+ * @param manutenzioniDisponibili falso se l'archivio delle manutenzioni non è leggibile: {@code manutenzioni} è
+ *                          allora vuoto perché sconosciuto
  */
 public record StatoPubblico(
         RiepilogoStato riepilogo,
@@ -25,12 +27,13 @@ public record StatoPubblico(
         List<StatoComponente> componenti,
         List<Incidente> incidenti,
         boolean incidentiDisponibili,
-        List<Manutenzione> manutenzioni) {
+        List<Manutenzione> manutenzioni,
+        boolean manutenzioniDisponibili) {
 
-    /** Dati con l'archivio degli incidenti leggibile, come prima dell'introduzione di {@code incidentiDisponibili}. */
+    /** Dati con gli archivi di incidenti e manutenzioni leggibili. */
     public StatoPubblico(RiepilogoStato riepilogo, Instant ultimaRilevazione, Instant validoFinoA,
                          List<StatoComponente> componenti, List<Incidente> incidenti, List<Manutenzione> manutenzioni) {
-        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni);
+        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni, true);
     }
 
     /** Stato generale di PICUS. */
@@ -41,6 +44,11 @@ public record StatoPubblico(
     /** Gravità di un incidente, dichiarata dal team che lo pubblica. */
     public enum Impatto {
         MINORE, RILEVANTE, CRITICO
+    }
+
+    /** Stato temporale di una manutenzione, ricavato dal servizio dalla sua finestra. */
+    public enum StatoManutenzione {
+        PROGRAMMATA, IN_CORSO, CONCLUSA
     }
 
     /** Stato di un singolo servizio. */
@@ -62,7 +70,7 @@ public record StatoPubblico(
                             Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
     }
 
-    /** Manutenzione programmata; sarà popolata con la gestione delle manutenzioni. */
+    /** Manutenzione programmata; {@code stato} è uno dei valori di {@link StatoManutenzione}. */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                                Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
     }
