@@ -12,6 +12,7 @@ import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.applicazione.DatiOperatoreNonValidiException;
 import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
+import it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException;
 
 /**
  * Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.
@@ -21,7 +22,9 @@ import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
         OperatoriController.class,
         InvitiOperatoriController.class,
         RegistrazioneOptController.class,
-        RevocaOperatoriController.class })
+        RevocaOperatoriController.class,
+        EmailOptController.class,
+        RiattivazioneController.class })
 class ErroriUtenze {
 
     @ExceptionHandler(DatiOperatoreNonValidiException.class)
@@ -45,5 +48,11 @@ class ErroriUtenze {
     @ExceptionHandler(OperazioneUtenzaNonConsentitaException.class)
     public ResponseEntity<ErroreApi> nonConsentita(OperazioneUtenzaNonConsentitaException ex) {
         return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /** L'indirizzo appartiene già a un altro account, anche revocato: lo si segnala sul campo dell'email. */
+    @ExceptionHandler(EmailNonDisponibileException.class)
+    public ResponseEntity<ErroreApi> emailNonDisponibile(EmailNonDisponibileException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage(), Map.of("email", ex.getMessage()));
     }
 }

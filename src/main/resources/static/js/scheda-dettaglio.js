@@ -24,6 +24,16 @@ function etichettaVoce(voce) {
     return testo.charAt(0).toUpperCase() + testo.slice(1);
 }
 
+/**
+ * Versione in vigore di una scheda già rettificata; {@code null} per il primo invio. Il numero può arrivare come
+ * testo: il dettaglio conserva le cifre emesse dal server.
+ */
+export function descriviVersione(versione) {
+    const numero = Number(versione?.numero);
+    if (!Number.isInteger(numero) || numero < 2) return null;
+    return `Rettificata il ${formattaDataOra(versione.rettificataIl)} · versione ${numero}`;
+}
+
 /** Tabella a due colonne (voce, valore) con le intestazioni indicate. */
 export function tabellaConteggi(intestazioni, righe) {
     const wrap = el('div', null, 'report-table-wrap');
@@ -48,12 +58,14 @@ export function tabellaConteggi(intestazioni, righe) {
 }
 
 /**
- * Mostra anagrafica e conteggi di una scheda. Con {@code conRettifica} aggiunge in coda il modello
- * #rettifica-scheda della pagina, se presente.
+ * Mostra anagrafica e conteggi in vigore di una scheda, con la data dell'ultima rettifica se c'è. Con {@code azioni}
+ * aggiunge in coda gli elementi che restituisce per la scheda, come il riquadro della rettifica (#416).
  */
-function renderDettaglioScheda(contenitore, scheda, { conRettifica = false } = {}) {
+function renderDettaglioScheda(contenitore, scheda, { azioni = null } = {}) {
     contenitore.replaceChildren();
     const dati = scheda?.dati || {};
+    const versione = descriviVersione(scheda?.versione);
+    if (versione) contenitore.append(el('p', versione, 'picus-meta'));
     const anagrafica = el('dl', null, 'picus-dati');
     const campi = [
         ['Nome', dati.nome],
@@ -84,10 +96,7 @@ function renderDettaglioScheda(contenitore, scheda, { conRettifica = false } = {
     } else {
         contenitore.append(tabellaConteggi(['Voce dichiarata', 'Conteggio dichiarato'], voci));
     }
-    if (conRettifica) {
-        const rettifica = document.getElementById('rettifica-scheda');
-        if (rettifica?.content) contenitore.append(rettifica.content.cloneNode(true));
-    }
+    if (azioni) contenitore.append(azioni(scheda));
 }
 
 let prossimoDettaglio = 0;
@@ -95,9 +104,10 @@ let prossimoDettaglio = 0;
 /**
  * Riga di una scheda inviata: intestazione con titolo, metadati e data di invio, dettaglio caricato
  * alla prima apertura e conservato in {@code cache}. Le risposte arrivate quando {@code attuale()}
- * è falso (l'elenco è stato ricaricato nel frattempo) vengono scartate.
+ * è falso (l'elenco è stato ricaricato nel frattempo) vengono scartate. {@code azioni}, se c'è, aggiunge
+ * elementi in coda al dettaglio della scheda.
  */
-export function recordScheda({ sintesi, titolo, meta, etichetta, cache, attuale, conRettifica = false,
+export function recordScheda({ sintesi, titolo, meta, etichetta, cache, attuale, azioni = null,
     messaggioErrore = 'Impossibile caricare la scheda.' }) {
     const articolo = el('article', null, 'report-record');
     const heading = el('div', null, 'report-heading');
@@ -116,7 +126,7 @@ export function recordScheda({ sintesi, titolo, meta, etichetta, cache, attuale,
     const dettaglio = el('div', null, 'record-details');
     dettaglio.id = `scheda-dettaglio-${++prossimoDettaglio}`;
     dettaglio.hidden = true;
-    const mostra = scheda => renderDettaglioScheda(dettaglio, scheda, { conRettifica });
+    const mostra = scheda => renderDettaglioScheda(dettaglio, scheda, { azioni });
 
     let inCorso = false;
     const carica = async () => {

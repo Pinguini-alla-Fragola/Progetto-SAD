@@ -5,6 +5,7 @@
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { mostraEsito } from './esiti-form.js';
+import { EVENTI, ascolta } from './eventi-area.js';
 import { formattaDataOra } from './formato-data.js';
 import { elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey } from './passkey.js';
 
@@ -105,7 +106,22 @@ export function collegaPasskeyAccount(sezione) {
         aggiungi.disabled = true;
         mostraEsito(esito, NON_SUPPORTATE);
     }
-    return carica();
+    return leggiQuandoSbloccate(sezione, carica);
+}
+
+/**
+ * Il Banco tiene le passkey tra le impostazioni protette e il server le elenca solo a impostazioni sbloccate: lì
+ * l'elenco si legge a ogni sblocco, anche di una pagina arrivata già sbloccata, e dopo «Blocca ora» o la chiusura per
+ * inattività si rilegge al nuovo sblocco. Altrove, e senza protezione configurata, si legge subito.
+ *
+ * @returns {Promise<void>} la prima lettura
+ */
+function leggiQuandoSbloccate(sezione, leggi) {
+    const documento = sezione.ownerDocument;
+    const protetta = sezione.closest('[data-impostazioni-contenuto]')
+        && documento.querySelector('[data-sblocco-impostazioni]');
+    if (!protetta) return leggi();
+    return new Promise(risolvi => ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, () => risolvi(leggi()), { documento }));
 }
 
 for (const sezione of document.querySelectorAll('[data-passkey-account]')) void collegaPasskeyAccount(sezione);

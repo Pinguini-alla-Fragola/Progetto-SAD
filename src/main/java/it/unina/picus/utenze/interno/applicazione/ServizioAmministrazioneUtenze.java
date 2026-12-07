@@ -78,7 +78,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
             Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);
             return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),
                     profilo.riferimento(), profilo.comune(), account.getRuolo(),
-                    account.getStato());
+                    account.getStato(), null, null);
         }).toList();
     }
 
@@ -109,7 +109,8 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
                 .filter(account -> account.haRuolo(RuoloUtente.OPT))
                 .flatMap(account -> profiliOpt.findById(id).map(profilo ->
                         new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
-                                profilo.getComuneCodice(), profilo.getCodiceFiscale())));
+                                profilo.getComuneCodice(), profilo.getCodiceFiscale(),
+                                profilo.referente().orElse(null))));
     }
 
     @Override
@@ -146,7 +147,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 
         // 3. Invalida i token ancora attivi dopo il lock dell'account (ordine: account -> token)
         Instant ora = Instant.now(clock);
-        account.revoca();
+        account.revoca(ora);
         accounts.flush();
         tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.

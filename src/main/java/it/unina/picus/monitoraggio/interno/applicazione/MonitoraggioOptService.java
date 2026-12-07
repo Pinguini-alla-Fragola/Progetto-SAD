@@ -99,8 +99,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         Map<Long, Boolean> misureNote = new HashMap<>();
         new RegolaVociConteggi(codiciAmmessiPer(trimestre), id -> misuraEsiste(id, misureNote)).verifica(conteggi);
 
-        var correzioni = new FinestraCorrezioni(
-                configurazione.isCorrezioniAbilitate(), configurazione.getScadenzaCorrezioni());
+        FinestraCorrezioni correzioni = configurazione.finestra();
         Instant adesso = Instant.now(clock);
         // Invii equivalenti acquisiscono i lock delle voci nello stesso ordine.
         conteggi.stream()

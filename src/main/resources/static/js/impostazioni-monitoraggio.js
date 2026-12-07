@@ -6,37 +6,51 @@ import { EVENTI, ascolta } from './eventi-area.js';
 
 const byId = id => document.getElementById(id);
 
+/**
+ * Le due finestre di rettifica del Banco: stessi controlli, endpoint e testi propri. Gli identificativi del riquadro
+ * finiscono con il suffisso; l'esito dei conteggi OPT conserva l'identificativo storico.
+ */
+const FINESTRE = [
+    { suffisso: 'opt', endpoint: '/api/monitoraggio/configurazione-opt', esito: 'config-correzioni-esito',
+        chiuse: 'Rettifiche dei conteggi OPT disattivate: i conteggi inviati non si possono correggere.',
+        oggetto: 'Conteggi OPT correggibili' },
+    { suffisso: 'schede', endpoint: '/api/monitoraggio/configurazione-schede', esito: 'config-correzioni-schede-esito',
+        chiuse: 'Rettifiche delle schede disattivate: le schede inviate non si possono correggere.',
+        oggetto: 'Schede degli operatori rettificabili' }
+];
+
 /** Stato delle rettifiche come titolo breve, frase di spiegazione e tono del riquadro. */
-function descriviRettifiche({ correzioniAbilitate, scadenzaCorrezioni }) {
+function descriviRettifiche({ correzioniAbilitate, scadenzaCorrezioni }, finestra) {
     if (!correzioniAbilitate) {
-        return { stato: 'chiuse', titolo: 'Rettifiche chiuse',
-            testo: 'Rettifiche dei conteggi OPT disattivate: i conteggi inviati non si possono correggere.' };
+        return { stato: 'chiuse', titolo: 'Rettifiche chiuse', testo: finestra.chiuse };
     }
     if (!scadenzaCorrezioni) {
-        return { stato: 'aperte', titolo: 'Rettifiche aperte',
-            testo: 'Conteggi OPT correggibili senza scadenza.' };
+        return { stato: 'aperte', titolo: 'Rettifiche aperte', testo: finestra.oggetto + ' senza scadenza.' };
     }
     const scadenza = formattaDataOra(scadenzaCorrezioni);
     return Date.parse(scadenzaCorrezioni) <= Date.now()
         ? { stato: 'scadute', titolo: 'Finestra di rettifica scaduta',
             testo: 'Finestra di rettifica scaduta il ' + scadenza + ' (ora di Roma).' }
         : { stato: 'aperte', titolo: 'Rettifiche aperte fino al ' + scadenza,
-            testo: 'Conteggi OPT correggibili fino al ' + scadenza + ' (ora di Roma).' };
+            testo: finestra.oggetto + ' fino al ' + scadenza + ' (ora di Roma).' };
 }
 
-function collegaRettifiche() {
-    const form = byId('config-correzioni-opt');
-    const esito = byId('config-correzioni-esito');
-    const stato = byId('stato-correzioni-opt');
-    const titolo = byId('titolo-correzioni-opt');
-    const riquadro = byId('riquadro-correzioni-opt');
-    const modifica = byId('modifica-regole-correzioni-opt');
-    const riprova = byId('riprova-regole-correzioni-opt');
-    const annulla = byId('annulla-regole-correzioni-opt');
-    const ricarica = byId('ricarica-regole-correzioni-opt');
+/** Collega il riquadro e il form di una finestra; restituisce la lettura da fare quando il pannello si vede. */
+function collegaRettifiche(finestra) {
+    const id = nome => byId(`${nome}-${finestra.suffisso}`);
+    const form = id('config-correzioni');
+    const esito = byId(finestra.esito);
+    const stato = id('stato-correzioni');
+    const titolo = id('titolo-correzioni');
+    const riquadro = id('riquadro-correzioni');
+    const modifica = id('modifica-regole-correzioni');
+    const riprova = id('riprova-regole-correzioni');
+    const annulla = id('annulla-regole-correzioni');
+    const ricarica = id('ricarica-regole-correzioni');
+    if (!form || !esito || !stato || !modifica || !riprova || !annulla || !ricarica) return () => undefined;
     const salva = form.querySelector('button[type="submit"]');
     const campi = form.querySelector('fieldset');
-    const endpoint = '/api/monitoraggio/configurazione-opt';
+    const { endpoint } = finestra;
     let regole = null;
     // Revisione delle regole da cui partono i valori del form: cambia solo quando valori e revisione si leggono insieme.
     let revisioneForm = null;
@@ -50,7 +64,7 @@ function collegaRettifiche() {
 
     const mostraRegole = aggiornate => {
         regole = aggiornate;
-        const descrizione = descriviRettifiche(regole);
+        const descrizione = descriviRettifiche(regole, finestra);
         stato.textContent = descrizione.testo;
         if (titolo) titolo.textContent = descrizione.titolo;
         if (riquadro) riquadro.dataset.stato = descrizione.stato;
@@ -175,7 +189,10 @@ function collegaRettifiche() {
     return () => { if (!caricamentoTentato) return carica(); };
 }
 
-/** Collega i pannelli Categorie e Rettifiche delle Impostazioni Banco: ciascuno si carica la prima volta che si vede. */
+/**
+ * Collega i pannelli Categorie e Rettifiche delle Impostazioni Banco: ciascuno si carica la prima volta che si vede.
+ * Rettifiche ha due finestre indipendenti, per i conteggi OPT e per le schede degli operatori (#415).
+ */
 export async function initImpostazioniMonitoraggioBanco() {
     const impostazioni = byId('impostazioni');
     const categorie = byId('impostazioni-categorie');
@@ -185,7 +202,8 @@ export async function initImpostazioniMonitoraggioBanco() {
     const contenuto = categorie.closest('[data-impostazioni-contenuto]');
 
     const caricaCategorie = collegaCategorie();
-    const caricaRettifiche = collegaRettifiche();
+    const letture = FINESTRE.map(collegaRettifiche);
+    const caricaRettifiche = () => Promise.all(letture.map(leggi => leggi()));
     const caricaPannelloVisibile = () => {
         if (impostazioni.hidden || contenuto?.hidden) return;
         if (!categorie.hidden) return caricaCategorie();

@@ -40,6 +40,7 @@ public final class RegoleAccessoScheda {
     // Relazioni con la scheda. Il secondo argomento è l'account dell'operatore titolare.
     private static final BiPredicate<IdentitaAutenticata, UUID> PUO_CONSULTARE =
             E_BANCO.or(titolare(RuoloUtente.OPERATORE));
+    private static final BiPredicate<IdentitaAutenticata, UUID> PUO_RETTIFICARE = titolare(RuoloUtente.OPERATORE);
 
     private RegoleAccessoScheda() {
     }
@@ -78,6 +79,18 @@ public final class RegoleAccessoScheda {
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID operatoreId) {
         richiediRelazione(PUO_CONSULTARE, attore, operatoreId, "Accesso negato alla scheda");
+    }
+
+    /**
+     * Rettifica di una scheda inviata (#415): solo l'operatore titolare. Il Banco la consulta ma non la modifica, e
+     * un operatore riceve lo stesso rifiuto per la scheda di un collega e per una scheda che non esiste.
+     *
+     * @param attore identità verificata della sessione
+     * @param operatoreId account dell'operatore titolare, oppure {@code null} se la scheda è assente
+     * @throws SecurityException se l'attore non è l'operatore titolare
+     */
+    public static void verificaRettifica(IdentitaAutenticata attore, UUID operatoreId) {
+        richiediRelazione(PUO_RETTIFICARE, attore, operatoreId, "Solo il titolare può rettificare la scheda");
     }
 
     /**

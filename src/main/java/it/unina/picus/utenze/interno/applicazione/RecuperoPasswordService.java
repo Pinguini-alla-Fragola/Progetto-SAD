@@ -92,6 +92,8 @@ public class RecuperoPasswordService {
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
+                // Il Banco può aver cambiato l'indirizzo mentre si attendeva il lock: il vecchio non riceve più link.
+                .filter(account -> chiave.equalsIgnoreCase(account.getEmail()))
                 .filter(AccountJpa::isAttivo)
                 .map(this::creaLink);
     }

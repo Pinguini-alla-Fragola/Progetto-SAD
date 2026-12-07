@@ -131,6 +131,11 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .menu-account-aiuto ul { margin: 0 0 .375rem; padding: 0 .625rem 0 2.625rem; list-style: none; }
 .menu-account-aiuto li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.25rem; color: var(--color-slate-700); font-size: .875rem; }
 .menu-account-aiuto .badge-anteprima { margin: 0; }
+/* Contenuto pubblicato: tutta la riga è il collegamento, alta abbastanza per il tocco, con la versione a destra. */
+.menu-account-aiuto-voce { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-sm); color: var(--color-deep); font-weight: 500; text-decoration: none; transition: background-color .16s ease-out; }
+.menu-account-aiuto-voce:hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+.menu-account-aiuto-voce:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.menu-account-versione { flex: none; color: var(--color-slate-600); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .menu-account-esito { margin: .25rem .625rem .375rem; color: var(--color-danger); font-size: .875rem; }
 .menu-account-esito:empty { display: none; }
 
@@ -672,6 +677,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .sblocco-password .campo-aiuto { margin: 0; }
 .sblocco-modi .picus-esito { margin: 0; scroll-margin-block: 6rem; }
 .sblocco-modi .picus-esito:empty { display: none; }
+.sblocco-con-passkey { display: grid; gap: 1rem; }
+.sblocco-alternativa { display: flex; align-items: center; gap: .75rem; margin: 0; color: var(--color-slate-600); font-size: .875rem; }
+.sblocco-alternativa::before, .sblocco-alternativa::after { content: ""; flex: 1; height: 1px; background: var(--color-line); }
 .sblocco-impostazioni[aria-busy="true"] .btn { cursor: progress; }
 .sblocco-attivo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; margin: 0 0 1.25rem; padding: .25rem .25rem .25rem .875rem; border-radius: var(--radius-sm); background: var(--color-mist); }
 .sblocco-attivo > .icon { width: 1.125rem; height: 1.125rem; color: var(--color-primary); }
@@ -821,7 +829,22 @@ textarea.testo-messaggio { max-height: 24rem; }
 .scelta-rettifiche { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
 .scelta-rettifiche input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .125rem; }
 .scelta-rettifiche > span { display: grid; gap: .125rem; }
-#config-correzioni-esito:empty { display: none; }
+.esito-rettifiche:empty { display: none; }
+.rettifiche-blocco { display: grid; gap: .75rem; }
+.rettifiche-blocco + .rettifiche-blocco { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--color-line); }
+.rettifiche-blocco > h3 { margin: 0; font-size: 1.125rem; }
+.rettifiche-blocco > .picus-meta { margin: 0; }
+.rettifiche-blocco .regole-rettifiche { margin-top: 0; }
+/* Correggi invio (#416, #420): stato della finestra sotto i dati inviati e avviso nel modulo durante la correzione. */
+.barra-rettifica { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem 1.25rem; margin-top: 1rem; padding: .875rem 1.25rem; }
+.barra-rettifica .stato-rettifiche-testo strong { font-size: 1rem; }
+.barra-rettifica .picus-actions { flex-wrap: wrap; align-items: center; }
+.barra-rettifica .campo { min-width: 12rem; margin: 0; }
+.avviso-rettifica { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin-bottom: 1.25rem; padding: .875rem 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-mist); }
+.avviso-rettifica strong { display: block; color: var(--color-deep); }
+.avviso-rettifica strong:focus { outline: none; }
+.avviso-rettifica p { max-width: 48rem; margin: .25rem 0 0; color: var(--color-slate-600); }
+.record-details .barra-rettifica { margin-top: 1.25rem; }
 
 @media (max-width: 900px) {
     .trimestri-categorie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -833,6 +856,7 @@ textarea.testo-messaggio { max-height: 24rem; }
     .periodo-categorie-testa .picus-actions { width: 100%; }
     .stato-rettifiche { grid-template-columns: auto minmax(0, 1fr); padding: 1rem; }
     .stato-rettifiche .picus-actions { grid-column: 1 / -1; }
+    .barra-rettifica { grid-template-columns: minmax(0, 1fr); }
 }
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }

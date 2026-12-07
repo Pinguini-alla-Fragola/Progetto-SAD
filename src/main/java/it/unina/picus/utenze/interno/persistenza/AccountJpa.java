@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -7,6 +8,7 @@ import java.util.UUID;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
+import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -30,6 +32,9 @@ public class AccountJpa {
     @Enumerated(EnumType.STRING)
     private StatoUtenza stato;
     private long versioneCredenziali;
+    private Instant revocatoIl;
+    @Column(name = "dati_scaduti_fino_a")
+    private Instant datiScadutiFinoA;
     @Convert(converter = TemaInterfacciaJpa.class)
     private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
 
@@ -62,11 +67,60 @@ public class AccountJpa {
         return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
     }
 
-    public void revoca() {
+    /**
+     * Revoca l'accesso e registra quando, perché da quel momento si contano gli anni di conservazione dei dati.
+     *
+     * @param istante momento della revoca
+     */
+    public void revoca(Instant istante) {
         if (isRevocato()) {
             throw new IllegalStateException("L'account è già stato revocato");
         }
         this.stato = StatoUtenza.REVOCATO;
+        this.revocatoIl = Objects.requireNonNull(istante, "istante obbligatorio");
+    }
+
+    /**
+     * Riporta un account revocato allo stato che aveva prima della revoca: attivo se aveva già scelto una password,
+     * altrimenti in attesa di attivazione. La versione delle credenziali cambia, così una sessione aperta prima della
+     * revoca non torna valida.
+     *
+     * @return stato dell'account dopo la riattivazione
+     */
+    public StatoUtenza riattiva() {
+        if (!isRevocato()) {
+            throw new IllegalStateException("Solo un account revocato può essere riattivato");
+        }
+        this.stato = passwordHash == null ? StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE : StatoUtenza.ATTIVO;
+        this.revocatoIl = null;
+        this.versioneCredenziali++;
+        return stato;
+    }
+
+    /**
+     * Segna come scaduti per sempre i dati legati all'account fino all'istante indicato, compreso. Serve quando un
+     * account torna dopo la fine della conservazione: i dati di prima non devono riapparire, quelli nuovi sì. Nessuna
+     * operazione successiva sposta indietro il limite.
+     *
+     * @param istante ultimo istante dei dati scaduti
+     */
+    public void segnaDatiScadutiFinoA(Instant istante) {
+        Objects.requireNonNull(istante, "istante obbligatorio");
+        if (datiScadutiFinoA == null || istante.isAfter(datiScadutiFinoA)) {
+            datiScadutiFinoA = istante;
+        }
+    }
+
+    /**
+     * Sostituisce l'indirizzo di accesso, che si salva in minuscolo come alla creazione.
+     *
+     * @param nuovaEmail indirizzo già validato e libero
+     */
+    public void cambiaEmail(String nuovaEmail) {
+        if (isRevocato()) {
+            throw new IllegalStateException("L'indirizzo di un account revocato non si cambia");
+        }
+        this.email = chiaveEmail(Objects.requireNonNull(nuovaEmail, "email obbligatoria"));
     }
     public void attivaConPassword(String nuovoPasswordHash) {
         if (!isInAttesaDiAttivazione()) {
@@ -92,6 +146,8 @@ public class AccountJpa {
     public RuoloUtente getRuolo() { return ruolo; }
     public StatoUtenza getStato() { return stato; }
     public long getVersioneCredenziali() { return versioneCredenziali; }
+    public Instant getRevocatoIl() { return revocatoIl; }
+    public Instant getDatiScadutiFinoA() { return datiScadutiFinoA; }
 
     /** @return vero se l'account può accedere */
     public boolean isAttivo() {

@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, rubrica e sedi delle OPT. */
+/**
+ * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e sedi
+ * delle OPT.
+ */
 @Component
 class RegoleHttpUtenze implements RegoleHttpModulo {
 
@@ -22,13 +25,17 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.POST, "/api/auth/passkey/opzioni", "/api/auth/passkey/accesso")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
-                        "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito").hasRole("BANCO")
+                        "/api/opt/*/riattiva", "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito",
+                        "/api/operatori/*/riattiva").hasRole("BANCO")
+                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                 .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
-                // Sede e foto dell'OPT per la mappa degli erogatori
+                // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
+                .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
+                // Sede, foto e referente dell'OPT autenticata
                 .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
                 .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/*/foto").hasAnyRole("OPT", "BANCO");

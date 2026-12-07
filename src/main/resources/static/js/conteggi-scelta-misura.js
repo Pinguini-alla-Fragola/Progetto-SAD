@@ -203,6 +203,16 @@ export class SceltaMisura {
         this.voci?.querySelector?.('input[name="valore"]')?.focus?.();
     }
 
+    /** Fissa la misura di una correzione (#420): i valori nel modulo sono quelli inviati per questa misura. */
+    imposta(id) {
+        this.bozzaOrfana = null;
+        this.transizione = null;
+        this.sincronizzaValore(id);
+        this.seleziona(id, this.attive.get(id) || `Misura #${id}`);
+        this.rimuoviOpzioneVuotaSeValida(id);
+        this.aggiornaStato();
+    }
+
     annullaCambio() {
         this.transizione = null;
         this.seleziona('', '');

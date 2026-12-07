@@ -268,7 +268,7 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     //AC3 – dati e richieste restano invariati e consultabili
 
     @Test
-    @DisplayName("Richieste, account e profilo della OPT restano invariati, tranne lo stato dell'account")
+    @DisplayName("Richieste, account e profilo della OPT restano invariati, tranne stato e data di revoca dell'account")
     void datiERichiesteRestanoInvariati() throws Exception {
         Opt opt = optAttiva();
         MockHttpSession sessioneOpt = accedi(opt.email());
@@ -284,8 +284,11 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         assertEquals(profiloPrima, riga("select * from utenze_profili_opt where account_id = ?", opt.id()));
         Map<String, Object> accountDopo = riga("select * from utenze_account where id = ?", opt.id());
         assertEquals("REVOCATO", accountDopo.get("stato"));
-        accountPrima.remove("stato");
-        accountDopo.remove("stato");
+        assertNotNull(accountDopo.get("revocato_il"), "la revoca registra il proprio istante");
+        for (String colonna : List.of("stato", "revocato_il")) {
+            accountPrima.remove(colonna);
+            accountDopo.remove(colonna);
+        }
         assertEquals(accountPrima, accountDopo);
     }
 

@@ -42,14 +42,22 @@ function campo(titolo, controllo) {
     return label;
 }
 
-/** Con una sola riga il pulsante Rimuovi sparisce: il modulo ha sempre almeno una voce. */
+/**
+ * Con una sola riga il pulsante Rimuovi sparisce: il modulo ha sempre almeno una voce. In una correzione le voci già
+ * inviate non si tolgono: il salvataggio non cancella conteggi, per azzerarne uno si indica 0.
+ */
 function aggiornaRimozione(voci) {
     const ultimaVoce = voci.childElementCount === 1;
-    for (const pulsante of voci.querySelectorAll('.rimuovi-voce')) pulsante.hidden = ultimaVoce;
+    for (const pulsante of voci.querySelectorAll('.rimuovi-voce')) {
+        pulsante.hidden = ultimaVoce || pulsante.dataset.inviata === 'true';
+    }
 }
 
-/** Aggiunge una riga voce + conteggio e restituisce il menu della voce, per darle il focus. */
-function aggiungiRigaVoce(modulo) {
+/**
+ * Aggiunge una riga voce + conteggio e restituisce il menu della voce, per darle il focus. Una voce già inviata, in
+ * una correzione, arriva con il suo valore e il menu bloccato.
+ */
+function aggiungiRigaVoce(modulo, inviata = null) {
     const { voci } = modulo;
     if (!voci) return undefined;
     const riga = document.createElement('div');
@@ -78,6 +86,12 @@ function aggiungiRigaVoce(modulo) {
         aggiornaRimozione(voci);
         vicina.querySelector('select[name="voce"]').focus();
     });
+    if (inviata) {
+        select.value = inviata.voce;
+        select.disabled = true;
+        input.value = inviata.valore;
+        rimuovi.dataset.inviata = 'true';
+    }
     riga.append(campo('Voce', select), campo('Conteggio', input), rimuovi);
     voci.append(riga);
     aggiornaRimozione(voci);
@@ -171,8 +185,15 @@ function salvataggioBloccato(modulo, esito, misuraValore) {
     return false;
 }
 
+/** Un rifiuto per conflitto (finestra chiusa o scaduta) mostra il motivo scritto dal server. */
+function messaggioRifiuto(err) {
+    const testo = err.stato === 409 && err.messaggioServer ? err.messaggioServer : err.message;
+    const dettagliCampi = Object.values(err.campi || {}).join(' ');
+    return dettagliCampi ? `${testo} ${dettagliCampi}` : testo;
+}
+
 async function salvaConteggi(modulo) {
-    const { form, scelta, voci } = modulo;
+    const { form, scelta, voci, correzione } = modulo;
     const esito = esitoModulo(form);
     const submitBtn = form.querySelector('button[type="submit"]');
     esito.textContent = '';
@@ -181,6 +202,7 @@ async function salvaConteggi(modulo) {
     const anno = Number(form.elements.anno.value);
     const trimestre = Number(form.elements.trimestre.value);
     const misuraId = Number(misuraValore);
+    const partenza = correzione.istantanea();
     submitBtn.disabled = true;
     try {
         const righe = Array.from(voci.querySelectorAll('.count-row')).map(r => {
@@ -190,15 +212,42 @@ async function salvaConteggi(modulo) {
         });
         await api('/api/monitoraggio/conteggi-opt', { method: 'POST', body: { anno, trimestre, voci: righe } });
     } catch (err) {
-        const dettagliCampi = Object.values(err.campi || {}).join(' ');
-        esito.textContent = dettagliCampi ? `${err.message} ${dettagliCampi}` : err.message;
         void ricaricaCatalogo(modulo);
+        if (correzione.cambiata(partenza)) {
+            correzione.annuncia(`Conteggi del ${trimestre}º trimestre ${anno} non salvati: ${messaggioRifiuto(err)}`);
+            return;
+        }
+        // Una correzione rifiutata resta aperta con i valori scritti: la OPT non perde il trimestre che stava correggendo.
+        esito.textContent = messaggioRifiuto(err);
         return;
     } finally {
         submitBtn.disabled = false;
     }
-    esito.textContent = 'Conteggi trimestrali salvati correttamente.';
-    await modulo.aggiornaLista(anno, trimestre);
+    await concludiSalvataggio(modulo, partenza, { anno, trimestre });
+}
+
+/**
+ * Dopo un salvataggio riuscito aggiorna il riepilogo. Se intanto la OPT ha annullato la correzione o ne ha aperta
+ * un'altra, il modulo resta com'è e l'esito compare sopra il riepilogo: la risposta non chiude la correzione nuova.
+ */
+async function concludiSalvataggio({ form, correzione, aggiornaLista }, partenza, { anno, trimestre }) {
+    const aggiorna = () => aggiornaLista(anno, trimestre);
+    if (correzione.cambiata(partenza)) {
+        await aggiorna();
+        correzione.annuncia(partenza.attiva
+            ? `Correzione dei conteggi del ${trimestre}º trimestre ${anno} salvata.`
+            : `Conteggi del ${trimestre}º trimestre ${anno} salvati correttamente.`);
+        return;
+    }
+    if (!partenza.attiva) {
+        esitoModulo(form).textContent = 'Conteggi trimestrali salvati correttamente.';
+        await aggiorna();
+        return;
+    }
+    correzione.chiudi();
+    esitoModulo(form).textContent = '';
+    await correzione.tornaAllaConsultazione(aggiorna,
+        `Correzione salvata: il riepilogo del ${trimestre}º trimestre ${anno} mostra i valori aggiornati.`);
 }
 
 /** Catalogo e voci si rileggono quando la OPT torna al modulo; il catalogo anche quando la pagina torna visibile. */
@@ -239,6 +288,95 @@ async function caricaIniziale(modulo) {
     }
 }
 
+/**
+ * Correzione dei conteggi inviati (#420): il modulo si apre con trimestre e misura bloccati e le voci già inviate
+ * precompilate. «Annulla correzione» torna alla consultazione da cui era partita.
+ */
+class CorrezioneConteggi {
+    constructor(modulo) {
+        this.modulo = modulo;
+        this.avviso = document.getElementById('conteggi-correzione');
+        this.titolo = document.getElementById('conteggi-correzione-titolo');
+        this.testo = document.getElementById('conteggi-correzione-testo');
+        this.attiva = false;
+        /** Cresce a ogni apertura e chiusura: una risposta in ritardo riconosce così il modulo da cui è partita. */
+        this.sessione = 0;
+        document.getElementById('conteggi-correzione-annulla')?.addEventListener('click', () => {
+            this.chiudi();
+            return this.tornaAllaConsultazione();
+        });
+    }
+
+    /** Blocca trimestre e misura durante la correzione e cambia il testo del pulsante di salvataggio. */
+    bloccaContesto(bloccato) {
+        const { form, scelta, submit } = this.modulo;
+        for (const controllo of [form.elements.anno, form.elements.trimestre, scelta.select]) {
+            if (controllo) controllo.disabled = bloccato;
+        }
+        if (submit) submit.textContent = bloccato ? 'Salva correzione' : 'Salva conteggi';
+        if (this.avviso) this.avviso.hidden = !bloccato;
+    }
+
+    /** @param {{anno: number, trimestre: number, misuraId: string, nomeMisura: string, voci: Array<object>}} dati */
+    async apri({ anno, trimestre, misuraId, nomeMisura, voci }) {
+        const { modulo } = this;
+        const { form, scelta } = modulo;
+        const sessione = ++this.sessione;
+        this.attiva = true;
+        form.elements.anno.value = String(anno);
+        form.elements.trimestre.value = String(trimestre);
+        scelta.imposta(String(misuraId));
+        this.bloccaContesto(true);
+        if (this.testo) {
+            this.testo.textContent = `Stai correggendo i conteggi di «${nomeMisura}» per il ${trimestre}º trimestre `
+                + `${anno}. Le voci già inviate non si possono togliere: per azzerarne una indica 0. Puoi aggiungere `
+                + 'le voci non ancora dichiarate.';
+        }
+        const esito = esitoModulo(form);
+        if (esito) esito.textContent = '';
+        document.getElementById('conteggi-tab-compila')?.click?.();
+        await aggiornaCategoriePerPeriodo(modulo);
+        if (sessione !== this.sessione) return;
+        modulo.voci.replaceChildren();
+        for (const voce of voci) aggiungiRigaVoce(modulo, voce);
+        this.titolo?.focus?.();
+    }
+
+    /** Esce dalla correzione e riporta il modulo vuoto, pronto per un nuovo invio. */
+    chiudi() {
+        if (!this.attiva) return;
+        this.sessione++;
+        this.attiva = false;
+        this.bloccaContesto(false);
+        this.modulo.voci.replaceChildren();
+        aggiungiRigaVoce(this.modulo);
+    }
+
+    /** Modulo all'avvio di un salvataggio, da confrontare con {@link cambiata} quando arriva la risposta. */
+    istantanea() {
+        return { attiva: this.attiva, sessione: this.sessione };
+    }
+
+    /** Vero se, dopo l'istantanea, la OPT ha annullato la correzione o ne ha aperta un'altra. */
+    cambiata(istantanea) {
+        return istantanea.sessione !== this.sessione;
+    }
+
+    /** Scrive un esito sopra il riepilogo degli invii, senza cambiare scheda. */
+    annuncia(messaggio) {
+        const esitoLettura = document.getElementById('conteggi-lettura-esito');
+        if (esitoLettura) esitoLettura.textContent = messaggio;
+    }
+
+    /** Torna agli invii registrati; con un esito, aggiorna prima il riepilogo e poi lo annuncia. */
+    async tornaAllaConsultazione(aggiorna = null, messaggio = '') {
+        document.getElementById('conteggi-tab-inviati')?.click?.();
+        if (aggiorna) await aggiorna();
+        if (messaggio) this.annuncia(messaggio);
+        document.getElementById('rettifica-conteggi-apri')?.focus?.();
+    }
+}
+
 /** Modulo della OPT per dichiarare i conteggi di un trimestre, con la consultazione dei conteggi già inviati. */
 export async function initInserimentoConteggi() {
     const utenteId = document.body.dataset.utente;
@@ -249,7 +387,7 @@ export async function initInserimentoConteggi() {
         form, voci, catalogo: new CatalogoConteggi('opt'),
         submit: form?.querySelector?.('button[type="submit"]') ?? null,
         categorie: [], categorieValide: false, categorieInCorso: false, progressivoCategorie: 0,
-        scelta: null, aggiornaLista: null
+        scelta: null, aggiornaLista: null, correzione: null
     };
     const misureIniziali = await caricaIniziale(modulo);
     const scelta = new SceltaMisura({
@@ -274,7 +412,8 @@ export async function initInserimentoConteggi() {
         aggiungiRigaVoce(modulo);
     }
     document.getElementById('altra-voce-opt')?.addEventListener('click', () => aggiungiRigaVoce(modulo)?.focus());
-    modulo.aggiornaLista = collegaConsultazioneOpt(modulo.catalogo, utenteId);
+    modulo.correzione = new CorrezioneConteggi(modulo);
+    modulo.aggiornaLista = collegaConsultazioneOpt(modulo.catalogo, utenteId, dati => modulo.correzione.apri(dati));
     form?.addEventListener('submit', event => {
         event.preventDefault();
         return salvaConteggi(modulo);

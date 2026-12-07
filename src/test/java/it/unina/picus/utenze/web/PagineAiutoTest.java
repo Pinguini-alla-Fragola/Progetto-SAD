@@ -1,0 +1,282 @@
+package it.unina.picus.utenze.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+import org.attoparser.dom.Element;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockServletContext;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.web.server.ResponseStatusException;
+import org.thymeleaf.context.WebContext;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templatemode.TemplateMode;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import org.thymeleaf.web.servlet.JakartaServletWebApplication;
+
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
+import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
+
+/**
+ * #425: menu Aiuto e manuale resi dai template veri, senza database. Per ogni ruolo si verificano destinazioni,
+ * titolo e versione, lo stato «In arrivo», la navigazione da tastiera (indice, ancore, salto al contenuto) e la vista
+ * su schermi piccoli; i collegamenti del manuale portano solo a sezioni esistenti della dashboard del ruolo.
+ */
+@Tag("unit")
+@DisplayName("#425 · Menu Aiuto e manuale d'uso")
+class PagineAiutoTest {
+    private static final SpringTemplateEngine MOTORE = motore();
+    private static final List<String> AREE = List.of("banco", "opt", "operatore");
+
+    @Nested
+    @DisplayName("Voce Aiuto del menu dell'account")
+    class MenuAccount {
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Il manuale è un collegamento con titolo e versione, uguale per ogni ruolo")
+        void manualeCollegato(RuoloUtente ruolo) {
+            List<Element> link = linkAiuto(menu(ruolo, ContenutoAiuto.VOCI));
+
+            assertThat(link).hasSize(1);
+            assertThat(link.getFirst().getAttributeValue("href")).isEqualTo("/aiuto/manuale");
+            assertThat(DocumentoHtml.testo(link.getFirst())).isEqualTo("Manuale d’uso versione 1.1");
+        }
+
+        @Test
+        @DisplayName("Le informative in attesa restano testo con «In arrivo», senza collegamenti inattivi")
+        void informativeInArrivo() {
+            List<String> righe = righeAiuto(menu(RuoloUtente.OPT, ContenutoAiuto.VOCI)).stream()
+                .filter(riga -> DocumentoHtml.dentro(riga, "a").isEmpty())
+                .map(DocumentoHtml::testo)
+                .toList();
+
+            assertThat(righe).containsExactly("Cookie policy In arrivo", "Privacy policy In arrivo");
+        }
+
+        @Test
+        @DisplayName("Un contenuto pubblicato in seguito diventa collegamento con la sua versione, senza «In arrivo»")
+        void contenutoPubblicato() {
+            List<VoceAiuto> voci = List.of(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale", "1.0"),
+                new VoceAiuto("Privacy policy", true, "/aiuto/privacy-policy", "2.1"));
+            DocumentoHtml menu = menu(RuoloUtente.BANCO, voci);
+
+            assertThat(linkAiuto(menu)).extracting(a -> a.getAttributeValue("href"))
+                .containsExactly("/aiuto/manuale", "/aiuto/privacy-policy");
+            assertThat(linkAiuto(menu)).extracting(DocumentoHtml::testo)
+                .containsExactly("Manuale d’uso versione 1.0", "Privacy policy versione 2.1");
+            assertThat(menu.conClasse("badge-anteprima")).isEmpty();
+        }
+
+        private static DocumentoHtml menu(RuoloUtente ruolo, List<VoceAiuto> voci) {
+            return DocumentoHtml.di(rendi("fragments/azioni-testata", Map.of("testataAccount", testata(ruolo, voci))));
+        }
+
+        private static List<Element> righeAiuto(DocumentoHtml menu) {
+            Element aiuto = menu.conClasse("menu-account-aiuto").getFirst();
+            assertThat(aiuto.getElementName()).isEqualTo("details");
+            return DocumentoHtml.dentro(aiuto, "li");
+        }
+
+        private static List<Element> linkAiuto(DocumentoHtml menu) {
+            return righeAiuto(menu).stream().flatMap(riga -> DocumentoHtml.dentro(riga, "a").stream()).toList();
+        }
+    }
+
+    @Nested
+    @DisplayName("Pagina del manuale")
+    class Manuale {
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Titolo, versione e data riconoscibili, con un solo titolo principale")
+        void titoloEVersione(RuoloUtente ruolo) {
+            DocumentoHtml pagina = manuale(ruolo);
+
+            assertThat(pagina.tutti("title")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso · PICUS");
+            assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
+            Element versione = pagina.conClasse("manuale-versione").getFirst();
+            assertThat(DocumentoHtml.testo(versione)).isEqualTo("Versione 1.1, aggiornata il 7 dicembre 2026");
+            assertThat(DocumentoHtml.dentro(versione, "time"))
+                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-07");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Lingua italiana, vista adatta ai telefoni e salto al contenuto principale")
+        void accessibileEDaTelefono(RuoloUtente ruolo) {
+            DocumentoHtml pagina = manuale(ruolo);
+
+            assertThat(pagina.tutti("html").getFirst().getAttributeValue("lang")).isEqualTo("it");
+            assertThat(pagina.tutti("meta")).anySatisfy(meta -> {
+                assertThat(meta.getAttributeValue("name")).isEqualTo("viewport");
+                assertThat(meta.getAttributeValue("content")).contains("width=device-width");
+            });
+            assertThat(pagina.conClasse("skip-link")).extracting(a -> a.getAttributeValue("href"))
+                .containsExactly("#contenuto");
+            assertThat(pagina.tutti("main")).extracting(m -> m.getAttributeValue("id")).containsExactly("contenuto");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("L'indice porta a ogni sezione e ogni voce trova la sua: id unici, nessuna ancora rotta")
+        void indiceCompleto(RuoloUtente ruolo) {
+            DocumentoHtml pagina = manuale(ruolo);
+            List<String> voci = DocumentoHtml.dentro(pagina.conClasse("manuale-indice").getFirst(), "a").stream()
+                .map(a -> a.getAttributeValue("href"))
+                .toList();
+            List<String> sezioni = pagina.conClasse("manuale-sezione").stream()
+                .map(s -> "#" + s.getAttributeValue("id"))
+                .toList();
+
+            assertThat(pagina.id()).doesNotHaveDuplicates();
+            assertThat(voci).isEqualTo(sezioni);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Ogni sezione ha un titolo h2 che la nomina per i lettori di schermo")
+        void sezioniConTitolo(RuoloUtente ruolo) {
+            assertThat(manuale(ruolo).conClasse("manuale-sezione")).allSatisfy(sezione -> {
+                assertThat(sezione.getElementName()).isEqualTo("section");
+                assertThat(DocumentoHtml.dentro(sezione, "h2")).extracting(h -> h.getAttributeValue("id"))
+                    .containsExactly(sezione.getAttributeValue("aria-labelledby"));
+            });
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Il capitolo è quello del ruolo, con esempi, e nessuna sezione degli altri ruoli")
+        void soloIlCapitoloDelRuolo(RuoloUtente ruolo) {
+            String area = area(ruolo);
+            List<Element> sezioni = manuale(ruolo).conClasse("manuale-sezione");
+            List<Element> delRuolo = sezioni.stream()
+                .filter(s -> s.getAttributeValue("id").startsWith(area + "-"))
+                .toList();
+
+            List<Element> esempi = delRuolo.stream()
+                .flatMap(s -> DocumentoHtml.dentro(s, "p").stream())
+                .filter(p -> DocumentoHtml.haClasse(p, "manuale-esempio"))
+                .toList();
+
+            assertThat(delRuolo).isNotEmpty();
+            assertThat(esempi).isNotEmpty();
+            assertThat(sezioni).extracting(s -> s.getAttributeValue("id"))
+                .noneMatch(id -> AREE.stream().filter(altra -> !altra.equals(area)).anyMatch(id::startsWith));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("I collegamenti portano solo a sezioni esistenti della dashboard del ruolo")
+        void collegamentiAllaDashboardDelRuolo(RuoloUtente ruolo) {
+            String area = area(ruolo);
+            String dashboard = risorsa("templates/" + area + "/dashboard.html");
+            List<String> collegamenti = manuale(ruolo).tutti("article").stream()
+                .flatMap(articolo -> DocumentoHtml.dentro(articolo, "a").stream())
+                .map(a -> a.getAttributeValue("href"))
+                .toList();
+
+            assertThat(collegamenti).isNotEmpty().allSatisfy(href -> {
+                assertThat(href).startsWith("/" + area + "/dashboard#");
+                assertThat(dashboard).contains("id=\"" + href.substring(href.indexOf('#') + 1) + "\"");
+            });
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Testata con il ritorno alla dashboard del ruolo e fogli e script che esistono")
+        void testataERisorse(RuoloUtente ruolo) {
+            DocumentoHtml pagina = manuale(ruolo);
+            List<String> risorse = new ArrayList<>();
+            pagina.tutti("link").stream().filter(l -> "stylesheet".equals(l.getAttributeValue("rel")))
+                .forEach(l -> risorse.add(l.getAttributeValue("href")));
+            pagina.tutti("script").forEach(s -> risorse.add(s.getAttributeValue("src")));
+
+            assertThat(pagina.conClasse("nav-link")).extracting(a -> a.getAttributeValue("href"))
+                .containsExactly("/" + area(ruolo) + "/dashboard");
+            assertThat(risorse).contains("/css/aiuto.css", "/js/pagina-aiuto.js").allSatisfy(percorso ->
+                assertThat(getClass().getResource("/static" + percorso)).as(percorso).isNotNull());
+        }
+
+        @ParameterizedTest(name = "«{0}»")
+        @ValueSource(strings = {"cookie-policy", "privacy-policy", "inesistente"})
+        @DisplayName("Un contenuto in arrivo o sconosciuto risponde 404")
+        void nonPubblicato(String nome) {
+            var controller = new AiutoController();
+            var identita = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
+
+            assertThatThrownBy(() -> controller.contenuto(nome, identita, new ExtendedModelMap()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                    e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        }
+
+        /** Il manuale come lo prepara il controller per un account del ruolo, reso dal template vero. */
+        private static DocumentoHtml manuale(RuoloUtente ruolo) {
+            var modello = new ExtendedModelMap();
+            String vista = new AiutoController()
+                .contenuto("manuale", new IdentitaAutenticata(UUID.randomUUID(), ruolo), modello);
+            assertThat(vista).isEqualTo("aiuto/manuale");
+            Map<String, Object> variabili = new HashMap<>(modello);
+            variabili.put("testataAccount", testata(ruolo, ContenutoAiuto.VOCI));
+            return DocumentoHtml.di(rendi(vista, variabili));
+        }
+    }
+
+    private static String area(RuoloUtente ruolo) {
+        return ruolo.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static TestataAccount testata(RuoloUtente ruolo, List<VoceAiuto> voci) {
+        return new TestataAccount("Account di prova", "AP", "Ruolo di prova", area(ruolo), SezioneAccount.di(ruolo),
+            "CHIARO", TemiDisponibili.ELENCO, voci);
+    }
+
+    private static String rendi(String vista, Map<String, Object> variabili) {
+        var servlet = new MockServletContext();
+        var scambio = JakartaServletWebApplication.buildApplication(servlet)
+            .buildExchange(new MockHttpServletRequest(servlet, "GET", "/aiuto/manuale"), new MockHttpServletResponse());
+        return MOTORE.process(vista, new WebContext(scambio, Locale.ITALIAN, variabili));
+    }
+
+    private static String risorsa(String percorso) {
+        try (InputStream dati = PagineAiutoTest.class.getClassLoader().getResourceAsStream(percorso)) {
+            assertThat(dati).as(percorso).isNotNull();
+            return new String(dati.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static SpringTemplateEngine motore() {
+        var risolutore = new ClassLoaderTemplateResolver();
+        risolutore.setPrefix("templates/");
+        risolutore.setSuffix(".html");
+        risolutore.setTemplateMode(TemplateMode.HTML);
+        risolutore.setCharacterEncoding("UTF-8");
+        var motore = new SpringTemplateEngine();
+        motore.setTemplateResolver(risolutore);
+        return motore;
+    }
+}
