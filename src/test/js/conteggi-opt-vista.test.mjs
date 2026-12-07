@@ -1686,12 +1686,14 @@ const SCADUTA_CONTEGGI = 'Il termine fissato dal Banco per le correzioni dei con
 
 /**
  * Area OPT dopo la consultazione del periodo: gli invii registrati sono le righe di inviati, la disponibilità della
- * correzione è quella indicata e ogni invio riuscito sostituisce le righe consultate con le voci inviate, come la
- * correzione sul server. salvato decide la risposta al POST.
+ * correzione è quella indicata e ogni invio riuscito sostituisce, voce per voce della stessa misura, le righe
+ * consultate con i valori inviati, come la correzione sul server. salvato decide la risposta al POST, anche più tardi
+ * con una Promise.
  */
 async function correzioneOpt(t, { disponibilita = RETTIFICA_APERTA, periodo = { anno: '2025', trimestre: '1' },
     inviati = [['opt-a', 1, 'MINORI', 4], ['opt-a', 1, 'ANZIANI', 0]], misure,
     salvato = () => new Response(null, { status: 204 }) } = {}) {
+    const stessaVoce = ([, misuraId, voce]) => inviata => inviata.misuraId === misuraId && inviata.voce === voce;
     let registrati = inviati;
     const invii = [];
     const verifiche = [];
@@ -1703,12 +1705,15 @@ async function correzioneOpt(t, { disponibilita = RETTIFICA_APERTA, periodo = { 
                 verifiche.push(Object.fromEntries(url.searchParams));
                 return Response.json(disponibilita);
             },
-            '/api/monitoraggio/conteggi-opt': (_url, { method = 'GET', body }) => {
+            '/api/monitoraggio/conteggi-opt': async (_url, { method = 'GET', body }) => {
                 if (method !== 'POST') return conteggi(...registrati)();
                 const corpo = JSON.parse(body);
                 invii.push(corpo);
-                const risposta = salvato(corpo);
-                if (risposta.ok) registrati = corpo.voci.map(({ misuraId, voce, valore }) => ['opt-a', misuraId, voce, valore]);
+                const risposta = await salvato(corpo);
+                if (risposta.ok) {
+                    registrati = [...registrati.filter(riga => !corpo.voci.some(stessaVoce(riga))),
+                        ...corpo.voci.map(({ misuraId, voce, valore }) => ['opt-a', misuraId, voce, valore])];
+                }
                 return risposta;
             }
         }
@@ -1876,6 +1881,81 @@ prova('#420 · con più misure nel trimestre la OPT sceglie quale correggere e i
     assert.equal(ui.contesto().misura, '2');
     assert.match(ui.el('conteggi-correzione-testo').textContent, /«Mensa»/);
     assert.deepEqual(ui.righeModulo().map(riga => [riga.voce, riga.valore]), [['ANZIANI', '6']]);
+});
+
+/** Attende, per un numero limitato di giri, che la vista raggiunga lo stato descritto dalla condizione. */
+async function attendiChe(condizione, descrizione) {
+    for (let giro = 0; giro < GIRI_MASSIMI && !condizione(); giro++) await attendi();
+    assert.ok(condizione(), descrizione);
+}
+
+/**
+ * Corregge la misura 1 scrivendo 7 e la salva con la risposta tenuta in sospeso; intanto annulla, apre la correzione
+ * della misura 2 e scrive 19. rispondi consegna la risposta al primo salvataggio e attende che la vista si assesti.
+ */
+async function correzioneApertaDuranteUnSalvataggio(t) {
+    const primaRisposta = Promise.withResolvers();
+    const ui = await correzioneOpt(t, {
+        misure: [{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }, { id: 2, dati: { nome: 'Mensa' }, attiva: true }],
+        inviati: [['opt-a', 1, 'MINORI', 4], ['opt-a', 2, 'ANZIANI', 6]],
+        salvato: corpo => (corpo.voci[0].misuraId === 1 ? primaRisposta.promise : new Response(null, { status: 204 }))
+    });
+    await ui.apri();
+    ui.scrivi(0, 7);
+    const primoSalvataggio = ui.form.emetti('submit');
+    await attendiChe(() => ui.invii.length === 1, 'il salvataggio della misura 1 è partito');
+    await ui.el('conteggi-correzione-annulla').emetti('click');
+    ui.el('rettifica-conteggi-misura').value = '2';
+    await ui.el('rettifica-conteggi-apri').emetti('click');
+    await attendiChe(() => ui.righeModulo()[0]?.voce === 'ANZIANI', 'la correzione della misura 2 è aperta');
+    ui.scrivi(0, 19);
+    return {
+        ui,
+        rispondi: async risposta => {
+            primaRisposta.resolve(risposta);
+            await primoSalvataggio;
+            await ui.quiete();
+        }
+    };
+}
+
+const valoriConsultati = ui => righe(ui.lista).map(riga => [riga.Misura, riga['Conteggio dichiarato']]).sort();
+
+prova('#420 · la conferma in ritardo di una correzione annullata aggiorna il riepilogo e non chiude quella aperta dopo', async t => {
+    const { ui, rispondi } = await correzioneApertaDuranteUnSalvataggio(t);
+
+    await rispondi(new Response(null, { status: 204 }));
+
+    assert.equal(ui.avviso.hidden, false, 'la correzione della misura 2 resta aperta');
+    assert.deepEqual(ui.contesto(), { anno: '2025', trimestre: '1', misura: '2', bloccato: [true, true, true] });
+    assert.equal(ui.pulsante.textContent, 'Salva correzione');
+    assert.equal(ui.pulsante.disabled, false);
+    assert.deepEqual(ui.righeModulo().map(riga => [riga.voce, riga.valore]), [['ANZIANI', '19']],
+        'il valore scritto nel frattempo resta nel modulo');
+    assert.deepEqual(valoriConsultati(ui), [['Mensa', '6'], ['Pacchi alimentari', '7']],
+        'il riepilogo mostra la correzione della misura 1');
+    assert.equal(ui.esito.textContent, 'Correzione dei conteggi del 1º trimestre 2025 salvata.');
+    assert.equal(ui.esitoModulo.textContent, '');
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii.map(invio => invio.voci), [
+        [{ misuraId: 1, voce: 'MINORI', valore: 7 }], [{ misuraId: 2, voce: 'ANZIANI', valore: 19 }]]);
+    assert.equal(ui.avviso.hidden, true);
+    assert.deepEqual(valoriConsultati(ui), [['Mensa', '19'], ['Pacchi alimentari', '7']]);
+    assert.equal(ui.esito.textContent, 'Correzione salvata: il riepilogo del 1º trimestre 2025 mostra i valori aggiornati.');
+});
+
+prova('#420 · il rifiuto in ritardo di una correzione annullata compare sul riepilogo e non tocca quella aperta dopo', async t => {
+    const { ui, rispondi } = await correzioneApertaDuranteUnSalvataggio(t);
+
+    await rispondi(Response.json({ codice: 'CONFLICT', messaggio: SCADUTA_CONTEGGI }, { status: 409 }));
+
+    assert.equal(ui.esito.textContent, `Conteggi del 1º trimestre 2025 non salvati: ${SCADUTA_CONTEGGI}`);
+    assert.equal(ui.esitoModulo.textContent, '', 'il rifiuto non riguarda il modulo aperto');
+    assert.deepEqual(ui.contesto(), { anno: '2025', trimestre: '1', misura: '2', bloccato: [true, true, true] });
+    assert.deepEqual(ui.righeModulo().map(riga => [riga.voce, riga.valore]), [['ANZIANI', '19']]);
+    assert.deepEqual(valoriConsultati(ui), [['Mensa', '6'], ['Pacchi alimentari', '4']]);
 });
 
 prova('#416 · Rettifiche ha anche le regole delle schede, lette e salvate con la propria revisione', async t => {
