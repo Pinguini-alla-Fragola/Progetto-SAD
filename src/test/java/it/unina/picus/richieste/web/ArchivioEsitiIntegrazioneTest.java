@@ -1,0 +1,343 @@
+package it.unina.picus.richieste.web;
+
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.jayway.jsonpath.JsonPath;
+
+import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
+import it.unina.picus.richieste.interno.dominio.FiltroArchivio;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
+import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.SessioneDiProva;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Collaudo della #397 per la user story #394 «Consultare l'archivio degli esiti delle richieste»: endpoint HTTP
+ * reali, login reale e PostgreSQL. Gli esiti nascono dal flusso dell'applicazione quando conta l'istante della
+ * transizione; per i filtri sulle date le richieste concluse si inseriscono con dati sintetici e una data dell'esito
+ * nota, comprese quelle senza data, concluse prima dello storico delle transizioni.
+ */
+@IntegrazionePostgresql
+@Tag("issue-397")
+@DisplayName("#394 Archivio degli esiti del Banco: integrazione su HTTP e PostgreSQL")
+class ArchivioEsitiIntegrazioneTest {
+
+    private static final String ARCHIVIO = "/api/richieste/archivio";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PasswordEncoder encoder;
+
+    @Autowired
+    private RichiestaRepository repository;
+
+    @Autowired
+    private TransactionTemplate transazioni;
+
+    private DatiSintetici dati;
+    private AccessoDiProva accesso;
+    private final Map<UUID, SessioneDiProva> sessioni = new HashMap<>();
+
+    private long accoglienza;
+    private long orientamento;
+    private UUID banco;
+    private UUID aurora;
+    private UUID borea;
+    private UUID erogatrice;
+    private UUID operatore;
+
+    @BeforeEach
+    void preparaAttori() {
+        dati = new DatiSintetici(jdbc);
+        dati.svuota();
+        accesso = new AccessoDiProva(mvc, jdbc, encoder);
+        sessioni.clear();
+
+        accoglienza = dati.misura("M01");
+        orientamento = dati.misura("M02");
+        banco = dati.banco("Banco di prova");
+        aurora = dati.opt("OPT Aurora", "napoli");
+        borea = dati.opt("OPT Borea", "napoli");
+        erogatrice = dati.opt("OPT erogatrice", "napoli");
+        dati.offerta(erogatrice, accoglienza);
+        operatore = dati.operatore("Operatore di prova", "INTERNO_BANCO", "napoli", false);
+    }
+
+    // ------------------------------------------------------------------ contenuto
+
+    @Test
+    @DisplayName("Compaiono solo le richieste con esito, con misura, OPT, esito e data; nessun dato degli assistiti")
+    void soloLeRichiesteConEsito() throws Exception {
+        dati.richiesta(aurora, accoglienza, "napoli", "CREATA", Instant.parse("2030-01-01T09:00:00Z"));
+        dati.richiesta(aurora, accoglienza, "napoli", "PRESA_IN_CARICO", Instant.parse("2030-01-01T09:00:00Z"));
+        UUID confermata = esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+        UUID rifiutata = esito(borea, orientamento, "RIFIUTATA", "2030-03-11T10:00:00Z");
+        UUID annullata = esito(borea, accoglienza, "ANNULLATA", "2030-03-12T10:00:00Z");
+
+        come(banco).get(ARCHIVIO)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totale").value(3))
+                .andExpect(jsonPath("$.elementi[*].richiesta.id",
+                        containsInAnyOrder(confermata.toString(), rifiutata.toString(), annullata.toString())))
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(annullata.toString()))
+                .andExpect(jsonPath("$.elementi[0].richiesta.stato").value("ANNULLATA"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.nomeMisura").value("Accoglienza e ascolto"))
+                .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT Borea"))
+                .andExpect(jsonPath("$.elementi[0].esitoIl").isNotEmpty())
+                .andExpect(jsonPath("$.elementi[0].titolareId").doesNotExist())
+                .andExpect(jsonPath("$.elementi[0].richiesta.description").doesNotExist())
+                .andExpect(content().string(not(containsString("Descrizione sintetica riservata"))));
+    }
+
+    @Test
+    @DisplayName("La data dell'esito è quella della transizione; l'annullamento dopo la conferma la sostituisce")
+    void laDataDellEsitoVieneDallaTransizione() throws Exception {
+        UUID rifiutata = richiestaInProgrammazione();
+        come(banco).post("/api/richieste/{id}/rifiuta", null, rifiutata).andExpect(status().isOk());
+        UUID annullataDopoConferma = richiestaInProgrammazione();
+        come(banco).post("/api/richieste/{id}/conferma", json(accordo()), annullataDopoConferma)
+                .andExpect(status().isOk());
+        Instant conferma = esitoSalvato(annullataDopoConferma);
+        come(banco).post("/api/richieste/{id}/annullamento", json(Map.of("motivo", "Annullata per prova")),
+                annullataDopoConferma).andExpect(status().isOk());
+
+        assertAll(
+                () -> assertEquals(transizione(rifiutata, "RIFIUTATA"), esitoSalvato(rifiutata)),
+                () -> assertEquals(transizione(annullataDopoConferma, "ANNULLATA"),
+                        esitoSalvato(annullataDopoConferma)),
+                () -> assertNotEquals(conferma, esitoSalvato(annullataDopoConferma)));
+        come(banco).get(ARCHIVIO + "?esito=annullata")
+                .andExpect(jsonPath("$.totale").value(1))
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(annullataDopoConferma.toString()))
+                .andExpect(jsonPath("$.elementi[0].statoPrimaAnnullamento").value("CONFERMATA"));
+        come(banco).get(ARCHIVIO + "?esito=confermata").andExpect(jsonPath("$.totale").value(0));
+    }
+
+    // ------------------------------------------------------------------ ricerca e filtri
+
+    @Test
+    @DisplayName("La ricerca per misura o organizzazione si combina con esito e intervallo di date")
+    void filtriCombinati() throws Exception {
+        UUID auroraMarzo = esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+        UUID auroraAprile = esito(aurora, orientamento, "CONFERMATA", "2030-04-10T10:00:00Z");
+        UUID auroraRifiutata = esito(aurora, accoglienza, "RIFIUTATA", "2030-03-11T10:00:00Z");
+        UUID boreaMarzo = esito(borea, accoglienza, "CONFERMATA", "2030-03-12T10:00:00Z");
+
+        assertTrova("?testo=aurora", auroraMarzo, auroraAprile, auroraRifiutata);
+        assertTrova("?testo=orientamento", auroraAprile);
+        assertTrova("?testo=ascolto borea", boreaMarzo);
+        assertTrova("?esito=rifiutata", auroraRifiutata);
+        assertTrova("?dal=2030-03-11&al=2030-03-31", auroraRifiutata, boreaMarzo);
+        assertTrova("?testo=aurora&esito=confermata&dal=2030-03-01&al=2030-03-31", auroraMarzo);
+        assertTrova("?testo=inesistente");
+    }
+
+    @Test
+    @DisplayName("I giorni del periodo sono giorni interi in ora di Roma, primo e ultimo compresi")
+    void limitiDelPeriodoInOraDiRoma() throws Exception {
+        // 00:30 del 15 marzo a Roma e 23:59:59 del 14 marzo a Roma
+        UUID dopoMezzanotte = esito(aurora, accoglienza, "CONFERMATA", "2030-03-14T23:30:00Z");
+        UUID primaDiMezzanotte = esito(borea, accoglienza, "RIFIUTATA", "2030-03-14T22:59:59Z");
+
+        assertTrova("?dal=2030-03-15&al=2030-03-15", dopoMezzanotte);
+        assertTrova("?al=2030-03-14", primaDiMezzanotte);
+        assertTrova("?dal=2030-03-14&al=2030-03-14", primaDiMezzanotte);
+    }
+
+    @Test
+    @DisplayName("Ordine e pagine stabili; gli esiti senza data sono i più vecchi e restano fuori da ogni periodo")
+    void ordineEPaginazione() throws Exception {
+        UUID primo = esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+        UUID secondo = esito(aurora, accoglienza, "RIFIUTATA", "2030-03-11T10:00:00Z");
+        UUID terzo = esito(borea, accoglienza, "ANNULLATA", "2030-03-12T10:00:00Z");
+        UUID senzaData = conclusa(borea, accoglienza, "CONFERMATA");
+
+        come(banco).get(ARCHIVIO + "?dimensione=2")
+                .andExpect(jsonPath("$.totale").value(4))
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(terzo.toString()))
+                .andExpect(jsonPath("$.elementi[1].richiesta.id").value(secondo.toString()));
+        come(banco).get(ARCHIVIO + "?dimensione=2&pagina=1")
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(primo.toString()))
+                .andExpect(jsonPath("$.elementi[1].richiesta.id").value(senzaData.toString()))
+                .andExpect(jsonPath("$.elementi[1].esitoIl").doesNotExist());
+        come(banco).get(ARCHIVIO + "?ordine=meno-recenti&dimensione=2")
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(senzaData.toString()))
+                .andExpect(jsonPath("$.elementi[1].richiesta.id").value(primo.toString()));
+        assertTrova("?dal=2000-01-01", primo, secondo, terzo);
+    }
+
+    static Stream<Arguments> parametriNonValidi() {
+        return Stream.of(
+                Arguments.of("?esito=creata", "esito"),
+                Arguments.of("?esito=in_programmazione", "esito"),
+                Arguments.of("?dal=2030-02-30", "dal"),
+                Arguments.of("?al=14/03/2030", "al"),
+                Arguments.of("?dal=2030-03-15&al=2030-03-14", "al"),
+                Arguments.of("?ordine=casuale", "ordine"),
+                Arguments.of("?dimensione=0", "dimensione"));
+    }
+
+    @ParameterizedTest(name = "{0}: 400 su «{1}»")
+    @MethodSource("parametriNonValidi")
+    void parametriNonValidi(String parametri, String campo) throws Exception {
+        come(banco).get(ARCHIVIO + parametri)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi", hasKey(campo)));
+    }
+
+    // ------------------------------------------------------------------ accessi, dettaglio e conservazione
+
+    @Test
+    @DisplayName("OPT e Operatore non accedono all'archivio")
+    void accessoRiservatoAlBanco() throws Exception {
+        esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+
+        for (UUID account : List.of(aurora, operatore)) {
+            come(account).get(ARCHIVIO).andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    @DisplayName("Dal risultato si apre il dettaglio e si torna alla scheda Archivio")
+    void ritornoDalDettaglioAllArchivio() throws Exception {
+        UUID confermata = esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+
+        come(banco).get("/richieste/{id}?da=archivio", confermata)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/banco/dashboard?vista=archivio#richieste")));
+        come(aurora).get("/richieste/{id}?da=archivio", confermata)
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("vista=archivio"))));
+    }
+
+    @Test
+    @DisplayName("Le richieste delle OPT con i dati oltre la conservazione restano fuori dall'archivio")
+    void conservazioneDeiDati() {
+        esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+        UUID diBorea = esito(borea, accoglienza, "CONFERMATA", "2030-03-11T10:00:00Z");
+        FiltroArchivio senzaAurora = new FiltroArchivio(new FiltroRichieste(null, List.of(), true), null, null,
+                Set.of(aurora));
+
+        List<UUID> trovate = transazioni.execute(stato -> repository.archivioEsiti(senzaAurora, Paginazione.PRIMA)
+                .stream().map(EsitoArchiviato::richiesta).map(r -> r.id()).toList());
+        long contate = transazioni.execute(stato -> repository.contaArchivioEsiti(senzaAurora));
+
+        assertEquals(List.of(diBorea), trovate);
+        assertEquals(1, contate);
+    }
+
+    // ------------------------------------------------------------------ passi e verifiche
+
+    private SessioneDiProva come(UUID account) throws Exception {
+        SessioneDiProva sessione = sessioni.get(account);
+        if (sessione == null) {
+            sessione = accesso.accedi(account);
+            sessioni.put(account, sessione);
+        }
+        return sessione;
+    }
+
+    /** Richiesta conclusa con l'esito all'istante indicato. */
+    private UUID esito(UUID titolare, long misura, String stato, String istante) {
+        UUID id = conclusa(titolare, misura, stato);
+        jdbc.update("update richieste set esito_il = ? where id = ?", Timestamp.from(Instant.parse(istante)), id);
+        return id;
+    }
+
+    /** Una richiesta confermata porta con sé l'accordo, come chiede il vincolo sullo stato. */
+    private UUID conclusa(UUID titolare, long misura, String stato) {
+        return "CONFERMATA".equals(stato)
+                ? dati.appuntamento(titolare, misura, erogatrice, Instant.parse("2030-06-01T09:00:00Z"), stato)
+                : dati.richiesta(titolare, misura, "napoli", stato, Instant.parse("2030-01-01T09:00:00Z"));
+    }
+
+    private UUID richiestaInProgrammazione() throws Exception {
+        String invio = json(Map.of("misuraId", accoglienza, "tipoDestinatario", "PERSONA", "comuneCodice", "napoli",
+                "description", "Descrizione sintetica riservata"));
+        UUID id = UUID.fromString(JsonPath.read(come(aurora).post("/api/richieste", invio)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8), "$.id"));
+        come(banco).post("/api/richieste/{id}/presa-in-carico", null, id).andExpect(status().isOk());
+        UUID contatto = UUID.fromString(JsonPath.read(come(banco).post("/api/richieste/{id}/contatti",
+                        json(Map.of("erogatoreId", erogatrice.toString(), "ambito", "STESSO_COMUNE")), id)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8), "$.id"));
+        come(erogatrice).post("/api/contatti-disponibilita/{id}/risposta", "{\"disponibile\": true}", contatto)
+                .andExpect(status().isOk());
+        come(banco).post("/api/contatti-disponibilita/{id}/assegnazione", null, contatto)
+                .andExpect(status().isOk());
+        return id;
+    }
+
+    private static Map<String, Object> accordo() {
+        return Map.of("modalita", "IN_PRESENZA", "dataOra", "2030-03-14T10:30", "luogo", "Sede di prova",
+                "nomeReferente", "Referente", "cognomeReferente", "Sintetico", "telefonoReferente", "+39 081 000 0000");
+    }
+
+    private static String json(Map<String, ?> campi) {
+        return JSON.writeValueAsString(campi);
+    }
+
+    private Instant esitoSalvato(UUID richiestaId) {
+        return jdbc.queryForObject("select esito_il from richieste where id = ?", Timestamp.class, richiestaId)
+                .toInstant();
+    }
+
+    private Instant transizione(UUID richiestaId, String stato) {
+        return jdbc.queryForObject("""
+                select max(avvenuta_il) from richieste_transizioni where richiesta_id = ? and stato_a = ?
+                """, Timestamp.class, richiestaId, stato).toInstant();
+    }
+
+    private void assertTrova(String parametri, UUID... attese) throws Exception {
+        String risposta = come(banco).get(ARCHIVIO + parametri)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totale").value(attese.length))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        List<String> trovate = JsonPath.read(risposta, "$.elementi[*].richiesta.id");
+        assertEquals(Stream.of(attese).map(UUID::toString).sorted().toList(), trovate.stream().sorted().toList(),
+                parametri);
+    }
+}
