@@ -102,6 +102,9 @@ picus:
     importazione:
       # Ogni quanto si controlla la coda degli inviti delle OPT importate da CSV.
       intervallo-consegna-inviti: PT1S
+    # Finestra di ripristino: entro questo periodo dalla revoca un account si riattiva con i dati di prima;
+    # oltre, l'OPT riattivata riparte con il profilo vuoto e i moduli possono cancellare i dati legati all'account.
+    conservazione-dopo-revoca: P5Y
     impostazioni-banco:
       # Password delle impostazioni del Banco: almeno 12 caratteri e al più 72 byte UTF-8, mai nel repository.
       # Senza la variabile le impostazioni si aprono senza conferma e l'avvio lo segnala nel log.

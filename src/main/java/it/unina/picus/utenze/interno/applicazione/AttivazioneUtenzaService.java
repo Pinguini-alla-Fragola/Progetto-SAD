@@ -158,6 +158,8 @@ public class AttivazioneUtenzaService {
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
+                // Il Banco può aver cambiato l'indirizzo mentre si attendeva il lock: il vecchio non riceve più link.
+                .filter(account -> chiave.equalsIgnoreCase(account.getEmail()))
                 .filter(AccountJpa::isInAttesaDiAttivazione)
                 .map(a -> new LinkPreparato(a.getId(), creaToken(a, Instant.now(clock), false)));
     }

@@ -49,7 +49,8 @@ class RubricaBancoController {
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param ruolo ruolo da consultare ({@code OPT} o {@code OPERATORE})
-     * @param testo parole cercate in nome, codice struttura, tipologia, email, comune, ruolo e stato; facoltativo
+     * @param testo parole cercate in nome, codice struttura, tipologia, email, comune, referente, ruolo e stato;
+     *              facoltativo
      * @param stato stato degli account; facoltativo
      * @param pagina numero della pagina, da zero; facoltativo
      * @param dimensione voci per pagina, da 1 a 100; facoltativo
@@ -90,11 +91,14 @@ class RubricaBancoController {
      * @param nome denominazione visualizzata
      * @param riferimento codice struttura per OPT o tipologia per Operatore
      * @param stato stato corrente dell'account
+     * @param referente nome e cognome della persona che il Banco contatta per l'OPT, {@code null} se non indicato
+     *                  o per un operatore
      */
-    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato) {
+    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato, String referente) {
         static VoceRubricaJson da(AccountAmministrativo account) {
+            String referente = account.referente() == null ? null : account.referente().nomeCompleto();
             return new VoceRubricaJson(account.id(), account.nomeVisualizzato(), account.riferimento(),
-                    account.stato().name());
+                    account.stato().name(), referente);
         }
     }
 }

@@ -1,9 +1,12 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore.SchedaBloccata;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
 import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
@@ -12,6 +15,7 @@ import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.QueryHql;
 import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
@@ -86,6 +90,23 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
                 .setParameter("anno", trimestre.anno())
                 .setParameter("trimestre", trimestre.numero())
                 .getResultList());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional<SchedaBloccata> bloccaPerRettifica(UUID id) {
+        return Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id, LockModeType.PESSIMISTIC_WRITE))
+                .map(SchedaOperatoreJpa::aSchedaBloccata);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public VersioneScheda rettifica(UUID id, DatiSchedaOperatore dati, UUID versioneCategorieId, Instant istante) {
+        SchedaOperatoreJpa scheda = Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id))
+                .orElseThrow(() -> new IllegalStateException("Scheda da rettificare non bloccata"));
+        VersioneScheda versione = scheda.rettifica(dati, versioneCategorieId, istante);
+        entita.flush();
+        return versione;
     }
 
     /** {@inheritDoc} */

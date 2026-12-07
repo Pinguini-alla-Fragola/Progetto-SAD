@@ -1,7 +1,10 @@
 package it.unina.picus.utenze.interno.persistenza;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -19,6 +22,8 @@ public class ProfiloOptJpa {
     private Double sedeLatitudine;
     private Double sedeLongitudine;
     private Long fotoVersione;
+    private String referenteNome;
+    private String referenteCognome;
 
     protected ProfiloOptJpa() {
     }
@@ -77,6 +82,34 @@ public class ProfiloOptJpa {
     /** Toglie il riferimento alla foto. */
     public void rimuoviFoto() {
         fotoVersione = null;
+    }
+
+    /**
+     * Sostituisce il referente dell'organizzazione.
+     *
+     * @param referente nome e cognome già validati
+     */
+    public void aggiornaReferente(ReferenteOpt referente) {
+        this.referenteNome = referente.nome();
+        this.referenteCognome = referente.cognome();
+    }
+
+    /**
+     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la conservazione. I dati
+     * gestiti dal Banco restano: identificano l'organizzazione.
+     */
+    public void svuotaDatiCurati() {
+        sedeIndirizzo = null;
+        sedeLatitudine = null;
+        sedeLongitudine = null;
+        fotoVersione = null;
+        referenteNome = null;
+        referenteCognome = null;
+    }
+
+    /** @return il referente, oppure vuoto se l'OPT non l'ha ancora indicato */
+    public Optional<ReferenteOpt> referente() {
+        return referenteNome == null ? Optional.empty() : Optional.of(new ReferenteOpt(referenteNome, referenteCognome));
     }
 
     public UUID getAccountId() { return accountId; }

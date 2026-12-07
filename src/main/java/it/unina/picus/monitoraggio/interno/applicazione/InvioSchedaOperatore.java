@@ -7,11 +7,9 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
-import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -73,17 +71,7 @@ class InvioSchedaOperatore {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Scegli un trimestre concluso"));
         }
 
-        // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
-        ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);
-        conf.richiediInvii(ServizioSchedeOperatore.CONFIGURAZIONE_NON_PUBBLICATA);
-        conf.versionePubblicata().ifPresent(pubblicata -> {
-            Set<String> ammesse = pubblicata.codiciAmmessi();
-            if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {
-                throw new DatiSchedaNonValidiException(Map.of("conteggi",
-                        "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
-            }
-        });
-        UUID versioneCategorieId = conf.versioneAssegnata().map(VersioneCategorie::id).orElse(null);
+        UUID versioneCategorieId = ControlloCategorieScheda.verifica(categorie, trimestre, dati);
 
         var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);
         archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);

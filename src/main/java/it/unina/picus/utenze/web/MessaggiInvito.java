@@ -31,6 +31,24 @@ final class MessaggiInvito {
                 : "Nuovo link di attivazione inviato via email.";
     }
 
+    /**
+     * Frase sul nuovo link di attivazione partito dopo un cambio di email o una riattivazione, da aggiungere all'esito.
+     *
+     * @param esito esito della consegna, {@code null} se non è partito nessun link
+     * @return frase che inizia con uno spazio, oppure vuota
+     */
+    static String nuovoLink(Esito esito) {
+        if (esito == null) {
+            return "";
+        }
+        return switch (esito) {
+            case INVIATO -> " Nuovo link di attivazione inviato via email.";
+            case SIMULATO -> " Nuovo link di attivazione generato in modalità simulata.";
+            case NON_RIUSCITO -> " L'invio del nuovo link di attivazione però è fallito: "
+                    + "puoi reinviare l'invito dall'elenco Account.";
+        };
+    }
+
     /** Testo quando il link è stato rigenerato ma la posta non ha accettato l'invio. */
     static final String REINVIO_NON_RIUSCITO =
             "Invio email di attivazione non riuscito. Verifica la configurazione SMTP e riprova.";

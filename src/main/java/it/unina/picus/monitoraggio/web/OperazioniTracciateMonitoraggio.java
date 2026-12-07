@@ -19,8 +19,8 @@ import it.unina.picus.shared.OperazioneTracciata;
 import it.unina.picus.shared.OperazioniTracciate;
 
 /**
- * Comandi del Monitoraggio annotati nel registro delle operazioni: schede, conteggi, categorie del trimestre e regole
- * sulle rettifiche. La voce indica la versione delle categorie, mai i valori inviati.
+ * Comandi del Monitoraggio annotati nel registro delle operazioni: schede e loro rettifiche, conteggi, categorie del
+ * trimestre e regole sulle rettifiche. La voce indica la scheda o la versione delle categorie, mai i valori inviati.
  */
 @Component
 class OperazioniTracciateMonitoraggio implements OperazioniTracciate {
@@ -34,6 +34,8 @@ class OperazioniTracciateMonitoraggio implements OperazioniTracciate {
     public List<OperazioneTracciata> operazioni() {
         return List.of(
                 comando(MONITORAGGIO, "SCHEDA_INVIO", "Invio di una scheda", POST, SchedeOperatoreController.PERCORSO),
+                comando(MONITORAGGIO, "SCHEDA_RETTIFICA", "Rettifica di una scheda", PUT,
+                        SchedeOperatoreController.PERCORSO + "/{id}").conRisorsa("id", uuid()),
                 comando(MONITORAGGIO, "CONTEGGI_INVIO", "Invio dei conteggi", POST, "/api/monitoraggio/conteggi-opt"),
                 comando(MONITORAGGIO, "CATEGORIE_BOZZA", "Nuova bozza delle categorie", POST, TRACCIATI + "/bozze")
                         .conRisorsa("tracciato", TRACCIATO),
@@ -41,7 +43,9 @@ class OperazioniTracciateMonitoraggio implements OperazioniTracciate {
                         TRACCIATI + "/bozze/{versioneId}").conRisorsa(VERSIONE, uuid()),
                 comando(MONITORAGGIO, "CATEGORIE_PUBBLICAZIONE", "Pubblicazione delle categorie", POST,
                         TRACCIATI + "/versioni/{versioneId}/pubblica").conRisorsa(VERSIONE, uuid()),
-                comando(IMPOSTAZIONI, "RETTIFICHE_REGOLE", "Modifica delle regole sulle rettifiche", PUT,
-                        "/api/monitoraggio/configurazione-opt"));
+                comando(IMPOSTAZIONI, "RETTIFICHE_REGOLE", "Modifica delle regole sulle rettifiche dei conteggi", PUT,
+                        "/api/monitoraggio/configurazione-opt"),
+                comando(IMPOSTAZIONI, "RETTIFICHE_SCHEDE_REGOLE", "Modifica delle regole sulle rettifiche delle schede",
+                        PUT, "/api/monitoraggio/configurazione-schede"));
     }
 }

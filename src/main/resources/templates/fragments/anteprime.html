@@ -69,35 +69,69 @@
     </section>
     <section id="impostazioni-rettifiche" class="impostazioni-rettifiche" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0" hidden>
         <header class="impostazioni-intro">
-            <h2>Rettifiche dei conteggi OPT</h2>
-            <p>Decidi se le OPT possono correggere i conteggi che hanno già inviato e, se serve, fino a quando.</p>
+            <h2>Rettifiche</h2>
+            <p>Decidi se OPT e operatori possono correggere i dati che hanno già inviato e, se serve, fino a quando. Le due regole sono indipendenti e all’inizio sono chiuse.</p>
         </header>
-        <div class="stato-rettifiche" id="riquadro-correzioni-opt" data-stato="">
-            <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
-            <div class="stato-rettifiche-testo">
-                <strong id="titolo-correzioni-opt">Regole sulle rettifiche</strong>
-                <p id="stato-correzioni-opt" role="status"></p>
+        <section class="rettifiche-blocco" aria-labelledby="sezione-correzioni-opt">
+            <h3 id="sezione-correzioni-opt">Conteggi delle OPT</h3>
+            <p class="picus-meta">Le OPT correggono i conteggi di un trimestre dalla consultazione degli invii registrati.</p>
+            <div class="stato-rettifiche" id="riquadro-correzioni-opt" data-stato="">
+                <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
+                <div class="stato-rettifiche-testo">
+                    <strong id="titolo-correzioni-opt">Regole sulle rettifiche</strong>
+                    <p id="stato-correzioni-opt" role="status"></p>
+                </div>
+                <div class="picus-actions">
+                    <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-opt" aria-controls="config-correzioni-opt" aria-expanded="false" disabled>Modifica regole</button>
+                    <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-opt" hidden>Riprova il caricamento</button>
+                </div>
             </div>
-            <div class="picus-actions">
-                <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-opt" aria-controls="config-correzioni-opt" aria-expanded="false" disabled>Modifica regole</button>
-                <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-opt" hidden>Riprova il caricamento</button>
+            <form id="config-correzioni-opt" class="picus-form form-layout regole-rettifiche" hidden>
+                <fieldset><legend class="sr-only">Regole sulle rettifiche dei conteggi</legend>
+                    <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
+                        <span><strong>Consenti alle OPT di correggere i conteggi già inviati</strong>
+                        <span class="campo-aiuto">Se la togli, i conteggi già inviati restano come sono.</span></span></label>
+                    <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
+                        <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
+                </fieldset>
+                <div class="form-submit">
+                    <button class="btn btn-primary" type="submit">Salva regole</button>
+                    <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-opt" hidden>Ricarica le regole</button>
+                    <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-opt">Annulla</button>
+                </div>
+            </form>
+            <p class="picus-esito esito-rettifiche" id="config-correzioni-esito" role="status"></p>
+        </section>
+        <section class="rettifiche-blocco" aria-labelledby="sezione-correzioni-schede">
+            <h3 id="sezione-correzioni-schede">Schede degli operatori</h3>
+            <p class="picus-meta">Gli operatori rettificano la propria scheda dal dettaglio delle schede inviate. Il riepilogo usa solo i valori in vigore.</p>
+            <div class="stato-rettifiche" id="riquadro-correzioni-schede" data-stato="">
+                <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
+                <div class="stato-rettifiche-testo">
+                    <strong id="titolo-correzioni-schede">Regole sulle rettifiche</strong>
+                    <p id="stato-correzioni-schede" role="status"></p>
+                </div>
+                <div class="picus-actions">
+                    <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-schede" aria-controls="config-correzioni-schede" aria-expanded="false" disabled>Modifica regole</button>
+                    <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-schede" hidden>Riprova il caricamento</button>
+                </div>
             </div>
-        </div>
-        <form id="config-correzioni-opt" class="picus-form form-layout regole-rettifiche" hidden>
-            <fieldset><legend class="sr-only">Regole sulle rettifiche</legend>
-                <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
-                    <span><strong>Consenti alle OPT di correggere i conteggi già inviati</strong>
-                    <span class="campo-aiuto">Se la togli, i conteggi già inviati restano come sono.</span></span></label>
-                <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
-                    <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
-            </fieldset>
-            <div class="form-submit">
-                <button class="btn btn-primary" type="submit">Salva regole</button>
-                <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-opt" hidden>Ricarica le regole</button>
-                <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-opt">Annulla</button>
-            </div>
-        </form>
-        <p class="picus-esito" id="config-correzioni-esito" role="status"></p>
+            <form id="config-correzioni-schede" class="picus-form form-layout regole-rettifiche" hidden>
+                <fieldset><legend class="sr-only">Regole sulle rettifiche delle schede</legend>
+                    <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
+                        <span><strong>Consenti agli operatori di rettificare le schede già inviate</strong>
+                        <span class="campo-aiuto">Se la togli, le schede già inviate e quelle già rettificate restano come sono.</span></span></label>
+                    <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
+                        <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
+                </fieldset>
+                <div class="form-submit">
+                    <button class="btn btn-primary" type="submit">Salva regole</button>
+                    <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-schede" hidden>Ricarica le regole</button>
+                    <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-schede">Annulla</button>
+                </div>
+            </form>
+            <p class="picus-esito esito-rettifiche" id="config-correzioni-schede-esito" role="status"></p>
+        </section>
     </section>
     <section id="impostazioni-privacy" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
@@ -221,14 +255,16 @@
             </form>
         </div>
     </section>
-    <section class="anteprima" id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden data-funzione-inattiva>
-        <header class="vista-testata"><h2>Referente <span class="badge-anteprima">In arrivo</span></h2></header>
-        <div class="impostazione">
-            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare.</p></div>
-            <div class="modulo-campi modulo-campi-uno">
-                <label class="campo">Nome e cognome<input class="form-control" type="text" name="referente" disabled></label>
-                <div><button class="btn btn-primary" type="button" disabled>Salva</button></div>
-            </div>
+    <section id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden>
+        <header class="vista-testata"><h2>Referente</h2></header>
+        <div class="impostazione" th:if="${profilo != null}" th:with="referente=${profilo.referente}">
+            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare per la tua organizzazione. Cambiarla non tocca l’email di accesso né le richieste.</p></div>
+            <form id="modulo-referente-opt" class="modulo-campi" novalidate>
+                <label class="campo">Nome<input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" required th:value="${referente?.nome}"></label>
+                <label class="campo">Cognome<input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" required th:value="${referente?.cognome}"></label>
+                <div class="campo-esteso"><button class="btn btn-primary" type="submit">Salva referente</button></div>
+                <p class="picus-esito campo-esteso" role="status" aria-live="polite" th:text="${referente == null ? 'Non hai ancora indicato il referente: il Banco non sa chi contattare.' : ''}"></p>
+            </form>
         </div>
     </section>
     <section id="profilo-sicurezza" role="tabpanel" aria-labelledby="profilo-tab-sicurezza" tabindex="0" hidden>
@@ -275,10 +311,5 @@
     <div class="impostazione-testo"><h3>Passkey <span class="badge-anteprima">In arrivo</span></h3><p>Accedi con impronta, volto o PIN del dispositivo.</p></div>
     <div><button class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button></div>
 </section>
-
-<div th:fragment="rettificaTrimestrale" class="funzione-azioni anteprima" data-funzione-inattiva>
-    <button class="btn btn-secondary btn-sm" type="button" disabled>Correggi invio</button>
-    <span class="badge-anteprima">In arrivo</span>
-</div>
 </body>
 </html>

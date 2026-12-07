@@ -121,7 +121,7 @@ class ServizioPasskeyTest {
     @Test
     void unAccountRevocatoNonGestisceLePasskey() {
         AccountJpa revocato = accountAttivo();
-        revocato.revoca();
+        revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
         when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato));
 
         assertThatThrownBy(() -> servizio.avviaRegistrazione(identita, "giusta", null))

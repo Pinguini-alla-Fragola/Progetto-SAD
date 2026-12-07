@@ -236,10 +236,15 @@ main:focus, .area-panel:focus { outline: none; }
 }
 
 .funzione-azioni > .badge-anteprima,
-.form-text > .badge-anteprima,
-.account-detail-actions .badge-anteprima { margin-inline-start: 0; }
+.form-text > .badge-anteprima { margin-inline-start: 0; }
 
-[data-account-modifica-email], [data-account-riattiva] { display: flex; align-items: center; gap: .5rem; }
+/* Azioni della scheda Account: il modulo del cambio email si apre sotto il suo pulsante. */
+[data-account-modifica-email], [data-account-riattiva] { display: grid; justify-items: start; gap: .75rem; width: 100%; }
+[data-account-riattiva] > .picus-meta { margin: 0; }
+.account-email-modulo { width: 100%; margin: 0; }
+.account-email-modulo .modulo-nota { margin-top: .5rem; }
+.account-email-modulo .form-submit { margin-top: .75rem; padding-top: 0; border-top: 0; }
+.account-detail > .account-esito { margin-top: 1rem; }
 
 .form-group { margin: 0 0 1.125rem; padding: 0; border: 0; }
 .form-label, .campo { color: var(--color-deep); font-size: .9375rem; font-weight: 650; }

@@ -24,6 +24,8 @@ import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.RiepilogoEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService.DisponibilitaConteggi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Endpoint backend per registrazione e consultazione dei conteggi trimestrali delle OPT. */
@@ -36,10 +38,13 @@ class ConteggiOptController {
 
     private final ConteggiOptApi monitoraggio;
     private final ConsultazioneConteggiOpt consultazione;
+    private final RettificheConteggiOptService rettifiche;
 
-    ConteggiOptController(ConteggiOptApi monitoraggio, ConsultazioneConteggiOpt consultazione) {
+    ConteggiOptController(ConteggiOptApi monitoraggio, ConsultazioneConteggiOpt consultazione,
+            RettificheConteggiOptService rettifiche) {
         this.monitoraggio = monitoraggio;
         this.consultazione = consultazione;
+        this.rettifiche = rettifiche;
     }
 
     /**
@@ -95,6 +100,37 @@ class ConteggiOptController {
             IdentitaAutenticata attore) {
         Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);
         return RiepilogoJson.da(consultazione.consultaRiepilogoEsatto(attore, periodo.da(), periodo.a()));
+    }
+
+    /**
+     * Dice alla OPT se può correggere ora i conteggi già inviati per il trimestre e fino a quando. La correzione vera
+     * passa da {@code POST /conteggi-opt}, che applica le stesse regole al momento del salvataggio.
+     */
+    @GetMapping("/conteggi-opt/rettifica")
+    DisponibilitaConteggiJson disponibilitaRettifica(
+            @RequestParam(required = false) Integer anno,
+            @RequestParam(required = false) Integer trimestre,
+            IdentitaAutenticata attore) {
+        return DisponibilitaConteggiJson.da(
+                rettifiche.disponibilita(attore, PeriodoRendicontazione.leggi(anno, trimestre)));
+    }
+
+    /**
+     * Correzione dei conteggi di un trimestre.
+     *
+     * @param trimestre trimestre consultato
+     * @param finestra finestra di rettifica dei conteggi
+     * @param conInvii se la OPT ha già inviato conteggi per il trimestre
+     * @param ammessa se la OPT può correggerli ora
+     */
+    record DisponibilitaConteggiJson(Trimestre trimestre, DisponibilitaRettificaJson finestra, boolean conInvii,
+            boolean ammessa) {
+
+        static DisponibilitaConteggiJson da(DisponibilitaConteggi disponibilita) {
+            return new DisponibilitaConteggiJson(disponibilita.trimestre(),
+                    DisponibilitaRettificaJson.da(disponibilita.finestra()), disponibilita.conInvii(),
+                    disponibilita.ammessa());
+        }
     }
 
     /** Trimestre iniziale e finale inclusi; senza i campi finali l'intervallo è il solo trimestre iniziale. */
