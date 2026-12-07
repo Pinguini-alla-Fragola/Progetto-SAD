@@ -171,7 +171,9 @@ async function leggiIncidenti() {
     try {
         stato.incidenti = await chiama('incidenti', 'GET');
     } catch (errore) {
-        stato.erroreIncidenti = errore.message;
+        // Una chiave rifiutata nasconde il pannello degli incidenti: il motivo va dove l'operatore lo vede.
+        if (stato.chiave) stato.erroreIncidenti = errore.message;
+        else mostraEsito(errore.message);
     }
 }
 
@@ -333,7 +335,8 @@ function avviaModifica(manutenzione) {
     modulo.elements.fine.value = localeItaliano(manutenzione.fine);
     stato.originali = {
         inizio: { istante: manutenzione.inizio, campo: modulo.elements.inizio.value },
-        fine: { istante: manutenzione.fine, campo: modulo.elements.fine.value }
+        fine: { istante: manutenzione.fine, campo: modulo.elements.fine.value },
+        componenti: manutenzione.componenti ?? []
     };
     const scelti = new Set(manutenzione.componenti ?? []);
     modulo.querySelectorAll('[data-componenti] input').forEach(campo => { campo.checked = scelti.has(campo.value); });
@@ -350,6 +353,15 @@ function avviaModifica(manutenzione) {
  */
 function istanteDaInviare(valoreCampo, originale) {
     return originale && valoreCampo === originale.campo ? originale.istante : istanteItaliano(valoreCampo);
+}
+
+/**
+ * I servizi da inviare. A selezione invariata si rimanda l'elenco originale: il dominio ne confronta anche l'ordine,
+ * e quello delle caselle può essere diverso da quello registrato.
+ */
+function componentiDaInviare(scelti, originali) {
+    const stessi = originali && originali.length === scelti.length && scelti.every(id => originali.includes(id));
+    return stessi ? originali : scelti;
 }
 
 function terminaModifica() {
@@ -393,7 +405,7 @@ pagina.manutenzioneModulo.addEventListener('submit', evento => {
     const fine = istanteDaInviare(modulo.elements.fine.value, stato.originali?.fine);
     if (!inizio || !fine) return mostraEsito(MESSAGGI.dateNonValide);
     const corpo = { titolo: modulo.elements.titolo.value.trim(), motivo: modulo.elements.motivo.value.trim(),
-        componenti, inizio, fine };
+        componenti: componentiDaInviare(componenti, stato.originali?.componenti), inizio, fine };
     const modifica = stato.modifica;
     void esegui([...modulo.querySelectorAll('button')], async () => {
         if (modifica) await chiama(`manutenzioni/${encodeURIComponent(modifica)}`, 'PUT', corpo);
