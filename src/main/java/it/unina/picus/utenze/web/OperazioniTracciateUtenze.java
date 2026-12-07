@@ -46,12 +46,20 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_REVOCA", "Revoca di un'OPT", POST, "/api/opt/{id}/revoca")
                         .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_RIATTIVAZIONE", "Riattivazione di un'OPT", POST, "/api/opt/{id}/riattiva")
+                        .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_EMAIL", "Modifica dell'email di accesso di un'OPT", PUT, "/api/opt/{id}/email")
+                        .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_CREAZIONE", "Creazione di un operatore", POST, "/api/utenze/operatori"),
                 comando(UTENZE, "OPERATORE_REINVIO_INVITO", "Nuovo invito a un operatore", POST,
                         "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_REVOCA", "Revoca di un operatore", POST, "/api/operatori/{id}/revoca")
                         .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPERATORE_RIATTIVAZIONE", "Riattivazione di un operatore", POST,
+                        "/api/operatori/{id}/riattiva").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_SEDE", "Modifica della sede dell'OPT", PUT, "/api/opt/profilo/sede"),
+                comando(UTENZE, "OPT_REFERENTE", "Modifica del referente dell'OPT", PUT,
+                        "/api/opt/profilo/referente"),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO", "Sblocco delle impostazioni", POST,

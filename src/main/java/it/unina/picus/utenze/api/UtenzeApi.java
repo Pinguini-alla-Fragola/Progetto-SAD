@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.api;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -68,6 +69,15 @@ public interface UtenzeApi {
      */
     List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
             long misuraId, Set<String> comuni, boolean includiCentriPicus);
+
+    /**
+     * Elenca gli account revocati da più tempo della finestra di ripristino: non possono più tornare con i dati
+     * di prima, quindi i moduli che conservano dati legati all'account possono cancellarli.
+     *
+     * @param istante momento di riferimento del calcolo
+     * @return account revocati da oltre la finestra di ripristino, eventualmente nessuno
+     */
+    Set<UUID> accountConDatiScaduti(Instant istante);
 
     /**
      * Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.

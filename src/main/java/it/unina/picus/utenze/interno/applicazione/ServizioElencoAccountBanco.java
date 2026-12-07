@@ -1,5 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,9 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount;
+import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.FiltroAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.ParolaAccount;
@@ -38,10 +43,15 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
 
     private final ElencoAccountJpa elenco;
     private final RiferimentiCatalogo catalogo;
+    private final FinestraRipristino finestra;
+    private final Clock clock;
 
-    ServizioElencoAccountBanco(ElencoAccountJpa elenco, RiferimentiCatalogo catalogo) {
+    ServizioElencoAccountBanco(ElencoAccountJpa elenco, RiferimentiCatalogo catalogo, FinestraRipristino finestra,
+            Clock clock) {
         this.elenco = elenco;
         this.catalogo = catalogo;
+        this.finestra = finestra;
+        this.clock = clock;
     }
 
     @Override
@@ -49,8 +59,9 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
         Set<RuoloUtente> ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());
         List<ParolaAccount> parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();
         FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole);
+        Instant ora = Instant.now(clock);
         return Pagina.letta(elenco.cerca(filtro, ricerca.pagina()), ricerca.pagina(), () -> elenco.conta(filtro))
-                .map(ServizioElencoAccountBanco::account);
+                .map(riga -> account(riga, ora));
     }
 
     /** Una parola trova anche il comune per nome e le etichette di ruolo e stato che l'elenco mostra. */
@@ -71,8 +82,12 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
         return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));
     }
 
-    private static AccountAmministrativo account(RigaAccount riga) {
+    private AccountAmministrativo account(RigaAccount riga, Instant ora) {
+        ReferenteOpt referente = riga.referenteNome() == null ? null
+                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome());
+        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO
+                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;
         return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),
-                riga.comuneCodice(), riga.ruolo(), riga.stato());
+                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca);
     }
 }

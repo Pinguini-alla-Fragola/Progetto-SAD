@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -41,6 +42,17 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     boolean existsByEmailIgnoreCase(@Param("email") String email);
 
     List<AccountJpa> findByRuoloAndStato(RuoloUtente ruolo, StatoUtenza stato);
+
+    /**
+     * Account revocati in un istante uguale o precedente a quello indicato, con una sola lettura dell'indice parziale
+     * {@code ix_utenze_account_revocato_il}.
+     *
+     * @param limite istante di revoca più recente da includere
+     * @return identificativi degli account trovati, eventualmente nessuno
+     */
+    @Query("select a.id from AccountJpa a where a.revocatoIl is not null and a.revocatoIl <= :limite")
+    Set<UUID> findIdRevocatiFinoA(@Param("limite") Instant limite);
+
     List<AccountJpa> findByRuolo(RuoloUtente ruolo);
 
     /**

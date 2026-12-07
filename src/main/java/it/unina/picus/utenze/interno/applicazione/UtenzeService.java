@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
@@ -40,14 +42,17 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     private final ProfiloOperatoreRepository profiliOperatore;
     private final EntityManager em;
     private final ElencoAccountJpa elenco;
+    private final FinestraRipristino finestra;
 
     UtenzeService(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-                  ProfiloOperatoreRepository profiliOperatore, EntityManager em, ElencoAccountJpa elenco) {
+                  ProfiloOperatoreRepository profiliOperatore, EntityManager em, ElencoAccountJpa elenco,
+                  FinestraRipristino finestra) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
         this.em = em;
         this.elenco = elenco;
+        this.finestra = finestra;
     }
 
     /** {@inheritDoc} */
@@ -106,6 +111,11 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         }
         return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -> new ProfiloErogatore(
                 p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();
+    }
+
+    @Override
+    public Set<UUID> accountConDatiScaduti(Instant istante) {
+        return Set.copyOf(accounts.findIdRevocatiFinoA(finestra.limiteRevoche(istante)));
     }
 
     @Override
