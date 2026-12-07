@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -62,14 +63,18 @@ class RegistroDisservizi {
 
     /**
      * Con lo storico illeggibile riprova la lettura a ogni ciclo: appena il file torna valido episodi e disponibilità
-     * tornano senza riavviare il servizio. Se nel frattempo si sono aperti episodi nuovi, hanno la precedenza.
+     * tornano senza riavviare il servizio. Gli episodi ancora da salvare si uniscono a quelli ripristinati: con lo
+     * stesso ID vale la versione in memoria, che è la più recente.
      */
     void riprova() {
-        if (!file.illeggibile() || modificato) return;
+        if (!file.illeggibile()) return;
         var letti = leggi();
         if (file.illeggibile()) return;
+        var perId = new LinkedHashMap<String, Incidente>();
+        letti.forEach(e -> perId.put(e.id(), e));
+        eventi.forEach(e -> perId.put(e.id(), e));
         eventi.clear();
-        eventi.addAll(letti);
+        eventi.addAll(perId.values());
         pubblicati = visibili(Instant.now());
     }
 
