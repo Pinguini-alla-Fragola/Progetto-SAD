@@ -104,7 +104,7 @@ class ConfermaPasskeyTest {
     @Test
     void unAccountNonAttivoNonAvviaLaConferma() {
         AccountJpa revocato = account();
-        revocato.revoca();
+        revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
         when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato));
 
         assertThatThrownBy(() -> servizio.avviaConferma(identita)).isInstanceOf(AccessoNegatoException.class);
@@ -162,7 +162,7 @@ class ConfermaPasskeyTest {
         verificaRiuscita();
         when(passkey.findByCredentialId(CREDENZIALE)).thenReturn(Optional.of(passkeyDi(ACCOUNT)));
         AccountJpa revocato = account();
-        revocato.revoca();
+        revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
         when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato));
 
         assertNonRiuscita(() -> servizio.concludiConferma(identita, sfida(), risposta()));

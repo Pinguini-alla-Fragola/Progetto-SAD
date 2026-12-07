@@ -6,7 +6,7 @@ con tre contenuti: il manuale d'uso, la cookie policy e la privacy policy
 
 | Contenuto | Indirizzo | Stato | Versione |
 | --- | --- | --- | --- |
-| Manuale d'uso | `/aiuto/manuale` | Pubblicato | 1.0 del 7 dicembre 2026 |
+| Manuale d'uso | `/aiuto/manuale` | Pubblicato | 1.1 del 7 dicembre 2026 |
 | Cookie policy | `/aiuto/cookie-policy` | In attesa di approvazione | [bozza](cookie-policy.md) |
 | Privacy policy | `/aiuto/privacy-policy` | In attesa di approvazione | [bozza](privacy-policy.md) |
 

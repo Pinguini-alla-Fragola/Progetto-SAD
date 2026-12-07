@@ -60,7 +60,14 @@ final class ValidazioneAnagraficaOpt {
         return new DatiOpt(codiceStruttura, nome, comuneCodice, codiceFiscale, email);
     }
 
-    private static String email(String valore) {
+    /**
+     * Controlla e normalizza un indirizzo email di OPT, con le stesse regole di registrazione e importazione.
+     *
+     * @param valore indirizzo inserito dal Banco
+     * @return indirizzo in minuscolo, senza spazi ai lati
+     * @throws DatiOptNonValidiException se l'indirizzo non è valido
+     */
+    static String email(String valore) {
         String normalizzata = FormatoEmail.chiave(valore);
         if (!FormatoEmail.haFormatoBase(normalizzata)) {
             throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);

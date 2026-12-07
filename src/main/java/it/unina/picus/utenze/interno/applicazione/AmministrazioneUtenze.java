@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,12 +10,14 @@ import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /** Casi d'uso amministrativi e area personale degli account, usati solo dagli adattatori web di Utenze. */
 public interface AmministrazioneUtenze {
 
     /**
-     * Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.
+     * Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.
      *
      * @param ruolo ruolo degli account da elencare
      * @return account amministrativi del ruolo richiesto, eventualmente nessuno
@@ -58,8 +61,10 @@ public interface AmministrazioneUtenze {
      * @param codiceStruttura identificativo dell'organizzazione
      * @param comuneCodice comune della sede
      * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
+     * @param referente persona di riferimento, oppure {@code null} se l'OPT non l'ha ancora indicata
      */
-    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}
+    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale,
+            ReferenteOpt referente) {}
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.
@@ -71,6 +76,8 @@ public interface AmministrazioneUtenze {
      * @param comuneCodice comune della OPT o territorio dell'operatore, se disponibile
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
+     * @param referente referente di una OPT, oppure {@code null} se non indicato o se l'elenco non lo riporta
+     * @param revoca revoca di un account revocato, oppure {@code null} se non revocato o se l'elenco non la riporta
      */
     record AccountAmministrativo(
             UUID id,
@@ -79,6 +86,29 @@ public interface AmministrazioneUtenze {
             String riferimento,
             String comuneCodice,
             RuoloUtente ruolo,
-            StatoUtenza stato
+            StatoUtenza stato,
+            ReferenteOpt referente,
+            RevocaAccount revoca
     ) {}
+
+    /**
+     * Revoca di un account, per dire al Banco che cosa ritrova chi viene riattivato.
+     *
+     * @param il istante della revoca, oppure {@code null} se non registrato
+     * @param conservatoFinoAl primo istante in cui i dati sono scaduti, oppure {@code null} senza data di revoca
+     * @param profiloConservato {@code true} se un'OPT riattivata ritrova il proprio profilo
+     */
+    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {
+
+        /**
+         * @param revocatoIl istante della revoca, oppure {@code null} se non registrato
+         * @param finestra periodo di conservazione dopo la revoca
+         * @param ora istante di riferimento
+         * @return la revoca con le scadenze calcolate
+         */
+        static RevocaAccount di(Instant revocatoIl, FinestraRipristino finestra, Instant ora) {
+            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);
+            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));
+        }
+    }
 }
