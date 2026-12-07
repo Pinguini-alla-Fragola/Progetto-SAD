@@ -221,14 +221,16 @@
             </form>
         </div>
     </section>
-    <section class="anteprima" id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden data-funzione-inattiva>
-        <header class="vista-testata"><h2>Referente <span class="badge-anteprima">In arrivo</span></h2></header>
-        <div class="impostazione">
-            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare.</p></div>
-            <div class="modulo-campi modulo-campi-uno">
-                <label class="campo">Nome e cognome<input class="form-control" type="text" name="referente" disabled></label>
-                <div><button class="btn btn-primary" type="button" disabled>Salva</button></div>
-            </div>
+    <section id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden>
+        <header class="vista-testata"><h2>Referente</h2></header>
+        <div class="impostazione" th:if="${profilo != null}" th:with="referente=${profilo.referente}">
+            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare per la tua organizzazione. Cambiarla non tocca l’email di accesso né le richieste.</p></div>
+            <form id="modulo-referente-opt" class="modulo-campi" novalidate>
+                <label class="campo">Nome<input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" required th:value="${referente?.nome}"></label>
+                <label class="campo">Cognome<input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" required th:value="${referente?.cognome}"></label>
+                <div class="campo-esteso"><button class="btn btn-primary" type="submit">Salva referente</button></div>
+                <p class="picus-esito campo-esteso" role="status" aria-live="polite" th:text="${referente == null ? 'Non hai ancora indicato il referente: il Banco non sa chi contattare.' : ''}"></p>
+            </form>
         </div>
     </section>
     <section id="profilo-sicurezza" role="tabpanel" aria-labelledby="profilo-tab-sicurezza" tabindex="0" hidden>
