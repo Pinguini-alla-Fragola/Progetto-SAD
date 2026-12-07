@@ -49,7 +49,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,Conclusion
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaInvitiImportazioneOpt,6,145,1,5,2,32,1,9,0,7
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReportImportazioneOpt.Esito,0,27,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaInvitiImportazioneOpt.Invito,0,9,0,0,0,1,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaRichiesteAnonime,27,98,4,0,9,22,3,7,1,7
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaRichiesteAnonime,9,116,2,2,4,27,2,8,0,8
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,PasskeyException.Motivo,0,57,0,0,0,10,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ServizioRiattivazioneUtenze,13,163,2,14,4,38,2,14,0,8
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConfigurazionePasskey,14,160,6,30,3,31,6,17,0,5
