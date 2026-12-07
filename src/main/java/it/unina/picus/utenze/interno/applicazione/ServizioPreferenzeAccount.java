@@ -25,7 +25,8 @@ class ServizioPreferenzeAccount implements PreferenzeAccount {
     @Override
     public Optional<Intestazione> intestazione(UUID accountId) {
         return account.findIntestazioneById(accountId)
-                .map(letta -> new Intestazione(letta.getNome(), letta.getRuolo(), letta.getTema()));
+                .map(letta -> new Intestazione(accountId, letta.getNome(), letta.getRuolo(), letta.getTema(),
+                        letta.getFotoVersione()));
     }
 
     @Override

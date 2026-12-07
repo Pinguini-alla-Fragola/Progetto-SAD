@@ -1,12 +1,12 @@
 /**
- * Passkey (#317): conversioni base64url, formato JSON di Spring Security, messaggi e flussi di accesso e
+ * Passkey (#317): conversioni base64url, formato JSON di PICUS, messaggi e flussi di accesso e
  * registrazione con browser e server simulati.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
-    aBase64Url, daBase64Url, opzioniAccesso, opzioniCreazione, credenzialeJson, messaggioPasskey, destinazioneSicura,
+    aBase64Url, daBase64Url, opzioniAccesso, opzioniCreazione, credenzialeJson, messaggioPasskey, elencoPasskey,
     accediConPasskey, registraPasskey, rimuoviPasskey, PasskeyNonRiconosciuta
 } from '../../main/resources/static/js/passkey.js';
 
@@ -57,7 +57,7 @@ test('le opzioni del server diventano binarie dove il browser lo richiede', () =
     assert.deepEqual(accesso.allowCredentials, []);
 });
 
-test('la credenziale del browser si serializza come la attende Spring Security', () => {
+test('la credenziale del browser si serializza nel formato WebAuthn', () => {
     const registrata = credenzialeJson({
         id: 'abc', rawId: byte(1), type: 'public-key', authenticatorAttachment: 'platform',
         getClientExtensionResults: () => ({ credProps: { rk: true } }),
@@ -89,12 +89,10 @@ test('i messaggi distinguono annullamento, passkey non riconosciuta, già presen
     assert.match(messaggioPasskey(new TypeError('x')), /password/);
 });
 
-test('dopo l’accesso si resta su PICUS', () => {
-    assert.equal(destinazioneSicura('/banco/dashboard'), '/banco/dashboard');
-    assert.equal(destinazioneSicura('//altro.example'), '/');
-    assert.equal(destinazioneSicura('/\\altro.example'), '/');
-    assert.equal(destinazioneSicura('https://altro.example'), '/');
-    assert.equal(destinazioneSicura(undefined), '/');
+test('elenca le passkey dell’account corrente', async t => {
+    const voci = [{ id: '1', etichetta: 'Telefono' }];
+    simula(t, { risposte: { '/api/utenze/passkey': () => Response.json(voci) } });
+    assert.deepEqual(await elencoPasskey(), voci);
 });
 
 test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', async t => {
@@ -106,19 +104,19 @@ test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', a
                 response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: byte(6) } };
         } } },
         risposte: {
-            '/webauthn/authenticate/options': () => Response.json({ challenge: 'AQI', rpId: 'picus.test', allowCredentials: [] }),
-            '/login/webauthn': () => Response.json({ authenticated: true, redirectUrl: '/opt/dashboard' })
+            '/api/auth/passkey/opzioni': () => Response.json({ publicKey: { challenge: 'AQI', rpId: 'picus.test', allowCredentials: [] } }),
+            '/api/auth/passkey/accesso': () => new Response(null, { status: 204 })
         }
     });
 
-    assert.equal(await accediConPasskey(), '/opt/dashboard');
+    await accediConPasskey();
 
     assert.deepEqual(leggi(richiesta.publicKey.challenge), [1, 2]);
     const [opzioni, verifica] = chiamate.filter(c => c.metodo === 'POST');
-    assert.equal(opzioni.url, '/webauthn/authenticate/options');
+    assert.equal(opzioni.url, '/api/auth/passkey/opzioni');
     assert.equal(opzioni.headers['X-CSRF-TOKEN'], 'csrf');
-    assert.equal(verifica.url, '/login/webauthn');
-    assert.equal(verifica.corpo.response.userHandle, 'Bg');
+    assert.equal(verifica.url, '/api/auth/passkey/accesso');
+    assert.equal(verifica.corpo.credenziale.response.userHandle, 'Bg');
 });
 
 test('accesso rifiutato dal server: errore 401 con il messaggio della passkey', async t => {
@@ -126,30 +124,34 @@ test('accesso rifiutato dal server: errore 401 con il messaggio della passkey', 
         navigatore: { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
             response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } },
         risposte: {
-            '/webauthn/authenticate/options': () => Response.json({ challenge: 'AQ' }),
-            '/login/webauthn': () => new Response(null, { status: 401 })
+            '/api/auth/passkey/opzioni': () => Response.json({ publicKey: { challenge: 'AQ' } }),
+            '/api/auth/passkey/accesso': () => new Response(null, { status: 401 })
         }
     });
     await assert.rejects(accediConPasskey(), causa => causa instanceof PasskeyNonRiconosciuta && /non riconosciuta/.test(messaggioPasskey(causa)));
 });
 
-test('registrazione e rimozione usano gli endpoint standard con nome e id della passkey', async t => {
+test('registrazione e rimozione confermano la password sugli endpoint dell’account', async t => {
     const chiamate = simula(t, {
         navigatore: { credentials: { create: async () => ({ id: 'nuova', rawId: byte(1), type: 'public-key',
             response: { attestationObject: byte(2), clientDataJSON: byte(3) } }) } },
         risposte: {
-            '/webauthn/register/options': () => Response.json({ challenge: 'AQ', user: { id: 'Bw', name: 'a', displayName: 'A' }, rp: { name: 'PICUS' } }),
-            '/webauthn/register': () => Response.json({ success: true }),
-            '/webauthn/register/ab%2Fc': () => new Response(null, { status: 204 })
+            '/api/utenze/passkey/registrazione/opzioni': () => Response.json({ publicKey: {
+                challenge: 'AQ', user: { id: 'Bw', name: 'a', displayName: 'A' }, rp: { name: 'PICUS' }
+            } }),
+            '/api/utenze/passkey/registrazione/conferma': () => Response.json({ id: 'nuova', etichetta: 'Telefono' }, { status: 201 }),
+            '/api/utenze/passkey/ab%2Fc/rimozione': () => new Response(null, { status: 204 })
         }
     });
 
-    await registraPasskey('Telefono');
-    await rimuoviPasskey('ab/c');
+    const password = 'valore di prova';
+    await registraPasskey('Telefono', password);
+    await rimuoviPasskey('ab/c', password);
 
-    const registrazione = chiamate.find(c => c.url === '/webauthn/register');
-    assert.equal(registrazione.corpo.publicKey.label, 'Telefono');
-    assert.equal(registrazione.corpo.publicKey.credential.id, 'nuova');
-    assert.deepEqual(registrazione.corpo.publicKey.credential.response.transports, []);
-    assert.equal(chiamate.at(-1).metodo, 'DELETE');
+    const [opzioni, registrazione, rimozione] = chiamate.filter(c => c.metodo === 'POST');
+    assert.deepEqual(opzioni.corpo, { etichetta: 'Telefono', password });
+    assert.deepEqual(Object.keys(registrazione.corpo), ['credenziale']);
+    assert.equal(registrazione.corpo.credenziale.id, 'nuova');
+    assert.deepEqual(registrazione.corpo.credenziale.response.transports, []);
+    assert.deepEqual(rimozione.corpo, { password });
 });

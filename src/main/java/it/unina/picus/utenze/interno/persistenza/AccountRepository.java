@@ -90,12 +90,17 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     }
 
     /**
-     * Legge solo nome, ruolo e tema dell'account, i dati della testata delle pagine.
+     * Legge i dati della testata e la versione della foto dell'OPT, senza caricare l'immagine.
      *
      * @param id identificativo dell'account
      * @return la proiezione, oppure vuoto se l'account non esiste
      */
-    Optional<IntestazioneAccount> findIntestazioneById(UUID id);
+    @Query("""
+            select a.nome as nome, a.ruolo as ruolo, a.tema as tema, p.fotoVersione as fotoVersione
+            from AccountJpa a left join ProfiloOptJpa p on p.accountId = a.id and a.ruolo = OPT
+            where a.id = :id
+            """)
+    Optional<IntestazioneAccount> findIntestazioneById(@Param("id") UUID id);
 
     /** Proiezione per la testata delle pagine e per il tema dell'account. */
     interface IntestazioneAccount {
@@ -108,6 +113,9 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
 
         /** @return tema scelto, il predefinito se l'account non ne ha scelto uno */
         TemaInterfaccia getTema();
+
+        /** @return versione della foto dell'OPT, oppure {@code null} per gli account senza foto */
+        Long getFotoVersione();
     }
 
     /**

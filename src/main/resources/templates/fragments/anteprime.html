@@ -215,9 +215,11 @@
     </div>
     <section id="profilo-dati" role="tabpanel" aria-labelledby="profilo-tab-dati" tabindex="0">
         <!-- La foto è il segno dell'organizzazione: si cambia toccandola, accanto al nome, come sulla mappa del Banco. -->
-        <form id="modulo-foto-opt" class="profilo-copertina" novalidate th:if="${utente != null}">
+        <form id="modulo-foto-opt" class="profilo-copertina" novalidate th:if="${utente != null}"
+              th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
             <label class="profilo-foto-anteprima" th:if="${profilo != null}" title="Cambia foto profilo">
-                <img alt="Foto profilo attuale" width="96" height="96" hidden>
+                <img data-foto-account alt="Foto profilo attuale" width="96" height="96"
+                     th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
                 <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>
                 <span class="profilo-foto-modifica" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#camera"></use></svg></span>
                 <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
@@ -229,7 +231,7 @@
                 <th:block th:if="${profilo != null}">
                     <div class="profilo-foto-azioni">
                         <label class="btn btn-secondary btn-sm" for="foto-opt-file"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#camera"></use></svg><span>Cambia foto</span></label>
-                        <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto hidden>Rimuovi foto</button>
+                        <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi foto</button>
                     </div>
                     <p class="profilo-foto-nota">La foto è la tua icona sulla mappa del Banco. PNG o JPEG fino a 2 MB, ritagliata al centro.</p>
                     <p class="picus-esito" role="status" aria-live="polite"></p>
@@ -247,7 +249,7 @@
         </div>
         <div class="impostazione" th:if="${comune != null}">
             <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto. Per trovarlo PICUS invia via, numero civico e comune al servizio di OpenStreetMap Nominatim.</p></div>
-            <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate th:attr="data-opt-id=${utente != null ? utente.id : ''}">
+            <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate>
                 <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
                        minlength="5" maxlength="160" autocomplete="address-line1" placeholder="Per esempio: Via Roma 12" required></label>
                 <div><button class="btn btn-primary" type="submit">Salva sede</button></div>
@@ -273,9 +275,5 @@
     </section>
 </div>
 
-<section th:fragment="sicurezzaAccount" class="impostazione anteprima" data-funzione-inattiva>
-    <div class="impostazione-testo"><h3>Passkey <span class="badge-anteprima">In arrivo</span></h3><p>Accedi con impronta, volto o PIN del dispositivo.</p></div>
-    <div><button class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button></div>
-</section>
 </body>
 </html>

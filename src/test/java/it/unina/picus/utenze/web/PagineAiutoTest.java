@@ -269,7 +269,7 @@ class PagineAiutoTest {
     }
 
     private static TestataAccount testata(RuoloUtente ruolo, List<VoceAiuto> voci) {
-        return new TestataAccount("Account di prova", "AP", "Ruolo di prova", area(ruolo), SezioneAccount.di(ruolo),
+        return new TestataAccount("Account di prova", "AP", null, "Ruolo di prova", area(ruolo), SezioneAccount.di(ruolo),
             "CHIARO", TemiDisponibili.ELENCO, voci);
     }
 

@@ -55,14 +55,11 @@ password da una sessione autenticata le conserva.
   `credenzialeNonOggetto` fissa l'esito attuale e va aggiornato se si sceglie
   il 401. Un corpo che non è un oggetto JSON riceve invece il 400 di formato
   comune a tutte le API.
-- Il front-end su `main` (#345) chiama ancora gli endpoint `/webauthn/*` della
-  bozza: finché la #317 non lo riallinea a `/api/auth/passkey/*`, la prova su
-  dispositivo dall'interfaccia non si può eseguire.
 
 ## Prova reale su dispositivo
 
 La #259 chiede almeno un percorso reale con verifica dell'utente sul
-dispositivo. Si esegue quando la #317 è integrata.
+dispositivo. La procedura seguente usa i pulsanti del login e delle impostazioni account.
 
 **Prerequisiti.** PICUS avviato in locale su `http://localhost:8080`
 (`localhost` è un contesto sicuro per WebAuthn) oppure nell'ambiente pilota in
