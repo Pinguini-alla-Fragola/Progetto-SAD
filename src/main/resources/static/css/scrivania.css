@@ -4,7 +4,7 @@
 
 /* ---------------------------------------------------------------- 1 base e comandi */
 :root { --radius-sm: .375rem; --radius-panel: .625rem; --viste: 13rem; --barra: 3.5rem; --piede: 3.25rem; }
-:is(.btn, [role="tab"], .area-nav a, .form-control, .scelta, .request-row, .radio-pill, .offerte-opt-voce, .account-row, .message-heading) {
+:is(.btn, [role="tab"], .area-nav a, .form-control, .scelta, .request-row, .radio-pill, .offerte-opt-voce, .account-row, .message-heading, .list-pill) {
     transition: background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out;
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
@@ -209,6 +209,14 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .list-filters .campo:has(select[data-filter] option:checked:not([value=""]), select[data-filtro] option:checked:not([value=""])) { border-color: var(--color-primary); background: var(--color-mist); color: var(--color-primary); }
 .list-filters .form-control { width: auto; min-height: 2.5rem; padding: .25rem 1.875rem .25rem .375rem; border: 0; outline: 0; background: none; color: var(--color-deep); font-size: .875rem; font-weight: 650; appearance: none; cursor: pointer; }
 .list-tools .btn-quiet { min-height: 2.5rem; }
+/* Filtro a pillole sotto la ricerca: una sola voce premuta, con il suo conteggio accanto. */
+.list-pills { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .375rem; }
+.list-pill { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: .25rem .75rem; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-white); color: var(--color-deep); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.list-pill:hover { border-color: var(--color-slate-600); }
+.list-pill[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); }
+.list-pill b { color: var(--color-slate-600); font-weight: 400; font-variant-numeric: tabular-nums; }
+.list-pill b:empty { display: none; }
+.list-pill[aria-pressed="true"] b { color: var(--color-on-primary-muted); }
 .list-state { display: contents; }
 .list-columns { padding: .5rem .75rem; border-bottom-color: var(--color-slate-300); font-weight: 600; }
 .list-pagination { border-top: 0; }
