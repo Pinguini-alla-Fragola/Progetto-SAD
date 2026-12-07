@@ -363,7 +363,7 @@ export function collegaElencoAccountBanco(
 
     dettaglio?.querySelector('button[data-riattiva]')?.addEventListener('click', () => {
         const riga = trovaRigaPerId(idProfilo);
-        if (riga) riattivaAccount(riga);
+        if (riga) void riattivaAccount(riga);
     });
 
     utenti.addEventListener('click', event => {
