@@ -4,17 +4,20 @@ import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.FonteStato;
 import it.unina.picus.stato.api.StatoPubblico;
+import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.RiepilogoStato;
 import it.unina.picus.stato.api.StatoPubblico.StatoComponente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
@@ -36,17 +39,19 @@ class StatoDaRegistro implements FonteStato {
     private final ArchivioGiornaliero archivio;
     private final RegistroIncidenti incidenti;
     private final RegistroManutenzioni manutenzioni;
+    private final RegistroDisservizi disservizi;
     private final Map<String, ConfermaDisservizi> conferme = new HashMap<>();
     /** Assente prima del primo ciclo di rilevazione. */
     private volatile Fotografia ultima;
 
     StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio,
-                    RegistroIncidenti incidenti, RegistroManutenzioni manutenzioni) {
+                    RegistroIncidenti incidenti, RegistroManutenzioni manutenzioni, RegistroDisservizi disservizi) {
         this.proprieta = proprieta;
         this.sonda = sonda;
         this.archivio = archivio;
         this.incidenti = incidenti;
         this.manutenzioni = manutenzioni;
+        this.disservizi = disservizi;
     }
 
     /** Interroga una sola volta gli endpoint condivisi e registra il campione nel suo giorno civile italiano. */
@@ -55,6 +60,7 @@ class StatoDaRegistro implements FonteStato {
         var letture = new HashMap<URI, Lettura>();
         var rilevati = new ArrayList<Rilevato>();
         var attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
+        disservizi.riprova();
         archivio.limita(Instant.now().atZone(Manutenzione.FUSO).toLocalDate(), attivi);
         for (var servizio : proprieta.componenti()) {
             Lettura lettura = letture.get(servizio.urlHealth());
@@ -67,11 +73,14 @@ class StatoDaRegistro implements FonteStato {
             var inManutenzione = manutenzioni.elenco(lettura.quando()).inCorso();
             var campione = inManutenzione.contains(servizio.id()) ? StatoServizio.IN_MANUTENZIONE : lettura.stato();
             var conferma = conferme.computeIfAbsent(servizio.id(), id -> new ConfermaDisservizi());
+            var confermato = conferma.osserva(campione);
             var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(Manutenzione.FUSO).toLocalDate(),
-                    conferma.osserva(campione));
+                    confermato);
+            disservizi.rileva(servizio, confermato, lettura.quando());
             rilevati.add(new Rilevato(servizio, lettura.stato(), lettura.quando(), giorni));
         }
         Instant fine = Instant.now();
+        disservizi.pubblica(fine);
         ultima = new Fotografia(fine, fine.plus(proprieta.validita()), List.copyOf(rilevati));
         archivio.salva();
     }
@@ -81,14 +90,28 @@ class StatoDaRegistro implements FonteStato {
         var ora = Instant.now();
         var foto = ultima;
         var elencoIncidenti = incidenti.elenco();
+        var elencoDisservizi = disservizi.elenco();
+        boolean incidentiLeggibili = elencoIncidenti.disponibile() && elencoDisservizi.disponibile();
         var elencoManutenzioni = manutenzioni.elenco(ora);
         boolean scaduta = foto == null || ora.isAfter(foto.validoFinoA());
         var componenti = componenti(foto, scaduta, elencoManutenzioni.inCorso());
         var riepilogo = scaduta ? RiepilogoStato.RILEVAZIONE_SCADUTA : AggregazioneStato.riepilogo(
                 componenti.stream().map(c -> new Valutazione(c.stato(), essenziale(c.id()))).toList());
         return new StatoPubblico(riepilogo, foto == null ? null : foto.ultimaRilevazione(),
-                foto == null ? null : foto.validoFinoA(), componenti, elencoIncidenti.incidenti(),
-                elencoIncidenti.disponibile(), elencoManutenzioni.manutenzioni(), elencoManutenzioni.disponibile());
+                foto == null ? null : foto.validoFinoA(), componenti,
+                eventi(elencoDisservizi, elencoIncidenti, incidentiLeggibili), incidentiLeggibili,
+                elencoManutenzioni.manutenzioni(), elencoManutenzioni.disponibile());
+    }
+
+    /**
+     * Incidenti del team e disservizi rilevati dalle sonde, dal più recente. Se uno dei due archivi non è leggibile
+     * l'elenco è sconosciuto, non vuoto: lo dichiara {@code incidentiDisponibili}.
+     */
+    private static List<Incidente> eventi(RegistroDisservizi.Elenco rilevati, RegistroIncidenti.ElencoPubblico team,
+                                          boolean leggibili) {
+        if (!leggibili) return List.of();
+        return Stream.concat(rilevati.incidenti().stream(), team.incidenti().stream())
+                .sorted(Comparator.comparing(Incidente::iniziatoIl).reversed()).toList();
     }
 
     /** Con una rilevazione scaduta nessuno stato è affidabile; altrimenti i servizi in manutenzione lo dicono. */
