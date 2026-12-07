@@ -152,6 +152,7 @@ servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.ym
 
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
+| Elencare quelli in corso | `GET /gestione/incidenti` | nessuno | `200` e gli incidenti del team ancora aperti |
 | Aprire | `POST /gestione/incidenti` | `titolo`, `impatto` (`MINORE`, `RILEVANTE`, `CRITICO`), `componenti` (id dei servizi) | `201` e l'incidente |
 | Aggiornare | `POST /gestione/incidenti/{id}/aggiornamenti` | `testo` | `200` e l'incidente |
 | Risolvere | `POST /gestione/incidenti/{id}/risoluzione` | `testo` facoltativo, ultimo messaggio | `200` e l'incidente |
@@ -254,6 +255,20 @@ diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non
 Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse da oltre 90 giorni si eliminano al
 salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
 `manutenzioniDisponibili` vale `false` e la gestione riprende da sola appena il file è valido, come per gli incidenti.
+
+## Pagina di gestione del team (#435)
+
+Il team può usare una pagina al posto dei comandi `curl`: `/gestione/` sul servizio di stato (per esempio
+`http://127.0.0.1:8090/gestione/` da un tunnel SSH). Ha lo stesso stile della pagina pubblica. La pagina in sé non
+contiene dati e si apre senza token; ogni operazione invia la chiave del team (`STATO_GESTIONE_TOKEN`) alle API di
+gestione, e senza chiave valida risponde `401`. La chiave resta nella scheda del browser (`sessionStorage`) e sparisce
+chiudendola.
+
+Dalla pagina si può aprire un incidente, aggiungere aggiornamenti o commenti sul malfunzionamento, risolverlo con un
+messaggio finale facoltativo, e pubblicare, modificare, aggiornare e chiudere una manutenzione. Gli orari si inseriscono
+in ora italiana e la pagina aggiunge l'offset richiesto dall'API. Gli incidenti in corso vengono da `GET /gestione/incidenti`, e comprendono solo quelli del team: i disservizi
+rilevati dalle sonde si chiudono da soli e non hanno comandi. Le manutenzioni programmate o in corso sono lette da `stato.json`; lo storico resta nella pagina pubblica. Il Caddyfile della
+demo non espone `/gestione/`: come per le API, serve un tunnel o un reverse proxy solo su HTTPS.
 
 ## Dati pubblici (`stato.json`)
 
