@@ -67,7 +67,7 @@ class AiutoIntegrazioneTest {
         accedi(ruolo).get("/" + area(ruolo) + "/dashboard")
             .andExpect(status().isOk())
             .andExpect(content().string(allOf(containsString("href=\"/aiuto/manuale\""),
-                containsString("versione 1.1"), containsString("Cookie policy"), containsString("Privacy policy"),
+                containsString("versione 1.2"), containsString("Cookie policy"), containsString("Privacy policy"),
                 containsString("In arrivo"), not(containsString("href=\"/aiuto/cookie-policy\"")),
                 not(containsString("href=\"/aiuto/privacy-policy\"")))));
     }
