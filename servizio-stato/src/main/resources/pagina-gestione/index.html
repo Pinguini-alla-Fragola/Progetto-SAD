@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Gestione dello stato · PICUS</title>
+    <link rel="icon" href="../stato/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../stato/stato.css">
+    <link rel="stylesheet" href="gestione.css">
+    <script src="gestione.js" type="module"></script>
+</head>
+<!-- Pagina riservata al team: i dati si leggono dal file pubblico, le operazioni richiedono la chiave di gestione. -->
+<body data-sorgente="../stato/stato.json">
+<svg class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="segno-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="segno-attenzione" viewBox="0 0 24 24"><path d="M12 6.5v7M12 17.5v.01"/></symbol>
+    <symbol id="segno-guasto" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="segno-manutenzione" viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h12m4 0h0M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+    <symbol id="segno-programmata" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 8.5V12l2.5 1.5"/></symbol>
+</svg>
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+<main id="contenuto" class="contenitore" tabindex="-1">
+    <header class="testata">
+        <div class="titolo"><span class="marchio">PICUS</span><h1>Gestione dello stato</h1></div>
+        <a class="testata-link" href="../stato/">Pagina pubblica <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <noscript><p class="avviso">Per gestire incidenti e manutenzioni attiva JavaScript nel browser.</p></noscript>
+    <p class="avviso" role="status" data-esito hidden></p>
+
+    <section class="sezione" aria-labelledby="titolo-chiave">
+        <h2 id="titolo-chiave">Chiave del team</h2>
+        <form class="modulo" data-chiave-modulo>
+            <p class="nota">La chiave è quella del team. Resta solo in questa scheda del browser e sparisce chiudendola.</p>
+            <label>Chiave di gestione<input type="password" autocomplete="off" required data-chiave></label>
+            <div class="comandi"><button type="submit">Usa la chiave</button></div>
+        </form>
+        <p class="nota" data-chiave-attiva hidden>Chiave attiva. <button type="button" class="comando-testo" data-esci>Rimuovila</button></p>
+    </section>
+
+    <div data-gestione hidden>
+        <section class="sezione" aria-labelledby="titolo-nuovo-incidente">
+            <h2 id="titolo-nuovo-incidente">Apri un incidente</h2>
+            <form class="modulo" data-nuovo-incidente>
+                <label>Titolo<input type="text" name="titolo" maxlength="120" required></label>
+                <label>Impatto
+                    <select name="impatto" required>
+                        <option value="MINORE">Minore</option>
+                        <option value="RILEVANTE">Rilevante</option>
+                        <option value="CRITICO">Critico</option>
+                    </select>
+                </label>
+                <fieldset><legend>Servizi coinvolti</legend><div class="opzioni-selezione" data-componenti></div></fieldset>
+                <div class="comandi"><button type="submit">Apri l’incidente</button></div>
+            </form>
+        </section>
+
+        <section class="sezione eventi-gestione" aria-labelledby="titolo-incidenti-aperti">
+            <h2 id="titolo-incidenti-aperti">Incidenti in corso</h2>
+            <div data-incidenti></div>
+        </section>
+
+        <section class="sezione" aria-labelledby="titolo-nuova-manutenzione">
+            <h2 id="titolo-nuova-manutenzione" data-titolo-manutenzione>Pubblica una manutenzione</h2>
+            <form class="modulo" data-manutenzione-modulo>
+                <label>Titolo<input type="text" name="titolo" maxlength="120" required></label>
+                <label>Motivo<textarea name="motivo" rows="3" maxlength="500" required></textarea></label>
+                <div class="coppia">
+                    <label>Inizio<input type="datetime-local" name="inizio" required></label>
+                    <label>Fine<input type="datetime-local" name="fine" required></label>
+                </div>
+                <p class="nota">Gli orari sono quelli italiani (Europe/Rome). Il fuso lo applica la pagina.</p>
+                <fieldset><legend>Servizi interessati</legend><div class="opzioni-selezione" data-componenti></div></fieldset>
+                <div class="comandi">
+                    <button type="submit" data-invia-manutenzione>Pubblica la manutenzione</button>
+                    <button type="button" class="secondario" data-annulla-modifica hidden>Annulla la modifica</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="sezione eventi-gestione" aria-labelledby="titolo-manutenzioni-aperte">
+            <h2 id="titolo-manutenzioni-aperte">Manutenzioni programmate e in corso</h2>
+            <div data-manutenzioni></div>
+        </section>
+        <p class="nota">Incidenti risolti e manutenzioni concluse si consultano nella pagina pubblica.</p>
+    </div>
+</main>
+</body>
+</html>
