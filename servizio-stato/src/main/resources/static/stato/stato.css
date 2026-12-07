@@ -83,14 +83,6 @@ main:focus { outline: none; }
 .giorno::before { content: ""; position: absolute; inset: 0 clamp(.5px, .13vw, 1.5px); background: currentColor; border-radius: .25rem; }
 .giorno[data-tono="ignoto"]::before { background: repeating-linear-gradient(145deg, var(--linea) 0 3px, var(--neutro) 3px 6px); }
 .giorno[data-tono="manutenzione"] { color: var(--primario); }
-.giorno[data-simulazione]::after {
-    content: ""; position: absolute; z-index: 1; pointer-events: none;
-    inset: 0 clamp(.5px, .13vw, 1.5px) auto; height: .65rem;
-    border-radius: .25rem .25rem 0 0; border-bottom: 2px solid var(--pannello);
-    background: var(--primario);
-}
-.giorno[data-simulazione="guasto"]::after { background: var(--guasto); }
-.giorno[data-simulazione="attenzione"]::after { background: var(--attenzione); }
 .giorno:focus-visible { outline: none; }
 .giorno:focus-visible::before, .giorno[aria-expanded="true"]::before { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
 .scala { margin-top: .4rem; display: flex; justify-content: space-between; color: var(--secondario); font-size: .75rem; }

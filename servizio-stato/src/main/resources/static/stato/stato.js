@@ -217,7 +217,7 @@ function calendario(adesso) {
 }
 
 /** Una riga ha un solo punto di ingresso con Tab. Ogni pulsante identifica una data, anche senza campioni. */
-function andamento(componente, date, simulazioni) {
+function andamento(componente, date) {
     const grafico = el('div', null, 'andamento');
     const barre = el('div', null, 'giorni');
     barre.setAttribute('role', 'group');
@@ -238,10 +238,7 @@ function andamento(componente, date, simulazioni) {
         barra.dataset.giorno = giorno.chiave;
         barra.dataset.stato = stato ?? 'SCONOSCIUTO';
         barra.dataset.tono = tono;
-        const eventiDemo = simulazioni.filter(evento => millisecondiNelGiorno(evento.inizio, evento.fine, giorno) > 0);
-        const tonoDemo = ['guasto', 'attenzione', 'manutenzione'].find(tono => eventiDemo.some(evento => evento.tono === tono));
-        if (tonoDemo) barra.dataset.simulazione = tonoDemo;
-        barra.setAttribute('aria-label', giorno.testo + ' · ' + testo + (tonoDemo ? ' · Evento dimostrativo' : ''));
+        barra.setAttribute('aria-label', giorno.testo + ' · ' + testo);
         barra.setAttribute('aria-expanded', 'false');
         barra.setAttribute('aria-controls', scheda.id);
         barre.append(barra);
@@ -255,23 +252,6 @@ function andamento(componente, date, simulazioni) {
 /** Intersezione di due intervalli semiaperti: una risoluzione a mezzanotte appartiene al giorno precedente. */
 function millisecondiNelGiorno(inizio, fine, giorno) {
     return Math.max(0, Math.min(fine, giorno.fine) - Math.max(Date.parse(inizio), giorno.inizio));
-}
-
-const riguarda = (evento, componente) => !evento.componenti?.length || evento.componenti.includes(componente);
-const simulato = evento => evento.id?.startsWith('sim-');
-
-/** I marcatori della demo non cambiano lo stato giornaliero rilevato dal monitor. */
-function simulazioniDelServizio(componente, dati, adesso) {
-    const pertinente = evento => simulato(evento) && riguarda(evento, componente);
-    return [
-        ...(dati.incidenti ?? []).filter(pertinente).map(incidente => ({
-            inizio: incidente.iniziatoIl, fine: incidente.risoltoIl ? Date.parse(incidente.risoltoIl) : adesso,
-            tono: incidente.impatto === 'MINORE' ? 'attenzione' : 'guasto'
-        })),
-        ...(dati.manutenzioni ?? []).filter(pertinente).map(intervento => ({
-            inizio: intervento.inizio, fine: Date.parse(intervento.fine), tono: 'manutenzione'
-        }))
-    ];
 }
 
 function durata(ms) {
@@ -290,21 +270,21 @@ function contenutoGiorno(scheda, barra, giorno, componente, dati, adesso) {
     const stato = barra.dataset.stato;
     const badge = etichetta(statoDi(SERVIZIO, stato));
     const eventi = el('ul', null, 'eventi-giorno');
-    const pertinente = evento => riguarda(evento, componente.id);
-    function aggiungi(evento, dettaglio) {
+    const pertinente = evento => !evento.componenti?.length || evento.componenti.includes(componente.id);
+    function aggiungi(titolo, dettaglio) {
         const voce = el('li');
-        voce.append(el('span', evento.titolo), el('small', simulato(evento) ? dettaglio + ' · Demo' : dettaglio));
+        voce.append(el('span', titolo), el('small', dettaglio));
         eventi.append(voce);
     }
     for (const incidente of (dati.incidenti ?? []).filter(pertinente)) {
         const fine = incidente.risoltoIl ? Date.parse(incidente.risoltoIl) : adesso;
         const ms = millisecondiNelGiorno(incidente.iniziatoIl, fine, giorno);
-        if (ms > 0) aggiungi(incidente, durata(ms));
+        if (ms > 0) aggiungi(incidente.titolo, durata(ms));
     }
     for (const intervento of (dati.manutenzioni ?? []).filter(pertinente)) {
         const fine = intervento.stato === 'IN_CORSO' && !intervento.fine ? adesso : Date.parse(intervento.fine);
         if (millisecondiNelGiorno(intervento.inizio, fine, giorno) > 0) {
-            aggiungi(intervento, 'Manutenzione');
+            aggiungi(intervento.titolo, 'Manutenzione');
         }
     }
     scheda.replaceChildren(testata, badge);
@@ -418,7 +398,7 @@ function collegaGiorni(pagina, documento) {
     });
 }
 
-function rigaServizio(componente, dati, scaduta, date, adesso) {
+function rigaServizio(componente, dati, scaduta, date) {
     const voce = el('li', null, 'servizio');
     const testata = el('div', null, 'servizio-testata');
     const nome = el('div', null, 'servizio-nome');
@@ -427,7 +407,7 @@ function rigaServizio(componente, dati, scaduta, date, adesso) {
         nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
     }
     testata.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
-    voce.append(testata, ...andamento(componente, date, simulazioniDelServizio(componente.id, dati, adesso)));
+    voce.append(testata, ...andamento(componente, date));
     return voce;
 }
 
@@ -515,10 +495,7 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     const date = calendario(adesso);
     pagina.disponibilita = { dati, adesso, date };
     pagina.servizi.replaceChildren(...componenti.filter(c => !pagina.filtro || c.id === pagina.filtro)
-        .map(c => rigaServizio(c, dati, scaduta, date, adesso)));
-    if (pagina.legendaSimulazioni) {
-        pagina.legendaSimulazioni.hidden = !pagina.servizi.querySelector('[data-simulazione]');
-    }
+        .map(c => rigaServizio(c, dati, scaduta, date)));
     if (attivo?.dataset.giorno || aperto) {
         const barre = [...pagina.servizi.querySelectorAll('.giorno')];
         const ritrova = prima => barre.find(b => b.dataset.servizio === prima?.dataset.servizio
@@ -563,7 +540,7 @@ export function avviaPagina(documento = document) {
         riepilogoOrario: parte('riepilogo-orario'),
         filtri: parte('filtri'), sezioni: documento.querySelectorAll?.('[data-con-dati]'),
         avviso: parte('avviso'), servizi: parte('servizi'), incidenti: parte('incidenti'),
-        manutenzioni: parte('manutenzioni'), storico: parte('storico'), legendaSimulazioni: parte('legenda-simulazioni')
+        manutenzioni: parte('manutenzioni'), storico: parte('storico')
     };
     collegaGiorni(pagina, documento);
     const { sorgente = 'stato.json', accesso } = documento.body.dataset;
