@@ -12,6 +12,14 @@ import it.unina.picus.stato.api.StatoPubblico.Incidente;
 public interface GestioneIncidenti {
 
     /**
+     * Incidenti del team ancora aperti, dal più recente: gli unici su cui il team può scrivere. Non comprende i
+     * disservizi rilevati dalle sonde, che si chiudono da soli.
+     *
+     * @throws IncidentiNonDisponibiliException se l'archivio non è leggibile
+     */
+    List<Incidente> inCorso();
+
+    /**
      * Apre un incidente a partire dall'istante corrente.
      *
      * @throws IllegalArgumentException se titolo, impatto o componenti non sono validi

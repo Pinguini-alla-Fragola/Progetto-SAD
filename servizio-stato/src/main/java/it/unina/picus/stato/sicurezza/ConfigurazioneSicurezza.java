@@ -30,6 +30,8 @@ class ConfigurazioneSicurezza {
     private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**", "/gestione", "/gestione/",
             "/gestione/index.html", "/gestione/gestione.css", "/gestione/gestione.js"};
     private static final String[] GESTIONE = {"/gestione/incidenti/**", "/gestione/manutenzioni/**"};
+    /** Elenco degli incidenti modificabili: legge dati di gestione, quindi richiede il token come le scritture. */
+    private static final String LETTURA_GESTIONE = "/gestione/incidenti";
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -68,6 +70,7 @@ class ConfigurazioneSicurezza {
                         // HEAD serve ai monitor di disponibilità: Spring MVC lo gestisce già sui metodi GET.
                         .requestMatchers(HttpMethod.GET, PUBBLICI).permitAll()
                         .requestMatchers(HttpMethod.HEAD, PUBBLICI).permitAll()
+                        .requestMatchers(HttpMethod.GET, LETTURA_GESTIONE).hasAuthority(FiltroChiaveGestione.PERMESSO)
                         .requestMatchers(HttpMethod.POST, GESTIONE).hasAuthority(FiltroChiaveGestione.PERMESSO)
                         .requestMatchers(HttpMethod.PUT, GESTIONE).hasAuthority(FiltroChiaveGestione.PERMESSO)
                         .anyRequest().denyAll());

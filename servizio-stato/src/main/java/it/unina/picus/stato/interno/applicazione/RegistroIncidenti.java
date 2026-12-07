@@ -55,6 +55,12 @@ class RegistroIncidenti implements GestioneIncidenti {
     }
 
     @Override
+    public List<StatoPubblico.Incidente> inCorso() {
+        return incidenti.lettura().orElseThrow(IncidentiNonDisponibiliException::new).stream()
+                .filter(i -> !i.risolto()).map(Incidente::pubblico).toList();
+    }
+
+    @Override
     public StatoPubblico.Incidente apri(String titolo, Impatto impatto, List<String> componenti) {
         proprieta.verificaMonitorati(componenti);
         var nuovo = Incidente.apri("inc-" + UUID.randomUUID(), titolo, impatto, componenti, orologio.instant());
