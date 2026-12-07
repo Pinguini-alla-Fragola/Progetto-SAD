@@ -23,11 +23,16 @@ final class FileStorico {
     private static final Logger LOG = LoggerFactory.getLogger(FileStorico.class);
     private final Path file;
     private final JsonMapper json;
-    private boolean originaleDaConservare;
+    private volatile boolean originaleDaConservare;
 
     FileStorico(Path file, JsonMapper json) {
         this.file = file.toAbsolutePath();
         this.json = json;
+    }
+
+    /** Vero se all'avvio il file esisteva ma non era leggibile e non è stato ancora sostituito da un salvataggio. */
+    boolean illeggibile() {
+        return originaleDaConservare;
     }
 
     <T> T carica(TypeReference<T> tipo, Predicate<T> valido, Supplier<T> vuoto) {

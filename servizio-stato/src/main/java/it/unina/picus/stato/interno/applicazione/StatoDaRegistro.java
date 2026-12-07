@@ -81,8 +81,8 @@ class StatoDaRegistro implements FonteStato {
         Instant fine = Instant.now();
         Instant dal = fine.atZone(Manutenzione.FUSO).toLocalDate().minusDays(89).atStartOfDay(Manutenzione.FUSO)
                 .toInstant();
-        ultima = new Fotografia(fine, fine.plus(proprieta.validita()), List.copyOf(rilevati),
-                disservizi.pubblica(dal, attivi));
+        disservizi.pubblica(dal, attivi);
+        ultima = new Fotografia(fine, fine.plus(proprieta.validita()), List.copyOf(rilevati));
         archivio.salva();
     }
 
@@ -91,6 +91,8 @@ class StatoDaRegistro implements FonteStato {
         var ora = Instant.now();
         var foto = ultima;
         var elencoIncidenti = incidenti.elenco();
+        var elencoDisservizi = disservizi.elenco();
+        boolean incidentiLeggibili = elencoIncidenti.disponibile() && elencoDisservizi.disponibile();
         var elencoManutenzioni = manutenzioni.elenco(ora);
         boolean scaduta = foto == null || ora.isAfter(foto.validoFinoA());
         var componenti = componenti(foto, scaduta, elencoManutenzioni.inCorso());
@@ -98,15 +100,18 @@ class StatoDaRegistro implements FonteStato {
                 componenti.stream().map(c -> new Valutazione(c.stato(), essenziale(c.id()))).toList());
         return new StatoPubblico(riepilogo, foto == null ? null : foto.ultimaRilevazione(),
                 foto == null ? null : foto.validoFinoA(), componenti,
-                eventi(foto, elencoIncidenti), elencoIncidenti.disponibile(),
+                eventi(elencoDisservizi, elencoIncidenti, incidentiLeggibili), incidentiLeggibili,
                 elencoManutenzioni.manutenzioni(), elencoManutenzioni.disponibile());
     }
 
-    /** Incidenti del team e disservizi rilevati dalle sonde, dal più recente. Senza archivio leggibile, nessuno. */
-    private static List<Incidente> eventi(Fotografia foto, RegistroIncidenti.ElencoPubblico elenco) {
-        if (!elenco.disponibile()) return List.of();
-        var rilevati = foto == null ? List.<Incidente>of() : foto.disservizi();
-        return Stream.concat(rilevati.stream(), elenco.incidenti().stream())
+    /**
+     * Incidenti del team e disservizi rilevati dalle sonde, dal più recente. Se uno dei due archivi non è leggibile
+     * l'elenco è sconosciuto, non vuoto: lo dichiara {@code incidentiDisponibili}.
+     */
+    private static List<Incidente> eventi(RegistroDisservizi.Elenco rilevati, RegistroIncidenti.ElencoPubblico team,
+                                          boolean leggibili) {
+        if (!leggibili) return List.of();
+        return Stream.concat(rilevati.incidenti().stream(), team.incidenti().stream())
                 .sorted(Comparator.comparing(Incidente::iniziatoIl).reversed()).toList();
     }
 
@@ -132,6 +137,5 @@ class StatoDaRegistro implements FonteStato {
     private record Rilevato(ComponenteMonitorato componente, StatoServizio stato, Instant rilevatoIl,
                             Map<LocalDate, StatoServizio> giorni) {}
 
-    private record Fotografia(Instant ultimaRilevazione, Instant validoFinoA, List<Rilevato> componenti,
-                              List<Incidente> disservizi) {}
+    private record Fotografia(Instant ultimaRilevazione, Instant validoFinoA, List<Rilevato> componenti) {}
 }

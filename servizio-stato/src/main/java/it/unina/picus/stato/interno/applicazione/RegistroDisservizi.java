@@ -3,11 +3,15 @@ package it.unina.picus.stato.interno.applicazione;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
+import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
@@ -17,19 +21,32 @@ import tools.jackson.databind.json.JsonMapper;
 /** Un episodio per componente dalla conferma del disservizio al primo campione operativo. */
 @Component
 class RegistroDisservizi {
+    private static final Set<String> IMPATTI =
+            Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
+
     private final FileStorico file;
     private final List<Incidente> eventi;
     private boolean modificato;
+    /** Ultimo elenco pubblicabile: già pieno all'avvio, così un episodio aperto resta visibile prima del primo ciclo. */
+    private volatile List<Incidente> pubblicati;
 
     RegistroDisservizi(ProprietaStato proprieta, JsonMapper json) {
         var giornaliero = proprieta.archivio();
         file = new FileStorico(giornaliero.resolveSibling(giornaliero.getFileName() + ".incidenti.json"), json);
         eventi = file.carica(new TypeReference<>() {}, letti -> letti.stream().allMatch(RegistroDisservizi::valido),
                 ArrayList::new);
+        pubblicati = List.copyOf(eventi);
+    }
+
+    /** Disservizi rilevati e se lo storico era leggibile: con l'archivio illeggibile l'elenco è sconosciuto. */
+    record Elenco(List<Incidente> incidenti, boolean disponibile) {}
+
+    Elenco elenco() {
+        return new Elenco(pubblicati, !file.illeggibile());
     }
 
     private static boolean valido(Incidente e) {
-        return e != null && e.id() != null && e.titolo() != null && e.impatto() != null && e.iniziatoIl() != null
+        return e != null && e.id() != null && e.titolo() != null && e.impatto() != null && IMPATTI.contains(e.impatto()) && e.iniziatoIl() != null
                 && (e.risoltoIl() == null || !e.risoltoIl().isBefore(e.iniziatoIl()))
                 && e.componenti() != null && e.componenti().size() == 1 && e.componenti().getFirst() != null
                 && e.aggiornamenti() != null && !e.aggiornamenti().isEmpty()
@@ -68,10 +85,10 @@ class RegistroDisservizi {
     }
 
     /** Un nuovo avvio conserva gli incidenti aperti. Il primo campione successivo può chiuderli. */
-    List<Incidente> pubblica(Instant dal, List<String> attivi) {
+    void pubblica(Instant dal, List<String> attivi) {
         modificato |= eventi.removeIf(e -> !attivi.contains(e.componenti().getFirst())
                 || (e.risoltoIl() != null && e.risoltoIl().isBefore(dal)));
         if (modificato && file.salva(eventi)) modificato = false;
-        return List.copyOf(eventi);
+        pubblicati = List.copyOf(eventi);
     }
 }
