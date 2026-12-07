@@ -21,12 +21,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import it.unina.picus.stato.interno.applicazione.ProprietaGestione;
 
 /**
- * Tutto è negato salvo la lettura della pagina, dei dati pubblici e dello stato di salute, e la gestione degli
- * incidenti e delle manutenzioni, riservata a chi presenta il token del team. Il servizio non ha sessioni né cookie.
+ * Tutto è negato salvo la lettura delle pagine di stato e di gestione, dei dati pubblici e dello stato di salute, e la
+ * gestione degli incidenti e delle manutenzioni, riservata a chi presenta il token del team. Il servizio non ha
+ * sessioni né cookie.
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneSicurezza {
-    private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**"};
+    private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**", "/gestione", "/gestione/",
+            "/gestione/index.html", "/gestione/gestione.css", "/gestione/gestione.js"};
     private static final String[] GESTIONE = {"/gestione/incidenti/**", "/gestione/manutenzioni/**"};
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
