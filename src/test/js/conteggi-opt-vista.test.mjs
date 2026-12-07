@@ -14,7 +14,9 @@
 // Impostazioni Banco (#174, #177: stato delle regole in ora di Roma, scadenza inviata come istante ISO,
 // finestra scaduta, errori di lettura e di salvataggio) e le voci proposte alla OPT per anno e
 // trimestre (#174: ricarica al cambio di trimestre, trimestre senza versione pubblicata, errori e
-// risposte superate).
+// risposte superate). Copre infine la correzione dei conteggi inviati (#418, #420, #421: «Correggi invio» per un
+// solo trimestre, modulo precompilato e bloccato, finestra chiusa o scaduta, rifiuto che conserva i valori, ritorno
+// agli invii aggiornati) e le regole delle rettifiche delle schede nel pannello del Banco (#416).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -164,12 +166,15 @@ const AGGANCI = {
         'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#riepilogo-opt-totali', 'div#account',
         'section#impostazioni', 'button#impostazioni-tab-categorie', 'section#impostazioni-categorie',
         'button#impostazioni-tab-rettifiche', 'section#impostazioni-rettifiche', 'form#config-correzioni-opt',
+        'form#config-correzioni-schede', 'p#config-correzioni-schede-esito',
         'select#tracciato-configurazione-categorie', 'p#origine-bozza-tracciato',
         'form#bozza-tm-opt', 'ol#voci-bozza-tm-opt', 'form#pubblica-tm-opt', 'div#versioni-tm-opt-lista'],
     opt: ['button#conteggi-tab-compila', 'form#conteggi', 'p#conteggi-misura-avviso', 'div#conteggi-cambio-misura',
         'p#conteggi-cambio-misura-testo', 'button#conteggi-svuota-bozza', 'button#conteggi-annulla-cambio',
         'div#voci-conteggi', 'button#altra-voce-opt', 'form#filtro-conteggi-opt', 'p#conteggi-lettura-esito',
-        'button#conteggi-riprova', 'p#conteggi-avvertenza', 'div#conteggi-lista', 'div#rettifica-conteggi']
+        'button#conteggi-riprova', 'p#conteggi-avvertenza', 'div#conteggi-lista', 'div#rettifica-conteggi',
+        'p#rettifica-conteggi-stato', 'button#rettifica-conteggi-apri', 'select#rettifica-conteggi-misura',
+        'div#conteggi-correzione', 'p#conteggi-correzione-testo', 'button#conteggi-correzione-annulla']
 };
 const CAMPI_PERIODO = ['anno', 'trimestre', 'annoFine', 'trimestreFine'];
 
@@ -351,6 +356,12 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         '/api/utenze/rubrica': rubricaOpt(),
         '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
         '/api/monitoraggio/conteggi-opt': () => Response.json([]),
+        // «Correggi invio» chiede al server se il Banco ammette la correzione del trimestre consultato: per
+        // impostazione no, come le regole delle schede lette dal pannello Rettifiche del Banco.
+        '/api/monitoraggio/conteggi-opt/rettifica': () => Response.json({
+            finestra: { stato: 'CHIUSA', scadenza: null, aperta: false }, conInvii: true, ammessa: false }),
+        '/api/monitoraggio/configurazione-schede': () => Response.json({
+            correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 0 }),
         // Il Banco legge righe e totali con una sola richiesta. Se il caso non la simula, le righe sono quelle
         // della sua rotta /conteggi-opt e i totali sono vuoti.
         '/api/monitoraggio/conteggi-opt/riepilogo': async (indirizzo, opzioni) => {
@@ -1665,4 +1676,251 @@ prova('#174 · una risposta superata non sostituisce le voci del trimestre scelt
             ['', 'Seleziona una voce'], ['PERSONE_RAGGIUNTE', 'Persone raggiunte'], ['VOLONTARI', 'Volontari']],
         'restano le voci del 4º trimestre, non quelle arrivate in ritardo per il 3º');
     assert.equal(ui.pulsante.disabled, false);
+});
+
+// ------------------------------------------------------------------ #418 / #420 / #421 correzione dei conteggi inviati
+
+const ROTTA_RETTIFICA = '/api/monitoraggio/conteggi-opt/rettifica';
+const RETTIFICA_APERTA = { finestra: { stato: 'APERTA', scadenza: null, aperta: true }, conInvii: true, ammessa: true };
+const SCADUTA_CONTEGGI = 'Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.';
+
+/**
+ * Area OPT dopo la consultazione del periodo: gli invii registrati sono le righe di inviati, la disponibilità della
+ * correzione è quella indicata e ogni invio riuscito sostituisce le righe consultate con le voci inviate, come la
+ * correzione sul server. salvato decide la risposta al POST.
+ */
+async function correzioneOpt(t, { disponibilita = RETTIFICA_APERTA, periodo = { anno: '2025', trimestre: '1' },
+    inviati = [['opt-a', 1, 'MINORI', 4], ['opt-a', 1, 'ANZIANI', 0]], misure,
+    salvato = () => new Response(null, { status: 204 }) } = {}) {
+    let registrati = inviati;
+    const invii = [];
+    const verifiche = [];
+    const ui = await monta(t, 'opt', {
+        periodo,
+        api: {
+            ...(misure ? { '/api/catalogo/misure': () => Response.json(misure) } : {}),
+            [ROTTA_RETTIFICA]: url => {
+                verifiche.push(Object.fromEntries(url.searchParams));
+                return Response.json(disponibilita);
+            },
+            '/api/monitoraggio/conteggi-opt': (_url, { method = 'GET', body }) => {
+                if (method !== 'POST') return conteggi(...registrati)();
+                const corpo = JSON.parse(body);
+                invii.push(corpo);
+                const risposta = salvato(corpo);
+                if (risposta.ok) registrati = corpo.voci.map(({ misuraId, voce, valore }) => ['opt-a', misuraId, voce, valore]);
+                return risposta;
+            }
+        }
+    });
+    await ui.consulta();
+    const form = ui.el('conteggi');
+    const voci = ui.el('voci-conteggi');
+    const misura = form.querySelector('select[name="misuraId"]');
+    return {
+        ...ui, invii, verifiche, form, voci, misura,
+        barra: ui.el('rettifica-conteggi'),
+        statoBarra: ui.el('rettifica-conteggi-stato'),
+        correggi: ui.el('rettifica-conteggi-apri'),
+        avviso: ui.el('conteggi-correzione'),
+        esitoModulo: form.querySelector('.form-submit .picus-esito'),
+        pulsante: form.querySelector('.form-submit button[type="submit"]'),
+        /** Contesto del modulo: periodo, misura e se sono bloccati. */
+        contesto: () => ({ anno: form.elements.anno.value, trimestre: form.elements.trimestre.value,
+            misura: misura.value, bloccato: [form.elements.anno, form.elements.trimestre, misura].map(c => c.disabled) }),
+        righeModulo: () => voci.querySelectorAll('.count-row').map(riga => ({
+            voce: riga.querySelector('select[name="voce"]').value,
+            bloccata: riga.querySelector('select[name="voce"]').disabled,
+            valore: riga.querySelector('input[name="valore"]').value,
+            rimovibile: !riga.querySelector('.rimuovi-voce').hidden
+        })),
+        scrivi: (indice, valore) => { voci.querySelectorAll('input[name="valore"]')[indice].value = String(valore); },
+        apri: () => ui.agisci(ui.el('rettifica-conteggi-apri'), 'click'),
+        salva: () => ui.agisci(form, 'submit')
+    };
+}
+
+prova('#420 · «Correggi invio» con un solo trimestre apre il modulo precompilato con trimestre e misura bloccati', async t => {
+    const ui = await correzioneOpt(t);
+
+    assert.equal(ui.barra.hidden, false);
+    assert.equal(ui.barra.dataset.stato, 'aperte');
+    assert.equal(ui.statoBarra.textContent,
+        'Puoi correggere i conteggi di questo trimestre: il Banco non ha fissato una scadenza.');
+    assert.equal(ui.correggi.disabled, false);
+    assert.deepEqual(ui.verifiche, [{ anno: '2025', trimestre: '1' }], 'la verifica è del trimestre consultato');
+
+    await ui.apri();
+    assert.equal(ui.avviso.hidden, false);
+    assert.match(ui.el('conteggi-correzione-testo').textContent,
+        /^Stai correggendo i conteggi di «Pacchi alimentari» per il 1º trimestre 2025\. .*per azzerarne una indica 0/);
+    assert.deepEqual(ui.contesto(), { anno: '2025', trimestre: '1', misura: '1', bloccato: [true, true, true] });
+    assert.equal(ui.pulsante.textContent, 'Salva correzione');
+    assert.deepEqual(ui.righeModulo(), [
+        { voce: 'MINORI', bloccata: true, valore: '4', rimovibile: false },
+        { voce: 'ANZIANI', bloccata: true, valore: '0', rimovibile: false }
+    ], 'le voci inviate arrivano con i loro valori, lo 0 compreso, e non si possono togliere');
+});
+
+prova('#418 · la correzione salvata sostituisce il valore una volta, lo 0 resta dichiarato e il riepilogo si ricarica', async t => {
+    const ui = await correzioneOpt(t);
+    await ui.apri();
+    ui.scrivi(0, 7);
+    const lettureIniziali = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt?').length;
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ anno: 2025, trimestre: 1, voci: [
+        { misuraId: 1, voce: 'MINORI', valore: 7 }, { misuraId: 1, voce: 'ANZIANI', valore: 0 }] }]);
+    assert.equal(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt?').length, lettureIniziali + 1);
+    assert.deepEqual(righe(ui.lista), [
+        { Misura: 'Pacchi alimentari', Voce: 'Minori raggiunti', 'Conteggio dichiarato': '7' },
+        { Misura: 'Pacchi alimentari', Voce: 'Anziani raggiunti', 'Conteggio dichiarato': '0' }
+    ]);
+    assert.equal(ui.esito.textContent,
+        'Correzione salvata: il riepilogo del 1º trimestre 2025 mostra i valori aggiornati.');
+    assert.equal(ui.avviso.hidden, true);
+    assert.equal(ui.pulsante.textContent, 'Salva conteggi');
+    assert.deepEqual(ui.contesto().bloccato, [false, false, false]);
+    assert.deepEqual(ui.righeModulo().map(riga => [riga.voce, riga.valore, riga.bloccata]), [['', '', false]],
+        'il modulo torna pronto per un nuovo invio');
+});
+
+prova('#420 · un rifiuto durante la correzione la lascia aperta con i valori scritti e il messaggio del server', async t => {
+    const ui = await correzioneOpt(t, {
+        salvato: () => Response.json({ codice: 'CONFLICT', messaggio: SCADUTA_CONTEGGI }, { status: 409 })
+    });
+    await ui.apri();
+    ui.scrivi(0, 7);
+
+    await ui.salva();
+
+    assert.equal(ui.esitoModulo.textContent, SCADUTA_CONTEGGI);
+    assert.equal(ui.avviso.hidden, false);
+    assert.deepEqual(ui.contesto(), { anno: '2025', trimestre: '1', misura: '1', bloccato: [true, true, true] },
+        'la OPT non perde il trimestre che stava correggendo');
+    assert.deepEqual(ui.righeModulo().map(riga => riga.valore), ['7', '0']);
+    assert.deepEqual(righe(ui.lista).map(riga => riga['Conteggio dichiarato']), ['4', '0'],
+        'gli invii registrati restano quelli');
+});
+
+prova('#418 · con la finestra chiusa «Correggi invio» resta disattivato e dice perché', async t => {
+    const ui = await correzioneOpt(t, {
+        disponibilita: { finestra: { stato: 'CHIUSA', scadenza: null, aperta: false }, conInvii: true, ammessa: false }
+    });
+
+    assert.equal(ui.barra.hidden, false);
+    assert.equal(ui.barra.dataset.stato, 'chiuse');
+    assert.equal(ui.statoBarra.textContent,
+        'Il Banco non ha aperto le correzioni dei conteggi: quelli inviati restano come sono.');
+    assert.equal(ui.correggi.disabled, true);
+    await ui.apri();
+    assert.equal(ui.avviso.hidden, true, 'un pulsante disattivato non apre la correzione');
+});
+
+prova('#418 · con la finestra scaduta il riquadro indica quando è scaduta e non apre la correzione', async t => {
+    const ui = await correzioneOpt(t, { disponibilita: {
+        finestra: { stato: 'SCADUTA', scadenza: '2026-01-15T10:00:00Z', aperta: false }, conInvii: true, ammessa: false } });
+
+    assert.equal(ui.barra.dataset.stato, 'scadute');
+    assert.match(ui.statoBarra.textContent,
+        /^Il termine per correggere i conteggi di questo trimestre è scaduto il .*2026.* \(ora di Roma\)\.$/);
+    assert.equal(ui.correggi.disabled, true);
+    await ui.apri();
+    assert.equal(ui.avviso.hidden, true);
+});
+
+prova('#420 · una vista su più trimestri non si corregge: il riquadro chiede di consultarne uno solo', async t => {
+    const ui = await correzioneOpt(t, { periodo: { anno: '2025', trimestre: '1', annoFine: '2025', trimestreFine: '2' } });
+
+    assert.equal(ui.barra.hidden, false);
+    assert.equal(ui.statoBarra.textContent,
+        'Per correggere un invio consulta un solo trimestre: lascia vuoto il periodo finale.');
+    assert.equal(ui.correggi.disabled, true);
+    assert.deepEqual(ui.verifiche, [], 'una vista cumulativa non chiede la disponibilità');
+});
+
+prova('#420 · senza invii nel periodo consultato «Correggi invio» non compare', async t => {
+    const ui = await correzioneOpt(t, { inviati: [] });
+
+    assert.equal(ui.barra.hidden, true);
+    assert.deepEqual(ui.verifiche, []);
+});
+
+prova('#420 · «Annulla correzione» esce senza inviare e riporta il modulo per un nuovo invio', async t => {
+    const ui = await correzioneOpt(t);
+    await ui.apri();
+    ui.scrivi(0, 9);
+
+    await ui.agisci(ui.el('conteggi-correzione-annulla'), 'click');
+
+    assert.deepEqual(ui.invii, []);
+    assert.equal(ui.avviso.hidden, true);
+    assert.equal(ui.pulsante.textContent, 'Salva conteggi');
+    assert.deepEqual(ui.contesto().bloccato, [false, false, false]);
+    assert.deepEqual(ui.righeModulo().map(riga => riga.valore), ['']);
+});
+
+prova('#420 · con più misure nel trimestre la OPT sceglie quale correggere e il modulo porta solo le sue voci', async t => {
+    const ui = await correzioneOpt(t, {
+        misure: [{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }, { id: 2, dati: { nome: 'Mensa' }, attiva: true }],
+        inviati: [['opt-a', 1, 'MINORI', 4], ['opt-a', 2, 'ANZIANI', 6]]
+    });
+    const menu = ui.el('rettifica-conteggi-misura');
+
+    assert.equal(ui.el('rettifica-conteggi-scelta').hidden, false);
+    assert.deepEqual(menu.options.map(o => [o.value, o.textContent]), [['1', 'Pacchi alimentari'], ['2', 'Mensa']]);
+    menu.value = '2';
+    await ui.apri();
+
+    assert.equal(ui.contesto().misura, '2');
+    assert.match(ui.el('conteggi-correzione-testo').textContent, /«Mensa»/);
+    assert.deepEqual(ui.righeModulo().map(riga => [riga.voce, riga.valore]), [['ANZIANI', '6']]);
+});
+
+prova('#416 · Rettifiche ha anche le regole delle schede, lette e salvate con la propria revisione', async t => {
+    t.mock.method(Date, 'now', () => Date.parse(ADESSO_RETTIFICHE));
+    const ROTTA_SCHEDE = '/api/monitoraggio/configurazione-schede';
+    const inviiSchede = [];
+    const ui = await monta(t, 'banco', {
+        collegaImpostazioni: true,
+        api: {
+            [PERCORSO_OPT + '/configurazioni']: () => Response.json({ assegnazioni: [], periodiConInvii: [] }),
+            [PERCORSO_OPT + '/versioni']: () => Response.json([]),
+            [ROTTA_REGOLE]: () => Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 3 }),
+            [ROTTA_SCHEDE]: (_url, { method = 'GET', body }) => {
+                if (method !== 'PUT') {
+                    return Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: '2030-06-15T10:30:00Z',
+                        versioneRecord: 5 });
+                }
+                const corpo = JSON.parse(body);
+                inviiSchede.push(corpo);
+                return Response.json({ ...corpo, versioneRecord: 6 });
+            }
+        }
+    });
+    ui.mostraSezione('impostazioni');
+    ui.mostraScheda('impostazioni-rettifiche', 'impostazioni-categorie');
+    await ui.quiete();
+
+    assert.equal(ui.el('riquadro-correzioni-schede').dataset.stato, 'aperte');
+    assert.match(ui.el('stato-correzioni-schede').textContent,
+        /^Schede degli operatori rettificabili fino al .*2030.* \(ora di Roma\)\.$/);
+    assert.equal(ui.el('riquadro-correzioni-opt').dataset.stato, 'chiuse', 'le due finestre sono indipendenti');
+
+    const form = ui.el('config-correzioni-schede');
+    await ui.agisci(ui.el('modifica-regole-correzioni-schede'), 'click');
+    assert.equal(form.hidden, false);
+    assert.equal(form.elements.correzioniAbilitate.checked, true);
+    form.elements.correzioniAbilitate.checked = false;
+    await ui.agisci(form.elements.correzioniAbilitate, 'change');
+    await ui.agisci(form, 'submit');
+
+    assert.deepEqual(inviiSchede, [{ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 5 }]);
+    assert.equal(ui.el('config-correzioni-schede-esito').textContent, 'Regole aggiornate.');
+    assert.equal(ui.el('stato-correzioni-schede').textContent,
+        'Rettifiche delle schede disattivate: le schede inviate non si possono correggere.');
+    assert.deepEqual(ui.chiamate.filter(c => c.url === ROTTA_REGOLE).map(c => c.metodo), ['GET'],
+        'le regole dei conteggi sono solo lette');
+    assert.equal(ui.el('config-correzioni-esito').textContent, '');
 });
