@@ -17,7 +17,6 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -36,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
 import it.unina.picus.richieste.interno.dominio.FiltroArchivio;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
@@ -253,19 +253,37 @@ class ArchivioEsitiIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Le richieste delle OPT con i dati oltre la conservazione restano fuori dall'archivio")
+    @DisplayName("Le richieste inviate prima della scadenza dei dati restano fuori da elenco, totale e filtri")
     void conservazioneDeiDati() {
-        esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
-        UUID diBorea = esito(borea, accoglienza, "CONFERMATA", "2030-03-11T10:00:00Z");
-        FiltroArchivio senzaAurora = new FiltroArchivio(new FiltroRichieste(null, List.of(), true), null, null,
-                Set.of(aurora));
+        // Aurora ha i dati scaduti fino al 1° febbraio: la richiesta inviata prima resta fuori, quella inviata dopo
+        // (per esempio dopo una riattivazione) compare; Borea non ha dati scaduti.
+        UUID scaduta = esito(aurora, accoglienza, "RIFIUTATA", "2030-03-10T10:00:00Z");
+        UUID dopoLaRiattivazione = esito(aurora, orientamento, "RIFIUTATA", "2030-04-10T10:00:00Z");
+        jdbc.update("update richieste set inviata_il = ? where id = ?",
+                Timestamp.from(Instant.parse("2030-04-01T09:00:00Z")), dopoLaRiattivazione);
+        UUID diBorea = esito(borea, accoglienza, "ANNULLATA", "2030-03-11T10:00:00Z");
+        Map<UUID, Instant> scadenze = Map.of(aurora, Instant.parse("2030-02-01T00:00:00Z"));
 
-        List<UUID> trovate = transazioni.execute(stato -> repository.archivioEsiti(senzaAurora, Paginazione.PRIMA)
+        assertArchivio(filtro(null, null, null, scadenze), List.of(dopoLaRiattivazione, diBorea));
+        assertArchivio(filtro("RIFIUTATA", null, null, scadenze), List.of(dopoLaRiattivazione));
+        assertArchivio(filtro(null, "2030-03-01T00:00:00Z", "2030-04-01T00:00:00Z", scadenze), List.of(diBorea));
+        // senza dati scaduti la stessa ricerca mostra anche la richiesta di Aurora
+        assertArchivio(filtro("RIFIUTATA", null, null, Map.of()), List.of(dopoLaRiattivazione, scaduta));
+    }
+
+    private static FiltroArchivio filtro(String esito, String dal, String al, Map<UUID, Instant> scadenze) {
+        return new FiltroArchivio(new FiltroRichieste(esito == null ? null : StatoRichiesta.valueOf(esito), List.of(),
+                true), dal == null ? null : Instant.parse(dal), al == null ? null : Instant.parse(al), scadenze);
+    }
+
+    /** Elenco e totale letti come li legge il servizio dell'archivio, dall'esito più recente. */
+    private void assertArchivio(FiltroArchivio filtro, List<UUID> attese) {
+        List<UUID> trovate = transazioni.execute(stato -> repository.archivioEsiti(filtro, Paginazione.PRIMA)
                 .stream().map(EsitoArchiviato::richiesta).map(r -> r.id()).toList());
-        long contate = transazioni.execute(stato -> repository.contaArchivioEsiti(senzaAurora));
+        long contate = transazioni.execute(stato -> repository.contaArchivioEsiti(filtro));
 
-        assertEquals(List.of(diBorea), trovate);
-        assertEquals(1, contate);
+        assertEquals(attese, trovate);
+        assertEquals(attese.size(), contate);
     }
 
     // ------------------------------------------------------------------ passi e verifiche

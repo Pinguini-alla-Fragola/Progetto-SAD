@@ -51,32 +51,41 @@ class TrattativaAppuntamentoTest {
                 proposta.accettataDa(), ORA);
     }
 
-    private PropostaAppuntamento proponi(Parte parte, Integer inRispostaA) {
-        return registra(trattativa().proponi(parte, parte == Parte.BANCO ? BANCO : EROGATORE, inRispostaA, IN_SEDE, ORA));
+    private PropostaAppuntamento proponi(Parte parte, int revisioneVista) {
+        return registra(trattativa().proponi(parte, parte == Parte.BANCO ? BANCO : EROGATORE, revisioneVista, IN_SEDE,
+                ORA));
+    }
+
+    private void assente(Parte parte, int numero) {
+        PropostaAppuntamento accettata = trattativa().assenti(parte, parte == Parte.BANCO ? BANCO : EROGATORE, numero,
+                ORA).orElseThrow();
+        registrate.replaceAll(proposta -> proposta.numero() == numero ? accettata : proposta);
     }
 
     @Test
     @DisplayName("La prima proposta spetta al Banco e porta il numero 1; prima di essa l'erogatore non ha azioni")
     void primaProposta() {
         assertThat(trattativa().corrente()).isEmpty();
+        assertThat(trattativa().revisione()).isZero();
         assertThat(trattativa().azioni(Parte.BANCO, true)).containsExactly(AzioneTrattativa.PROPONI);
         assertThat(trattativa().azioni(Parte.EROGATORE, true)).isEmpty();
-        assertThatThrownBy(() -> trattativa().proponi(Parte.EROGATORE, EROGATORE, null, IN_SEDE, ORA))
+        assertThatThrownBy(() -> trattativa().proponi(Parte.EROGATORE, EROGATORE, 0, IN_SEDE, ORA))
                 .isInstanceOf(ConflittoRichiestaException.class)
                 .hasMessage("La prima proposta spetta al Banco");
 
-        PropostaAppuntamento prima = proponi(Parte.BANCO, null);
+        PropostaAppuntamento prima = proponi(Parte.BANCO, 0);
 
         assertThat(prima.numero()).isEqualTo(1);
         assertThat(prima.stato()).isEqualTo(StatoProposta.IN_ATTESA);
         assertThat(prima.propostaIl()).isEqualTo(ORA);
         assertThat(trattativa().corrente()).contains(prima);
+        assertThat(trattativa().revisione()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("La controproposta sostituisce quella corrente; chi risponde a una proposta già cambiata riceve un conflitto")
     void controproposta() {
-        proponi(Parte.BANCO, null);
+        proponi(Parte.BANCO, 0);
         PropostaAppuntamento contro = proponi(Parte.EROGATORE, 1);
 
         assertThat(contro.numero()).isEqualTo(2);
@@ -86,15 +95,39 @@ class TrattativaAppuntamentoTest {
         // Il Banco aveva ancora davanti la proposta 1: la sua nuova proposta non sovrascrive quella dell'erogatore.
         assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, 1, IN_SEDE, ORA))
                 .isInstanceOf(ConflittoRichiestaException.class)
-                .hasMessage("La proposta corrente è cambiata");
-        assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, null, IN_SEDE, ORA))
+                .hasMessage("Lo scambio è cambiato dopo la lettura");
+        assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, 0, IN_SEDE, ORA))
                 .isInstanceOf(ConflittoRichiestaException.class);
+        assertThat(trattativa().revisione()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Chi non ha visto l'assenso riceve un conflitto: dopo la rilettura può proporre nuovi dettagli")
+    void controPropostaDopoAssenso() {
+        proponi(Parte.BANCO, 0);
+        assente(Parte.EROGATORE, 1);
+
+        // Due viste avevano letto la proposta 1 ancora in attesa: nessuna delle due sostituisce l'accordo accettato.
+        assertThat(trattativa().revisione()).isEqualTo(2);
+        assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, 1, IN_SEDE, ORA))
+                .isInstanceOf(ConflittoRichiestaException.class)
+                .hasMessage("Lo scambio è cambiato dopo la lettura");
+        assertThatThrownBy(() -> trattativa().proponi(Parte.EROGATORE, EROGATORE, 1, IN_SEDE, ORA))
+                .isInstanceOf(ConflittoRichiestaException.class);
+        assertThat(trattativa().corrente()).map(PropostaAppuntamento::stato).contains(StatoProposta.ACCETTATA);
+
+        PropostaAppuntamento nuova = proponi(Parte.EROGATORE, 2);
+
+        assertThat(nuova.numero()).isEqualTo(2);
+        assertThat(trattativa().dallaPiuRecente()).extracting(PropostaAppuntamento::stato)
+                .containsExactly(StatoProposta.IN_ATTESA, StatoProposta.SUPERATA);
+        assertThat(trattativa().revisione()).isEqualTo(3);
     }
 
     @Test
     @DisplayName("L'assenso è dell'altra parte, vale solo per la proposta corrente e ripetuto non cambia nulla")
     void assenso() {
-        proponi(Parte.BANCO, null);
+        proponi(Parte.BANCO, 0);
 
         assertThatThrownBy(() -> trattativa().assenti(Parte.BANCO, BANCO, 1, ORA))
                 .isInstanceOf(ConflittoRichiestaException.class)
@@ -116,9 +149,9 @@ class TrattativaAppuntamentoTest {
     @Test
     @DisplayName("Una proposta superata non si può più accettare, anche se era stata accettata")
     void superataNonAccettabile() {
-        proponi(Parte.BANCO, null);
-        registrate.set(0, trattativa().assenti(Parte.EROGATORE, EROGATORE, 1, ORA).orElseThrow());
-        proponi(Parte.BANCO, 1);
+        proponi(Parte.BANCO, 0);
+        assente(Parte.EROGATORE, 1);
+        proponi(Parte.BANCO, 2);
 
         assertThat(trattativa().dallaPiuRecente().getLast().stato()).isEqualTo(StatoProposta.SUPERATA);
         assertThatThrownBy(() -> trattativa().assenti(Parte.EROGATORE, EROGATORE, 1, ORA))
@@ -130,7 +163,7 @@ class TrattativaAppuntamentoTest {
     @Test
     @DisplayName("Con lo scambio chiuso nessuna parte ha azioni")
     void scambioChiuso() {
-        proponi(Parte.BANCO, null);
+        proponi(Parte.BANCO, 0);
         assertThat(trattativa().azioni(Parte.BANCO, false)).isEmpty();
         assertThat(trattativa().azioni(Parte.EROGATORE, false)).isEmpty();
     }
@@ -138,9 +171,9 @@ class TrattativaAppuntamentoTest {
     @Test
     @DisplayName("Le proposte arrivano in qualsiasi ordine e la numerazione prosegue dall'ultima")
     void ordine() {
-        proponi(Parte.BANCO, null);
+        proponi(Parte.BANCO, 0);
         proponi(Parte.EROGATORE, 1);
-        PropostaAppuntamento terza = trattativa().proponi(Parte.BANCO, BANCO, 2, IN_SEDE, ORA);
+        PropostaAppuntamento terza = trattativa().proponi(Parte.BANCO, BANCO, 3, IN_SEDE, ORA);
         TrattativaAppuntamento rovesciata = new TrattativaAppuntamento(RICHIESTA, registrate.reversed());
 
         assertThat(terza.numero()).isEqualTo(3);

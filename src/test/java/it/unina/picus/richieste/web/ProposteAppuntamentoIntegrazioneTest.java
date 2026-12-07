@@ -136,6 +136,7 @@ class ProposteAppuntamentoIntegrazioneTest {
                 .andExpect(jsonPath("$.parte").value("BANCO"))
                 .andExpect(jsonPath("$.aperta").value(true))
                 .andExpect(jsonPath("$.modalita").value("IN_PRESENZA"))
+                .andExpect(jsonPath("$.revisione").value(0))
                 .andExpect(jsonPath("$.proposte", empty()))
                 .andExpect(jsonPath("$.azioni", containsInAnyOrder("PROPONI")));
         come(erogatrice).get("/api/richieste/{id}/proposte", richiestaId)
@@ -144,6 +145,7 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         proponi(banco, richiestaId, inPresenza(null))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revisione").value(1))
                 .andExpect(jsonPath("$.proposte.length()").value(1))
                 .andExpect(jsonPath("$.proposte[0].numero").value(1))
                 .andExpect(jsonPath("$.proposte[0].autore").value("BANCO"))
@@ -229,6 +231,7 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         assenti(erogatrice, richiestaId, 1)
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revisione").value(2))
                 .andExpect(jsonPath("$.proposte[0].stato").value("ACCETTATA"))
                 .andExpect(jsonPath("$.proposte[0].accettataIl").isNotEmpty())
                 .andExpect(jsonPath("$.azioni", containsInAnyOrder("PROPONI")));
@@ -283,7 +286,7 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         assertConflitto(assenti(erogatrice, richiestaId, 1));
         assertConflitto(assenti(banco, richiestaId, 1));
-        // chi risponde alla proposta superata trova quella corrente cambiata
+        // chi risponde alla proposta superata trova lo scambio cambiato
         assertConflitto(proponi(banco, richiestaId, inPresenza(1)));
         assertConflitto(assenti(banco, richiestaId, 7));
 
@@ -294,14 +297,37 @@ class ProposteAppuntamentoIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Una vista che non ha visto l'assenso riceve 409: l'accordo accettato resta finché non si rilegge")
+    void unaVistaSenzaLAssensoNonSostituisceLaccordo() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+        proponi(banco, richiestaId, inPresenza(null)).andExpect(status().isOk());
+        // Banco ed erogatore hanno letto la proposta 1 in attesa (revisione 1); poi l'erogatore assente.
+        assenti(erogatrice, richiestaId, 1).andExpect(status().isOk());
+
+        assertConflitto(proponi(banco, richiestaId, inPresenza(1)));
+        assertConflitto(proponi(erogatrice, richiestaId, inPresenza(1)));
+
+        come(banco).get("/api/richieste/{id}/proposte", richiestaId)
+                .andExpect(jsonPath("$.revisione").value(2))
+                .andExpect(jsonPath("$.proposte.length()").value(1))
+                .andExpect(jsonPath("$.proposte[0].stato").value("ACCETTATA"));
+        assertAll(
+                () -> assertEquals(1, proposteRegistrate(richiestaId)),
+                () -> assertEquals(1, proposteAccettate(richiestaId)),
+                () -> assertEquals(1, notifiche(richiestaId, PROPOSTA, erogatrice)));
+    }
+
+    @Test
     @DisplayName("Una nuova proposta dopo l'assenso la sostituisce: i dettagli cambiano prima della conferma")
     void dopoLAssensoSiPuoAncoraCambiare() throws Exception {
         UUID richiestaId = richiestaInProgrammazione(erogatrice);
         proponi(banco, richiestaId, inPresenza(null)).andExpect(status().isOk());
         assenti(erogatrice, richiestaId, 1).andExpect(status().isOk());
 
-        proponi(banco, richiestaId, inPresenza(1))
+        // dopo la rilettura il Banco rimanda la revisione con l'assenso e propone nuovi dettagli
+        proponi(banco, richiestaId, inPresenza(2))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revisione").value(3))
                 .andExpect(jsonPath("$.proposte[0].numero").value(2))
                 .andExpect(jsonPath("$.proposte[0].stato").value("IN_ATTESA"))
                 .andExpect(jsonPath("$.proposte[1].stato").value("SUPERATA"))
@@ -419,9 +445,9 @@ class ProposteAppuntamentoIntegrazioneTest {
         proponi(banco, richiestaId, con(inPresenza(null), "telefono", "081 000 0000"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi", hasKey("proposta")));
-        proponi(banco, richiestaId, con(inPresenza(null), "inRispostaA", "uno"))
+        proponi(banco, richiestaId, con(inPresenza(null), "revisione", "uno"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi", hasKey("inRispostaA")));
+                .andExpect(jsonPath("$.campi", hasKey("revisione")));
 
         assertEquals(0, proposteRegistrate(richiestaId));
     }
@@ -468,8 +494,9 @@ class ProposteAppuntamentoIntegrazioneTest {
                 .andExpect(jsonPath("$.modalita").doesNotExist())
                 .andExpect(jsonPath("$.azioni", empty()))
                 .andExpect(jsonPath("$.proposte[0].stato").value("ACCETTATA"));
-        assertConflitto(proponi(banco, richiestaId, inPresenza(1)));
-        assertConflitto(proponi(erogatrice, richiestaId, inPresenza(1)));
+        // anche con la revisione aggiornata: dopo la conferma lo scambio è chiuso
+        assertConflitto(proponi(banco, richiestaId, inPresenza(2)));
+        assertConflitto(proponi(erogatrice, richiestaId, inPresenza(2)));
     }
 
     @Test
@@ -609,10 +636,11 @@ class ProposteAppuntamentoIntegrazioneTest {
 
     // ------------------------------------------------------------------ corpi JSON
 
-    private static Map<String, Object> inPresenza(Integer inRispostaA) {
+    /** Corpo in presenza; {@code revisione} è quella letta dallo scambio, assente prima della prima proposta. */
+    private static Map<String, Object> inPresenza(Integer revisione) {
         Map<String, Object> corpo = new LinkedHashMap<>();
-        if (inRispostaA != null) {
-            corpo.put("inRispostaA", inRispostaA);
+        if (revisione != null) {
+            corpo.put("revisione", revisione);
         }
         corpo.put("modalita", "IN_PRESENZA");
         corpo.put("dataOra", DATA_ORA);
@@ -621,10 +649,10 @@ class ProposteAppuntamentoIntegrazioneTest {
         return corpo;
     }
 
-    private static Map<String, Object> aDistanza(Integer inRispostaA) {
+    private static Map<String, Object> aDistanza(Integer revisione) {
         Map<String, Object> corpo = new LinkedHashMap<>();
-        if (inRispostaA != null) {
-            corpo.put("inRispostaA", inRispostaA);
+        if (revisione != null) {
+            corpo.put("revisione", revisione);
         }
         corpo.put("modalita", "A_DISTANZA");
         corpo.put("dataOra", DATA_ORA);

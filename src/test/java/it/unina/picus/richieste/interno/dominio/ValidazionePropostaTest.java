@@ -27,7 +27,7 @@ class ValidazionePropostaTest {
     private static final Instant DATA = Instant.parse("2030-03-14T09:30:00.123456789Z");
 
     private static NuovaProposta inPresenza(String luogo, String preferenze) {
-        return new NuovaProposta(null, Modalita.IN_PRESENZA, DATA, luogo, preferenze);
+        return new NuovaProposta(0, Modalita.IN_PRESENZA, DATA, luogo, preferenze);
     }
 
     private static Map<String, String> errori(NuovaProposta proposta, Modalita ammessa) {
@@ -64,9 +64,9 @@ class ValidazionePropostaTest {
     void modalita() {
         assertThat(errori(inPresenza("Sede", null), Modalita.A_DISTANZA))
                 .containsEntry("modalita", "La modalità deve corrispondere all'ambito dell'assegnazione");
-        assertThat(errori(new NuovaProposta(null, Modalita.A_DISTANZA, DATA, null, null), Modalita.IN_PRESENZA))
+        assertThat(errori(new NuovaProposta(0, Modalita.A_DISTANZA, DATA, null, null), Modalita.IN_PRESENZA))
                 .containsKey("modalita");
-        assertThat(errori(new NuovaProposta(null, null, DATA, "Sede", null), Modalita.IN_PRESENZA))
+        assertThat(errori(new NuovaProposta(0, null, DATA, "Sede", null), Modalita.IN_PRESENZA))
                 .containsOnlyKeys("modalita");
         assertThatThrownBy(() -> ValidazioneProposta.valida(null, Modalita.IN_PRESENZA, ORA))
                 .isInstanceOf(DatiRichiestaNonValidiException.class);
@@ -75,7 +75,7 @@ class ValidazionePropostaTest {
     @Test
     @DisplayName("Gli errori di più campi arrivano insieme: data passata, luogo mancante, preferenze troppo lunghe")
     void erroriInsieme() {
-        Map<String, String> campi = errori(new NuovaProposta(null, Modalita.IN_PRESENZA, ORA.minusSeconds(60), " ",
+        Map<String, String> campi = errori(new NuovaProposta(0, Modalita.IN_PRESENZA, ORA.minusSeconds(60), " ",
                 "a".repeat(501)), Modalita.IN_PRESENZA);
 
         assertThat(campi).containsOnlyKeys("dataOra", "luogo", "preferenze");
@@ -85,9 +85,9 @@ class ValidazionePropostaTest {
     @Test
     @DisplayName("Senza data la proposta non è valida; il luogo a distanza è un errore, non si scarta")
     void dataEluogo() {
-        assertThat(errori(new NuovaProposta(null, Modalita.IN_PRESENZA, null, "Sede", null), Modalita.IN_PRESENZA))
+        assertThat(errori(new NuovaProposta(0, Modalita.IN_PRESENZA, null, "Sede", null), Modalita.IN_PRESENZA))
                 .containsOnlyKeys("dataOra");
-        assertThat(errori(new NuovaProposta(null, Modalita.A_DISTANZA, DATA, "Sede", null), Modalita.A_DISTANZA))
+        assertThat(errori(new NuovaProposta(0, Modalita.A_DISTANZA, DATA, "Sede", null), Modalita.A_DISTANZA))
                 .containsEntry("luogo", "Il luogo serve solo per un appuntamento in presenza");
     }
 

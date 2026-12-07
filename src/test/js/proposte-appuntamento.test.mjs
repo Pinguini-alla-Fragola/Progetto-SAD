@@ -33,8 +33,16 @@ const proposta = (numero, autore, stato = 'IN_ATTESA', extra = {}) => ({
     ...extra
 });
 
+/** Revisione come la calcola il server: 2n - 1 con la proposta n in attesa, 2n se accettata, 0 senza proposte. */
+function revisioneDi(proposte) {
+    const corrente = proposte.find(voce => voce.stato !== 'SUPERATA');
+    if (!corrente) return 0;
+    return 2 * corrente.numero - (corrente.stato === 'ACCETTATA' ? 0 : 1);
+}
+
 const trattativa = (parte, proposte = [], azioni = [], extra = {}) => ({
-    richiestaId: RICHIESTA, parte, aperta: true, modalita: 'IN_PRESENZA', proposte, azioni, ...extra
+    richiestaId: RICHIESTA, parte, aperta: true, modalita: 'IN_PRESENZA', revisione: revisioneDi(proposte), proposte,
+    azioni, ...extra
 });
 
 /** Campo di modulo con il suo nome, come lo restituisce form.elements.namedItem. */
@@ -102,14 +110,16 @@ test('l’assenso non è presentato come conferma: per l’erogatore la conferma
     assert.match(statoPerLaParte(proposta(2, 'EROGATORE', 'ACCETTATA'), 'BANCO'), /Conferma l’accordo/);
 });
 
-test('il comando risponde alla proposta corrente, con il luogo solo in presenza e le preferenze se scritte', () => {
+test('il comando rimanda la revisione letta, con il luogo solo in presenza e le preferenze se scritte', () => {
     const valori = { dataOra: '2030-03-14T10:30', luogo: 'Sede', preferenze: '  ' };
     assert.deepEqual(corpoProposta(trattativa('BANCO'), valori),
-        { modalita: 'IN_PRESENZA', dataOra: '2030-03-14T10:30', luogo: 'Sede' });
+        { revisione: 0, modalita: 'IN_PRESENZA', dataOra: '2030-03-14T10:30', luogo: 'Sede' });
     assert.deepEqual(corpoProposta(trattativa('EROGATORE', [proposta(3, 'BANCO')]), { ...valori, preferenze: 'Mattina' }),
-        { modalita: 'IN_PRESENZA', dataOra: '2030-03-14T10:30', inRispostaA: 3, luogo: 'Sede', preferenze: 'Mattina' });
+        { revisione: 5, modalita: 'IN_PRESENZA', dataOra: '2030-03-14T10:30', luogo: 'Sede', preferenze: 'Mattina' });
+    // con la proposta accettata la revisione cambia: una vista che non ha visto l'assenso non la rimanda uguale
+    assert.equal(corpoProposta(trattativa('BANCO', [proposta(3, 'BANCO', 'ACCETTATA')]), valori).revisione, 6);
     assert.deepEqual(corpoProposta(trattativa('BANCO', [], [], { modalita: 'A_DISTANZA' }), valori),
-        { modalita: 'A_DISTANZA', dataOra: '2030-03-14T10:30' });
+        { revisione: 0, modalita: 'A_DISTANZA', dataOra: '2030-03-14T10:30' });
 });
 
 test('il Banco senza proposte può solo proporre; l’erogatore vede la proposta, l’assenso e l’alternativa', async t => {
@@ -167,7 +177,7 @@ test('la controproposta parte dai valori correnti, segue la modalità dell’ass
     await nodi['form-proposta'].dispatch('submit');
 
     assert.deepEqual(chiamate.at(-1), { url: URL_PROPOSTE, metodo: 'POST',
-        corpo: { modalita: 'IN_PRESENZA', dataOra: '2030-03-15T11:00', inRispostaA: 1, luogo: 'Sede di via Roma 1' } });
+        corpo: { revisione: 1, modalita: 'IN_PRESENZA', dataOra: '2030-03-15T11:00', luogo: 'Sede di via Roma 1' } });
     assert.equal(nodi['form-proposta'].hidden, true);
     assert.equal(nodi['esito-proposte'].textContent, 'Proposta inviata al Banco.');
     assert.match(nodi['proposta-corrente'].textContent, /La tua proposta · n\. 2/);
@@ -184,7 +194,7 @@ test('a distanza il luogo non si chiede e non si invia', async t => {
     assert.equal(campi.luogo.nodo.required, false);
     campi.dataOra.nodo.value = '2030-03-15T11:00';
     await nodi['form-proposta'].dispatch('submit');
-    assert.deepEqual(chiamate.at(-1).corpo, { modalita: 'A_DISTANZA', dataOra: '2030-03-15T11:00' });
+    assert.deepEqual(chiamate.at(-1).corpo, { revisione: 0, modalita: 'A_DISTANZA', dataOra: '2030-03-15T11:00' });
 });
 
 test('dopo un conflitto lo scambio si rilegge: la proposta superata non resta accettabile', async t => {
