@@ -271,6 +271,28 @@ class ArchivioEsitiIntegrazioneTest {
         assertArchivio(filtro("RIFIUTATA", null, null, Map.of()), List.of(dopoLaRiattivazione, scaduta));
     }
 
+    @Test
+    @DisplayName("Dopo revoca e riattivazione decise da Utenze restano fuori le richieste con dati scaduti, non le nuove")
+    void conservazioneDecisaDaUtenze() throws Exception {
+        UUID cora = dati.opt("OPT Cora", "napoli");
+        inviataEConclusa(aurora, accoglienza, "RIFIUTATA", Instant.parse("2019-05-10T10:00:00Z"));
+        inviataEConclusa(borea, accoglienza, "ANNULLATA", Instant.parse("2019-06-10T10:00:00Z"));
+        UUID diCora = inviataEConclusa(cora, accoglienza, "RIFIUTATA", Instant.parse("2019-07-10T10:00:00Z"));
+        // Aurora resta revocata; Borea torna attiva dopo la scadenza e invia una richiesta nuova.
+        revocataDaSeiAnni(aurora);
+        revocataDaSeiAnni(borea);
+        come(banco).post("/api/opt/{id}/riattiva", null, borea).andExpect(status().isOk());
+        Instant riattivazione = jdbc.queryForObject("select dati_scaduti_fino_a from utenze_account where id = ?",
+                Timestamp.class, borea).toInstant();
+        UUID nuovaDiBorea = inviataEConclusa(borea, orientamento, "RIFIUTATA", riattivazione.plusSeconds(1));
+
+        assertTrova("", diCora, nuovaDiBorea);
+        assertTrova("?esito=rifiutata", diCora, nuovaDiBorea);
+        assertTrova("?esito=annullata");
+        assertTrova("?testo=aurora");
+        assertTrova("?testo=borea", nuovaDiBorea);
+    }
+
     private static FiltroArchivio filtro(String esito, String dal, String al, Map<UUID, Instant> scadenze) {
         return new FiltroArchivio(new FiltroRichieste(esito == null ? null : StatoRichiesta.valueOf(esito), List.of(),
                 true), dal == null ? null : Instant.parse(dal), al == null ? null : Instant.parse(al), scadenze);
@@ -302,6 +324,19 @@ class ArchivioEsitiIntegrazioneTest {
         UUID id = conclusa(titolare, misura, stato);
         jdbc.update("update richieste set esito_il = ? where id = ?", Timestamp.from(Instant.parse(istante)), id);
         return id;
+    }
+
+    /** Richiesta inviata e conclusa nello stesso istante, per i confronti con la conservazione dei dati. */
+    private UUID inviataEConclusa(UUID titolare, long misura, String stato, Instant istante) {
+        UUID id = esito(titolare, misura, stato, istante.toString());
+        jdbc.update("update richieste set inviata_il = ? where id = ?", Timestamp.from(istante), id);
+        return id;
+    }
+
+    /** Revoca dal Banco, poi la riporta a sei anni fa: i dati dell'OPT sono oltre la conservazione. */
+    private void revocataDaSeiAnni(UUID opt) throws Exception {
+        come(banco).post("/api/opt/{id}/revoca", null, opt).andExpect(status().isOk());
+        jdbc.update("update utenze_account set revocato_il = revocato_il - interval '6 years' where id = ?", opt);
     }
 
     /** Una richiesta confermata porta con sé l'accordo, come chiede il vincolo sullo stato. */
