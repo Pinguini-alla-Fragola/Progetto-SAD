@@ -12,7 +12,7 @@
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
-    <script th:if="${passkeyAttive}" th:src="@{/js/passkey-account.js}" type="module"></script>
+    <script th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="opt" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>

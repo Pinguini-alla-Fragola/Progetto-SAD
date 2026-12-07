@@ -18,38 +18,25 @@ export async function collegaProfiloOpt(doc = document, { api: chiamata = api } 
     const moduloSede = doc.getElementById('modulo-sede-opt');
     const moduloFoto = doc.getElementById('modulo-foto-opt');
     if (!moduloSede && !moduloFoto) return;
-    const optId = moduloSede?.dataset.optId || '';
+    const optId = moduloFoto?.dataset.optId;
     const campoIndirizzo = moduloSede?.elements.namedItem('indirizzo');
     const esitoSede = moduloSede?.querySelector('.picus-esito');
     const esitoFoto = moduloFoto?.querySelector('.picus-esito');
-    const anteprima = moduloFoto?.querySelector('.profilo-foto-anteprima img');
-    const segnoTestata = doc.getElementById('profilo-segno-opt');
     const sceltaFoto = moduloFoto?.elements.namedItem('foto');
     const rimuovi = moduloFoto?.querySelector('[data-rimuovi-foto]');
 
     const mostraFoto = versione => {
         const url = versione != null && optId ? urlFotoOpt(optId, versione) : '';
-        if (anteprima) {
-            anteprima.hidden = !url;
-            if (url) anteprima.src = url;
-            else anteprima.removeAttribute('src');
+        for (const foto of doc.querySelectorAll('[data-foto-account]')) {
+            if (url) foto.src = url;
+            else foto.removeAttribute('src');
+            foto.hidden = !url;
         }
         if (rimuovi) rimuovi.hidden = !url;
-        if (segnoTestata) {
-            segnoTestata.querySelector('img')?.remove();
-            segnoTestata.classList.toggle('profilo-segno-foto', Boolean(url));
-            if (url) {
-                const foto = doc.createElement('img');
-                foto.src = url;
-                foto.alt = '';
-                segnoTestata.prepend(foto);
-            }
-        }
     };
 
-    const aggiorna = sede => {
+    const mostraIndirizzo = sede => {
         if (campoIndirizzo && sede?.indirizzo) campoIndirizzo.value = sede.indirizzo;
-        mostraFoto(sede?.fotoVersione ?? null);
     };
 
     moduloSede?.addEventListener('submit', async event => {
@@ -65,7 +52,7 @@ export async function collegaProfiloOpt(doc = document, { api: chiamata = api } 
         invio.disabled = true;
         mostraEsito(esitoSede, 'Cerchiamo l’indirizzo sulla mappa…');
         try {
-            aggiorna(await chiamata(URL_SEDE, { method: 'PUT', body: { indirizzo } }));
+            mostraIndirizzo(await chiamata(URL_SEDE, { method: 'PUT', body: { indirizzo } }));
             mostraEsito(esitoSede, 'Sede salvata: il Banco ti vede in questo punto sulla mappa.');
         } catch (causa) {
             const messaggio = causa.campi?.indirizzo;
@@ -91,33 +78,42 @@ export async function collegaProfiloOpt(doc = document, { api: chiamata = api } 
         } else {
             const dati = new FormData();
             dati.append('foto', file);
+            sceltaFoto.disabled = true;
+            rimuovi.disabled = true;
             mostraEsito(esitoFoto, 'Caricamento della foto…');
             try {
-                aggiorna(await chiamata(URL_FOTO, { method: 'PUT', body: dati }));
+                const sede = await chiamata(URL_FOTO, { method: 'PUT', body: dati });
+                mostraFoto(sede.fotoVersione);
                 mostraEsito(esitoFoto, 'Foto aggiornata.');
             } catch (causa) {
                 mostraEsito(esitoFoto, causa.campi?.foto || causa.message, { errore: true, mostraLogin: causa.stato === 401 });
+            } finally {
+                sceltaFoto.disabled = false;
+                rimuovi.disabled = false;
             }
         }
         sceltaFoto.value = '';
     });
 
     rimuovi?.addEventListener('click', async () => {
+        sceltaFoto.disabled = true;
         rimuovi.disabled = true;
         try {
-            aggiorna(await chiamata(URL_FOTO, { method: 'DELETE' }));
+            await chiamata(URL_FOTO, { method: 'DELETE' });
+            mostraFoto(null);
             mostraEsito(esitoFoto, 'Foto rimossa: sulla mappa torna l’icona predefinita.');
             sceltaFoto?.closest('label')?.focus?.();
         } catch (causa) {
             mostraEsito(esitoFoto, causa.message, { errore: true, mostraLogin: causa.stato === 401 });
         } finally {
+            sceltaFoto.disabled = false;
             rimuovi.disabled = false;
         }
     });
 
     try {
         const sede = await chiamata(URL_SEDE);
-        aggiorna(sede);
+        mostraIndirizzo(sede);
         if (moduloSede && !sede?.indirizzo) {
             mostraEsito(esitoSede, 'Indica via e numero civico della sede nel tuo comune: finché non la salvi, il Banco non ti vede sulla mappa.');
         }

@@ -13,6 +13,7 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
  *
  * @param nome nome visualizzato dell'account
  * @param iniziali iniziali del nome, per il cerchio
+ * @param urlFoto indirizzo della foto con la sua versione, oppure {@code null} per mostrare le iniziali
  * @param ruolo nome del ruolo mostrato sotto il nome
  * @param area area di lavoro del ruolo ({@code banco}, {@code opt} o {@code operatore}): indirizzo della dashboard e
  *        categorie del centro notifiche
@@ -21,12 +22,14 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
  * @param temi temi fra cui scegliere
  * @param aiuto voci del menu Aiuto
  */
-record TestataAccount(String nome, String iniziali, String ruolo, String area, SezioneAccount sezione,
+record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo, String area, SezioneAccount sezione,
         String tema, List<TemaDisponibile> temi, List<VoceAiuto> aiuto) {
 
     static TestataAccount di(Intestazione intestazione) {
         RuoloUtente ruolo = intestazione.ruolo();
-        return new TestataAccount(intestazione.nome(), intestazione.iniziali(), nomeRuolo(ruolo),
+        String urlFoto = intestazione.fotoVersione() == null ? null
+                : "/api/erogatori/opt/" + intestazione.accountId() + "/foto?v=" + intestazione.fotoVersione();
+        return new TestataAccount(intestazione.nome(), intestazione.iniziali(), urlFoto, nomeRuolo(ruolo),
                 ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),
                 TemiDisponibili.ELENCO, ContenutoAiuto.VOCI);
     }

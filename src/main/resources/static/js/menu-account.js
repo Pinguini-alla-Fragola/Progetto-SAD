@@ -19,6 +19,13 @@ function salvaTema(tema) {
 export function collegaMenuAccount(doc = document, { salva = salvaTema, esci: uscita = esci, finestra = window } = {}) {
     const pannello = doc.getElementById('menu-account');
     if (!pannello) return;
+    for (const foto of doc.querySelectorAll('.account-cerchio [data-foto-account]')) {
+        const mostraInizialiSeMancaFoto = () => {
+            if (foto.complete && !foto.naturalWidth) foto.hidden = true;
+        };
+        foto.addEventListener('error', mostraInizialiSeMancaFoto);
+        mostraInizialiSeMancaFoto();
+    }
     const esito = pannello.querySelector('[data-esito-menu]');
     collegaPannelloTestata(pannello, finestra);
     collegaTema(pannello.querySelector('[data-temi]'), doc.documentElement, esito, salva);
