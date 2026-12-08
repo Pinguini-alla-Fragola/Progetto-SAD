@@ -140,7 +140,6 @@
 </div>
 
 <div th:fragment="profiloOpt(utente, profilo, comune)" class="profilo-pagina">
-    <header class="vista-testata"><h2>Profilo</h2></header>
     <!--/* La foto è l'icona dell'organizzazione sulla mappa del Banco: si cambia appena scelta, fuori dal modulo. */-->
     <form id="modulo-foto-opt" class="profilo-foto" novalidate th:if="${utente != null and profilo != null}"
           th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
