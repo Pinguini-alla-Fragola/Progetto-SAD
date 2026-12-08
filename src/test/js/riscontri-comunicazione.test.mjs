@@ -464,3 +464,48 @@ test('una conferma arrivata compare da sola, con lo stesso filtro e il fuoco sul
     assert.deepEqual(righe(parti).map(({ nome }) => nome), ['OPT sintetica 3']);
     assert.equal(document.activeElement, parti.filtro.children[2], 'il fuoco passa alla pillola ridisegnata');
 });
+
+test('una rilettura automatica tiene comune e chi ha già avuto il promemoria, senza un secondo promemoria', async t => {
+    const elenco = [...CASERTA];
+    const parti = prepara(t, server(elenco, { sollecito: () => Response.json({ sollecitati: 2 }) }));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await scegliComune(parti, 'Caserta', 'Caserta');
+    await parti.sollecito.dispatch('click');
+    await setImmediate();
+    assert.deepEqual(post(parti).map(({ corpo }) => corpo), [{ destinatari: idDi([1, 3]) }]);
+
+    elenco[0] = riscontro(1, '2026-12-03T09:00:00Z', 'Agape Onlus', { comune: 'Caserta' });
+    await iscrizioni[0]({ automatica: true });
+
+    const lettura = parti.chiamate.filter(({ url, metodo }) => metodo === 'GET' && url === RISCONTRI).at(-1);
+    assert.equal(lettura.headers['X-Lettura-Automatica'], '1', 'la rilettura non conta come attività');
+    assert.equal(parti.numero.textContent, '2 di 5');
+    assert.equal(parti.comune.value, 'Caserta');
+    assert.deepEqual(nomi(parti), ['Agape Onlus', 'Associazione Sorriso', 'Casa Nostra']);
+    assert.deepEqual(pillole(parti).map(({ testo }) => testo), ['Tutti 3', 'Hanno letto 2', 'Non ancora 1']);
+    assert.equal(parti.barraSollecito.hidden, true, 'Casa Nostra ha già avuto il promemoria');
+
+    await parti.azzera.dispatch('click');
+    assert.equal(parti.azione.textContent, 'Promemoria a questi 2', 'restano solo Croce Rossa e Lucia Ferraro');
+});
+
+test('una rilettura automatica tiene tipo e pagina dell’elenco', async t => {
+    const elenco = [...Array.from({ length: 23 }, (_, i) => riscontro(i + 1)),
+        riscontro(24, null, 'Lucia Ferraro', { tipo: 'OPERATORE' })];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    parti.tipo.value = 'OPT';
+    await parti.tipo.dispatch('change');
+    await parti.successivi.dispatch('click');
+    assert.equal(parti.testoPagine.textContent, '11–20 di 23');
+
+    elenco[11] = riscontro(12, '2026-12-03T09:00:00Z');
+    await iscrizioni[0]({ automatica: true });
+
+    assert.equal(parti.tipo.value, 'OPT');
+    assert.equal(parti.testoPagine.textContent, '11–20 di 23');
+    assert.equal(righe(parti)[1].letta, 'true', 'la conferma arrivata compare nella stessa pagina');
+});
+
