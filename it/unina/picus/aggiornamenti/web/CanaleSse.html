@@ -148,7 +148,7 @@ comunque a ricollegarsi.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudi()" class="member-name-link">chiudi</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Chiude il flusso; chiamarlo più volte non ha effetti.</div>
+<div class="block">Chiude il flusso.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(java.util.List)" class="member-name-link">invia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/applicazione/Messaggio.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Messaggio</a>&gt;&nbsp;messaggi)</code></div>
@@ -237,8 +237,8 @@ comunque a ricollegarsi.</div>
 <h3>chiudi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">chiudi</span>()</div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../interno/applicazione/Canale.html#chiudi()">Canale</a></code></span></div>
-<div class="block">Chiude il flusso; chiamarlo più volte non ha effetti.</div>
+<div class="block">Chiude il flusso. Se il browser si è scollegato proprio ora, Tomcat ha già chiuso la richiesta per errore e
+rifiuta la chiusura da un thread dell'applicazione: non resta niente da fare.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../interno/applicazione/Canale.html#chiudi()">chiudi</a></code>&nbsp;in interface&nbsp;<code><a href="../interno/applicazione/Canale.html" title="interface in it.unina.picus.aggiornamenti.interno.applicazione">Canale</a></code></dd>

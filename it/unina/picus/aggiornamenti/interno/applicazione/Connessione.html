@@ -94,7 +94,8 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Un flusso aperto da una scheda del browser. Gli eventi si accodano in <a href="InAttesa.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione"><code>InAttesa</code></a> e partono da un thread
 dell'esecutore, mai da quello che li produce; ogni connessione ha al più un invio in corso, quindi un browser lento
-non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro.</div>
+non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro; se è di rete il
+flusso lo chiude il server, come chiede <code>ResponseBodyEmitter</code>, e l'applicazione non lo tocca più.</div>
 </div>
 </section>
 <section class="summary">
@@ -112,7 +113,7 @@ non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie 
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  jakarta.servlet.http.HttpSession&nbsp;sessione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executor.html" title="class or interface in java.util.concurrent" class="external-link">Executor</a>&nbsp;invii,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="Connessione.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Connessione</a>&gt;&nbsp;alGuasto)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="Connessione.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Connessione</a>&gt;&nbsp;alTermine)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -189,7 +190,7 @@ due schede oltre il limite non si espellono a vicenda.</div>
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  jakarta.servlet.http.HttpSession&nbsp;sessione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executor.html" title="class or interface in java.util.concurrent" class="external-link">Executor</a>&nbsp;invii,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="Connessione.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Connessione</a>&gt;&nbsp;alGuasto)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="Connessione.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Connessione</a>&gt;&nbsp;alTermine)</span></div>
 </div>
 </section>
 </li>

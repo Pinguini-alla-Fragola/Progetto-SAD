@@ -15,7 +15,8 @@ import jakarta.servlet.http.HttpSession;
 /**
  * Un flusso aperto da una scheda del browser. Gli eventi si accodano in {@link InAttesa} e partono da un thread
  * dell'esecutore, mai da quello che li produce; ogni connessione ha al più un invio in corso, quindi un browser lento
- * non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro.
+ * non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro; se è di rete il
+ * flusso lo chiude il server, come chiede {@code ResponseBodyEmitter}, e l'applicazione non lo tocca più.
  */
 public final class Connessione {
 
@@ -24,114 +25,130 @@ public final class Connessione {
     private final RuoloUtente ruolo;
     private final HttpSession sessione;
     private final Executor invii;
-    private final Consumer&lt;Connessione&gt; alGuasto;
+    private final Consumer&lt;Connessione&gt; alTermine;
 
-<span class="fc" id="L29">    private final InAttesa inAttesa = new InAttesa();</span>
+<span class="fc" id="L30">    private final InAttesa inAttesa = new InAttesa();</span>
     private boolean inInvio;
     private boolean chiusa;
 
     Connessione(Canale canale, UUID accountId, RuoloUtente ruolo, HttpSession sessione, Executor invii,
-<span class="fc" id="L34">            Consumer&lt;Connessione&gt; alGuasto) {</span>
-<span class="fc" id="L35">        this.canale = canale;</span>
-<span class="fc" id="L36">        this.accountId = accountId;</span>
-<span class="fc" id="L37">        this.ruolo = ruolo;</span>
-<span class="fc" id="L38">        this.sessione = sessione;</span>
-<span class="fc" id="L39">        this.invii = invii;</span>
-<span class="fc" id="L40">        this.alGuasto = alGuasto;</span>
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L35">            Consumer&lt;Connessione&gt; alTermine) {</span>
+<span class="fc" id="L36">        this.canale = canale;</span>
+<span class="fc" id="L37">        this.accountId = accountId;</span>
+<span class="fc" id="L38">        this.ruolo = ruolo;</span>
+<span class="fc" id="L39">        this.sessione = sessione;</span>
+<span class="fc" id="L40">        this.invii = invii;</span>
+<span class="fc" id="L41">        this.alTermine = alTermine;</span>
+<span class="fc" id="L42">    }</span>
 
     UUID accountId() {
-<span class="fc" id="L44">        return accountId;</span>
+<span class="fc" id="L45">        return accountId;</span>
     }
 
     RuoloUtente ruolo() {
-<span class="fc" id="L48">        return ruolo;</span>
+<span class="fc" id="L49">        return ruolo;</span>
     }
 
     HttpSession sessione() {
-<span class="fc" id="L52">        return sessione;</span>
+<span class="fc" id="L53">        return sessione;</span>
     }
 
     /** Identificativo attuale della sessione, che cambia per esempio allo sblocco delle impostazioni del Banco. */
     String sessioneId() {
         try {
-<span class="fc" id="L58">            return sessione.getId();</span>
-<span class="nc" id="L59">        } catch (IllegalStateException invalidata) {</span>
-<span class="nc" id="L60">            return null;</span>
+<span class="fc" id="L59">            return sessione.getId();</span>
+<span class="nc" id="L60">        } catch (IllegalStateException invalidata) {</span>
+<span class="nc" id="L61">            return null;</span>
         }
     }
 
     void accodaPronto() {
-<span class="fc" id="L65">        accoda(InAttesa::aggiungiPronto);</span>
-<span class="fc" id="L66">    }</span>
+<span class="fc" id="L66">        accoda(InAttesa::aggiungiPronto);</span>
+<span class="fc" id="L67">    }</span>
 
     void accodaBattito() {
-<span class="fc" id="L69">        accoda(InAttesa::aggiungiBattito);</span>
-<span class="fc" id="L70">    }</span>
+<span class="fc" id="L70">        accoda(InAttesa::aggiungiBattito);</span>
+<span class="fc" id="L71">    }</span>
 
     void accoda(Argomento argomento, UUID risorsaId) {
-<span class="fc" id="L73">        accoda(attesa -&gt; attesa.aggiungi(argomento, risorsaId));</span>
-<span class="fc" id="L74">    }</span>
+<span class="fc" id="L74">        accoda(attesa -&gt; attesa.aggiungi(argomento, risorsaId));</span>
+<span class="fc" id="L75">    }</span>
 
     /**
      * Invia {@code sostituito} dopo gli eventi già in attesa, poi chiude il flusso: il browser non lo riapre, così
      * due schede oltre il limite non si espellono a vicenda.
      */
     void congeda() {
-<span class="fc" id="L81">        accoda(InAttesa::aggiungiSostituito);</span>
-<span class="fc" id="L82">    }</span>
+<span class="fc" id="L82">        accoda(InAttesa::aggiungiSostituito);</span>
+<span class="fc" id="L83">    }</span>
 
     /** Smette di inviare e chiude il flusso; le chiamate successive non hanno effetti. */
     void chiudi() {
-<span class="fc" id="L86">        synchronized (this) {</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">            if (chiusa) {</span>
-<span class="fc" id="L88">                return;</span>
+<span class="fc" id="L87">        synchronized (this) {</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (chiusa) {</span>
+<span class="fc" id="L89">                return;</span>
             }
-<span class="fc" id="L90">            chiusa = true;</span>
-<span class="fc" id="L91">        }</span>
-<span class="fc" id="L92">        canale.chiudi();</span>
-<span class="fc" id="L93">    }</span>
+<span class="fc" id="L91">            chiusa = true;</span>
+<span class="fc" id="L92">        }</span>
+<span class="fc" id="L93">        canale.chiudi();</span>
+<span class="fc" id="L94">    }</span>
 
     private void accoda(Consumer&lt;InAttesa&gt; aggiunta) {
-<span class="fc" id="L96">        synchronized (this) {</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            if (chiusa) {</span>
-<span class="nc" id="L98">                return;</span>
+<span class="fc" id="L97">        synchronized (this) {</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">            if (chiusa) {</span>
+<span class="nc" id="L99">                return;</span>
             }
-<span class="fc" id="L100">            aggiunta.accept(inAttesa);</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (inInvio) {</span>
-<span class="fc" id="L102">                return;</span>
+<span class="fc" id="L101">            aggiunta.accept(inAttesa);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            if (inInvio) {</span>
+<span class="fc" id="L103">                return;</span>
             }
-<span class="fc" id="L104">            inInvio = true;</span>
-<span class="fc" id="L105">        }</span>
+<span class="fc" id="L105">            inInvio = true;</span>
+<span class="fc" id="L106">        }</span>
         try {
-<span class="fc" id="L107">            invii.execute(this::svuota);</span>
-<span class="nc" id="L108">        } catch (RejectedExecutionException registroFermo) {</span>
-<span class="nc" id="L109">            alGuasto.accept(this);</span>
-<span class="fc" id="L110">        }</span>
-<span class="fc" id="L111">    }</span>
+<span class="fc" id="L108">            invii.execute(this::svuota);</span>
+<span class="nc" id="L109">        } catch (RejectedExecutionException registroFermo) {</span>
+<span class="nc" id="L110">            termina();</span>
+<span class="fc" id="L111">        }</span>
+<span class="fc" id="L112">    }</span>
 
     private void svuota() {
         List&lt;Messaggio&gt; lotto;
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        while ((lotto = prossimoLotto()) != null) {</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        while ((lotto = prossimoLotto()) != null) {</span>
             try {
-<span class="fc" id="L117">                canale.invia(lotto);</span>
-<span class="fc" id="L118">            } catch (IOException | RuntimeException scritturaFallita) {</span>
-<span class="fc" id="L119">                alGuasto.accept(this);</span>
-<span class="fc" id="L120">                return;</span>
-<span class="fc" id="L121">            }</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (lotto.contains(Messaggio.SOSTITUITO)) {</span>
-<span class="fc" id="L123">                chiudi();</span>
+<span class="fc" id="L118">                canale.invia(lotto);</span>
+<span class="fc" id="L119">            } catch (IOException browserScollegato) {</span>
+<span class="fc" id="L120">                abbandona();</span>
+<span class="fc" id="L121">                return;</span>
+<span class="fc" id="L122">            } catch (RuntimeException scritturaFallita) {</span>
+<span class="fc" id="L123">                termina();</span>
 <span class="fc" id="L124">                return;</span>
+<span class="fc" id="L125">            }</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">            if (lotto.contains(Messaggio.SOSTITUITO)) {</span>
+<span class="fc" id="L127">                chiudi();</span>
+<span class="fc" id="L128">                return;</span>
             }
         }
-<span class="fc" id="L127">    }</span>
+<span class="fc" id="L131">    }</span>
+
+    /** Dopo un errore di rete smette di inviare e lascia il registro: il flusso lo chiude il server. */
+    private void abbandona() {
+<span class="fc" id="L135">        synchronized (this) {</span>
+<span class="fc" id="L136">            chiusa = true;</span>
+<span class="fc" id="L137">        }</span>
+<span class="fc" id="L138">        alTermine.accept(this);</span>
+<span class="fc" id="L139">    }</span>
+
+    private void termina() {
+<span class="fc" id="L142">        alTermine.accept(this);</span>
+<span class="fc" id="L143">        chiudi();</span>
+<span class="fc" id="L144">    }</span>
 
     private synchronized List&lt;Messaggio&gt; prossimoLotto() {
-<span class="fc bfc" id="L130" title="All 4 branches covered.">        if (chiusa || inAttesa.vuota()) {</span>
-<span class="fc" id="L131">            inInvio = false;</span>
-<span class="fc" id="L132">            return null;</span>
+<span class="fc bfc" id="L147" title="All 4 branches covered.">        if (chiusa || inAttesa.vuota()) {</span>
+<span class="fc" id="L148">            inInvio = false;</span>
+<span class="fc" id="L149">            return null;</span>
         }
-<span class="fc" id="L134">        return inAttesa.estrai();</span>
+<span class="fc" id="L151">        return inAttesa.estrai();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
