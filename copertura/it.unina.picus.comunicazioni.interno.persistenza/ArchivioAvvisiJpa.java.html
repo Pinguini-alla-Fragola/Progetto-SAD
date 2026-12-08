@@ -103,17 +103,17 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
 
     @Override
     public void registraSchedeComplete(int anno, int trimestre, Collection&lt;UUID&gt; destinatari, Instant istante) {
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
-<span class="fc" id="L107">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="nc" id="L107">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                     insert into comunicazioni_avvisi_operativi
                         (id, destinatario_id, tipo, registrato_il, anno, trimestre)
                     values (:id, :destinatario, 'SCHEDE_TRIMESTRE_COMPLETE', :istante, :anno, :trimestre)
                     on conflict do nothing
-<span class="fc" id="L112">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L113">                    .setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
-<span class="fc" id="L114">                    .setParameter(&quot;trimestre&quot;, trimestre).executeUpdate();</span>
-<span class="fc" id="L115">        }</span>
-<span class="fc" id="L116">    }</span>
+<span class="nc" id="L112">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="nc" id="L113">                    .setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
+<span class="nc" id="L114">                    .setParameter(&quot;trimestre&quot;, trimestre).executeUpdate();</span>
+<span class="nc" id="L115">        }</span>
+<span class="nc" id="L116">    }</span>
 
     @Override
     public void registraComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante) {

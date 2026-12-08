@@ -52,12 +52,11 @@ public class CatalogoController {
     /**
      * Elenca le misure attive selezionabili nelle nuove richieste e offerte.
      *
-     * @param attore identità autenticata corrente
      * @return misure attive ordinate per codice
      */
     @GetMapping(&quot;/misure&quot;)
-    public List&lt;Misura&gt; elencoMisureAttive(IdentitaAutenticata attore) {
-<span class="fc" id="L60">        return catalogo.elencoMisureAttive();</span>
+    public List&lt;Misura&gt; elencoMisureAttive() {
+<span class="fc" id="L59">        return catalogo.elencoMisureAttive();</span>
     }
 
     /**
@@ -68,17 +67,9 @@ public class CatalogoController {
      */
     @GetMapping(&quot;/misure/tutte&quot;)
     public List&lt;Misura&gt; elencoMisure(IdentitaAutenticata attore) {
-<span class="fc" id="L71">        return gestione.elencoMisure(attore);</span>
+<span class="fc" id="L70">        return gestione.elencoMisure(attore);</span>
     }
 
-    /**
-     * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
-     *
-     * @param attore identità autenticata corrente
-     * @param id identificativo stabile della misura
-     * @return dettaglio della misura trovata
-     * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
-     */
     /** Limite di misure per consultazione in blocco. */
     private static final int MASSIMO_MISURE_IN_BLOCCO = 200;
 
@@ -86,22 +77,28 @@ public class CatalogoController {
      * Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.
      * Gli identificativi sconosciuti sono omessi.
      *
-     * @param attore identità autenticata corrente
      * @param ids identificativi stabili delle misure
      * @return misure trovate, nell'ordine richiesto
      */
     @GetMapping(value = &quot;/misure&quot;, params = &quot;ids&quot;)
-    public List&lt;Misura&gt; consultaMisure(IdentitaAutenticata attore, @RequestParam List&lt;Long&gt; ids) {
-<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (ids.size() &gt; MASSIMO_MISURE_IN_BLOCCO) {</span>
-<span class="nc" id="L96">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Troppe misure in una sola consultazione&quot;);</span>
+    public List&lt;Misura&gt; consultaMisure(@RequestParam List&lt;Long&gt; ids) {
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (ids.size() &gt; MASSIMO_MISURE_IN_BLOCCO) {</span>
+<span class="nc" id="L86">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Troppe misure in una sola consultazione&quot;);</span>
         }
-<span class="fc" id="L98">        var trovate = catalogo.cercaMisure(ids);</span>
-<span class="fc" id="L99">        return ids.stream().distinct().map(trovate::get).filter(Objects::nonNull).toList();</span>
+<span class="fc" id="L88">        var trovate = catalogo.cercaMisure(ids);</span>
+<span class="fc" id="L89">        return ids.stream().distinct().map(trovate::get).filter(Objects::nonNull).toList();</span>
     }
 
+    /**
+     * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
+     *
+     * @param id identificativo stabile della misura
+     * @return dettaglio della misura trovata
+     * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
+     */
     @GetMapping(&quot;/misure/{id}&quot;)
-    public Misura consultaMisura(IdentitaAutenticata attore, @PathVariable long id) {
-<span class="fc" id="L104">        return catalogo.cercaMisura(id).orElseThrow(MisuraNonTrovataException::new);</span>
+    public Misura consultaMisura(@PathVariable long id) {
+<span class="fc" id="L101">        return catalogo.cercaMisura(id).orElseThrow(MisuraNonTrovataException::new);</span>
     }
 
     /**
@@ -114,8 +111,8 @@ public class CatalogoController {
      */
     @PostMapping(value = &quot;/misure&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;Misura&gt; creaMisura(IdentitaAutenticata attore, @RequestBody MisuraJson.Creazione corpo) {
-<span class="fc" id="L117">        Misura creata = gestione.creaMisura(attore, corpo.dati());</span>
-<span class="fc" id="L118">        return ResponseEntity.created(URI.create(&quot;/api/catalogo/misure/&quot; + creata.id())).body(creata);</span>
+<span class="fc" id="L114">        Misura creata = gestione.creaMisura(attore, corpo.dati());</span>
+<span class="fc" id="L115">        return ResponseEntity.created(URI.create(&quot;/api/catalogo/misure/&quot; + creata.id())).body(creata);</span>
     }
 
     /**
@@ -135,7 +132,7 @@ public class CatalogoController {
     @PutMapping(value = &quot;/misure/{id}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public Misura aggiornaMisura(
             IdentitaAutenticata attore, @PathVariable long id, @RequestBody MisuraJson.Aggiornamento corpo) {
-<span class="fc" id="L138">        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva());</span>
+<span class="fc" id="L135">        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva());</span>
     }
 
     /**
@@ -152,18 +149,17 @@ public class CatalogoController {
             IdentitaAutenticata attore,
             @PathVariable long id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L155">        return gestione.disattivaMisura(attore, id);</span>
+<span class="fc" id="L152">        return gestione.disattivaMisura(attore, id);</span>
     }
 
     /**
      * Elenca i comuni censiti nel catalogo.
      *
-     * @param attore identità autenticata corrente
      * @return comuni ordinati per nome
      */
     @GetMapping(&quot;/comuni&quot;)
-    public List&lt;Comune&gt; elencoComuni(IdentitaAutenticata attore) {
-<span class="fc" id="L166">        return catalogo.elencoComuni();</span>
+    public List&lt;Comune&gt; elencoComuni() {
+<span class="fc" id="L162">        return catalogo.elencoComuni();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

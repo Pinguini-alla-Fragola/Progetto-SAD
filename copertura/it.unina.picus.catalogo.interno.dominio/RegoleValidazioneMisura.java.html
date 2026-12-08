@@ -67,7 +67,7 @@ public final class RegoleValidazioneMisura {
     private static String validaCampo(String valore, SpecificaCampo specifica, Errori errori) {
 <span class="fc bfc" id="L68" title="All 2 branches covered.">        String pulito = valore == null ? &quot;&quot; : valore.strip();</span>
 <span class="fc bfc" id="L69" title="All 2 branches covered.">        if (pulito.isEmpty()</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">                || pulito.length() &gt; specifica.lunghezzaMassima()</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                || pulito.codePointCount(0, pulito.length()) &gt; specifica.lunghezzaMassima()</span>
 <span class="fc bfc" id="L71" title="All 2 branches covered.">                || Testo.contieneCaratteriDiControllo(pulito, specifica.impaginazione())) {</span>
 <span class="fc" id="L72">            errori.aggiungi(specifica.nomeCampo(), specifica.messaggioErrore());</span>
         }

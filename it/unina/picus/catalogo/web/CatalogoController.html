@@ -66,14 +66,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#elencoMisureAttive(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoMisureAttive(IdentitaAutenticata)</a></li>
+<li><a href="#elencoMisureAttive()" tabindex="0">elencoMisureAttive()</a></li>
 <li><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoMisure(IdentitaAutenticata)</a></li>
-<li><a href="#consultaMisure(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" tabindex="0">consultaMisure(IdentitaAutenticata, List)</a></li>
-<li><a href="#consultaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">consultaMisura(IdentitaAutenticata, long)</a></li>
+<li><a href="#consultaMisure(java.util.List)" tabindex="0">consultaMisure(List)</a></li>
+<li><a href="#consultaMisura(long)" tabindex="0">consultaMisura(long)</a></li>
 <li><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.MisuraJson.Creazione)" tabindex="0">creaMisura(IdentitaAutenticata, MisuraJson.Creazione)</a></li>
 <li><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.MisuraJson.Aggiornamento)" tabindex="0">aggiornaMisura(IdentitaAutenticata, long, MisuraJson.Aggiornamento)</a></li>
 <li><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">disattivaMisura(IdentitaAutenticata, long, ComandoSenzaCampiJson)</a></li>
-<li><a href="#elencoComuni(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoComuni(IdentitaAutenticata)</a></li>
+<li><a href="#elencoComuni()" tabindex="0">elencoComuni()</a></li>
 </ol>
 </li>
 </ol>
@@ -137,12 +137,12 @@ loadScripts(document, 'script');</script>
 <div class="block">Sostituisce i dati aggiornabili di una misura conservandone l'identificativo.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">consultaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;id)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaMisura(long)" class="member-name-link">consultaMisura</a><wbr>(long&nbsp;id)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaMisure(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" class="member-name-link">consultaMisure</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;ids)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaMisure(java.util.List)" class="member-name-link">consultaMisure</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;ids)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.</div>
 </div>
@@ -160,7 +160,7 @@ loadScripts(document, 'script');</script>
 <div class="block">Disattiva una misura esistente per le nuove selezioni e conserva il riferimento storico.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoComuni(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoComuni</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoComuni()" class="member-name-link">elencoComuni</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca i comuni censiti nel catalogo.</div>
 </div>
@@ -170,7 +170,7 @@ loadScripts(document, 'script');</script>
 <div class="block">Elenca per il Banco tutte le misure del catalogo, comprese quelle disattivate.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoMisureAttive(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoMisureAttive</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoMisureAttive()" class="member-name-link">elencoMisureAttive</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca le misure attive selezionabili nelle nuove richieste e offerte.</div>
 </div>
@@ -215,15 +215,13 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="elencoMisureAttive(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="elencoMisureAttive()">
 <h3>elencoMisureAttive</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/misure")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">elencoMisureAttive</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">elencoMisureAttive</span>()</div>
 <div class="block">Elenca le misure attive selezionabili nelle nuove richieste e offerte.</div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità autenticata corrente</dd>
 <dt>Returns:</dt>
 <dd>misure attive ordinate per codice</dd>
 </dl>
@@ -247,19 +245,17 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="consultaMisure(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)">
+<section class="detail" id="consultaMisure(java.util.List)">
 <h3>consultaMisure</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping(value="/misure",
             params="ids")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">consultaMisure</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- @RequestParam
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">consultaMisure</span><wbr><span class="parameters">(@RequestParam
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;ids)</span></div>
 <div class="block">Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.
 Gli identificativi sconosciuti sono omessi.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità autenticata corrente</dd>
 <dd><code>ids</code> - identificativi stabili delle misure</dd>
 <dt>Returns:</dt>
 <dd>misure trovate, nell'ordine richiesto</dd>
@@ -268,13 +264,21 @@ Gli identificativi sconosciuti sono omessi.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="consultaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)">
+<section class="detail" id="consultaMisura(long)">
 <h3>consultaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/misure/{id}")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">consultaMisura</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- @PathVariable
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">consultaMisura</span><wbr><span class="parameters">(@PathVariable
  long&nbsp;id)</span></div>
+<div class="block">Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>id</code> - identificativo stabile della misura</dd>
+<dt>Returns:</dt>
+<dd>dettaglio della misura trovata</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../interno/dominio/MisuraNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonTrovataException</a></code> - se l'identificativo non corrisponde ad alcuna misura</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -352,15 +356,13 @@ Se la misura è già disattivata, restituisce il suo stato corrente.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="elencoComuni(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="elencoComuni()">
 <h3>elencoComuni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/comuni")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</span>&nbsp;<span class="element-name">elencoComuni</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</span>&nbsp;<span class="element-name">elencoComuni</span>()</div>
 <div class="block">Elenca i comuni censiti nel catalogo.</div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità autenticata corrente</dd>
 <dt>Returns:</dt>
 <dd>comuni ordinati per nome</dd>
 </dl>

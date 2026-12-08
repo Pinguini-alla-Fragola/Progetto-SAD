@@ -42,8 +42,8 @@ class AvvisoSchedeComplete {
 <span class="fc" id="L42">        boolean completo = utenze.elencoAccountAttivi(RuoloUtente.OPERATORE).stream()</span>
 <span class="fc" id="L43">                .map(AccountSintetico::id)</span>
 <span class="fc" id="L44">                .allMatch(autori::contains);</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (completo) {</span>
-<span class="fc" id="L46">            notifiche.notificaSchedeComplete(trimestre.anno(), trimestre.numero());</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (completo) {</span>
+<span class="nc" id="L46">            notifiche.notificaSchedeComplete(trimestre.anno(), trimestre.numero());</span>
         }
 <span class="fc" id="L48">    }</span>
 }
