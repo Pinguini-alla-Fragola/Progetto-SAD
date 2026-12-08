@@ -174,6 +174,7 @@ public final class RichiesteApi {
      * @param tipoDestinatario persona o nucleo
      * @param comuneCodice comune della richiesta
      * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
+     * @param assegnato la richiesta è assegnata all'account che ha ricevuto il contatto
      */
     public record DettaglioContatto(
         ContattoDisponibilita contatto,
@@ -181,7 +182,8 @@ public final class RichiesteApi {
         String nomeMisura,
         TipoDestinatario tipoDestinatario,
         String comuneCodice,
-        boolean rispondibile) {}
+        boolean rispondibile,
+        boolean assegnato) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
     public sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}

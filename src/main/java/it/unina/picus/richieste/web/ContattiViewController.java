@@ -1,10 +1,12 @@
 package it.unina.picus.richieste.web;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
@@ -25,8 +27,10 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 
@@ -46,8 +50,14 @@ class ContattiViewController {
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
             StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
             StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
+    private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
-            .withZone(ZoneId.of("Europe/Rome"));
+            .withZone(ROMA);
+    /** Vista della OPT titolare: «5 nov 2026 alle 18:20» e le tre righe del biglietto dell'appuntamento. */
+    private static final DateTimeFormatter DATA_DISCORSIVA = formato("d MMM uuuu 'alle' HH:mm");
+    private static final DateTimeFormatter GIORNO = formato("d");
+    private static final DateTimeFormatter MESE_ANNO = formato("MMMM uuuu");
+    private static final DateTimeFormatter GIORNO_SETTIMANA_ORA = formato("EEEE', ore' HH:mm");
 
     ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
             ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni) {
@@ -92,6 +102,10 @@ class ContattiViewController {
                 .map(c -> c.descrizioneTerritoriale()).orElse(""));
         modello.addAttribute("comuneIstat", comuneCatalogo
                 .map(c -> c.codiceIstat() != null ? c.codiceIstat() : "").orElse(""));
+        modello.addAttribute("comuneConProvincia", comuneCatalogo
+                .map(c -> c.siglaProvincia() != null ? c.nome() + " (" + c.siglaProvincia() + ")" : c.nome())
+                .orElse(dettaglio.comuneCodice()));
+        modello.addAttribute("destinatario", destinatario(dettaglio.tipoDestinatario(), dettaglio.personeNucleo()));
         modello.addAttribute("dataInvio", DATA.format(dettaglio.richiesta().inviataIl()));
         if (dettaglio.esitoIl() != null) {
             // Confermata, rifiutata o annullata: l'istante viene dallo storico dei cambi di stato.
@@ -99,16 +113,19 @@ class ContattiViewController {
             modello.addAttribute("dataEsito", DATA.format(dettaglio.esitoIl()));
         }
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
-        // La OPT che ha inviato la richiesta ne segue l'andamento in una vista a colonna unica.
-        modello.addAttribute("vistaTitolare", identita.ruolo() == RuoloUtente.OPT
-                && identita.accountId().equals(dettaglio.titolareId()));
+        // La OPT che ha inviato la richiesta ne segue l'andamento in una pagina sua (dettaglio-titolare).
+        boolean vistaTitolare = identita.ruolo() == RuoloUtente.OPT
+                && identita.accountId().equals(dettaglio.titolareId());
+        modello.addAttribute("vistaTitolare", vistaTitolare);
         if (dettaglio.titolareId() != null) {
             modello.addAttribute("nomeOptRichiedente", utenze.cercaAccount(dettaglio.titolareId())
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("OPT non disponibile"));
         }
         if (dettaglio.erogatoreAssegnatoId() != null) {
-            modello.addAttribute("nomeErogatore", utenze.cercaAccount(dettaglio.erogatoreAssegnatoId())
+            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());
+            modello.addAttribute("nomeErogatore", erogatore
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
+            erogatore.ifPresent(account -> modello.addAttribute("ruoloErogatore", account.ruolo().name()));
         }
         if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {
             modello.addAttribute("accordoPresenza", accordo);
@@ -132,10 +149,18 @@ class ContattiViewController {
         if (prima != null) {
             modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
         }
+        tappaChiusura(dettaglio.richiesta().stato(), prima, dettaglio.erogatoreAssegnatoId()).ifPresent(tappa -> {
+            modello.addAttribute("tappaChiusura", tappa);
+            modello.addAttribute("etichettaChiusura", ETICHETTE_STATO.get(dettaglio.richiesta().stato()));
+        });
         modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
         modello.addAttribute("annullamentoDisponibile", consentite.contains(AzioneRichiesta.ANNULLA));
         modello.addAttribute("motivoAnnullamentoObbligatorio",
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
+        if (vistaTitolare) {
+            aggiungiDateTitolare(dettaglio.esitoIl(), dettaglio.accordo(), modello);
+            return "richieste/dettaglio-titolare";
+        }
         return "richieste/dettaglio";
     }
 
@@ -160,6 +185,59 @@ class ContattiViewController {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String richiestaNonTrovata() {
         return "error/404";
+    }
+
+    /** Date della pagina del titolare scritte per esteso: l'esito e il biglietto dell'appuntamento, ora di Roma. */
+    private static void aggiungiDateTitolare(Instant esitoIl, DettagliAccordo accordo, Model modello) {
+        if (esitoIl != null) {
+            modello.addAttribute("quandoEsito", DATA_DISCORSIVA.format(esitoIl));
+            modello.addAttribute("articoloEsito", articolo(esitoIl));
+        }
+        Instant appuntamento = switch (accordo) {
+            case AccordoInPresenza presenza -> presenza.dataOra();
+            case AccordoADistanza distanza -> distanza.dataOra();
+            case null -> null;
+        };
+        if (appuntamento != null) {
+            modello.addAttribute("giornoAccordo", GIORNO.format(appuntamento));
+            modello.addAttribute("meseAccordo", MESE_ANNO.format(appuntamento));
+            modello.addAttribute("orarioAccordo", GIORNO_SETTIMANA_ORA.format(appuntamento));
+            modello.addAttribute("quandoAccordo", DATA_DISCORSIVA.format(appuntamento));
+            modello.addAttribute("articoloAccordo", articolo(appuntamento));
+        }
+    }
+
+    /** {@return «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov»} */
+    static String articolo(Instant istante) {
+        int giorno = istante.atZone(ROMA).getDayOfMonth();
+        return giorno == 8 || giorno == 11 ? "l’" : "il ";
+    }
+
+    private static DateTimeFormatter formato(String schema) {
+        return DateTimeFormatter.ofPattern(schema, Locale.ITALIAN).withZone(ROMA);
+    }
+
+    /** {@return «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata} */
+    static String destinatario(TipoDestinatario tipo, Integer persone) {
+        if (tipo != TipoDestinatario.NUCLEO) {
+            return "Persona";
+        }
+        if (persone == null) {
+            return "Nucleo familiare";
+        }
+        return "Nucleo familiare · " + persone + (persone == 1 ? " persona" : " persone");
+    }
+
+    /**
+     * Tappa in cui si è fermata una pratica chiusa senza appuntamento: per l'annullata quella raggiunta prima
+     * dell'annullamento, per la rifiutata la ricerca o la programmazione, secondo che l'erogatore fosse già assegnato.
+     */
+    private OptionalInt tappaChiusura(StatoRichiesta stato, StatoRichiesta prima, UUID erogatoreAssegnato) {
+        return switch (stato) {
+            case ANNULLATA -> annullamento.tappaRaggiunta(prima);
+            case RIFIUTATA -> OptionalInt.of(erogatoreAssegnato != null ? 2 : 1);
+            default -> OptionalInt.empty();
+        };
     }
 
     private static void impostaRitorno(RuoloUtente ruolo, String provenienza, Model modello) {

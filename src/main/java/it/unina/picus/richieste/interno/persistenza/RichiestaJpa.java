@@ -103,6 +103,11 @@ public class RichiestaJpa {
         return stato;
     }
 
+    /** {@return account che eroga la misura, o null finché la richiesta non è assegnata} */
+    UUID getErogatoreId() {
+        return erogatoreId;
+    }
+
     /** {@return istante dell'esito attuale, se la pratica ne ha uno con data nota} */
     Instant getEsitoIl() {
         return esitoIl;
