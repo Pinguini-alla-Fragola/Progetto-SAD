@@ -1,7 +1,10 @@
 package it.unina.picus.richieste.web;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -22,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
@@ -29,9 +33,11 @@ import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
+import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 
@@ -47,6 +53,9 @@ class ContattiViewController {
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
     private final AzioniConsentite azioni;
+    private final DisponibilitaService disponibilita;
+    private final NomiAccountApi nomi;
+    private final Clock orologio;
     private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
             StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
@@ -61,12 +70,16 @@ class ContattiViewController {
     private static final DateTimeFormatter GIORNO_SETTIMANA_ORA = formato("EEEE', ore' HH:mm");
 
     ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
-            ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni) {
+            ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni, DisponibilitaService disponibilita,
+            NomiAccountApi nomi, Clock orologio) {
         this.richieste = richieste;
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.annullamento = annullamento;
         this.azioni = azioni;
+        this.disponibilita = disponibilita;
+        this.nomi = nomi;
+        this.orologio = orologio;
     }
 
     /** Area dell'account, per mostrare in ogni vista il menu delle sue sezioni. */
@@ -126,7 +139,13 @@ class ContattiViewController {
             var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());
             modello.addAttribute("nomeErogatore", erogatore
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
+            modello.addAttribute("tipoErogatore", erogatore.map(account -> account.ruolo() == RuoloUtente.OPERATORE
+                    ? "Operatore del Banco" : "OPT").orElse(null));
             erogatore.ifPresent(account -> modello.addAttribute("ruoloErogatore", account.ruolo().name()));
+        }
+        if (identita.ruolo() == RuoloUtente.BANCO) {
+            aggiungiCoordinamento(identita, richiestaId, dettaglio.richiesta().stato(),
+                    dettaglio.richiesta().inviataIl(), modello);
         }
         if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {
             modello.addAttribute("accordoPresenza", accordo);
@@ -190,6 +209,23 @@ class ContattiViewController {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String richiestaNonTrovata() {
         return "error/404";
+    }
+
+    /**
+     * Contatti della pratica e attesa in coda, che il Banco vede nel riepilogo e nel prossimo passo.
+     */
+    private void aggiungiCoordinamento(IdentitaAutenticata banco, UUID richiestaId, StatoRichiesta stato,
+            Instant inviataIl, Model modello) {
+        var contatti = disponibilita.elencoContatti(banco, richiestaId);
+        var erogatori = contatti.stream().map(ContattoDisponibilita::erogatoreId).collect(Collectors.toSet());
+        modello.addAttribute("contatti", StoricoContattiVista.di(contatti,
+                erogatori.isEmpty() ? Map.of() : nomi.nomiVisualizzati(erogatori)));
+        if (stato == StatoRichiesta.CREATA) {
+            long giorni = ChronoUnit.DAYS.between(inviataIl.atZone(ROMA).toLocalDate(),
+                    orologio.instant().atZone(ROMA).toLocalDate());
+            modello.addAttribute("attesaInCoda", giorni <= 0 ? "In coda da oggi"
+                    : giorni == 1 ? "In coda da ieri" : "In coda da " + giorni + " giorni");
+        }
     }
 
     /** Date della pagina del titolare scritte per esteso: l'esito e il biglietto dell'appuntamento, ora di Roma. */

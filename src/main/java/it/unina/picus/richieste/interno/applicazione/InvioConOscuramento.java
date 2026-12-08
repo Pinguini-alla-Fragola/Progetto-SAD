@@ -124,6 +124,11 @@ class InvioConOscuramento implements InvioRichiesteApi {
     }
 
     @Override
+    public void segnaCodaAperta(IdentitaAutenticata attore) {
+        servizio.segnaCodaAperta(attore);
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
         return servizio.consultaRichiesta(attore, richiestaId);
     }

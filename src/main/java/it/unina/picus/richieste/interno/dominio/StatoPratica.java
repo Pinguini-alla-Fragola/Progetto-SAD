@@ -60,6 +60,16 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
     }
 
     /**
+     * Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.
+     *
+     * @param pratica pratica su cui si verifica la consultazione
+     * @throws ConflittoRichiestaException se lo stato non mostra più gli erogatori compatibili
+     */
+    default void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
+        verificaRicercaAperta(pratica);
+    }
+
+    /**
      * Registra insieme assegnatario, ambito e passaggio In programmazione.
      *
      * @param pratica pratica nello stato corrente

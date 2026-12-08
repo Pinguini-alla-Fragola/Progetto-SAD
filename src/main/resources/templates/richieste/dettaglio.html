@@ -18,110 +18,67 @@
 <body class="flow-page request-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Area di lavoro')}"></header>
-<main id="contenuto" class="request-detail" th:classappend="${richiesta.stato.name() != 'CONFERMATA' ? 'pratica' : null}" tabindex="-1"
+<main id="contenuto" class="request-detail pratica" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${richiesta.stato.name()},data-azioni=${#strings.listJoin(azioni, ' ')},data-banco=${banco},data-misura=${richiesta.nomeMisura},data-opt=${nomeOptRichiedente}">
-    <th:block th:if="${richiesta.stato.name() == 'CONFERMATA'}">
-    <header class="request-heading">
-        <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
-        <span class="badge-stato" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
-              th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(richiesta.stato.name(), '_', ' ')))}">Creata</span>
-    </header>
+    <th:block th:with="stato=${richiesta.stato.name()},chiusa=${stato == 'CONFERMATA' or stato == 'RIFIUTATA' or stato == 'ANNULLATA'}">
+    <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{richieste/dettaglio-parti :: fattiPratica}, ~{richieste/dettaglio-parti :: vociPratica})}"></header>
 
-    <div class="request-state-message">
-        <p th:if="${dataEsito == null}">L’appuntamento è confermato.</p>
-        <p th:if="${dataEsito != null}">L’appuntamento è stato confermato il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time>.</p>
-    </div>
+    <section class="pratica-passo" th:classappend="${chiusa ? 'pratica-passo-neutro' : null}" aria-label="Prossimo passo">
+        <p class="passo-testo">
+            <span id="coordinamento-esito" class="picus-esito" role="status" th:switch="${stato}">
+                <th:block th:case="'CREATA'" th:text="${banco ? 'Prendi in carico la richiesta per contattare gli erogatori.' : 'In attesa della presa in carico del Banco.'}"></th:block>
+                <th:block th:case="'PRESA_IN_CARICO'" th:text="${banco ? 'Caricamento dei contatti…' : 'Il Banco sta cercando un erogatore.'}"></th:block>
+                <th:block th:case="'IN_PROGRAMMAZIONE'">Caricamento delle proposte…</th:block>
+                <th:block th:case="'CONFERMATA'">Appuntamento confermato.</th:block>
+                <th:block th:case="'RIFIUTATA'">Richiesta rifiutata: nessun erogatore disponibile.</th:block>
+                <th:block th:case="'ANNULLATA'" th:text="${statoPrimaAnnullamento != null ? 'Richiesta annullata mentre era «' + statoPrimaAnnullamento + '».' : 'Richiesta annullata.'}"></th:block>
+            </span>
+            <span class="passo-nota" th:if="${attesaInCoda != null}" th:text="${attesaInCoda}"></span>
+            <span class="passo-nota" th:if="${dataEsito != null}">Il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></span>
+        </p>
+        <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
+    </section>
+    <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
 
-    <div class="request-layout">
-        <div class="request-information">
-            <section aria-labelledby="titolo-riepilogo">
-                <h2 id="titolo-riepilogo">Riepilogo della richiesta</h2>
-                <dl th:replace="~{richieste/dettaglio-parti :: datiRiepilogo}"></dl>
+    <div class="pratica-corpo" th:classappend="${banco ? null : 'pratica-corpo-unico'}">
+        <aside class="pratica-riepilogo riepilogo-blocchi" th:if="${banco}" aria-label="Riepilogo">
+            <section class="riepilogo-blocco" aria-labelledby="titolo-bisogno">
+                <h2 id="titolo-bisogno">Bisogno e contesto</h2>
+                <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
+                <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
             </section>
-            <th:block th:if="${dettaglio.titolareId != null}"><section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section></th:block>
-            <section class="request-section" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento">
-                <h2 id="titolo-appuntamento">Appuntamento confermato</h2>
-                <p class="appointment-date" th:text="${dataAccordo}"></p>
-                <th:block th:if="${accordoPresenza != null}">
-                    <p>In presenza · <span th:text="${accordoPresenza.luogo}"></span></p>
-                    <p th:text="${accordoPresenza.nomeReferente + ' ' + accordoPresenza.cognomeReferente}"></p>
-                    <p>Telefono del referente: <span th:text="${accordoPresenza.telefonoReferente}"></span></p>
-                </th:block>
-                <th:block th:if="${accordoRemoto != null}">
-                    <p>A distanza</p>
-                    <a th:href="${accordoRemoto.link}" th:text="${accordoRemoto.link}" target="_blank" rel="noopener noreferrer"></a>
-                </th:block>
+            <section class="riepilogo-blocco" th:if="${nomeErogatore != null}" aria-labelledby="titolo-erogatore">
+                <h2 id="titolo-erogatore">Erogatore</h2>
+                <div class="erogatore-assegnato">
+                    <span class="erogatore-assegnato-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (tipoErogatore == 'OPT' ? 'people' : 'building')}"></use></svg></span>
+                    <div><strong th:text="${nomeErogatore}"></strong><span th:if="${tipoErogatore != null}" th:text="${tipoErogatore}"></span></div>
+                </div>
             </section>
-        </div>
-
-        <aside class="request-coordination" th:if="${banco}" aria-labelledby="titolo-coordinamento">
-            <h2 id="titolo-coordinamento">Coordinamento del Banco</h2>
-            <a class="btn btn-secondary btn-sm" th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId},da=${ritornoVista})}">Storico dei contatti</a>
+            <section class="riepilogo-blocco" aria-labelledby="titolo-contatti">
+                <h2 id="titolo-contatti">Contatti</h2>
+                <p class="picus-meta" th:if="${contatti.voci.isEmpty()}">Nessun erogatore contattato.</p>
+                <button id="apri-storico" class="contatti-riga" type="button" aria-haspopup="dialog" th:unless="${contatti.voci.isEmpty()}">
+                    <span><strong th:text="${contatti.titolo()}">Erogatori contattati</strong>
+                        <span class="conti"><span th:each="conteggio : ${contatti.conteggi}"><span class="punto" th:classappend="${'punto-' + #strings.toLowerCase(conteggio.esito.name())}"></span><th:block th:text="${conteggio.testo}"></th:block></span></span></span>
+                    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>
+                </button>
+            </section>
         </aside>
 
-        <section class="request-reference" aria-labelledby="titolo-riferimenti">
-            <h2 id="titolo-riferimenti">Riferimenti della pratica</h2>
-            <p><span>Identificativo</span><code id="dettaglio-id" th:text="${richiesta.id}"></code></p>
-        </section>
-        <th:block th:if="${annullamentoDisponibile}"><button id="menu-annulla" type="button" class="btn btn-ghost btn-sm annulla-apri">Annulla la richiesta</button>
-            <dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
-    </div>
-    <a th:href="${dashboard}" class="btn btn-secondary request-back">Torna all’area di lavoro</a>
-    </th:block>
-    <th:block th:if="${richiesta.stato.name() != 'CONFERMATA'}">
-    <header class="pratica-testata">
-        <div class="pratica-titolo">
-            <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
-            <p th:text="${nomeOptRichiedente != null ? nomeOptRichiedente + ', ' + comune : comune}"></p>
-            <p th:if="${dataEsito != null}"><span th:text="${etichettaEsito}">Annullata</span> il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></p>
-        </div>
-        <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa != null}">
-            <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} }"
-                th:attr="data-fatta=${passo.index < tappa or tappa == passo.size - 1 ? 'true' : null},aria-current=${passo.index == tappa ? 'step' : null}"
-                th:text="${nome}"></li>
-        </ol>
-        <ol class="tappe tappe-annullate" aria-label="Fin dove era arrivata la richiesta" th:if="${tappaAnnullamento != null}">
-            <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} }"
-                th:attr="data-fatta=${passo.index < tappaAnnullamento ? 'true' : null},data-annullata=${passo.index == tappaAnnullamento ? 'true' : null},aria-current=${passo.index == tappaAnnullamento ? 'step' : null}">
-                <span th:text="${nome}"></span><small th:if="${passo.index == tappaAnnullamento}">Annullata qui</small>
-            </li>
-        </ol>
-        <span class="badge-stato" th:if="${tappa == null and tappaAnnullamento == null}" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
-              th:text="${#strings.capitalize(#strings.toLowerCase(richiesta.stato.name()))}">Rifiutata</span>
-    </header>
-
-    <div class="pratica-corpo">
-        <aside th:replace="~{richieste/dettaglio-parti :: riepilogoPratica}"></aside>
-
         <div class="pratica-lavoro">
-            <div class="pratica-passo" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'pratica-passo-annullata' : null}">
-                <div>
-                    <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${azioni.contains('PRENDI_IN_CARICO') or azioni.contains('INTERPELLA') or azioni.contains('CONFERMA')}"></p>
-                    <th:block th:switch="${richiesta.stato.name()}">
-                        <p th:case="'CREATA'" th:text="${banco ? 'Prendi in carico la richiesta per cercare un erogatore.' : 'In attesa della presa in carico del Banco.'}"></p>
-                        <p th:case="'PRESA_IN_CARICO'" th:unless="${banco}">Il Banco sta cercando un erogatore.</p>
-                        <p th:case="'IN_PROGRAMMAZIONE'" th:unless="${banco}">Erogatore assegnato. Il Banco sta concordando l’appuntamento.</p>
-                        <p th:case="'CONFERMATA'">L’appuntamento è confermato.</p>
-                        <p th:case="'RIFIUTATA'">Nessun erogatore disponibile.</p>
-                        <th:block th:case="'ANNULLATA'">
-                            <p class="pratica-annullata-titolo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>
-                                <span>Richiesta annullata<th:block th:if="${statoPrimaAnnullamento != null}" th:text="${' mentre era «' + statoPrimaAnnullamento + '»'}"></th:block></span></p>
-                            <p class="pratica-annullata-motivo" th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: <span th:text="${motivoAnnullamento}"></span></p>
-                            <p class="pratica-annullata-nota">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
-                        </th:block>
-                    </th:block>
-                </div>
-                <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
-            </div>
-            <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
+            <section class="esito-chiusura" th:if="${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}" aria-labelledby="titolo-chiusura">
+                <h2 id="titolo-chiusura" th:text="${stato == 'ANNULLATA' ? 'La richiesta è stata annullata' : 'Nessun erogatore disponibile'}">Richiesta chiusa</h2>
+                <p th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: «<span th:text="${motivoAnnullamento}"></span>»</p>
+                <p class="picus-meta">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
+            </section>
 
-            <section class="biglietto biglietto-confermato" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'biglietto-annullato' : null}" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
+            <section class="biglietto biglietto-confermato" th:classappend="${stato == 'ANNULLATA' ? 'biglietto-annullato' : null}" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
                 <div class="biglietto-data" th:with="quando=${accordoPresenza != null ? accordoPresenza.dataOra : accordoRemoto.dataOra}" th:attr="data-istante=${quando}">
                     <span data-parte="mese"></span><strong data-parte="giorno"></strong><span data-parte="ora"></span>
                 </div>
                 <div class="biglietto-corpo">
-                    <h2 id="titolo-appuntamento-pratica" th:text="${richiesta.stato.name() == 'ANNULLATA' ? 'Appuntamento annullato' : 'Appuntamento confermato'}">Appuntamento confermato</h2>
-                    <p class="biglietto-avviso" th:if="${richiesta.stato.name() == 'ANNULLATA'}">Non è più valido: la richiesta è stata annullata.</p>
+                    <h2 id="titolo-appuntamento-pratica" th:text="${stato == 'ANNULLATA' ? 'Appuntamento annullato' : 'Appuntamento confermato'}">Appuntamento confermato</h2>
+                    <p class="biglietto-avviso" th:if="${stato == 'ANNULLATA'}">Non è più valido: la richiesta è stata annullata.</p>
                     <p class="appointment-date" th:text="${dataAccordo}"></p>
                     <dl th:if="${accordoPresenza != null}">
                         <div><dt>Luogo</dt><dd th:text="${accordoPresenza.luogo}"></dd></div>
@@ -136,142 +93,18 @@
 
             <th:block th:if="${trattativa}"><section th:replace="~{richieste/dettaglio-parti :: proposte}"></section></th:block>
 
-            <section id="registra-accordo" class="accordo" th:if="${azioni.contains('CONFERMA')}" aria-labelledby="titolo-accordo" tabindex="-1">
-                <h2 class="sr-only" id="titolo-accordo">Registra l’accordo</h2>
-                <form id="form-accordo">
-                    <fieldset class="accordo-griglia">
-                        <legend class="sr-only">Dettagli dell’appuntamento</legend>
-                        <div class="accordo-campi">
-                        <div class="campo"><label for="accordo-modalita">Modalità</label>
-                            <select id="accordo-modalita" name="modalita" class="form-control" data-scelte="segmenti" aria-describedby="errore-modalita" required>
-                                <option value="IN_PRESENZA">In presenza</option>
-                                <option value="A_DISTANZA">A distanza</option>
-                            </select>
-                        </div>
-                        <p id="errore-modalita" class="field-error picus-errore"></p>
-                        <label class="campo" for="accordo-data">Data e ora dell’appuntamento
-                            <input id="accordo-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" aria-describedby="errore-dataOra" required>
-                            <span class="campo-aiuto">Ora di Roma.</span>
-                        </label>
-                        <p id="errore-dataOra" class="field-error picus-errore"></p>
-                        <div id="campi-presenza" class="agreement-fields">
-                            <label class="campo" for="accordo-luogo">Luogo dell’appuntamento
-                                <input id="accordo-luogo" name="luogo" class="form-control" type="text" maxlength="500" data-character-count aria-describedby="errore-luogo" required>
-                            </label>
-                            <p id="errore-luogo" class="field-error picus-errore"></p>
-                            <div class="agreement-contact">
-                                <div><label class="campo" for="accordo-nome">Nome del referente
-                                    <input id="accordo-nome" name="nomeReferente" class="form-control" type="text" maxlength="255" aria-describedby="errore-nomeReferente" required>
-                                </label><p id="errore-nomeReferente" class="field-error picus-errore"></p></div>
-                                <div><label class="campo" for="accordo-cognome">Cognome del referente
-                                    <input id="accordo-cognome" name="cognomeReferente" class="form-control" type="text" maxlength="255" aria-describedby="errore-cognomeReferente" required>
-                                </label><p id="errore-cognomeReferente" class="field-error picus-errore"></p></div>
-                            </div>
-                            <label class="campo" for="accordo-telefono">Telefono del referente
-                                <input id="accordo-telefono" name="telefonoReferente" class="form-control" type="tel" maxlength="50" aria-describedby="errore-telefonoReferente" required>
-                            </label>
-                            <p id="errore-telefonoReferente" class="field-error picus-errore"></p>
-                        </div>
-                        <div id="campi-remoto" class="agreement-fields" hidden>
-                            <label class="campo" for="accordo-link">Link dell’appuntamento
-                                <input id="accordo-link" name="link" class="form-control" type="url" maxlength="2048" placeholder="https://" aria-describedby="errore-link" disabled>
-                            </label>
-                            <p id="errore-link" class="field-error picus-errore"></p>
-                        </div>
-                    </div>
-                        <aside class="biglietto" aria-labelledby="biglietto-titolo">
-                            <h3 class="sr-only" id="biglietto-titolo">Anteprima dell’appuntamento</h3>
-                            <div class="biglietto-data" data-biglietto="data"><span data-parte="mese">Data</span><strong data-parte="giorno">–</strong><span data-parte="ora">e ora</span></div>
-                            <div class="biglietto-corpo">
-                                <p class="biglietto-misura" th:text="${richiesta.nomeMisura}"></p>
-                                <dl>
-                                    <div><dt data-biglietto="luogo-nome">Luogo</dt><dd data-biglietto="luogo">Da indicare</dd></div>
-                                    <div data-biglietto="referente-riga"><dt>Referente</dt><dd data-biglietto="referente">Da indicare</dd></div>
-                                    <div th:if="${nomeErogatore != null}"><dt>Erogatore</dt><dd th:text="${nomeErogatore}"></dd></div>
-                                    <div th:if="${nomeOptRichiedente != null}"><dt>Richiesta da</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
-                                </dl>
-                            </div>
-                            <div class="biglietto-azione">
-                                <button type="submit" class="btn btn-primary btn-block">Conferma accordo</button>
-                                <p class="field-help">Dopo la conferma non si può modificare.</p>
-                            </div>
-                        </aside>
-                    </fieldset>
-                    <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
-                </form>
-            </section>
-
-            <section id="sezione-mappa-erogatori" class="cerca" th:if="${azioni.contains('INTERPELLA')}"
-                     th:attr="data-comune-codice=${dettaglio.comuneCodice},data-comune-istat=${comuneIstat},data-comune-nome=${comune},data-comune-territorio=${comuneTerritorio}"
-                     aria-labelledby="titolo-candidati" tabindex="-1" hidden>
-                <div class="cerca-mappa">
-                    <div id="mappa-quadro" class="mappa-quadro">
-                        <svg id="mappa-campania-svg" class="mappa-svg" viewBox="0 0 960 540" role="group"
-                             aria-labelledby="titolo-mappa-erogatori mappa-descrizione-sr">
-                            <defs>
-                            <pattern id="trama-limitrofo" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                                <rect width="8" height="8" class="trama-limitrofo-fondo"></rect>
-                                <line x1="0" y1="0" x2="0" y2="8" class="trama-limitrofo-linea"></line>
-                            </pattern>
-                            <pattern id="trama-confermato" width="8" height="8" patternUnits="userSpaceOnUse">
-                                <rect width="8" height="8" class="trama-confermato-fondo"></rect>
-                                <circle cx="4" cy="4" r="1.6" class="trama-confermato-punto"></circle>
-                            </pattern>
-                            <clipPath id="ritaglio-foto-opt" clipPathUnits="objectBoundingBox">
-                                <circle cx=".5" cy=".5" r=".5"></circle>
-                            </clipPath>
-                            <clipPath id="ritaglio-comune-selezionato">
-                                <path id="mappa-percorso-ritaglio" clip-rule="evenodd"></path>
-                            </clipPath>
-                        </defs>
-                            <g id="mappa-strato-costa" aria-hidden="true"></g>
-                            <g id="mappa-strato-comuni"></g>
-                            <g id="mappa-strato-province" aria-hidden="true"></g>
-                            <g id="mappa-strato-evidenza"></g>
-                            <g id="mappa-strato-strade-vista" class="mappa-strato-strade" aria-hidden="true"></g>
-                            <g id="mappa-strato-strade" class="mappa-strato-strade" clip-path="url(#ritaglio-comune-selezionato)" aria-hidden="true"></g>
-                            <g id="mappa-strato-confine-attivo" class="mappa-strato-confine-attivo" aria-hidden="true"></g>
-                            <g id="mappa-strato-etichette" class="mappa-strato-etichette" aria-hidden="true"></g>
-                            <g id="mappa-strato-sedi" class="mappa-strato-sedi" aria-label="Sedi degli erogatori"></g>
-                            <g id="mappa-strato-segni" class="mappa-strato-segni" aria-hidden="true"></g>
-                        </svg>
-                        <h2 class="sr-only" id="titolo-mappa-erogatori">Mappa degli erogatori</h2>
-                        <p id="mappa-tooltip" class="mappa-tooltip" role="status" aria-live="polite" hidden></p>
-                        <p id="mappa-stato-strade" class="mappa-stato-strade" role="status" aria-live="polite" hidden></p>
-                        <div id="mappa-controlli" class="mappa-controlli" role="toolbar" aria-label="Vista della mappa">
-                            <div class="mappa-gruppo">
-                                <button type="button" data-mappa-azione="zoom-in" aria-label="Ingrandisci" title="Ingrandisci"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg></button>
-                                <button type="button" data-mappa-azione="zoom-out" aria-label="Riduci" title="Riduci"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#minus"></use></svg></button>
-                            </div>
-                            <div class="mappa-gruppo">
-                                <button type="button" data-mappa-azione="zona" aria-label="Centra sul comune della richiesta" title="Comune della richiesta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#target"></use></svg></button>
-                                <button type="button" data-mappa-azione="regione" aria-label="Mostra tutta la Campania" title="Tutta la Campania"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#region"></use></svg></button>
-                            </div>
-                            <div class="mappa-gruppo">
-                                <button type="button" id="mappa-toggle-schermo-intero" title="Schermo intero" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#fullscreen"></use></svg><span class="sr-only">Schermo intero</span></button>
-                            </div>
-                        </div>
-                        <ul id="mappa-legenda" class="mappa-legenda" aria-label="Legenda della mappa"></ul>
-                    </div>
-                    <p id="mappa-errore" class="mappa-avviso-fallback" role="status" hidden></p>
-                    <p id="mappa-descrizione-sr" class="sr-only"></p>
-                    <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Rete stradale e municipi: © OpenStreetMap contributors (licenza ODbL) · Proiezione locale d3-geo (ISC).</p>
-                </div>
-                <div class="cerca-erogatori">
-                    <header>
-                        <h2 id="titolo-candidati" tabindex="-1">Erogatori compatibili</h2>
-                        <div id="elenco-territoriale-comuni" class="cerca-comuni" role="group" aria-label="Filtra per comune"></div>
-                        <p id="mappa-stato-vuoto" class="mappa-stato-vuoto" role="status" hidden></p>
-                    </header>
-                    <div id="candidati" class="picus-list"></div>
-                    <th:block th:if="${azioni.contains('RIFIUTA')}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(true)}"></section></th:block>
-                </div>
-            </section>
-            <dialog id="mappa-dialogo" class="mappa-schermo-intero" aria-labelledby="titolo-mappa-erogatori"
-                    th:if="${azioni.contains('INTERPELLA')}"></dialog>
-            <th:block th:if="${azioni.contains('CONFERMA') and azioni.contains('RIFIUTA')}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(false)}"></section></th:block>
+            <th:block th:if="${banco and (stato == 'CREATA' or azioni.contains('INTERPELLA'))}"><section th:replace="~{richieste/dettaglio-parti :: cercaErogatori}"></section></th:block>
         </div>
     </div>
+    <th:block th:if="${annullamentoDisponibile}"><dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
+    <template id="modello-storico-contatti" th:if="${banco and !contatti.voci.isEmpty()}">
+        <ol class="storico-contatti">
+            <li th:each="voce : ${contatti.voci}" th:attr="data-esito=${voce.esito.name()},data-inviato=${voce.inviatoIl}">
+                <span class="punto" th:classappend="${'punto-' + #strings.toLowerCase(voce.esito.name())}" aria-hidden="true"></span>
+                <div><strong th:text="${voce.erogatore}"></strong><span th:text="${voce.chiesta}"></span><span data-esito-testo th:text="${voce.testoEsito}"></span></div>
+            </li>
+        </ol>
+    </template>
     </th:block>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

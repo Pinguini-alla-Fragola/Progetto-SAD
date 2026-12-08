@@ -13,12 +13,28 @@ function preparaPagina(t, { azioni, stato, risposte = () => [] }) {
         ['coordinamento-esito', new NodoFinto('p', { id: 'coordinamento-esito' })]
     ]);
     const chiamate = [];
-    const originali = Object.fromEntries(['document', 'fetch', 'location']
+    const originali = Object.fromEntries(['document', 'fetch', 'location', 'Option']
         .map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
     Object.defineProperty(globalThis, 'document', {
         configurable: true,
         writable: true,
-        value: { getElementById: id => nodi.get(id) ?? null, createElement: tag => new NodoFinto(tag) }
+        value: {
+            getElementById: id => nodi.get(id) ?? null,
+            createElement: tag => new NodoFinto(tag),
+            createElementNS: (_, tag) => new NodoFinto(tag)
+        }
+    });
+    // Il filtro dell'elenco degli erogatori costruisce le sue voci con il costruttore del browser.
+    Object.defineProperty(globalThis, 'Option', {
+        configurable: true,
+        writable: true,
+        value: class extends NodoFinto {
+            constructor(testo, valore) {
+                super('option');
+                this.textContent = testo;
+                this.value = valore;
+            }
+        }
     });
     Object.defineProperty(globalThis, 'location', {
         configurable: true,
@@ -51,12 +67,12 @@ test('la presa in carico compare solo se il server la consente', async t => {
     assert.deepEqual(chiamate, []);
 });
 
-test('con la conferma ammessa la pagina invita a registrare l’accordo', async t => {
+test('con la conferma ammessa il coordinamento non aggiunge nulla: il passo lo scrive lo scambio delle proposte', async t => {
     const { pagina, nodi, chiamate } = preparaPagina(t, { azioni: 'CONFERMA RIFIUTA ANNULLA', stato: 'IN_PROGRAMMAZIONE' });
 
     await avviaCoordinamento(pagina);
 
-    assert.match(nodi.get('coordinamento-esito').textContent, /registra l’accordo/);
+    assert.equal(nodi.get('coordinamento-esito').textContent, '');
     assert.equal(nodi.get('coordinamento-azioni').children.length, 0);
     assert.deepEqual(chiamate, []);
 });
@@ -75,18 +91,23 @@ test('senza comandi di coordinamento non parte nulla, qualunque sia lo stato scr
     }
 });
 
-test('con un contatto in attesa il ritiro compare solo se il server lo consente', async t => {
+test('con un contatto in attesa il ritiro compare sulla riga dell’erogatore solo se il server lo consente', async t => {
     const contatti = [{ id: 'c1', erogatoreId: 'e1', ambito: 'STESSO_COMUNE', esito: 'IN_ATTESA' }];
-    const risposte = url => (url.endsWith('/contatti') ? contatti : []);
+    const candidati = [{ erogatore: {
+        accountId: 'e1', ambito: 'STESSO_COMUNE', nomeVisualizzato: 'Operatore Uno', tipo: 'INTERNO_BANCO', comuneCodice: 'napoli'
+    } }];
+    const risposte = url => (url.endsWith('/contatti') ? contatti : url.endsWith('/candidati') ? candidati : []);
     for (const [azioni, atteso] of [['INTERPELLA RITIRA_CONTATTO ASSEGNA RIFIUTA ANNULLA', true], ['INTERPELLA ASSEGNA RIFIUTA ANNULLA', false]]) {
         await t.test(atteso ? 'consentito' : 'non consentito', async t2 => {
             const { pagina, nodi } = preparaPagina(t2, { azioni, stato: 'PRESA_IN_CARICO', risposte });
+            nodi.set('candidati', new NodoFinto('div', { id: 'candidati' }));
 
             await avviaCoordinamento(pagina);
 
-            const testi = nodi.get('coordinamento-azioni').children.map(p => p.textContent);
-            assert.equal(testi.includes('Ritira contatto'), atteso);
-            assert.match(nodi.get('coordinamento-esito').textContent, /In attesa della risposta/);
+            const [riga] = nodi.get('candidati').querySelectorAll('.erogatore');
+            const pulsanti = riga.querySelectorAll('button').map(p => p.textContent);
+            assert.deepEqual(pulsanti, atteso ? ['Ritira'] : [], 'con una risposta in attesa non si chiede ad altri');
+            assert.match(nodi.get('coordinamento-esito').textContent, /In attesa della risposta di Operatore Uno/);
         });
     }
 });

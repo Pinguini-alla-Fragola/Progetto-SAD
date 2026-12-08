@@ -1,6 +1,10 @@
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
-import { descriviOraDiRoma, istanteDaOraDiRoma } from './fuso-roma.js';
+import { istanteDaOraDiRoma } from './fuso-roma.js';
+
+const QUANDO = new Intl.DateTimeFormat('it-IT', {
+    weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'
+});
 
 /**
  * Data e ora partono come sono state scritte, in ora di Roma: le converte il server, qualunque sia il fuso del
@@ -26,24 +30,47 @@ export function motivoBloccoRifiuto(contatti, candidati) {
     return daValutare ? 'Valuta tutte le opzioni compatibili, comprese quelle a distanza, prima del rifiuto definitivo.' : '';
 }
 
-export function aggiornaRifiuto(contatti, candidati) {
-    const button = document.getElementById('rifiuta-richiesta');
-    if (!button) return;
+/**
+ * La voce «Rifiuta la richiesta» del menu resta visibile anche quando il rifiuto non è ancora possibile: è disattivata
+ * e dice perché, così il Banco sa cosa manca.
+ */
+export function aggiornaRifiuto(contatti, candidati, documento = document) {
+    const voce = documento.getElementById('menu-rifiuta');
+    if (!voce) return;
     const motivo = motivoBloccoRifiuto(contatti, candidati);
-    button.disabled = !!motivo;
-    document.getElementById('rifiuto-motivo').textContent = motivo || 'Tutte le opzioni compatibili sono state valutate. Puoi chiudere la ricerca.';
+    voce.querySelector('small')?.remove();
+    if (!motivo) {
+        voce.removeAttribute('aria-disabled');
+        return;
+    }
+    voce.setAttribute('aria-disabled', 'true');
+    const nota = documento.createElement('small');
+    nota.textContent = motivo;
+    voce.append(nota);
 }
 
+/** «Giovedì 10 dic, 10:30 in via Toledo 112.» o «… a distanza.»: la riga del dialog che conferma l'accordo. */
+export function riassuntoAccordo(corpo) {
+    const istante = istanteDaOraDiRoma(corpo.dataOra);
+    const quando = istante ? QUANDO.format(istante).replace(/^./, iniziale => iniziale.toUpperCase()) : corpo.dataOra;
+    return quando + (corpo.modalita === 'A_DISTANZA' ? ' a distanza.' : ' in ' + corpo.luogo + '.');
+}
+
+/**
+ * Rifiuto dal menu «Altre azioni» e conferma dell'accordo dal biglietto della proposta, solo per il Banco. Il modulo
+ * dell'accordo prende modalità, data e luogo dalla proposta accettata: il Banco aggiunge il referente o il link.
+ */
 export function avviaEsitoRichiesta(pagina) {
     if (pagina.dataset.banco !== 'true') return;
     const id = encodeURIComponent(pagina.dataset.richiestaId);
-    const rifiuta = document.getElementById('rifiuta-richiesta');
+    const rifiuta = document.getElementById('menu-rifiuta');
     const form = document.getElementById('form-accordo');
     let occupato = false;
     const blocca = valore => {
         occupato = valore;
-        if (form) form.querySelector('fieldset').disabled = valore;
-        if (rifiuta) rifiuta.disabled = valore;
+        for (const gruppo of form?.querySelectorAll('fieldset') ?? []) gruppo.disabled = valore;
+        const invia = form?.querySelector('[type="submit"]');
+        if (invia) invia.disabled = valore;
     };
     const esito = document.getElementById('esito-accordo') || document.getElementById('coordinamento-esito');
     const recupero = document.getElementById('esito-recupero');
@@ -68,14 +95,17 @@ export function avviaEsitoRichiesta(pagina) {
         }
     }
     rifiuta?.addEventListener('click', async () => {
-        if (occupato) return;
+        if (occupato || rifiuta.getAttribute('aria-disabled') === 'true') return;
         blocca(true);
         const confermata = await confermaOperazione({
-            titolo: 'Rifiutare definitivamente la richiesta?', richiesta: pagina.dataset.misura,
-            testo: 'Conferma di aver esaurito le alternative e le trattative. La OPT richiedente vedrà «Nessun erogatore disponibile». La pratica verrà chiusa come Rifiutata.',
-            azione: 'Rifiuta definitivamente', pericolo: true
+            titolo: 'Rifiutare la richiesta?', annulla: 'Indietro', azione: 'Rifiuta', pericolo: true,
+            testo: 'L’OPT riceve un avviso. Non potrai più cercare erogatori per questa richiesta.'
         });
-        if (!confermata) { blocca(false); rifiuta.focus(); return; }
+        if (!confermata) {
+            blocca(false);
+            document.getElementById('menu-altro-pulsante')?.focus();
+            return;
+        }
         esito.textContent = 'Registrazione del rifiuto…';
         esito.classList.remove('picus-errore');
         try {
@@ -84,23 +114,10 @@ export function avviaEsitoRichiesta(pagina) {
         } catch (causa) { mostraErrore(causa); }
     });
     if (!form) return;
-    const modalita = form.elements.modalita;
-    const aggiornaCampi = () => {
-        const remoto = modalita.value === 'A_DISTANZA';
-        for (const [nome, visibile] of [['campi-presenza', !remoto], ['campi-remoto', remoto]]) {
-            const gruppo = document.getElementById(nome);
-            gruppo.hidden = !visibile;
-            for (const input of gruppo.querySelectorAll('input')) {
-                input.disabled = !visibile;
-                input.required = visibile;
-            }
-        }
-    };
-    modalita.addEventListener('change', aggiornaCampi);
-    aggiornaCampi();
+    const invia = form.querySelector('[type="submit"]');
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (occupato) return;
+        if (occupato || invia.getAttribute('aria-disabled') === 'true') return;
         for (const campo of form.querySelectorAll('[aria-invalid]')) campo.removeAttribute('aria-invalid');
         for (const errore of form.querySelectorAll('.field-error')) errore.textContent = '';
         esito.textContent = '';
@@ -109,13 +126,11 @@ export function avviaEsitoRichiesta(pagina) {
         try { corpo = preparaAccordo(Object.fromEntries(new FormData(form))); }
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
-        const quando = descriviOraDiRoma(corpo.dataOra);
         const confermata = await confermaOperazione({
-            titolo: 'Confermare l’accordo?', richiesta: quando + ' · ' + (corpo.modalita === 'A_DISTANZA' ? 'A distanza' : 'In presenza'),
-            testo: 'I dettagli saranno visibili alla OPT richiedente e all’erogatore assegnato. Dopo la conferma l’accordo non potrà essere modificato.',
-            azione: 'Conferma accordo'
+            titolo: 'Confermare l’accordo?', annulla: 'Indietro', azione: 'Conferma',
+            testo: riassuntoAccordo(corpo) + ' OPT ed erogatore ricevono un avviso.'
         });
-        if (!confermata) { blocca(false); form.querySelector('[type="submit"]').focus(); return; }
+        if (!confermata) { blocca(false); invia.focus(); return; }
         esito.textContent = 'Registrazione dell’accordo…';
         try {
             await api('/api/richieste/' + id + '/conferma', { method: 'POST', body: corpo });

@@ -54,22 +54,28 @@ public class ServizioArchivioEsiti implements ArchivioEsitiApi {
     }
 
     @Override
-    public Pagina<VoceArchivio> archivio(IdentitaAutenticata attore, RicercaArchivio ricerca) {
+    public ElencoArchivio archivio(IdentitaAutenticata attore, RicercaArchivio ricerca) {
         RegoleAccessoRichiesta.verificaBanco(attore);
         Objects.requireNonNull(ricerca, "ricerca");
         if (ricerca.esito() != null && !StatiPratica.di(ricerca.esito()).esito()) {
             throw new DatiRichiestaNonValidiException(Map.of("esito", "Filtro non valido"));
         }
-        var filtro = new FiltroArchivio(
-                new FiltroRichieste(ricerca.esito(), paroleCercate.corrispondenze(ricerca.testo(), true),
-                        ricerca.piuRecentiPrima()),
-                inizio(ricerca.dal()), inizio(ricerca.al() == null ? null : ricerca.al().plusDays(1)),
-                conservazione.datiScadutiFinoA(clock.instant()));
-        if (filtro.senzaRisultati()) {
-            return Pagina.vuota(ricerca.pagina());
+        var parole = paroleCercate.corrispondenze(ricerca.testo(), true);
+        Instant dal = inizio(ricerca.dal());
+        Instant al = inizio(ricerca.al() == null ? null : ricerca.al().plusDays(1));
+        var scaduti = conservazione.datiScadutiFinoA(clock.instant());
+        // Le pillole contano ogni esito con le stesse parole e lo stesso periodo, qualunque sia quello scelto.
+        var ogniEsito = new FiltroArchivio(new FiltroRichieste(null, parole, ricerca.piuRecentiPrima()), dal, al,
+                scaduti);
+        if (ogniEsito.senzaRisultati()) {
+            return new ElencoArchivio(Pagina.vuota(ricerca.pagina()), ConteggiArchivio.NESSUNO);
         }
-        return Pagina.letta(repository.archivioEsiti(filtro, ricerca.pagina()), ricerca.pagina(),
-                () -> repository.contaArchivioEsiti(filtro)).mapElenco(proiezioni::vociArchivio);
+        var conteggi = ConteggiArchivio.di(repository.contaArchivioPerEsito(ogniEsito));
+        var filtro = new FiltroArchivio(new FiltroRichieste(ricerca.esito(), parole, ricerca.piuRecentiPrima()),
+                dal, al, scaduti);
+        var pagina = Pagina.letta(repository.archivioEsiti(filtro, ricerca.pagina()), ricerca.pagina(),
+                () -> conteggi.di(ricerca.esito())).mapElenco(proiezioni::vociArchivio);
+        return new ElencoArchivio(pagina, conteggi);
     }
 
     private static Instant inizio(LocalDate giorno) {
