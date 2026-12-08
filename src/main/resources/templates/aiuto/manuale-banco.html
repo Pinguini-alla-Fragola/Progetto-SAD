@@ -30,29 +30,30 @@
     <h2 id="banco-richieste-titolo">Coordinare una richiesta</h2>
     <p>
         Le richieste delle OPT arrivano in <a href="/banco/dashboard#richieste">«Richieste» › «Coda»</a>, in ordine
-        di arrivo. Il numero accanto alla voce «Richieste» conta quelle nuove. Una richiesta passa per quattro stati:
+        di arrivo. Il numero accanto alla voce «Richieste» conta quelle arrivate dopo l’ultima volta che hai aperto la
+        Coda, e si azzera quando la apri. Una richiesta passa per quattro stati:
         Creata, Presa in carico, In programmazione e Confermata.
     </p>
     <ol class="manuale-passi">
-        <li><strong>Prendi in carico.</strong> Apri la richiesta dalla coda e scegli «Prendi in carico», poi
-            «Conferma presa in carico». Consultarla soltanto la lascia in coda.</li>
+        <li><strong>Prendi in carico.</strong> Apri la richiesta dalla coda: mappa ed «Erogatori compatibili» si
+            vedono già, in sola lettura. Scegli «Prendi in carico», poi «Conferma presa in carico». Consultarla
+            soltanto la lascia in coda.</li>
         <li><strong>Scegli un erogatore.</strong> «Erogatori compatibili» elenca OPT e operatori che offrono la
             misura: prima nel comune della richiesta, poi nei comuni vicini e infine a distanza, se la misura lo
             consente. La mappa mostra gli stessi erogatori; puoi filtrare l’elenco per comune.</li>
-        <li><strong>Chiedi la disponibilità.</strong> Scegli «Chiedi disponibilità» su un erogatore. Si contatta un
-            erogatore per volta: la pagina mostra da quanto tempo il contatto aspetta una risposta. Con «Ritira
-            contatto» lo chiudi e l’erogatore riceve un avviso.</li>
-        <li><strong>Assegna.</strong> Quando l’erogatore risponde «Disponibile», scegli «Assegna richiesta». La
+        <li><strong>Chiedi la disponibilità.</strong> Scegli «Chiedi» sulla riga di un erogatore. Si contatta un
+            erogatore per volta: la riga mostra da quanto tempo il contatto aspetta una risposta. Con «Ritira» lo
+            chiudi e l’erogatore riceve un avviso; dopo una risposta puoi scegliere «Chiedi di nuovo».</li>
+        <li><strong>Assegna.</strong> Quando l’erogatore risponde «Disponibile», scegli «Assegna» sulla sua riga. La
             richiesta passa In programmazione. Se risponde che non è disponibile, contatta un altro erogatore.</li>
-        <li><strong>Proponi l’appuntamento.</strong> Nel dettaglio, in «Proposte di appuntamento», scegli «Proponi
-            un appuntamento»: data e ora, il luogo se l’incontro è in presenza e, se servono, preferenze
-            organizzative senza dati delle persone assistite. La modalità segue l’assegnazione. Scegli «Invia la
-            proposta»: l’erogatore riceve una notifica e dà l’assenso oppure propone un’alternativa, che prende il
-            posto della tua. Puoi fare lo stesso con le sue. L’assenso non fissa ancora l’appuntamento.</li>
-        <li><strong>Registra l’accordo.</strong> Con una proposta accettata scegli «Riporta nell’accordo»: data, ora
-            e luogo passano nel modulo «Registra l’accordo». Puoi anche compilarlo senza proposte. In presenza
-            servono data e ora, luogo, nome, cognome e telefono del referente; a distanza data e ora e link.</li>
-        <li><strong>Conferma.</strong> Controlla l’anteprima e scegli «Conferma accordo». La richiesta diventa
+        <li><strong>Proponi l’appuntamento.</strong> Nella sezione «Appuntamento» compila «Proponi data e luogo»:
+            data e ora, il luogo se l’incontro è in presenza e, se servono, preferenze organizzative senza dati delle
+            persone assistite. La modalità segue l’assegnazione. Scegli «Proponi appuntamento»: l’erogatore riceve
+            una notifica e dà l’assenso oppure propone un’alternativa, che prende il posto della tua. Puoi fare lo
+            stesso con le sue: «Dai l’assenso» o cambia data e luogo. L’assenso non fissa ancora l’appuntamento.</li>
+        <li><strong>Conferma l’accordo.</strong> Con l’assenso, data, ora e luogo della proposta passano nel biglietto
+            accanto: aggiungi nome, cognome e telefono del referente se l’incontro è in presenza, o il link se è a
+            distanza. Scegli «Conferma l’accordo», controlla il riepilogo e scegli «Conferma». La richiesta diventa
             Confermata, le proposte si chiudono e OPT richiedente ed erogatore vedono i dettagli. Dopo la conferma
             l’accordo non si modifica.</li>
     </ol>
@@ -60,20 +61,26 @@
         <strong>Esempio.</strong> La OPT «Associazione Esempio» chiede «Accoglienza e ascolto» per un nucleo di 3
         persone a Napoli. Prendi in carico la richiesta, chiedi la disponibilità a un operatore di Napoli e lo assegni
         quando conferma. Gli proponi un incontro in presenza il 15 dicembre alle 16:30 presso «Sede Esempio»; dopo
-        il suo assenso riporti la proposta nell’accordo, aggiungi il referente e confermi.
+        il suo assenso aggiungi il referente nel biglietto e confermi l’accordo.
     </p>
     <p>
-        Se nessuno può erogare la misura, «Rifiuta richiesta» si attiva quando hai valutato tutte le opzioni
-        compatibili, comprese quelle a distanza, e nessun contatto è in attesa. Con «Rifiuta definitivamente» la
-        richiesta si chiude e la OPT vede «Nessun erogatore disponibile».
+        Se nessuno può erogare la misura, scegli «Rifiuta la richiesta» dal menu «Altre azioni» (⋯) in alto: si
+        attiva quando hai valutato tutte le opzioni compatibili, comprese quelle a distanza, e nessun contatto è in
+        attesa. Con «Rifiuta» la richiesta si chiude e la OPT vede «Nessun erogatore disponibile».
     </p>
-    <p>«Storico dei contatti» elenca ogni erogatore contattato per la richiesta, con il suo esito.</p>
+    <p>
+        La riga «Contatti» del riepilogo conta gli erogatori contattati per esito; sceglila, o scegli «Storico dei
+        contatti» dal menu «Altre azioni», per vedere ogni contatto nel pannello laterale, con il suo esito.
+        «Apri lo storico completo» apre la pagina con tutti i dettagli. Dallo stesso menu «Copia l’identificativo»
+        copia il codice della richiesta.
+    </p>
 </section>
 
 <section id="banco-annullare" class="manuale-sezione" aria-labelledby="banco-annullare-titolo">
     <h2 id="banco-annullare-titolo">Annullare una richiesta</h2>
     <p>
-        Nel dettaglio della richiesta apri «Annulla richiesta», scrivi il motivo e scegli «Annulla la richiesta».
+        Nel dettaglio della richiesta scegli «Annulla la richiesta» dal menu «Altre azioni» (⋯), scrivi il motivo e
+        conferma con «Annulla la richiesta».
         Il motivo è facoltativo solo finché la richiesta è Creata. L’annullamento chiude i contatti aperti, conserva
         dati e storico e avvisa OPT richiedente ed erogatore assegnato. Gli annullamenti fatti da OPT ed erogatori
         compaiono in <a href="/banco/dashboard?vista=avvisi#richieste">«Richieste» › «Avvisi»</a>: il filtro
@@ -85,18 +92,20 @@
     <h2 id="banco-archivio-titolo">Archivio degli esiti</h2>
     <p>
         <a href="/banco/dashboard?vista=archivio#richieste">«Richieste» › «Archivio»</a> raccoglie le richieste
-        concluse: confermate, rifiutate e annullate. Ogni riga mostra misura, OPT richiedente, esito e data
+        concluse: confermate, rifiutate e annullate. Ogni riga mostra misura, esito, comune, OPT richiedente e data
         dell’esito, senza descrizioni né dati delle persone assistite; un annullamento arrivato dopo la conferma
-        riporta «Dopo la conferma».
+        riporta «Annullata dopo la conferma».
     </p>
     <p>
-        Cerca per misura o organizzazione, filtra per esito e per data dell’esito con «Dal» e «Al» e scegli l’ordine.
-        Il nome della misura apre il dettaglio; «Torna all’area di lavoro» riporta all’archivio con la stessa
-        ricerca. Cinque anni dopo la revoca di un’organizzazione le richieste che aveva inviato escono dall’archivio
+        Cerca per misura, comune o organizzazione, scegli l’esito con le pillole, che contano le richieste trovate,
+        limita la data dell’esito con «Dal» e «Al» e scegli l’ordine. Una riga apre il pannello «Esito»: com’è finita,
+        dopo quanti giorni e con quanti erogatori contattati, e per le confermate appuntamento e referente.
+        «Successivo» passa alla riga seguente, «Apri la richiesta» apre il dettaglio e «Torna all’area di lavoro»
+        riporta all’archivio con la stessa ricerca. Cinque anni dopo la revoca di un’organizzazione le richieste che aveva inviato escono dall’archivio
         e non tornano neppure se la riattivi; quelle inviate dopo la riattivazione compaiono.
     </p>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> Per rivedere le richieste rifiutate di novembre scegli l’esito «Rifiutata», «Dal»
+        <strong>Esempio.</strong> Per rivedere le richieste rifiutate di novembre scegli «Rifiutate», «Dal»
         1º novembre e «Al» 30 novembre.
     </p>
 </section>
