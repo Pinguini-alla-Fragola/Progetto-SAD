@@ -107,8 +107,9 @@ class LavoroSvegliabileTest {
         AtomicInteger giri = new AtomicInteger();
         CountDownLatch secondo = new CountDownLatch(2);
         lavoro = new LavoroSvegliabile("prova", () -> {
+            int giro = giri.incrementAndGet();
             secondo.countDown();
-            if (giri.incrementAndGet() == 1) {
+            if (giro == 1) {
                 throw new IllegalStateException("database non raggiungibile");
             }
             return false;
