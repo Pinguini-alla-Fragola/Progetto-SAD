@@ -63,8 +63,8 @@ function pulsanteRitiro(id, attesa, erogatore, esito) {
         await api('/api/richieste/' + id + '/contatti/' + encodeURIComponent(attesa.id) + '/ritiro', { method: 'POST' });
         location.reload();
     }, esito, () => confermaOperazione({
-        titolo: 'Ritirare la richiesta di disponibilità?', annulla: 'Indietro',
-        testo: (erogatore || 'L’erogatore') + ' non potrà più rispondere.', azione: 'Ritira', pericolo: true
+        titolo: 'Ritirare la richiesta di disponibilità?',
+        testo: (erogatore || 'L’erogatore') + ' non potrà più rispondere.', azione: 'Ritira'
     }));
 }
 
@@ -259,7 +259,7 @@ export async function avviaCoordinamento(pagina) {
         azioni.append(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + id + '/presa-in-carico', { method: 'POST' });
             location.reload();
-        }, esito, () => confermaPresaInCarico(pagina.dataset.misura, pagina.dataset.opt)));
+        }, esito, () => confermaPresaInCarico(pagina.dataset.opt)));
         if (document.getElementById('sezione-mappa-erogatori')) {
             await mostraContatti(id, esito, { solaLettura: true })
                 .catch(ripiega('Erogatori compatibili non disponibili', () => null));

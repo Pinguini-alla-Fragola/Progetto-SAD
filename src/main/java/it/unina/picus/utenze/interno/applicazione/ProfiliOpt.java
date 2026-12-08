@@ -6,8 +6,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /**
- * Profilo dell'OPT autenticata: sede scelta tra gli indirizzi di OpenStreetMap, orari di apertura e referente. L'OPT
- * è sempre quella della sessione: nessuno legge o cambia il profilo di un'altra organizzazione.
+ * Profilo dell'OPT autenticata: sede scelta tra gli indirizzi di OpenStreetMap e referente. L'OPT è sempre quella
+ * della sessione: nessuno legge o cambia il profilo di un'altra organizzazione.
  */
 public interface ProfiliOpt {
 
@@ -15,7 +15,7 @@ public interface ProfiliOpt {
      * Legge i dati del profilo.
      *
      * @param opt identità ricavata dal server
-     * @return sede, orari e referente
+     * @return sede e referente
      * @throws it.unina.picus.shared.AccessoNegatoException se l'identità non è un'OPT attiva
      */
     ProfiloOpt consulta(IdentitaAutenticata opt);
@@ -32,7 +32,7 @@ public interface ProfiliOpt {
     List<IndirizzoSuggerito> suggerisciIndirizzi(IdentitaAutenticata opt, String testo);
 
     /**
-     * Salva insieme sede, orari e referente. Se uno dei campi non è valido non si salva nulla.
+     * Salva insieme sede e referente. Se uno dei campi non è valido non si salva nulla.
      *
      * @param opt identità ricavata dal server
      * @param modifica dati scritti nel profilo
@@ -56,21 +56,18 @@ public interface ProfiliOpt {
      * Dati scritti nel profilo.
      *
      * @param sede scelta firmata di un indirizzo suggerito, oppure {@code null} per lasciare la sede com'è
-     * @param orariApertura orari di apertura, facoltativi
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente, facoltativo
      * @param email email per gli avvisi, facoltativa
      */
-    record ModificaProfiloOpt(String sede, String orariApertura, String nome, String cognome, String telefono,
-            String email) {}
+    record ModificaProfiloOpt(String sede, String nome, String cognome, String telefono, String email) {}
 
     /**
      * Profilo come lo mostra la pagina.
      *
      * @param sede via e numero civico della sede, oppure {@code null} se non indicata
-     * @param orariApertura orari di apertura, oppure {@code null}
      * @param referente referente, oppure {@code null} se non indicato
      */
-    record ProfiloOpt(String sede, String orariApertura, ReferenteOpt referente) {}
+    record ProfiloOpt(String sede, ReferenteOpt referente) {}
 }

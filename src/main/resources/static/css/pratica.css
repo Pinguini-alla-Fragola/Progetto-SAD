@@ -442,19 +442,10 @@
 .biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
 .biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
 
-/* Dialog dell'annullamento, aperto dalla voce «Annulla la richiesta»: il motivo sta tra la domanda e i pulsanti.
-   Sul telefono sale dal fondo come un foglio. */
-.dialogo-annullamento { max-width: 28rem; padding: 1.5rem; background: var(--color-white); }
-.dialogo-annullamento form { display: grid; gap: 1rem; }
-.dialogo-annullamento h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); }
-.dialogo-annullamento form > p { margin: 0; color: var(--color-slate-700); font-size: .9375rem; line-height: 1.55; }
+/* Dialog dell'annullamento, aperto dalla voce «Annulla la richiesta»: lo schema dei dialoghi di conferma, con il
+   motivo tra la domanda e i pulsanti. */
 .dialogo-annullamento .campi-form { margin: 0; padding: 0; border: 0; }
 .dialogo-annullamento .campo { display: grid; gap: .375rem; }
 .dialogo-annullamento .field-error:empty, .dialogo-annullamento .picus-esito:empty { display: none; }
-.dialogo-annullamento .picus-actions { flex-wrap: wrap; margin: 0; }
 .dialogo-annullamento #annullamento-rileggi { justify-self: start; }
 .dialogo-annullamento #annullamento-rileggi[hidden] { display: none; }
-@media (max-width: 600px) {
-    .dialogo-annullamento { width: 100%; max-width: none; margin: auto 0 0; padding: 1.25rem 1rem 1.5rem; border-radius: 1rem 1rem 0 0; }
-    .dialogo-annullamento .picus-actions { flex-direction: column-reverse; }
-}

@@ -446,8 +446,8 @@ async function rispondiAllaConferma(domanda, risposta = 'conferma') {
     await finche(() => document.dialogAperto, 'dialog di conferma aperto');
     const dialog = document.dialogAperto;
     delete document.dialogAperto;
-    assert.equal(dialog.querySelector('h2').textContent, domanda);
-    assert.equal(dialog.querySelector('#testo-conferma-presa').textContent, 'Dopo l’invio non si può modificare.');
+    assert.equal(dialog.querySelector('#' + dialog.getAttribute('aria-labelledby')).textContent, domanda);
+    assert.equal(dialog.querySelector('#' + dialog.getAttribute('aria-describedby')).textContent, 'Dopo l’invio non si può modificare.');
     dialog.returnValue = risposta;
     dialog.open = false;
     dialog.dispatchEvent({ type: 'close' });

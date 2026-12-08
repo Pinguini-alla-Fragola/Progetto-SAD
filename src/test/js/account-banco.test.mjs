@@ -12,7 +12,7 @@ const ORA = new Date('2026-12-08T10:00:00Z');
 const OPT_DA_ATTIVARE = {
     id: 'opt-1', nome: 'OPT Alfa', email: 'alfa@picus.test', comune: 'Napoli', riferimento: 'OPT-01', ruolo: 'OPT',
     stato: 'IN_ATTESA_DI_ATTIVAZIONE', referente: 'Anna Bianchi', referenteTelefono: '081 555 0101',
-    referenteEmail: 'avvisi@alfa.test', orari: 'Lun-Ven 9-13', creatoIl: '2026-12-01T08:30:00Z', creatoDa: 'Banco Napoli',
+    referenteEmail: 'avvisi@alfa.test', creatoIl: '2026-12-01T08:30:00Z', creatoDa: 'Banco Napoli',
     invitoInviatoIl: '2026-12-05T08:12:00Z', invitoScadenza: '2026-12-12T08:12:00Z'
 };
 const OPERATORE_ATTIVO = {
@@ -189,7 +189,7 @@ test('il dettaglio di una OPT da attivare: fatti, link inviato e scadenza, refer
         .map(coppia => [coppia.querySelector('dt').textContent, coppia.querySelector('dd').textContent]));
     assert.deepEqual(dati, {
         Referente: 'Anna Bianchi', 'Telefono del referente': '081 555 0101', 'Email del referente': 'avvisi@alfa.test',
-        'Orari di apertura': 'Lun-Ven 9-13', 'Creato da': 'Banco Napoli', 'Creato il': '1 dic 2026'
+        'Creato da': 'Banco Napoli', 'Creato il': '1 dic 2026'
     });
     assert.ok(ui.pulsante('Modifica'), 'l’email di accesso si cambia da qui');
     assert.ok(ui.pulsante('Revoca'));
@@ -210,9 +210,8 @@ test('il dettaglio di un operatore non ha i dati del referente né il rinvio del
     assert.ok(ui.pulsante('Revoca'));
 });
 
-test('il dettaglio di una OPT senza referente né orari non mostra voci vuote', async t => {
-    const senzaProfilo = { ...OPT_DA_ATTIVARE, referente: undefined, referenteTelefono: undefined, referenteEmail: undefined,
-        orari: undefined };
+test('il dettaglio di una OPT senza referente non mostra voci vuote', async t => {
+    const senzaProfilo = { ...OPT_DA_ATTIVARE, referente: undefined, referenteTelefono: undefined, referenteEmail: undefined };
     const ui = prepara(t, { righe: [senzaProfilo] });
     await ui.apriRiga('opt-1');
 
@@ -271,7 +270,7 @@ test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura 
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
-        azione: 'Invia', annulla: 'Indietro'
+        azione: 'Invia'
     });
     assert.equal(ui.esito().dataset.esito, 'attesa');
     assert.equal(ui.pulsante('Rinvia il link di attivazione').disabled, true, 'niente doppio invio mentre il primo è in volo');
@@ -324,7 +323,7 @@ test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettagl
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Revocare l’accesso di Mario Rossi?', testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.',
-        azione: 'Revoca', annulla: 'Indietro', pericolo: true
+        azione: 'Revoca', pericolo: true
     });
     assert.deepEqual(ui.chiamate.map(chiamata => [chiamata.url, chiamata.metodo]), [['/api/operatori/op-1/revoca', 'POST']]);
     assert.equal(ui.riga('op-1').querySelector('.riga-quando').textContent, 'Revocato');
@@ -387,7 +386,7 @@ test('riattivazione: la conferma dice cosa ritrova l’OPT e il dettaglio passa 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Riattivare l’accesso di OPT Beta?',
         testo: 'Profilo conservato fino al 1 dicembre 2031: riattivata, l’organizzazione lo ritroverà.',
-        azione: 'Riattiva', annulla: 'Indietro'
+        azione: 'Riattiva'
     });
     assert.equal(ui.riga('opt-2').querySelector('.riga-quando').textContent, 'Attivo');
     assert.equal(ui.esito().textContent, 'Accesso riattivato.');

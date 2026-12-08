@@ -19,6 +19,7 @@ function preparaPagina(t, { azioni, stato, risposte = () => [] }) {
         configurable: true,
         writable: true,
         value: {
+            body: new NodoFinto('body'),
             getElementById: id => nodi.get(id) ?? null,
             createElement: tag => new NodoFinto(tag),
             createElementNS: (_, tag) => new NodoFinto(tag)
@@ -53,7 +54,7 @@ function preparaPagina(t, { azioni, stato, risposte = () => [] }) {
         }
     });
     const pagina = new NodoFinto('main', { id: 'contenuto' });
-    pagina.dataset = { richiestaId: 'rich-1', stato, azioni, banco: 'true', misura: 'M01', opt: 'OPT' };
+    pagina.dataset = { richiestaId: 'rich-1', stato, azioni, banco: 'true', misura: 'M01', opt: 'OPT Alfa' };
     return { pagina, nodi, chiamate };
 }
 
@@ -122,4 +123,60 @@ test('senza contatti in attesa il ritiro non compare', async t => {
     await avviaCoordinamento(pagina);
 
     assert.ok(!nodi.get('coordinamento-azioni').children.some(p => p.textContent === 'Ritira contatto'));
+});
+
+/** Il dialog di conferma aperto: domanda, conseguenze e pulsanti, come li legge chi usa uno screen reader. */
+async function dialogAperto() {
+    for (let giro = 0; giro < 50 && !document._dialog; giro++) await new Promise(setImmediate);
+    const dialog = document._dialog;
+    const testo = attributo => dialog.querySelector('#' + dialog.getAttribute(attributo)).textContent;
+    return {
+        dialog,
+        domanda: testo('aria-labelledby'),
+        conseguenze: testo('aria-describedby'),
+        pulsanti: dialog.querySelectorAll('button').map(p => [p.textContent, p.className])
+    };
+}
+
+test('«Prendi in carico» chiede conferma con l’OPT richiedente; «Indietro» non cambia nulla', async t => {
+    const { pagina, nodi, chiamate } = preparaPagina(t, { azioni: 'PRENDI_IN_CARICO ANNULLA', stato: 'CREATA' });
+    await avviaCoordinamento(pagina);
+    const [prendi] = nodi.get('coordinamento-azioni').children;
+
+    prendi.dispatchEvent({ type: 'click' });
+    const { dialog, domanda, conseguenze, pulsanti } = await dialogAperto();
+
+    assert.equal(domanda, 'Prendere in carico la richiesta?');
+    assert.equal(conseguenze, 'La richiesta di OPT Alfa passa a Presa in carico: potrai chiedere la disponibilità agli erogatori.');
+    assert.deepEqual(pulsanti, [['Indietro', 'btn btn-secondary'], ['Prendi in carico', 'btn btn-primary']]);
+    dialog.returnValue = 'annulla';
+    dialog.dispatchEvent({ type: 'close' });
+    await new Promise(setImmediate);
+    assert.deepEqual(chiamate, [], 'senza conferma nessuna presa in carico');
+});
+
+test('«Ritira» sulla riga dell’erogatore chiede conferma con il suo nome, con l’azione non rossa', async t => {
+    const contatti = [{ id: 'c1', erogatoreId: 'e1', ambito: 'STESSO_COMUNE', esito: 'IN_ATTESA' }];
+    const candidati = [{ erogatore: {
+        accountId: 'e1', ambito: 'STESSO_COMUNE', nomeVisualizzato: 'Operatore Uno', tipo: 'INTERNO_BANCO', comuneCodice: 'napoli'
+    } }];
+    const { pagina, nodi, chiamate } = preparaPagina(t, {
+        azioni: 'INTERPELLA RITIRA_CONTATTO ASSEGNA RIFIUTA ANNULLA', stato: 'PRESA_IN_CARICO',
+        risposte: url => (url.endsWith('/contatti') ? contatti : url.endsWith('/candidati') ? candidati : [])
+    });
+    nodi.set('candidati', new NodoFinto('div', { id: 'candidati' }));
+    await avviaCoordinamento(pagina);
+    const letture = chiamate.length;
+    const [ritira] = nodi.get('candidati').querySelector('.erogatore').querySelectorAll('button');
+
+    ritira.dispatchEvent({ type: 'click' });
+    const { dialog, domanda, conseguenze, pulsanti } = await dialogAperto();
+
+    assert.equal(domanda, 'Ritirare la richiesta di disponibilità?');
+    assert.equal(conseguenze, 'Operatore Uno non potrà più rispondere.');
+    assert.deepEqual(pulsanti, [['Indietro', 'btn btn-secondary'], ['Ritira', 'btn btn-primary']]);
+    dialog.returnValue = 'annulla';
+    dialog.dispatchEvent({ type: 'close' });
+    await new Promise(setImmediate);
+    assert.equal(chiamate.length, letture, 'senza conferma il ritiro non parte');
 });

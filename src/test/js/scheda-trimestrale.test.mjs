@@ -322,3 +322,40 @@ for (const [esito, risposta] of [
         assert.equal(pagina.nodo('scheda-inviata').hidden, true);
     });
 }
+
+test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li tiene, «Cambia» legge l’altro', async t => {
+    const pagina = paginaScheda(t, 'OPT', {
+        GET: url => Response.json(modulo('OPT', url.includes('trimestre=2') ? { trimestre: SECONDO } : {}))
+    });
+    await pagina.mostra();
+    await pagina.scrivi(SCRITTI);
+    const scegli = async () => {
+        pagina.controllo('periodo').value = '2026-2';
+        const cambio = pagina.controllo('periodo').dispatch('change');
+        await attendi();
+        const dialog = document._dialog;
+        delete document._dialog;
+        return { dialog, cambio };
+    };
+
+    const primo = await scegli();
+    const testo = attributo => primo.dialog.querySelector('#' + primo.dialog.getAttribute(attributo)).textContent;
+    assert.equal(testo('aria-labelledby'), 'Cambiare trimestre?');
+    assert.equal(testo('aria-describedby'), 'I dati scritti per il 3º trimestre 2026 e non ancora inviati andranno persi.');
+    assert.deepEqual(primo.dialog.querySelectorAll('button').map(p => [p.textContent, p.className]),
+        [['Indietro', 'btn btn-secondary'], ['Cambia', 'btn btn-danger']], 'perdere i numeri scritti toglie qualcosa');
+    primo.dialog.returnValue = 'annulla';
+    primo.dialog.dispatchEvent({ type: 'close' });
+    await primo.cambio;
+    await attendi();
+    assert.equal(pagina.controllo('periodo').value, '2026-3', 'con «Indietro» il menu torna al trimestre aperto');
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 1);
+
+    const secondo = await scegli();
+    secondo.dialog.returnValue = 'conferma';
+    secondo.dialog.dispatchEvent({ type: 'close' });
+    await secondo.cambio;
+    await attendi();
+    assert.match(pagina.chiamate.at(-1).url, /trimestre=2$/);
+    assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
+});

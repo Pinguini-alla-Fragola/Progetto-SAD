@@ -166,7 +166,12 @@ test('disattivare chiede conferma: annullando non cambia nulla, confermando salv
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
     assert.equal(pagina.leva.disabled, false);
-    assert.match(pagina.documento._dialog.querySelector('#testo-conferma-presa').textContent, /Quelle già salvate restano oscurate/);
+    const dialogo = pagina.documento._dialog;
+    assert.equal(dialogo.querySelector('#' + dialogo.getAttribute('aria-labelledby')).textContent, 'Disattivare l’oscuramento?');
+    assert.equal(dialogo.querySelector('#' + dialogo.getAttribute('aria-describedby')).textContent,
+        'Le nuove richieste verranno salvate con nomi e recapiti in chiaro. Quelle già salvate restano oscurate.');
+    assert.deepEqual(dialogo.querySelectorAll('button').map(b => [b.textContent, b.className]),
+        [['Indietro', 'btn btn-secondary'], ['Disattiva', 'btn btn-danger']]);
 
     await pagina.clic(pagina.leva, 'conferma');
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT'),
