@@ -47,9 +47,10 @@ segnaposto prima del salvataggio, da un servizio interno all'installazione.
   tipo di destinatario, poi i dettagli dell'appuntamento concordato.
 - Il fornitore del servizio di posta che spedisce link di attivazione e
   recupero e avvisi delle comunicazioni, che contengono solo nome e link.
-- Il servizio Nominatim di OpenStreetMap, che riceve via, numero civico,
-  comune e provincia della sede di una OPT per ricavarne la posizione sulla
-  mappa, senza altri dati dell'organizzazione.
+- Il servizio Photon, su dati OpenStreetMap e gestito da komoot, che riceve
+  il testo della via scritta da una OPT e il suo comune per suggerire gli
+  indirizzi della sede e la loro posizione sulla mappa, senza altri dati
+  dell'organizzazione.
 
 ## Conservazione
 
@@ -74,5 +75,5 @@ personali.
 - Basi giuridiche di ogni finalità.
 - Durata di conservazione di account, pratiche, comunicazioni, schede e
   conteggi, oggi senza cancellazione automatica.
-- Fornitore della posta e, per Nominatim, valutazione del trasferimento verso
-  la OpenStreetMap Foundation, nel Regno Unito.
+- Fornitore della posta e, per Photon, valutazione del servizio gestito da
+  komoot e dell'eventuale trasferimento dei dati.
