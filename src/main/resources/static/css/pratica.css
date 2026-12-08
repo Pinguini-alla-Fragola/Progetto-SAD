@@ -46,20 +46,7 @@
 
 /* Riepilogo */
 .pratica-riepilogo { min-width: 0; padding: 1.25rem; border-radius: var(--radius-panel); background: var(--color-ground); }
-.pratica-riepilogo .request-facts-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin: .875rem 0 0; }
-.pratica-riepilogo .request-facts-grid dt { margin: 0; font-size: .8125rem; font-weight: 400; }
-.pratica-riepilogo .request-facts-grid dd { font-size: .9375rem; }
-.pratica-riepilogo .request-section { margin-top: 1.25rem; padding-top: 1.25rem; }
-.pratica-riepilogo .request-description { margin-top: .5rem; font-size: .9375rem; line-height: 1.6; }
-.storico-testata { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
-.storico-testata a { font-size: .8125rem; }
-.storico-voci { display: grid; gap: .75rem; margin: .75rem 0 0; padding: 0; list-style: none; }
-.storico-voci strong { display: block; font-size: .9375rem; font-weight: 600; }
-.storico-voci .badge-stato { font-size: .8125rem; font-weight: 400; white-space: normal; }
-:is(.pratica-riferimenti, .pratica .request-future) { margin-top: 1.25rem; padding-top: .5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
-.pratica .request-future { margin-top: .5rem; }
-.pratica-riferimenti summary { width: fit-content; min-height: 2.75rem; align-content: center; color: var(--color-slate-700); font-weight: 600; cursor: pointer; }
-.pratica-riferimenti p { color: var(--color-slate-600); font-size: .8125rem; }
+.pratica .request-future { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
 
 /* Prossimo passo */
 .pratica-passo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; min-height: 3.25rem; margin-bottom: 1rem; padding: .5rem .625rem .5rem 1rem; border-radius: var(--radius-panel); background: var(--color-chrome-primary); color: var(--color-on-chrome); }
@@ -299,7 +286,6 @@
 @media (max-width: 1000px) {
     .pratica-corpo { grid-template-columns: minmax(0, 1fr); }
     .pratica-lavoro { order: -1; }
-    .pratica-riepilogo .request-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tappe { flex: 1 1 100%; }
     .testa-dx { flex-basis: 100%; max-width: none; }
 }
@@ -341,8 +327,6 @@
     .pratica-passo #coordinamento-azioni { margin-left: auto; }
 }
 
-/* L’identificativo sta su una riga sola */
-.pratica-riferimenti code { display: block; font-size: .8125rem; letter-spacing: -.01em; white-space: nowrap; }
 .pratica .request-future .picus-form { margin: .25rem 0 0; }
 .pratica .request-future .form-control { min-height: 7rem; }
 .pratica .request-future .future-actions { margin: .75rem 0 0; }
@@ -356,10 +340,8 @@
 @media (max-width: 1250px) {
     .pratica-corpo { grid-template-columns: 17rem minmax(0, 1fr); }
     .pratica-riepilogo { padding: 1rem; }
-    .pratica-riferimenti code { font-size: .75rem; }
 }
 @media (max-width: 1000px) { .pratica-corpo { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 660px) { .pratica-riferimenti code { font-size: min(.75rem, 3.1vw); } }
 
 /* Ricerca e area sulla stessa riga, per lasciare spazio agli erogatori */
 .cerca #candidati .list-tools { flex-wrap: nowrap; margin-block: .625rem .25rem; }

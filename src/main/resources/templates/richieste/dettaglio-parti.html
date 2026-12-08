@@ -2,17 +2,6 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head><title>Parti condivise del dettaglio richiesta</title></head>
 <body>
-<!--/* Blocchi usati sia dalla vista della richiesta confermata sia da quella in lavorazione: definirli una volta
-       evita markup e identificativi duplicati nel template principale. */-->
-<dl th:fragment="datiRiepilogo" class="request-facts-grid">
-    <div th:if="${nomeOptRichiedente != null}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
-    <div><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
-    <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
-    <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
-    <div th:if="${dettaglio.personeNucleo != null}"><dt>Persone a cui serve la misura</dt><dd th:text="${dettaglio.personeNucleo}"></dd></div>
-    <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
-</dl>
-
 <!--/* Testata della pratica, uguale in ogni vista: titolo, fatti principali con icona, tappe e menu «Altre azioni».
        La vista passa i fatti e le proprie voci di menu come frammenti th:block; «Copia l’identificativo» c'è sempre.
        Le tappe usano `tappa` per le pratiche aperte o confermate, `tappaChiusura` ed `etichettaChiusura` per quelle
@@ -49,12 +38,6 @@
 <!--/* Un fatto della testata: icona dello sprite e testo. */-->
 <li th:fragment="fatto(icona, testo)"><svg class="icon" aria-hidden="true"><use th:href="${'/img/icons.svg#' + icona}"></use></svg><span th:text="${testo}"></span></li>
 
-<section th:fragment="bisogno" class="request-section" aria-labelledby="titolo-bisogno">
-    <h2 id="titolo-bisogno">Bisogno e contesto</h2>
-    <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
-    <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
-</section>
-
 <!--/* Fatti della richiesta nella testata di chi la coordina o la eroga: comune, OPT, destinatario, invio. */-->
 <th:block th:fragment="fattiPratica">
     <li th:replace="~{richieste/dettaglio-parti :: fatto('pin', ${comuneConProvincia})}"></li>
@@ -70,7 +53,7 @@
     <th:block th:if="${azioni.contains('RIFIUTA') or annullamentoDisponibile}">
         <hr role="separator">
         <button id="menu-rifiuta" class="rischio" type="button" role="menuitem" th:if="${azioni.contains('RIFIUTA')}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>Rifiuta la richiesta</button>
-        <th:block th:if="${annullamentoDisponibile}"><button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento(true)}"></button></th:block>
+        <th:block th:if="${annullamentoDisponibile}"><button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento}"></button></th:block>
     </th:block>
 </th:block>
 
@@ -212,11 +195,10 @@
     </details>
 </section>
 
-<!--/* Ingresso unico dell'annullamento, che apre il dialog qui sotto: voce del menu «Altre azioni» oppure pulsante del
-       riepilogo. Una pagina ne mostra uno solo. */-->
-<button th:fragment="ingressoAnnullamento(voceMenu)" id="menu-annulla"
-        th:class="${voceMenu ? 'rischio' : 'btn btn-ghost btn-sm annulla-apri'}" type="button" th:attr="role=${voceMenu ? 'menuitem' : null}"><svg
-        class="icon" aria-hidden="true" th:if="${voceMenu}"><use href="/img/icons.svg#undo"></use></svg>Annulla la richiesta</button>
+<!--/* Ingresso unico dell'annullamento, che apre il dialog qui sotto: voce del menu «Altre azioni» della testata, sia
+       nella vista di chi coordina o eroga sia in quella della OPT titolare. */-->
+<button th:fragment="ingressoAnnullamento" id="menu-annulla" class="rischio" type="button" role="menuitem"><svg
+        class="icon" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg>Annulla la richiesta</button>
 
 <!--/* Annullamento per il Banco, la OPT titolare e l'erogatore assegnato: la voce «Annulla la richiesta» del menu della
        testata (#menu-annulla) apre questo dialog, che è già la conferma. Il motivo è facoltativo solo in Creata, la
@@ -246,22 +228,5 @@
             </div>
         </form>
 </dialog>
-
-        <aside th:fragment="riepilogoPratica" class="pratica-riepilogo" aria-labelledby="titolo-riepilogo-pratica">
-            <h2 id="titolo-riepilogo-pratica">Riepilogo</h2>
-                <dl th:replace="~{richieste/dettaglio-parti :: datiRiepilogo}"></dl>
-            <th:block th:if="${dettaglio.titolareId != null}"><section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section></th:block>
-            <section class="request-section" id="storico-recente" th:if="${banco}" hidden aria-labelledby="titolo-storico">
-                <div class="storico-testata"><h2 id="titolo-storico">Contatti</h2><a th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId},da=${ritornoVista})}">Storico completo</a></div>
-                <ol class="storico-voci"></ol>
-            </section>
-            <details class="pratica-riferimenti">
-                <summary>Riferimenti della pratica</summary>
-                <p>Identificativo</p>
-                <code th:text="${richiesta.id}"></code>
-            </details>
-        <th:block th:if="${annullamentoDisponibile}"><button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento(false)}"></button>
-            <dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
-        </aside>
 </body>
 </html>
