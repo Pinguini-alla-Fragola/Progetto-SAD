@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
@@ -23,7 +24,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +34,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -156,6 +160,39 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus());
 
         assertEquals(Map.of("backup_idoneo", true, "backup_attivo", true), flagBackup(account));
+    }
+
+    @Test
+    @DisplayName("CA-2 · entrando da un link, dopo la passkey si riapre la pagina chiesta prima dell'accesso")
+    void ripresaDellaPaginaRichiesta() throws Exception {
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(client.nuovoAccount("OPT")), dispositivo, "Telefono");
+        MockHttpSession anonima = new MockHttpSession();
+        String pagina = "/comunicazioni/" + UUID.randomUUID() + "?da=email";
+
+        MvcResult rimandata = mvc.perform(get(pagina).session(anonima).accept(MediaType.TEXT_HTML)).andReturn();
+        assertEquals(302, rimandata.getResponse().getStatus());
+        assertTrue(rimandata.getResponse().getRedirectedUrl().endsWith("/login"), "senza sessione si passa dal login");
+
+        MvcResult esito = client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)));
+
+        assertEquals(200, esito.getResponse().getStatus());
+        assertEquals(pagina, JsonPath.read(esito.getResponse().getContentAsString(), "$.destinazione"));
+        assertTrue(autenticata(sessione(esito)));
+    }
+
+    @ParameterizedTest(name = "CA-2 · pagina da riprendere [{0}{1}] → [{2}]")
+    @CsvSource(nullValues = "-", value = {
+        "/comunicazioni/42, -, /comunicazioni/42",
+        "/opt/dashboard, vista=archivio, /opt/dashboard?vista=archivio",
+        "//altro.example/x, -, -",
+        "/\\altro.example/x, -, -",
+        "https://altro.example/x, -, -",
+        "comunicazioni/42, -, -",
+        "-, -, -"
+    })
+    void soloPagineInterne(String percorso, String query, String atteso) {
+        assertEquals(Optional.ofNullable(atteso), AccessoPasskeyController.paginaInterna(percorso, query));
     }
 
     private Map<String, Object> flagBackup(Account account) {

@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.integrazioni;
 
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 
@@ -10,7 +11,7 @@ import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 final class PostaAvvisiSimulata implements PostaAvvisi {
 
     @Override
-    public EsitoSpedizione spedisci(Recapito destinatario) {
+    public EsitoSpedizione spedisci(Recapito destinatario, AvvisoPrenotato avviso) {
         return EsitoSpedizione.SIMULATA;
     }
 }
