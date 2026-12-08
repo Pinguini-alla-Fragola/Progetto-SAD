@@ -11,6 +11,7 @@ import { initSchedaTrimestrale } from '../../main/resources/static/js/scheda-tri
 
 const SCHEDE = '/api/monitoraggio/schede';
 const TERZO = { anno: 2026, numero: 3 };
+const SECONDO = { anno: 2026, numero: 2 };
 const ID = '00000000-0000-4000-8000-000000000366';
 const ATTIVITA = {
     nuclei: { incontrati: 1056, serviziPubblici: 9, serviziPrivati: 3 },
@@ -264,3 +265,60 @@ test('con le rettifiche aperte la scheda inviata si corregge con la versione let
     assert.equal(pagina.nodo('invia').textContent, 'Invia la scheda');
     assert.equal(pagina.modulo.modulo.inviata.versione, 3, 'la prossima rettifica parte dalla nuova versione');
 });
+
+/** Server delle OPT con il modulo del trimestre chiesto e un invio che risponde solo quando il test lo decide. */
+function paginaConInvioSospeso(t) {
+    const invio = {};
+    const pagina = paginaScheda(t, 'OPT', {
+        GET: url => Response.json(modulo('OPT', url.includes('trimestre=2') ? { trimestre: SECONDO } : {})),
+        POST: () => new Promise(risolvi => { invio.rispondi = risolvi; })
+    });
+    return { pagina, invio };
+}
+
+test('durante il salvataggio né il menu né il registro delle schede inviate cambiano trimestre', async t => {
+    const { pagina, invio } = paginaConInvioSospeso(t);
+    await pagina.mostra();
+    await pagina.scrivi(SCRITTI);
+    await pagina.invia();
+    assert.equal(pagina.chiamate.at(-1).metodo, 'POST');
+    assert.equal(pagina.nodo('scheda-campi').disabled, true, 'mentre salva i numeri non si cambiano');
+    assert.equal(pagina.controllo('periodo').disabled, true);
+
+    pagina.controllo('periodo').value = '2026-2';
+    await pagina.controllo('periodo').dispatch('change');
+    await pagina.modulo.apri(SECONDO);
+    await attendi();
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 1, 'nessun altro trimestre si legge');
+    assert.equal(pagina.controllo('periodo').value, '2026-3');
+
+    invio.rispondi(Response.json(scheda('OPT'), { status: 201 }));
+    await attendi();
+    assert.equal(pagina.nodo('scheda-esito').textContent, 'Conteggi inviati.');
+    assert.equal(pagina.nodo('scheda-inviata').hidden, false);
+    assert.equal(pagina.controllo('periodo').disabled, false, 'dopo l’esito si torna a scegliere il trimestre');
+});
+
+for (const [esito, risposta] of [
+    ['l’invio riuscito', () => Response.json(scheda('OPT'), { status: 201 })],
+    ['un errore', () => Response.json({ messaggio: 'Controlla i campi evidenziati.',
+        campi: { 'attivita.nuclei.incontrati': 'Usa un numero intero, anche 0.' } }, { status: 400 })]]) {
+    test(`${esito} del trimestre precedente non tocca il modulo letto nel frattempo`, async t => {
+        const { pagina, invio } = paginaConInvioSospeso(t);
+        await pagina.mostra();
+        await pagina.scrivi(SCRITTI);
+        await pagina.invia();
+        await pagina.modulo.carica(SECONDO);
+        await pagina.scrivi({ 'nuclei-incontrati': '7' });
+
+        invio.rispondi(risposta());
+        await attendi();
+        assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
+        assert.equal(pagina.controllo('periodo').value, '2026-2');
+        assert.equal(String(pagina.controllo('nuclei-incontrati').value), '7', 'quanto scritto resta');
+        assert.equal(pagina.controllo('nuclei-incontrati').getAttribute('aria-invalid'), null);
+        assert.equal(pagina.nodo('scheda-esito').textContent, '');
+        assert.equal(pagina.nodo('scheda-campi').disabled, false);
+        assert.equal(pagina.nodo('scheda-inviata').hidden, true);
+    });
+}
