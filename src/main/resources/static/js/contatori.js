@@ -2,7 +2,7 @@ import { registraErrore } from './registro-errori.js';
 
 /**
  * Contatori della pagina letti dal server, come le comunicazioni da confermare, le richieste nuove del Banco e le
- * notifiche non lette: si rileggono una lettura alla volta e quando la scheda del browser torna visibile.
+ * notifiche non lette: si rileggono una lettura alla volta, anche con gli aggiornamenti automatici della pagina.
  */
 
 const MASSIMO_MOSTRATO = 99;
@@ -42,21 +42,6 @@ export function inSerie(aggiornamento, contesto) {
             }
         }
     };
-}
-
-/**
- * Richiama l'aggiornamento quando la scheda del browser torna visibile o la pagina torna dalla cache del browser.
- *
- * @param {() => unknown} aggiorna aggiornamento da richiamare
- * @param {Document} documento pagina da osservare
- */
-export function quandoTornaVisibile(aggiorna, documento = document) {
-    documento.addEventListener('visibilitychange', () => {
-        if (documento.visibilityState === 'visible') void aggiorna();
-    });
-    documento.defaultView?.addEventListener('pageshow', evento => {
-        if (evento.persisted) void aggiorna();
-    });
 }
 
 /**

@@ -3,12 +3,13 @@
 <head><title>Azioni della testata</title></head>
 <body>
 <!--/*
-    Azioni a destra della testata di ogni pagina dell'area riservata (#378). Il pulsante del centro notifiche va
-    prima del menu dell'account. Ogni pannello è un popover aperto dal suo pulsante: Esc, clic fuori e ritorno del
-    focus al pulsante li gestisce il browser, e aprirne uno chiude l'altro. menu-account.js collega tema, aspetto e
-    uscita.
+    Azioni a destra della testata di ogni pagina dell'area riservata (#378). L'avviso degli aggiornamenti fermi, quando
+    c'è, va prima della campanella; il pulsante del centro notifiche va prima del menu dell'account. Ogni pannello è
+    un popover aperto dal suo pulsante: Esc, clic fuori e ritorno del focus al pulsante li gestisce il browser, e
+    aprirne uno chiude l'altro. menu-account.js collega tema, aspetto e uscita.
 */-->
 <div th:fragment="azioni" class="testata-azioni" th:if="${testataAccount != null}" th:with="account=${testataAccount}">
+    <th:block th:replace="~{fragments/aggiornamenti :: avviso}"></th:block>
     <th:block th:replace="~{fragments/centro-notifiche :: campanella}"></th:block>
     <button type="button" class="testata-pulsante account-cerchio" popovertarget="menu-account" aria-haspopup="dialog"
             th:aria-label="|Menu dell’account ${account.nome}|" aria-label="Menu dell’account">

@@ -1,0 +1,397 @@
+import { api, comeAggiornamentoAutomatico } from './area-client.js';
+import { registraErrore } from './registro-errori.js';
+
+/**
+ * Aggiornamenti automatici della pagina (#441). Un solo flusso {@code /api/eventi} per scheda porta i segnali del
+ * server, che dicono solo cosa rileggere; le viste si iscrivono agli argomenti che mostrano e rileggono con le loro API.
+ *
+ * <p>Il flusso resta aperto solo nella scheda visibile: si chiude dopo un minuto nascosta e si riapre al ritorno. A ogni
+ * {@code pronto}, la prima apertura e ogni riconnessione, rilegge una volta ogni vista che ha letto i suoi dati prima
+ * dell'apertura, così si chiude qualunque buco. Se il flusso resta giù, le viste rileggono ogni minuto e la testata mostra «Non aggiornato» con «Ricarica».
+ * Con la sessione terminata (401) tutto si ferma: la prossima azione dell'utente mostra il messaggio di sempre.</p>
+ */
+
+/** Flusso degli aggiornamenti della sessione. */
+export const PERCORSO_EVENTI = '/api/eventi';
+/** Argomenti dei segnali del server: ogni vista si iscrive a quelli dei dati che mostra. */
+export const ARGOMENTI = Object.freeze(['richieste', 'contatti', 'notifiche', 'comunicazioni']);
+
+/** Segnali che arrivano insieme diventano una sola lettura per vista. */
+export const ACCORPAMENTO = 150;
+/** Una scheda nascosta da un minuto chiude il flusso. */
+export const CHIUSURA_NASCOSTA = 60_000;
+/** Senza messaggi per un minuto (il battito arriva ogni 25 secondi) il flusso si considera perso. */
+export const GUARDIA = 60_000;
+/** Il ripiego parte se il flusso resta giù per mezzo minuto... */
+export const RIPIEGO_DOPO = 30_000;
+/** ...e riallinea le viste ogni minuto finché il flusso non torna. */
+export const RIPIEGO_OGNI = 60_000;
+/** Attesa prima di riaprire un flusso rifiutato dal server, raddoppiata a ogni rifiuto fino al massimo. */
+export const ATTESA_MINIMA = 2_000;
+export const ATTESA_MASSIMA = 60_000;
+
+const CHIUSO = 2; // EventSource.CLOSED, anche dove EventSource non c'è
+const ANNUNCIO_FERMI = 'La pagina non si aggiorna da sola. Usa «Ricarica» per rileggere i dati.';
+const ANNUNCIO_INDIETRO = 'La pagina è cambiata mentre la usavi. Usa «Ricarica» per vederla aggiornata.';
+const ANNUNCIO_RIPRESI = 'La pagina torna ad aggiornarsi da sola.';
+
+/** Identificativo della risorsa cambiata, se il segnale lo porta. */
+function risorsa(evento) {
+    try {
+        return JSON.parse(evento.data)?.id ?? null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Crea gli aggiornamenti di una pagina. Le dipendenze si sostituiscono nei test.
+ *
+ * @param {object} [dipendenze]
+ * @param {Document} [dipendenze.documento] pagina di cui seguire la visibilità e dove sta l'avviso
+ * @param {(percorso: string) => EventSource} [dipendenze.apri] apertura del flusso
+ * @param {() => Promise<unknown>} [dipendenze.verifica] lettura leggera che dice se la sessione c'è ancora
+ * @param {<T>(aggiornamento: () => Promise<T>) => Promise<T>} [dipendenze.automatico] marca le letture automatiche
+ * @param {() => number} [dipendenze.casuale] parte casuale dell'attesa tra due tentativi
+ */
+export function creaAggiornamenti({
+    documento = globalThis.document,
+    apri: creaFlusso = percorso => new EventSource(percorso),
+    verifica = () => api('/api/notifiche/non-lette'),
+    automatico = comeAggiornamentoAutomatico,
+    casuale = Math.random
+} = {}) {
+    const iscrizioni = new Set();
+    const timer = { guardia: null, tentativo: null, nascosta: null, giu: null, ripiego: null };
+    let flusso = null;
+    let attivo = false;
+    let terminato = false;
+    let avviati = false;
+    let attesa = ATTESA_MINIMA;
+    let aperture = 0;
+    let avviso = null;
+    let annuncio = null;
+    /** Flusso giù da abbastanza tempo: le viste rileggono ogni minuto. */
+    let fermo = false;
+    /** Una vista ha novità che non può mostrare da sola finché chi la usa non sceglie «Ricarica». */
+    let indietro = false;
+
+    const visibile = () => documento?.visibilityState !== 'hidden';
+    const ferma = nome => {
+        clearTimeout(timer[nome]);
+        clearInterval(timer[nome]);
+        timer[nome] = null;
+    };
+
+    /** Rilegge la vista dopo l'accorpamento; una lettura in corso ne fa partire un'altra subito dopo. */
+    function programma(iscrizione) {
+        if (iscrizione.attesa || !iscrizioni.has(iscrizione)) return;
+        iscrizione.attesa = setTimeout(() => {
+            iscrizione.attesa = null;
+            void esegui(iscrizione);
+        }, ACCORPAMENTO);
+    }
+
+    function esegui(iscrizione) {
+        if (iscrizione.inCorso) {
+            iscrizione.daRipetere = true;
+            return iscrizione.inCorso;
+        }
+        iscrizione.inCorso = automatico(async () => {
+            do {
+                iscrizione.daRipetere = false;
+                const chiesta = iscrizione.chiesta;
+                iscrizione.chiesta = false;
+                try {
+                    await iscrizione.aggiorna({ chiesta });
+                } catch (causa) {
+                    registraErrore('Aggiornamento automatico non riuscito', causa);
+                }
+            } while (iscrizione.daRipetere && iscrizioni.has(iscrizione));
+        }).finally(() => { iscrizione.inCorso = null; });
+        return iscrizione.inCorso;
+    }
+
+    function recapita(argomento, id) {
+        for (const iscrizione of iscrizioni) {
+            const perId = iscrizione.id == null || id == null || iscrizione.id === id;
+            if (iscrizione.argomenti.has(argomento) && perId) programma(iscrizione);
+        }
+    }
+
+    /** Ogni vista rilegge una volta; con {@code prima} solo quelle iscritte prima dell'apertura del flusso attuale. */
+    function riallinea(prima = Infinity) {
+        for (const iscrizione of iscrizioni) {
+            if (iscrizione.apertura < prima) programma(iscrizione);
+        }
+    }
+
+    /**
+     * Mostra o toglie «Non aggiornato»: con il flusso giù o con novità che una vista non può mostrare da sola. I lettori
+     * di schermo sentono quando la pagina smette e torna ad aggiornarsi. «Ricarica» sparisce con l'avviso: chi l'ha
+     * usato con la tastiera riparte dal contenuto della pagina invece di perdere il focus.
+     */
+    function mostraAvviso() {
+        const mostra = fermo || indietro;
+        if (!avviso || avviso.hidden === !mostra) return;
+        const focusNellAvviso = !mostra && Boolean(avviso.contains?.(documento.activeElement));
+        avviso.hidden = !mostra;
+        if (annuncio) {
+            // A sessione finita la pagina non riprende: il server porterà all'accesso.
+            const ripresa = terminato ? '' : ANNUNCIO_RIPRESI;
+            annuncio.textContent = mostra ? (indietro ? ANNUNCIO_INDIETRO : ANNUNCIO_FERMI) : ripresa;
+        }
+        if (focusNellAvviso) documento.getElementById?.('contenuto')?.focus({ preventScroll: true });
+    }
+
+    function armaGuardia() {
+        ferma('guardia');
+        timer.guardia = setTimeout(() => {
+            chiudi();
+            apri();
+        }, GUARDIA);
+    }
+
+    function apri() {
+        if (terminato || flusso || !visibile()) return;
+        const aperto = creaFlusso(PERCORSO_EVENTI);
+        flusso = aperto;
+        aperture += 1;
+        const seAttuale = gestore => evento => {
+            if (flusso === aperto) gestore(evento);
+        };
+        // Il primo pronto di un flusso riallinea chi ha letto prima dell'apertura; quelli dopo una riconnessione del
+        // browser, che chiude un buco senza segnali, tutte le viste.
+        let riconnesso = false;
+        const numero = aperture;
+        aperto.addEventListener('pronto', seAttuale(() => {
+            suPronto(riconnesso ? Infinity : numero);
+            riconnesso = true;
+        }));
+        aperto.addEventListener('battito', seAttuale(armaGuardia));
+        for (const argomento of ARGOMENTI) {
+            aperto.addEventListener(argomento, seAttuale(evento => {
+                armaGuardia();
+                recapita(argomento, risorsa(evento));
+            }));
+        }
+        aperto.addEventListener('sostituito', seAttuale(suSostituito));
+        aperto.addEventListener('error', seAttuale(suErrore));
+        armaGuardia();
+        segnaGiu();
+    }
+
+    function chiudi() {
+        flusso?.close();
+        flusso = null;
+        attivo = false;
+        ferma('guardia');
+    }
+
+    function suPronto(prima) {
+        attivo = true;
+        attesa = ATTESA_MINIMA;
+        armaGuardia();
+        ferma('giu');
+        ferma('ripiego');
+        fermo = false;
+        mostraAvviso();
+        riallinea(prima);
+    }
+
+    /**
+     * Il server ha chiuso questo flusso per uno più recente della stessa sessione o dello stesso account (#440): non
+     * si riapre da solo. La scheda passa subito al ripiego e riapre il flusso quando torna in primo piano o con
+     * «Ricarica».
+     */
+    function suSostituito() {
+        chiudi();
+        avviaRipiego();
+    }
+
+    /**
+     * Un calo di rete lascia il flusso in riconnessione: ci pensa il browser e il {@code pronto} successivo
+     * riallinea. Un errore HTTP (401, 502 durante un rilascio, 503 oltre i limiti) lo chiude: si riprova con attesa
+     * crescente, dopo aver controllato che la sessione ci sia ancora.
+     */
+    function suErrore() {
+        attivo = false;
+        if (flusso.readyState === CHIUSO) {
+            chiudi();
+            pianificaTentativo();
+        }
+        segnaGiu();
+    }
+
+    function pianificaTentativo() {
+        ferma('tentativo');
+        const ritardo = attesa / 2 + casuale() * attesa / 2;
+        attesa = Math.min(attesa * 2, ATTESA_MASSIMA);
+        timer.tentativo = setTimeout(tenta, ritardo);
+    }
+
+    async function tenta() {
+        timer.tentativo = null;
+        if (terminato || flusso || !visibile()) return;
+        try {
+            await automatico(verifica);
+        } catch (causa) {
+            if (causa?.stato === 401) termina();
+            else pianificaTentativo();
+            return;
+        }
+        apri();
+    }
+
+    function segnaGiu() {
+        if (attivo || timer.giu || timer.ripiego || terminato) return;
+        timer.giu = setTimeout(avviaRipiego, RIPIEGO_DOPO);
+    }
+
+    function avviaRipiego() {
+        ferma('giu');
+        if (terminato || timer.ripiego) return;
+        fermo = true;
+        mostraAvviso();
+        riallinea();
+        timer.ripiego = setInterval(() => {
+            if (visibile()) riallinea();
+        }, RIPIEGO_OGNI);
+    }
+
+    function termina() {
+        terminato = true;
+        chiudi();
+        for (const nome of Object.keys(timer)) ferma(nome);
+        fermo = false;
+        indietro = false;
+        mostraAvviso();
+    }
+
+    /** Riapre subito un flusso chiuso, senza aspettare il prossimo tentativo. */
+    function riapri() {
+        if (terminato || flusso) return;
+        ferma('tentativo');
+        attesa = ATTESA_MINIMA;
+        apri();
+    }
+
+    function suVisibilita() {
+        if (!visibile()) {
+            ferma('nascosta');
+            timer.nascosta = setTimeout(() => {
+                timer.nascosta = null;
+                chiudi();
+                ferma('tentativo');
+                ferma('giu');
+                ferma('ripiego');
+            }, CHIUSURA_NASCOSTA);
+            return;
+        }
+        ferma('nascosta');
+        riapri();
+    }
+
+    /** Ritorno dalla cache del browser: il flusso di prima non c'è più. */
+    function suRipristino(evento) {
+        if (!evento.persisted) return;
+        chiudi();
+        riapri();
+    }
+
+    function ricarica() {
+        for (const iscrizione of iscrizioni) iscrizione.chiesta = true;
+        riallinea();
+        if (!attivo && !terminato) {
+            chiudi();
+            riapri();
+        }
+    }
+
+    return {
+        /**
+         * Iscrive una vista agli argomenti dei dati che mostra.
+         *
+         * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
+         * @param {(occasione: {chiesta: boolean}) => unknown} aggiorna rilettura della vista; per un segnale sulla sua
+         *     risorsa e a ogni riallineamento. {@code chiesta} vale true quando l'ha chiesta chi usa la pagina con
+         *     «Ricarica».
+         * @param {{id?: string | null}} [opzioni] con {@code id} la vista segue solo quella risorsa (il dettaglio aperto)
+         * @returns {() => void} funzione che toglie l'iscrizione
+         */
+        iscrivi(argomenti, aggiorna, { id = null } = {}) {
+            const elenco = [argomenti].flat();
+            const ignoti = elenco.filter(argomento => !ARGOMENTI.includes(argomento));
+            if (ignoti.length || !elenco.length) throw new TypeError('Argomenti sconosciuti: ' + ignoti.join(', '));
+            const iscrizione = {
+                argomenti: new Set(elenco), aggiorna, id, apertura: aperture, attesa: null, inCorso: null, daRipetere: false,
+                chiesta: false
+            };
+            iscrizioni.add(iscrizione);
+            return () => {
+                iscrizioni.delete(iscrizione);
+                clearTimeout(iscrizione.attesa);
+                iscrizione.attesa = null;
+            };
+        },
+
+        /** Apre il flusso e collega visibilità della scheda e avviso della testata; chiamarlo di nuovo non fa nulla. */
+        avvia() {
+            if (avviati || !documento) return;
+            avviati = true;
+            avviso = documento.querySelector?.('[data-aggiornamenti-fermi]') ?? null;
+            annuncio = documento.querySelector?.('[data-aggiornamenti-annuncio]') ?? null;
+            avviso?.querySelector('[data-aggiornamenti-ricarica]')?.addEventListener('click', ricarica);
+            documento.addEventListener('visibilitychange', suVisibilita);
+            documento.defaultView?.addEventListener('pageshow', suRipristino);
+            apri();
+            // Le viste iscritte mentre la pagina si carica leggono insieme all'apertura del primo flusso, come quelle
+            // iscritte subito dopo: il suo pronto non le rilegge. Con la scheda nascosta il flusso non si apre ancora
+            // e all'apertura rileggono.
+            for (const iscrizione of iscrizioni) iscrizione.apertura = aperture;
+        },
+
+        /** Rilegge tutte le viste e, se il flusso è giù, prova subito a riaprirlo: è il pulsante «Ricarica». */
+        ricarica,
+
+        /**
+         * Una vista ha novità che non può mostrare senza togliere qualcosa a chi la usa, come una pagina da ricaricare
+         * mentre si scrive: la testata mostra «Non aggiornato» con «Ricarica».
+         */
+        segnalaIndietro() {
+            if (terminato) return;
+            indietro = true;
+            mostraAvviso();
+        }
+    };
+}
+
+let dellaPagina;
+
+function aggiornamentiDellaPagina() {
+    dellaPagina ??= creaAggiornamenti();
+    return dellaPagina;
+}
+
+/**
+ * Iscrive una vista della pagina agli aggiornamenti automatici; vedi {@link creaAggiornamenti}.
+ *
+ * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
+ * @param {(occasione: {chiesta: boolean}) => unknown} aggiorna rilettura della vista; {@code chiesta} se l'ha chiesta
+ *     chi usa la pagina con «Ricarica»
+ * @param {{id?: string | null}} [opzioni] la risorsa seguita, per il dettaglio aperto
+ * @returns {() => void} funzione che toglie l'iscrizione
+ */
+export function iscrivi(argomenti, aggiorna, opzioni) {
+    return aggiornamentiDellaPagina().iscrivi(argomenti, aggiorna, opzioni);
+}
+
+/** Mostra «Non aggiornato» per novità che una vista non può mostrare da sola; vedi {@link creaAggiornamenti}. */
+export function segnalaIndietro() {
+    aggiornamentiDellaPagina().segnalaIndietro();
+}
+
+/** Apre il flusso della pagina; lo chiama la testata dell'area riservata. */
+export function avviaAggiornamenti() {
+    aggiornamentiDellaPagina().avvia();
+}

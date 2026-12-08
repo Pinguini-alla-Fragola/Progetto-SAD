@@ -1,5 +1,6 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { inSerie, mostraContatoreVoce, quandoTornaVisibile } from './contatori.js';
+import { inSerie, mostraContatoreVoce } from './contatori.js';
 
 /** API del Banco: quante richieste sono arrivate dall'ultima apertura della Coda dell'account, {nuove}. */
 export const API_RICHIESTE_NUOVE = '/api/richieste/coda/nuove';
@@ -28,8 +29,8 @@ export async function segnaCodaAperta(doc = document, { leggi = api } = {}) {
 
 /**
  * Mostra al Banco, sulla voce «Richieste», quante richieste sono arrivate dall'ultima volta che ha aperto la Coda
- * (#384). Il numero si rilegge all'apertura della pagina e al ritorno sulla scheda, e si azzera quando la Coda è
- * sullo schermo.
+ * (#384). Il numero si rilegge all'apertura della pagina e a ogni segnale sulle richieste (#441), e si azzera quando
+ * la Coda è sullo schermo.
  *
  * @param {Document} doc pagina con il menu del Banco
  * @param {{leggi?: typeof api}} dipendenze chiamate al server, sostituibili nei test
@@ -53,7 +54,7 @@ export function avviaRichiesteNuove(doc = document, { leggi = api } = {}) {
         aperture += 1;
         mostra(evento.detail.nuove);
     });
-    quandoTornaVisibile(aggiorna, doc);
+    iscrivi('richieste', aggiorna);
     void aggiorna();
     return aggiorna;
 }
