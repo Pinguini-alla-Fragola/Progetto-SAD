@@ -49,8 +49,11 @@ function installaDocumento(t) {
     return { doc, box, stato, badge, conteggio };
 }
 
-/** fetch finto: avvisi e contatti come li dà il server; `risposte` registra i POST delle risposte. */
-function serverFinto(t, { avvisi, contatti, risposta }) {
+/**
+ * fetch finto: avvisi e contatti come li dà il server; `risposte` registra i POST delle risposte. `attendi` trattiene
+ * la risposta di una lettura dei contatti già fatta: il server l'ha letta prima, arriva dopo.
+ */
+function serverFinto(t, { avvisi, contatti, risposta, attendi = () => {} }) {
     const risposte = [];
     const stato = new Map(contatti.map(contatto => [contatto.contatto.id, contatto]));
     t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
@@ -58,7 +61,9 @@ function serverFinto(t, { avvisi, contatti, risposta }) {
         if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url.startsWith('/api/contatti-disponibilita?ids=')) {
-            return Response.json(decodeURIComponent(url.split('?ids=')[1]).split(',').map(id => stato.get(id)));
+            const letti = decodeURIComponent(url.split('?ids=')[1]).split(',').map(id => stato.get(id));
+            await attendi();
+            return Response.json(letti);
         }
         const trovato = url.match(/^\/api\/contatti-disponibilita\/([^/]+)\/risposta$/);
         if (trovato) {
@@ -167,6 +172,52 @@ test('«Sono disponibile» invia la risposta, sposta la domanda tra le risposte 
     assert.equal(riga.querySelector('.risposta-stato').textContent, 'Disponibile');
     assert.equal(badge.hidden, true, 'nessuna domanda in attesa');
     assert.equal(doc.activeElement?.id, 'titolo-risposte', 'il fuoco va al titolo delle risposte');
+});
+
+test('la risposta arrivata durante il polling non viene coperta dalla lettura partita prima', async t => {
+    const { box, doc } = installaDocumento(t);
+    let trattenuta = null;
+    let rilascia;
+    serverFinto(t, {
+        avvisi: [avviso('RICHIESTA_DISPONIBILITA', 'g1', '2026-10-01T08:00:00Z')],
+        contatti: [dettaglio('g1', 'IN_ATTESA')],
+        attendi: () => trattenuta
+    });
+    const { caricaAvvisi } = await modulo();
+    await caricaAvvisi();
+    // Il polling legge «In attesa», ma la sua risposta arriva solo dopo che la POST ha salvato «Disponibile».
+    trattenuta = new Promise(resolve => { rilascia = resolve; });
+    const polling = caricaAvvisi();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const [si] = box.querySelectorAll('.domanda-disponibilita button');
+    const risposta = si.dispatch('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    trattenuta = null;
+    rilascia();
+    await Promise.all([polling, risposta]);
+
+    assert.equal(box.querySelectorAll('.domanda-disponibilita').length, 0, 'la domanda non resta con i pulsanti spenti');
+    const [riga] = box.querySelectorAll('.risposta-disponibilita');
+    assert.equal(riga.querySelector('.risposta-stato').textContent, 'Disponibile');
+    assert.equal(doc.activeElement?.id, 'titolo-risposte', 'il fuoco va al titolo delle risposte');
+});
+
+test('una risposta «Disponibile» assegnata dopo dal Banco diventa «assegnata a te» e apre la pratica', async t => {
+    const { box } = installaDocumento(t);
+    const disponibile = dettaglio('h1', 'DISPONIBILE');
+    serverFinto(t, { avvisi: [avviso('RICHIESTA_DISPONIBILITA', 'h1', '2026-10-01T08:00:00Z')], contatti: [disponibile] });
+    const { caricaAvvisi } = await modulo();
+    await caricaAvvisi();
+    const prima = box.querySelector('.risposta-disponibilita');
+    assert.equal(prima.querySelector('.risposta-stato').textContent, 'Disponibile');
+    assert.equal(prima.href, '/richieste/contatti/h1?da=assegnazioni');
+
+    disponibile.assegnato = true;
+    await caricaAvvisi();
+
+    const dopo = box.querySelector('.risposta-disponibilita');
+    assert.equal(dopo.querySelector('.risposta-stato').textContent, 'Disponibile · assegnata a te');
+    assert.equal(dopo.href, '/richieste/r-h1?da=assegnazioni', 'la riga apre la pratica assegnata');
 });
 
 test('«Non disponibile» rifiutato con 409 lo spiega nella riga e rilegge l\'elenco', async t => {
