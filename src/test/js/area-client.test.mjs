@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api, dimenticaTokenCsrf, ErroreHttp, usaChiaveSblocco } from '../../main/resources/static/js/area-client.js';
+import {
+    api, comeAggiornamentoAutomatico, dimenticaTokenCsrf, ErroreHttp, INTESTAZIONE_LETTURA_AUTOMATICA, usaChiaveSblocco
+} from '../../main/resources/static/js/area-client.js';
 
 test('conserva messaggio e campi controllati restituiti dal backend', () => {
     const errore = new ErroreHttp(400, { messaggio: 'Controlla i campi della richiesta', campi: { comuneCodice: 'Seleziona un comune' } });
@@ -212,4 +214,24 @@ test('il 403 delle impostazioni bloccate arriva subito a chi ha chiamato, senza 
         { stato: 403, codice: 'IMPOSTAZIONI_BLOCCATE', message: 'Le impostazioni sono bloccate.' });
     assert.equal(chiamate.filter(({ method }) => method === 'PUT').length, 1);
     assert.equal(chiamate.filter(({ url }) => url.endsWith('/csrf')).length, 1, 'il token non si rilegge');
+});
+
+test('le richieste di un aggiornamento automatico portano l’intestazione e non si uniscono a letture già partite', async t => {
+    const chiamate = [];
+    let rispondi;
+    t.mock.method(globalThis, 'fetch', (url, options) => {
+        chiamate.push({ url, headers: options.headers });
+        if (chiamate.length === 1) return new Promise(fine => { rispondi = () => fine(Response.json({ nonLette: 1 })); });
+        return Promise.resolve(Response.json({ nonLette: 2 }));
+    });
+    const primaDelSegnale = api('/api/notifiche/non-lette');
+    const dopoIlSegnale = await comeAggiornamentoAutomatico(() => api('/api/notifiche/non-lette'));
+    rispondi();
+
+    assert.deepEqual(dopoIlSegnale, { nonLette: 2 }, 'la lettura dopo il segnale va al server');
+    assert.deepEqual(await primaDelSegnale, { nonLette: 1 });
+    assert.equal(chiamate[0].headers[INTESTAZIONE_LETTURA_AUTOMATICA], undefined);
+    assert.equal(chiamate[1].headers[INTESTAZIONE_LETTURA_AUTOMATICA], '1');
+    assert.equal((await api('/api/notifiche/non-lette')).nonLette, 2);
+    assert.equal(chiamate[2].headers[INTESTAZIONE_LETTURA_AUTOMATICA], undefined, 'finito l’aggiornamento si torna normali');
 });

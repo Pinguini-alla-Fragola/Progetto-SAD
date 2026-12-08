@@ -1,0 +1,529 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    ACCORPAMENTO, ATTESA_MINIMA, CHIUSURA_NASCOSTA, GUARDIA, PERCORSO_EVENTI, RIPIEGO_DOPO, RIPIEGO_OGNI,
+    creaAggiornamenti
+} from '../../main/resources/static/js/aggiornamenti.js';
+
+/** EventSource finto: il test sceglie quali eventi arrivano e quando il browser lo chiude. */
+class FlussoFinto extends EventTarget {
+    readyState = 0;
+    chiuso = false;
+
+    constructor(percorso) {
+        super();
+        this.percorso = percorso;
+    }
+
+    close() {
+        this.chiuso = true;
+        this.readyState = 2;
+    }
+
+    invia(nome, dati = {}) {
+        const evento = new Event(nome);
+        evento.data = JSON.stringify(dati);
+        this.readyState = 1;
+        this.dispatchEvent(evento);
+    }
+
+    errore(stato) {
+        this.readyState = stato;
+        this.dispatchEvent(new Event('error'));
+    }
+}
+
+class ElementoFinto extends EventTarget {
+    hidden = true;
+    textContent = '';
+
+    constructor(figli = {}) {
+        super();
+        this.figli = figli;
+    }
+
+    querySelector(selettore) {
+        return this.figli[selettore] ?? null;
+    }
+
+    contains(nodo) {
+        return nodo === this || Object.values(this.figli).some(figlio => figlio.contains(nodo));
+    }
+
+    click() {
+        this.dispatchEvent(new Event('click'));
+    }
+
+    focus(opzioni) {
+        this.opzioniFocus = opzioni;
+        this.documento.activeElement = this;
+    }
+}
+
+function pagina({ visibile = true } = {}) {
+    const ricarica = new ElementoFinto();
+    const avviso = new ElementoFinto({ '[data-aggiornamenti-ricarica]': ricarica });
+    const annuncio = new ElementoFinto();
+    const contenuto = new ElementoFinto();
+    const documento = new EventTarget();
+    for (const elemento of [ricarica, avviso, annuncio, contenuto]) elemento.documento = documento;
+    documento.activeElement = null;
+    documento.visibilityState = visibile ? 'visible' : 'hidden';
+    documento.defaultView = new EventTarget();
+    documento.querySelector = selettore => ({
+        '[data-aggiornamenti-fermi]': avviso, '[data-aggiornamenti-annuncio]': annuncio
+    })[selettore] ?? null;
+    documento.getElementById = id => (id === 'contenuto' ? contenuto : null);
+    documento.mostra = stato => {
+        documento.visibilityState = stato;
+        documento.dispatchEvent(new Event('visibilitychange'));
+    };
+    return { documento, avviso, annuncio, ricarica, contenuto };
+}
+
+/** Aggiornamenti con flussi finti, timer finti e una sessione che risponde come chiede il test. */
+function prepara(t, { visibile = true, sessione = async () => ({ nonLette: 0 }) } = {}) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    const flussi = [];
+    const automatici = [];
+    const verifiche = [];
+    const parti = pagina({ visibile });
+    const aggiornamenti = creaAggiornamenti({
+        documento: parti.documento,
+        apri: percorso => {
+            const flusso = new FlussoFinto(percorso);
+            flussi.push(flusso);
+            return flusso;
+        },
+        verifica: () => {
+            verifiche.push(Date.now());
+            return sessione();
+        },
+        automatico: async aggiornamento => {
+            automatici.push(aggiornamento);
+            return aggiornamento();
+        },
+        casuale: () => 0
+    });
+    const ultimo = () => flussi.at(-1);
+    return { aggiornamenti, flussi, ultimo, automatici, verifiche, ...parti };
+}
+
+/** Lascia finire le letture asincrone partite dai timer. */
+async function finisci() {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
+async function avanza(t, ms) {
+    t.mock.timers.tick(ms);
+    await finisci();
+}
+
+function contatore() {
+    const letture = [];
+    const aggiorna = async () => { letture.push('lettura'); };
+    aggiorna.letture = letture;
+    return aggiorna;
+}
+
+test('un segnale rilegge solo le viste del suo argomento, una volta per i segnali ravvicinati', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const richieste = contatore();
+    const notifiche = contatore();
+    aggiornamenti.iscrivi('richieste', richieste);
+    aggiornamenti.iscrivi(['notifiche', 'comunicazioni'], notifiche);
+    ultimo().invia('pronto');
+
+    ultimo().invia('richieste', { id: 'r1' });
+    ultimo().invia('richieste', { id: 'r2' });
+    await avanza(t, ACCORPAMENTO - 1);
+    assert.equal(richieste.letture.length, 0, 'aspetta che i segnali vicini arrivino tutti');
+    await avanza(t, 1);
+    assert.equal(richieste.letture.length, 1);
+    assert.equal(notifiche.letture.length, 0);
+
+    ultimo().invia('comunicazioni', { id: 'c1' });
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(notifiche.letture.length, 1);
+});
+
+test('il dettaglio aperto rilegge solo per la sua risorsa o per un segnale su tutto l’argomento', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const dettaglio = contatore();
+    aggiornamenti.iscrivi('richieste', dettaglio, { id: 'r1' });
+    ultimo().invia('pronto');
+
+    ultimo().invia('richieste', { id: 'r2' });
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(dettaglio.letture.length, 0);
+    ultimo().invia('richieste', { id: 'r1' });
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(dettaglio.letture.length, 1);
+    ultimo().invia('richieste');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(dettaglio.letture.length, 2);
+});
+
+test('il primo pronto non rilegge le viste della pagina appena caricata, una riconnessione del browser sì', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    const primaDelFlusso = contatore();
+    aggiornamenti.iscrivi('notifiche', primaDelFlusso);
+    aggiornamenti.avvia();
+    const dopoIlFlusso = contatore();
+    aggiornamenti.iscrivi('richieste', dopoIlFlusso);
+
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(primaDelFlusso.letture.length, 0, 'ha letto caricando la pagina, insieme all’apertura del flusso');
+    assert.equal(dopoIlFlusso.letture.length, 0, 'ha letto con il flusso già aperto');
+
+    ultimo().errore(0);
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(primaDelFlusso.letture.length, 1, 'i segnali persi durante il calo di rete si recuperano rileggendo');
+    assert.equal(dopoIlFlusso.letture.length, 1);
+});
+
+test('il primo pronto di un flusso riaperto rilegge solo chi ha letto prima della riapertura', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    ultimo().invia('pronto');
+    const primaDellaRiapertura = contatore();
+    aggiornamenti.iscrivi('notifiche', primaDellaRiapertura);
+
+    await avanza(t, GUARDIA);
+    const dopoLaRiapertura = contatore();
+    aggiornamenti.iscrivi('richieste', dopoLaRiapertura);
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(primaDellaRiapertura.letture.length, 1);
+    assert.equal(dopoLaRiapertura.letture.length, 0, 'ha letto con il nuovo flusso già aperto');
+});
+
+test('le viste di una pagina caricata in secondo piano rileggono quando il flusso si apre', async t => {
+    const { aggiornamenti, ultimo, documento } = prepara(t, { visibile: false });
+    const vista = contatore();
+    aggiornamenti.iscrivi('richieste', vista);
+    aggiornamenti.avvia();
+    documento.mostra('visible');
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(vista.letture.length, 1);
+});
+
+test('un segnale durante una lettura ne fa partire un’altra sola, subito dopo, come aggiornamento automatico', async t => {
+    const { aggiornamenti, ultimo, automatici } = prepara(t);
+    aggiornamenti.avvia();
+    let rilascia;
+    let letture = 0;
+    aggiornamenti.iscrivi('contatti', () => {
+        letture += 1;
+        return letture === 1 ? new Promise(fine => { rilascia = fine; }) : undefined;
+    });
+    ultimo().invia('pronto');
+
+    ultimo().invia('contatti', { id: 'c1' });
+    await avanza(t, ACCORPAMENTO);
+    ultimo().invia('contatti', { id: 'c1' });
+    await avanza(t, ACCORPAMENTO);
+    ultimo().invia('contatti', { id: 'c2' });
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(letture, 1, 'la lettura in corso non si sovrappone a un’altra');
+    rilascia();
+    await finisci();
+    assert.equal(letture, 2, 'i segnali arrivati durante la lettura diventano una sola lettura successiva');
+    assert.equal(automatici.length, 1, 'le letture partono dentro un aggiornamento automatico');
+});
+
+test('un errore di una vista resta nella console e non ferma le altre', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    t.mock.method(console, 'warn', () => {});
+    aggiornamenti.avvia();
+    aggiornamenti.iscrivi('notifiche', async () => { throw new Error('lettura non riuscita'); });
+    const altra = contatore();
+    aggiornamenti.iscrivi('notifiche', altra);
+    ultimo().invia('pronto');
+    ultimo().invia('notifiche');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(altra.letture.length, 1);
+    assert.equal(console.warn.mock.callCount(), 1);
+});
+
+test('la scheda nascosta chiude il flusso dopo un minuto e al ritorno lo riapre e riallinea', async t => {
+    const { aggiornamenti, flussi, ultimo, documento } = prepara(t);
+    aggiornamenti.avvia();
+    assert.equal(ultimo().percorso, PERCORSO_EVENTI);
+    const vista = contatore();
+    aggiornamenti.iscrivi('richieste', vista);
+    ultimo().invia('pronto');
+
+    documento.mostra('hidden');
+    await avanza(t, CHIUSURA_NASCOSTA - 1);
+    assert.equal(flussi[0].chiuso, false, 'un’assenza breve non chiude il flusso');
+    documento.mostra('visible');
+    documento.mostra('hidden');
+    await avanza(t, CHIUSURA_NASCOSTA);
+    assert.equal(flussi[0].chiuso, true);
+    assert.equal(flussi.length, 1, 'nascosta non riapre');
+
+    documento.mostra('visible');
+    assert.equal(flussi.length, 2);
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(vista.letture.length, 1, 'il ritorno nella scheda è una riconnessione e riallinea');
+});
+
+test('una scheda aperta in secondo piano apre il flusso solo quando diventa visibile', t => {
+    const { aggiornamenti, flussi, documento } = prepara(t, { visibile: false });
+    aggiornamenti.avvia();
+    assert.equal(flussi.length, 0);
+    documento.mostra('visible');
+    assert.equal(flussi.length, 1);
+});
+
+test('senza battito per un minuto il flusso si considera perso e si riapre', async t => {
+    const { aggiornamenti, flussi, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    ultimo().invia('pronto');
+    await avanza(t, GUARDIA - 10_000);
+    ultimo().invia('battito');
+    await avanza(t, GUARDIA - 1);
+    assert.equal(flussi.length, 1, 'il battito tiene vivo il flusso');
+    await avanza(t, 1);
+    assert.equal(flussi[0].chiuso, true);
+    assert.equal(flussi.length, 2);
+});
+
+test('con il flusso giù da mezzo minuto compare «Non aggiornato» e le viste rileggono ogni minuto finché torna', async t => {
+    const { aggiornamenti, ultimo, avviso, annuncio } = prepara(t);
+    aggiornamenti.avvia();
+    const vista = contatore();
+    aggiornamenti.iscrivi('notifiche', vista);
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    vista.letture.length = 0;
+
+    ultimo().errore(0);
+    await avanza(t, RIPIEGO_DOPO - 1);
+    assert.equal(avviso.hidden, true, 'un calo breve non si segnala');
+    await avanza(t, 1);
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, false);
+    assert.match(annuncio.textContent, /non si aggiorna da sola/);
+    assert.equal(vista.letture.length, 1);
+    await avanza(t, RIPIEGO_OGNI);
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(vista.letture.length, 2);
+
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, true);
+    assert.equal(annuncio.textContent, 'La pagina torna ad aggiornarsi da sola.');
+    const lette = vista.letture.length;
+    await avanza(t, RIPIEGO_OGNI * 3);
+    assert.equal(vista.letture.length, lette, 'con il flusso attivo nessuna lettura periodica');
+});
+
+test('«sostituito» passa subito al ripiego e riapre il flusso al ritorno della scheda o con «Ricarica»', async t => {
+    const { aggiornamenti, flussi, ultimo, avviso, ricarica, documento } = prepara(t);
+    aggiornamenti.avvia();
+    const vista = contatore();
+    aggiornamenti.iscrivi('richieste', vista);
+    ultimo().invia('pronto');
+
+    ultimo().invia('sostituito');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(flussi[0].chiuso, true, 'il browser non deve riprovare da solo');
+    assert.equal(avviso.hidden, false);
+    assert.equal(vista.letture.length, 1);
+    await avanza(t, ATTESA_MINIMA * 10);
+    assert.equal(flussi.length, 1, 'non si riapre da solo');
+
+    documento.mostra('hidden');
+    documento.mostra('visible');
+    assert.equal(flussi.length, 2, 'si riapre quando la scheda torna in primo piano');
+
+    ultimo().invia('sostituito');
+    ricarica.click();
+    assert.equal(flussi.length, 3, '«Ricarica» riapre subito');
+    await avanza(t, ACCORPAMENTO);
+    assert.ok(vista.letture.length >= 2, '«Ricarica» rilegge le viste');
+});
+
+test('un errore HTTP riprova con attesa crescente dopo aver controllato la sessione', async t => {
+    const { aggiornamenti, flussi, ultimo, verifiche } = prepara(t);
+    aggiornamenti.avvia();
+    ultimo().errore(2);
+    assert.equal(flussi.length, 1);
+    await avanza(t, ATTESA_MINIMA / 2);
+    assert.equal(verifiche.length, 1);
+    assert.equal(flussi.length, 2);
+
+    ultimo().errore(2);
+    await avanza(t, ATTESA_MINIMA / 2);
+    assert.equal(flussi.length, 2, 'la seconda attesa è più lunga');
+    await avanza(t, ATTESA_MINIMA / 2);
+    assert.equal(flussi.length, 3);
+
+    ultimo().invia('pronto');
+    ultimo().errore(2);
+    await avanza(t, ATTESA_MINIMA / 2);
+    assert.equal(flussi.length, 4, 'dopo un pronto l’attesa riparte dal minimo');
+});
+
+test('«Ricarica» usato con la tastiera sparisce con l’avviso e il focus passa al contenuto della pagina', async t => {
+    const { aggiornamenti, ultimo, avviso, annuncio, ricarica, contenuto, documento } = prepara(t);
+    aggiornamenti.avvia();
+    ultimo().invia('pronto');
+    ultimo().invia('sostituito');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, false);
+
+    ricarica.focus();
+    ricarica.click();
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, true);
+    assert.equal(documento.activeElement, contenuto);
+    assert.deepEqual(contenuto.opzioniFocus, { preventScroll: true }, 'la pagina non scorre');
+    assert.equal(annuncio.textContent, 'La pagina torna ad aggiornarsi da sola.');
+});
+
+test('se l’avviso sparisce da solo il focus resta dov’è', async t => {
+    const { aggiornamenti, ultimo, avviso, documento } = prepara(t);
+    aggiornamenti.avvia();
+    ultimo().invia('pronto');
+    ultimo().invia('sostituito');
+    await avanza(t, ACCORPAMENTO);
+    const altrove = { nome: 'campo di ricerca' };
+    documento.activeElement = altrove;
+
+    documento.mostra('hidden');
+    documento.mostra('visible');
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, true);
+    assert.equal(documento.activeElement, altrove);
+});
+
+test('con la sessione terminata si ferma tutto, senza avviso e senza altri tentativi', async t => {
+    const terminata = Object.assign(new Error('La sessione è terminata.'), { stato: 401 });
+    const { aggiornamenti, flussi, ultimo, avviso, ricarica } = prepara(t, { sessione: async () => { throw terminata; } });
+    aggiornamenti.avvia();
+    const vista = contatore();
+    aggiornamenti.iscrivi('notifiche', vista);
+    ultimo().errore(2);
+    await avanza(t, ATTESA_MINIMA);
+    await avanza(t, RIPIEGO_DOPO + RIPIEGO_OGNI * 2);
+    assert.equal(flussi.length, 1);
+    assert.equal(avviso.hidden, true);
+    assert.equal(vista.letture.length, 0);
+    ricarica.click();
+    assert.equal(flussi.length, 1);
+});
+
+test('se la sessione finisce con «Non aggiornato» in vista l’avviso sparisce senza dire che la pagina riprende', async t => {
+    let terminata = false;
+    const sessione = async () => {
+        if (terminata) throw Object.assign(new Error('La sessione è terminata.'), { stato: 401 });
+        return { nonLette: 0 };
+    };
+    const { aggiornamenti, ultimo, avviso, annuncio } = prepara(t, { sessione });
+    aggiornamenti.avvia();
+    ultimo().invia('pronto');
+    ultimo().invia('sostituito');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, false);
+
+    terminata = true;
+    aggiornamenti.ricarica();
+    ultimo().errore(2);
+    await avanza(t, ATTESA_MINIMA);
+    assert.equal(avviso.hidden, true);
+    assert.equal(annuncio.textContent, '');
+});
+
+test('un server irraggiungibile durante il controllo della sessione fa solo riprovare più tardi', async t => {
+    const { aggiornamenti, flussi, ultimo, verifiche } = prepara(t, {
+        sessione: async () => { throw new TypeError('Failed to fetch'); }
+    });
+    aggiornamenti.avvia();
+    ultimo().errore(2);
+    await avanza(t, ATTESA_MINIMA / 2);
+    assert.equal(verifiche.length, 1);
+    assert.equal(flussi.length, 1);
+    await avanza(t, ATTESA_MINIMA);
+    assert.equal(verifiche.length, 2);
+});
+
+test('il ritorno dalla cache del browser riapre il flusso', t => {
+    const { aggiornamenti, flussi, documento } = prepara(t);
+    aggiornamenti.avvia();
+    const ripristino = new Event('pageshow');
+    ripristino.persisted = true;
+    documento.defaultView.dispatchEvent(ripristino);
+    assert.equal(flussi[0].chiuso, true);
+    assert.equal(flussi.length, 2);
+});
+
+test('iscrivi rifiuta argomenti sconosciuti e la funzione restituita toglie la vista', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    assert.throws(() => aggiornamenti.iscrivi('catalogo', () => {}), /catalogo/);
+    assert.throws(() => aggiornamenti.iscrivi([], () => {}), TypeError);
+    aggiornamenti.avvia();
+    const vista = contatore();
+    const smetti = aggiornamenti.iscrivi('richieste', vista);
+    ultimo().invia('pronto');
+    ultimo().invia('richieste');
+    smetti();
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(vista.letture.length, 0);
+});
+
+test('avviare due volte apre un solo flusso', t => {
+    const { aggiornamenti, flussi } = prepara(t);
+    aggiornamenti.avvia();
+    aggiornamenti.avvia();
+    assert.equal(flussi.length, 1);
+});
+
+test('«Ricarica» rilegge le viste dicendo che l’ha chiesto chi usa la pagina; i segnali e i riallineamenti no', async t => {
+    const { aggiornamenti, ultimo, ricarica } = prepara(t);
+    aggiornamenti.avvia();
+    const occasioni = [];
+    aggiornamenti.iscrivi('richieste', async occasione => { occasioni.push(occasione); });
+    ultimo().invia('pronto');
+    ultimo().invia('richieste');
+    await avanza(t, ACCORPAMENTO);
+    ricarica.click();
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(occasioni, [{ chiesta: false }, { chiesta: true }]);
+});
+
+test('una vista con novità da non mostrare da sola tiene «Non aggiornato» anche con il flusso attivo', async t => {
+    const { aggiornamenti, ultimo, avviso, annuncio } = prepara(t);
+    aggiornamenti.avvia();
+    ultimo().invia('pronto');
+    aggiornamenti.segnalaIndietro();
+    assert.equal(avviso.hidden, false);
+    assert.match(annuncio.textContent, /è cambiata mentre la usavi/);
+
+    ultimo().errore(0);
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(avviso.hidden, false, 'il ritorno del flusso non toglie l’avviso: la pagina resta indietro');
+});
+
+test('con la sessione terminata l’avviso delle novità non compare', async t => {
+    const { aggiornamenti, ultimo, avviso } = prepara(t, {
+        sessione: async () => { throw Object.assign(new Error('sessione'), { stato: 401 }); }
+    });
+    aggiornamenti.avvia();
+    ultimo().errore(2);
+    await avanza(t, ATTESA_MINIMA);
+    aggiornamenti.segnalaIndietro();
+    assert.equal(avviso.hidden, true);
+});
