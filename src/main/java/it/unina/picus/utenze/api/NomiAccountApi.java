@@ -27,6 +27,15 @@ public interface NomiAccountApi {
     Map<UUID, Nominativo> nominativi(Set<UUID> accountIds);
 
     /**
+     * Legge in blocco il nome del comune degli account indicati, anche revocati: la sede per una OPT, il territorio
+     * per un operatore.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return nome del comune per identificativo, senza voci per gli account sconosciuti o senza comune
+     */
+    Map<UUID, String> comuni(Set<UUID> accountIds);
+
+    /**
      * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
      * distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
      *

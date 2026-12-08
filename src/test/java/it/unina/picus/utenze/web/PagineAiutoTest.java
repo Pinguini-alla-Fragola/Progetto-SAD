@@ -43,8 +43,9 @@ import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
 
 /**
  * #425: menu Aiuto e manuale resi dai template veri, senza database. Per ogni ruolo si verificano destinazioni,
- * titolo e versione, lo stato «In arrivo», la navigazione da tastiera (indice, ancore, salto al contenuto) e la vista
- * su schermi piccoli; i collegamenti del manuale portano solo a sezioni esistenti della dashboard del ruolo.
+ * titolo e data di aggiornamento, lo stato «In arrivo», la navigazione da tastiera (indice, ancore, salto al
+ * contenuto) e la vista su schermi piccoli; i collegamenti del manuale portano solo a sezioni esistenti della
+ * dashboard del ruolo.
  */
 @Tag("unit")
 @DisplayName("#425 · Menu Aiuto e manuale d'uso")
@@ -61,13 +62,13 @@ class PagineAiutoTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
-        @DisplayName("Il manuale è un collegamento con titolo e versione, uguale per ogni ruolo")
+        @DisplayName("Il manuale è un collegamento con il solo titolo, senza versione, uguale per ogni ruolo")
         void manualeCollegato(RuoloUtente ruolo) {
             List<Element> link = linkAiuto(menu(ruolo, ContenutoAiuto.VOCI));
 
             assertThat(link).hasSize(1);
             assertThat(link.getFirst().getAttributeValue("href")).isEqualTo("/aiuto/manuale");
-            assertThat(DocumentoHtml.testo(link.getFirst())).isEqualTo("Manuale d’uso versione 1.2");
+            assertThat(DocumentoHtml.testo(link.getFirst())).isEqualTo("Manuale d’uso");
         }
 
         @Test
@@ -82,16 +83,16 @@ class PagineAiutoTest {
         }
 
         @Test
-        @DisplayName("Un contenuto pubblicato in seguito diventa collegamento con la sua versione, senza «In arrivo»")
+        @DisplayName("Un contenuto pubblicato in seguito diventa collegamento, senza «In arrivo»")
         void contenutoPubblicato() {
-            List<VoceAiuto> voci = List.of(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale", "1.0"),
-                new VoceAiuto("Privacy policy", true, "/aiuto/privacy-policy", "2.1"));
+            List<VoceAiuto> voci = List.of(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale"),
+                new VoceAiuto("Privacy policy", true, "/aiuto/privacy-policy"));
             DocumentoHtml menu = menu(RuoloUtente.BANCO, voci);
 
             assertThat(linkAiuto(menu)).extracting(a -> a.getAttributeValue("href"))
                 .containsExactly("/aiuto/manuale", "/aiuto/privacy-policy");
             assertThat(linkAiuto(menu)).extracting(DocumentoHtml::testo)
-                .containsExactly("Manuale d’uso versione 1.0", "Privacy policy versione 2.1");
+                .containsExactly("Manuale d’uso", "Privacy policy");
             assertThat(menu.conClasse("badge-anteprima")).isEmpty();
         }
 
@@ -116,15 +117,16 @@ class PagineAiutoTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
-        @DisplayName("Titolo, versione e data riconoscibili, con un solo titolo principale")
-        void titoloEVersione(RuoloUtente ruolo) {
+        @DisplayName("Titolo e data di aggiornamento riconoscibili, senza versione, con un solo titolo principale")
+        void titoloEData(RuoloUtente ruolo) {
             DocumentoHtml pagina = manuale(ruolo);
 
             assertThat(pagina.tutti("title")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso · PICUS");
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
-            Element versione = pagina.conClasse("manuale-versione").getFirst();
-            assertThat(DocumentoHtml.testo(versione)).isEqualTo("Versione 1.2, aggiornata il 7 dicembre 2026");
-            assertThat(DocumentoHtml.dentro(versione, "time"))
+            assertThat(pagina.conClasse("manuale-versione")).isEmpty();
+            Element aggiornamento = pagina.conClasse("manuale-aggiornamento").getFirst();
+            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 7 dicembre 2026");
+            assertThat(DocumentoHtml.dentro(aggiornamento, "time"))
                 .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-07");
         }
 
@@ -270,7 +272,7 @@ class PagineAiutoTest {
 
     private static TestataAccount testata(RuoloUtente ruolo, List<VoceAiuto> voci) {
         return new TestataAccount("Account di prova", "AP", null, "Ruolo di prova", area(ruolo), SezioneAccount.di(ruolo),
-            "CHIARO", TemiDisponibili.ELENCO, voci);
+            "PINGUINI_ALLA_FRAGOLA", "CHIARO", OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI, voci);
     }
 
     private static String rendi(String vista, Map<String, Object> variabili) {

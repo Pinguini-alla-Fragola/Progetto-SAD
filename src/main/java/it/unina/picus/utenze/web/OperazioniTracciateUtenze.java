@@ -18,9 +18,9 @@ import it.unina.picus.shared.OperazioniTracciate;
 
 /**
  * Comandi di Utenze annotati nel registro delle operazioni: recupero della password e attivazione senza sessione,
- * registrazione e rimozione delle passkey dell'account, gestione degli account del Banco, profilo dell'OPT e sblocco
- * delle impostazioni. La verifica di un link e l'avvio della registrazione di una passkey non cambiano nulla e non si
- * annotano; il token dei link sta nel corpo, mai nel percorso.
+ * registrazione, nome e rimozione delle passkey dell'account, gestione degli account del Banco, profili di OPT e
+ * operatori e sblocco delle impostazioni. La verifica di un link o di un file CSV e l'avvio della registrazione di
+ * una passkey non cambiano nulla e non si annotano; il token dei link sta nel corpo, mai nel percorso.
  */
 @Component
 class OperazioniTracciateUtenze implements OperazioniTracciate {
@@ -45,6 +45,8 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         "/api/utenze/passkey/registrazione/conferma"),
                 comando(ACCESSI, "PASSKEY_RIMOZIONE", "Rimozione di una passkey", POST,
                         "/api/utenze/passkey/{id}/rimozione").conRisorsa(RISORSA, uuid()),
+                comando(ACCESSI, "PASSKEY_RINOMINA", "Nuovo nome di una passkey", PUT,
+                        "/api/utenze/passkey/{id}/etichetta").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_CREAZIONE", "Creazione di un'OPT", POST, "/api/opt"),
                 comando(UTENZE, "OPT_IMPORTAZIONE", "Importazione delle OPT da CSV", POST, "/api/opt/importazioni"),
                 comando(UTENZE, "OPT_REINVIO_INVITO", "Nuovo invito a un'OPT", POST, "/api/opt/{id}/reinvia-invito")
@@ -62,9 +64,11 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_RIATTIVAZIONE", "Riattivazione di un operatore", POST,
                         "/api/operatori/{id}/riattiva").conRisorsa(RISORSA, uuid()),
-                comando(UTENZE, "OPT_SEDE", "Modifica della sede dell'OPT", PUT, "/api/opt/profilo/sede"),
-                comando(UTENZE, "OPT_REFERENTE", "Modifica del referente dell'OPT", PUT,
-                        "/api/opt/profilo/referente"),
+                comando(UTENZE, "OPERATORE_EMAIL", "Modifica dell'email di accesso di un operatore", PUT,
+                        "/api/operatori/{id}/email").conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_PROFILO", "Modifica del profilo dell'OPT", PUT, "/api/opt/profilo"),
+                comando(UTENZE, "OPERATORE_PROFILO", "Modifica del profilo dell'operatore", PUT,
+                        "/api/operatore/profilo"),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO", "Sblocco delle impostazioni", POST,

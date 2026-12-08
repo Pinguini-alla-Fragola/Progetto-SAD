@@ -433,9 +433,9 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
         if ("OPT".equals(ruolo)) {
             String codiceStruttura = "T-" + id.toString().replace("-", "").substring(0, 26);
             jdbc.update("""
-                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                    values (?, ?, 'napoli', ?)
-                    """, id, codiceStruttura, codiceFiscaleDiProva());
+                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                    values (?, ?, 'napoli')
+                    """, id, codiceStruttura);
         }
         return new Account(id, email);
     }

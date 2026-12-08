@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
 <head>
     <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
@@ -61,11 +62,29 @@
     <div th:replace="~{fragments/scheda-trimestrale :: scheda('OPERATORE')}"></div>
 </section>
 <section class="area-panel" id="sicurezza" tabindex="-1" aria-label="Profilo" hidden>
-    <div class="profilo-copertina">
-        <span class="profilo-segno"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg></span>
-        <div class="profilo-copertina-testi"><h2 th:text="${utente.nomeVisualizzato}">Operatore</h2><p>Operatore</p></div>
+    <div class="profilo-pagina">
+        <header class="vista-testata"><h2>Profilo</h2></header>
+        <form id="modulo-profilo-operatore" class="modulo-profilo" novalidate th:if="${profiloOperatore != null}">
+            <fieldset class="gruppo-campi">
+                <legend>I tuoi dati</legend>
+                <label class="campo">Nome
+                    <input class="form-control" type="text" name="nome" maxlength="100" autocomplete="given-name" th:value="${profiloOperatore.nome}">
+                </label>
+                <label class="campo">Cognome
+                    <input class="form-control" type="text" name="cognome" maxlength="100" autocomplete="family-name" th:value="${profiloOperatore.cognome}">
+                </label>
+                <label class="campo campo-esteso">Email
+                    <input class="form-control" type="email" readonly th:value="${profiloOperatore.email}">
+                    <span class="campo-aiuto">Per cambiarla scrivi al Banco.</span>
+                </label>
+            </fieldset>
+            <div class="form-submit">
+                <button class="btn btn-primary" type="submit">Salva</button>
+                <p class="picus-esito" role="status" aria-live="polite"></p>
+            </div>
+        </form>
+        <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
     </div>
-    <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
 </section>
     </div>
 </main>

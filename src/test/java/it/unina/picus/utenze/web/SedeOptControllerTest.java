@@ -6,7 +6,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,9 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.GeocodificatoreDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.utenze.interno.applicazione.Geocodificatore;
 
 @IntegrazionePostgresql
 @Transactional
@@ -46,8 +42,6 @@ class SedeOptControllerTest {
     private MockMvc mvc;
     @Autowired
     private JdbcTemplate jdbc;
-    @Autowired
-    private Geocodificatore geocodificatore;
 
     private DatiSintetici dati;
     private UUID banco;
@@ -66,59 +60,13 @@ class SedeOptControllerTest {
     }
 
     @Test
-    @DisplayName("L'OPT salva via e civico: il server cerca l'indirizzo nel suo comune e ne conserva la posizione")
-    void salvaSedeConCoordinate() throws Exception {
-        mvc.perform(put("/api/opt/profilo/sede").with(user(opt.toString()).roles("OPT")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"indirizzo\":\"  Via   Toledo 156 \"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.indirizzo").value(GeocodificatoreDiProva.INDIRIZZO_NOTO))
-                .andExpect(jsonPath("$.latitudine").value(GeocodificatoreDiProva.PUNTO_NOTO.latitudine()))
-                .andExpect(jsonPath("$.longitudine").value(GeocodificatoreDiProva.PUNTO_NOTO.longitudine()));
-
-        assertThat(((GeocodificatoreDiProva) geocodificatore).ultimaRicerca()).isEqualTo("Via Toledo 156 | Napoli | Napoli");
-        mvc.perform(get("/api/opt/profilo/sede").with(user(opt.toString()).roles("OPT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.indirizzo").value(GeocodificatoreDiProva.INDIRIZZO_NOTO));
-    }
-
-    @Test
-    @DisplayName("Un indirizzo che non si trova o senza civico resta da correggere e la sede non cambia")
-    void indirizzoDaCorreggere() throws Exception {
-        mvc.perform(put("/api/opt/profilo/sede").with(user(opt.toString()).roles("OPT")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"indirizzo\":\"Via Inesistente 3\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.indirizzo").value(org.hamcrest.Matchers.containsString("Napoli")));
-        mvc.perform(put("/api/opt/profilo/sede").with(user(opt.toString()).roles("OPT")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"indirizzo\":\"Via Toledo\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.indirizzo").value("Aggiungi il numero civico"));
-        mvc.perform(put("/api/opt/profilo/sede").with(user(opt.toString()).roles("OPT")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"indirizzo\":\"Via <script> 1\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.indirizzo").value("L'indirizzo contiene caratteri non ammessi"));
-
-        assertThat(jdbc.queryForObject("select sede_indirizzo from utenze_profili_opt where account_id = ?", String.class, opt))
-                .isNull();
-    }
-
-    @Test
-    @DisplayName("Se il servizio di localizzazione non risponde l'OPT riceve 503 e può riprovare")
-    void localizzazioneNonDisponibile() throws Exception {
-        mvc.perform(put("/api/opt/profilo/sede").with(user(opt.toString()).roles("OPT")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"indirizzo\":\"" + GeocodificatoreDiProva.INDIRIZZO_GUASTO + "\"}"))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.campi.indirizzo").exists());
-    }
-
-    @Test
     @DisplayName("Sede e foto sono riservate all'OPT stessa")
     void soloOpt() throws Exception {
         mvc.perform(get("/api/opt/profilo/sede").with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isForbidden());
-        mvc.perform(put("/api/opt/profilo/sede").with(user(operatore.toString()).roles("OPERATORE")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"indirizzo\":\"Via Toledo 156\"}"))
+        mvc.perform(multipart(HttpMethod.PUT, "/api/opt/profilo/foto")
+                        .file(new MockMultipartFile("foto", "logo.png", "image/png", png(64, 64, false)))
+                        .with(user(operatore.toString()).roles("OPERATORE")).with(csrf().asHeader()))
                 .andExpect(status().isForbidden());
     }
 
@@ -215,24 +163,6 @@ class SedeOptControllerTest {
                         .file(new MockMultipartFile("foto", "logo.png", "image/png", png(64, 64, false)))
                         .with(user(opt.toString()).roles("OPT")).with(csrf()))
                 .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("Oltre dieci salvataggi della sede in cinque minuti l'OPT riceve 429, le altre OPT no")
-    void salvataggiDellaSedeLimitatiPerAccount() throws Exception {
-        for (int i = 0; i < 10; i++) {
-            mvc.perform(salvaSede(opt)).andExpect(status().isOk());
-        }
-        mvc.perform(salvaSede(opt))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.campi.indirizzo").exists());
-        mvc.perform(salvaSede(altraOpt)).andExpect(status().isOk());
-    }
-
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder salvaSede(UUID account) {
-        return put("/api/opt/profilo/sede").with(user(account.toString()).roles("OPT")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"indirizzo\":\"" + GeocodificatoreDiProva.INDIRIZZO_NOTO + "\"}");
     }
 
     private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder caricaFoto(MockMultipartFile file) {

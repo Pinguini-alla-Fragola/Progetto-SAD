@@ -1,9 +1,10 @@
 /**
- * Azioni della scheda Account del Banco oltre a revoca e reinvio: il cambio dell'email di accesso di un'OPT e la
- * riattivazione di un account revocato. Qui stanno i testi delle conferme e il modulo del cambio email; l'elenco
- * (account-banco.js) aggiorna righe ed esiti.
+ * Azioni del dettaglio di un account del Banco oltre a revoca e reinvio: il cambio dell'email di accesso di un'OPT o
+ * di un operatore e la riattivazione di un account revocato. Qui stanno i testi delle conferme e il modulo del cambio
+ * email; l'elenco (account-banco.js) aggiorna righe ed esiti.
  */
 import { api } from './area-client.js';
+import { el } from './dom.js';
 import { mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 
 const FORMATO_GIORNO = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
@@ -27,7 +28,7 @@ export function descriviConservazione({ ruolo, conservatoFino, profiloConservato
     const fine = giorno(conservatoFino);
     if (profiloConservato === 'false') {
         return `La conservazione del profilo è finita${fine ? ' il ' + fine : ''}: `
-            + 'riattivata, l’organizzazione ripartirà con sede, foto e referente vuoti.';
+            + 'riattivata, l’organizzazione ripartirà con sede, orari, foto e referente vuoti.';
     }
     return fine ? `Profilo conservato fino al ${fine}: riattivata, l’organizzazione lo ritroverà.`
         : 'Riattivata, l’organizzazione ritroverà il suo profilo.';
@@ -36,23 +37,22 @@ export function descriviConservazione({ ruolo, conservatoFino, profiloConservato
 /** Dati del dialog di conferma della riattivazione. */
 export function confermaRiattivazione(dati) {
     return {
-        titolo: dati.ruolo === 'OPT' ? 'Riattivare l’accesso all’organizzazione?' : 'Riattivare l’accesso all’operatore?',
-        richiesta: [dati.nome, dati.email].filter(Boolean).join(' · '),
-        testo: descriviConservazione(dati) + ' Le sessioni e i link di prima della revoca restano annullati; '
-            + 'chi non aveva ancora attivato l’account riceverà un nuovo link di attivazione.',
-        azione: 'Riattiva accesso'
+        titolo: `Riattivare l’accesso di ${dati.nome}?`,
+        testo: descriviConservazione(dati),
+        azione: 'Riattiva',
+        annulla: 'Indietro'
     };
 }
 
-/** Dati del dialog di conferma del cambio email, diversi per un'OPT attiva e per una in attesa di attivazione. */
+/** Dati del dialog di conferma del cambio email, diversi per un account attivo e per uno in attesa di attivazione. */
 export function confermaCambioEmail(dati, nuova) {
     return {
-        titolo: 'Cambiare l’email di accesso?',
-        richiesta: `${dati.nome}: da ${dati.email} a ${nuova}`,
+        titolo: `Cambiare l’email di accesso di ${dati.nome}?`,
         testo: dati.stato === 'ATTIVO'
-            ? 'L’organizzazione entrerà con il nuovo indirizzo e la password di sempre. I link già inviati al vecchio indirizzo smettono di valere.'
-            : 'Il link di attivazione partirà verso il nuovo indirizzo; quello inviato al vecchio smette di valere.',
-        azione: 'Cambia email'
+            ? `Da ora entrerà con ${nuova} e la password di sempre. I link inviati al vecchio indirizzo smettono di valere.`
+            : `Il link di attivazione partirà verso ${nuova}; quello inviato al vecchio indirizzo smette di valere.`,
+        azione: 'Cambia',
+        annulla: 'Indietro'
     };
 }
 
@@ -62,17 +62,52 @@ function erroreEmail(campo, attuale) {
     if (!email) return 'Indica il nuovo indirizzo email';
     if (campo.validity?.typeMismatch) return 'Inserisci un indirizzo email valido';
     if (email.toLowerCase() === String(attuale ?? '').toLowerCase()) {
-        return 'È già l’indirizzo di accesso di questa organizzazione';
+        return 'È già l’indirizzo di accesso di questo account';
     }
     return null;
 }
 
 /**
- * Collega il modulo del cambio email nella scheda Account: si apre sotto il suo pulsante, controlla l'indirizzo,
+ * Sezione del dettaglio con l'email di accesso, il pulsante «Modifica» e il modulo nascosto del cambio, come la legge
+ * {@link collegaModificaEmail}.
+ *
+ * @returns {HTMLElement} sezione da mettere nel pannello dell'account
+ */
+export function sezioneModificaEmail() {
+    const sezione = el('div', null, 'pannello-azione');
+    const testo = el('div');
+    testo.append(el('strong', 'Email di accesso'), el('p', 'Qui arrivano i link di attivazione e di recupero.'));
+    const apri = el('button', 'Modifica', 'btn btn-secondary btn-sm');
+    apri.type = 'button';
+    apri.setAttribute('data-apri-modifica-email', '');
+    apri.setAttribute('aria-expanded', 'false');
+    apri.setAttribute('aria-controls', 'account-email-modulo');
+    const modulo = el('form', null, 'picus-form account-email-modulo');
+    modulo.id = 'account-email-modulo';
+    modulo.noValidate = true;
+    modulo.hidden = true;
+    const etichetta = el('label', 'Nuova email di accesso', 'campo');
+    const campo = el('input', null, 'form-control');
+    Object.assign(campo, { name: 'email', type: 'email', maxLength: 254, autocomplete: 'off', spellcheck: false, required: true });
+    etichetta.append(campo);
+    const pulsanti = el('div', null, 'form-submit');
+    const invio = el('button', 'Cambia email', 'btn btn-primary btn-sm');
+    invio.type = 'submit';
+    const annulla = el('button', 'Annulla', 'btn btn-ghost btn-sm');
+    annulla.type = 'button';
+    annulla.setAttribute('data-annulla-modifica-email', '');
+    pulsanti.append(invio, annulla);
+    modulo.append(etichetta, pulsanti);
+    sezione.append(testo, apri, modulo);
+    return sezione;
+}
+
+/**
+ * Collega il modulo del cambio email nel dettaglio dell'account: si apre sotto il suo pulsante, controlla l'indirizzo,
  * chiede una conferma esplicita e mostra sui campi gli esiti del server (dati non validi, indirizzo già usato,
  * account cambiato nel frattempo, permesso negato).
  *
- * @param {HTMLElement | null} scheda dialog della scheda Account
+ * @param {HTMLElement | null} scheda sezione con il pulsante e il modulo
  * @param {{
  *   accountAperto: () => (Record<string, string> | null),
  *   conferma: (dati: object) => Promise<boolean> | boolean,
@@ -113,7 +148,8 @@ export function collegaModificaEmail(scheda, { accountAperto, conferma, dopoCamb
         if (!await conferma(confermaCambioEmail(dati, email))) return;
         invio.disabled = true;
         try {
-            const esito = await chiamata(`/api/opt/${encodeURIComponent(dati.id)}/email`, { method: 'PUT', body: { email } });
+            const risorsa = dati.ruolo === 'OPERATORE' ? 'operatori' : 'opt';
+            const esito = await chiamata(`/api/${risorsa}/${encodeURIComponent(dati.id)}/email`, { method: 'PUT', body: { email } });
             mostra(false);
             apri.focus();
             dopoCambio(dati.id, esito);

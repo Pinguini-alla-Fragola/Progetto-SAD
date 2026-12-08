@@ -101,6 +101,10 @@ export async function registraPasskey(etichetta, password) {
     await api(`${API_GESTIONE}/registrazione/conferma`, { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
 }
 
+/** Cambia il nome di una passkey dell'account: la password non serve. */
+export const rinominaPasskey = (id, etichetta) =>
+    api(`${API_GESTIONE}/${encodeURIComponent(id)}/etichetta`, { method: 'PUT', body: { etichetta } });
+
 /** Rimuove la passkey selezionata dopo la verifica della password dell'account. */
 export const rimuoviPasskey = (id, password) =>
     api(`${API_GESTIONE}/${encodeURIComponent(id)}/rimozione`, { method: 'POST', body: { password } });

@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
- * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e sedi
- * delle OPT.
+ * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e
+ * profili di OPT e operatori.
  */
 @Component
 class RegoleHttpUtenze implements RegoleHttpModulo {
@@ -27,16 +27,19 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
                         "/api/opt/*/riattiva", "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito",
                         "/api/operatori/*/riattiva").hasRole("BANCO")
-                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email").hasRole("BANCO")
-                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
+                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/operatori/*/email").hasRole("BANCO")
+                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
+                .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                 .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
                 .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
-                // Sede, foto e referente dell'OPT autenticata
-                .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
+                // Profilo dell'OPT autenticata: sede, orari, referente e foto
+                .requestMatchers("/api/opt/profilo", "/api/opt/profilo/**").hasRole("OPT")
+                // Profilo dell'operatore autenticato: nome e cognome
+                .requestMatchers("/api/operatore/profilo").hasRole("OPERATORE")
                 .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/*/foto").hasAnyRole("OPT", "BANCO");
     }

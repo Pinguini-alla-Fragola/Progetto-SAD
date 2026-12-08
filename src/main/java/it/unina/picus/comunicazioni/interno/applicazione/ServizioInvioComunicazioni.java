@@ -12,6 +12,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
@@ -26,6 +29,7 @@ import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Coordina i passi dell'invio: permesso, pulizia dei dati, controlli, scelta dei destinatari e registrazione.
@@ -38,16 +42,18 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
     private final ValidatoreComunicazione validatore;
     private final DestinatariComunicazione destinatari;
     private final ArchivioComunicazioni archivio;
+    private final SegnalazioniApi segnalazioni;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final TransactionTemplate scrittura;
 
     ServizioInvioComunicazioni(ValidatoreComunicazione validatore, DestinatariComunicazione destinatari,
-            ArchivioComunicazioni archivio, ApplicationEventPublisher eventi, Clock clock,
-            PlatformTransactionManager transazioni) {
+            ArchivioComunicazioni archivio, SegnalazioniApi segnalazioni, ApplicationEventPublisher eventi,
+            Clock clock, PlatformTransactionManager transazioni) {
         this.validatore = validatore;
         this.destinatari = destinatari;
         this.archivio = archivio;
+        this.segnalazioni = segnalazioni;
         this.eventi = eventi;
         this.clock = clock;
         this.scrittura = new TransactionTemplate(transazioni);
@@ -76,6 +82,11 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
                 bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati, bozza.genere());
         archivio.registra(comunicazione);
         eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));
+        // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
+        Destinatari riceventi = Destinatari.account(account);
+        segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazione.id(),
+                riceventi.e(Destinatari.ruolo(RuoloUtente.BANCO)));
+        segnalazioni.segnala(Argomento.NOTIFICHE, null, riceventi);
         return new ComunicazioneInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.inviataIl(),
                 comunicazione.tipo(), comunicazione.destinatari().size());
     }

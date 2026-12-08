@@ -8,7 +8,7 @@ Ogni OPT usa un account organizzativo e una email, anche quando eroga tramite un
 
 Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #26 revoca il solo account organizzativo OPT e #30 il singolo account personale del Banco, invalidando sessioni e link ancora validi e conservando i dati. Subentro nelle pratiche in #67/Q-18, conservazione in #42 e continuità/riattivazione in #65/Q-01/Q-15: [referente, email di accesso e riattivazione](#referente-email-di-accesso-e-riattivazione).
 
-Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380): Chiaro, predefinito, Scuro o Come il dispositivo. `GET` e `PUT /api/account/tema` leggono e cambiano solo il tema dell'account della sessione e rifiutano un codice fuori elenco; l'elenco dei temi vive solo in `TemaInterfaccia`. Le pagine arrivano già con il tema scelto, quelle prima dell'accesso restano chiare.
+Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia, Pinguini alla Fragola (predefinito) o Banco Alimentare della Campania, e il suo aspetto, Chiaro (predefinito), Scuro o Automatico. `GET` e `PUT /api/account/tema` leggono e cambiano insieme tema e aspetto dell'account della sessione e rifiutano un codice fuori elenco senza salvare nulla; gli elenchi vivono solo in `TemaInterfaccia` e `AspettoInterfaccia`. Le pagine arrivano già con tema e aspetto scelti, quelle prima dell'accesso restano Pinguini alla Fragola chiaro.
 
 ## Referente, email di accesso e riattivazione
 
@@ -17,7 +17,7 @@ Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380)
 | Referente dell'OPT (#402) | L'OPT legge e cambia nome e cognome del referente dal proprio profilo (`GET` e `PUT /api/opt/profilo/referente`), sempre e solo per l'organizzazione della sessione. Entrambi obbligatori, al massimo 80 caratteri, solo lettere, spazi, apostrofi, punti e trattini; spazi ripuliti. Account, email di accesso e richieste restano gli stessi. Il Banco vede il referente nell'elenco Account, nella scheda e nella rubrica |
 | Email di accesso di un'OPT (#406) | Solo il Banco (`PUT /api/opt/{id}/email`), per un'OPT attiva o in attesa; un'OPT revocata va prima riattivata. L'indirizzo deve essere libero, anche fra gli account revocati (409 sul campo `email`). Il cambio avviene sotto il lock dell'account e chiude i link di attivazione e di recupero emessi prima; un link chiesto in parallelo con il vecchio indirizzo non parte. Un'OPT attiva entra con il nuovo indirizzo e la stessa password, sessioni e passkey restano valide; un'OPT in attesa riceve subito un nuovo link al nuovo indirizzo |
 | Riattivazione (#410) | Solo il Banco (`POST /api/opt/{id}/riattiva` e `/api/operatori/{id}/riattiva`), per un account revocato del ruolo indicato, sulla stessa utenza e con la stessa email. Torna attivo se aveva già scelto una password, altrimenti in attesa con un nuovo link di attivazione. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un nuovo accesso. Una seconda riattivazione dello stesso account risponde 409 |
-| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
+| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, orari, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
 
 ## Policy proposta e link
 
@@ -58,9 +58,9 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 
 ## Dati e import CSV
 
-Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
+Campi della OPT: codice struttura, nome, comune ed email; il codice fiscale non si chiede. Per l’operatore sono nome/cognome, email, telefono facoltativo, codice fiscale (16 lettere o cifre, senza verifica del carattere di controllo), tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
 
-CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale`, `email`:
+CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `email`. Prima dell’importazione il Banco vede l’esito previsto di ogni riga, senza che nulla venga salvato:
 
 - File illeggibile o colonna mancante: nessuna riga importata.
 - Righe invalide scartate, valide importate; report con riga e motivo. Tutte le righe coinvolte in duplicati interni scartate.

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -35,11 +36,13 @@ import com.yubico.webauthn.data.ByteArray;
 import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
 
 import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.PasskeyJpa;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
 import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
 import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
@@ -57,7 +60,8 @@ class ServizioPasskeyTest {
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles, encoder,
+    private final ApplicationEventPublisher eventi = mock(ApplicationEventPublisher.class);
+    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles, encoder, eventi,
             Clock.fixed(ORA, ZoneOffset.UTC), Duration.ofMinutes(5), 2);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.OPT);
 
@@ -71,16 +75,45 @@ class ServizioPasskeyTest {
 
     @Test
     void laRegistrazioneConPasswordErrataNonAvviaLaCerimonia() {
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "sbagliata", null), Motivo.CONFERMA_IDENTITA);
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, null, null), Motivo.CONFERMA_IDENTITA);
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, "sbagliata", "Telefono"), Motivo.CONFERMA_IDENTITA);
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, null, "Telefono"), Motivo.CONFERMA_IDENTITA);
         verifyNoInteractions(rp);
+    }
+
+    @Test
+    void senzaNomeLaRegistrazioneNonParteENonControllaLaPassword() {
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", null), Motivo.ETICHETTA_MANCANTE);
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, "sbagliata", "  \t "), Motivo.ETICHETTA_MANCANTE);
+        verifyNoInteractions(rp, encoder);
+    }
+
+    @Test
+    void unaPropriaPasskeySiRinominaSenzaPassword() {
+        UUID id = UUID.randomUUID();
+        PasskeyJpa registrata = new PasskeyJpa(ACCOUNT, "cred", "chiave", 0, "Telefono", ORA);
+        when(passkey.findByIdAndAccountId(id, ACCOUNT)).thenReturn(Optional.of(registrata));
+
+        assertThat(servizio.rinomina(identita, id, "  Portatile  ").etichetta()).isEqualTo("Portatile");
+        assertThat(registrata.getEtichetta()).isEqualTo("Portatile");
+        verifyNoInteractions(encoder);
+    }
+
+    @Test
+    void unaPasskeyAltruiNonSiRinominaENomeVuotoORovinatoERifiutato() {
+        UUID altrui = UUID.randomUUID();
+        when(passkey.findByIdAndAccountId(altrui, ACCOUNT)).thenReturn(Optional.empty());
+
+        assertMotivo(() -> servizio.rinomina(identita, altrui, "Telefono"), Motivo.NON_TROVATA);
+        assertMotivo(() -> servizio.rinomina(identita, null, "Telefono"), Motivo.NON_TROVATA);
+        assertMotivo(() -> servizio.rinomina(identita, altrui, " "), Motivo.ETICHETTA_MANCANTE);
+        assertMotivo(() -> servizio.rinomina(identita, altrui, "x".repeat(61)), Motivo.ETICHETTA_NON_VALIDA);
     }
 
     @Test
     void laRegistrazioneOltreIlLimiteERifiutata() {
         when(passkey.countByAccountId(ACCOUNT)).thenReturn(2L);
 
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", null), Motivo.LIMITE_RAGGIUNTO);
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", "Telefono"), Motivo.LIMITE_RAGGIUNTO);
         verifyNoInteractions(rp);
     }
 
@@ -108,7 +141,7 @@ class ServizioPasskeyTest {
     void ogniRegistrazioneDiUnAccountUsaLoStessoUserHandle() {
         String handle = preparaOpzioniDiRegistrazione();
 
-        servizio.avviaRegistrazione(identita, "giusta", null);
+        servizio.avviaRegistrazione(identita, "giusta", "Portatile");
         servizio.avviaRegistrazione(identita, "giusta", "Telefono");
 
         ArgumentCaptor<StartRegistrationOptions> opzioni = ArgumentCaptor.forClass(StartRegistrationOptions.class);
@@ -124,7 +157,7 @@ class ServizioPasskeyTest {
         revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
         when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato));
 
-        assertThatThrownBy(() -> servizio.avviaRegistrazione(identita, "giusta", null))
+        assertThatThrownBy(() -> servizio.avviaRegistrazione(identita, "giusta", "Telefono"))
                 .isInstanceOf(AccessoNegatoException.class);
         assertThatThrownBy(() -> servizio.elenca(identita)).isInstanceOf(AccessoNegatoException.class);
         verifyNoInteractions(rp);
@@ -148,6 +181,7 @@ class ServizioPasskeyTest {
                 Motivo.CONFERMA_IDENTITA);
         verify(passkey, never()).rimuoviDellAccount(any(), any());
         verify(accounts, never()).incrementaVersioneCredenzialiSeInvariata(any(), anyLong());
+        verifyNoInteractions(eventi);
     }
 
     @Test
@@ -171,6 +205,7 @@ class ServizioPasskeyTest {
         assertThat(versione).isEqualTo(VERSIONE_SESSIONE + 1);
         verify(passkey).rimuoviDellAccount(propria, ACCOUNT);
         verify(accounts).incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE);
+        verify(eventi).publishEvent(new CredenzialiAggiornate(ACCOUNT));
     }
 
     @Test

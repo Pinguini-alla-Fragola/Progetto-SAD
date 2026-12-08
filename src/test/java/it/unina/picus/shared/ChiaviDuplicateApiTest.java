@@ -73,7 +73,7 @@ class ChiaviDuplicateApiTest {
                         "false"),
                 Arguments.of("OPT", "POST", "/api/monitoraggio/schede?anno=2026&trimestre=2", "ore", "1", "2"),
                 Arguments.of("OPT", "POST", "/api/richieste", "description", testo, segreto),
-                Arguments.of("OPT", "PUT", "/api/opt/profilo/sede", "indirizzo", testo, segreto),
+                Arguments.of("OPT", "PUT", "/api/opt/profilo", "orariApertura", testo, segreto),
                 Arguments.of("OPT", "PUT", "/api/catalogo/offerte-opt/misure/1", "tramiteProfessionista", "true",
                         "false"),
                 Arguments.of("ANONIMA", "POST", "/api/auth/recupera", "email", testo, segreto));

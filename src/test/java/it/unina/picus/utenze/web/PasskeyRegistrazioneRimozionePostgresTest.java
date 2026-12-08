@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_NOME_MANCANTE;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_NON_TROVATA;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_PASSWORD_ERRATA;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -124,14 +126,38 @@ class PasskeyRegistrazioneRimozionePostgresTest extends IntegrazionePostgresBase
         assertEquals(0L, ((Number) riga.get("contatore_firme")).longValue());
     }
 
+    @ParameterizedTest(name = "CA-1 · nome \"{0}\": 400 sul campo etichetta, prima di controllare la password")
+    @ValueSource(strings = {"", "   "})
+    @NullSource
+    void nomeObbligatorio(String etichetta) throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MockHttpSession sessione = client.accediConPassword(account);
+
+        MvcResult esito = client.opzioniRegistrazione(sessione, "Password-sbagliata-1", etichetta);
+
+        assertEquals(400, esito.getResponse().getStatus());
+        assertErrore(esito, "BAD_REQUEST", MESSAGGIO_NOME_MANCANTE, Map.of("etichetta", MESSAGGIO_NOME_MANCANTE));
+        assertEquals(0, client.passkeyDi(account));
+    }
+
     @Test
-    @DisplayName("CA-1 · senza nome la passkey prende quello predefinito")
-    void nomePredefinito() throws Exception {
-        MockHttpSession sessione = client.accediConPassword(client.nuovoAccount("OPT"));
+    @DisplayName("Il titolare rinomina una sua passkey senza password; quella di un altro account sembra inesistente")
+    void rinomina() throws Exception {
+        MockHttpSession sessione = client.accediConPassword(client.nuovoAccount("OPERATORE"));
+        String id = client.registra(sessione, client.nuovoAutenticatore(), "Telefono");
+        MockHttpSession altra = client.accediConPassword(client.nuovoAccount("OPT"));
 
-        client.registra(sessione, client.nuovoAutenticatore(), null);
+        MvcResult rinominata = client.rinomina(sessione, id, "  Telefono di lavoro ");
+        assertEquals(200, rinominata.getResponse().getStatus());
+        assertEquals("Telefono di lavoro", JsonPath.read(rinominata.getResponse().getContentAsString(), "$.etichetta"));
 
-        assertEquals(List.of("Passkey"),
+        MvcResult vuoto = client.rinomina(sessione, id, " ");
+        assertErrore(vuoto, "BAD_REQUEST", MESSAGGIO_NOME_MANCANTE, Map.of("etichetta", MESSAGGIO_NOME_MANCANTE));
+        MvcResult altrui = client.rinomina(altra, id, "Preso");
+        assertEquals(404, altrui.getResponse().getStatus());
+        assertErrore(altrui, "NOT_FOUND", MESSAGGIO_NON_TROVATA, Map.of());
+
+        assertEquals(List.of("Telefono di lavoro"),
             JsonPath.read(client.elenco(sessione).getResponse().getContentAsString(), "$[*].etichetta"));
     }
 
@@ -149,7 +175,7 @@ class PasskeyRegistrazioneRimozionePostgresTest extends IntegrazionePostgresBase
 
         // Una risposta valida per la sfida di un'altra sessione non trova alcuna sfida in questa.
         MockHttpSession altra = client.accediConPassword(client.nuovoAccount("OPT"));
-        String rispostaAltrui = client.nuovoAutenticatore().crea(client.opzioniRegistrazione(altra, null));
+        String rispostaAltrui = client.nuovoAutenticatore().crea(client.opzioniRegistrazione(altra, "Telefono"));
         MvcResult conferma = client.confermaRegistrazione(sessione, rispostaAltrui);
 
         assertEquals(400, conferma.getResponse().getStatus());

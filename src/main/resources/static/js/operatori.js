@@ -1,9 +1,37 @@
 import { api } from './area-client.js';
-import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { caricaComuni, leggiElenco } from './catalogo-condiviso.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 
 const TIPOLOGIA_INTERNA = 'INTERNO_BANCO';
+const LUNGHEZZA_CODICE_FISCALE = 16;
+
+/**
+ * Stesso controllo del server sul codice fiscale: sedici lettere o cifre, spazi esclusi. Il carattere di controllo
+ * finale non si verifica.
+ *
+ * @param {string} valore testo scritto nel campo
+ * @returns {string | null} che cosa correggere, oppure null se la forma è giusta
+ */
+export function erroreCodiceFiscale(valore) {
+    const codice = String(valore ?? '').replaceAll(/\s+/g, '').toUpperCase();
+    if (!codice) return 'Inserisci il codice fiscale';
+    if (!/^[A-Z0-9]*$/.test(codice)) return 'Usa solo lettere e numeri';
+    if (codice.length !== LUNGHEZZA_CODICE_FISCALE) {
+        return `Servono ${LUNGHEZZA_CODICE_FISCALE} caratteri tra lettere e numeri: ne hai scritti ${codice.length}`;
+    }
+    return null;
+}
+
+/** Mostra l'errore del codice fiscale accanto al campo, togliendo quello di prima; restituisce se c'è un errore. */
+function controllaCodiceFiscale(campo, anchePrimaDiScrivere = false) {
+    campo.removeAttribute('aria-invalid');
+    for (const errore of campo.closest?.('label')?.querySelectorAll('.picus-errore') ?? []) errore.remove();
+    if (!campo.value.trim() && !anchePrimaDiScrivere) return false;
+    const errore = erroreCodiceFiscale(campo.value);
+    if (errore) mostraErroreSuControllo(campo, errore);
+    return Boolean(errore);
+}
 
 /** Il Centro PICUS riguarda solo gli operatori interni del Banco. */
 function aggiornaCentroPicus(form) {
@@ -64,6 +92,11 @@ function leggiDati(form) {
 
 async function invia(form, esito, bottone) {
     pulisciErroriForm(form);
+    const codiceFiscale = form.elements.codiceFiscale;
+    if (controllaCodiceFiscale(codiceFiscale, true)) {
+        codiceFiscale.focus();
+        return;
+    }
     const dati = leggiDati(form);
     bottone.disabled = true;
     esito.textContent = 'Creazione in corso…';
@@ -97,6 +130,14 @@ export async function avviaOperatori(form = document.getElementById('nuovo-opera
         if (pronto) void invia(form, esito, bottone);
     });
     form.elements.tipo.addEventListener('change', () => aggiornaCentroPicus(form));
+    // L'errore del codice fiscale compare lasciando il campo e sparisce appena lo si corregge.
+    const codiceFiscale = form.elements.codiceFiscale;
+    codiceFiscale.addEventListener('change', () => controllaCodiceFiscale(codiceFiscale));
+    codiceFiscale.addEventListener('input', () => {
+        if (codiceFiscale.getAttribute('aria-invalid') && !erroreCodiceFiscale(codiceFiscale.value)) {
+            controllaCodiceFiscale(codiceFiscale);
+        }
+    });
     const sceltaMisure = form.querySelector('[data-misure] .picus-choices');
     // Un elenco pubblicato mentre questa lettura è in corso è più recente: la lettura non lo sovrascrive.
     let versioneMisure = 0;

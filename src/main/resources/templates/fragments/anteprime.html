@@ -135,78 +135,85 @@
     </section>
     <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>
-        <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
+        <th:block th:replace="~{fragments/passkey :: passkeyAccount(true)}"></th:block>
     </section>
 </div>
 
-<div th:fragment="profiloOpt(utente, profilo, comune)" class="workspace-tabs" data-tabs>
-    <div class="tab-list" role="tablist" aria-label="Profilo">
-        <span class="tab-gruppo" role="presentation">Organizzazione</span>
-        <button type="button" role="tab" id="profilo-tab-dati" aria-controls="profilo-dati" aria-selected="true" tabindex="0">Dati e sede</button>
-        <button type="button" role="tab" id="profilo-tab-referente" aria-controls="profilo-referente" aria-selected="false" tabindex="-1">Referente</button>
-        <span class="tab-gruppo" role="presentation">Sicurezza</span>
-        <button type="button" role="tab" id="profilo-tab-sicurezza" aria-controls="profilo-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
-    </div>
-    <section id="profilo-dati" role="tabpanel" aria-labelledby="profilo-tab-dati" tabindex="0">
-        <!-- La foto è il segno dell'organizzazione: si cambia toccandola, accanto al nome, come sulla mappa del Banco. -->
-        <form id="modulo-foto-opt" class="profilo-copertina" novalidate th:if="${utente != null}"
-              th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
-            <label class="profilo-foto-anteprima" th:if="${profilo != null}" title="Cambia foto profilo">
-                <img data-foto-account alt="Foto profilo attuale" width="96" height="96"
-                     th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
-                <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>
-                <span class="profilo-foto-modifica" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#camera"></use></svg></span>
-                <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
+<div th:fragment="profiloOpt(utente, profilo, comune)" class="profilo-pagina">
+    <header class="vista-testata"><h2>Profilo</h2></header>
+    <!--/* La foto è l'icona dell'organizzazione sulla mappa del Banco: si cambia appena scelta, fuori dal modulo. */-->
+    <form id="modulo-foto-opt" class="profilo-foto" novalidate th:if="${utente != null and profilo != null}"
+          th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
+        <label class="profilo-foto-anteprima" title="Cambia foto profilo">
+            <img data-foto-account alt="Foto profilo attuale" width="64" height="64"
+                 th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
+            <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg>
+            <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
+        </label>
+        <div class="profilo-foto-testi">
+            <strong>Foto sulla mappa</strong>
+            <span class="picus-meta">PNG o JPEG fino a 2 MB.</span>
+        </div>
+        <div class="profilo-foto-azioni">
+            <label class="btn btn-secondary btn-sm" for="foto-opt-file">Cambia foto</label>
+            <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi</button>
+        </div>
+        <p class="picus-esito" role="status" aria-live="polite"></p>
+    </form>
+    <form id="modulo-profilo-opt" class="modulo-profilo" novalidate th:if="${profilo != null}"
+          th:with="referente=${profilo.referente}">
+        <fieldset class="gruppo-campi">
+            <legend>Dati e sede</legend>
+            <label class="campo campo-esteso">Denominazione
+                <input class="form-control" type="text" readonly th:value="${utente.nomeVisualizzato}">
+                <span class="campo-aiuto">La cambia il Banco.</span>
             </label>
-            <span class="profilo-segno" th:if="${profilo == null}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg></span>
-            <div class="profilo-copertina-testi">
-                <h2 th:text="${utente.nomeVisualizzato}"></h2>
-                <p>Organizzazione partner<th:block th:if="${profilo != null}"> · <span th:text="${profilo.codiceStruttura}"></span></th:block></p>
-                <th:block th:if="${profilo != null}">
-                    <div class="profilo-foto-azioni">
-                        <label class="btn btn-secondary btn-sm" for="foto-opt-file"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#camera"></use></svg><span>Cambia foto</span></label>
-                        <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi foto</button>
+            <div class="campo campo-esteso">
+                <label for="profilo-indirizzo">Indirizzo della sede</label>
+                <div class="con-suggerimenti">
+                    <input class="form-control" id="profilo-indirizzo" type="text" name="indirizzo" maxlength="160"
+                           autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+                           aria-expanded="false" aria-controls="profilo-indirizzi" aria-describedby="profilo-indirizzo-aiuto"
+                           placeholder="Per esempio: Via Roma 12" th:value="${profilo.sede}">
+                    <div class="suggerimenti" data-suggerimenti hidden>
+                        <ul role="listbox" id="profilo-indirizzi" aria-label="Indirizzi trovati"></ul>
+                        <small>Indirizzi da OpenStreetMap</small>
                     </div>
-                    <p class="profilo-foto-nota">La foto è la tua icona sulla mappa del Banco. PNG o JPEG fino a 2 MB, ritagliata al centro.</p>
-                    <p class="picus-esito" role="status" aria-live="polite"></p>
-                </th:block>
+                </div>
+                <span class="campo-aiuto" id="profilo-indirizzo-aiuto">Scrivi la via e scegli dall’elenco: la sede finisce nel punto giusto della mappa.</span>
             </div>
-        </form>
-        <div class="impostazione" th:if="${profilo != null}">
-            <div class="impostazione-testo"><h3>Dati dell’organizzazione</h3><p>Li gestisce il Banco: per correggerli contattalo.</p></div>
-            <dl class="profilo-dati">
-                <div><dt>Codice struttura</dt><dd th:text="${profilo.codiceStruttura}"></dd></div>
-                <div th:if="${profilo.codiceFiscale != null}"><dt>Codice fiscale</dt><dd th:text="${profilo.codiceFiscale}"></dd></div>
-                <div><dt>Email di accesso</dt><dd th:text="${profilo.email}"></dd></div>
-                <div th:if="${comune != null}"><dt>Comune</dt><dd th:text="${comune}"></dd></div>
-            </dl>
+            <label class="campo">Comune
+                <input class="form-control" type="text" readonly th:value="${comune}">
+            </label>
+            <label class="campo">
+                <span>Orari di apertura <span class="campo-facoltativo">facoltativi</span></span>
+                <input class="form-control" type="text" name="orariApertura" maxlength="120" autocomplete="off"
+                       placeholder="Per esempio: lun–ven 9:00–13:00" th:value="${profilo.orariApertura}">
+            </label>
+        </fieldset>
+        <fieldset class="gruppo-campi">
+            <legend>Referente</legend>
+            <label class="campo">Nome
+                <input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" th:value="${referente?.nome}">
+            </label>
+            <label class="campo">Cognome
+                <input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" th:value="${referente?.cognome}">
+            </label>
+            <label class="campo">Telefono
+                <input class="form-control" type="tel" name="telefono" maxlength="21" autocomplete="tel" th:value="${referente?.telefono}">
+            </label>
+            <label class="campo">Email per gli avvisi
+                <input class="form-control" type="email" name="email" maxlength="254" autocomplete="email" th:value="${referente?.email}">
+                <span class="campo-aiuto">Vuota: gli avvisi arrivano all’email di accesso.</span>
+            </label>
+        </fieldset>
+        <div class="form-submit">
+            <button class="btn btn-primary" type="submit">Salva il profilo</button>
+            <p class="picus-esito" role="status" aria-live="polite"
+               th:text="${profilo.sede == null ? 'Scegli l’indirizzo della sede: finché manca, il Banco non ti vede sulla mappa.' : ''}"></p>
         </div>
-        <div class="impostazione" th:if="${comune != null}">
-            <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto. Per trovarlo PICUS invia via, numero civico e comune al servizio di OpenStreetMap Nominatim.</p></div>
-            <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate>
-                <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
-                       minlength="5" maxlength="160" autocomplete="address-line1" placeholder="Per esempio: Via Roma 12" required></label>
-                <div><button class="btn btn-primary" type="submit">Salva sede</button></div>
-                <p class="picus-esito" role="status" aria-live="polite"></p>
-            </form>
-        </div>
-    </section>
-    <section id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden>
-        <header class="vista-testata"><h2>Referente</h2></header>
-        <div class="impostazione" th:if="${profilo != null}" th:with="referente=${profilo.referente}">
-            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare per la tua organizzazione. Cambiarla non tocca l’email di accesso né le richieste.</p></div>
-            <form id="modulo-referente-opt" class="modulo-campi" novalidate>
-                <label class="campo">Nome<input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" required th:value="${referente?.nome}"></label>
-                <label class="campo">Cognome<input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" required th:value="${referente?.cognome}"></label>
-                <div class="campo-esteso"><button class="btn btn-primary" type="submit">Salva referente</button></div>
-                <p class="picus-esito campo-esteso" role="status" aria-live="polite" th:text="${referente == null ? 'Non hai ancora indicato il referente: il Banco non sa chi contattare.' : ''}"></p>
-            </form>
-        </div>
-    </section>
-    <section id="profilo-sicurezza" role="tabpanel" aria-labelledby="profilo-tab-sicurezza" tabindex="0" hidden>
-        <header class="vista-testata"><h2>Accesso all’account</h2></header>
-        <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
-    </section>
+    </form>
+    <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
 </div>
 
 </body>

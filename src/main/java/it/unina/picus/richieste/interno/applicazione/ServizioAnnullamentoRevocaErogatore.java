@@ -2,7 +2,6 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
-import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
@@ -30,6 +29,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     private final RichiestaRepository richieste;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final SegnaliRichieste segnali;
     private final ConsultazioneCatalogoApi catalogo;
     private final Clock clock;
 
@@ -39,6 +39,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * @param richieste accesso alle richieste assegnate sotto lock
      * @param utenze lettura degli account attivi del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param catalogo lettura dei nomi delle misure riportati negli avvisi
      * @param clock orologio dello storico dei cambi di stato
      */
@@ -46,11 +47,13 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
         RichiestaRepository richieste,
         UtenzeApi utenze,
         AvvisiAnnullamentoApi avvisi,
+        SegnaliRichieste segnali,
         ConsultazioneCatalogoApi catalogo,
         Clock clock) {
         this.richieste = richieste;
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.segnali = segnali;
         this.catalogo = catalogo;
         this.clock = clock;
     }
@@ -78,9 +81,9 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
                 }
                 var soggetti = richiesta.soggetti();
                 var misura = misure.get(richiesta.misuraId());
-                var riferimento = new RichiestaAnnullata(richiesta.id(),
-                        misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());
+                var riferimento = RiferimentiAnnullamento.di(annullata, misura == null ? null : misura.dati().nome());
                 avvisi.avvisaAnnullamento(riferimento, destinatariPerPratica(destinatariBanco, soggetti));
+                segnali.pratica(annullata);
                 annullate++;
             }
         }

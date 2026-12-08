@@ -1,8 +1,12 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
+import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.AvvisoAnnullamento;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -21,11 +25,23 @@ public class AvvisoOperativoJpa {
     private Instant registratoIl;
     private String nomeMisura;
     private String comuneCodice;
+    private Instant lettaIl;
+    // Riferimenti della richiesta annullata (V68), letti dall'elenco degli annullamenti.
+    @Enumerated(EnumType.STRING)
+    private DestinatarioMisura tipoDestinatario;
+    private Instant inviataIl;
+    private UUID titolareId;
+    private Instant appuntamentoIl;
 
     protected AvvisoOperativoJpa() {}
 
     AvvisoOperativo aDto() {
         return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl,
                 nomeMisura, comuneCodice);
+    }
+
+    AvvisoAnnullamento aAnnullamento() {
+        return new AvvisoAnnullamento(id, richiestaId, nomeMisura, comuneCodice, tipoDestinatario, inviataIl,
+                appuntamentoIl, registratoIl, lettaIl);
     }
 }

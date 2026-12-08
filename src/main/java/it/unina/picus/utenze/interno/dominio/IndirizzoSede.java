@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.dominio;
 
 import java.text.Normalizer;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
@@ -12,6 +13,8 @@ public final class IndirizzoSede {
     public static final String CAMPO = "indirizzo";
     static final int LUNGHEZZA_MINIMA = 5;
     static final int LUNGHEZZA_MASSIMA = 160;
+    /** Caratteri da scrivere prima di ricevere suggerimenti: con meno, quasi ogni via corrisponde. */
+    public static final int LUNGHEZZA_MINIMA_RICERCA = 3;
 
     private static final Pattern SPAZI = Pattern.compile("\\s+");
     /** Lettere di ogni alfabeto, cifre, spazi e la punteggiatura usata negli indirizzi. */
@@ -19,6 +22,22 @@ public final class IndirizzoSede {
     private static final Pattern CIVICO = Pattern.compile("\\p{N}");
 
     private IndirizzoSede() {
+    }
+
+    /**
+     * Ripulisce il testo scritto nel campo della sede per cercarne i suggerimenti.
+     *
+     * @param testo testo scritto finora
+     * @return testo ripulito, oppure vuoto se è troppo corto o lungo o contiene caratteri che nessun indirizzo ha
+     */
+    public static Optional<String> testoDiRicerca(String testo) {
+        if (testo == null) {
+            return Optional.empty();
+        }
+        String pulito = SPAZI.matcher(Normalizer.normalize(testo, Normalizer.Form.NFC)).replaceAll(" ").strip();
+        boolean ammesso = pulito.length() >= LUNGHEZZA_MINIMA_RICERCA && pulito.length() <= LUNGHEZZA_MASSIMA
+                && CARATTERI_AMMESSI.matcher(pulito).matches();
+        return ammesso ? Optional.of(pulito) : Optional.empty();
     }
 
     /**

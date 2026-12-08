@@ -15,6 +15,7 @@ import it.unina.picus.shared.Testo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,7 @@ import com.yubico.webauthn.exception.AssertionFailedException;
 import com.yubico.webauthn.exception.RegistrationFailedException;
 
 import it.unina.picus.shared.Testo.Impaginazione;
+import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
@@ -64,6 +66,7 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasskey {
 
     static final int LUNGHEZZA_MAX_RISPOSTA = 16 * 1024;
+    /** Nome di una registrazione avviata prima che il nome fosse obbligatorio, con la sfida ancora in sessione. */
     static final String ETICHETTA_PREDEFINITA = "Passkey";
     private static final int LUNGHEZZA_USER_HANDLE = 32;
     private static final String ESITO_ACCESSO = "Accesso con passkey non riuscito";
@@ -76,12 +79,13 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
     private final PasskeyRepository passkey;
     private final UserHandlePasskeyRepository handles;
     private final PasswordEncoder encoder;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final Duration durataSfida;
     private final int massimoPerAccount;
 
     ServizioPasskey(RelyingParty rp, AccountRepository accounts, PasskeyRepository passkey,
-            UserHandlePasskeyRepository handles, PasswordEncoder encoder, Clock clock,
+            UserHandlePasskeyRepository handles, PasswordEncoder encoder, ApplicationEventPublisher eventi, Clock clock,
             @Value("${picus.utenze.passkey.durata-sfida:PT5M}") Duration durataSfida,
             @Value("${picus.utenze.passkey.massimo-per-account:10}") int massimoPerAccount) {
         this.rp = rp;
@@ -89,6 +93,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
         this.passkey = passkey;
         this.handles = handles;
         this.encoder = encoder;
+        this.eventi = eventi;
         this.clock = clock;
         this.durataSfida = durataSfida;
         this.massimoPerAccount = massimoPerAccount;
@@ -107,10 +112,11 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
     @Override
     @Transactional
     public SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta) {
+        // Il nome si controlla prima della password: un nome dimenticato non consuma un tentativo.
+        String nome = etichetta(etichetta);
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
         long versioneCredenziali = account.getVersioneCredenziali();
-        String nome = etichetta(etichetta);
         UUID accountId = account.getId();
         if (passkey.countByAccountId(accountId) >= massimoPerAccount) {
             throw new PasskeyException(Motivo.LIMITE_RAGGIUNTO);
@@ -207,6 +213,20 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
 
     @Override
     @Transactional
+    public PasskeyRegistrata rinomina(IdentitaAutenticata identita, UUID passkeyId, String etichetta) {
+        String nome = etichetta(etichetta);
+        AccountJpa account = accountAttivo(identita);
+        PasskeyJpa registrata = passkeyId == null ? null
+                : passkey.findByIdAndAccountId(passkeyId, account.getId()).orElse(null);
+        if (registrata == null) {
+            throw new PasskeyException(Motivo.NON_TROVATA);
+        }
+        registrata.rinomina(nome);
+        return vista(registrata);
+    }
+
+    @Override
+    @Transactional
     public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password, long versioneSessione) {
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
@@ -224,6 +244,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
             throw new PasskeyException(Motivo.NON_TROVATA);
         }
         // Le sessioni aperte con la versione di prima si chiudono, comprese quelle aperte con la passkey tolta.
+        eventi.publishEvent(new CredenzialiAggiornate(accountId));
         return versioneSessione + 1;
     }
 
@@ -397,7 +418,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
 
     private static String etichetta(String valore) {
         if (valore == null || valore.isBlank()) {
-            return ETICHETTA_PREDEFINITA;
+            throw new PasskeyException(Motivo.ETICHETTA_MANCANTE);
         }
         String nome = valore.strip();
         // La colonna conta caratteri, non unità UTF-16: un emoji vale 1.

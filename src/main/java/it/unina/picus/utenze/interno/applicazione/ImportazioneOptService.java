@@ -53,7 +53,7 @@ public class ImportazioneOptService {
                 continue;
             }
             try {
-                esiti.add(elabora(riga));
+                esiti.add(elabora(riga, (numero, dati) -> elaborazione.applica(attore.accountId(), numero, dati)));
             } catch (RuntimeException ex) {
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
                 LOG.error("Importazione OPT interrotta alla riga {} (causa={})", riga.numero(),
@@ -65,16 +65,40 @@ public class ImportazioneOptService {
         return new ReportImportazioneOpt(esiti);
     }
 
-    private RisultatoRiga elabora(Riga riga) {
+    /**
+     * Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
+     * la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
+     * i dati: nel frattempo qualcuno può aver creato la stessa OPT.
+     *
+     * @param attore identità che chiede il controllo, che deve essere il Banco
+     * @param file contenuto CSV da leggere e chiudere
+     * @return report degli esiti previsti, con tutte le righe del file
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+        RegoleAccessoUtenze.verificaBanco(attore);
+        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()
+                .map(riga -> elabora(riga, elaborazione::prevedi))
+                .toList());
+    }
+
+    private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
         var motivi = new ArrayList<>(riga.errori());
         try {
             DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());
             if (motivi.isEmpty()) {
-                return elaborazione.applica(riga.numero(), dati);
+                return passo.esegui(riga.numero(), dati);
             }
         } catch (DatiOptNonValidiException ex) {
             motivi.add(ex.getMessage());
         }
         return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);
+    }
+
+    /** Cosa fare di una riga valida: importarla o solo prevederne l'esito. */
+    @FunctionalInterface
+    private interface PassoRiga {
+        RisultatoRiga esegui(long numeroRiga, DatiOpt dati);
     }
 }
