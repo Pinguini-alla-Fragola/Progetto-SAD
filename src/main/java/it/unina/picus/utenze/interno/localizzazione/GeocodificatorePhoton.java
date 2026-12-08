@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,12 +55,8 @@ class GeocodificatorePhoton implements Geocodificatore {
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
     private static final Duration INTERVALLO_MINIMO = Duration.ofMillis(250);
     private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(2);
-    /**
-     * Numero civico alla fine del testo, dopo uno spazio o una virgola: 12, 12b, 12/A, 12 bis. Il separatore si
-     * guarda all'indietro senza consumarlo, così una lunga serie di spazi non fa ripartire la ricerca da ognuno.
-     */
-    private static final Pattern CIVICO_FINALE = Pattern.compile(
-            "(?<=[\\s,])(\\p{N}+(?:\\s?(?:bis|ter|\\p{L}))?(?:/\\p{Alnum}+)?)$", Pattern.CASE_INSENSITIVE);
+    /** Suffissi del civico scritti per esteso, come in «12 bis». */
+    private static final Set<String> SUFFISSI_CIVICO = Set.of("bis", "ter");
     private static final Pattern NON_LETTERE = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private final HttpClient http;
@@ -204,10 +199,51 @@ class GeocodificatorePhoton implements Geocodificatore {
                 testo(proprieta.path("postcode")), zona, punto));
     }
 
-    /** @return il numero civico con cui finisce il testo, oppure {@code null} */
+    /**
+     * Numero civico con cui finisce il testo, dopo uno spazio o una virgola: 12, 12b, 12/A, 12 bis. Si legge dalla
+     * fine verso l'inizio, senza espressioni regolari, così il tempo resta lineare anche con testi lunghi.
+     *
+     * @return il civico, oppure {@code null} se il testo non finisce con un civico
+     */
     static String civicoFinale(String testo) {
-        Matcher civico = CIVICO_FINALE.matcher(testo == null ? "" : testo.strip());
-        return civico.find() ? civico.group(1) : null;
+        String pulito = testo == null ? "" : testo.strip();
+        int barra = pulito.lastIndexOf('/');
+        boolean conBarra = barra > 0 && barra < pulito.length() - 1
+                && pulito.substring(barra + 1).chars().allMatch(c -> c < 128 && Character.isLetterOrDigit(c));
+        int inizio = inizioCivico(pulito, conBarra ? barra : pulito.length());
+        return inizio < 0 ? null : pulito.substring(inizio);
+    }
+
+    /**
+     * @param fine posizione dopo il civico, esclusa l'eventuale parte dopo la barra
+     * @return dove comincia il civico (cifre, poi facoltativi uno spazio e «bis», «ter» o una lettera), oppure -1
+     */
+    private static int inizioCivico(String testo, int fine) {
+        int cifre = fine;
+        if (fine > 0 && !numero(testo.charAt(fine - 1))) {
+            boolean perEsteso = fine >= 3
+                    && SUFFISSI_CIVICO.contains(testo.substring(fine - 3, fine).toLowerCase(Locale.ROOT));
+            if (!perEsteso && !Character.isLetter(testo.charAt(fine - 1))) {
+                return -1;
+            }
+            cifre = fine - (perEsteso ? 3 : 1);
+            if (cifre > 0 && Character.isWhitespace(testo.charAt(cifre - 1))) {
+                cifre--;
+            }
+        }
+        int inizio = cifre;
+        while (inizio > 0 && numero(testo.charAt(inizio - 1))) {
+            inizio--;
+        }
+        boolean separato = inizio > 0
+                && (testo.charAt(inizio - 1) == ',' || Character.isWhitespace(testo.charAt(inizio - 1)));
+        return inizio < cifre && separato ? inizio : -1;
+    }
+
+    private static boolean numero(char carattere) {
+        int tipo = Character.getType(carattere);
+        return tipo == Character.DECIMAL_DIGIT_NUMBER || tipo == Character.LETTER_NUMBER
+                || tipo == Character.OTHER_NUMBER;
     }
 
     /**

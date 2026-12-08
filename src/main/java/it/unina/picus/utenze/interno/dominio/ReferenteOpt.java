@@ -29,7 +29,7 @@ public record ReferenteOpt(String nome, String cognome, String telefono, String 
     public static final int LUNGHEZZA_MASSIMA = 80;
 
     /** Cifre e spazi, con un "+" facoltativo all'inizio: la stessa regola del telefono degli operatori. */
-    private static final Pattern TELEFONO = Pattern.compile("\\+?[0-9][0-9 ]{5,19}");
+    private static final Pattern FORMATO_TELEFONO = Pattern.compile("\\+?[0-9][0-9 ]{5,19}");
     private static final Pattern SPAZI = Pattern.compile("\\s+");
 
     /**
@@ -81,7 +81,7 @@ public record ReferenteOpt(String nome, String cognome, String telefono, String 
             return null;
         }
         String testo = SPAZI.matcher(valore).replaceAll(" ").strip();
-        if (!TELEFONO.matcher(testo).matches()) {
+        if (!FORMATO_TELEFONO.matcher(testo).matches()) {
             errori.put(CAMPO_TELEFONO, "Usa solo cifre e spazi, con il + davanti se serve");
         }
         return testo;
