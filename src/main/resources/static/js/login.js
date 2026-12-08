@@ -63,13 +63,20 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
 
 /**
  * Pagina da aprire dopo l'accesso con passkey: quella che il server indica, se è di PICUS (per esempio la
- * comunicazione del link di un avviso email), altrimenti la dashboard; con la sezione del link, se c'era.
+ * comunicazione del link di un avviso email), altrimenti la dashboard; con la sezione del link, se c'era. Restituisce
+ * l'indirizzo assoluto dell'URL già controllato, perché un percorso normalizzato che comincia con due barre, passato da
+ * solo a location.assign, indicherebbe un altro host.
  */
 export function paginaDopoAccesso(destinazione, sezione = '', origine = location.origin) {
-    let pagina = '/';
+    let pagina = new URL('/', origine);
     if (typeof destinazione === 'string' && destinazione.startsWith('/')) {
-        const url = new URL(destinazione, origine);
-        if (url.origin === origine) pagina = url.pathname + url.search;
+        try {
+            const url = new URL(destinazione, origine);
+            if (url.origin === origine) pagina = url;
+        } catch {
+            // Indirizzo illeggibile: resta la dashboard.
+        }
     }
-    return pagina + sezione;
+    pagina.hash = sezione;
+    return pagina.href;
 }
