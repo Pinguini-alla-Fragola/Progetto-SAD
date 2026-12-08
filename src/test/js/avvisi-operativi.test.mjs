@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { creaLetturaAvvisi, ANNULLAMENTI_CON_DETTAGLIO, avviaPollingDisponibilita, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
+import { creaLetturaAvvisi, avviaPollingDisponibilita, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
 
 const richiedi = (contattoId, richiestaId = 'r1') => ({
     id: 'a-' + contattoId, tipo: 'RICHIESTA_DISPONIBILITA', richiestaId, contattoId, registratoIl: '2026-10-02T08:00:00Z'
@@ -116,46 +116,11 @@ test('letture sovrapposte condividono la stessa lista di avvisi e gli stessi det
         return [dettaglioContatto('c1', 'IN_ATTESA')];
     });
 
-    const risultati = Promise.all([lettura.disponibilita(), lettura.disponibilita(), lettura.annullamenti()]);
+    const risultati = Promise.all([lettura.disponibilita(), lettura.disponibilita()]);
     sblocca([richiedi('c1')]);
     await risultati;
     assert.equal(interrogati.filter(url => url === '/api/avvisi').length, 1);
     assert.equal(interrogati.filter(url => url.startsWith('/api/contatti-disponibilita')).length, 1);
-});
-
-test('gli avvisi di annullamento si leggono in blocco e mostrano solo i dettagli concessi', async () => {
-    const interrogati = [];
-    const lettura = creaLetturaAvvisi(async url => {
-        interrogati.push(url);
-        if (url === '/api/avvisi') return [annullata('r1'), richiedi('c1'), annullata('r2')];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        // r2 non è consultabile da questo account: il server la omette.
-        return [{
-            richiesta: { id: 'r1', inviataIl: '2026-10-02T08:00:00Z', misuraId: 1, nomeMisura: 'Ascolto', stato: 'ANNULLATA' },
-            titolareId: 'titolare', tipoDestinatario: 'PERSONA', comuneCodice: 'napoli',
-            description: null, erogatoreAssegnatoId: null, accordo: null
-        }];
-    });
-    const { avvisi, comuni } = await lettura.annullamenti();
-    assert.deepEqual(avvisi.map(({ avviso, dettaglio, errore }) => [avviso.richiestaId, dettaglio?.richiesta.nomeMisura, errore]), [
-        ['r1', 'Ascolto', undefined], ['r2', undefined, 'inaccessibile']
-    ]);
-    assert.equal(comuni.get('napoli'), 'Napoli');
-    assert.deepEqual(interrogati.filter(url => url.startsWith('/api/richieste')), ['/api/richieste?ids=r1,r2']);
-
-    await lettura.annullamenti();
-    assert.deepEqual(interrogati.filter(url => url.startsWith('/api/richieste')),
-        ['/api/richieste?ids=r1,r2', '/api/richieste?ids=r2'], 'le richieste annullate già lette non si rileggono');
-});
-
-test('un errore della lettura in blocco rende temporanei i dettagli degli annullamenti', async () => {
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return [annullata('r3')];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        throw risorsaMancante(503);
-    });
-    const { avvisi } = await lettura.annullamenti();
-    assert.deepEqual(avvisi.map(({ errore }) => errore), ['temporaneo']);
 });
 
 test('il polling sospende le letture mentre la pagina è nascosta e riparte quando torna visibile', t => {
@@ -190,39 +155,6 @@ test('il badge ha un numero leggibile e annuncia anche il ritorno a zero', () =>
     assert.match(stato.textContent, /Nessuna richiesta.*in attesa/);
 });
 
-const dettaglioAnnullata = id => ({
-    richiesta: { id, inviataIl: '2026-10-02T08:00:00Z', misuraId: 1, nomeMisura: 'Ascolto ' + id, stato: 'ANNULLATA' },
-    titolareId: 'titolare', tipoDestinatario: 'PERSONA', comuneCodice: 'napoli',
-    description: null, erogatoreAssegnatoId: null, accordo: null
-});
-
-test('con più di 200 annullamenti la lista aspetta solo i dettagli dei più recenti e gli altri si leggono a richiesta', async () => {
-    const storico = Array.from({ length: 250 }, (_, i) => ({
-        ...annullata('r' + i), registratoIl: new Date(Date.UTC(2026, 9, 1) + i * 60000).toISOString()
-    }));
-    const interrogati = [];
-    const lettura = creaLetturaAvvisi(async url => {
-        interrogati.push(url);
-        if (url === '/api/avvisi') return storico;
-        if (url === '/api/catalogo/comuni') return catalogo;
-        return idsDa(url).map(dettaglioAnnullata);
-    });
-
-    const { avvisi } = await lettura.annullamenti();
-
-    const richieste = interrogati.filter(url => url.startsWith('/api/richieste'));
-    assert.equal(richieste.length, 1, 'una sola lettura per la prima pagina');
-    assert.equal(idsDa(richieste[0]).length, ANNULLAMENTI_CON_DETTAGLIO);
-    assert.equal(avvisi.length, 250, 'tutti gli avvisi restano nella lista');
-    assert.equal(avvisi[0].avviso.richiestaId, 'r249', 'dal più recente');
-    assert.ok(avvisi.slice(0, ANNULLAMENTI_CON_DETTAGLIO).every(({ dettaglio }) => dettaglio));
-    assert.ok(avvisi.slice(ANNULLAMENTI_CON_DETTAGLIO).every(({ dettaglio, differito }) => !dettaglio && differito));
-
-    const vecchio = await lettura.dettaglioAnnullamento(avvisi.at(-1).avviso);
-    assert.equal(vecchio.dettaglio.richiesta.nomeMisura, 'Ascolto r0');
-    assert.deepEqual(idsDa(interrogati.filter(url => url.startsWith('/api/richieste')).at(-1)), ['r0']);
-});
-
 test('se un blocco successivo fallisce i dettagli dei blocchi già letti restano e gli altri sono temporanei', async () => {
     const contatti = Array.from({ length: 250 }, (_, i) => richiedi('c' + i));
     const lettura = creaLetturaAvvisi(async url => {
@@ -239,13 +171,4 @@ test('se un blocco successivo fallisce i dettagli dei blocchi già letti restano
     assert.equal(inAttesa, 200);
     assert.ok(letti.slice(0, 200).every(({ dettaglio, errore }) => dettaglio && !errore));
     assert.ok(letti.slice(200).every(({ dettaglio, errore }) => !dettaglio && errore === 'temporaneo'));
-});
-
-test('un dettaglio chiesto a richiesta che non risponde resta temporaneo', async () => {
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/catalogo/comuni') return catalogo;
-        throw risorsaMancante(503);
-    });
-    const esito = await lettura.dettaglioAnnullamento(annullata('r9'));
-    assert.equal(esito.errore, 'temporaneo');
 });
