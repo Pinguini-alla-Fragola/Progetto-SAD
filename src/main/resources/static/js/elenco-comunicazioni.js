@@ -137,16 +137,20 @@ export class ElencoComunicazioni {
     /**
      * Legge la pagina mostrata; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. Una
      * rilettura non riuscita lascia l'elenco com'è e rilancia l'errore; {@code automatica} marca la lettura come una
-     * di quelle che la pagina fa da sola (#441).
+     * di quelle che la pagina fa da sola (#441). {@code primaDelRidisegno} si chiama quando la risposta è arrivata,
+     * subito prima di mostrarla.
      */
-    async carica({ rilettura = false, automatica = false } = {}) {
+    async carica({ rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
         const attuale = this.nuovaRichiesta();
         const indirizzo = (this.banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?')
             + this.parametri();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
             const risposta = await api(indirizzo, { automatica });
-            if (attuale()) this.mostra(risposta, { automatica });
+            if (attuale()) {
+                primaDelRidisegno?.();
+                this.mostra(risposta, { automatica });
+            }
         } catch (causa) {
             if (rilettura) throw causa;
             if (attuale()) this.mostraProblema(messaggioErrore(causa));
@@ -163,8 +167,10 @@ export class ElencoComunicazioni {
      * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
      */
     async aggiorna({ automatica = false } = {}) {
-        const focus = focusNelleRighe(this.voci);
-        await this.carica({ rilettura: true, automatica });
+        // Il focus si legge subito prima di ridisegnare: nell'attesa chi usa la pagina può aver scelto un'altra riga.
+        let focus = null;
+        const primaDelRidisegno = () => { focus = focusNelleRighe(this.voci); };
+        await this.carica({ rilettura: true, automatica, primaDelRidisegno });
         if (ripristinaFocusRighe(this.voci, focus)) return;
         const riepilogo = this.riepilogo.textContent ? this.riepilogo : this.vuoto;
         riepilogo.tabIndex = -1;

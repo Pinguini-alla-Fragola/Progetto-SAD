@@ -48,10 +48,11 @@ function apriCoda(stato) {
     filtro.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function mostraRichieste({ automatica = false } = {}) {
+async function mostraRichieste({ automatica = false, primaDelRidisegno = null } = {}) {
     // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
     const { elementi: prime, perStato = {} } = await api(
         '/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI, { automatica });
+    primaDelRidisegno?.();
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
         const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
@@ -127,8 +128,9 @@ export function rigaConferme({ titolo: oggetto, destinatari, confermate }) {
     return riga;
 }
 
-async function mostraRicezioni({ automatica = false } = {}) {
+async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } = {}) {
     const { elementi } = await api('/api/comunicazioni/inviate?pagina=0', { automatica });
+    primaDelRidisegno?.();
     const lista = el('ul', null, 'pan-barre');
     // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
     lista.append(...elementi.slice(0, MASSIMO_VOCI).map(rigaConferme));
@@ -151,11 +153,15 @@ const chiavePanoramica = voce => voce.dataset.stato ?? chiaveRiga(voce);
 /**
  * Rilettura automatica di una parte della panoramica (#441): chi la usa con la tastiera resta sullo stesso riquadro
  * o sulla stessa richiesta; se non c'è più, il focus va alla sezione. Se la lettura non riesce resta
- * quello che c'era.
+ * quello che c'era. Il focus si legge subito prima di ridisegnare: durante la lettura chi usa la pagina può aver
+ * scelto un altro riquadro.
  */
 async function rileggiPanoramica(contenitori, mostra, occasione) {
-    const posizioni = contenitori.map(id => [byId(id), focusNelleRighe(byId(id), chiavePanoramica)]);
-    await mostra(occasione);
+    let posizioni = [];
+    const primaDelRidisegno = () => {
+        posizioni = contenitori.map(id => [byId(id), focusNelleRighe(byId(id), chiavePanoramica)]);
+    };
+    await mostra({ ...occasione, primaDelRidisegno });
     for (const [contenitore, focus] of posizioni) {
         if (!ripristinaFocusRighe(contenitore, focus, chiavePanoramica)) byId('panoramica').focus({ preventScroll: true });
     }

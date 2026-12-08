@@ -22,8 +22,9 @@ export function azioneInCorso(voci) {
 }
 
 /**
- * {@return dove sta il focus tra le righe, da passare a {@link ripristinaFocusRighe} dopo averle ridisegnate; null se
- * è altrove}
+ * {@return dove sta il focus tra le righe, da leggere subito prima di ridisegnarle e da passare poi a
+ * {@link ripristinaFocusRighe}; null se è altrove}. Letto prima di una lettura dal server perderebbe la riga scelta da
+ * chi usa la pagina mentre aspettava la risposta.
  *
  * @param {HTMLElement} voci contenitore delle righe
  * @param {(riga: HTMLElement) => string | undefined} [chiave] riconosce una riga tra due letture
