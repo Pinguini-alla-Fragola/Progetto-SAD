@@ -20,6 +20,15 @@ export function iniziali(nome) {
     return (lettere[0] + (lettere.length > 1 ? lettere.at(-1) : '')).toLocaleUpperCase('it');
 }
 
+/**
+ * Durante il salvataggio nome e cognome si leggono ma non si modificano, così la risposta non cancella quello che si
+ * scrive nel frattempo; dopo un errore restano i dati inseriti, per riprovare.
+ */
+function blocca(modulo, campi, bloccati) {
+    for (const campo of campi) campo.readOnly = bloccati;
+    modulo.setAttribute('aria-busy', String(bloccati));
+}
+
 /** Il nuovo nome nel menu dell'account, senza ricaricare la pagina. */
 function aggiornaTestata(doc, nome) {
     for (const testo of doc.querySelectorAll('.menu-account-chi strong')) testo.textContent = nome;
@@ -53,7 +62,9 @@ export function collegaProfiloOperatore(doc = document, { api: chiamata = api } 
             mostraErroriForm(modulo, mancanti);
             return;
         }
+        const campi = Object.keys(CAMPI).map(campo);
         invio.disabled = true;
+        blocca(modulo, campi, true);
         mostraEsito(esito, 'Salvataggio…');
         try {
             const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: valori });
@@ -69,6 +80,7 @@ export function collegaProfiloOperatore(doc = document, { api: chiamata = api } 
                     { errore: true, mostraLogin: causa?.stato === 401 });
             }
         } finally {
+            blocca(modulo, campi, false);
             invio.disabled = false;
         }
     });

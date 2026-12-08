@@ -18,13 +18,17 @@ const PAUSA_RICERCA_MS = 350;
 export const SCEGLI_DALL_ELENCO = 'Scegli l’indirizzo dall’elenco.';
 const AGGIUNGI_CIVICO = 'Aggiungi il numero civico e scegli di nuovo.';
 const NESSUN_INDIRIZZO = 'Nessun indirizzo trovato nel tuo comune: controlla la via.';
+const RICERCA_IN_CORSO = 'Ricerca degli indirizzi…';
 const CAMPI_PROFILO = ['orariApertura', 'nome', 'cognome', 'telefono', 'email'];
 
 /**
  * Elenco dei suggerimenti sotto il campo della sede, come combobox: frecce per muoversi, Invio per scegliere, Esc per
- * chiudere. Un suggerimento senza numero civico completa il campo e chiede il civico.
+ * chiudere. Un suggerimento senza numero civico completa il campo e chiede il civico. Ogni modifica del testo, la
+ * chiusura e l'uscita dal campo scartano le opzioni mostrate e la ricerca in corso: una risposta in ritardo non
+ * riapre l'elenco e non si sceglie un indirizzo che non corrisponde più al testo.
  *
- * @returns {{ scelta: () => string | null, ricomincia: () => void }} la scelta firmata dell'indirizzo scelto
+ * @returns {{ scelta: () => string | null, chiudi: () => void, ricomincia: () => void }} la scelta firmata
+ *     dell'indirizzo scelto; chiudi lascia la scelta, ricomincia la toglie
  */
 export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTimeout, annulla = clearTimeout }) {
     const elenco = riquadro.querySelector('[role="listbox"]');
@@ -34,7 +38,17 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     let attesa = null;
     let ricerca = 0;
 
+    /** La ricerca in attesa o in corso non mostra più nulla. */
+    const interrompi = () => {
+        annulla(attesa);
+        attesa = null;
+        ricerca++;
+    };
+
     const chiudi = () => {
+        interrompi();
+        opzioni = [];
+        elenco.replaceChildren();
         riquadro.hidden = true;
         campo.setAttribute('aria-expanded', 'false');
         campo.removeAttribute('aria-activedescendant');
@@ -91,8 +105,8 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
         evidenzia(-1);
     }
 
-    async function avvia(testo) {
-        const numero = ++ricerca;
+    async function avvia(testo, numero) {
+        attesa = null;
         try {
             const suggerimenti = await cerca(testo);
             if (numero === ricerca) mostra(suggerimenti ?? []);
@@ -104,17 +118,25 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     campo.addEventListener('input', () => {
         scelta = null;
         pulisciErroreCampo(campo);
-        annulla(attesa);
         const testo = campo.value.trim();
         if (testo.length < MINIMO_CARATTERI) {
-            ricerca++;
             chiudi();
             return;
         }
-        attesa = attendi(() => avvia(testo), PAUSA_RICERCA_MS);
+        interrompi();
+        // Le opzioni della ricerca precedente non si scelgono più: al loro posto, la ricerca nuova.
+        if (!riquadro.hidden) mostraStato(RICERCA_IN_CORSO);
+        const numero = ricerca;
+        attesa = attendi(() => avvia(testo, numero), PAUSA_RICERCA_MS);
     });
 
     campo.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape') {
+            // Anche a elenco chiuso: la ricerca in attesa o in corso non lo riapre.
+            if (!riquadro.hidden) evento.preventDefault();
+            chiudi();
+            return;
+        }
         if (riquadro.hidden) return;
         if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
             if (!opzioni.length) return;
@@ -124,9 +146,6 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
         } else if (evento.key === 'Enter' && attiva >= 0) {
             evento.preventDefault();
             scegli(attiva);
-        } else if (evento.key === 'Escape') {
-            evento.preventDefault();
-            chiudi();
         }
     });
 
@@ -134,7 +153,8 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
 
     return {
         scelta: () => scelta,
-        ricomincia: () => { scelta = null; ricerca++; chiudi(); }
+        chiudi,
+        ricomincia: () => { scelta = null; chiudi(); }
     };
 }
 
@@ -147,6 +167,15 @@ function pulisciErroreCampo(campo) {
 const testo = (modulo, nome) => modulo.elements.namedItem(nome)?.value.trim() ?? '';
 
 /**
+ * Durante il salvataggio i campi si leggono ma non si modificano, così la risposta non cancella quello che si scrive
+ * nel frattempo; dopo un errore restano i dati inseriti, per riprovare.
+ */
+function blocca(modulo, campi, bloccati) {
+    for (const campo of campi) campo.readOnly = bloccati;
+    modulo.setAttribute('aria-busy', String(bloccati));
+}
+
+/**
  * @param {Document} [doc]
  * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout}} [dipendenze] per i test
  */
@@ -157,6 +186,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
     const campoIndirizzo = modulo.elements.namedItem('indirizzo');
     const esito = modulo.querySelector('.form-submit .picus-esito');
     const invio = modulo.querySelector('button[type="submit"]');
+    const campiModificabili = [campoIndirizzo, ...CAMPI_PROFILO.map(nome => modulo.elements.namedItem(nome))];
     let sedeSalvata = campoIndirizzo.value.trim();
     const sede = collegaSceltaIndirizzo(campoIndirizzo, modulo.querySelector('[data-suggerimenti]'), {
         cerca: valore => chiamata(`${URL_INDIRIZZI}?testo=${encodeURIComponent(valore)}`, { condividi: false }),
@@ -177,6 +207,8 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
         }
         const corpo = { sede: scelta, ...Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, testo(modulo, nome)])) };
         invio.disabled = true;
+        sede.chiudi();
+        blocca(modulo, campiModificabili, true);
         mostraEsito(esito, 'Salvataggio del profilo…');
         try {
             const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: corpo });
@@ -194,6 +226,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
                     { errore: true, mostraLogin: causa?.stato === 401 });
             }
         } finally {
+            blocca(modulo, campiModificabili, false);
             invio.disabled = false;
         }
     });

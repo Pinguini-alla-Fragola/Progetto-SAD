@@ -11,6 +11,8 @@ alter table utenze_profili_opt
 
 -- Profilo dell'operatore: nome e cognome separati, che l'operatore può correggere. Finora c'era solo il nome
 -- visualizzato dell'account: si divide al primo spazio ("Salvatore Di Costanzo" diventa "Salvatore" e "Di Costanzo").
+-- Un nome che così non entra nelle colonne (nome o cognome oltre 100 caratteri) resta senza divisione: l'account
+-- conserva il nome intero e l'operatore lo divide dal profilo.
 alter table utenze_profili_operatore
     add column nome varchar(100),
     add column cognome varchar(100),
@@ -20,8 +22,15 @@ alter table utenze_profili_operatore
             and nome = btrim(nome) and nome <> '' and cognome = btrim(cognome) and cognome <> ''));
 
 update utenze_profili_operatore p
-set nome = split_part(btrim(a.nome), ' ', 1),
-    cognome = btrim(substr(btrim(a.nome), length(split_part(btrim(a.nome), ' ', 1)) + 1))
-from utenze_account a
-where a.id = p.account_id
-  and position(' ' in btrim(a.nome)) > 0;
+set nome = diviso.nome,
+    cognome = diviso.cognome
+from (
+    select a.id,
+           split_part(btrim(a.nome), ' ', 1) as nome,
+           btrim(substr(btrim(a.nome), length(split_part(btrim(a.nome), ' ', 1)) + 1)) as cognome
+    from utenze_account a
+    where position(' ' in btrim(a.nome)) > 0
+) diviso
+where diviso.id = p.account_id
+  and length(diviso.nome) <= 100
+  and length(diviso.cognome) <= 100;

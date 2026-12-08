@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -142,7 +141,8 @@ class GeocodificatorePhoton implements Geocodificatore {
     }
 
     /**
-     * Legge la risposta GeoJSON di Photon: tiene vie e civici del comune, in Campania, senza doppioni.
+     * Legge la risposta GeoJSON di Photon: tiene vie e civici del comune, in Campania, senza doppioni. Se la via con
+     * il civico scritto e un civico della mappa danno lo stesso indirizzo, resta il civico, con il suo punto e il CAP.
      *
      * @param corpo risposta del servizio
      * @param testo testo cercato, per il numero civico di una via senza civici sulla mappa
@@ -161,8 +161,8 @@ class GeocodificatorePhoton implements Geocodificatore {
         }
         String comuneCercato = confrontabile(comune);
         String civicoScritto = civicoFinale(testo);
-        List<IndirizzoTrovato> trovati = new ArrayList<>();
-        Set<String> visti = new HashSet<>();
+        // Per etichetta, nell'ordine di Photon; un civico della mappa prende il posto della via con il civico scritto.
+        Map<String, Candidato> perEtichetta = new LinkedHashMap<>();
         for (JsonNode risultato : risultati) {
             JsonNode proprieta = risultato.path("properties");
             String paese = testo(proprieta.path("countrycode"));
@@ -170,19 +170,20 @@ class GeocodificatorePhoton implements Geocodificatore {
             if (altroPaese || !comuneCercato.equals(confrontabile(testo(proprieta.path("city"))))) {
                 continue;
             }
-            Optional<IndirizzoTrovato> indirizzo = indirizzo(proprieta, risultato.path("geometry"), civicoScritto);
-            if (indirizzo.isPresent() && visti.add(confrontabile(indirizzo.get().indirizzo()))) {
-                trovati.add(indirizzo.get());
-                if (trovati.size() == MAX_SUGGERIMENTI) {
-                    break;
-                }
-            }
+            boolean civico = "house".equals(testo(proprieta.path("type")));
+            indirizzo(proprieta, risultato.path("geometry"), civico, civicoScritto).ifPresent(indirizzo ->
+                    perEtichetta.merge(confrontabile(indirizzo.indirizzo()), new Candidato(indirizzo, civico),
+                            (primo, altro) -> altro.civico() && !primo.civico() ? altro : primo));
         }
-        return List.copyOf(trovati);
+        return perEtichetta.values().stream().limit(MAX_SUGGERIMENTI).map(Candidato::indirizzo).toList();
     }
 
-    private static Optional<IndirizzoTrovato> indirizzo(JsonNode proprieta, JsonNode geometria, String civicoScritto) {
-        boolean civico = "house".equals(testo(proprieta.path("type")));
+    /** Indirizzo letto da un risultato, con il tipo: civico della mappa oppure via. */
+    private record Candidato(IndirizzoTrovato indirizzo, boolean civico) {
+    }
+
+    private static Optional<IndirizzoTrovato> indirizzo(JsonNode proprieta, JsonNode geometria, boolean civico,
+            String civicoScritto) {
         String via = civico ? testo(proprieta.path("street")) : testo(proprieta.path("name"));
         String numero = civico ? testo(proprieta.path("housenumber")) : civicoScritto;
         JsonNode coordinate = geometria.path("coordinates");
