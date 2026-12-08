@@ -271,7 +271,7 @@ test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura 
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
-        azione: 'Invia', annulla: 'Indietro'
+        azione: 'Invia'
     });
     assert.equal(ui.esito().dataset.esito, 'attesa');
     assert.equal(ui.pulsante('Rinvia il link di attivazione').disabled, true, 'niente doppio invio mentre il primo è in volo');
@@ -324,7 +324,7 @@ test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettagl
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Revocare l’accesso di Mario Rossi?', testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.',
-        azione: 'Revoca', annulla: 'Indietro', pericolo: true
+        azione: 'Revoca', pericolo: true
     });
     assert.deepEqual(ui.chiamate.map(chiamata => [chiamata.url, chiamata.metodo]), [['/api/operatori/op-1/revoca', 'POST']]);
     assert.equal(ui.riga('op-1').querySelector('.riga-quando').textContent, 'Revocato');
@@ -387,7 +387,7 @@ test('riattivazione: la conferma dice cosa ritrova l’OPT e il dettaglio passa 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Riattivare l’accesso di OPT Beta?',
         testo: 'Profilo conservato fino al 1 dicembre 2031: riattivata, l’organizzazione lo ritroverà.',
-        azione: 'Riattiva', annulla: 'Indietro'
+        azione: 'Riattiva'
     });
     assert.equal(ui.riga('opt-2').querySelector('.riga-quando').textContent, 'Attivo');
     assert.equal(ui.esito().textContent, 'Accesso riattivato.');

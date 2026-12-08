@@ -25,15 +25,15 @@ test('conservazione: oltre il periodo l’OPT riparte con il profilo vuoto; per 
     assert.equal(descriviConservazione({ ruolo: 'OPERATORE' }), 'L’operatore tornerà a entrare con un nuovo accesso.');
 });
 
-test('conferme: la domanda ha il nome dell’account, il testo dice cosa succede e si rinuncia con «Indietro»', () => {
+test('conferme: la domanda ha il nome dell’account e il testo dice cosa succede; «Indietro» è quello predefinito', () => {
     assert.deepEqual(confermaRiattivazione({ ...OPT, stato: 'REVOCATO', ruolo: 'OPERATORE', nome: 'Mario Bianchi' }), {
         titolo: 'Riattivare l’accesso di Mario Bianchi?', testo: 'L’operatore tornerà a entrare con un nuovo accesso.',
-        azione: 'Riattiva', annulla: 'Indietro'
+        azione: 'Riattiva'
     });
     assert.deepEqual(confermaCambioEmail(OPT, 'nuova@picus.test'), {
         titolo: 'Cambiare l’email di accesso di OPT Alfa?',
         testo: 'Da ora entrerà con nuova@picus.test e la password di sempre. I link inviati al vecchio indirizzo smettono di valere.',
-        azione: 'Cambia', annulla: 'Indietro'
+        azione: 'Cambia'
     });
     assert.equal(confermaCambioEmail({ ...OPT, stato: 'IN_ATTESA_DI_ATTIVAZIONE' }, 'n@picus.test').testo,
         'Il link di attivazione partirà verso n@picus.test; quello inviato al vecchio indirizzo smette di valere.');
