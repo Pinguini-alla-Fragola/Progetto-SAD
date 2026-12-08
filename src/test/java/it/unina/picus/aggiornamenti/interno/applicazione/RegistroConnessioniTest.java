@@ -50,6 +50,7 @@ class RegistroConnessioniTest {
     @AfterEach
     void ferma() {
         registro.stop();
+        registro.spegniInvii();
     }
 
     @Test
@@ -233,6 +234,18 @@ class RegistroConnessioniTest {
         assertThat(aperto.chiuso()).isTrue();
         assertThat(registro.isRunning()).isFalse();
         assertThat(registro.apri(opt, new MockHttpSession(), new CanaleDiProva())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Riavviato dopo una pausa del contesto, il registro riapre i flussi e consegna di nuovo")
+    void riavvioDopoLaPausa() throws Exception {
+        registro.stop();
+        registro.start();
+
+        CanaleDiProva canale = pronto(banco);
+        registro.consegna(List.of(segnale(Argomento.NOTIFICHE, null, Destinatari.account(banco.accountId()))));
+
+        assertThat(canale.prossimo()).isEqualTo(new Messaggio("notifiche", null));
     }
 
     private RegistroConnessioni registroConLimiti(int perSessione, int perAccount, int totale) {
