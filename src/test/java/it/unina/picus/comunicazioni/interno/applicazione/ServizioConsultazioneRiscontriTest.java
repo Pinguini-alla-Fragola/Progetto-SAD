@@ -41,7 +41,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  *
  * Dal Javadoc: solo il Banco consulta i riscontri, una comunicazione inesistente dà
  * {@link RisorsaComunicazioniNonTrovataException}, si restituisce una voce per ogni destinatario registrato
- * all'invio (anche in attesa) con l'eventuale istante di conferma, in ordine di nome.
+ * all'invio (anche in attesa) con il comune e l'eventuale istante di conferma, in ordine di nome.
  */
 @ExtendWith(MockitoExtension.class)
 @Tag("issue-145")
@@ -123,12 +123,13 @@ class ServizioConsultazioneRiscontriTest {
                 new RicezioneDestinatario(inAttesa, null))));
         when(nomiAccount.nomiVisualizzati(Set.of(confermato, inAttesa)))
                 .thenReturn(Map.of(confermato, "OPT Alfa", inAttesa, "OPT Beta"));
+        when(nomiAccount.comuni(Set.of(confermato, inAttesa))).thenReturn(Map.of(confermato, "Napoli"));
 
         List<Riscontro> riscontri = consultazione.elencoRiscontri(banco, comunicazione);
 
         assertThat(riscontri).containsExactly(
-                new Riscontro(confermato, "OPT Alfa", PRIMA_CONFERMA),
-                new Riscontro(inAttesa, "OPT Beta", null));
+                new Riscontro(confermato, "OPT Alfa", "Napoli", PRIMA_CONFERMA),
+                new Riscontro(inAttesa, "OPT Beta", null, null));
     }
 
     @Test
@@ -142,7 +143,7 @@ class ServizioConsultazioneRiscontriTest {
     }
 
     @Test
-    @DisplayName("I nomi si chiedono in blocco, una sola volta, per tutti i destinatari")
+    @DisplayName("Nomi e comuni si chiedono in blocco, una sola volta, per tutti i destinatari")
     void nomiInBlocco() {
         List<UUID> destinatari = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(destinatari.stream()
@@ -152,6 +153,7 @@ class ServizioConsultazioneRiscontriTest {
         consultazione.elencoRiscontri(banco, comunicazione);
 
         verify(nomiAccount).nomiVisualizzati(Set.copyOf(destinatari));
+        verify(nomiAccount).comuni(Set.copyOf(destinatari));
     }
 
     @Test
@@ -184,8 +186,8 @@ class ServizioConsultazioneRiscontriTest {
                 .thenReturn(Map.of(primo, "Operatore Rossi", secondo, "Operatore Rossi"));
 
         assertThat(consultazione.elencoRiscontri(banco, comunicazione)).containsExactlyInAnyOrder(
-                new Riscontro(primo, "Operatore Rossi", PRIMA_CONFERMA),
-                new Riscontro(secondo, "Operatore Rossi", null));
+                new Riscontro(primo, "Operatore Rossi", null, PRIMA_CONFERMA),
+                new Riscontro(secondo, "Operatore Rossi", null, null));
     }
 
     @Test

@@ -1,487 +1,314 @@
 /*
- * #145 · Vista dei riscontri del Banco (codice della #144, PR #193), lato pagina.
+ * #145 · Conferme di lettura del Banco nella pagina della comunicazione (/comunicazioni/{id}).
  *
- * I test Java verificano via HTTP che la rotta /api/comunicazioni/{id}/riscontri distingua le conferme dalle
- * attese. Questi casi verificano che la pagina mostri quella distinzione. I primi partono dall'elenco reale
- * (ElencoComunicazioni), come la pagina delle comunicazioni: così si verifica anche che l'elenco del Banco
- * attivi il pannello dei riscontri. Gli altri lavorano sulla singola scheda costruita da communicationCards:
- * riepilogo, stato e data di ogni destinatario, omonimi, filtro per stato ed errori. È il controllo automatico
- * del criterio «in browser» della #145.
+ * I test Java verificano via HTTP che /api/comunicazioni/{id}/riscontri distingua le conferme dalle attese. Questi
+ * casi verificano che la pagina mostri quella distinzione: quanti hanno confermato, la barra, i destinatari dieci
+ * alla volta con il filtro per lettura, gli omonimi, il promemoria a chi non ha letto, le email non partite e gli
+ * errori. La pagina finta ha gli stessi agganci data-* del template, controllati dal primo caso.
  *
- * Il DOM finto copre solo ciò che usano communication-view.js e list-view.js per questa scheda: createElement,
- * Option, append, replaceChildren, remove, textContent, classList, dataset, attributi, eventi e focus. fetch è
- * simulato e risponde con dati sintetici.
+ * Solo dati sintetici; fetch è simulato.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { setImmediate } from 'node:timers/promises';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import {
+    DESTINATARI_PER_PAGINA, avviaComunicazione, testoSollecito
+} from '../../main/resources/static/js/dettaglio-comunicazione.js';
 
-/* ---------------------------------------------------------------- DOM finto minimo */
+const TEMPLATE = new URL('../../main/resources/templates/comunicazioni/dettaglio.html', import.meta.url);
+const ID = 'com 1';
+const RISCONTRI = `/api/comunicazioni/${encodeURIComponent(ID)}/riscontri`;
+const AVVISI = `/api/comunicazioni/${encodeURIComponent(ID)}/avvisi-email`;
+const SOLLECITO = `/api/comunicazioni/${encodeURIComponent(ID)}/sollecito`;
 
-class Testo {
-    constructor(testo) {
-        this.testo = String(testo);
-        this.parentElement = null;
+/* ---------------------------------------------------------------- pagina finta */
+
+const AGGANCI_BANCO = ['data-conferme', 'data-conferme-numero', 'data-conferme-testo', 'data-traccia', 'data-sollecito',
+    'data-sollecito-esito', 'data-avviso-email', 'data-filtro-lettura', 'data-righe', 'data-destinatari-esito',
+    'data-pagine', 'data-pagine-testo', 'data-precedenti', 'data-successivi'];
+const NASCOSTI = new Set(['data-sollecito', 'data-avviso-email', 'data-filtro-lettura', 'data-pagine']);
+
+function nodo(tag, aggancio, ...figli) {
+    const elemento = new NodoFinto(tag);
+    if (aggancio) {
+        elemento.setAttribute(aggancio, '');
+        elemento.hidden = NASCOSTI.has(aggancio);
     }
-
-    get textContent() { return this.testo; }
+    elemento.append(...figli);
+    return elemento;
 }
 
-class Elemento {
-    constructor(tag) {
-        this.tagName = tag;
-        this.figli = [];
-        this.parentElement = null;
-        this.attributi = new Map();
-        this.ascoltatori = new Map();
-        this.className = '';
-        this.hidden = false;
-        this.disabled = false;
-        this.value = '';
-        this.dataset = {};
-        const elemento = this;
-        this.classList = {
-            elenco: () => elemento.className.split(/\s+/).filter(Boolean),
-            contains: classe => this.classList.elenco().includes(classe),
-            add: (...classi) => { elemento.className = [...new Set([...this.classList.elenco(), ...classi])].join(' '); },
-            remove: (...classi) => {
-                elemento.className = this.classList.elenco().filter(c => !classi.includes(c)).join(' ');
-            },
-            toggle: classe => {
-                const presente = this.classList.contains(classe);
-                presente ? this.classList.remove(classe) : this.classList.add(classe);
-                return !presente;
-            },
-            replace: (vecchia, nuova) => {
-                elemento.className = this.classList.elenco().map(c => c === vecchia ? nuova : c).join(' ');
-            }
-        };
-    }
-
-    get textContent() {
-        return this.figli.map(figlio => figlio.textContent).join('');
-    }
-
-    set textContent(testo) {
-        this.figli = testo === '' || testo == null ? [] : [new Testo(testo)];
-    }
-
-    append(...nodi) {
-        for (const nodo of nodi) {
-            const figlio = typeof nodo === 'string' ? new Testo(nodo) : nodo;
-            if (figlio.parentElement) figlio.remove();
-            figlio.parentElement = this;
-            this.figli.push(figlio);
-        }
-    }
-
-    replaceChildren(...nodi) {
-        for (const figlio of this.figli) figlio.parentElement = null;
-        this.figli = [];
-        this.append(...nodi);
-    }
-
-    remove() {
-        if (!this.parentElement) return;
-        const fratelli = this.parentElement.figli;
-        fratelli.splice(fratelli.indexOf(this), 1);
-        this.parentElement = null;
-    }
-
-    add(opzione) { this.append(opzione); }
-
-    contains(nodo) {
-        return nodo === this || this.figli.some(figlio => figlio instanceof Elemento && figlio.contains(nodo));
-    }
-
-    closest() { return null; }
-    focus() {}
-
-    setAttribute(nome, valore) { this.attributi.set(nome, String(valore)); }
-    getAttribute(nome) { return this.attributi.has(nome) ? this.attributi.get(nome) : null; }
-    removeAttribute(nome) { this.attributi.delete(nome); }
-    hasAttribute(nome) { return this.attributi.has(nome); }
-
-    addEventListener(evento, azione) {
-        if (!this.ascoltatori.has(evento)) this.ascoltatori.set(evento, []);
-        this.ascoltatori.get(evento).push(azione);
-    }
-
-    /** Esegue gli ascoltatori dell'evento e attende quelli asincroni. */
-    async scatena(evento) {
-        await Promise.all((this.ascoltatori.get(evento) || []).map(azione => azione({ key: '', preventDefault() {} })));
-    }
-
-    discendenti() {
-        return this.figli.filter(figlio => figlio instanceof Elemento)
-            .flatMap(figlio => [figlio, ...figlio.discendenti()]);
-    }
-
-    /** Primo discendente con il tag indicato e, se dato, il testo esatto. */
-    trova(tag, testo) {
-        return this.discendenti().find(nodo => nodo.tagName === tag && (testo === undefined || nodo.textContent === testo));
-    }
-
-    tutti(tag, classe) {
-        return this.discendenti().filter(nodo => nodo.tagName === tag && (!classe || nodo.classList.contains(classe)));
-    }
-
-    /** Vero se il nodo e tutti i suoi antenati sono visibili. */
-    visibile() {
-        for (let nodo = this; nodo; nodo = nodo.parentElement) if (nodo.hidden) return false;
-        return true;
-    }
-}
-
-function preparaPagina(t) {
-    const documento = Object.assign(new EventTarget(), {
-        createElement: tag => new Elemento(tag),
-        activeElement: null
-    });
-    function Option(testo, valore) {
-        const opzione = new Elemento('option');
-        opzione.textContent = testo;
-        opzione.value = valore;
-        return opzione;
-    }
-    for (const [nome, valore] of Object.entries({ document: documento, Option })) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-        t.after(() => precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]);
-    }
-}
-
-/* ---------------------------------------------------------------- dati e scheda */
-
-const COMUNICAZIONE = {
-    id: 'comunicazione-sintetica',
-    titolo: 'Avviso di prova',
-    contenuto: 'Testo sintetico',
-    destinatariTipo: 'GRUPPO_OPT',
-    inviataIl: '2026-11-22T08:00:00Z',
-    allegati: []
-};
-const OPT_A = '00000000-0000-4000-8000-0000000001a1';
-const OPT_B = '00000000-0000-4000-8000-0000000001b2';
-const ROSSI_1 = '00000000-0000-4000-8000-0000000001c3';
-const ROSSI_2 = '00000000-0000-4000-8000-0000000001d4';
-const CONFERMA_A = '2026-11-22T10:15:30.123456Z';
-const formatDate = iso => 'data:' + iso;
-
-/** Simula il server: ogni risposta della coda serve una lettura dei riscontri, nell'ordine. */
-function simulaServer(t, ...risposte) {
-    const chiamate = [];
-    t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
-        chiamate.push({ url, opzioni });
-        const risposta = risposte.shift();
-        assert.ok(risposta, 'richiesta non prevista: ' + url);
-        if (typeof risposta === 'number') return new Response(null, { status: risposta });
-        // una risposta può indicare la rotta attesa: { url, corpo }
-        if (risposta.url !== undefined && risposta.corpo !== undefined) {
-            assert.equal(url, risposta.url);
-            return Response.json(risposta.corpo);
-        }
-        return Response.json(risposta);
-    });
-    return chiamate;
-}
-
-async function moduloVista(t) {
-    preparaPagina(t);
-    return import('../../main/resources/static/js/communication-view.js');
-}
-
-async function moduloElenco(t) {
-    preparaPagina(t);
-    return import('../../main/resources/static/js/elenco-comunicazioni.js');
-}
-
-/** Stessa formattazione della pagina delle comunicazioni, per confrontare il testo mostrato. */
-const formatoPagina = valore => new Date(valore).toLocaleString('it-IT',
-    { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' });
-
-function paginaDi(...elementi) {
-    return { elementi, pagina: 0, dimensione: 20, totale: elementi.length };
-}
-
-function schedaBanco(communicationCards, opzioni = {}) {
-    const [scheda] = communicationCards([COMUNICAZIONE], {
-        banco: true, conRiscontri: true, formatDate, onConfirm: () => {}, ...opzioni
-    });
-    return scheda;
-}
-
-function pannello(scheda) {
-    return scheda.tutti('section', 'receipt-panel')[0];
-}
-
-function righe(scheda) {
-    return pannello(scheda).tutti('div', 'receipt-row');
-}
-
-/** Riga del destinatario: nome, eventuale riferimento all'account, stato e data. */
-function leggiRiga(riga) {
-    const [destinatario, dettaglio] = riga.figli;
-    const tempo = dettaglio.trova('time');
+/** Pagina del Banco con le parti che lo script collega, come nel template. */
+function paginaBanco() {
+    const barra = Object.assign(new NodoFinto('i'), { style: {} });
+    const traccia = nodo('div', 'data-traccia', barra);
+    traccia.firstElementChild = barra;
+    const pagina = nodo('main', null,
+        nodo('ul', null, nodo('li', 'data-avviso-email')),
+        nodo('section', 'data-conferme',
+            nodo('strong', 'data-conferme-numero'), nodo('span', 'data-conferme-testo'), nodo('button', 'data-sollecito'),
+            traccia, nodo('p', 'data-sollecito-esito')),
+        nodo('section', 'data-destinatari',
+            nodo('div', 'data-filtro-lettura'), nodo('ul', 'data-righe'), nodo('p', 'data-destinatari-esito'),
+            nodo('div', 'data-pagine', nodo('span', 'data-pagine-testo'),
+                nodo('button', 'data-precedenti'), nodo('button', 'data-successivi'))));
+    pagina.id = 'contenuto';
+    pagina.dataset.comunicazioneId = ID;
+    pagina.isConnected = true;
+    const parte = aggancio => pagina.querySelector(`[${aggancio}]`);
     return {
-        nome: destinatario.trova('strong').textContent,
-        idAccount: destinatario.trova('p')?.textContent ?? null,
-        stato: dettaglio.figli[0].textContent,
-        data: tempo ? { testo: tempo.textContent, dateTime: tempo.dateTime } : null,
-        visibile: riga.visibile()
+        pagina,
+        numero: parte('data-conferme-numero'), testo: parte('data-conferme-testo'), conferme: parte('data-conferme'),
+        barra, traccia, sollecito: parte('data-sollecito'), esitoSollecito: parte('data-sollecito-esito'),
+        avvisoEmail: parte('data-avviso-email'), filtro: parte('data-filtro-lettura'), righe: parte('data-righe'),
+        esito: parte('data-destinatari-esito'), pagine: parte('data-pagine'), testoPagine: parte('data-pagine-testo'),
+        precedenti: parte('data-precedenti'), successivi: parte('data-successivi')
     };
 }
 
-function riepilogo(scheda) {
-    return pannello(scheda).trova('div').trova('p').textContent;
-}
-
-function esito(scheda) {
-    return pannello(scheda).figli[1];
-}
-
-async function apri(pulsante) {
-    await pulsante.scatena('click');
-    await setImmediate();
-}
-
-/* ---------------------------------------------------------------- casi: dall'elenco reale */
-
-test('Apri mostra il testo, gli allegati e i riscontri della comunicazione selezionata', async t => {
-    const { communicationCards } = await moduloVista(t);
-    const chiamate = simulaServer(t, []);
-    const [scheda] = communicationCards([{ ...COMUNICAZIONE, allegati: ['documento'],
-        dettagliAllegati: [{ id: 'documento', nomeFile: 'avviso.pdf', tipoMime: 'application/pdf', dimensione: 1024 }]
-    }], { banco: true, conRiscontri: true, formatDate });
-    const pulsante = scheda.trova('button', 'Apri');
-    assert.ok(pulsante, 'la riga ha un pulsante Apri');
-    assert.equal(scheda.trova('h3').textContent, 'Avviso di prova');
-    assert.equal(scheda.trova('time').dateTime, COMUNICAZIONE.inviataIl);
-    assert.equal(scheda.trova('p', COMUNICAZIONE.contenuto).visibile(), false);
-    assert.equal(scheda.trova('a').visibile(), false);
-    assert.equal(chiamate.length, 0);
-
-    await apri(pulsante);
-
-    assert.equal(scheda.trova('p', COMUNICAZIONE.contenuto).visibile(), true);
-    assert.equal(scheda.trova('a').href, '/api/comunicazioni/allegati/documento');
-    assert.equal(scheda.trova('a').visibile(), true);
-    assert.equal(pannello(scheda).visibile(), true);
-    assert.equal(chiamate.length, 1);
-});
-
-test('AC2 · dall\'elenco del Banco «Apri» distingue una conferma datata da un destinatario in attesa', async t => {
-    const { ElencoComunicazioni } = await moduloElenco(t);
-    const chiamate = simulaServer(t,
-        { url: '/api/comunicazioni/inviate?pagina=0', corpo: paginaDi(COMUNICAZIONE) },
-        { url: '/api/comunicazioni/comunicazione-sintetica/riscontri', corpo: [
-                { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: CONFERMA_A },
-                { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
-            ] });
-    const contenitore = new Elemento('div');
-
-    await new ElencoComunicazioni(contenitore, { banco: true }).carica();
-    const [scheda] = contenitore.tutti('article');
-    assert.ok(scheda, 'l\'elenco del Banco deve mostrare la comunicazione inviata');
-    assert.equal(scheda.trova('button', 'Confermo la ricezione'), undefined);
-    const pulsante = scheda.trova('button', 'Apri');
-    assert.ok(pulsante, 'l\'elenco del Banco deve attivare il pannello dei riscontri');
-    await apri(pulsante);
-
-    assert.equal(chiamate.length, 2);
-    assert.equal(riepilogo(scheda), '1 di 2 ricezioni confermate');
-    assert.deepEqual(righe(scheda).map(leggiRiga), [
-        { nome: 'OPT A', idAccount: null, stato: 'Confermata',
-            data: { testo: formatoPagina(CONFERMA_A), dateTime: CONFERMA_A }, visibile: true },
-        { nome: 'OPT B', idAccount: null, stato: 'In attesa di conferma', data: null, visibile: true }
-    ]);
-});
-
-test('#145 · il destinatario può confermare la ricezione dopo aver aperto la comunicazione', async t => {
-    const { ElencoComunicazioni } = await moduloElenco(t);
-    const chiamate = simulaServer(t,
-        { url: '/api/comunicazioni/ricevute?pagina=0', corpo: paginaDi({ ...COMUNICAZIONE, confermataIl: null }) });
-    const contenitore = new Elemento('div');
-
-    await new ElencoComunicazioni(contenitore, { banco: false }).carica();
-
-    const [scheda] = contenitore.tutti('article');
-    const conferma = scheda.trova('button', 'Confermo la ricezione');
-    assert.equal(conferma.visibile(), false);
-    await apri(scheda.trova('button', 'Apri'));
-    assert.equal(conferma.visibile(), true);
-    assert.equal(scheda.tutti('section', 'receipt-panel').length, 0);
-    assert.equal(chiamate.length, 1);
-});
-
-/* ---------------------------------------------------------------- casi: singola scheda */
-
-test('#145 · il Banco ha i riscontri, il destinatario ha il pulsante di conferma', async t => {
-    const { communicationCards } = await moduloVista(t);
-
-    const banco = schedaBanco(communicationCards, { conConferma: true });
-    const [destinatario] = communicationCards([COMUNICAZIONE], {
-        banco: false, conRiscontri: true, conConferma: true, formatDate, onConfirm: () => {}
+/** Prepara document e fetch; ogni risposta è decisa dal test per metodo e indirizzo. */
+function prepara(t, rispondi) {
+    const chiamate = [];
+    const parti = paginaBanco();
+    const documento = Object.assign(new EventTarget(), {
+        activeElement: null,
+        createElement: tag => new NodoFinto(tag),
+        getElementById: id => (id === 'contenuto' ? parti.pagina : null)
     });
+    for (const [nome, valore] of Object.entries({
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
+            const metodo = opzioni.method ?? 'GET';
+            chiamate.push({ url, metodo, headers: opzioni.headers ?? {} });
+            if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf-sintetico' });
+            return rispondi(url, metodo);
+        }
+    })) {
+        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
+        Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
+        t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
+    }
+    return { ...parti, chiamate, documento };
+}
 
-    assert.ok(pannello(banco));
-    assert.equal(banco.trova('button', 'Confermo la ricezione'), undefined);
-    assert.ok(destinatario.trova('button', 'Confermo la ricezione'));
-    assert.equal(destinatario.tutti('section', 'receipt-panel').length, 0);
+/** Server con i riscontri e gli avvisi dati; il promemoria, se chiesto, risponde con {@code sollecito}. */
+function server(riscontri, { avvisi = [], sollecito } = {}) {
+    return (url, metodo) => {
+        if (metodo === 'GET' && url === RISCONTRI) return Response.json(riscontri);
+        if (metodo === 'GET' && url === AVVISI) return Response.json(avvisi);
+        if (metodo === 'POST' && url === SOLLECITO && sollecito) return sollecito();
+        throw new Error('richiesta non prevista dal test: ' + metodo + ' ' + url);
+    };
+}
+
+const riscontro = (n, confermataIl = null, nome = 'OPT sintetica ' + n) => ({
+    destinatarioId: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+    nomeVisualizzato: nome, comune: 'Comune sintetico', confermataIl
 });
 
-test('#145 · il pannello resta chiuso e non chiede nulla al server finché il Banco non lo apre', async t => {
-    const { communicationCards } = await moduloVista(t);
-    const chiamate = simulaServer(t);
+function leggiRiga(riga) {
+    const [chi, stato] = riga.children;
+    return {
+        nome: chi.children[0].textContent,
+        sotto: chi.children.slice(1).map(nodo => nodo.textContent),
+        stato: stato.textContent,
+        letta: stato.dataset.letta
+    };
+}
 
-    const scheda = schedaBanco(communicationCards);
-    const pulsante = scheda.trova('button', 'Apri');
+const righe = parti => parti.righe.children.map(leggiRiga);
+const pillole = parti => parti.filtro.children.map(pulsante => ({
+    testo: pulsante.children.map(parte => parte.textContent).join(' '),
+    premuto: pulsante.getAttribute('aria-pressed')
+}));
 
-    assert.equal(pannello(scheda).visibile(), false);
-    assert.equal(pulsante.getAttribute('aria-expanded'), 'false');
-    assert.equal(pulsante.getAttribute('aria-controls'), pannello(scheda).parentElement.id);
-    assert.equal(chiamate.length, 0);
+/* ---------------------------------------------------------------- casi */
+
+test('ogni aggancio usato dallo script esiste nel template della pagina', () => {
+    const template = readFileSync(TEMPLATE, 'utf8');
+    for (const aggancio of [...AGGANCI_BANCO, 'data-destinatari', 'data-comunicazione-id', 'data-conferma-lettura',
+        'data-da-confermare', 'data-confermata', 'data-confermata-il', 'data-conferma-esito']) {
+        assert.match(template, new RegExp(`[\\s"]${aggancio}[\\s>=]`), aggancio);
+    }
 });
 
-test('AC2 · aperto il pannello, il Banco distingue la conferma con data e ora dal destinatario in attesa', async t => {
-    const { communicationCards } = await moduloVista(t);
-    const chiamate = simulaServer(t, [
-        { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: CONFERMA_A },
-        { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
+test('AC2 · la pagina dice quanti hanno confermato e distingue la conferma datata da chi non ha ancora letto', async t => {
+    const parti = prepara(t, server([
+        riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3, '2026-12-02T15:30:00Z')
+    ]));
+    assert.equal(parti.conferme.getAttribute('aria-busy'), null);
+
+    await avviaComunicazione();
+
+    assert.equal(parti.numero.textContent, '2 di 3');
+    assert.equal(parti.testo.textContent, 'hanno confermato la lettura');
+    assert.equal(parti.barra.style.width, '67%');
+    assert.equal(parti.traccia.getAttribute('aria-label'), '67 per cento');
+    assert.equal(parti.conferme.getAttribute('aria-busy'), null, 'caricamento finito');
+    assert.deepEqual(righe(parti), [
+        { nome: 'OPT sintetica 1', sotto: ['Comune sintetico'], stato: 'Letta il 1 dic 2026, 10:00', letta: 'true' },
+        { nome: 'OPT sintetica 2', sotto: ['Comune sintetico'], stato: 'Non ancora', letta: 'false' },
+        { nome: 'OPT sintetica 3', sotto: ['Comune sintetico'], stato: 'Letta il 2 dic 2026, 16:30', letta: 'true' }
     ]);
-    const scheda = schedaBanco(communicationCards);
-    const pulsante = scheda.trova('button', 'Apri');
-
-    await apri(pulsante);
-
-    assert.equal(chiamate.length, 1);
-    assert.equal(chiamate[0].url, '/api/comunicazioni/comunicazione-sintetica/riscontri');
-    assert.equal(chiamate[0].opzioni.method, 'GET');
-    assert.equal(pannello(scheda).visibile(), true);
-    assert.equal(pulsante.textContent, 'Chiudi');
-    assert.equal(pulsante.getAttribute('aria-expanded'), 'true');
-    assert.equal(riepilogo(scheda), '1 di 2 ricezioni confermate');
-    assert.deepEqual(righe(scheda).map(leggiRiga), [
-        { nome: 'OPT A', idAccount: null, stato: 'Confermata',
-            data: { testo: formatDate(CONFERMA_A), dateTime: CONFERMA_A }, visibile: true },
-        { nome: 'OPT B', idAccount: null, stato: 'In attesa di conferma', data: null, visibile: true }
-    ]);
-    assert.equal(esito(scheda).textContent, '');
+    assert.equal(parti.sollecito.hidden, false, 'c’è chi non ha letto: il promemoria si può inviare');
+    assert.equal(parti.pagine.hidden, true, 'una pagina sola: niente Precedenti e Successivi');
+    assert.deepEqual(parti.chiamate.map(({ url }) => url).sort(), [AVVISI, RISCONTRI]);
 });
 
-test('AC3 · tutti in attesa: nessuna data e riepilogo a zero', async t => {
-    const { communicationCards } = await moduloVista(t);
-    simulaServer(t, [
-        { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: null },
-        { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
-    ]);
-    const scheda = schedaBanco(communicationCards);
-
-    await apri(scheda.trova('button', 'Apri'));
-
-    assert.equal(riepilogo(scheda), '0 di 2 ricezioni confermate');
-    assert.ok(righe(scheda).map(leggiRiga).every(riga => riga.stato === 'In attesa di conferma' && riga.data === null));
+test('AC3 · nessuno ha ancora letto: zero conferme, barra vuota e nessuna data', async t => {
+    const parti = prepara(t, server([riscontro(1), riscontro(2)]));
+    await avviaComunicazione();
+    assert.equal(parti.numero.textContent, '0 di 2');
+    assert.equal(parti.barra.style.width, '0%');
+    assert.deepEqual(righe(parti).map(({ stato }) => stato), ['Non ancora', 'Non ancora']);
 });
 
-test('AC2 · omonimi: il riferimento all\'account compare solo per i nomi ripetuti, anche con maiuscole diverse', async t => {
-    const { communicationCards } = await moduloVista(t);
-    simulaServer(t, [
-        { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: null },
-        { destinatarioId: ROSSI_1, nomeVisualizzato: 'Operatore Rossi', confermataIl: CONFERMA_A },
-        { destinatarioId: ROSSI_2, nomeVisualizzato: 'operatore rossi', confermataIl: null }
-    ]);
-    const scheda = schedaBanco(communicationCards);
-
-    await apri(scheda.trova('button', 'Apri'));
-
-    const [opt, primo, secondo] = righe(scheda).map(leggiRiga);
-    assert.equal(opt.idAccount, null);
-    assert.equal(primo.idAccount, 'ID account ' + ROSSI_1);
-    assert.equal(secondo.idAccount, 'ID account ' + ROSSI_2);
-    assert.equal(primo.stato, 'Confermata');
-    assert.equal(secondo.stato, 'In attesa di conferma');
+test('se hanno letto tutti il promemoria non si offre', async t => {
+    const parti = prepara(t, server([riscontro(1, '2026-12-01T09:00:00Z')]));
+    await avviaComunicazione();
+    assert.equal(parti.numero.textContent, '1 di 1');
+    assert.equal(parti.barra.style.width, '100%');
+    assert.equal(parti.sollecito.hidden, true);
 });
 
-test('AC2 · il filtro «Ricezione» mostra solo i destinatari ancora in attesa', async t => {
-    const { communicationCards } = await moduloVista(t);
-    simulaServer(t, [
-        { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: CONFERMA_A },
-        { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
-    ]);
-    const scheda = schedaBanco(communicationCards);
-    await apri(scheda.trova('button', 'Apri'));
-
-    const filtro = pannello(scheda).tutti('select').find(select => select.dataset.filter === 'stato');
-    assert.deepEqual(filtro.figli.map(opzione => opzione.value), ['', 'Confermata', 'In attesa di conferma']);
-    filtro.value = 'In attesa di conferma';
-    await filtro.scatena('change');
-
-    assert.deepEqual(righe(scheda).map(leggiRiga).map(({ nome, visibile }) => ({ nome, visibile })), [
-        { nome: 'OPT A', visibile: false },
-        { nome: 'OPT B', visibile: true }
+test('AC2 · omonimi: l’identificativo dell’account compare solo per i nomi ripetuti, anche con maiuscole diverse', async t => {
+    const parti = prepara(t, server([
+        { ...riscontro(1, null, 'Associazione Aurora'), comune: null },
+        riscontro(2, null, 'associazione aurora'),
+        riscontro(3, null, 'Mensa unica')
+    ]));
+    await avviaComunicazione();
+    assert.deepEqual(righe(parti).map(({ sotto }) => sotto), [
+        ['ID account 00000000-0000-4000-8000-000000000101'],
+        ['Comune sintetico · ID account 00000000-0000-4000-8000-000000000102'],
+        ['Comune sintetico']
     ]);
 });
 
-test('#145 · comunicazione senza destinatari: riepilogo a zero e messaggio di elenco vuoto', async t => {
-    const { communicationCards } = await moduloVista(t);
-    simulaServer(t, []);
-    const scheda = schedaBanco(communicationCards);
+test('il filtro per lettura conta i destinatari e mostra solo quelli scelti', async t => {
+    const parti = prepara(t, server([riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3, '2026-12-02T09:00:00Z')]));
+    await avviaComunicazione();
+    assert.equal(parti.filtro.hidden, false);
+    assert.deepEqual(pillole(parti), [
+        { testo: 'Tutti 3', premuto: 'true' }, { testo: 'Hanno letto 2', premuto: 'false' },
+        { testo: 'Non ancora 1', premuto: 'false' }
+    ]);
 
-    await apri(scheda.trova('button', 'Apri'));
+    await parti.filtro.children[2].dispatch('click');
+    assert.deepEqual(righe(parti).map(({ nome }) => nome), ['OPT sintetica 2']);
+    assert.deepEqual(pillole(parti).map(({ premuto }) => premuto), ['false', 'false', 'true']);
 
-    assert.equal(riepilogo(scheda), '0 di 0 ricezioni confermate');
-    assert.equal(righe(scheda).length, 0);
-    const vuoto = pannello(scheda).tutti('p', 'picus-empty')[0];
-    assert.equal(vuoto.textContent, 'Nessun destinatario.');
-    assert.equal(vuoto.visibile(), true);
+    await parti.filtro.children[1].dispatch('click');
+    assert.deepEqual(righe(parti).map(({ nome }) => nome), ['OPT sintetica 1', 'OPT sintetica 3']);
 });
 
-test('#145 · errore del server: messaggio con l\'invito a riprovare, nessuna riga e nessun riepilogo', async t => {
-    const { communicationCards } = await moduloVista(t);
-    simulaServer(t, 403);
-    const scheda = schedaBanco(communicationCards);
-
-    await apri(scheda.trova('button', 'Apri'));
-
-    assert.match(esito(scheda).textContent, /Chiudi e riapri la comunicazione per riprovare\.$/);
-    assert.ok(esito(scheda).classList.contains('picus-errore'));
-    assert.equal(esito(scheda).getAttribute('role'), 'status');
-    assert.equal(riepilogo(scheda), '');
-    assert.equal(righe(scheda).length, 0);
+test('un filtro senza destinatari lo dice', async t => {
+    const parti = prepara(t, server([riscontro(1)]));
+    await avviaComunicazione();
+    await parti.filtro.children[1].dispatch('click');
+    assert.equal(parti.righe.hidden, true);
+    assert.equal(parti.esito.textContent, 'Nessun destinatario con questo filtro.');
+    assert.equal(parti.pagine.hidden, true);
 });
 
-test('#145 · chiudere non interroga il server; riaprire rilegge i riscontri aggiornati e toglie l\'errore', async t => {
-    const { communicationCards } = await moduloVista(t);
-    const chiamate = simulaServer(t, 503,
-        [
-            { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: null },
-            { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
-        ],
-        [
-            { destinatarioId: OPT_A, nomeVisualizzato: 'OPT A', confermataIl: CONFERMA_A },
-            { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
-        ]);
-    const scheda = schedaBanco(communicationCards);
-    const pulsante = scheda.trova('button', 'Apri');
+test('i destinatari si sfogliano dieci alla volta; il fuoco va al conteggio e il filtro riparte dalla prima pagina', async t => {
+    const tutti = Array.from({ length: 23 }, (_, i) => riscontro(i + 1, i % 2 ? null : '2026-12-01T09:00:00Z'));
+    const parti = prepara(t, server(tutti));
+    await avviaComunicazione();
+    assert.equal(DESTINATARI_PER_PAGINA, 10);
+    assert.equal(parti.righe.children.length, 10);
+    assert.equal(parti.pagine.hidden, false);
+    assert.equal(parti.testoPagine.textContent, '1–10 di 23');
+    assert.equal(parti.precedenti.disabled, true);
+    assert.equal(parti.successivi.disabled, false);
 
-    await apri(pulsante);
-    assert.ok(esito(scheda).classList.contains('picus-errore'));
+    await parti.successivi.dispatch('click');
+    assert.equal(parti.testoPagine.textContent, '11–20 di 23');
+    assert.equal(righe(parti)[0].nome, 'OPT sintetica 11');
+    assert.equal(parti.documento.activeElement, parti.testoPagine);
+    assert.equal(parti.precedenti.disabled, false);
 
-    await apri(pulsante);
-    assert.equal(pannello(scheda).visibile(), false);
-    assert.equal(pulsante.textContent, 'Apri');
-    assert.equal(pulsante.getAttribute('aria-expanded'), 'false');
-    assert.equal(chiamate.length, 1);
+    await parti.successivi.dispatch('click');
+    assert.equal(parti.testoPagine.textContent, '21–23 di 23');
+    assert.equal(parti.righe.children.length, 3);
+    assert.equal(parti.successivi.disabled, true);
 
-    await apri(pulsante);
-    assert.equal(chiamate.length, 2);
-    assert.equal(esito(scheda).textContent, '');
-    assert.equal(esito(scheda).classList.contains('picus-errore'), false);
-    assert.equal(riepilogo(scheda), '0 di 2 ricezioni confermate');
+    await parti.filtro.children[2].dispatch('click');
+    assert.equal(parti.testoPagine.textContent, '1–10 di 11');
+    assert.ok(righe(parti).every(({ letta }) => letta === 'false'));
+    assert.equal(parti.precedenti.disabled, true, 'di nuovo alla prima pagina');
+});
 
-    await apri(pulsante);
-    await apri(pulsante);
-    assert.equal(chiamate.length, 3);
-    assert.equal(riepilogo(scheda), '1 di 2 ricezioni confermate');
-    assert.equal(leggiRiga(righe(scheda)[0]).stato, 'Confermata');
+test('se i riscontri non arrivano la pagina lo dice e invita a ricaricare', async t => {
+    const parti = prepara(t, (url, metodo) => (url === RISCONTRI
+        ? Response.json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile', campi: {} }, { status: 503 })
+        : server([])(url, metodo)));
+    await avviaComunicazione();
+    assert.equal(parti.testo.textContent, 'Conferme di lettura non disponibili. Ricarica la pagina per riprovare.');
+    assert.ok(parti.esito.classList.contains('picus-errore'));
+    assert.ok(parti.esito.textContent.length > 0);
+    assert.equal(parti.righe.children.length, 0);
+    assert.equal(parti.sollecito.hidden, true);
+    assert.equal(parti.conferme.getAttribute('aria-busy'), null);
+});
+
+test('il promemoria a chi non ha letto parte una volta per visita, dice a quanti e rilegge le email di avviso', async t => {
+    let promemoria = 0;
+    const parti = prepara(t, server([riscontro(1), riscontro(2, '2026-12-01T09:00:00Z')], {
+        sollecito: () => Response.json({ sollecitati: ++promemoria })
+    }));
+    await avviaComunicazione();
+
+    await parti.sollecito.dispatch('click');
+    await setImmediate();
+
+    const post = parti.chiamate.filter(({ metodo }) => metodo === 'POST');
+    assert.deepEqual(post.map(({ url }) => url), [SOLLECITO]);
+    assert.equal(post[0].headers['X-CSRF-TOKEN'], 'csrf-sintetico');
+    assert.equal(parti.esitoSollecito.textContent, 'Promemoria inviato a 1 destinatario.');
+    assert.equal(parti.sollecito.hidden, true);
+    assert.equal(parti.sollecito.disabled, false);
+    assert.equal(parti.documento.activeElement, parti.esitoSollecito);
+    assert.equal(parti.chiamate.filter(({ url }) => url === AVVISI).length, 2, 'le email rimesse in coda si rileggono');
+});
+
+test('un promemoria rifiutato mostra l’errore e lascia riprovare', async t => {
+    const parti = prepara(t, server([riscontro(1)], {
+        sollecito: () => Response.json({ codice: 'FORBIDDEN', messaggio: 'Operazione non consentita', campi: {} }, { status: 403 })
+    }));
+    await avviaComunicazione();
+    await parti.sollecito.dispatch('click');
+    assert.ok(parti.esitoSollecito.classList.contains('picus-errore'));
+    assert.equal(parti.sollecito.hidden, false);
+    assert.equal(parti.sollecito.disabled, false);
+});
+
+test('l’esito del promemoria dice quanti lo ricevono', () => {
+    assert.equal(testoSollecito(0), 'Hanno già confermato tutti: nessun promemoria da inviare.');
+    assert.equal(testoSollecito(1), 'Promemoria inviato a 1 destinatario.');
+    assert.equal(testoSollecito(4), 'Promemoria inviato a 4 destinatari.');
+});
+
+test('le email non partite compaiono nella riga del destinatario e sotto le conferme, con il nuovo invio', async t => {
+    const [primo, secondo] = [riscontro(1), riscontro(2)];
+    const parti = prepara(t, server([primo, secondo], { avvisi: [
+        { destinatarioId: primo.destinatarioId, stato: 'NON_RIUSCITO', tentativi: 3 },
+        { destinatarioId: secondo.destinatarioId, stato: 'INVIATO', tentativi: 1 }
+    ] }));
+    await avviaComunicazione();
+    assert.deepEqual(righe(parti).map(({ sotto }) => sotto),
+        [['Comune sintetico', 'Email di avviso non inviata'], ['Comune sintetico']]);
+    assert.equal(parti.avvisoEmail.hidden, false, '«Avviso anche via email»');
+    const sezione = parti.conferme.querySelector('.avvisi-email');
+    assert.equal(sezione.hidden, false);
+    assert.equal(sezione.textContent.includes('1 email di avviso non è partita.'), true);
+});
+
+test('senza posta configurata la pagina non dice che l’avviso è partito anche via email', async t => {
+    const parti = prepara(t, server([riscontro(1)], { avvisi: [{ destinatarioId: riscontro(1).destinatarioId, stato: 'SIMULATO' }] }));
+    await avviaComunicazione();
+    assert.equal(parti.avvisoEmail.hidden, true);
+    assert.equal(parti.conferme.querySelector('.avvisi-email').hidden, true);
 });
