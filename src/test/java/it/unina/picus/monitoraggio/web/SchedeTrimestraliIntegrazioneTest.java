@@ -193,6 +193,21 @@ class SchedeTrimestraliIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Nome e cognome corretti nel profilo dell'operatore arrivano nella scheda così come sono salvati")
+    void nomeECognomeDalProfilo() throws Exception {
+        jdbc.update("update utenze_profili_operatore set nome = 'Marco Antonio', cognome = 'Esposito' "
+                + "where account_id = ?", marco);
+
+        come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.anagrafica.nome").value("Marco Antonio"))
+                .andExpect(jsonPath("$.anagrafica.cognome").value("Esposito"));
+        UUID id = invia(marco, 2026, 2, schedaOperatore(24));
+        come(marco, get(SCHEDE + "/" + id))
+                .andExpect(jsonPath("$.anagrafica.nome").value("Marco Antonio"));
+    }
+
+    @Test
     @DisplayName("L'OPT invia solo i conteggi: niente anagrafica, inquadramento né ore")
     void optInviaIConteggi() throws Exception {
         come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), schedaOperatore(24)))
