@@ -224,6 +224,14 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .notifiche-filtro, .notifiche-solo, .notifiche-tutte { min-height: 2.75rem; }
     .notifica-leggi { width: 2.75rem; height: 2.75rem; margin: .125rem 0 0; }
 }
+/* Con l'avviso degli aggiornamenti fermi la testata delle pagine con il ritorno resta nello schermo: fino a 760 px il
+   ritorno tiene solo la freccia, fino a 400 px il logo perde la scritta PICUS. I nomi restano per i lettori di schermo. */
+@media (min-width: 661px) and (max-width: 760px) {
+    .testata-destra:has(.aggiornamenti-fermi:not([hidden])) > .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 400px) {
+    .nav-inner:has(.testata-destra .aggiornamenti-fermi:not([hidden])) .picus-logo span { display: none; }
+}
 
 /* ---------------------------------------------------------------- 4 elenchi e stati */
 
