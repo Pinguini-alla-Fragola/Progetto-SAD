@@ -1,62 +1,50 @@
 ---
-title: "PICUS · Flusso di una richiesta web"
+title: "PICUS · Elaborazione di una richiesta web"
 config:
-  look: classic
+  layout: elk
   theme: base
-  themeCSS: ".sequenceTitle { font-weight: 700; font-size: 19px; }"
   themeVariables:
     fontFamily: "Arial"
     fontSize: "16px"
-    textColor: "#152D48"
-    actorBkg: "#E8F0FB"
-    actorBorder: "#4976AA"
-    actorTextColor: "#152D48"
-    actorLineColor: "#A6B6C7"
-    signalColor: "#526A83"
-    signalTextColor: "#152D48"
-    labelBoxBkgColor: "#F4F7FB"
-    labelBoxBorderColor: "#A6B6C7"
-    labelTextColor: "#152D48"
-    loopTextColor: "#152D48"
-    noteBkgColor: "#F4F7FB"
-    noteBorderColor: "#A6B6C7"
-    noteTextColor: "#152D48"
-  sequence:
-    mirrorActors: false
-    width: 138
-    height: 46
-    actorMargin: 32
-    messageMargin: 22
-    wrap: true
+    lineColor: "#64748B"
+    edgeLabelBackground: "#FFFFFF"
+  flowchart:
+    curve: linear
+    nodeSpacing: 32
+    rankSpacing: 48
+    wrappingWidth: 250
+    subGraphTitleMargin: {top: 4, bottom: 18}
 ---
-sequenceDiagram
+flowchart TB
     accTitle: Flusso MVC della webapp PICUS
-    accDescr: I filtri verificano sessione, CSRF e ruolo. Il DispatcherServlet instrada la richiesta. Il controller chiama il servizio applicativo, che può accedere a PostgreSQL. Spring MVC restituisce la vista Thymeleaf o serializza i dati API.
-
-    participant B as Browser
-    participant W as Ingresso web
-    participant C as Controller
-    participant S as Servizio applicativo
-    participant R as Persistenza
-    participant DB as PostgreSQL
-
-    B->>W: Richiesta HTTP(S)
-    Note over W: Spring Security<br/>Sessione e CSRF<br/>Controllo ruolo
-    W->>C: Instrada via<br/>DispatcherServlet
-    Note over C: Valida i dati
-    C->>S: Esegue il caso d’uso
-    opt Accesso ai dati
-        S->>R: Legge o scrive
-        R->>DB: JDBC
-        DB-->>R: Risultato
-        R-->>S: Dati del modulo
+    accDescr: Spring Security controlla sessione, CSRF e ruolo. Il DispatcherServlet invia la richiesta al controller. Il servizio applicativo applica le regole del dominio e usa i repository. La risposta può essere HTML Thymeleaf o JSON. Il filtro del Registro annota l’esito dei comandi riconosciuti.
+    B["<b>Browser web</b><br/>Banco · OPT · Operatore"]
+    subgraph APP["Webapp PICUS · un processo Spring Boot"]
+        F["<b>Catena di filtri</b><br/>Spring Security · sessione, CSRF e ruolo<br/>Registro · esito dei comandi tracciati"]
+        D["<b>DispatcherServlet</b><br/>Instrada metodo e percorso HTTP"]
+        C["<b>Controller MVC</b><br/>Riceve l’identità della sessione<br/>e valida la richiesta"]
+        S["<b>Servizio applicativo del modulo</b><br/>Applica regole di dominio e permessi<br/>sulla risorsa"]
+        R["<b>Repository</b><br/>Entità e query del modulo"]
+        V["<b>Vista Thymeleaf</b><br/>Modello e nome della vista"]
+        J["<b>Risposta API</b><br/>Serializzazione del DTO"]
+        F --> D --> C
+        C -->|Esegue il caso d’uso| S
+        S --> R
+        C -->|Pagina| V
+        C -->|API| J
     end
-    S-->>C: Esito
-    alt Pagina web
-        C-->>W: Vista e modello
-        W-->>B: HTML (Thymeleaf)
-    else API
-        C-->>W: Dati e stato HTTP
-        W-->>B: JSON, se previsto
-    end
-    Note over B,W: Registro annota l’esito dei comandi tracciati
+    DB[("<b>PostgreSQL</b><br/>Database picus")]
+    H["<b>Browser web</b><br/>Pagina HTML o dati JSON"]
+    B -->|HTTP o HTTPS tramite proxy| F
+    R -->|JDBC| DB
+    V -->|HTML| H
+    J -->|JSON| H
+    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65
+    classDef dominio fill:#EDF5F0,stroke:#568573,color:#1A4A3C
+    classDef vista fill:#F2EEFC,stroke:#8069AE,color:#423069
+    classDef dato fill:#E9F7F5,stroke:#3D867D,color:#153D38
+    class B,H,F,D,C web
+    class S,R dominio
+    class V,J vista
+    class DB dato
+    style APP fill:#F7FAFE,stroke:#7C9BB9

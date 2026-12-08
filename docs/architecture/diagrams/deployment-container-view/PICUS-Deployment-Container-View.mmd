@@ -1,0 +1,49 @@
+---
+title: "PICUS · Deployment e container"
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    fontFamily: "Arial"
+    fontSize: "16px"
+    lineColor: "#64748B"
+    edgeLabelBackground: "#FFFFFF"
+  flowchart:
+    curve: linear
+    nodeSpacing: 42
+    rankSpacing: 70
+    wrappingWidth: 280
+    subGraphTitleMargin: {top: 4, bottom: 20}
+---
+flowchart TB
+    accTitle: Deployment di PICUS
+    accDescr: Webapp e PostgreSQL compongono l'avvio di base. Il profilo oscuramento aggiunge RizzoPII sulla rete interna. Il servizio di stato può essere avviato anche su un altro host e conserva lo storico su un proprio volume. Il servizio di posta può essere esterno oppure Mailpit nella demo.
+    B["<b>Browser web</b><br/>Banco · OPT · Operatore"]
+    P["<b>Reverse proxy</b><br/>Distribuzione HTTPS"]
+    subgraph BASE["Docker Compose · applicazione"]
+        W["<b>picus-webapp</b><br/>Java 25 · Spring Boot MVC<br/>127.0.0.1:8080"]
+        D["<b>picus-db</b><br/>PostgreSQL 17 · porta interna 5432"]
+        V[("<b>picus-dati</b><br/>Dati e allegati")]
+        R["<b>picus-oscuramento</b><br/>RizzoPII · profilo oscuramento<br/>Porta interna 5005"]
+    end
+    subgraph ST["Compose di stato · stesso host o host distinto"]
+        S["<b>picus-stato</b><br/>127.0.0.1:8090<br/>Sonde HTTP a webapp e RizzoPII<br/>Sonda SMTP configurabile"]
+        H[("<b>storico-stato</b><br/>Giorni e incidenti · file JSON")]
+    end
+    E["<b>Server SMTP</b><br/>Mailpit nella demo dedicata"]
+    B -->|HTTPS| P
+    P -->|HTTP · applicazione| W
+    P -->|HTTP · pagina di stato| S
+    W -->|JDBC · avvio dopo DB pronto| D
+    D --> V
+    W -->|HTTP · rete interna| R
+    W -->|SMTP, se configurato| E
+    S --> H
+    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65
+    classDef dati fill:#E9F7F5,stroke:#3D867D,color:#153D38
+    classDef ext fill:#FFF8EA,stroke:#946728,color:#563C17
+    class B,P,W,S web
+    class D,V,H dati
+    class E,R ext
+    style BASE fill:#F7FAFE,stroke:#7C9BB9
+    style ST fill:#F3F9F5,stroke:#568573

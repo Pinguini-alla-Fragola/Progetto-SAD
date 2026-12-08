@@ -1,75 +1,150 @@
 @startuml
-!include PICUS-Schema-ER-style.iuml
-' Chiavi, riferimenti e cardinalità rilevati su PostgreSQL 17 dopo V65.
-top to bottom direction
-skinparam nodesep 38
-skinparam ranksep 52
-title PICUS · Schema ER · Richieste
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
 
-entity "richieste" as richieste {
-  id  [PK]
-  titolare_id  [FK]
-  misura_id  [FK]
-  comune_codice  [FK]
-  stato
-  erogatore_id  [FK]
-}
-entity "annullamenti_revoca" as richieste_annullamenti_revoca {
-  erogatore_id  [PK]
-}
-entity "contatti_disponibilita" as richieste_contatti_disponibilita {
-  id  [PK]
-  richiesta_id  [FK]
-  erogatore_id  [FK]
-  esito
-}
-entity "impostazioni_privacy" as richieste_impostazioni_privacy {
-  id  [PK]
-  aggiornata_da  [FK]
-}
-entity "invii_rifiutati" as richieste_invii_rifiutati {
-  titolare_id  [PK · FK]
-  riferimento_invio  [PK]
-}
-entity "proposte" as richieste_proposte {
-  id  [PK]
-  richiesta_id  [FK]
-  autore_id  [FK]
-  accettata_da  [FK]
-}
-entity "transizioni" as richieste_transizioni {
-  id  [PK]
-  richiesta_id  [FK]
-  attore_id  [FK]
-}
-entity "catalogo_comuni" as catalogo_comuni <<riferimento>> {
-  codice  [PK]
-}
-entity "catalogo_misure" as catalogo_misure <<riferimento>> {
-  id  [PK]
-}
-entity "utenze_account" as utenze_account <<riferimento>> {
-  id  [PK]
-}
-entity "utenze_profili_opt" as utenze_profili_opt <<riferimento>> {
-  account_id  [PK · FK]
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
 }
 
-catalogo_comuni ||--o{ richieste
-utenze_account |o-up-o{ richieste
-catalogo_misure ||--o{ richieste
-utenze_profili_opt ||--o{ richieste
-utenze_account ||-up-o{ richieste_contatti_disponibilita
-richieste ||-down-o{ richieste_contatti_disponibilita
-utenze_account |o-down-o{ richieste_impostazioni_privacy
-utenze_profili_opt ||--o{ richieste_invii_rifiutati
-utenze_account |o-up-o{ richieste_proposte : accettata_da
-utenze_account ||-up-o{ richieste_proposte : autore_id
-richieste ||-down-o{ richieste_proposte
-utenze_account |o-right-o{ richieste_transizioni
-richieste ||-down-o{ richieste_transizioni
+hide circle
+hide stereotype
+hide empty members
 
-' Allineamento dei riquadri.
-richieste_invii_rifiutati -[hidden]right- richieste_annullamenti_revoca
-caption PostgreSQL 17 · V65 · Riferimenti esterni in grigio
+title <size:20><b>PICUS · Schema ER · Richieste · V65</b></size>
+
+entity richieste <<Richieste>> {
+  id : uuid [PK]
+  --
+  titolare_id : uuid [FK]
+  misura_id : bigint [FK]
+  comune_codice : varchar(50) [FK]
+  tipo_destinatario : varchar(10)
+  description : text [facoltativo]
+  inviata_il : timestamptz
+  stato : varchar(20)
+  erogatore_id : uuid [FK, facoltativo]
+  riferimento_invio : uuid [facoltativo]
+  accordo_modalita : varchar(20) [facoltativo]
+  accordo_data_ora : timestamptz [facoltativo]
+  accordo_luogo : varchar(500) [facoltativo]
+  accordo_link : varchar(2048) [facoltativo]
+  accordo_nome_referente : varchar(255) [facoltativo]
+  accordo_cognome_referente : varchar(255) [facoltativo]
+  accordo_telefono_referente : varchar(50) [facoltativo]
+  erogatore_ambito : varchar(30) [facoltativo]
+  motivo_annullamento : text [facoltativo]
+  stato_prima_annullamento : varchar(20) [facoltativo]
+  persone_nucleo : int [facoltativo]
+  impronta_descrizione : bytea [facoltativo]
+  esito_il : timestamptz [facoltativo]
+}
+
+entity richieste_annullamenti_revoca <<Richieste>> {
+  erogatore_id : uuid [PK]
+  --
+  disponibile_dal : timestamptz
+  tentativi : int
+}
+
+entity richieste_contatti_disponibilita <<Richieste>> {
+  id : uuid [PK]
+  --
+  richiesta_id : uuid [FK]
+  erogatore_id : uuid [FK]
+  ambito : varchar(30)
+  nome_misura : varchar(255)
+  inviato_il : timestamptz
+  esito : varchar(20)
+  ordine_invio : bigint [identity]
+}
+
+entity richieste_impostazioni_privacy <<Richieste>> {
+  id : smallint [PK]
+  --
+  oscuramento_attivo : boolean
+  versione_record : bigint
+  aggiornata_il : timestamptz [facoltativo]
+  aggiornata_da : uuid [FK, facoltativo]
+}
+
+entity richieste_invii_rifiutati <<Richieste>> {
+  titolare_id : uuid [PK, FK]
+  riferimento_invio : uuid [PK]
+  --
+  rifiutato_il : timestamptz
+}
+
+entity richieste_proposte <<Richieste>> {
+  id : uuid [PK]
+  --
+  richiesta_id : uuid [FK]
+  numero : int
+  autore : varchar(20)
+  autore_id : uuid [FK]
+  modalita : varchar(20)
+  data_ora : timestamptz
+  luogo : varchar(500) [facoltativo]
+  preferenze : varchar(500) [facoltativo]
+  proposta_il : timestamptz
+  accettata_il : timestamptz [facoltativo]
+  accettata_da : uuid [FK, facoltativo]
+  superata_il : timestamptz [facoltativo]
+}
+
+entity richieste_transizioni <<Richieste>> {
+  id : uuid [PK]
+  --
+  richiesta_id : uuid [FK]
+  stato_da : varchar(20) [facoltativo]
+  stato_a : varchar(20)
+  attore_id : uuid [FK, facoltativo]
+  ruolo_attore : varchar(20) [facoltativo]
+  avvenuta_il : timestamptz
+}
+
+entity catalogo_comuni <<Catalogo>>
+
+entity catalogo_misure <<Catalogo>>
+
+entity utenze_account <<Utenze>>
+
+entity utenze_profili_opt <<Utenze>>
+
+catalogo_comuni ||..o{ richieste : comune_codice
+catalogo_misure ||..o{ richieste : misura_id
+utenze_account |o..o{ richieste : erogatore_id
+utenze_profili_opt ||..o{ richieste : titolare_id
+richieste ||..o{ richieste_contatti_disponibilita : richiesta_id
+utenze_account ||..o{ richieste_contatti_disponibilita : erogatore_id
+utenze_account |o..o{ richieste_impostazioni_privacy : aggiornata_da
+utenze_profili_opt ||..o{ richieste_invii_rifiutati : titolare_id
+richieste ||..o{ richieste_proposte : richiesta_id
+utenze_account |o..o{ richieste_proposte : accettata_da
+utenze_account ||..o{ richieste_proposte : autore_id
+richieste ||..o{ richieste_transizioni : richiesta_id
+utenze_account |o..o{ richieste_transizioni : attore_id
+
 @enduml

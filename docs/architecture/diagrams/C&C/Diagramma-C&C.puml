@@ -1,25 +1,31 @@
 @startuml
 !include C&C-style.iuml
 left to right direction
-title PICUS · CC-01 · Struttura runtime
+skinparam linetype polyline
+skinparam nodesep 42
+skinparam ranksep 55
+title PICUS · Componenti e connettori\nCC-01 · Struttura runtime
 
-component "Browser" as B <<client>>
-component "Webapp PICUS" as W
-component "Stato dei servizi" as S
-component "RizzoPII" as R
-component "Server di posta" as E <<esterno>>
-component "Nominatim" as G <<esterno>>
-database "PostgreSQL\nDati e allegati" as D
-database "Archivio Stato\nGiorni e incidenti" as H
+component "Browser\nBanco · OPT · Operatore" as B <<client>>
+component "Webapp PICUS\nSpring Boot MVC · 6 moduli" as W <<web>>
+component "Pagina di stato\nProcesso Spring Boot indipendente" as S <<web>>
+database "PostgreSQL\nDati applicativi e allegati" as D
+artifact "Storico e incidenti\nFile JSON" as H
+component "RizzoPII\nModello locale opzionale" as R
+component "Posta\nSMTP esterno o Mailpit demo" as E
+component "Nominatim\nCoordinate delle sedi" as G
 
-B --> W : HTTP(S)
-B --> S : HTTP(S)
-S --> W : Sonda HTTP
-S --> H : Legge e scrive
+B --> W : HTTP(S) · pagine e API
+B --> S : HTTP(S) · stato pubblico
 W --> D : JDBC
-W ..> R : Analisi HTTP
-W ..> E : Consegna SMTP
-W --> G : Geocodifica HTTPS
-
-caption Tratteggio · integrazione opzionale o su configurazione
+W --> R : HTTP /analyze e /health
+W --> E : SMTP configurato
+W --> G : HTTPS
+S --> W : HTTP /actuator/health¹
+S --> R : HTTP /health
+S --> E : Sonda SMTP opzionale
+S --> H : Lettura e scrittura
+legend bottom
+¹ Nell’assetto predefinito le sonde PICUS e rendicontazione condividono l’endpoint della webapp.
+endlegend
 @enduml

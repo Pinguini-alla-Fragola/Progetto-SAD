@@ -1,74 +1,149 @@
 @startuml
-!include PICUS-Schema-ER-style.iuml
-' Chiavi, riferimenti e cardinalità rilevati su PostgreSQL 17 dopo V65.
-top to bottom direction
-skinparam nodesep 25
-skinparam ranksep 44
-title PICUS · Schema ER · Monitoraggio
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
 
-entity "categorie" as monitoraggio_categorie {
-  codice  [PK]
-}
-entity "configurazione" as monitoraggio_configurazione {
-  id  [PK]
-}
-entity "configurazioni_trimestre" as monitoraggio_configurazioni_trimestre {
-  tracciato  [PK · FK]
-  anno  [PK]
-  trimestre  [PK]
-  versione_id  [FK]
-}
-entity "conteggi_opt" as monitoraggio_conteggi_opt {
-  id  [PK]
-  opt_id  [FK]
-  anno
-  trimestre
-  misura_id  [FK]
-  voce
-}
-entity "conteggi_scheda" as monitoraggio_conteggi_scheda {
-  scheda_id  [PK · FK]
-  categoria  [PK]
-}
-entity "rettifiche_schede" as monitoraggio_rettifiche_schede {
-  id  [PK]
-}
-entity "schede_operatore" as monitoraggio_schede_operatore {
-  id  [PK]
-  operatore_id  [FK]
-  anno
-  trimestre
-  versione_categorie_id  [FK]
-}
-entity "versioni_categorie" as monitoraggio_versioni_categorie {
-  id  [PK]
-  tracciato
-}
-entity "voci_versione_categorie" as monitoraggio_voci_versione_categorie {
-  versione_id  [PK · FK]
-  codice  [PK]
-}
-entity "catalogo_misure" as catalogo_misure <<riferimento>> {
-  id  [PK]
-}
-entity "utenze_profili_operatore" as utenze_profili_operatore <<riferimento>> {
-  account_id  [PK · FK]
-}
-entity "utenze_profili_opt" as utenze_profili_opt <<riferimento>> {
-  account_id  [PK · FK]
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
 }
 
-monitoraggio_versioni_categorie ||--o{ monitoraggio_configurazioni_trimestre : versione_id, tracciato
-catalogo_misure ||--o{ monitoraggio_conteggi_opt
-utenze_profili_opt ||--o{ monitoraggio_conteggi_opt
-monitoraggio_schede_operatore ||--o{ monitoraggio_conteggi_scheda
-utenze_profili_operatore ||--o{ monitoraggio_schede_operatore
-monitoraggio_versioni_categorie |o--o{ monitoraggio_schede_operatore
-monitoraggio_versioni_categorie ||--o{ monitoraggio_voci_versione_categorie
+hide circle
+hide stereotype
+hide empty members
 
-' Allineamento dei riquadri.
-monitoraggio_categorie -[hidden]right- monitoraggio_configurazione
-monitoraggio_configurazione -[hidden]right- monitoraggio_rettifiche_schede
-monitoraggio_voci_versione_categorie -[hidden]down- monitoraggio_categorie
-caption PostgreSQL 17 · V65 · Riferimenti esterni in grigio
+title <size:20><b>PICUS · Schema ER · Monitoraggio · V65</b></size>
+
+entity monitoraggio_categorie <<Monitoraggio>> {
+  codice : varchar(64) [PK]
+  --
+  descrizione : varchar(255)
+  attiva : boolean
+}
+
+entity monitoraggio_configurazione <<Monitoraggio>> {
+  id : smallint [PK]
+  --
+  correzioni_abilitate : boolean
+  scadenza_correzioni : timestamptz [facoltativo]
+  versione_record : bigint
+}
+
+entity monitoraggio_configurazioni_trimestre <<Monitoraggio>> {
+  tracciato : varchar(32) [PK, FK]
+  anno : int [PK]
+  trimestre : int [PK]
+  --
+  versione_id : uuid [FK]
+  assegnata_il : timestamptz
+}
+
+entity monitoraggio_conteggi_opt <<Monitoraggio>> {
+  id : uuid [PK]
+  --
+  opt_id : uuid [FK]
+  anno : int
+  trimestre : int
+  misura_id : bigint [FK]
+  voce : varchar(64)
+  valore : bigint
+  aggiornato_il : timestamptz
+}
+
+entity monitoraggio_conteggi_scheda <<Monitoraggio>> {
+  scheda_id : uuid [PK, FK]
+  categoria : varchar(64) [PK]
+  --
+  valore : bigint
+}
+
+entity monitoraggio_rettifiche_schede <<Monitoraggio>> {
+  id : smallint [PK]
+  --
+  correzioni_abilitate : boolean
+  scadenza_correzioni : timestamptz [facoltativo]
+  versione_record : bigint
+}
+
+entity monitoraggio_schede_operatore <<Monitoraggio>> {
+  id : uuid [PK]
+  --
+  operatore_id : uuid [FK]
+  anno : int
+  trimestre : int
+  inviata_il : timestamptz
+  versione_tracciato : varchar(16)
+  nome : varchar(255) [facoltativo]
+  cognome : varchar(255) [facoltativo]
+  luogo_nascita : varchar(255) [facoltativo]
+  data_nascita : date [facoltativo]
+  codice_fiscale : varchar(255) [facoltativo]
+  qualifica : varchar(255) [facoltativo]
+  tipologia_contratto : varchar(255) [facoltativo]
+  area_livello : varchar(255) [facoltativo]
+  ore : numeric(19,6)
+  scala_ore : int
+  costo_orario_lordo : numeric(19,6)
+  scala_costo_orario_lordo : int
+  versione_categorie_id : uuid [FK, facoltativo]
+  numero_versione : int
+  rettificata_il : timestamptz [facoltativo]
+}
+
+entity monitoraggio_versioni_categorie <<Monitoraggio>> {
+  id : uuid [PK]
+  --
+  tracciato : varchar(32)
+  codice_versione : varchar(64)
+  stato : varchar(16)
+  descrizione : varchar(255)
+  creata_il : timestamptz
+  pubblicata_il : timestamptz [facoltativo]
+  versione_record : bigint
+}
+
+entity monitoraggio_voci_versione_categorie <<Monitoraggio>> {
+  versione_id : uuid [PK, FK]
+  codice : varchar(64) [PK]
+  --
+  descrizione : varchar(255)
+  definizione : varchar(1000)
+  ordine : int
+}
+
+entity catalogo_misure <<Catalogo>>
+
+entity utenze_profili_operatore <<Utenze>>
+
+entity utenze_profili_opt <<Utenze>>
+
+monitoraggio_versioni_categorie ||..o{ monitoraggio_configurazioni_trimestre : versione_id, tracciato
+catalogo_misure ||..o{ monitoraggio_conteggi_opt : misura_id
+utenze_profili_opt ||..o{ monitoraggio_conteggi_opt : opt_id
+monitoraggio_schede_operatore ||..o{ monitoraggio_conteggi_scheda : scheda_id
+monitoraggio_versioni_categorie |o..o{ monitoraggio_schede_operatore : versione_categorie_id
+utenze_profili_operatore ||..o{ monitoraggio_schede_operatore : operatore_id
+monitoraggio_versioni_categorie ||..o{ monitoraggio_voci_versione_categorie : versione_id
+
 @enduml

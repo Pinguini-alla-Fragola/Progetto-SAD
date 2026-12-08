@@ -1,0 +1,141 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 22
+skinparam ranksep 32
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+left to right direction
+title <size:20><b>PICUS · Schema ER PostgreSQL · V65</b></size>
+
+package "Catalogo" <<Rectangle>> {
+  entity catalogo_adiacenze <<Catalogo>>
+  entity catalogo_comuni <<Catalogo>>
+  entity catalogo_fasce_offerta <<Catalogo>>
+  entity catalogo_misure <<Catalogo>>
+  entity catalogo_offerte_opt <<Catalogo>>
+}
+
+package "Utenze" <<Rectangle>> {
+  entity utenze_account <<Utenze>>
+  entity utenze_foto_opt <<Utenze>>
+  entity utenze_inviti_importazione_opt <<Utenze>>
+  entity utenze_operatori_misure <<Utenze>>
+  entity utenze_passkey <<Utenze>>
+  entity utenze_passkey_utente <<Utenze>>
+  entity utenze_profili_operatore <<Utenze>>
+  entity utenze_profili_opt <<Utenze>>
+  entity utenze_token_attivazione <<Utenze>>
+  entity utenze_token_recupero_password <<Utenze>>
+}
+
+package "Richieste" <<Rectangle>> {
+  entity richieste <<Richieste>>
+  entity richieste_annullamenti_revoca <<Richieste>>
+  entity richieste_contatti_disponibilita <<Richieste>>
+  entity richieste_impostazioni_privacy <<Richieste>>
+  entity richieste_invii_rifiutati <<Richieste>>
+  entity richieste_proposte <<Richieste>>
+  entity richieste_transizioni <<Richieste>>
+}
+
+package "Comunicazioni" <<Rectangle>> {
+  entity comunicazioni <<Comunicazioni>>
+  entity comunicazioni_allegati <<Comunicazioni>>
+  entity comunicazioni_avvisi_email <<Comunicazioni>>
+  entity comunicazioni_avvisi_operativi <<Comunicazioni>>
+  entity comunicazioni_destinatari <<Comunicazioni>>
+}
+
+package "Monitoraggio" <<Rectangle>> {
+  entity monitoraggio_categorie <<Monitoraggio>>
+  entity monitoraggio_configurazione <<Monitoraggio>>
+  entity monitoraggio_configurazioni_trimestre <<Monitoraggio>>
+  entity monitoraggio_conteggi_opt <<Monitoraggio>>
+  entity monitoraggio_conteggi_scheda <<Monitoraggio>>
+  entity monitoraggio_rettifiche_schede <<Monitoraggio>>
+  entity monitoraggio_schede_operatore <<Monitoraggio>>
+  entity monitoraggio_versioni_categorie <<Monitoraggio>>
+  entity monitoraggio_voci_versione_categorie <<Monitoraggio>>
+}
+
+package "Registro" <<Rectangle>> {
+  entity registro_operazioni <<Registro>>
+}
+
+catalogo_comuni ||..o{ catalogo_adiacenze
+catalogo_comuni ||..o{ catalogo_adiacenze
+catalogo_offerte_opt ||..o{ catalogo_fasce_offerta
+catalogo_misure ||..o{ catalogo_offerte_opt
+utenze_profili_opt ||..o{ catalogo_offerte_opt
+utenze_account ||..o{ comunicazioni
+comunicazioni ||..o{ comunicazioni_allegati
+comunicazioni_destinatari ||..o| comunicazioni_avvisi_email
+comunicazioni |o..o{ comunicazioni_avvisi_operativi
+richieste |o..o{ comunicazioni_avvisi_operativi
+richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi
+utenze_account ||..o{ comunicazioni_avvisi_operativi
+comunicazioni ||..o{ comunicazioni_destinatari
+utenze_account ||..o{ comunicazioni_destinatari
+monitoraggio_versioni_categorie ||..o{ monitoraggio_configurazioni_trimestre
+catalogo_misure ||..o{ monitoraggio_conteggi_opt
+utenze_profili_opt ||..o{ monitoraggio_conteggi_opt
+monitoraggio_schede_operatore ||..o{ monitoraggio_conteggi_scheda
+monitoraggio_versioni_categorie |o..o{ monitoraggio_schede_operatore
+utenze_profili_operatore ||..o{ monitoraggio_schede_operatore
+monitoraggio_versioni_categorie ||..o{ monitoraggio_voci_versione_categorie
+catalogo_comuni ||..o{ richieste
+catalogo_misure ||..o{ richieste
+utenze_account |o..o{ richieste
+utenze_profili_opt ||..o{ richieste
+richieste ||..o{ richieste_contatti_disponibilita
+utenze_account ||..o{ richieste_contatti_disponibilita
+utenze_account |o..o{ richieste_impostazioni_privacy
+utenze_profili_opt ||..o{ richieste_invii_rifiutati
+richieste ||..o{ richieste_proposte
+utenze_account |o..o{ richieste_proposte
+utenze_account ||..o{ richieste_proposte
+richieste ||..o{ richieste_transizioni
+utenze_account |o..o{ richieste_transizioni
+utenze_profili_opt ||..o| utenze_foto_opt
+utenze_account ||..o| utenze_inviti_importazione_opt
+catalogo_misure ||..o{ utenze_operatori_misure
+utenze_profili_operatore ||..o{ utenze_operatori_misure
+utenze_account ||..o{ utenze_passkey
+utenze_account ||..o| utenze_passkey_utente
+catalogo_comuni ||..o{ utenze_profili_operatore
+utenze_account ||..o| utenze_profili_operatore
+catalogo_comuni ||..o{ utenze_profili_opt
+utenze_account ||..o| utenze_profili_opt
+utenze_account ||..o{ utenze_token_attivazione
+utenze_account ||..o{ utenze_token_recupero_password
+
+@enduml
