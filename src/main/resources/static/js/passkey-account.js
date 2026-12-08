@@ -14,7 +14,7 @@ const NON_SUPPORTATE = 'Questo browser non consente di aggiungere passkey. Puoi 
 export const NOME_MANCANTE = 'Dai un nome alla passkey, così la riconosci dopo.';
 const PASSWORD_MANCANTE = 'Scrivi la password dell’account.';
 const CON_IL_DISPOSITIVO = 'Dopo la password la confermi con impronta, volto o PIN del dispositivo.';
-const DOPO_LA_RIMOZIONE = 'Da quel dispositivo dovrai entrare con la password, e le altre sessioni del tuo account si chiudono.';
+const DOPO_LA_RIMOZIONE = 'Questa passkey non potrà più essere usata per accedere. Le altre sessioni del tuo account verranno chiuse.';
 
 const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' });
 /** Data del calendario di Roma, per dire «oggi» e «ieri» anche a cavallo della mezzanotte. */
