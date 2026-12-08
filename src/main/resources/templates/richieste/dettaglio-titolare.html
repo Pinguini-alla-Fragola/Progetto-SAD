@@ -39,7 +39,7 @@
         <div class="lavoro-opt">
             <section class="esito-opt" th:if="${chiusa}" aria-labelledby="titolo-esito">
                 <h2 id="titolo-esito"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg><span
-                        th:text="${stato == 'ANNULLATA' ? 'Richiesta annullata' : 'Nessun erogatore disponibile'}">Richiesta annullata</span></h2>
+                        th:text="${stato == 'ANNULLATA' ? titoloAnnullata : 'Nessun erogatore disponibile'}">Richiesta annullata</span></h2>
                 <p class="esito-opt-fatti" th:if="${stato == 'ANNULLATA'}">
                     <th:block th:if="${quandoEsito != null}"><th:block th:text="${#strings.capitalize(articoloEsito)}">Il </th:block><time th:datetime="${dettaglio.esitoIl}" th:text="${quandoEsito}"></time></th:block><th:block
                         th:if="${quandoEsito != null and !#strings.isEmpty(motivoAnnullamento)}"> · </th:block><th:block

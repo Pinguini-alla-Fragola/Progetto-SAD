@@ -33,6 +33,7 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 
 /**
  * Presenta le viste dei contatti di disponibilità. Gli endpoint di Richieste verificano
@@ -159,6 +160,10 @@ class ContattiViewController {
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
         if (vistaTitolare) {
             aggiungiDateTitolare(dettaglio.esitoIl(), dettaglio.accordo(), modello);
+            if (dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
+                modello.addAttribute("titoloAnnullata",
+                        titoloAnnullata(annullamento.autoreAnnullamento(identita, richiestaId).orElse(null)));
+            }
             return "richieste/dettaglio-titolare";
         }
         return "richieste/dettaglio";
@@ -205,6 +210,22 @@ class ContattiViewController {
             modello.addAttribute("quandoAccordo", DATA_DISCORSIVA.format(appuntamento));
             modello.addAttribute("articoloAccordo", articolo(appuntamento));
         }
+    }
+
+    /**
+     * Titolo dell'esito per la OPT titolare, secondo chi ha annullato la richiesta.
+     *
+     * @param autore autore letto dallo storico; {@code null} se l'annullamento precede lo storico
+     * @return «Hai annullato la richiesta», «Il Banco ha annullato la richiesta» e così via; senza autore resta neutro
+     */
+    static String titoloAnnullata(AutoreAnnullamento autore) {
+        return switch (autore) {
+            case OPT_RICHIEDENTE -> "Hai annullato la richiesta";
+            case BANCO -> "Il Banco ha annullato la richiesta";
+            case EROGATORE -> "L’erogatore ha annullato la richiesta";
+            case AUTOMATICO -> "Richiesta annullata automaticamente";
+            case null -> "Richiesta annullata";
+        };
     }
 
     /** {@return «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov»} */
