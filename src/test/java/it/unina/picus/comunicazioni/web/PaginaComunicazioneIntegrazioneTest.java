@@ -1,12 +1,14 @@
 package it.unina.picus.comunicazioni.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
@@ -44,6 +46,8 @@ class PaginaComunicazioneIntegrazioneTest {
     private static final String SOLLECITO = "/api/comunicazioni/{id}/sollecito";
     private static final String CONFERMA = "/api/comunicazioni/{id}/ricezione";
     private static final Instant PRIMA = Instant.parse("2026-01-01T08:00:00Z");
+    /** Attesa massima per gli avvisi email, che partono al commit su un thread a parte. */
+    private static final Duration ENTRO = Duration.ofSeconds(10);
 
     @Autowired
     private MockMvc mvc;
@@ -194,7 +198,10 @@ class PaginaComunicazioneIntegrazioneTest {
     void emailDiChiNonHaLetto() throws Exception {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
         come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
-        // Esiti già chiusi: il lavoro di consegna considera solo gli avvisi in coda, quindi non li tocca.
+        // Le prime consegne partono al commit dell'invio: prima di chiudere gli esiti a mano si aspetta che entrambe
+        // abbiano finito e rilasciato la prenotazione. Il lavoro di consegna prende solo gli avvisi in coda.
+        await().atMost(ENTRO).untilAsserted(() -> assertThat(avvisiEmail(id).values())
+                .extracting(riga -> riga.get("stato")).hasSize(2).containsOnly("SIMULATO"));
         jdbc.update("""
                 update comunicazioni_avvisi_email set stato = 'NON_RIUSCITO', tentativi = 3, disponibile_dal = null,
                        aggiornato_il = ? where comunicazione_id = ?
@@ -202,14 +209,15 @@ class PaginaComunicazioneIntegrazioneTest {
 
         come(banco).post(SOLLECITO, null, id).andExpect(status().isOk());
 
-        Map<UUID, Map<String, Object>> email = jdbc.queryForList("""
-                select destinatario_id, stato, aggiornato_il from comunicazioni_avvisi_email where comunicazione_id = ?
-                """, id).stream().collect(Collectors.toMap(riga -> (UUID) riga.get("destinatario_id"), riga -> riga));
-        assertThat(email.get(optA).get("stato")).isEqualTo("NON_RIUSCITO");
-        assertThat(istante(email.get(optA).get("aggiornato_il"))).isEqualTo(PRIMA);
-        // Rimesso in coda; la consegna può averlo già ripreso, ma non è più l'esito chiuso di prima.
+        // Riparte soltanto l'avviso di chi non ha letto: torna in coda come sollecito e la consegna lo rispedisce.
+        await().atMost(ENTRO).untilAsserted(() -> assertThat(avvisiEmail(id).get(optB).get("stato"))
+                .isEqualTo("SIMULATO"));
+        Map<UUID, Map<String, Object>> email = avvisiEmail(id);
+        assertThat(email.get(optB).get("motivo")).isEqualTo("SOLLECITO");
         assertThat(istante(email.get(optB).get("aggiornato_il"))).isAfter(PRIMA);
-        assertThat(email.get(optB).get("stato")).isNotEqualTo("NON_RIUSCITO");
+        assertThat(email.get(optA).get("stato")).isEqualTo("NON_RIUSCITO");
+        assertThat(email.get(optA).get("motivo")).isEqualTo("INVIO");
+        assertThat(istante(email.get(optA).get("aggiornato_il"))).isEqualTo(PRIMA);
     }
 
     @Test
@@ -275,6 +283,14 @@ class PaginaComunicazioneIntegrazioneTest {
                     letta == null ? null : letta.toInstant()));
         }, comunicazione);
         return esito;
+    }
+
+    private Map<UUID, Map<String, Object>> avvisiEmail(UUID comunicazione) {
+        return jdbc.queryForList("""
+                select destinatario_id, stato, motivo, aggiornato_il from comunicazioni_avvisi_email
+                where comunicazione_id = ?
+                """, comunicazione).stream()
+                .collect(Collectors.toMap(riga -> (UUID) riga.get("destinatario_id"), riga -> riga));
     }
 
     private static Instant istante(Object valore) {

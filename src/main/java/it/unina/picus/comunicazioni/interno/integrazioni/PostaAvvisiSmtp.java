@@ -9,26 +9,28 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
+import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 /**
- * Spedisce via SMTP l'avviso di una nuova comunicazione, con il testo di {@link ModelloEmailAvviso}. Il link porta
- * alla sezione Comunicazioni dell'area di chi lo apre: non contiene identificativi né token, quindi non dice nulla a
- * chi non può accedere. Nei log finiscono solo il tipo di errore, mai l'indirizzo.
+ * Spedisce via SMTP l'avviso di una comunicazione, con il testo di {@link ModelloEmailAvviso}. Il link porta alla
+ * pagina della comunicazione, che chiede l'accesso e si apre solo a mittente e destinatari: l'identificativo non
+ * dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai l'indirizzo.
  */
 final class PostaAvvisiSmtp implements PostaAvvisi {
 
     private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);
 
-    /** La pagina {@code /dashboard} apre l'area del ruolo di chi accede; l'ancora sceglie la sezione. */
-    private static final String PERCORSO_COMUNICAZIONI = "/dashboard#comunicazioni";
+    /** Pagina di una comunicazione; dopo l'accesso si torna qui. */
+    private static final String PERCORSO_COMUNICAZIONI = "/comunicazioni/";
 
     private final JavaMailSender mailSender;
-    private final String link;
+    private final String base;
     private final String mittente;
     private final String nomeMittente;
 
@@ -36,27 +38,27 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
      * Crea l'adattatore con i valori della configurazione ({@link ConfigurazionePostaAvvisi}).
      *
      * @param mailSender client SMTP
-     * @param baseUrl indirizzo pubblico dell'applicazione, base del link
+     * @param baseUrl indirizzo pubblico dell'applicazione, base dei link
      * @param mittente indirizzo del mittente
      * @param nomeMittente nome mostrato del mittente
      */
     PostaAvvisiSmtp(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente) {
         this.mailSender = mailSender;
-        this.link = linkComunicazioni(baseUrl);
+        this.base = senzaBarraFinale(baseUrl);
         this.mittente = mittente;
         this.nomeMittente = nomeMittente;
     }
 
     @Override
-    public EsitoSpedizione spedisci(Recapito destinatario) {
-        Contenuto contenuto = ModelloEmailAvviso.nuovaComunicazione(destinatario.nomeVisualizzato(), link);
+    public EsitoSpedizione spedisci(Recapito destinatario, AvvisoPrenotato avviso) {
         try {
+            Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(),
+                    base + PERCORSO_COMUNICAZIONI + avviso.comunicazioneId());
             MimeMessage messaggio = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());
             helper.setFrom(mittente, nomeMittente);
             helper.setTo(destinatario.email());
-            helper.setSubject(contenuto.oggetto());
-            helper.setText(contenuto.testo(), contenuto.html());
+            ModelloEmailLink.scrivi(helper, contenuto);
             mailSender.send(messaggio);
             return EsitoSpedizione.INVIATA;
         } catch (MessagingException | MailException | UnsupportedEncodingException e) {
@@ -69,11 +71,11 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
         }
     }
 
-    static String linkComunicazioni(String baseUrl) {
+    private static String senzaBarraFinale(String baseUrl) {
         String base = baseUrl.strip();
         while (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
-        return base + PERCORSO_COMUNICAZIONI;
+        return base;
     }
 }

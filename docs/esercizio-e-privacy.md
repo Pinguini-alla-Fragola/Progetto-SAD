@@ -186,6 +186,12 @@ la esegue.
 
 ## Link di attivazione e di recupero della password
 
+Tutte le email di PICUS hanno la stessa impaginazione (`ModelloEmailLink`):
+una versione HTML con il logo allegato (`email/picus-logo.png`, Content-ID
+`picus-logo`) e regole per il telefono e il tema scuro, e una versione in testo
+semplice con le stesse frasi. L'email di attivazione scrive la durata del link
+presa da `picus.utenze.attivazione.validita` (72 ore se non è impostata).
+
 I link inviati per email portano il token nel frammento dell'URL
 (`/attiva#token=...` e `/recupera#token=...`). Il browser non invia il
 frammento al server: il token non compare nei log di accesso del reverse proxy
@@ -220,12 +226,18 @@ tentativi e quanto è rimasto in coda dopo un riavvio. Lo stesso vale per gli
 inviti delle OPT importate da CSV
 (`picus.utenze.importazione.intervallo-consegna-inviti`).
 
-L'email porta solo il nome del destinatario e il link
-`/dashboard#comunicazioni`: niente titolo, testo, allegati o token. Un errore
-del server di posta si riprova fino a 5 volte con attesa crescente; poi il
-Banco vede l'avviso non riuscito e può ripeterlo. Senza `spring.mail.host`,
-e sempre con i profili `dev` e `test`, la spedizione è simulata. I log
-riportano solo gli identificativi, mai gli indirizzi.
+L'email dice solo se è una comunicazione o un promemoria, quando il Banco l'ha
+inviata (ora di Roma) e porta il link `/comunicazioni/{id}`, che chiede
+l'accesso e si apre solo a mittente e destinatari: niente nome, titolo, testo,
+allegati o token. Dopo l'accesso, con la password o con una passkey, si apre
+proprio quella pagina. Il «Promemoria a chi non ha letto» rimette in coda l'avviso
+di chi non ha confermato la lettura con il motivo `SOLLECITO` (colonna `motivo`
+di `comunicazioni_avvisi_email`): l'email ha un oggetto diverso, con il giorno
+dell'invio. Un errore del server di posta si riprova fino a 5 volte con attesa
+crescente; poi il Banco vede l'avviso non riuscito e può ripeterlo, con lo
+stesso motivo. Senza `spring.mail.host`, e sempre con i profili `dev` e
+`test`, la spedizione è simulata. I log riportano solo gli identificativi, mai
+gli indirizzi.
 
 ## Limiti di frequenza
 

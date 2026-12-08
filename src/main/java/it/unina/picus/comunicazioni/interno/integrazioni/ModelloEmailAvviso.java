@@ -1,39 +1,73 @@
 package it.unina.picus.comunicazioni.interno.integrazioni;
 
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
 import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
+import it.unina.picus.shared.ModelloEmailLink.Dato;
+import it.unina.picus.shared.ModelloEmailLink.Introduzione;
 import it.unina.picus.shared.ModelloEmailLink.Testi;
+import it.unina.picus.shared.OraDiRoma;
 
 /**
- * Testo dell'avviso email di una nuova comunicazione del Banco, con l'impaginazione comune delle email di PICUS.
- * Contiene solo il saluto, l'avviso e il link a PICUS: niente titolo, testo o allegati della comunicazione, che
- * restano riservati ai destinatari dentro PICUS.
+ * Testi delle email che avvisano di una comunicazione o di un promemoria del Banco, al primo invio e nel sollecito a
+ * chi non ha letto, con l'impaginazione comune delle email di PICUS. Riportano solo la data d'invio e il link alla
+ * pagina in PICUS: niente titolo, testo o allegati, che restano riservati ai destinatari dentro PICUS.
  */
 final class ModelloEmailAvviso {
 
-    static final String OGGETTO = "PICUS | Nuova comunicazione del Banco";
+    private static final DateTimeFormatter DATA_ORA =
+            DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH:mm", Locale.ITALIAN).withZone(OraDiRoma.FUSO);
+    private static final DateTimeFormatter GIORNO =
+            DateTimeFormatter.ofPattern("d MMMM", Locale.ITALIAN).withZone(OraDiRoma.FUSO);
 
-    private static final Testi NUOVA_COMUNICAZIONE = new Testi(OGGETTO, "Nuova comunicazione del Banco",
-            "Il Banco ti ha inviato una nuova comunicazione su PICUS. Accedi per leggerla, scaricare gli eventuali "
-                    + "allegati e confermare di averla letta.",
-            "Leggi la comunicazione", "Da sapere:",
-            List.of("Il testo e gli allegati della comunicazione si leggono solo in PICUS, dopo l'accesso.",
-                    "La lettura si conferma solo in PICUS, con il pulsante «Confermo la lettura»: questa email "
-                            + "non la sostituisce."));
+    private static final List<String> NOTE =
+            List.of("La lettura si conferma solo in PICUS, con «Confermo la lettura»: questa email non basta.");
 
     private ModelloEmailAvviso() {
     }
 
     /**
-     * Avviso di una nuova comunicazione.
+     * Email di avviso.
      *
-     * @param nome nome del destinatario, se noto
-     * @param link indirizzo della sezione Comunicazioni di PICUS
+     * @param genere comunicazione o promemoria
+     * @param motivo primo invio o sollecito a chi non ha letto
+     * @param inviataIl istante in cui il Banco l'ha inviata
+     * @param link indirizzo della pagina della comunicazione
      * @return oggetto e corpo dell'email
      */
-    static Contenuto nuovaComunicazione(String nome, String link) {
-        return ModelloEmailLink.componi(NUOVA_COMUNICAZIONE, nome, link);
+    static Contenuto per(GenereComunicazione genere, MotivoAvvisoEmail motivo, Instant inviataIl, String link) {
+        boolean promemoria = genere == GenereComunicazione.PROMEMORIA;
+        Dato inviata = new Dato(promemoria ? "Inviato" : "Inviata", DATA_ORA.format(inviataIl));
+        String pulsante = promemoria ? "Leggi il promemoria" : "Leggi la comunicazione";
+        Testi testi;
+        String frase;
+        if (motivo == MotivoAvvisoEmail.SOLLECITO) {
+            String giorno = GIORNO.format(inviataIl);
+            testi = promemoria
+                    ? new Testi("Da leggere: promemoria del Banco del " + giorno,
+                            "Non hai ancora confermato di averlo letto.", "Hai un promemoria da leggere", pulsante, NOTE)
+                    : new Testi("Da leggere: comunicazione del Banco del " + giorno,
+                            "Non hai ancora confermato di averla letta.", "Hai una comunicazione da leggere", pulsante,
+                            NOTE);
+            frase = "Il Banco ti ricorda " + (promemoria ? "un promemoria" : "una comunicazione")
+                    + " che non hai ancora confermato di aver letto.";
+        } else {
+            testi = promemoria
+                    ? new Testi("Nuovo promemoria dal Banco", "Leggilo in PICUS e conferma di averlo letto.",
+                            "Hai un nuovo promemoria", pulsante, NOTE)
+                    : new Testi("Nuova comunicazione dal Banco", "Leggila in PICUS e conferma di averla letta.",
+                            "Hai una nuova comunicazione", pulsante, NOTE);
+            frase = promemoria
+                    ? "Il Banco ti ha inviato un promemoria. Si legge solo in PICUS, dopo l’accesso."
+                    : "Il Banco ti ha inviato una comunicazione. Il testo e gli allegati si leggono solo in PICUS, "
+                            + "dopo l’accesso.";
+        }
+        return ModelloEmailLink.componi(testi, Introduzione.semplice(frase), List.of(inviata), link);
     }
 }

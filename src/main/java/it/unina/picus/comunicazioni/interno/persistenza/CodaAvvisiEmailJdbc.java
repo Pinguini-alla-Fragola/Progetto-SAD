@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
 
 /**
@@ -54,8 +56,9 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     }
 
     /**
-     * Rimette in coda, per il promemoria del Banco, l'avviso email dei destinatari che non hanno ancora confermato la
-     * lettura, se non è già in coda. Una comunicazione inviata senza avvisi email resta senza.
+     * Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari che non hanno
+     * ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
+     * invio. Una comunicazione inviata senza avvisi email resta senza.
      *
      * @param comunicazioneId comunicazione da ricordare
      * @param istante istante del promemoria, da cui gli avvisi sono dovuti
@@ -66,7 +69,7 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email a
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
-                       aggiornato_il = :istante
+                       aggiornato_il = :istante, motivo = 'SOLLECITO'
                   from comunicazioni_destinatari d
                  where a.comunicazione_id = :comunicazione and a.stato <> 'IN_CODA'
                    and d.comunicazione_id = a.comunicazione_id and d.destinatario_id = a.destinatario_id
@@ -77,28 +80,36 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 .update();
     }
 
+    /** La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga. */
     @Override
     @Transactional
     public Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {
         return jdbc.sql("""
-                update comunicazioni_avvisi_email a
-                   set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(), disponibile_dal = :fineRiserva,
-                       aggiornato_il = :ora
-                 where (a.comunicazione_id, a.destinatario_id) = (
-                        select d.comunicazione_id, d.destinatario_id
-                          from comunicazioni_avvisi_email d
-                         where d.stato = 'IN_CODA' and d.disponibile_dal <= :ora and d.tentativi < :massimo
-                         order by d.disponibile_dal, d.comunicazione_id, d.destinatario_id
-                         fetch first 1 row only
-                           for update skip locked)
-                returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi
+                with riservato as (
+                    update comunicazioni_avvisi_email a
+                       set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(),
+                           disponibile_dal = :fineRiserva, aggiornato_il = :ora
+                     where (a.comunicazione_id, a.destinatario_id) = (
+                            select d.comunicazione_id, d.destinatario_id
+                              from comunicazioni_avvisi_email d
+                             where d.stato = 'IN_CODA' and d.disponibile_dal <= :ora and d.tentativi < :massimo
+                             order by d.disponibile_dal, d.comunicazione_id, d.destinatario_id
+                             fetch first 1 row only
+                               for update skip locked)
+                    returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi, a.motivo)
+                select r.prenotazione_id, r.comunicazione_id, r.destinatario_id, r.tentativi, r.motivo, c.genere,
+                       c.inviata_il
+                  from riservato r
+                  join comunicazioni c on c.id = r.comunicazione_id
                 """)
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("fineRiserva", istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("massimo", massimoTentativi)
                 .query((riga, numero) -> new AvvisoPrenotato(riga.getObject("prenotazione_id", UUID.class),
                         riga.getObject("comunicazione_id", UUID.class), riga.getObject("destinatario_id", UUID.class),
-                        riga.getInt("tentativi")))
+                        riga.getInt("tentativi"), GenereComunicazione.valueOf(riga.getString("genere")),
+                        riga.getObject("inviata_il", OffsetDateTime.class).toInstant(),
+                        MotivoAvvisoEmail.valueOf(riga.getString("motivo"))))
                 .optional();
     }
 

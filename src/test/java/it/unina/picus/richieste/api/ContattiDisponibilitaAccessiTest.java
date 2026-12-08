@@ -78,7 +78,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         Set<String> campi = Arrays.stream(DettaglioContatto.class.getRecordComponents())
                 .map(c -> c.getName()).collect(Collectors.toSet());
 
-        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile"), campi,
+        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"), campi,
                 "i dati minimi per valutare la disponibilità sono cambiati: rivedere QS-01A e #28");
     }
 
@@ -101,7 +101,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         String json = risposta.getContentAsString();
         Map<String, Object> corpo = JsonPath.read(json, "$");
         Map<String, Object> datiContatto = JsonPath.read(json, "$.contatto");
-        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile"), corpo.keySet(),
+        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"), corpo.keySet(),
                 "solo i campi consentiti");
         assertEquals(Set.of("id", "richiestaId", "erogatoreId", "ambito", "esito", "inviatoIl"), datiContatto.keySet(),
                 "solo i campi consentiti del contatto");

@@ -322,7 +322,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         assertEquals(200, prima.getStatus(), "prima della scadenza o revoca la sessione è valida");
         Map<String, Object> corpo = JsonPath.read(prima.getContentAsString(), "$");
         assertEquals(contatto.contattoId().toString(), JsonPath.read(prima.getContentAsString(), "$.contatto.id"));
-        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile"),
+        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"),
                 corpo.keySet(), "solo i dati minimi del contatto");
         return http.csrf(sessione);
     }
