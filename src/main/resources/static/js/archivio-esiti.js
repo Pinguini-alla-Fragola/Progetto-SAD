@@ -26,6 +26,11 @@ const ORA = formato({ hour: '2-digit', minute: '2-digit' });
 const NUMERO_GIORNO = formato({ day: 'numeric' });
 const PER_ESTESO = formato({ weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+/** Esito della riga com'è ora: se cambia, per esempio per un annullamento dopo la conferma, il riepilogo si rilegge. */
+function firmaEsito({ richiesta, statoPrimaAnnullamento, esitoIl }) {
+    return [richiesta.stato, statoPrimaAnnullamento ?? '', esitoIl ?? ''].join('|');
+}
+
 function esitoDellaRiga({ richiesta, statoPrimaAnnullamento }) {
     if (richiesta.stato === 'ANNULLATA' && statoPrimaAnnullamento === 'CONFERMATA') return 'Annullata dopo la conferma';
     return etichetta(richiesta.stato);
@@ -133,8 +138,8 @@ function riepilogoMancante(causa, riprova) {
 }
 
 /**
- * Elenco dell'archivio con il suo pannello. Un riepilogo letto resta in memoria: una richiesta conclusa non cambia,
- * salvo un annullamento dopo la conferma, che si vede rileggendo l'elenco.
+ * Elenco dell'archivio con il suo pannello. Un riepilogo letto resta in memoria finché la riga ha lo stesso esito; un
+ * annullamento dopo la conferma, visto rileggendo l'elenco, lo fa rileggere e aggiorna il pannello se è aperto.
  */
 export class ArchivioEsiti {
     #elenco;
@@ -145,7 +150,10 @@ export class ArchivioEsiti {
     /** Voci della pagina mostrata, nell'ordine, con la riga di ciascuna. */
     #voci = [];
     #posizione = { pagina: 0, dimensione: 1, totale: 0 };
+    /** Riepiloghi letti, per richiesta, con l'esito della riga a cui valgono: {firma, riepilogo}. */
     #riepiloghi = new Map();
+    /** Esito di ogni richiesta come l'ha dato l'ultima lettura dell'elenco: una risposta per un esito superato si scarta. */
+    #firme = new Map();
     /** Richiesta mostrata nel pannello: una risposta arrivata dopo un'altra apertura si scarta. */
     #mostrata = null;
 
@@ -204,6 +212,7 @@ export class ArchivioEsiti {
 
     #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }) {
         this.#voci = voci;
+        for (const { voce } of voci) this.#esitoLetto(voce);
         this.#posizione = { pagina, dimensione, totale };
         if (conteggi) {
             const { tutti, confermate, rifiutate, annullate } = conteggi;
@@ -211,6 +220,19 @@ export class ArchivioEsiti {
         }
         const scelta = this.#voci.find(({ voce }) => voce.richiesta.id === this.#mostrata);
         scelta?.riga.querySelector('.riga-compatta-apri')?.setAttribute('aria-current', 'true');
+    }
+
+    /** Registra l'esito della riga; se è cambiato il riepilogo noto non vale più e il pannello aperto si rilegge. */
+    #esitoLetto(voce) {
+        const { id } = voce.richiesta;
+        const firma = firmaEsito(voce);
+        const precedente = this.#firme.get(id);
+        this.#firme.set(id, firma);
+        if (precedente === undefined || precedente === firma) return;
+        this.#riepiloghi.delete(id);
+        if (this.#mostrata !== id) return;
+        this.#pannello.aggiorna({ corpo: [inAttesa()] });
+        void this.#leggiRiepilogo(voce);
     }
 
     /** Dopo un aggiornamento la riga scelta è nuova e il pannello non la conosce: la scelta si toglie qui. */
@@ -230,7 +252,8 @@ export class ArchivioEsiti {
     apri(voce, origine) {
         const { id, nomeMisura } = voce.richiesta;
         this.#mostrata = id;
-        const noto = this.#riepiloghi.get(id);
+        this.#firme.set(id, firmaEsito(voce));
+        const noto = this.#riepilogoNoto(voce);
         this.pannello.apri({
             titolo: nomeMisura || 'Richiesta conclusa',
             corpo: noto ? corpoEsito(noto) : [inAttesa()],
@@ -240,15 +263,23 @@ export class ArchivioEsiti {
         if (!noto) void this.#leggiRiepilogo(voce);
     }
 
+    #riepilogoNoto(voce) {
+        const noto = this.#riepiloghi.get(voce.richiesta.id);
+        return noto?.firma === firmaEsito(voce) ? noto.riepilogo : null;
+    }
+
     async #leggiRiepilogo(voce) {
         const { id } = voce.richiesta;
+        const firma = firmaEsito(voce);
+        const attuale = () => this.#firme.get(id) === firma;
         try {
             const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito');
-            this.#riepiloghi.set(id, riepilogo);
+            if (!attuale()) return;
+            this.#riepiloghi.set(id, { firma, riepilogo });
             if (this.#mostrata === id) this.#pannello.aggiorna({ corpo: corpoEsito(riepilogo) });
         } catch (causa) {
             registraErrore('Riepilogo dell’esito non disponibile', causa);
-            if (this.#mostrata !== id) return;
+            if (this.#mostrata !== id || !attuale()) return;
             this.#pannello.aggiorna({ corpo: riepilogoMancante(causa, () => {
                 this.#pannello.aggiorna({ corpo: [inAttesa()] });
                 void this.#leggiRiepilogo(voce);
