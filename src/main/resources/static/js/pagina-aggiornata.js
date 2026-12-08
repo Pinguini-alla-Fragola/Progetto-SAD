@@ -1,4 +1,5 @@
 import { iscrivi, segnalaIndietro } from './aggiornamenti.js';
+import { INTESTAZIONE_LETTURA_AUTOMATICA } from './area-client.js';
 
 /**
  * Pagine scritte dal server, come il dettaglio di una richiesta (#441). Quando il server segnala che la risorsa mostrata
@@ -6,7 +7,15 @@ import { iscrivi, segnalaIndietro } from './aggiornamenti.js';
  * nessun campo toccato e non ancora inviato, nessun errore da leggere e il fuoco su un elemento che si ritrova dopo la
  * ricarica. Altrimenti la testata mostra «Non aggiornato» con «Ricarica», che ricarica la pagina. Dopo una ricarica
  * automatica il fuoco torna dov'era e i lettori di schermo sentono «Pagina aggiornata.».
+ *
+ * <p>Un riallineamento, all'apertura del flusso, al ritorno sulla scheda o nel ripiego, non dice se qualcosa è
+ * cambiato: la pagina si rilegge in background, con l'intestazione delle letture automatiche, e si confronta l'impronta
+ * dei dati scritta dal server ({@code data-impronta} della parte principale). Con la stessa impronta pagina e flusso
+ * restano come sono; con un'impronta diversa vale quello che vale per un segnale.</p>
  */
+
+/** Attributo della parte principale con l'impronta dei dati che il server ha scritto nella pagina. */
+const IMPRONTA = 'data-impronta';
 
 const CHIAVE_RIPRESA = 'picus.pagina-aggiornata';
 /** Una ripresa più vecchia è di un'altra visita della pagina. */
@@ -71,6 +80,27 @@ function riprendi(documento, memoria, adesso) {
     if (annuncio) setTimeout(() => { annuncio.textContent = 'Pagina aggiornata.'; }, RITARDO_ANNUNCIO_MS);
 }
 
+/** {@return l'impronta dei dati scritta dal server nella pagina, o null se la pagina non ce l'ha} */
+function improntaDi(documento) {
+    return documento.querySelector(`main[${IMPRONTA}]`)?.getAttribute(IMPRONTA) || null;
+}
+
+/**
+ * Rilegge la pagina dal server come lettura automatica, che non conta come attività dell'utente (ADR-011).
+ *
+ * @returns {Promise<string | null>} l'impronta della pagina riletta; null se la pagina non si vede più (403, 404) o
+ *     non ha un'impronta
+ * @throws {Error} se la pagina non si rilegge: rete, errore del server, sessione finita con il rinvio all'accesso
+ */
+async function improntaDelServer(documento) {
+    const risposta = await fetch(documento.location.href, {
+        headers: { Accept: 'text/html', [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' }, cache: 'no-store'
+    });
+    if (risposta.redirected || risposta.status >= 500) throw new Error('Pagina non riletta: ' + risposta.status);
+    if (!risposta.ok) return null;
+    return improntaDi(new DOMParser().parseFromString(await risposta.text(), 'text/html'));
+}
+
 /**
  * Segue la risorsa della pagina e la ricarica quando cambia.
  *
@@ -83,11 +113,12 @@ function riprendi(documento, memoria, adesso) {
  * @param {typeof iscrivi} [dipendenze.segui] iscrizione agli aggiornamenti automatici
  * @param {typeof segnalaIndietro} [dipendenze.indietro] avviso «Non aggiornato» nella testata
  * @param {() => number} [dipendenze.adesso] orologio
+ * @param {() => Promise<string | null>} [dipendenze.rileggi] impronta della pagina riletta dal server
  */
 export function seguiPagina(argomenti, id, {
     documento = globalThis.document, memoria = globalThis.sessionStorage,
     ricarica = () => documento.defaultView.location.reload(), segui = iscrivi, indietro = segnalaIndietro,
-    adesso = Date.now
+    adesso = Date.now, rileggi = () => improntaDelServer(documento)
 } = {}) {
     // Solo un campo cambiato da chi usa la pagina la ferma, finché non lo invia: i valori scritti dagli script non
     // contano. Un invio non riuscito lascia un errore in vista, che ferma la ricarica a sua volta.
@@ -99,7 +130,16 @@ export function seguiPagina(argomenti, id, {
         });
     }
     riprendi(documento, memoria, adesso);
-    return segui(argomenti, ({ chiesta = false } = {}) => {
+    return segui(argomenti, async ({ chiesta = false, segnale = false } = {}) => {
+        if (!chiesta && !segnale) {
+            const mostrata = improntaDi(documento);
+            // Un riallineamento: senza impronta la pagina non si verifica sul posto e lo dice l'avviso.
+            if (!mostrata) {
+                indietro();
+                return;
+            }
+            if (await rileggi() === mostrata) return;
+        }
         if (!chiesta && !ricaricabile(documento, toccata)) {
             indietro();
             return;
