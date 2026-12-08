@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49; il monitoraggio fino a V71.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -67,14 +67,9 @@ package "Comunicazioni" <<Rectangle>> {
 }
 
 package "Monitoraggio" <<Rectangle>> {
-  entity monitoraggio_categorie <<Monitoraggio>>
   entity monitoraggio_configurazione <<Monitoraggio>>
-  entity monitoraggio_configurazioni_trimestre <<Monitoraggio>>
-  entity monitoraggio_conteggi_opt <<Monitoraggio>>
-  entity monitoraggio_conteggi_scheda <<Monitoraggio>>
-  entity monitoraggio_schede_operatore <<Monitoraggio>>
-  entity monitoraggio_versioni_categorie <<Monitoraggio>>
-  entity monitoraggio_voci_versione_categorie <<Monitoraggio>>
+  entity monitoraggio_rettifiche_schede <<Monitoraggio>>
+  entity monitoraggio_schede <<Monitoraggio>>
 }
 
 catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
@@ -88,13 +83,7 @@ richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi : contatt
 utenze_account ||..o{ comunicazioni_avvisi_operativi : destinatario_id
 comunicazioni ||..o{ comunicazioni_destinatari : comunicazione_id
 utenze_account ||..o{ comunicazioni_destinatari : destinatario_id
-monitoraggio_versioni_categorie ||..o{ monitoraggio_configurazioni_trimestre : versione_id, tracciato
-catalogo_misure ||..o{ monitoraggio_conteggi_opt : misura_id
-utenze_profili_opt ||..o{ monitoraggio_conteggi_opt : opt_id
-monitoraggio_schede_operatore ||..o{ monitoraggio_conteggi_scheda : scheda_id
-monitoraggio_versioni_categorie |o..o{ monitoraggio_schede_operatore : versione_categorie_id
-utenze_profili_operatore ||..o{ monitoraggio_schede_operatore : operatore_id
-monitoraggio_versioni_categorie ||..o{ monitoraggio_voci_versione_categorie : versione_id
+utenze_account ||..o{ monitoraggio_schede : autore_id
 catalogo_comuni ||..o{ richieste : comune_codice
 catalogo_misure ||..o{ richieste : misura_id
 utenze_account |o..o{ richieste : erogatore_id

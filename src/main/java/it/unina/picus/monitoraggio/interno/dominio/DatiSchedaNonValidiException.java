@@ -2,22 +2,31 @@ package it.unina.picus.monitoraggio.interno.dominio;
 
 import java.util.Map;
 
-/** Errori di validazione della scheda, indicizzati per nome del campo. */
+/** Dati da correggere, indicizzati per percorso del campo nel corpo JSON. Messaggi e campi non citano i valori. */
 public final class DatiSchedaNonValidiException extends IllegalArgumentException {
 
-    private final Map<String, String> campi;
+    private static final long serialVersionUID = 1L;
+
+    /** Campi da correggere con il loro messaggio; mappa immutabile e serializzabile. */
+    private final transient Map<String, String> campi;
 
     /**
-     * Acquisisce una copia immutabile degli errori da restituire al compilatore.
-     *
-     * @param campi messaggi privi dei valori dichiarati
+     * @param campi messaggi per campo, senza i valori ricevuti
      */
     public DatiSchedaNonValidiException(Map<String, String> campi) {
-        super("Dati della scheda non validi");
+        this("Controlla i campi evidenziati.", campi);
+    }
+
+    /**
+     * @param messaggio messaggio generale per l'utente
+     * @param campi messaggi per campo, senza i valori ricevuti
+     */
+    public DatiSchedaNonValidiException(String messaggio, Map<String, String> campi) {
+        super(messaggio);
         this.campi = Map.copyOf(campi);
     }
 
-    /** {@return gli errori per campo, senza i valori dichiarati} */
+    /** {@return gli errori per campo} */
     public Map<String, String> campi() {
         return campi;
     }

@@ -1,0 +1,118 @@
+// #363-#366 · Voci, formati e quadrature della scheda trimestrale sul modello del committente.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    GRUPPI, campoDelModulo, chiaveTrimestre, descriviScheda, formattaData, formattaEuro, formattaImporto,
+    leggiChiaveTrimestre, leggiDecimale, leggiIntero, mesiTrimestre, nomeTrimestre, nomeVoce, opzioneTrimestre,
+    quadrature, scriviDecimale, trimestriConclusi, verificaEta
+} from '../../main/resources/static/js/scheda-voci.js';
+
+test('le voci seguono il modello e hanno i nomi delle colonne dei totali', () => {
+    assert.deepEqual(GRUPPI.map(({ gruppo }) => gruppo), ['nuclei', 'destinatari', 'eta', 'diCui']);
+    assert.deepEqual(GRUPPI.flatMap(({ voci }) => voci.map(({ voce }) => voce)), [
+        'NUCLEI_INCONTRATI', 'NUCLEI_SERVIZI_PUBBLICI', 'NUCLEI_SERVIZI_PRIVATI', 'DONNE', 'UOMINI', 'ETA_MINORI',
+        'ETA_18_29', 'ETA_30_64', 'ETA_DA_65', 'DISABILITA', 'PAESI_TERZI', 'STRANIERI_MINORANZE', 'SENZA_DIMORA']);
+    assert.equal(GRUPPI[2].voci.at(-1).etichetta, '65 anni e più');
+    assert.equal(nomeVoce('diCui', 'senzaDimora'), 'diCui-senzaDimora');
+});
+
+test('un trimestre ha il nome, i mesi e la chiave della scelta', () => {
+    const terzo = { anno: 2026, numero: 3 };
+    assert.equal(nomeTrimestre(terzo), '3º trimestre 2026');
+    assert.equal(mesiTrimestre(terzo), 'Luglio, agosto e settembre');
+    assert.equal(opzioneTrimestre(terzo), '3º trimestre 2026 · luglio–settembre');
+    assert.equal(chiaveTrimestre(terzo), '2026-3');
+    assert.deepEqual(leggiChiaveTrimestre('2026-3'), terzo);
+    for (const sbagliata of ['2026-5', '26-3', '', null, '2026-3; drop']) assert.equal(leggiChiaveTrimestre(sbagliata), null);
+});
+
+test('i trimestri proposti sono i conclusi, dal più recente, attraverso il cambio d’anno', () => {
+    assert.deepEqual(trimestriConclusi({ anno: 2026, trimestre: 2 }, 4), [
+        { anno: 2026, numero: 2 }, { anno: 2026, numero: 1 }, { anno: 2025, numero: 4 }, { anno: 2025, numero: 3 }]);
+    assert.deepEqual(trimestriConclusi({ anno: 2000, trimestre: 1 }, 3), [{ anno: 2000, numero: 1 }]);
+});
+
+test('gli interi si leggono anche con il punto delle migliaia; il resto non è un intero', () => {
+    assert.equal(leggiIntero(''), null);
+    assert.equal(leggiIntero('  '), null);
+    assert.equal(leggiIntero('0'), 0);
+    assert.equal(leggiIntero(' 24 '), 24);
+    assert.equal(leggiIntero('1.056'), 1056);
+    assert.equal(leggiIntero('12.345.678'), 12345678);
+    for (const sbagliato of ['1,5', '1.5', '-3', '1e3', 'dodici', '1.05']) assert.ok(Number.isNaN(leggiIntero(sbagliato)), sbagliato);
+});
+
+test('i decimali si leggono con la virgola o con il punto, e «1.056» resta mille e cinquantasei', () => {
+    assert.equal(leggiDecimale(''), null);
+    assert.equal(leggiDecimale('126,5'), 126.5);
+    assert.equal(leggiDecimale('126.5'), 126.5);
+    assert.equal(leggiDecimale('18,40'), 18.4);
+    assert.equal(leggiDecimale('1.056'), 1056);
+    assert.equal(leggiDecimale('1.056,25'), 1056.25);
+    assert.equal(leggiDecimale('2208'), 2208);
+    for (const sbagliato of ['12,3,4', '€ 12', '-1', '1,2.3', 'ore']) assert.ok(Number.isNaN(leggiDecimale(sbagliato)), sbagliato);
+    assert.equal(scriviDecimale(18.4), '18,4');
+    assert.equal(scriviDecimale(null), '');
+});
+
+test('le quadrature aspettano tutti i numeri del gruppo e confrontano le fasce con donne più uomini', () => {
+    const parziale = quadrature({ destinatari: { donne: 31, uomini: null }, eta: { minori: 12 } });
+    assert.deepEqual(parziale, { destinatari: null, eta: 12 });
+    assert.equal(verificaEta(parziale), null);
+    const giusta = quadrature({ destinatari: { donne: 31, uomini: 27 }, eta: { minori: 12, da18a29: 9, da30a64: 29, da65: 8 } });
+    assert.deepEqual(verificaEta(giusta), { valida: true, testo: 'Le fasce d’età fanno 58, come donne più uomini.' });
+    const sbagliata = quadrature({ destinatari: { donne: 1031, uomini: 27 }, eta: { minori: 12, da18a29: 9, da30a64: 27, da65: 8 } });
+    assert.deepEqual(verificaEta(sbagliata),
+        { valida: false, testo: 'Le fasce d’età fanno 56: devono fare 1.058, come donne più uomini.' });
+    assert.deepEqual(quadrature({ destinatari: { donne: Number.NaN, uomini: 2 }, eta: {} }), { destinatari: null, eta: null });
+});
+
+test('ogni campo segnalato dal server trova il suo controllo; il resto va accanto all’invio', () => {
+    assert.equal(campoDelModulo('attivita.nuclei.incontrati'), 'nuclei-incontrati');
+    assert.equal(campoDelModulo('attivita.diCui.paesiTerzi'), 'diCui-paesiTerzi');
+    assert.equal(campoDelModulo('inquadramento.costoOrario'), 'costoOrario');
+    assert.equal(campoDelModulo('ore'), 'ore');
+    assert.equal(campoDelModulo('anno'), 'periodo');
+    assert.equal(campoDelModulo('trimestre'), 'periodo');
+    for (const altro of ['attivita', 'attivita.nuclei', 'inquadramento', 'scheda', 'versione', 'a.b.c.d']) {
+        assert.equal(campoDelModulo(altro), 'invio', altro);
+    }
+});
+
+test('importi e date si scrivono all’italiana', () => {
+    assert.equal(formattaEuro(18.4), '18,40 €');
+    assert.equal(formattaEuro(null), '—');
+    assert.equal(formattaImporto(19464.800000000003), '19.464,80');
+    assert.equal(formattaData('1985-08-01'), '1 agosto 1985');
+    assert.equal(formattaData(null), '—');
+});
+
+const ATTIVITA = {
+    nuclei: { incontrati: 24, serviziPubblici: 9, serviziPrivati: 3 },
+    destinatari: { donne: 31, uomini: 27 },
+    eta: { minori: 12, da18a29: 9, da30a64: 29, da65: 8 },
+    diCui: { disabilita: 4, paesiTerzi: 6, stranieriMinoranze: 9, senzaDimora: 2 }
+};
+
+test('la scheda di un operatore si legge con dati personali, inquadramento e attività', () => {
+    const gruppi = descriviScheda({
+        anagrafica: { nome: 'Marco', cognome: 'Esposito', codiceFiscale: 'SPSMRC85M01F839K' },
+        inquadramento: { luogoNascita: 'Napoli', dataNascita: '1985-08-01', tipologia: 'ASSISTENTE_SOCIALE',
+            contratto: 'PART_TIME_INDETERMINATO', livello: 'D1', costoOrario: 18.4 },
+        ore: 126.5,
+        attivita: ATTIVITA
+    });
+    assert.deepEqual(gruppi.map(({ titolo }) => titolo),
+        ['Dati personali', 'Inquadramento', 'Nuclei familiari', 'Destinatari finali', 'Età', 'Di cui']);
+    assert.deepEqual(gruppi[0].voci, [['Codice fiscale', 'SPSMRC85M01F839K'], ['Nato a', 'Napoli'], ['Il', '1 agosto 1985']]);
+    assert.deepEqual(gruppi[1].voci, [['Tipologia', 'Assistente sociale'], ['Contratto', 'Dipendente part-time, indeterminato'],
+        ['Livello', 'D1'], ['Costo orario lordo', '18,40 €'], ['Ore nel trimestre', '126,5']]);
+    assert.deepEqual(gruppi[3].voci, [['Donne', '31'], ['Uomini', '27'], ['Totale', '58']]);
+});
+
+test('la scheda di un’OPT ha solo l’attività, e un livello assente si legge come trattino', () => {
+    const gruppi = descriviScheda({ anagrafica: null, inquadramento: null, ore: null, attivita: ATTIVITA });
+    assert.deepEqual(gruppi.map(({ titolo }) => titolo), ['Nuclei familiari', 'Destinatari finali', 'Età', 'Di cui']);
+    const operatore = descriviScheda({ anagrafica: { codiceFiscale: 'X' }, inquadramento: { livello: null }, attivita: ATTIVITA });
+    assert.deepEqual(operatore[1].voci[2], ['Livello', '—']);
+});

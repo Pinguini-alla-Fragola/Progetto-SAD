@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
@@ -22,8 +20,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
  * Piani di esecuzione su dati sintetici: la pagina delle comunicazioni inviate si legge da un indice invece di
- * scorrere tutta la tabella, e così i codici dichiarati in un trimestre da tutte le OPT: l'indice per OPT di V24
- * non serve alle letture del Banco, che filtrano per periodo.
+ * scorrere tutta la tabella, e così le schede di un trimestre che il Banco consulta per tipo.
  */
 @Testcontainers
 @DisplayName("Indici degli elenchi su PostgreSQL con dati sintetici")
@@ -32,17 +29,15 @@ class IndiciElenchiTest {
     private static final String PAGINA_INVIATE = """
             explain select * from comunicazioni order by inviata_il desc, id offset 0 limit 20
             """;
-    private static final String CODICI_DICHIARATI = """
-            explain select distinct voce from monitoraggio_conteggi_opt
-            where anno = 2050 and trimestre = 2 order by voce
+    private static final String SCHEDE_DEL_TRIMESTRE = """
+            explain select * from monitoraggio_schede where anno = 2050 and trimestre = 2 and tipo = 'OPT'
             """;
-    private static final Pattern COSTO_TOTALE = Pattern.compile("cost=[0-9.]+[.][.]([0-9.]+)");
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     @Test
-    @DisplayName("Dopo l'aggiornamento gli elenchi usano gli indici e l'indice ridondante non c'è più")
+    @DisplayName("Dopo l'aggiornamento gli elenchi usano gli indici")
     void elenchiConIndici() {
         String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
         new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
@@ -52,55 +47,50 @@ class IndiciElenchiTest {
         popola(jdbc);
 
         assertThat(piano(jdbc, PAGINA_INVIATE)).contains("Seq Scan on comunicazioni");
-        String codiciPrima = piano(jdbc, CODICI_DICHIARATI);
-        assertThat(codiciPrima).contains("Seq Scan on monitoraggio_conteggi_opt");
 
         assertThat(flyway(url, null).migrate().success).isTrue();
-        jdbc.execute("analyze");
+        popolaSchede(jdbc);
 
         assertThat(piano(jdbc, PAGINA_INVIATE)).contains("comunicazioni_inviata_il_idx")
                 .doesNotContain("Seq Scan");
-        String codiciDopo = piano(jdbc, CODICI_DICHIARATI);
-        assertThat(codiciDopo).contains("idx_monitoraggio_conteggi_opt_anno_trim_voce").doesNotContain("Seq Scan");
-        assertThat(costo(codiciDopo)).as("piano prima:%n%s%npiano dopo:%n%s", codiciPrima, codiciDopo)
-                .isLessThan(costo(codiciPrima));
         assertThat(indici(jdbc, "comunicazioni")).contains("comunicazioni_mittente_idx");
-        assertThat(indici(jdbc, "monitoraggio_conteggi_opt"))
-                .doesNotContain("idx_monitoraggio_conteggi_opt_periodo");
+        assertThat(piano(jdbc, SCHEDE_DEL_TRIMESTRE)).contains("monitoraggio_schede_trimestre_idx")
+                .doesNotContain("Seq Scan");
     }
 
-    /** 50.000 comunicazioni di due mittenti e 100.000 conteggi di 40 OPT, tutti sintetici. */
+    /** 50.000 comunicazioni di due mittenti, tutte sintetiche. */
     private static void popola(JdbcTemplate jdbc) {
         var dati = new DatiSintetici(jdbc);
         UUID banco = dati.banco("Banco sintetico");
         UUID secondoBanco = dati.banco("Secondo banco sintetico");
-        long misura = dati.misura("M01");
         jdbc.update("""
                 insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il, genere)
                 select gen_random_uuid(), case when n % 2 = 0 then ? else ? end, 'Oggetto ' || n, 'Testo sintetico',
                        'TUTTE_LE_OPT', timestamptz '2020-01-01 00:00:00+00' + n * interval '1 hour', 'COMUNICAZIONE'
                 from generate_series(1, 50000) n
                 """, banco, secondoBanco);
-        for (int i = 1; i <= 40; i++) {
+        jdbc.execute("analyze");
+    }
+
+    /** 20.000 schede sintetiche: 200 OPT per cento trimestri, dal 2026 al 2050. */
+    private static void popolaSchede(JdbcTemplate jdbc) {
+        var dati = new DatiSintetici(jdbc);
+        for (int i = 1; i <= 200; i++) {
             UUID opt = dati.opt("OPT sintetica " + i, "napoli");
             jdbc.update("""
-                    insert into monitoraggio_conteggi_opt (id, opt_id, anno, trimestre, misura_id, voce, valore, aggiornato_il)
-                    select gen_random_uuid(), ?, a, t, ?, 'V' || v, v, now()
-                    from generate_series(2026, 2050) a, generate_series(1, 4) t, generate_series(1, 25) v
-                    """, opt, misura);
+                    insert into monitoraggio_schede (id, autore_id, tipo, anno, trimestre, inviata_il,
+                        nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini,
+                        eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze,
+                        senza_dimora)
+                    select gen_random_uuid(), ?, 'OPT', a, t, now(), 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0
+                    from generate_series(2026, 2050) a, generate_series(1, 4) t
+                    """, opt);
         }
         jdbc.execute("analyze");
     }
 
     private static String piano(JdbcTemplate jdbc, String query) {
         return String.join("\n", jdbc.queryForList(query, String.class));
-    }
-
-    /** Costo totale stimato dal planner per il nodo radice del piano. */
-    private static double costo(String piano) {
-        Matcher costo = COSTO_TOTALE.matcher(piano);
-        assertThat(costo.find()).as("costo nel piano: %s", piano).isTrue();
-        return Double.parseDouble(costo.group(1));
     }
 
     private static List<String> indici(JdbcTemplate jdbc, String tabella) {
