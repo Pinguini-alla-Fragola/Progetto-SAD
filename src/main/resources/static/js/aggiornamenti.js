@@ -6,8 +6,10 @@ import { registraErrore } from './registro-errori.js';
  * server, che dicono solo cosa rileggere; le viste si iscrivono agli argomenti che mostrano e rileggono con le loro API.
  *
  * <p>Il flusso resta aperto solo nella scheda visibile: si chiude dopo un minuto nascosta e si riapre al ritorno. A ogni
- * {@code pronto}, la prima apertura e ogni riconnessione, rilegge una volta ogni vista che ha letto i suoi dati prima
- * dell'apertura, così si chiude qualunque buco. Se il flusso resta giù, le viste rileggono ogni minuto e la testata mostra «Non aggiornato» con «Ricarica».
+ * {@code pronto}, la prima apertura e ogni riconnessione, ogni vista si riallinea una volta, perché può aver letto i
+ * suoi dati prima che il server la seguisse: così si chiude qualunque buco. Anche il ritorno alla scheda con il flusso
+ * ancora aperto riallinea le viste. Se il flusso resta giù, le viste rileggono ogni minuto e la testata mostra «Non
+ * aggiornato» con «Ricarica».
  * Con la sessione terminata (401) tutto si ferma: la prossima azione dell'utente mostra il messaggio di sempre.</p>
  */
 
@@ -67,7 +69,6 @@ export function creaAggiornamenti({
     let terminato = false;
     let avviati = false;
     let attesa = ATTESA_MINIMA;
-    let aperture = 0;
     let avviso = null;
     let annuncio = null;
     /** Flusso giù da abbastanza tempo: le viste rileggono ogni minuto. */
@@ -99,11 +100,12 @@ export function creaAggiornamenti({
         iscrizione.inCorso = (async () => {
             do {
                 iscrizione.daRipetere = false;
-                const chiesta = iscrizione.chiesta;
+                const { chiesta, segnalata: segnale } = iscrizione;
                 iscrizione.chiesta = false;
+                iscrizione.segnalata = false;
                 try {
                     // Solo la rilettura chiesta con «Ricarica» è attività di chi usa la pagina.
-                    await iscrizione.aggiorna({ chiesta, automatica: !chiesta });
+                    await iscrizione.aggiorna({ chiesta, segnale, automatica: !chiesta });
                 } catch (causa) {
                     registraErrore('Aggiornamento automatico non riuscito', causa);
                 }
@@ -115,15 +117,15 @@ export function creaAggiornamenti({
     function recapita(argomento, id) {
         for (const iscrizione of iscrizioni) {
             const perId = iscrizione.id == null || id == null || iscrizione.id === id;
-            if (iscrizione.argomenti.has(argomento) && perId) programma(iscrizione);
+            if (!iscrizione.argomenti.has(argomento) || !perId) continue;
+            iscrizione.segnalata = true;
+            programma(iscrizione);
         }
     }
 
-    /** Ogni vista rilegge una volta; con {@code prima} solo quelle iscritte prima dell'apertura del flusso attuale. */
-    function riallinea(prima = Infinity) {
-        for (const iscrizione of iscrizioni) {
-            if (iscrizione.apertura < prima) programma(iscrizione);
-        }
+    /** Ogni vista si riallinea una volta, insieme alle riletture già in attesa. */
+    function riallinea() {
+        for (const iscrizione of iscrizioni) programma(iscrizione);
     }
 
     /**
@@ -156,18 +158,10 @@ export function creaAggiornamenti({
         if (terminato || flusso || !visibile()) return;
         const aperto = creaFlusso(PERCORSO_EVENTI);
         flusso = aperto;
-        aperture += 1;
         const seAttuale = gestore => evento => {
             if (flusso === aperto) gestore(evento);
         };
-        // Il primo pronto di un flusso riallinea chi ha letto prima dell'apertura; quelli dopo una riconnessione del
-        // browser, che chiude un buco senza segnali, tutte le viste.
-        let riconnesso = false;
-        const numero = aperture;
-        aperto.addEventListener('pronto', seAttuale(() => {
-            suPronto(riconnesso ? Infinity : numero);
-            riconnesso = true;
-        }));
+        aperto.addEventListener('pronto', seAttuale(suPronto));
         aperto.addEventListener('battito', seAttuale(armaGuardia));
         for (const argomento of ARGOMENTI) {
             aperto.addEventListener(argomento, seAttuale(evento => {
@@ -188,7 +182,11 @@ export function creaAggiornamenti({
         ferma('guardia');
     }
 
-    function suPronto(prima) {
+    /**
+     * Il server segue la scheda da qui in poi: ogni vista si riallinea, perché le sue letture, anche quelle fatte
+     * mentre il flusso si apriva o si riconnetteva, possono non vedere i cambiamenti avvenuti prima di questo momento.
+     */
+    function suPronto() {
         attivo = true;
         attesa = ATTESA_MINIMA;
         armaGuardia();
@@ -196,7 +194,7 @@ export function creaAggiornamenti({
         ferma('ripiego');
         fermo = false;
         mostraAvviso();
-        riallinea(prima);
+        riallinea();
     }
 
     /**
@@ -289,7 +287,10 @@ export function creaAggiornamenti({
             return;
         }
         ferma('nascosta');
-        riapri();
+        // Con il flusso attivo un riallineamento recupera quello che la scheda in secondo piano può non aver mostrato,
+        // per esempio una lettura non riuscita; senza, la riapertura riallinea al suo pronto.
+        if (attivo) riallinea();
+        else riapri();
     }
 
     /** Ritorno dalla cache del browser: il flusso di prima non c'è più. */
@@ -313,10 +314,12 @@ export function creaAggiornamenti({
          * Iscrive una vista agli argomenti dei dati che mostra.
          *
          * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
-         * @param {(occasione: {chiesta: boolean, automatica: boolean}) => unknown} aggiorna rilettura della vista;
-         *     per un segnale sulla sua risorsa e a ogni riallineamento. {@code chiesta} vale true quando l'ha chiesta
-         *     chi usa la pagina con «Ricarica»; altrimenti {@code automatica} è true e la vista la passa alle sue
-         *     chiamate all'API, che così non contano come attività dell'utente.
+         * @param {(occasione: {chiesta: boolean, segnale: boolean, automatica: boolean}) => unknown} aggiorna
+         *     rilettura della vista; per un segnale sulla sua risorsa e a ogni riallineamento. {@code chiesta} vale
+         *     true quando l'ha chiesta chi usa la pagina con «Ricarica»; altrimenti {@code automatica} è true e la
+         *     vista la passa alle sue chiamate all'API, che così non contano come attività dell'utente.
+         *     {@code segnale} vale true se il server ha segnalato un cambiamento dei suoi dati; altrimenti è un
+         *     riallineamento e i dati possono essere gli stessi.
          * @param {{id?: string | null}} [opzioni] con {@code id} la vista segue solo quella risorsa (il dettaglio aperto)
          * @returns {() => void} funzione che toglie l'iscrizione
          */
@@ -325,8 +328,8 @@ export function creaAggiornamenti({
             const ignoti = elenco.filter(argomento => !ARGOMENTI.includes(argomento));
             if (ignoti.length || !elenco.length) throw new TypeError('Argomenti sconosciuti: ' + ignoti.join(', '));
             const iscrizione = {
-                argomenti: new Set(elenco), aggiorna, id, apertura: aperture, attesa: null, inCorso: null, daRipetere: false,
-                chiesta: false
+                argomenti: new Set(elenco), aggiorna, id, attesa: null, inCorso: null, daRipetere: false,
+                chiesta: false, segnalata: false
             };
             iscrizioni.add(iscrizione);
             return () => {
@@ -346,10 +349,6 @@ export function creaAggiornamenti({
             documento.addEventListener('visibilitychange', suVisibilita);
             documento.defaultView?.addEventListener('pageshow', suRipristino);
             apri();
-            // Le viste iscritte mentre la pagina si carica leggono insieme all'apertura del primo flusso, come quelle
-            // iscritte subito dopo: il suo pronto non le rilegge. Con la scheda nascosta il flusso non si apre ancora
-            // e all'apertura rileggono.
-            for (const iscrizione of iscrizioni) iscrizione.apertura = aperture;
         },
 
         /** Rilegge tutte le viste e, se il flusso è giù, prova subito a riaprirlo: è il pulsante «Ricarica». */
@@ -378,9 +377,9 @@ function aggiornamentiDellaPagina() {
  * Iscrive una vista della pagina agli aggiornamenti automatici; vedi {@link creaAggiornamenti}.
  *
  * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
- * @param {(occasione: {chiesta: boolean, automatica: boolean}) => unknown} aggiorna rilettura della vista;
- *     {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica», altrimenti {@code automatica} da passare alle
- *     chiamate all'API
+ * @param {(occasione: {chiesta: boolean, segnale: boolean, automatica: boolean}) => unknown} aggiorna rilettura della
+ *     vista; {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica», altrimenti {@code automatica} da passare
+ *     alle chiamate all'API; {@code segnale} se il server ha segnalato un cambiamento, non per un riallineamento
  * @param {{id?: string | null}} [opzioni] la risorsa seguita, per il dettaglio aperto
  * @returns {() => void} funzione che toglie l'iscrizione
  */
