@@ -221,7 +221,7 @@ test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante r
     await attendi();
     assert.equal(p.titolo.textContent, 'Eliminare la passkey «Portatile»?');
     assert.equal(p.testo.textContent,
-        'Da quel dispositivo dovrai entrare con la password, e le altre sessioni del tuo account si chiudono.');
+        'Questa passkey non potrà più essere usata per accedere. Le altre sessioni del tuo account verranno chiuse.');
     assert.equal(p.campiDialogo.etichetta.etichetta.hidden, true);
     assert.equal(p.campiDialogo.password.input.disabled, false);
     assert.deepEqual([p.conferma.textContent, p.conferma.classList.contains('btn-danger'),

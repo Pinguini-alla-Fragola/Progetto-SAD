@@ -167,13 +167,29 @@ class ProfiloOptPostgresTest {
     }
 
     @Test
-    @DisplayName("Gli orari di apertura non ci sono più: il campo è rifiutato e la colonna è tolta (V75)")
+    @DisplayName("Gli orari di apertura non ci sono più (V75): da una pagina aperta prima, vuoti si ignorano e scritti "
+            + "chiedono di ricaricare")
     void senzaOrariDiApertura() throws Exception {
         salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"lun–ven 9–13\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.profilo").exists());
-
+                .andExpect(jsonPath("$.messaggio").value(ProfiloOptController.MESSAGGIO_ORARI_TOLTI))
+                .andExpect(jsonPath("$.campi.orariApertura").value(ProfiloOptController.MESSAGGIO_ORARI_TOLTI));
         assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
+        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":42}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.orariApertura").exists());
+        assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
+
+        // Il corpo che manda la pagina di prima quando si cambia solo il referente.
+        salva(sessioneOpt, """
+                {"sede":null,"orariApertura":"","nome":"Maria","cognome":"Rossi","telefono":"","email":""}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Maria"))
+                .andExpect(jsonPath("$.orariApertura").doesNotExist());
+        salva(sessioneOpt, "{\"orariApertura\":\"  \",\"nome\":\"Anna\",\"cognome\":\"Rossi\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Anna"));
+        assertThat(referenteNelDatabase(opt)).startsWith("Anna", "Rossi");
         assertThat(jdbc.queryForObject("""
                 select count(*) from information_schema.columns
                 where table_name = 'utenze_profili_opt' and column_name = 'orari_apertura'
