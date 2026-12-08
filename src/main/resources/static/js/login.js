@@ -45,8 +45,7 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
         passkey.disabled = true;
         mostraEsitoPasskey('Conferma con il dispositivo…');
         try {
-            await accediConPasskey();
-            location.assign('/' + sezione);
+            location.assign(paginaDopoAccesso(await accediConPasskey(), sezione));
         } catch (causa) {
             mostraEsitoPasskey(messaggioPasskey(causa), causa?.name !== 'NotAllowedError');
             passkey.disabled = false;
@@ -60,4 +59,17 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
     });
 
     document.getElementById('esito-recupero')?.focus();
+}
+
+/**
+ * Pagina da aprire dopo l'accesso con passkey: quella che il server indica, se è di PICUS (per esempio la
+ * comunicazione del link di un avviso email), altrimenti la dashboard; con la sezione del link, se c'era.
+ */
+export function paginaDopoAccesso(destinazione, sezione = '', origine = location.origin) {
+    let pagina = '/';
+    if (typeof destinazione === 'string' && destinazione.startsWith('/')) {
+        const url = new URL(destinazione, origine);
+        if (url.origin === origine) pagina = url.pathname + url.search;
+    }
+    return pagina + sezione;
 }
