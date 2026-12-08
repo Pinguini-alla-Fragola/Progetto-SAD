@@ -230,17 +230,9 @@
                                 <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" required></textarea></label>
                                 <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
                             </div></fieldset>
-                            <fieldset class="modulo-riquadro"><legend>Destinatari</legend>
-                                <div class="campo"><label class="sr-only" for="comunicazione-destinatari">Invia a</label><select id="comunicazione-destinatari" class="form-control" name="destinatariTipo" required data-scelte="schede">
-                                    <option value="TUTTE_LE_OPT">Tutte le OPT</option>
-                                    <option value="GRUPPO_OPT">Un gruppo di OPT</option>
-                                    <option value="TUTTI_GLI_OPERATORI">Tutti gli operatori</option>
-                                    <option value="GRUPPO_OPERATORI">Un gruppo di operatori</option>
-                                </select></div>
-                                <fieldset class="campo-scelte" data-destinatari data-gruppo hidden disabled>
-                                    <legend>Scegli gli account</legend>
-                                    <div class="picus-choices" data-cerca="Cerca un account" data-genere="m"></div>
-                                </fieldset>
+                            <!--/* Ricerca, comune, tipo, selezione e pagine li aggiunge lo script. */-->
+                            <fieldset class="modulo-riquadro destinatari scelta-destinatari" data-destinatari data-gruppo><legend>Destinatari</legend>
+                                <p class="picus-esito" role="status" data-destinatari-carico>Caricamento dei destinatari…</p>
                             </fieldset>
                             <div class="form-submit">
                                 <button class="btn btn-primary" type="submit">Invia comunicazione</button>
@@ -267,17 +259,6 @@
                                     <label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
                                     <label class="campo campo-esteso">Da inviare entro<input class="form-control" name="scadenza" type="date" max="9999-12-31" required></label>
                                 </div></fieldset>
-                                <fieldset class="modulo-riquadro"><legend>Destinatari</legend>
-                                    <div class="campo"><label class="sr-only" for="promemoria-destinatari">Invia a</label><select id="promemoria-destinatari" class="form-control" name="destinatariTipo" required data-scelte="schede">
-                                        <option value="TUTTI_GLI_OPERATORI">Tutti gli operatori</option>
-                                        <option value="SENZA_SCHEDA">Chi non ha inviato la scheda</option>
-                                        <option value="GRUPPO_OPERATORI">Un gruppo di operatori</option>
-                                    </select></div>
-                                    <fieldset class="campo-scelte" data-destinatari data-gruppo hidden disabled>
-                                        <legend data-gruppo-titolo>Scegli gli operatori</legend>
-                                        <div class="picus-choices" data-cerca="Cerca un account" data-genere="m"></div>
-                                    </fieldset>
-                                </fieldset>
                             </div>
                             <div class="promemoria-anteprima">
                                 <section class="communication-template" data-promemoria-messaggio aria-labelledby="comunicazioni-messaggio-titolo" hidden>
@@ -287,6 +268,10 @@
                                 </section>
                                 <p class="promemoria-vuoto"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg>Scegli la scadenza per vedere il messaggio.</p>
                             </div>
+                            <fieldset class="modulo-riquadro destinatari scelta-destinatari" data-destinatari data-gruppo><legend>Destinatari</legend>
+                                <p class="scelta-nota" data-promemoria-nota>Il promemoria delle schede va agli operatori. All’apertura sono già scelti quelli che non l’hanno inviata.</p>
+                                <p class="picus-esito" role="status" data-destinatari-carico>Caricamento dei destinatari…</p>
+                            </fieldset>
                             <div class="form-submit">
                                 <button class="btn btn-primary" type="submit">Invia promemoria</button>
                                 <p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento della pagina.</p>

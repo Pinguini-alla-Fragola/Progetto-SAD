@@ -26,7 +26,9 @@ class PaginaComunicazioneControllerTest {
             "GRUPPO_OPERATORI, 20, Gruppo di operatori · 20 persone",
             "TUTTI_GLI_OPERATORI, 1, Tutti gli operatori · 1 persona",
             "GRUPPO_OPT, 3, Gruppo di OPT · 3 organizzazioni",
-            "TUTTE_LE_OPT, 1, Tutte le OPT · 1 organizzazione"
+            "TUTTE_LE_OPT, 1, Tutte le OPT · 1 organizzazione",
+            "GRUPPO_OPT_E_OPERATORI, 33, OPT e operatori · 33 destinatari",
+            "GRUPPO_OPT_E_OPERATORI, 1, OPT e operatori · 1 destinatario"
     })
     void platea(TipoDestinatari tipo, int destinatari, String atteso) {
         var comunicazione = new ComunicazioneSalvata(UUID.randomUUID(), "Oggetto", "Testo", tipo,

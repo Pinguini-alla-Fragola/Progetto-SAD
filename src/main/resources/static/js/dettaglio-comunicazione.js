@@ -1,19 +1,20 @@
 /**
  * Pagina di una comunicazione (/comunicazioni/{id}). Testo e allegati arrivano già nella pagina: qui si collegano le
- * parti che cambiano. Al Banco: quanti hanno confermato la lettura, i destinatari dieci alla volta con il filtro per
- * lettura, il promemoria a chi non ha letto e gli avvisi email non partiti. A chi l'ha ricevuta: «Confermo la lettura».
+ * parti che cambiano. Al Banco: quanti hanno confermato la lettura, i destinatari con ricerca, comune, tipo e filtro per
+ * lettura, dieci alla volta, il promemoria a chi non ha letto tra quelli dei filtri e gli avvisi email non partiti. A
+ * chi l'ha ricevuta: «Confermo la lettura».
  */
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
+import { DESTINATARI_PER_PAGINA, ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { formattaDataOra } from './formato-data.js';
 
-export const DESTINATARI_PER_PAGINA = 10;
+export { DESTINATARI_PER_PAGINA };
 
-/** Voci del filtro per lettura: valore, etichetta e quali destinatari tiene. */
-const FILTRI = [
-    ['', 'Tutti', () => true],
+/** Pillole del filtro per lettura: valore, etichetta e quali destinatari tiene. */
+const LETTURA = [
     ['lette', 'Hanno letto', riscontro => Boolean(riscontro.confermataIl)],
     ['non-lette', 'Non ancora', riscontro => !riscontro.confermataIl]
 ];
@@ -33,6 +34,21 @@ export function testoSollecito(sollecitati) {
     return sollecitati === 1 ? 'Promemoria inviato a 1 destinatario.' : `Promemoria inviato a ${sollecitati} destinatari.`;
 }
 
+/**
+ * {@return cosa dice la barra del promemoria: quanti lo riceverebbero, con i filtri attivi e senza chi l'ha già avuto
+ * in questa visita}
+ */
+export function testoDaSollecitare(numero, { filtrato = false, giaSollecitati = false } = {}) {
+    const verbo = numero === 1 ? 'non ha ancora letto' : 'non hanno ancora letto';
+    const resto = giaSollecitati ? ' né ricevuto il promemoria' : '';
+    return `${verbo}${resto}${filtrato ? ', con questi filtri' : ''}`;
+}
+
+/** {@return il testo del pulsante del promemoria per chi è nei filtri} */
+export function azioneSollecito(numero) {
+    return numero === 1 ? 'Promemoria a questo destinatario' : `Promemoria a questi ${numero}`;
+}
+
 /** Nomi uguali, senza contare le maiuscole: sotto il nome serve l'identificativo per distinguerli. */
 function omonimi(riscontri) {
     const conteggi = new Map();
@@ -43,12 +59,13 @@ function omonimi(riscontri) {
     return riscontro => conteggi.get(riscontro.nomeVisualizzato.toLocaleLowerCase('it')) > 1;
 }
 
-/** Riga di un destinatario: nome e comune a sinistra, lettura a destra; l'email non partita solo se c'è. */
+/** Riga di un destinatario: nome, tipo e comune a sinistra, lettura a destra; l'email non partita solo se c'è. */
 export function rigaDestinatario(riscontro, { omonimo = false, avviso } = {}) {
     const riga = el('li', null, 'riga-semplice');
     const chi = el('div');
     chi.append(el('strong', riscontro.nomeVisualizzato));
-    const sotto = [riscontro.comune, omonimo ? 'ID account ' + riscontro.destinatarioId : null].filter(Boolean);
+    const sotto = [descriviDestinatario(riscontro), omonimo ? 'ID account ' + riscontro.destinatarioId : null]
+        .filter(Boolean);
     if (sotto.length) chi.append(el('span', sotto.join(' · '), 'sotto'));
     if (avviso?.stato === 'NON_RIUSCITO') chi.append(el('span', 'Email di avviso non inviata', 'sotto sotto-errore'));
     const stato = el('span', null, 'stato');
@@ -62,7 +79,8 @@ export function rigaDestinatario(riscontro, { omonimo = false, avviso } = {}) {
 
 /**
  * Parte del Banco. Riscontri e avvisi email si leggono insieme all'apertura; dopo un promemoria o un nuovo invio delle
- * email si ridisegna solo quello che cambia, senza perdere filtro e pagina.
+ * email si ridisegna solo quello che cambia, senza perdere filtri e pagina. Chi riceve un promemoria in questa visita
+ * non è proposto per un secondo: il Banco può mandarlo a un comune, poi a un altro.
  */
 function avviaComunicazioneInviata(pagina, id, segui) {
     const parte = selettore => pagina.querySelector(selettore);
@@ -70,76 +88,58 @@ function avviaComunicazioneInviata(pagina, id, segui) {
     const numero = parte('[data-conferme-numero]');
     const testoConferme = parte('[data-conferme-testo]');
     const traccia = parte('[data-traccia]');
-    const sollecito = parte('[data-sollecito]');
-    const esitoSollecito = parte('[data-sollecito-esito]');
     const avvisoEmail = parte('[data-avviso-email]');
-    const filtro = parte('[data-filtro-lettura]');
-    const righe = parte('[data-righe]');
-    const esito = parte('[data-destinatari-esito]');
-    const pagine = parte('[data-pagine]');
-    const testoPagine = parte('[data-pagine-testo]');
-    const precedenti = parte('[data-precedenti]');
-    const successivi = parte('[data-successivi]');
+    const zonaSollecito = parte('[data-sollecito-zona]');
+    const barraSollecito = parte('[data-sollecito-barra]');
+    const testoSollecitare = parte('[data-sollecito-testo]');
+    const sollecito = parte('[data-sollecito]');
+    const azione = parte('[data-sollecito-azione]');
+    const esitoSollecito = parte('[data-sollecito-esito]');
     const email = avvisiEmail(id, { aperto: () => pagina.isConnected });
     conferme.append(email.sezione);
 
-    const stato = { riscontri: [], filtro: '', pagina: 0 };
-    const pulsantiFiltro = new Map();
+    let riscontri = [];
+    let omonimo = omonimi([]);
+    const sollecitati = new Set();
+    let inInvio = false;
+
+    const elenco = new ElencoDestinatari(parte('[data-destinatari]'), {
+        pillole: LETTURA,
+        etichettaPillole: 'Filtra per lettura',
+        filtroTipo: true,
+        barra: zonaSollecito,
+        riga: voce => rigaDestinatario(voce,
+            { omonimo: omonimo(voce), avviso: email.avvisoDi(voce.destinatarioId) }),
+        alDisegno: mostraSollecito
+    });
+
+    /** Chi riceverebbe il promemoria: chi non ha letto tra quelli dei filtri, tranne chi l'ha già avuto ora. */
+    function daSollecitare() {
+        return elenco.filtrate.filter(voce => !voce.confermataIl && !sollecitati.has(voce.destinatarioId));
+    }
+
+    function mostraSollecito() {
+        const nonLetti = elenco.filtrate.filter(voce => !voce.confermataIl);
+        const destinatari = nonLetti.filter(voce => !sollecitati.has(voce.destinatarioId));
+        const { testo, comune, tipo } = elenco.stato;
+        const filtrato = Boolean(testo.trim() || comune || tipo);
+        barraSollecito.hidden = !destinatari.length;
+        const frase = el('span');
+        frase.append(el('strong', String(destinatari.length)), ' ' + testoDaSollecitare(destinatari.length,
+            { filtrato, giaSollecitati: destinatari.length < nonLetti.length }));
+        testoSollecitare.replaceChildren(frase);
+        azione.textContent = azioneSollecito(destinatari.length);
+        sollecito.disabled = inInvio;
+    }
 
     function mostraConferme() {
-        const totale = stato.riscontri.length;
-        const lette = stato.riscontri.filter(riscontro => riscontro.confermataIl).length;
+        const totale = riscontri.length;
+        const lette = riscontri.filter(riscontro => riscontro.confermataIl).length;
         const percentuale = totale ? Math.round(lette * 100 / totale) : 0;
         numero.textContent = `${lette} di ${totale}`;
         testoConferme.textContent = 'hanno confermato la lettura';
         traccia.setAttribute('aria-label', `${percentuale} per cento`);
         traccia.firstElementChild.style.width = percentuale + '%';
-        sollecito.hidden = lette === totale || sollecito.dataset.inviato === 'true';
-    }
-
-    function disegnaFiltri() {
-        filtro.replaceChildren(...FILTRI.map(([valore, etichetta, tiene]) => {
-            const pulsante = el('button', null, 'list-pill');
-            pulsante.type = 'button';
-            const quanti = stato.riscontri.filter(riscontro => tiene(riscontro)).length;
-            pulsante.append(el('span', etichetta), el('b', String(quanti)));
-            pulsante.addEventListener('click', () => {
-                if (stato.filtro === valore) return;
-                stato.filtro = valore;
-                stato.pagina = 0;
-                disegna();
-            });
-            pulsantiFiltro.set(valore, pulsante);
-            return pulsante;
-        }));
-        filtro.hidden = !stato.riscontri.length;
-    }
-
-    function disegna(fuocoPagine = false) {
-        for (const [valore, pulsante] of pulsantiFiltro) pulsante.setAttribute('aria-pressed', String(valore === stato.filtro));
-        const tiene = FILTRI.find(([valore]) => valore === stato.filtro)[2];
-        const scelti = stato.riscontri.filter(riscontro => tiene(riscontro));
-        const pagineTotali = Math.max(1, Math.ceil(scelti.length / DESTINATARI_PER_PAGINA));
-        stato.pagina = Math.min(stato.pagina, pagineTotali - 1);
-        const primo = stato.pagina * DESTINATARI_PER_PAGINA;
-        const visibili = scelti.slice(primo, primo + DESTINATARI_PER_PAGINA);
-        const omonimo = omonimi(stato.riscontri);
-        righe.replaceChildren(...visibili.map(riscontro => rigaDestinatario(riscontro,
-            { omonimo: omonimo(riscontro), avviso: email.avvisoDi(riscontro.destinatarioId) })));
-        righe.hidden = !visibili.length;
-        esito.classList.remove('picus-errore');
-        esito.textContent = stato.riscontri.length && !scelti.length ? 'Nessun destinatario con questo filtro.' : '';
-        testoPagine.textContent = scelti.length ? `${primo + 1}–${primo + visibili.length} di ${scelti.length}` : '';
-        precedenti.disabled = stato.pagina === 0;
-        successivi.disabled = stato.pagina + 1 >= pagineTotali;
-        pagine.hidden = pagineTotali === 1;
-        // Il pulsante premuto può diventare inattivo: il fuoco passa al conteggio, che dice dove si è arrivati.
-        if (fuocoPagine) testoPagine.focus({ preventScroll: true });
-    }
-
-    function vaiA(numeroPagina) {
-        stato.pagina = numeroPagina;
-        disegna(true);
     }
 
     /** Il fatto «Avviso anche via email» vale solo se l'avviso è davvero partito o sta partendo. */
@@ -150,61 +150,67 @@ function avviaComunicazioneInviata(pagina, id, segui) {
     async function carica() {
         conferme.setAttribute('aria-busy', 'true');
         try {
-            const [riscontri] = await Promise.all([api(percorso(id, '/riscontri')), email.carica()]);
-            stato.riscontri = riscontri;
+            const [letti] = await Promise.all([api(percorso(id, '/riscontri')), email.carica()]);
+            riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
+            omonimo = omonimi(riscontri);
             mostraConferme();
             mostraEmail();
-            disegnaFiltri();
-            disegna();
+            elenco.imposta(riscontri);
         } catch (errore) {
             testoConferme.textContent = 'Conferme di lettura non disponibili. Ricarica la pagina per riprovare.';
-            mostraErrore(esito, errore);
+            elenco.mostraProblema(errore.messaggioServer || errore.message);
         } finally {
             conferme.removeAttribute('aria-busy');
         }
     }
 
     /**
-     * Rilettura automatica (#441): le conferme di lettura arrivate compaiono senza cambiare filtro e pagina. Il fuoco
-     * su un filtro resta sullo stesso filtro, ridisegnato con il nuovo conteggio.
+     * Rilettura automatica (#441): le conferme arrivate compaiono tenendo ricerca, comune, tipo, filtro per lettura e
+     * pagina dell'elenco, e chi ha già avuto il promemoria in questa visita. Se la lettura non riesce resta l'elenco di
+     * prima.
      */
     async function aggiornaRiscontri({ automatica = false } = {}) {
-        const conFuoco = [...pulsantiFiltro].find(([, pulsante]) => pulsante === globalThis.document?.activeElement);
-        stato.riscontri = await api(percorso(id, '/riscontri'), { automatica });
+        const letti = await api(percorso(id, '/riscontri'), { automatica });
+        riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
+        omonimo = omonimi(riscontri);
         mostraConferme();
-        disegnaFiltri();
-        disegna();
-        if (conFuoco) pulsantiFiltro.get(conFuoco[0])?.focus();
+        elenco.imposta(riscontri);
     }
 
-    email.alCambio = () => {
-        mostraEmail();
-        disegna();
-    };
-    segui('comunicazioni', aggiornaRiscontri, { id });
-    testoPagine.tabIndex = -1;
-    precedenti.addEventListener('click', () => vaiA(stato.pagina - 1));
-    successivi.addEventListener('click', () => vaiA(stato.pagina + 1));
-    sollecito.addEventListener('click', async () => {
+    /**
+     * Senza filtri e senza promemoria già mandati in questa visita va a tutti quelli che non hanno letto, come il
+     * server fa da sé; altrimenti a quelli dell'elenco, e il server tiene solo chi non ha ancora confermato.
+     */
+    async function sollecita() {
+        const destinatari = daSollecitare();
+        if (!destinatari.length) return;
+        const tutti = !sollecitati.size && destinatari.length === riscontri.filter(voce => !voce.confermataIl).length;
+        inInvio = true;
         sollecito.disabled = true;
         esitoSollecito.classList.remove('picus-errore');
         esitoSollecito.textContent = 'Invio del promemoria…';
         try {
-            const risposta = await api(percorso(id, '/sollecito'), { method: 'POST' });
+            const risposta = await api(percorso(id, '/sollecito'), tutti ? { method: 'POST' }
+                : { method: 'POST', body: { destinatari: destinatari.map(voce => voce.destinatarioId) } });
+            for (const voce of destinatari) sollecitati.add(voce.destinatarioId);
             esitoSollecito.textContent = testoSollecito(risposta?.sollecitati);
-            // Un promemoria per visita: chi vuole mandarne un altro ricarica la pagina, con le conferme aggiornate.
-            sollecito.dataset.inviato = 'true';
-            sollecito.hidden = true;
             esitoSollecito.focus();
             await email.carica();
             mostraEmail();
-            disegna();
         } catch (errore) {
             mostraErrore(esitoSollecito, errore);
         } finally {
-            sollecito.disabled = false;
+            inInvio = false;
+            elenco.disegna();
         }
-    });
+    }
+
+    email.alCambio = () => {
+        mostraEmail();
+        elenco.disegna();
+    };
+    sollecito.addEventListener('click', () => void sollecita());
+    segui('comunicazioni', aggiornaRiscontri, { id });
     return carica();
 }
 

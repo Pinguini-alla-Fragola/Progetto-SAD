@@ -32,6 +32,7 @@ import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
@@ -91,11 +92,13 @@ public class ComunicazioniController {
      *
      * @param id identificativo dell'account
      * @param nome nome mostrato
+     * @param tipo {@code OPT} o {@code OPERATORE}
+     * @param comune comune della sede o del territorio, {@code null} se non è noto
      */
-    public record AccountJson(UUID id, String nome) {
+    public record AccountJson(UUID id, String nome, RuoloUtente tipo, String comune) {
 
         static AccountJson da(AccountSelezionabile account) {
-            return new AccountJson(account.id(), account.nome());
+            return new AccountJson(account.id(), account.nome(), account.tipo(), account.comune());
         }
     }
 
@@ -140,8 +143,10 @@ public class ComunicazioniController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));
     }
 
+    /** Senza {@code tipo}, OPT e operatori attivi in un solo elenco: ricerca e filtri li applica la pagina. */
     @GetMapping("/destinatari")
-    public List<AccountJson> selezionabili(IdentitaAutenticata attore, @RequestParam String tipo) {
+    public List<AccountJson> selezionabili(IdentitaAutenticata attore,
+            @RequestParam(required = false) String tipo) {
         return invio.selezionabili(attore, tipo).stream().map(AccountJson::da).toList();
     }
 

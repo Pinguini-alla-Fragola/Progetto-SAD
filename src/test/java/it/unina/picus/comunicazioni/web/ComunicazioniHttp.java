@@ -253,25 +253,40 @@ final class ComunicazioniHttp {
      * Account selezionabili per un gruppo, come li vede il Banco.
      *
      * @param banco account Banco
-     * @param tipo tipo di destinatari
+     * @param tipo tipo di destinatari; {@code null} per l'elenco unico di OPT e operatori
      * @return identificativi degli account selezionabili
      * @throws Exception se la richiesta non riesce
      */
     List<UUID> destinatari(Account banco, String tipo) throws Exception {
-        MockHttpServletRequestBuilder richiesta = get(DESTINATARI).param("tipo", tipo)
-                .accept(MediaType.APPLICATION_JSON);
+        return elencoDestinatari(banco, tipo).stream().map(account -> UUID.fromString((String) account.get("id")))
+                .toList();
+    }
+
+    /**
+     * Account selezionabili con nome, tipo e comune, come li riceve la pagina del Banco.
+     *
+     * @param banco account Banco
+     * @param tipo tipo di destinatari; {@code null} per l'elenco unico di OPT e operatori
+     * @return una mappa per account, con i campi del JSON
+     * @throws Exception se la richiesta non riesce
+     */
+    List<Map<String, Object>> elencoDestinatari(Account banco, String tipo) throws Exception {
+        MockHttpServletRequestBuilder richiesta = get(DESTINATARI).accept(MediaType.APPLICATION_JSON);
+        if (tipo != null) {
+            richiesta.param("tipo", tipo);
+        }
         MockHttpServletResponse risposta = esegui(banco, richiesta);
         assertEquals(200, risposta.getStatus());
         List<Map<String, Object>> json = JsonPath.read(risposta.getContentAsString(), "$");
-        json.forEach(account -> assertEquals(Set.of("id", "nome"), account.keySet()));
-        return json.stream().map(account -> UUID.fromString((String) account.get("id"))).toList();
+        json.forEach(account -> assertEquals(Set.of("id", "nome", "tipo", "comune"), account.keySet()));
+        return json;
     }
 
     /**
      * Identificativo di un account preso dall'elenco dei selezionabili, come farebbe la pagina del Banco.
      *
      * @param banco account Banco
-     * @param tipo tipo di destinatari a gruppo
+     * @param tipo tipo di destinatari a gruppo; {@code null} per l'elenco unico
      * @param account account da scegliere
      * @return identificativo restituito dal server
      * @throws Exception se la richiesta non riesce
@@ -279,7 +294,7 @@ final class ComunicazioniHttp {
     UUID scegli(Account banco, String tipo, Account account) throws Exception {
         List<UUID> selezionabili = destinatari(banco, tipo);
         assertTrue(selezionabili.contains(account.id()),
-                () -> "account " + account.ruolo() + " del test assente da /destinatari?tipo=" + tipo);
+                () -> "account " + account.ruolo() + " del test assente da /destinatari" + (tipo == null ? "" : "?tipo=" + tipo));
         return selezionabili.get(selezionabili.indexOf(account.id()));
     }
 
@@ -422,7 +437,7 @@ final class ComunicazioniHttp {
 
     // ------------------------------------------------------------------ sessioni
 
-    private MockHttpServletResponse esegui(Account attore, MockHttpServletRequestBuilder richiesta)
+    MockHttpServletResponse esegui(Account attore, MockHttpServletRequestBuilder richiesta)
             throws Exception {
         http.richiediEndpointConsegnato(richiesta);
         return http.esegui(richiesta.session(sessione(attore)));

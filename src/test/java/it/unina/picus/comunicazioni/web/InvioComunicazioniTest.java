@@ -5,10 +5,12 @@ import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.inviata;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.MatchResult;
@@ -90,6 +92,10 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
         return combinazioni(TipoDestinatari.TUTTI_GLI_OPERATORI, TipoDestinatari.GRUPPO_OPERATORI);
     }
 
+    static Stream<Arguments> versoOptEOperatori() {
+        return combinazioni(TipoDestinatari.GRUPPO_OPT_E_OPERATORI);
+    }
+
     private static Stream<Arguments> combinazioni(TipoDestinatari... tipi) {
         return Stream.of(tipi).flatMap(tipo -> Stream.of(Modalita.values()).map(modo -> Arguments.of(tipo, modo)));
     }
@@ -106,6 +112,49 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
     @DisplayName("CA-02 · comunicazione a tutti gli operatori interni ed esterni o a un gruppo")
     void invioAgliOperatori(TipoDestinatari tipo, Modalita modalita) throws Exception {
         verificaInvio(tipo, modalita);
+    }
+
+    @ParameterizedTest(name = "{0} via {1}")
+    @MethodSource("versoOptEOperatori")
+    @DisplayName("Gruppo misto · OPT e operatori scelti dall'elenco unico: la ricevono solo loro")
+    void invioAOptEOperatori(TipoDestinatari tipo, Modalita modalita) throws Exception {
+        verificaInvio(tipo, modalita);
+    }
+
+    @Test
+    @DisplayName("Elenco unico dei destinatari: OPT e operatori attivi con tipo e comune, il Banco escluso")
+    void elencoUnico() throws Exception {
+        Account banco = scenario.banco();
+        Account opt = scenario.optRichiedente();
+        Account operatore = scenario.operatore(TipoErogatore.ESTERNO_PAGATO_BANCO);
+
+        List<Map<String, Object>> elenco = comunicazioni.elencoDestinatari(banco, null);
+
+        Map<String, Object> voceOpt = voce(elenco, opt);
+        Map<String, Object> voceOperatore = voce(elenco, operatore);
+        assertEquals("OPT", voceOpt.get("tipo"));
+        assertEquals("OPERATORE", voceOperatore.get("tipo"));
+        assertTrue(elenco.stream().noneMatch(account -> banco.id().toString().equals(account.get("id"))),
+                "il Banco non è tra i destinatari");
+        assertTrue(elenco.stream().allMatch(account -> List.of("OPT", "OPERATORE").contains(account.get("tipo"))),
+                "solo OPT e operatori");
+        List<String> nomi = elenco.stream().map(account -> ((String) account.get("nome")).toLowerCase(Locale.ITALIAN))
+                .toList();
+        assertEquals(nomi.stream().sorted().toList(), nomi, "in ordine di nome");
+    }
+
+    @Test
+    @DisplayName("Elenco dei destinatari con un tipo inesistente: 400, come un invio con quel tipo")
+    void elencoTipoInesistente() throws Exception {
+        var risposta = comunicazioni.esegui(scenario.banco(), get(ComunicazioniHttp.DESTINATARI)
+                .param("tipo", "SCONOSCIUTO").accept(MediaType.APPLICATION_JSON));
+
+        assertEquals(400, risposta.getStatus());
+    }
+
+    private static Map<String, Object> voce(List<Map<String, Object>> elenco, Account account) {
+        return elenco.stream().filter(voce -> account.id().toString().equals(voce.get("id"))).findFirst()
+                .orElseThrow(() -> new AssertionError(account.ruolo() + " del test assente dall'elenco unico"));
     }
 
     /**
@@ -150,6 +199,14 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
                         comunicazioni.scegli(banco, tipo.name(), esterno));
                 ricevono = List.of(interno, esterno);
                 esclusi = List.of(terzo, optA);
+            }
+            case GRUPPO_OPT_E_OPERATORI -> {
+                List<UUID> selezionabili = comunicazioni.destinatari(banco, null);
+                assertTrue(selezionabili.containsAll(List.of(optA.id(), optB.id(), interno.id(), esterno.id())),
+                        "nell'elenco unico ci sono OPT e operatori");
+                gruppo = List.of(comunicazioni.scegli(banco, null, optA), comunicazioni.scegli(banco, null, interno));
+                ricevono = List.of(optA, interno);
+                esclusi = List.of(optB, esterno);
             }
             default -> throw new IllegalArgumentException(tipo.name());
         }

@@ -124,7 +124,7 @@ function bloccoScheda({ titolo, voci }) {
     return box;
 }
 
-/** Apre il promemoria delle Comunicazioni già impostato per chi non ha inviato nel trimestre mostrato. */
+/** Apre il promemoria delle Comunicazioni sul trimestre mostrato: chi non ha inviato è già scelto. */
 function apriPromemoria(documento, tipo, trimestre) {
     documento.querySelector('.area-nav a[href="#comunicazioni"]')?.click();
     documento.getElementById('comunicazioni-tab-promemoria')?.click();
@@ -139,7 +139,6 @@ function apriPromemoria(documento, tipo, trimestre) {
     imposta('datiRichiesti', TIPI[tipo].promemoria, 'change');
     imposta('anno', String(trimestre.anno), 'input', 'change');
     imposta('trimestre', String(trimestre.numero), 'input', 'change');
-    if (tipo === 'operatori') imposta('destinatariTipo', 'SENZA_SCHEDA', 'change');
 }
 
 /**

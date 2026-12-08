@@ -60,7 +60,7 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     List<AccountJpa> findByRuolo(RuoloUtente ruolo);
 
     /**
-     * Proietta i soli identificativi e nomi degli account richiesti, in qualsiasi stato.
+     * Proietta i soli identificativi, nomi e ruoli degli account richiesti, in qualsiasi stato.
      *
      * @param ids identificativi da cercare
      * @return una proiezione per account trovato
@@ -80,7 +80,7 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
         Instant getDatiScadutiFinoA();
     }
 
-    /** Proiezione usata per risolvere i nomi negli storici degli altri moduli. */
+    /** Proiezione usata per risolvere nomi e ruoli negli storici degli altri moduli. */
     interface NomeAccount {
 
         /** @return identificativo dell'account */
@@ -88,6 +88,9 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
 
         /** @return nome visualizzato dell'account */
         String getNome();
+
+        /** @return ruolo dell'account */
+        RuoloUtente getRuolo();
     }
 
     /**

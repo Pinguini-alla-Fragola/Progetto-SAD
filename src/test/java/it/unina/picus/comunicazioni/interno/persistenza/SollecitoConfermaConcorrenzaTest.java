@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +40,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * Promemoria del Banco e conferma di lettura dello stesso destinatario in due transazioni distinte su PostgreSQL. In
  * entrambi gli ordini chi ha confermato resta con la notifica letta, e il promemoria non conta né rimette in coda chi
  * ha confermato prima di lui. {@code pg_blocking_pids} assicura che la seconda transazione aspetti davvero la prima.
+ * Un promemoria ai soli account scelti blocca solo le loro righe: non aspetta né trattiene le conferme degli altri.
  */
 @IntegrazionePostgresql
 @DisplayName("Promemoria a chi non ha letto e conferma concorrente su PostgreSQL")
@@ -112,6 +114,52 @@ class SollecitoConfermaConcorrenzaTest {
         assertThat(lettaIl(id, optB)).isNull();
     }
 
+    @Test
+    @DisplayName("Promemoria a un solo account: non aspetta la conferma in corso di un altro destinatario")
+    void sceltiNonAspettanoGliAltri() throws Exception {
+        UUID id = comunicazione();
+
+        var esito = secondaSenzaAttesa(
+                () -> archivio.registraPrimaConferma(id, optA, CONFERMA),
+                () -> archivio.sollecitaChiNonHaLetto(id, Set.of(optB), PROMEMORIA));
+
+        assertThat(esito.prima()).isPresent();
+        assertThat(esito.seconda()).isEqualTo(OptionalInt.of(1));
+        assertThat(registrataIl(id, optB)).isEqualTo(PROMEMORIA);
+        assertThat(lettaIl(id, optA)).isEqualTo(CONFERMA);
+        assertThat(registrataIl(id, optA)).isNotEqualTo(PROMEMORIA);
+    }
+
+    @Test
+    @DisplayName("Promemoria a un solo account in corso: la conferma di un altro destinatario non aspetta")
+    void sceltiNonTrattengonoGliAltri() throws Exception {
+        UUID id = comunicazione();
+
+        var esito = secondaSenzaAttesa(
+                () -> archivio.sollecitaChiNonHaLetto(id, Set.of(optB), PROMEMORIA),
+                () -> archivio.registraPrimaConferma(id, optA, CONFERMA));
+
+        assertThat(esito.prima()).isEqualTo(OptionalInt.of(1));
+        assertThat(esito.seconda()).isPresent();
+        assertThat(confermata(id, optA)).isTrue();
+        assertThat(lettaIl(id, optA)).isEqualTo(CONFERMA);
+        assertThat(registrataIl(id, optB)).isEqualTo(PROMEMORIA);
+    }
+
+    @Test
+    @DisplayName("Promemoria senza account scelti: nessuna riga bloccata e nessuno sollecitato")
+    void sceltiVuotiNonBloccano() throws Exception {
+        UUID id = comunicazione();
+
+        var esito = secondaSenzaAttesa(
+                () -> archivio.registraPrimaConferma(id, optA, CONFERMA),
+                () -> archivio.sollecitaChiNonHaLetto(id, Set.of(), PROMEMORIA));
+
+        assertThat(esito.seconda()).isEqualTo(OptionalInt.of(0));
+        assertThat(registrataIl(id, optB)).isNotEqualTo(PROMEMORIA);
+        assertThat(istante(email(id, optB).get("aggiornato_il"))).isEqualTo(INVIO);
+    }
+
     // ------------------------------------------------------------------ supporto
 
     private record Esito<P, S>(P prima, S seconda) {}
@@ -142,6 +190,42 @@ class SollecitoConfermaConcorrenzaTest {
                 rilascia.countDown();
             }
             return new Esito<>(futuraPrima.get(15, TimeUnit.SECONDS), futuraSeconda.get(15, TimeUnit.SECONDS));
+        } finally {
+            rilascia.countDown();
+            pool.shutdown();
+            if (!pool.awaitTermination(15, TimeUnit.SECONDS)) {
+                pool.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Esegue la prima operazione in una transazione che resta aperta, e la seconda in un'altra transazione che deve
+     * finire prima che la prima faccia commit: se aspettasse i suoi lock il test fallirebbe.
+     */
+    private <P, S> Esito<P, S> secondaSenzaAttesa(Callable<P> prima, Callable<S> seconda) throws Exception {
+        CountDownLatch primaEseguita = new CountDownLatch(1);
+        CountDownLatch rilascia = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<P> futuraPrima = pool.submit(() -> new TransactionTemplate(transazioni).execute(stato -> {
+                P risultato = chiama(prima);
+                primaEseguita.countDown();
+                attendi(rilascia);
+                return risultato;
+            }));
+            assertThat(primaEseguita.await(10, TimeUnit.SECONDS)).as("la prima transazione deve partire").isTrue();
+            Future<S> futuraSeconda = pool.submit(() -> new TransactionTemplate(transazioni)
+                    .execute(stato -> chiama(seconda)));
+            S risultatoSeconda;
+            try {
+                risultatoSeconda = futuraSeconda.get(5, TimeUnit.SECONDS);
+            } catch (TimeoutException ex) {
+                throw new AssertionError("La seconda transazione non doveva aspettare i lock della prima", ex);
+            } finally {
+                rilascia.countDown();
+            }
+            return new Esito<>(futuraPrima.get(15, TimeUnit.SECONDS), risultatoSeconda);
         } finally {
             rilascia.countDown();
             pool.shutdown();
