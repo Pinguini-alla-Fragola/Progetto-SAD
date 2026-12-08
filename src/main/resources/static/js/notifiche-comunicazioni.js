@@ -7,7 +7,7 @@ function testoAccessibile(numero) {
 
 /**
  * Mostra accanto alla voce «Comunicazioni» quante comunicazioni ricevute aspettano la conferma di ricezione.
- * Aprire una comunicazione non la toglie dal conteggio: serve il pulsante «Confermo la ricezione».
+ * Aprire una comunicazione non la toglie dal conteggio: serve il pulsante «Confermo la lettura».
  * Il conteggio si aggiorna all'apertura della pagina, quando si entra nella sezione e quando la scheda del
  * browser torna visibile, così una comunicazione arrivata nel frattempo compare senza ricaricare la pagina.
  */

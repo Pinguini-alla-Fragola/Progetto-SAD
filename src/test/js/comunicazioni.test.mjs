@@ -7,8 +7,8 @@
  * Il DOM finto copre solo ciò che usano comunicazioni.js, elenco-comunicazioni.js e communication-view.js
  * all'avvio e nell'invio: createElement, Option, append, replaceChildren, remove, textContent, classList,
  * dataset, attributi, eventi, querySelector/querySelectorAll/matches/closest su selettori semplici (tag, #id,
- * .classe, [attributo], [attributo="valore"], :checked, discendenti), form.elements con namedItem, reset e focus.
- * Solo dati sintetici.
+ * .classe, [attributo], [attributo="valore"], :checked, discendenti), form.elements con namedItem, reset, focus e
+ * showModal del dialog di conferma. Solo dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ function inKebab(nome) {
 /** Selettore composto senza combinatori: tag, #id, .classe, [attr], [attr="valore"], :checked. */
 function composto(testo) {
     const parti = { tag: null, id: null, classi: [], attributi: [], checked: false };
-    const token = /^([a-z]+)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|(:checked)/g;
+    const token = /^([a-z][a-z0-9]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|(:checked)/g;
     let resto = testo;
     while (resto) {
         token.lastIndex = 0;
@@ -223,6 +223,12 @@ class Elemento {
 
     focus() {}
 
+    /** Solo per dialog: il test lo trova in document.dialogAperto e lo chiude come farebbe l'utente. */
+    showModal() {
+        this.open = true;
+        globalThis.document.dialogAperto = this;
+    }
+
     /** Solo per form: i controlli con un nome, come form.elements del browser. */
     get elements() {
         const form = this;
@@ -371,9 +377,22 @@ async function finche(condizione, descrizione) {
     assert.fail('condizione non raggiunta: ' + descrizione);
 }
 
-async function invia(form, chiamate) {
+/** Attende il dialog di conferma, ne controlla la domanda e lo chiude con il pulsante scelto. */
+async function rispondiAllaConferma(domanda, risposta = 'conferma') {
+    await finche(() => document.dialogAperto, 'dialog di conferma aperto');
+    const dialog = document.dialogAperto;
+    delete document.dialogAperto;
+    assert.equal(dialog.querySelector('h2').textContent, domanda);
+    assert.equal(dialog.querySelector('#testo-conferma-presa').textContent, 'Dopo l’invio non si può modificare.');
+    dialog.returnValue = risposta;
+    dialog.open = false;
+    dialog.dispatchEvent({ type: 'close' });
+}
+
+async function invia(form, chiamate, domanda) {
     const esito = form.querySelector('.picus-esito');
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await rispondiAllaConferma(domanda);
     await finche(() => esito.textContent.startsWith('Comunicazione inviata'), 'invio completato');
     const post = chiamate.filter(chiamata => chiamata.metodo === 'POST');
     assert.equal(post.length, 1, 'esattamente un invio');
@@ -425,7 +444,7 @@ test('CA-06 · il testo mostrato è quello inviato per impostazione predefinita 
     const contenuto = promemoria.querySelector('[data-promemoria-testo]').textContent;
     assert.equal(titolo, TITOLO_PROMEMORIA);
     assert.equal(contenuto, TESTO_PROMEMORIA);
-    const post = await invia(promemoria, chiamate);
+    const post = await invia(promemoria, chiamate, 'Inviare il promemoria a tutti gli operatori?');
 
     await verificaInvio(chiamate, post, {
         titolo, contenuto, genere: 'PROMEMORIA', destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null
@@ -444,7 +463,7 @@ test('il promemoria a operatori selezionati lascia intatta la bozza della comuni
     await scegliGruppo(promemoria, 'GRUPPO_OPERATORI');
     promemoria.querySelectorAll('input[name="gruppo"]')[0].checked = false;
     promemoria.querySelectorAll('input[name="gruppo"]')[1].checked = true;
-    const post = await invia(promemoria, chiamate);
+    const post = await invia(promemoria, chiamate, 'Inviare il promemoria a 1 operatore?');
 
     await verificaInvio(chiamate, post, {
         titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA, genere: 'PROMEMORIA',
@@ -465,7 +484,7 @@ test('la comunicazione libera conserva oggetto e testo propri con una bozza di p
     form.elements.contenuto.value = 'Testo manuale sintetico';
     await scegliGruppo(form, 'GRUPPO_OPT');
 
-    const post = await invia(form, chiamate);
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
 
     await verificaInvio(chiamate, post, {
         titolo: 'Oggetto manuale sintetico', contenuto: 'Testo manuale sintetico', genere: 'COMUNICAZIONE',
@@ -498,7 +517,7 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
     impostaPeriodo(promemoria);
     assert.deepEqual(promemoria.elements.destinatariTipo.querySelectorAll('option').map(opzione => opzione.value),
         ['TUTTE_LE_OPT', 'GRUPPO_OPT']);
-    const post = await invia(promemoria, chiamate);
+    const post = await invia(promemoria, chiamate, 'Inviare il promemoria a tutte le OPT?');
     await verificaInvio(chiamate, post, {
         titolo: 'Promemoria conteggi trimestrali – 3º trimestre 2026',
         contenuto: 'Vi ricordiamo di registrare i conteggi del 3º trimestre 2026 entro il 15 ottobre 2026.\n\n'
@@ -531,9 +550,25 @@ test('«Chi non ha inviato la scheda» seleziona solo gli operatori mancanti e i
     assert.equal(promemoria.querySelector('input[name="gruppo"]').checked, true);
     assert.ok(chiamate.some(({ url }) =>
         url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3&pagina=0&dimensione=100'));
-    const post = await invia(promemoria, chiamate);
+    const post = await invia(promemoria, chiamate, 'Inviare il promemoria a 1 operatore?');
     await verificaInvio(chiamate, post, {
         titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA, genere: 'PROMEMORIA',
         destinatariTipo: 'GRUPPO_OPERATORI', gruppo: [ACCOUNT[1].id]
     });
+});
+
+test('annullare la conferma non invia nulla e lascia la bozza intatta', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    form.elements.titolo.value = 'Oggetto manuale sintetico';
+    form.elements.contenuto.value = 'Testo manuale sintetico';
+    await scegliGruppo(form, 'GRUPPO_OPT');
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?', 'annulla');
+    await new Promise(risolvi => setTimeout(risolvi, 0));
+
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+    assert.equal(form.elements.titolo.value, 'Oggetto manuale sintetico');
+    assert.equal(form.querySelector('fieldset.campi-form').disabled, false);
+    assert.equal(document.body.querySelector('dialog'), null, 'il dialog chiuso esce dal DOM');
 });

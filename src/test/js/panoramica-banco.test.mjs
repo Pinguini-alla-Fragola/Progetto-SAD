@@ -1,0 +1,78 @@
+/*
+ * Card «Conferme di lettura» della panoramica del Banco: per ogni comunicazione recente il titolo, la barra e la quota
+ * di destinatari che hanno confermato, come percentuale e come «202 su 452». Si verificano l'arrotondamento ai bordi,
+ * il testo letto dai lettori di schermo e il template della card. Il DOM è quello minimo condiviso dai test
+ * dell'interfaccia; solo dati sintetici.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { percentualeConferme, rigaConferme } from '../../main/resources/static/js/area-banco.js';
+
+const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
+
+function installaDocumento(t) {
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    const documento = { createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }) };
+    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+}
+
+test('la percentuale si arrotonda ma dice 100 solo con tutti e 0 solo con nessuno', () => {
+    assert.equal(percentualeConferme(202, 452), 45);
+    assert.equal(percentualeConferme(351, 452), 78);
+    assert.equal(percentualeConferme(13, 20), 65);
+    assert.equal(percentualeConferme(452, 452), 100);
+    assert.equal(percentualeConferme(451, 452), 99, 'manca ancora una conferma');
+    assert.equal(percentualeConferme(1, 452), 1, 'una conferma c’è già');
+    assert.equal(percentualeConferme(0, 452), 0);
+});
+
+test('una comunicazione senza destinatari o con dati mancanti vale 0 invece di un numero non valido', () => {
+    assert.equal(percentualeConferme(0, 0), 0);
+    assert.equal(percentualeConferme(3, 0), 0);
+    assert.equal(percentualeConferme(undefined, 10), 0);
+    assert.equal(percentualeConferme(4, undefined), 0);
+    assert.equal(percentualeConferme(null, null), 0);
+});
+
+test('la riga mostra titolo, percentuale e «202 su 452»; la barra è larga quanto la percentuale e resta muta', t => {
+    installaDocumento(t);
+    const riga = rigaConferme({ titolo: 'Orari degli sportelli', destinatari: 452, confermate: 202 });
+
+    assert.equal(riga.tagName, 'LI');
+    assert.equal(riga.querySelector('.pan-nome').textContent, 'Orari degli sportelli');
+    const quota = riga.querySelector('.pan-quota');
+    assert.equal(quota.querySelector('strong').textContent, '45%');
+    assert.equal(quota.querySelector('span').textContent, '202 su 452');
+    const traccia = riga.querySelector('.pan-traccia');
+    assert.equal(traccia.getAttribute('aria-hidden'), 'true', 'i numeri accanto dicono già la stessa cosa');
+    assert.equal(traccia.querySelector('.pan-piena').style.width, '45%');
+    assert.equal(riga.title, 'Orari degli sportelli: 202 su 452 hanno confermato la lettura');
+    assert.deepEqual(riga.children.map(figlio => figlio.className), ['pan-nome', 'pan-traccia', 'pan-quota'],
+        'titolo a sinistra, barra al centro, numeri a destra');
+});
+
+test('i numeri grandi hanno il separatore delle migliaia e un titolo vuoto diventa «Senza oggetto»', t => {
+    installaDocumento(t);
+    const riga = rigaConferme({ titolo: '', destinatari: 20000, confermate: 12040 });
+
+    assert.equal(riga.querySelector('.pan-nome').textContent, 'Senza oggetto');
+    assert.equal(riga.querySelector('.pan-quota span').textContent, '12.040 su 20.000');
+    assert.equal(riga.querySelector('.pan-quota strong').textContent, '60%');
+
+    const nessuna = rigaConferme({ titolo: 'Incontro di coordinamento', destinatari: 20, confermate: 0 });
+    assert.equal(nessuna.querySelector('.pan-quota strong').textContent, '0%');
+    assert.equal(nessuna.querySelector('.pan-piena').style.width, '0%');
+});
+
+test('il template chiama la card «Conferme di lettura» e spiega in una riga cosa conta', () => {
+    const html = readFileSync(DASHBOARD, 'utf8');
+    const card = html.match(/<section[^>]*aria-labelledby="pan-ricezioni"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+
+    assert.match(card, /<h2 id="pan-ricezioni">Conferme di lettura<\/h2>/);
+    assert.match(card, /Quanti destinatari hanno confermato di aver letto le ultime comunicazioni\./);
+    assert.match(card, /<div id="pan-comunicazioni"><\/div>/);
+    assert.doesNotMatch(html, /Comunicazioni confermate/);
+});

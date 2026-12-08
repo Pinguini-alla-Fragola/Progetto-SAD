@@ -1,0 +1,281 @@
+package it.unina.picus.comunicazioni.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SessioneDiProva;
+
+/**
+ * Pagina di una comunicazione ({@code GET /comunicazioni/{id}}) e promemoria a chi non ha letto ({@code POST
+ * /api/comunicazioni/{id}/sollecito}), con login reale e PostgreSQL. La comunicazione nasce dall'invio del Banco;
+ * notifiche e avvisi email si leggono e si preparano direttamente nel database.
+ */
+@IntegrazionePostgresql
+@DisplayName("Pagina della comunicazione e promemoria a chi non ha letto: integrazione su HTTP e PostgreSQL")
+class PaginaComunicazioneIntegrazioneTest {
+
+    private static final String PAGINA = "/comunicazioni/{id}";
+    private static final String SOLLECITO = "/api/comunicazioni/{id}/sollecito";
+    private static final String CONFERMA = "/api/comunicazioni/{id}/ricezione";
+    private static final Instant PRIMA = Instant.parse("2026-01-01T08:00:00Z");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PasswordEncoder encoder;
+
+    @Autowired
+    private PlatformTransactionManager transazioni;
+
+    private DatiSintetici dati;
+    private AccessoDiProva accesso;
+    private final Map<UUID, SessioneDiProva> sessioni = new HashMap<>();
+
+    private UUID banco;
+    private UUID optA;
+    private UUID optB;
+    private UUID optEstranea;
+    private UUID operatore;
+
+    @BeforeEach
+    void prepara() {
+        svuotaDati();
+        dati = new DatiSintetici(jdbc);
+        accesso = new AccessoDiProva(mvc, jdbc, encoder);
+        sessioni.clear();
+
+        banco = dati.banco("Banco di prova");
+        optA = dati.opt("OPT A", "napoli");
+        optB = dati.opt("OPT B", "portici");
+        optEstranea = dati.opt("OPT estranea", "napoli");
+        operatore = dati.operatore("Operatore A", "INTERNO_BANCO", "napoli", false);
+    }
+
+    @AfterEach
+    void svuotaDati() {
+        new TransactionTemplate(transazioni).executeWithoutResult(stato -> new DatiSintetici(jdbc).svuota());
+    }
+
+    // ------------------------------------------------------------------ pagina
+
+    @Test
+    @DisplayName("Il Banco vede testo, platea e il ritorno all'elenco da cui arriva")
+    void paginaDelBanco() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Primo paragrafo.\n\nSecondo paragrafo.", optA, optB);
+
+        String html = pagina(banco, id);
+
+        assertThat(html).contains("Comunicazione inviata", "Ritiro di dicembre", "<p>Primo paragrafo.</p>",
+                "<p>Secondo paragrafo.</p>", "Gruppo di OPT · 2 organizzazioni",
+                "href=\"/banco/dashboard?vista=inviate#comunicazioni\"", "data-conferme",
+                "Promemoria a chi non ha letto", "data-destinatari", "data-comunicazione-id=\"" + id + "\"");
+        assertThat(html).doesNotContain("Confermo la lettura");
+    }
+
+    @Test
+    @DisplayName("Un promemoria riporta il Banco all'elenco dei promemoria inviati")
+    void paginaDelPromemoria() throws Exception {
+        UUID id = invia("PROMEMORIA", "Promemoria scheda", "Testo sintetico", optA);
+
+        assertThat(pagina(banco, id)).contains("Promemoria inviato",
+                "href=\"/banco/dashboard?vista=promemoria-inviati#comunicazioni\"",
+                "Gruppo di OPT · 1 organizzazione");
+    }
+
+    @Test
+    @DisplayName("Il destinatario vede la richiesta di conferma; dopo la conferma, la sua data")
+    void paginaDelDestinatario() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+
+        String daConfermare = pagina(optA, id);
+        assertThat(daConfermare).contains("Dal Banco", "Ritiro di dicembre", "Confermo la lettura",
+                "href=\"/opt/dashboard#comunicazioni\"");
+        assertThat(daConfermare).doesNotContain("data-conferme", "data-destinatari", "organizzazioni");
+
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+
+        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Confermo la lettura");
+    }
+
+    @Test
+    @DisplayName("Chi non è fra i destinatari riceve il diniego, anche per una comunicazione inesistente")
+    void estranei() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+
+        come(optEstranea).get(PAGINA, id).andExpect(status().isForbidden());
+        come(operatore).get(PAGINA, id).andExpect(status().isForbidden());
+        come(optEstranea).get(PAGINA, UUID.randomUUID()).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Comunicazione inesistente: pagina 404 per il Banco; chi non ha fatto l'accesso va al login")
+    void inesistenteEAnonimo() throws Exception {
+        come(banco).get(PAGINA, UUID.randomUUID()).andExpect(status().isNotFound());
+        mvc.perform(get(PAGINA, UUID.randomUUID())).andExpect(status().is3xxRedirection());
+    }
+
+    // ------------------------------------------------------------------ promemoria
+
+    @Test
+    @DisplayName("Il promemoria rimette fra le non lette la notifica di chi non ha confermato e lo dice al Banco")
+    void sollecito() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+        jdbc.update("""
+                update comunicazioni_avvisi_operativi set letta_il = ?, registrato_il = ? where comunicazione_id = ?
+                """, OffsetDateTime.parse("2026-01-02T08:00:00Z"), OffsetDateTime.parse("2026-01-01T08:00:00Z"), id);
+        Instant inizio = Instant.now();
+
+        come(banco).post(SOLLECITO, null, id).andExpect(status().isOk()).andExpect(jsonPath("$.sollecitati").value(1));
+
+        Map<UUID, Notifica> notifiche = notifiche(id);
+        assertThat(notifiche).containsOnlyKeys(optA, optB);
+        assertThat(notifiche.get(optB).lettaIl()).isNull();
+        assertThat(notifiche.get(optB).registrataIl()).isAfterOrEqualTo(inizio.minusSeconds(1));
+        assertThat(notifiche.get(optA).lettaIl()).isNotNull();
+        assertThat(notifiche.get(optA).registrataIl()).isEqualTo(PRIMA);
+        assertThat(registrati(id)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Una notifica già tolta si registra di nuovo, con il tipo del genere della comunicazione")
+    void notificaMancante() throws Exception {
+        UUID id = invia("PROMEMORIA", "Promemoria scheda", "Testo sintetico", optA);
+        jdbc.update("delete from comunicazioni_avvisi_operativi where comunicazione_id = ?", id);
+
+        come(banco).post(SOLLECITO, null, id).andExpect(status().isOk()).andExpect(jsonPath("$.sollecitati").value(1));
+
+        assertThat(jdbc.queryForList("select tipo from comunicazioni_avvisi_operativi where comunicazione_id = ?",
+                String.class, id)).containsExactly("PROMEMORIA_RICEVUTO");
+    }
+
+    @Test
+    @DisplayName("Il promemoria rimette in coda l'email di avviso solo di chi non ha confermato")
+    void emailDiChiNonHaLetto() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+        // Esiti già chiusi: il lavoro di consegna considera solo gli avvisi in coda, quindi non li tocca.
+        jdbc.update("""
+                update comunicazioni_avvisi_email set stato = 'NON_RIUSCITO', tentativi = 3, disponibile_dal = null,
+                       aggiornato_il = ? where comunicazione_id = ?
+                """, OffsetDateTime.parse("2026-01-01T08:00:00Z"), id);
+
+        come(banco).post(SOLLECITO, null, id).andExpect(status().isOk());
+
+        Map<UUID, Map<String, Object>> email = jdbc.queryForList("""
+                select destinatario_id, stato, aggiornato_il from comunicazioni_avvisi_email where comunicazione_id = ?
+                """, id).stream().collect(Collectors.toMap(riga -> (UUID) riga.get("destinatario_id"), riga -> riga));
+        assertThat(email.get(optA).get("stato")).isEqualTo("NON_RIUSCITO");
+        assertThat(istante(email.get(optA).get("aggiornato_il"))).isEqualTo(PRIMA);
+        // Rimesso in coda; la consegna può averlo già ripreso, ma non è più l'esito chiuso di prima.
+        assertThat(istante(email.get(optB).get("aggiornato_il"))).isAfter(PRIMA);
+        assertThat(email.get(optB).get("stato")).isNotEqualTo("NON_RIUSCITO");
+    }
+
+    @Test
+    @DisplayName("Se hanno già confermato tutti non parte nessun promemoria")
+    void tuttiHannoLetto() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+
+        come(banco).post(SOLLECITO, null, id).andExpect(status().isOk()).andExpect(jsonPath("$.sollecitati").value(0));
+        assertThat(registrati(id)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Solo il Banco sollecita; una comunicazione inesistente dà 404")
+    void accessiAlSollecito() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+
+        come(optA).post(SOLLECITO, null, id).andExpect(status().isForbidden());
+        come(operatore).post(SOLLECITO, null, id).andExpect(status().isForbidden());
+        come(banco).post(SOLLECITO, null, UUID.randomUUID()).andExpect(status().isNotFound());
+        assertThat(registrati(id)).isZero();
+    }
+
+    // ------------------------------------------------------------------ supporto
+
+    /** Notifica di un destinatario: quando è stata registrata e se è stata letta. */
+    private record Notifica(Instant registrataIl, Instant lettaIl) {}
+
+    private UUID invia(String genere, String titolo, String contenuto, UUID... gruppo) throws Exception {
+        String elenco = List.of(gruppo).stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", "));
+        String json = """
+                {"titolo": "%s", "contenuto": "%s", "genere": "%s", "destinatariTipo": "GRUPPO_OPT", "gruppo": [%s]}
+                """.formatted(titolo, contenuto.replace("\n", "\\n"), genere, elenco);
+        String corpo = come(banco).post("/api/comunicazioni", json)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return UUID.fromString(JsonPath.read(corpo, "$.id"));
+    }
+
+    private String pagina(UUID account, UUID comunicazione) throws Exception {
+        return come(account).get(PAGINA, comunicazione).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private SessioneDiProva come(UUID account) throws Exception {
+        SessioneDiProva sessione = sessioni.get(account);
+        if (sessione == null) {
+            sessione = accesso.accedi(account);
+            sessioni.put(account, sessione);
+        }
+        return sessione;
+    }
+
+    private Map<UUID, Notifica> notifiche(UUID comunicazione) {
+        Map<UUID, Notifica> esito = new HashMap<>();
+        jdbc.query("""
+                select destinatario_id, registrato_il, letta_il from comunicazioni_avvisi_operativi
+                where comunicazione_id = ?
+                """, rs -> {
+            OffsetDateTime letta = rs.getObject("letta_il", OffsetDateTime.class);
+            esito.put(rs.getObject("destinatario_id", UUID.class), new Notifica(
+                    rs.getObject("registrato_il", OffsetDateTime.class).toInstant(),
+                    letta == null ? null : letta.toInstant()));
+        }, comunicazione);
+        return esito;
+    }
+
+    private static Instant istante(Object valore) {
+        return valore instanceof OffsetDateTime data ? data.toInstant() : ((java.sql.Timestamp) valore).toInstant();
+    }
+
+    /** Promemoria riusciti registrati nel registro delle operazioni per la comunicazione. */
+    private int registrati(UUID comunicazione) {
+        return jdbc.queryForObject("""
+                select count(*) from registro_operazioni
+                where operazione = 'COMUNICAZIONE_SOLLECITO' and risorsa = ? and esito = 'RIUSCITA'
+                """, Integer.class, comunicazione.toString());
+    }
+}

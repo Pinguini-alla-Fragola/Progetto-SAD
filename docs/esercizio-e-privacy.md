@@ -188,6 +188,12 @@ pagina tiene il token solo in memoria e offre "Riprova la verifica": non lo
 salva nel browser e non lo rimette nell'indirizzo. Lo scarta quando il server
 risponde che il link non è valido.
 
+Con un link di attivazione valido la verifica risponde anche con l'email
+dell'account (`{"valido": true, "email": ...}`), che la pagina mostra in sola
+lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
+quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
+`{"valido": false}`, senza dati dell'account.
+
 I link spediti prima di questo cambio portano ancora il token nella query
 string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
 dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
@@ -196,9 +202,14 @@ configurare il proxy in modo che non registri la query string di `/attiva` e
 
 ## Avvisi email delle comunicazioni
 
-Ogni comunicazione del Banco accoda un avviso email per destinatario, spedito
-dopo l'invio da un lavoro periodico (`picus.comunicazioni.avvisi-email.intervallo`,
-5 secondi). L'email porta solo il nome del destinatario e il link
+Ogni comunicazione del Banco accoda un avviso email per destinatario. La
+spedizione parte al commit dell'invio, su un thread a parte; un controllo ogni
+60 secondi (`picus.comunicazioni.avvisi-email.intervallo`) riprende i nuovi
+tentativi e quanto è rimasto in coda dopo un riavvio. Lo stesso vale per gli
+inviti delle OPT importate da CSV
+(`picus.utenze.importazione.intervallo-consegna-inviti`).
+
+L'email porta solo il nome del destinatario e il link
 `/dashboard#comunicazioni`: niente titolo, testo, allegati o token. Un errore
 del server di posta si riprova fino a 5 volte con attesa crescente; poi il
 Banco vede l'avviso non riuscito e può ripeterlo. Senza `spring.mail.host`,
@@ -262,6 +273,65 @@ l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
 limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
+
+## Aggiornamenti automatici
+
+`GET /api/eventi` apre il flusso SSE degli aggiornamenti
+([ADR-011](adr/ADR-011-aggiornamenti-sse.md)). Gli eventi sono:
+
+- `pronto`, appena il flusso è aperto: il browser rilegge quello che mostra;
+- `richieste`, `contatti`, `notifiche` e `comunicazioni`, con il dato
+  `{"id":"…"}` quando la modifica riguarda una sola risorsa e `{}` quando ne
+  riguarda più d’una;
+- `battito`, ogni 25 secondi, solo per tenere aperta la connessione;
+- `sostituito`, con id `sostituito`, quando un flusso più recente della stessa
+  sessione o dello stesso account supera il limite e prende il posto di questo.
+  Il flusso poi si chiude e la scheda non lo riapre; una riconnessione con
+  `Last-Event-ID: sostituito` riceve 204.
+
+Il proxy deve passare gli eventi appena arrivano. Verificato con Caddy 2.8.4 e
+2.11.9 e con nginx 1.30 nelle configurazioni predefinite: un segnale arriva al
+browser in meno di 50 ms dall’invio del comando.
+
+- Con Caddy `reverse_proxy` invia subito le risposte `text/event-stream`, anche
+  dietro `encode`. Dalla 2.11 però `encode` comprime il flusso evento per
+  evento, cosa inutile per messaggi di pochi byte: conviene lasciare
+  `/api/eventi` fuori da `encode`.
+
+  ```caddyfile
+  @eventi path /api/eventi
+  handle @eventi {
+      reverse_proxy 127.0.0.1:8080
+  }
+  handle {
+      encode
+      reverse_proxy 127.0.0.1:8080
+  }
+  ```
+
+- Con nginx l’applicazione invia `X-Accel-Buffering: no`, che disattiva il
+  buffer della risposta anche con `proxy_buffering on`. `proxy_read_timeout`
+  (60 secondi di predefinito) deve restare sopra l’intervallo del battito e
+  `gzip_types` non deve comprendere `text/event-stream`.
+- Servire PICUS in HTTP/2: in HTTP/1.1 il browser apre al massimo sei
+  connessioni per sito, e ogni scheda visibile ne tiene una per il flusso.
+
+Anche la compressione di Tomcat (`server.compression.mime-types`) deve
+escludere `text/event-stream`.
+
+Il flusso e le letture con l’header `X-Lettura-Automatica` non rinnovano
+l’inattività: la sessione scade dopo 30 minuti senza azioni dell’utente anche
+con la scheda aperta, e il battito successivo chiude i suoi flussi. I flussi
+si chiudono anche all’uscita, alla revoca, al cambio della password e alla
+rimozione di una passkey.
+
+| Proprietà | Valore | Significato |
+| --- | --- | --- |
+| `picus.aggiornamenti.durata-flusso` | `PT30M` | Durata di un flusso, poi il browser si ricollega |
+| `picus.aggiornamenti.battito` | `PT25S` | Intervallo del battito e del controllo delle sessioni scadute |
+| `picus.aggiornamenti.massimo-per-sessione` | `5` | Flussi per sessione: oltre, il più vecchio riceve `sostituito` |
+| `picus.aggiornamenti.massimo-per-account` | `10` | Flussi per account: oltre, il più vecchio riceve `sostituito` |
+| `picus.aggiornamenti.massimo-connessioni` | `1000` | Flussi nel processo: oltre, 503 con `Retry-After: 30` |
 
 ## Sessioni dopo il cambio della password
 

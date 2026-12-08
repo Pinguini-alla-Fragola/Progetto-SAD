@@ -11,9 +11,11 @@ import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
     from '../../main/resources/static/js/elenco-paginato.js';
 
-function installaDocumento(t) {
+/** Documento finto; {@code posti} associa un selettore al nodo che la pagina avrebbe in quel punto. */
+function installaDocumento(t, posti = {}) {
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = { activeElement: null, createElement: tag => new NodoFinto(tag), querySelector: () => null };
+    const documento = { activeElement: null, createElement: tag => new NodoFinto(tag),
+        querySelector: selettore => posti[selettore] ?? null };
     Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
     t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
     return documento;
@@ -23,8 +25,8 @@ function installaDocumento(t) {
 const righe = (...testi) => testi.map(testo => Object.assign(new NodoFinto('article'), { textContent: testo }));
 
 /** Elenco con una funzione di lettura che registra i parametri e risponde con la pagina restituita dal caso. */
-function elenco(t, rispondi, opzioni = {}) {
-    installaDocumento(t);
+function elenco(t, rispondi, opzioni = {}, posti = {}) {
+    installaDocumento(t, posti);
     const contenitore = new NodoFinto('div', { id: 'prova' });
     const richieste = [];
     const vista = new ElencoPaginato(contenitore, {
@@ -34,7 +36,7 @@ function elenco(t, rispondi, opzioni = {}) {
         },
         nomi: ['scheda', 'schede'],
         filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperta'], ['CHIUSA', 'Chiusa']] }],
-        ordine: { iniziale: 'recenti', voci: [['meno-recenti', 'Ordine di arrivo'], ['recenti', 'Più recenti']] },
+        ordine: { iniziale: 'recenti', voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']] },
         ...opzioni
     });
     const testi = () => vista.voci.children.map(riga => riga.textContent);
@@ -181,6 +183,76 @@ test('con una chiave di stato ricerca, filtro, ordine e pagina si ritrovano riap
     const { vista: alterata } = elenco(t, pagina45, { chiaveStato: 'prova.elenco' });
     assert.equal(alterata.filtri.get('stato').value, '');
     assert.equal(alterata.ordine.value, 'recenti');
+});
+
+/** Elenco con il posto {@code data-ordine} nella testata della vista, come la coda del Banco. */
+function elencoConTestata(t, rispondi, opzioni = {}) {
+    const testata = new NodoFinto('div', { classe: 'picus-actions' });
+    testata.append(new NodoFinto('button', { classe: 'btn-aggiorna' }));
+    const { vista, richieste } = elenco(t, rispondi, {
+        filtri: [], ordine: { iniziale: 'meno-recenti', voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']] },
+        ...opzioni
+    }, { '[data-ordine="prova"]': testata });
+    const pulsanti = () => testata.children[0].children;
+    const premuti = () => pulsanti().map(voce => [voce.textContent, voce.getAttribute('aria-pressed')]);
+    return { vista, testata, richieste, pulsanti, premuti };
+}
+
+test('con il posto data-ordine l’ordine diventa due pulsanti nella testata, prima dell’aggiornamento', async t => {
+    const { vista, testata, richieste, pulsanti, premuti } = elencoConTestata(t, pagina45);
+
+    const gruppo = testata.children[0];
+    assert.ok(gruppo.classList.contains('segmenti'));
+    assert.equal(gruppo.getAttribute('role'), 'group');
+    assert.equal(gruppo.getAttribute('aria-label'), 'Ordina');
+    assert.ok(testata.children[1].classList.contains('btn-aggiorna'), 'il pulsante di aggiornamento resta dopo');
+    assert.deepEqual(pulsanti().map(voce => voce.type), ['button', 'button']);
+    assert.deepEqual(premuti(), [['Più recenti', 'false'], ['Meno recenti', 'true']], 'premuto quello iniziale');
+    assert.equal(vista.strumenti.querySelector('.list-sort'), null, 'nessun menu dell’ordine tra i filtri');
+    assert.equal(vista.strumenti.querySelector('.list-filters').hidden, true, 'senza altri filtri la scatola è nascosta');
+
+    await vista.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'meno-recenti' });
+});
+
+test('un clic sull’altro ordine lo invia dalla prima pagina; sul pulsante già premuto non chiede nulla', async t => {
+    const { vista, richieste, pulsanti, premuti } = elencoConTestata(t, pagina45);
+    await vista.vaiA(2);
+    assert.deepEqual(richieste.at(-1), { pagina: '2', ordine: 'meno-recenti' });
+
+    await pulsanti()[0].dispatch('click');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+    assert.deepEqual(premuti(), [['Più recenti', 'true'], ['Meno recenti', 'false']]);
+    assert.equal(vista.ordine.value, 'recenti');
+
+    const prima = richieste.length;
+    await pulsanti()[0].dispatch('click');
+    assert.equal(richieste.length, prima, 'l’ordine in uso non ricarica l’elenco');
+});
+
+test('i pulsanti dell’ordine seguono lo stato salvato e si nascondono quando non c’è nulla da ordinare', async t => {
+    const memoria = new Map([['prova.testata', JSON.stringify({ pagina: 0, ordine: 'recenti' })]]);
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
+    });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+
+    let totale = 1;
+    const { vista, testata, richieste, premuti } = elencoConTestata(t, parametri => ({
+        righe: righe(...Array.from({ length: totale }, (_, i) => `Richiesta ${i + 1}`)),
+        pagina: Number(parametri.get('pagina')), dimensione: 20, totale
+    }), { chiaveStato: 'prova.testata' });
+    assert.deepEqual(premuti(), [['Più recenti', 'true'], ['Meno recenti', 'false']], 'ripristinato prima di leggere');
+
+    await vista.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+    assert.equal(testata.children[0].hidden, true, 'una sola richiesta non si ordina');
+
+    totale = 2;
+    await vista.carica();
+    assert.equal(testata.children[0].hidden, false);
 });
 
 test('con il periodo le date «Dal» e «Al» diventano parametri, si limitano a vicenda e si cancellano con i filtri', async t => {

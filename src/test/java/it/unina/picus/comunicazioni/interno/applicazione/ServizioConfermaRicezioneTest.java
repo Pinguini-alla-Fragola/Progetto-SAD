@@ -2,6 +2,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -47,7 +49,8 @@ class ServizioConfermaRicezioneTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioConfermaRicezione(riscontri, Clock.fixed(ORA, ZoneOffset.UTC));
+        servizio = new ServizioConfermaRicezione(riscontri, mock(SegnalazioniApi.class),
+                Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
     @ParameterizedTest(name = "Il destinatario {0} conferma per il proprio account con l'istante del server")

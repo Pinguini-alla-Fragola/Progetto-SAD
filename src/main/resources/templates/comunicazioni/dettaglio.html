@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${sezione} · PICUS|">Comunicazione · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <script th:src="@{/js/pagina-comunicazione.js}" type="module"></script>
+    <th:block th:replace="~{fragments/precarica :: comunicazione}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+</head>
+<body class="flow-page communication-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header th:replace="~{fragments/layout :: testata(${area}, ${ritorno}, ${etichettaRitorno})}"></header>
+<!--/*
+    Testo e allegati arrivano già nella pagina. Al Banco lo script aggiunge conferme di lettura, destinatari e avvisi
+    email; a chi l'ha ricevuta, la conferma di lettura.
+*/-->
+<main id="contenuto" class="documento" tabindex="-1" th:attr="data-comunicazione-id=${comunicazione.id}">
+    <div class="documento-testa">
+        <p class="etichetta-sezione" th:text="${sezione}">Comunicazione inviata</p>
+        <h1 th:text="${comunicazione.titolo != null and !#strings.isEmpty(comunicazione.titolo) ? comunicazione.titolo : 'Comunicazione senza oggetto'}">Oggetto</h1>
+        <ul class="fatti-testa">
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg><time th:datetime="${comunicazione.inviataIl}" th:text="${dataInvio}">15 nov 2026, 10:00</time></li>
+            <li th:if="${banco}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg><span th:text="${platea}">Gruppo di operatori · 20 persone</span></li>
+            <li th:if="${banco}" data-avviso-email hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Avviso anche via email</span></li>
+        </ul>
+    </div>
+
+    <section th:if="${banco}" class="ricezione" aria-label="Conferme di lettura" data-conferme aria-busy="true">
+        <div class="ricezione-numeri">
+            <p><strong data-conferme-numero></strong> <span data-conferme-testo>Caricamento delle conferme…</span></p>
+            <button class="btn btn-secondary btn-sm" type="button" data-sollecito hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#send"></use></svg>Promemoria a chi non ha letto</button>
+        </div>
+        <div class="traccia" role="img" aria-label="Conferme di lettura in caricamento" data-traccia><i></i></div>
+        <p class="picus-esito" role="status" tabindex="-1" data-sollecito-esito></p>
+    </section>
+    <section th:unless="${banco}" class="ricezione" aria-label="Conferma di lettura" data-conferma>
+        <div class="ricezione-numeri" th:if="${confermataIl == null}" data-da-confermare>
+            <p><span>Il Banco ti chiede di confermare di averla letta.</span></p>
+            <button class="btn btn-primary btn-sm" type="button" data-conferma-lettura><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Confermo la lettura</button>
+        </div>
+        <p class="ricezione-fatta" th:hidden="${confermataIl == null}" tabindex="-1" data-confermata>
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span>Hai confermato la lettura il <time data-confermata-il th:text="${confermataIl}">15 nov 2026, 10:42</time>.</span>
+        </p>
+        <p class="picus-esito" role="status" data-conferma-esito></p>
+    </section>
+
+    <div class="testo-lungo">
+        <p th:each="paragrafo : ${paragrafi}" th:text="${paragrafo}">Testo della comunicazione.</p>
+    </div>
+    <ul class="allegati" th:unless="${allegati.isEmpty()}" aria-label="Allegati">
+        <li th:each="allegato : ${allegati}"><a class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span class="sr-only">Scarica </span><span th:text="${allegato.nome}">Calendario.pdf</span> <small th:text="${allegato.dimensione}">240 KB</small>
+        </a></li>
+    </ul>
+
+    <section th:if="${banco}" class="destinatari" aria-labelledby="titolo-destinatari" data-destinatari>
+        <h2 id="titolo-destinatari">Destinatari</h2>
+        <div class="list-pills" role="group" aria-label="Filtra per lettura" data-filtro-lettura hidden></div>
+        <ul class="destinatari-righe" data-righe></ul>
+        <p class="picus-esito" role="status" data-destinatari-esito></p>
+        <div class="list-pagination" data-pagine hidden>
+            <span data-pagine-testo></span>
+            <span class="pagine">
+                <button class="btn btn-secondary btn-sm" type="button" data-precedenti>Precedenti</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-successivi>Successivi</button>
+            </span>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

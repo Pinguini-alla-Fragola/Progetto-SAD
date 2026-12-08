@@ -50,7 +50,8 @@
                     <dl id="pan-utenze" class="pan-numeri"></dl>
                 </section>
                 <section class="pan-riquadro pan-principale" aria-labelledby="pan-ricezioni">
-                    <header><h2 id="pan-ricezioni">Comunicazioni confermate</h2><a href="#comunicazioni" data-vai>Comunicazioni</a></header>
+                    <header><h2 id="pan-ricezioni">Conferme di lettura</h2><a href="#comunicazioni" data-vai>Comunicazioni</a></header>
+                    <p class="picus-meta pan-aiuto">Quanti destinatari hanno confermato di aver letto le ultime comunicazioni.</p>
                     <div id="pan-comunicazioni"></div>
                 </section>
                 <section class="pan-riquadro anteprima" data-funzione-inattiva aria-labelledby="comunicazioni-metriche-titolo">
@@ -74,7 +75,7 @@
                 <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi</button>
             </div>
                 <div role="tabpanel" id="richieste-view-coda" aria-labelledby="richieste-tab-coda" tabindex="0">
-                    <header class="vista-testata"><h2>Coda <span class="vista-conteggio" data-conteggio="coda"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="richieste" aria-label="Aggiorna coda" title="Aggiorna coda"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <header class="vista-testata"><h2>Coda <span class="vista-conteggio" data-conteggio="coda"></span></h2><div class="picus-actions" data-ordine="coda"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="richieste" aria-label="Aggiorna coda" title="Aggiorna coda"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
                     <div class="picus-list" id="coda" data-list-name="richiesta" data-list-name-plural="richieste" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="richieste-view-archivio" aria-labelledby="richieste-tab-archivio" tabindex="0" hidden>
@@ -266,11 +267,11 @@
         <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Comunicazioni">
                 <span class="tab-gruppo" role="presentation">Comunicazioni</span>
-                <button type="button" role="tab" id="comunicazioni-tab-scrivi" aria-controls="comunicazioni-view-scrivi" aria-selected="true" tabindex="0">Nuova comunicazione</button>
-                <button type="button" role="tab" id="comunicazioni-tab-inviate" aria-controls="comunicazioni-view-inviate" aria-selected="false" tabindex="-1">Comunicazioni inviate</button>
+                <button type="button" role="tab" id="comunicazioni-tab-scrivi" aria-controls="comunicazioni-view-scrivi" aria-selected="true" tabindex="0" data-vista="nuova-comunicazione">Nuova comunicazione</button>
+                <button type="button" role="tab" id="comunicazioni-tab-inviate" aria-controls="comunicazioni-view-inviate" aria-selected="false" tabindex="-1" data-vista="inviate">Comunicazioni inviate</button>
                 <span class="tab-gruppo tab-gruppo-separato" role="presentation">Promemoria</span>
-                <button type="button" role="tab" id="comunicazioni-tab-promemoria" aria-controls="comunicazioni-view-promemoria" aria-selected="false" tabindex="-1">Nuovo promemoria</button>
-                <button type="button" role="tab" id="comunicazioni-tab-promemoria-inviati" aria-controls="comunicazioni-view-promemoria-inviati" aria-selected="false" tabindex="-1">Promemoria inviati</button>
+                <button type="button" role="tab" id="comunicazioni-tab-promemoria" aria-controls="comunicazioni-view-promemoria" aria-selected="false" tabindex="-1" data-vista="nuovo-promemoria">Nuovo promemoria</button>
+                <button type="button" role="tab" id="comunicazioni-tab-promemoria-inviati" aria-controls="comunicazioni-view-promemoria-inviati" aria-selected="false" tabindex="-1" data-vista="promemoria-inviati">Promemoria inviati</button>
             </div>
                 <div role="tabpanel" id="comunicazioni-view-scrivi" aria-labelledby="comunicazioni-tab-scrivi" tabindex="0">
                     <header class="vista-testata"><h2>Nuova comunicazione</h2><div class="picus-actions"></div></header>

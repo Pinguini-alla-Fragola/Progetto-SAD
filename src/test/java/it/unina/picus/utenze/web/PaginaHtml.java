@@ -28,10 +28,13 @@ final class PaginaHtml {
         }
     }
 
-    /** {@code href} dei link il cui testo è «Stato servizi». */
+    /**
+     * {@code href} dei collegamenti «Stato dei servizi» ({@code data-stato-servizi}): il testo cambia con lo stato
+     * letto dallo script.
+     */
     List<String> linkStatoServizi() {
         return elementi.stream()
-            .filter(e -> e.elementNameMatches("a") && testo(e).strip().equals("Stato servizi"))
+            .filter(e -> e.elementNameMatches("a") && e.hasAttribute("data-stato-servizi"))
             .map(e -> e.getAttributeValue("href"))
             .toList();
     }
