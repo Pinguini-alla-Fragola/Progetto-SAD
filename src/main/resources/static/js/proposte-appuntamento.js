@@ -7,7 +7,7 @@ import { icona } from './pannello-contenuti.js';
 
 const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogatore' });
 const ALL_ALTRA_PARTE = Object.freeze({ BANCO: 'all’erogatore', EROGATORE: 'al Banco' });
-const NON_DISPONIBILI = 'Proposte non disponibili. Riprova con il pulsante Aggiorna.';
+const NON_DISPONIBILI = 'Proposte non disponibili. Ricarica la pagina per riprovare.';
 const RILETTA = 'Nel frattempo la proposta è cambiata: ecco quella aggiornata. Rivedila prima di rispondere.';
 
 export function percorsoProposte(richiestaId) {
@@ -189,7 +189,6 @@ export class ScambioProposte {
             evento.preventDefault();
             return this.invia();
         });
-        byId('proposte-aggiorna')?.addEventListener('click', () => this.rileggi());
     }
 
     /** @returns {Promise<boolean>} se la lettura è riuscita; altrimenti l'errore è già mostrato */

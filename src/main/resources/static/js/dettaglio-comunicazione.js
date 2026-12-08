@@ -3,6 +3,7 @@
  * parti che cambiano. Al Banco: quanti hanno confermato la lettura, i destinatari dieci alla volta con il filtro per
  * lettura, il promemoria a chi non ha letto e gli avvisi email non partiti. A chi l'ha ricevuta: «Confermo la lettura».
  */
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
@@ -63,7 +64,7 @@ export function rigaDestinatario(riscontro, { omonimo = false, avviso } = {}) {
  * Parte del Banco. Riscontri e avvisi email si leggono insieme all'apertura; dopo un promemoria o un nuovo invio delle
  * email si ridisegna solo quello che cambia, senza perdere filtro e pagina.
  */
-function avviaComunicazioneInviata(pagina, id) {
+function avviaComunicazioneInviata(pagina, id, segui) {
     const parte = selettore => pagina.querySelector(selettore);
     const conferme = parte('[data-conferme]');
     const numero = parte('[data-conferme-numero]');
@@ -163,10 +164,24 @@ function avviaComunicazioneInviata(pagina, id) {
         }
     }
 
+    /**
+     * Rilettura automatica (#441): le conferme di lettura arrivate compaiono senza cambiare filtro e pagina. Il fuoco
+     * su un filtro resta sullo stesso filtro, ridisegnato con il nuovo conteggio.
+     */
+    async function aggiornaRiscontri() {
+        const conFuoco = [...pulsantiFiltro].find(([, pulsante]) => pulsante === globalThis.document?.activeElement);
+        stato.riscontri = await api(percorso(id, '/riscontri'));
+        mostraConferme();
+        disegnaFiltri();
+        disegna();
+        if (conFuoco) pulsantiFiltro.get(conFuoco[0])?.focus();
+    }
+
     email.alCambio = () => {
         mostraEmail();
         disegna();
     };
+    segui('comunicazioni', aggiornaRiscontri, { id });
     testoPagine.tabIndex = -1;
     precedenti.addEventListener('click', () => vaiA(stato.pagina - 1));
     successivi.addEventListener('click', () => vaiA(stato.pagina + 1));
@@ -221,12 +236,17 @@ function collegaConfermaLettura(pagina, id) {
     });
 }
 
-/** Avvio della pagina: la parte del Banco se la pagina ha le conferme, altrimenti quella di chi l'ha ricevuta. */
-export function avviaComunicazione(documento = document) {
+/**
+ * Avvio della pagina: la parte del Banco se la pagina ha le conferme, altrimenti quella di chi l'ha ricevuta.
+ *
+ * @param {Document} [documento] pagina della comunicazione
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti automatici, sostituibile nei test
+ */
+export function avviaComunicazione(documento = document, { segui = iscrivi } = {}) {
     const pagina = documento.getElementById('contenuto');
     const id = pagina?.dataset.comunicazioneId;
     if (!id) return undefined;
-    if (pagina.querySelector('[data-conferme]')) return avviaComunicazioneInviata(pagina, id);
+    if (pagina.querySelector('[data-conferme]')) return avviaComunicazioneInviata(pagina, id, segui);
     collegaConfermaLettura(pagina, id);
     return undefined;
 }
