@@ -710,9 +710,11 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 .confirmation-dialog { width: min(100% - 2rem, 27rem); padding: 1.5rem; background: var(--color-raised);
     box-shadow: 0 24px 60px color-mix(in srgb, var(--color-shadow) 28%, transparent); }
 .confirmation-dialog::backdrop { background: color-mix(in srgb, var(--color-shadow) 38%, transparent); }
-.confirmation-dialog > form { display: grid; gap: .75rem; }
-.confirmation-dialog h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
-.confirmation-dialog h2 + p { margin: 0; color: var(--color-slate-700); font-size: .9375rem; line-height: 1.55; text-wrap: pretty; }
+/* La colonna può stringersi sotto la parola più lunga e i nomi senza spazi vanno a capo: domanda, campi e pulsanti
+   restano dentro il dialog anche a 375px. */
+.confirmation-dialog > form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.confirmation-dialog h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.confirmation-dialog h2 + p { margin: 0; color: var(--color-slate-700); font-size: .9375rem; line-height: 1.55; text-wrap: pretty; overflow-wrap: anywhere; }
 .confirmation-dialog .picus-actions { justify-content: flex-end; gap: .5rem; margin: .5rem 0 0; }
 .confirmation-dialog .btn-danger:not(:disabled) { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-white); }
 .confirmation-dialog .btn-danger:not(:disabled):hover { background: color-mix(in srgb, var(--color-danger) 84%, var(--color-deep)); }
