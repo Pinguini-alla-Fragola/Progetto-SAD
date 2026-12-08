@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -32,6 +31,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.SbloccoImpostazioni;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.ConfermaPasskey;
@@ -114,7 +114,7 @@ class SbloccoImpostazioniPasskeyTest {
     }
 
     @Test
-    @DisplayName("La passkey giusta sblocca la sessione; il rifiuto del servizio la lascia bloccata")
+    @DisplayName("La passkey giusta dà la chiave dell'apertura; il rifiuto del servizio lascia bloccato")
     void sbloccoConPasskey() {
         var sblocco = sblocco(PASSWORD);
         var controller = new SbloccoImpostazioniController(sblocco, new PasswordImpostazioni(encoder, PASSWORD),
@@ -126,9 +126,9 @@ class SbloccoImpostazioniPasskeyTest {
                 "{\"publicKey\":{}}", "{}", BANCO, null, OROLOGIO.instant().plusSeconds(60)));
 
         assertEquals("{\"publicKey\":{}}", controller.opzioniPasskey(banco, richiesta(sessione)).getBody());
-        var stato = controller.conPasskey(banco, risposta(), richiesta(sessione));
-        assertTrue(stato.sbloccate());
-        assertTrue(sblocco.consente(richiesta(sessione)));
+        String chiave = controller.conPasskey(banco, risposta(), richiesta(sessione)).chiave();
+        assertTrue(sblocco.consente(conChiave(sessione, chiave)));
+        assertFalse(sblocco.consente(richiesta(sessione)), "senza la chiave la sessione resta bloccata");
 
         doThrow(new PasskeyException(Motivo.ACCESSO_NON_RIUSCITO)).when(passkey)
                 .concludiConferma(any(), any(), any());
@@ -140,8 +140,7 @@ class SbloccoImpostazioniPasskeyTest {
     }
 
     private SbloccoImpostazioniBanco sblocco(String password) {
-        return new SbloccoImpostazioniBanco(new PasswordImpostazioni(encoder, password), passkey, OROLOGIO,
-                Duration.ofMinutes(15));
+        return new SbloccoImpostazioniBanco(new PasswordImpostazioni(encoder, password), passkey);
     }
 
     private SbloccoImpostazioniController controller(String password) {
@@ -165,6 +164,12 @@ class SbloccoImpostazioniPasskeyTest {
     private static MockHttpServletRequest richiesta(MockHttpSession sessione) {
         var richiesta = new MockHttpServletRequest();
         richiesta.setSession(sessione);
+        return richiesta;
+    }
+
+    private static MockHttpServletRequest conChiave(MockHttpSession sessione, String chiave) {
+        var richiesta = richiesta(sessione);
+        richiesta.addHeader(SbloccoImpostazioni.INTESTAZIONE, chiave);
         return richiesta;
     }
 

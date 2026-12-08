@@ -11,6 +11,7 @@ import {
     messaggioSbloccoPasskey, offrePasskey, sbloccaConPasskey
 } from '../../main/resources/static/js/sblocco-passkey.js';
 import { collegaSbloccoImpostazioni } from '../../main/resources/static/js/sblocco-impostazioni.js';
+import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const URL_SBLOCCO = '/api/impostazioni/sblocco';
 const NON_USATA = 'La passkey non è stata usata. Riprova, oppure sblocca con la password delle impostazioni.';
@@ -23,8 +24,9 @@ const attendiTutto = async () => { for (let i = 0; i < 6; i++) await attendi(); 
 
 const OPZIONI = { publicKey: { challenge: aBase64Url(byte(1, 2, 3)), rpId: 'localhost', userVerification: 'required',
     allowCredentials: [{ type: 'public-key', id: aBase64Url(byte(9)) }] } };
-const stato = (sbloccate, passkey = true) => ({ protezioneAttiva: true, sbloccate, passkey, minutiInattivita: 15,
-    secondiRimanenti: sbloccate ? 900 : 0, scadenza: sbloccate ? new Date(Date.now() + 900_000).toISOString() : null });
+const stato = (sbloccate, passkey = true) => ({ protezioneAttiva: true, sbloccate, passkey });
+/** Risposta di uno sblocco riuscito: solo la chiave dell'apertura. */
+const sbloccate = () => Response.json({ chiave: 'chiave-1' });
 
 /** Credenziale come la restituisce navigator.credentials.get. */
 const credenzialeDelDispositivo = () => ({
@@ -78,36 +80,29 @@ function nodo(tag, attributi = {}, campi = {}) {
 function pannelloConPasskey(t, { passkey = true } = {}) {
     const ascoltatori = new Map();
     const sezione = nodo('section', { id: 'impostazioni' });
+    const altraSezione = nodo('section', { id: 'richieste' });
     const pannello = nodo('section', { 'data-sblocco-impostazioni': '' });
-    Object.assign(pannello.dataset, { minuti: '15', passkey: String(passkey) });
+    pannello.dataset.passkey = String(passkey);
     pannello.closest = () => sezione;
     const form = nodo('form', { 'data-sblocco-form': '' });
-    const campo = nodo('input', { id: 'sblocco-password', 'aria-describedby': 'sblocco-password-aiuto' },
-        { name: 'password', disabled: true, select() {} });
+    const campo = nodo('input', { id: 'sblocco-password' }, { name: 'password', disabled: true, select() {} });
     const conferma = nodo('button', { type: 'submit' }, { disabled: true });
     form.elements = { password: campo };
     form.reset = () => { campo.value = ''; };
-    form.append(campo, conferma);
     const esito = nodo('p', { id: 'sblocco-esito', 'data-sblocco-esito': '' }, { className: 'picus-esito' });
-    const conPasskey = nodo('div', { 'data-sblocco-passkey': '' }, { hidden: true });
-    const usaPasskey = nodo('button', { 'data-sblocco-usa-passkey': '' }, { disabled: true });
-    conPasskey.append(usaPasskey);
-    pannello.append(nodo('h2'), form, esito, conPasskey);
+    const usaPasskey = nodo('button', { 'data-sblocco-usa-passkey': '' }, { disabled: true, hidden: true });
+    form.append(campo, esito, conferma, usaPasskey);
+    pannello.append(nodo('h2'), form);
     const contenuto = nodo('div', { 'data-impostazioni-contenuto': '' }, { hidden: true });
-    const attivo = nodo('div', { 'data-sblocco-attivo': '' }, { hidden: true });
-    const blocca = nodo('button', { 'data-sblocco-blocca': '' });
-    attivo.append(nodo('span', { 'data-sblocco-annuncio': '' }), blocca,
-        nodo('p', { 'data-sblocco-errore-blocco': '' }, { className: 'picus-esito' }));
-    contenuto.append(nodo('button', { role: 'tab', 'aria-selected': 'true' }), attivo);
+    contenuto.append(nodo('button', { role: 'tab', 'aria-selected': 'true' }));
     sezione.append(pannello, contenuto);
     const radice = nodo('body');
-    radice.append(sezione);
+    radice.append(sezione, altraSezione);
     const documento = {
         querySelector: selettore => radice.querySelector(selettore),
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) }),
         activeElement: null,
-        visibilityState: 'visible',
         addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
         dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
     };
@@ -117,9 +112,12 @@ function pannelloConPasskey(t, { passkey = true } = {}) {
         if (originale) Object.defineProperty(globalThis, 'document', originale);
         else delete globalThis.document;
     });
-    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-07T02:00:00Z') });
     collegaSbloccoImpostazioni(documento);
-    return { documento, pannello, campo, conferma, esito, conPasskey, usaPasskey, contenuto, blocca };
+    const mostraSezione = async pannelloSezione => {
+        pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: pannelloSezione }, documento);
+        await attendiTutto();
+    };
+    return { documento, sezione, altraSezione, pannello, form, campo, conferma, esito, usaPasskey, contenuto, mostraSezione };
 }
 
 test('la passkey si offre solo se l’account ne ha una e il browser le sa usare', async t => {
@@ -136,12 +134,12 @@ test('la passkey si offre solo se l’account ne ha una e il browser le sa usare
 test('la cerimonia chiede le opzioni, passa al dispositivo dati binari e invia la sua risposta', async t => {
     const { chiamate, cerimonie } = browser(t, { risposte: {
         [`POST ${URL_SBLOCCO}/passkey/opzioni`]: () => Response.json(OPZIONI),
-        [`POST ${URL_SBLOCCO}/passkey`]: () => Response.json(stato(true))
+        [`POST ${URL_SBLOCCO}/passkey`]: () => sbloccate()
     } });
 
     const risultato = await sbloccaConPasskey();
 
-    assert.equal(risultato.sbloccate, true);
+    assert.deepEqual(risultato, { chiave: 'chiave-1' });
     assert.deepEqual(leggi(cerimonie[0].publicKey.challenge), [1, 2, 3]);
     assert.deepEqual(leggi(cerimonie[0].publicKey.allowCredentials[0].id), [9]);
     assert.equal(cerimonie[0].publicKey.userVerification, 'required');
@@ -166,10 +164,10 @@ test('i rifiuti dicono come continuare: riprovare o usare la password', () => {
 test('il pannello offre la passkey dell’account e con il dispositivo apre le impostazioni', async t => {
     const { chiamate } = browser(t, { risposte: {
         [`POST ${URL_SBLOCCO}/passkey/opzioni`]: () => Response.json(OPZIONI),
-        [`POST ${URL_SBLOCCO}/passkey`]: () => Response.json(stato(true))
+        [`POST ${URL_SBLOCCO}/passkey`]: () => sbloccate()
     } });
     const pagina = pannelloConPasskey(t);
-    assert.equal(pagina.conPasskey.hidden, false);
+    assert.equal(pagina.usaPasskey.hidden, false);
     assert.equal(pagina.usaPasskey.disabled, false);
 
     await pagina.usaPasskey.dispatch('click');
@@ -182,12 +180,12 @@ test('il pannello offre la passkey dell’account e con il dispositivo apre le i
 
 test('con un browser senza passkey il pannello offre solo la password', t => {
     browser(t, { supportate: false });
-    assert.equal(pannelloConPasskey(t).conPasskey.hidden, true);
+    assert.equal(pannelloConPasskey(t).usaPasskey.hidden, true);
 });
 
 test('per un account senza passkey il pannello offre solo la password', t => {
     browser(t);
-    assert.equal(pannelloConPasskey(t, { passkey: false }).conPasskey.hidden, true);
+    assert.equal(pannelloConPasskey(t, { passkey: false }).usaPasskey.hidden, true);
 });
 
 test('mentre il dispositivo conferma, password e passkey non ripartono', async t => {
@@ -196,7 +194,7 @@ test('mentre il dispositivo conferma, password e passkey non ripartono', async t
         dispositivo: () => new Promise(risolvi => { conferma = () => risolvi(credenzialeDelDispositivo()); }),
         risposte: {
             [`POST ${URL_SBLOCCO}/passkey/opzioni`]: () => Response.json(OPZIONI),
-            [`POST ${URL_SBLOCCO}/passkey`]: () => Response.json(stato(true))
+            [`POST ${URL_SBLOCCO}/passkey`]: () => sbloccate()
         }
     });
     const pagina = pannelloConPasskey(t);
@@ -230,7 +228,7 @@ test('una passkey non riconosciuta lascia le impostazioni chiuse e l’esito pre
     assert.equal(pagina.esito.textContent, NON_RICONOSCIUTA);
     assert.equal(pagina.documento.activeElement, pagina.esito);
     assert.equal(pagina.campo.getAttribute('aria-invalid'), null, 'la password non è sbagliata');
-    assert.equal(pagina.conPasskey.hidden, false, 'si può riprovare');
+    assert.equal(pagina.usaPasskey.hidden, false, 'si può riprovare');
 });
 
 test('una cerimonia annullata non invia nulla e propone di riprovare o usare la password', async t => {
@@ -259,26 +257,25 @@ test('se l’account non ha più passkey (409) resta solo la password', async t 
     await attendiTutto();
 
     assert.equal(pagina.esito.textContent, messaggio);
-    assert.equal(pagina.conPasskey.hidden, true);
+    assert.equal(pagina.usaPasskey.hidden, true);
 });
 
-test('al ritorno del pannello si rilegge lo stato: una passkey appena aggiunta si può usare subito', async t => {
+test('al ritorno nella sezione si rilegge lo stato: una passkey appena aggiunta si può usare subito', async t => {
     const server = browser(t, { risposte: {
-        [`POST ${URL_SBLOCCO}/password`]: () => Response.json(stato(true, false)),
+        [`POST ${URL_SBLOCCO}/password`]: sbloccate,
         [`DELETE ${URL_SBLOCCO}`]: () => new Response(null, { status: 204 }),
         [`GET ${URL_SBLOCCO}`]: () => Response.json(stato(false, true))
     } });
     const pagina = pannelloConPasskey(t, { passkey: false });
     pagina.campo.value = 'impostazioni-di-prova-42';
-    const form = pagina.pannello.querySelector('[data-sblocco-form]');
-    await form.dispatch('submit');
+    await pagina.form.dispatch('submit');
     await attendiTutto();
     assert.equal(pagina.contenuto.hidden, false);
 
-    await pagina.blocca.dispatch('click');
-    await attendiTutto();
-
+    await pagina.mostraSezione(pagina.altraSezione);
     assert.equal(pagina.pannello.hidden, false);
-    assert.equal(pagina.conPasskey.hidden, false);
+    await pagina.mostraSezione(pagina.sezione);
+
+    assert.equal(pagina.usaPasskey.hidden, false);
     assert.ok(server.chiamate.some(c => c.metodo === 'GET' && c.url === URL_SBLOCCO));
 });

@@ -370,7 +370,7 @@ aperta, invece, non elimina le passkey (regola confermata dal PO).
 ## Impostazioni del Banco protette
 
 Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
-(categorie, rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
+(rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
 con la password delle impostazioni. La password non
 sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
 Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
@@ -386,16 +386,21 @@ limite di tentativi. Le passkey del Banco (elenco, aggiunta e rimozione) fanno
 parte delle impostazioni protette: la prima si aggiunge dopo uno sblocco con la
 password. Per OPT e operatori non cambia nulla.
 
-Lo sblocco vale per la sessione e per l'account che l'ha fatto. Si richiude
-dopo 15 minuti senza richieste alle impostazioni
-(`picus.utenze.impostazioni-banco.inattivita`) o con «Blocca ora». Le API
-delle impostazioni rispondono allora 403 con il codice
-`IMPOSTAZIONI_BLOCCATE`. La pagina torna alla conferma da sola allo scadere,
-anche senza interazioni e senza rete, e conserva le modifiche non salvate; con
-la sessione terminata propone di accedere di nuovo. Scrivere nelle
-impostazioni conta come attività anche senza salvare. Il modulo di sblocco
-resta disattivato finché lo script della pagina non è pronto, così la password
-non parte mai senza JavaScript.
+Lo sblocco vale per una sola apertura delle impostazioni, nella sessione e per
+l'account che l'ha fatto. Ogni sblocco riuscito crea una chiave casuale di 32
+byte: la pagina la tiene solo in memoria e la manda con ogni richiesta alle
+impostazioni nell'intestazione `X-Sblocco-Impostazioni`, che il proxy deve
+lasciar passare (nginx lo fa per impostazione). La sessione conserva solo
+l'impronta SHA-256 della chiave e cambia identificativo, come all'accesso.
+Uscendo dalle impostazioni, o dalla pagina, la pagina dimentica la chiave e
+chiede al server di annullarla: al ritorno, dopo un ricaricamento o da un'altra
+scheda serve una nuova conferma. Un nuovo sblocco sostituisce la chiave
+precedente, quindi aprire le impostazioni in un'altra scheda richiude la prima.
+Senza la chiave giusta le API delle impostazioni rispondono 403 con il codice
+`IMPOSTAZIONI_BLOCCATE`: la pagina torna alla conferma e conserva le modifiche
+non salvate; con la sessione terminata propone di accedere di nuovo. Il modulo
+di sblocco resta disattivato finché lo script della pagina non è pronto, così
+la password non parte mai senza JavaScript.
 
 ## Passkey
 

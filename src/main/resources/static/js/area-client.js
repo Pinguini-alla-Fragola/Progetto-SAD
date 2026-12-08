@@ -2,6 +2,8 @@ import { EVENTI, pubblica } from './eventi-area.js';
 
 /** Codice del 403 con cui il server segnala le impostazioni del Banco bloccate. */
 export const CODICE_IMPOSTAZIONI_BLOCCATE = 'IMPOSTAZIONI_BLOCCATE';
+/** Intestazione con la chiave dello sblocco delle impostazioni del Banco, che vale per una sola apertura. */
+export const INTESTAZIONE_SBLOCCO = 'X-Sblocco-Impostazioni';
 
 export class ErroreHttp extends Error {
     constructor(stato, dati) {
@@ -42,7 +44,20 @@ export function dimenticaTokenCsrf() {
     tokenCsrf = null;
 }
 
-// Letture identiche in corso nello stesso momento condividono una sola richiesta di rete.
+// Chiave dello sblocco delle impostazioni in corso: solo in memoria, così non sopravvive a una nuova pagina.
+let chiaveSblocco = null;
+
+/**
+ * Manda la chiave dello sblocco delle impostazioni con ogni richiesta che parte da adesso, oppure smette di mandarla.
+ *
+ * @param {string | null} chiave chiave dell'apertura in corso, null all'uscita dalle impostazioni
+ */
+export function usaChiaveSblocco(chiave) {
+    chiaveSblocco = chiave || null;
+}
+
+// Letture identiche in corso nello stesso momento condividono una sola richiesta di rete, se partono con la stessa
+// chiave dello sblocco: una lettura partita prima di un'apertura non risponde per quella successiva.
 const lettureInCorso = new Map();
 // Le richieste sono numerate in ordine di partenza: chi riceve il 403 delle impostazioni bloccate sa se la richiesta
 // era partita prima di uno sblocco.
@@ -60,20 +75,51 @@ export function ultimaRichiesta() {
 export async function api(url, opzioni = {}) {
     const numero = ++ultimoNumero;
     const { method = 'GET', body, headers, decodificaJson, condividi = true } = opzioni;
+    // La richiesta resta legata all'apertura delle impostazioni in cui parte, anche se poi ne comincia un'altra.
+    const apertura = chiaveSblocco;
     const condivisibile = condividi && method === 'GET' && body === undefined && !decodificaJson && !headers;
-    if (!condivisibile) return eseguiRichiesta(url, opzioni, false, numero);
-    let lettura = lettureInCorso.get(url);
+    if (!condivisibile) return eseguiRichiesta(url, opzioni, false, numero, apertura);
+    const chiave = apertura ? `${url}\n${apertura}` : url;
+    let lettura = lettureInCorso.get(chiave);
     if (!lettura) {
-        lettura = eseguiRichiesta(url, opzioni, false, numero).finally(() => lettureInCorso.delete(url));
-        lettureInCorso.set(url, lettura);
+        lettura = eseguiRichiesta(url, opzioni, false, numero, apertura).finally(() => lettureInCorso.delete(chiave));
+        lettureInCorso.set(chiave, lettura);
         return lettura;
     }
     // Chi si aggiunge riceve una copia, così nessun modulo modifica i dati letti da un altro.
     return lettura.then(dati => dati === null ? null : structuredClone(dati));
 }
 
-async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}, ritentato = false, numero = ultimoNumero) {
+/** Una chiave scritta da chi chiama vale per sé; altrimenti la richiesta porta quella dell'apertura in cui è nata. */
+const legataAllApertura = (apertura, aggiuntive) => Boolean(apertura) && !(INTESTAZIONE_SBLOCCO in aggiuntive);
+
+/** L'apertura delle impostazioni a cui la richiesta era legata è finita, o un nuovo sblocco l'ha sostituita. */
+const aperturaCambiata = (apertura, aggiuntive) => legataAllApertura(apertura, aggiuntive) && apertura !== chiaveSblocco;
+
+/**
+ * Un 403 su una modifica può dipendere da un token CSRF scaduto: si rilegge il token e si riprova una volta, con la
+ * stessa chiave dello sblocco. Non si riprova con le impostazioni bloccate, che arrivano subito a chi ha chiamato, né se
+ * intanto l'apertura delle impostazioni è cambiata: la modifica apparteneva a quella di prima e non finisce nella nuova.
+ */
+function daRitentare(res, dati, { protetta, csrf, ritentato, apertura, aggiuntive }) {
+    return res.status === 403 && protetta && !csrf && !ritentato && dati?.codice !== CODICE_IMPOSTAZIONI_BLOCCATE
+        && !aperturaCambiata(apertura, aggiuntive);
+}
+
+/**
+ * Ritenta la modifica con un token CSRF nuovo e la chiave dell'apertura in cui era nata. Il rinnovo del token è
+ * asincrono: se intanto l'apertura è cambiata, la modifica non riparte e chi ha chiamato riceve il 403.
+ */
+async function ritentaConNuovoToken(url, opzioni, numero, apertura, rifiuto) {
+    dimenticaTokenCsrf();
+    const csrf = await leggiTokenCsrf();
+    if (aperturaCambiata(apertura, opzioni.headers)) throw rifiuto;
+    return eseguiRichiesta(url, { ...opzioni, csrf }, true, numero, apertura);
+}
+
+async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson, keepalive = false } = {}, ritentato = false, numero = ultimoNumero, apertura = chiaveSblocco) {
     const headers = { ...aggiuntive, Accept: 'application/json' };
+    if (legataAllApertura(apertura, aggiuntive)) headers[INTESTAZIONE_SBLOCCO] = apertura;
     const protetta = !METODI_SICURI.includes(method);
     if (protetta) {
         const { headerName, token } = csrf ?? await leggiTokenCsrf();
@@ -87,14 +133,12 @@ async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bo
     const payload = body !== undefined && !multipart && !giaSerializzato && contentType === 'application/json'
         ? JSON.stringify(body)
         : body;
-    const res = await fetch(url, { method, headers, body: payload });
-    // Un 403 su una modifica può dipendere da un token scaduto: si rilegge il token e si riprova una volta.
-    if (res.status === 403 && protetta && !csrf && !ritentato) {
-        dimenticaTokenCsrf();
-        return eseguiRichiesta(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, csrf, decodificaJson }, true, numero);
-    }
+    const res = await fetch(url, keepalive ? { method, headers, body: payload, keepalive } : { method, headers, body: payload });
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
+    if (daRitentare(res, dati, { protetta, csrf, ritentato, apertura, aggiuntive })) {
+        return ritentaConNuovoToken(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, decodificaJson, keepalive }, numero, apertura, new ErroreHttp(res.status, dati));
+    }
     if (!res.ok) {
         const errore = new ErroreHttp(res.status, dati);
         if (errore.codice === CODICE_IMPOSTAZIONI_BLOCCATE) pubblica(EVENTI.IMPOSTAZIONI_BLOCCATE, { url, messaggio: errore.message, richiesta: numero });
