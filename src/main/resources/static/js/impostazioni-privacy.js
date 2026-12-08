@@ -52,6 +52,13 @@ export function initPrivacyBanco() {
     // L'impostazione letta, con la revisione che il server confronta al salvataggio.
     let impostazione = null;
     let inCorso = false;
+    // Ogni lettura apre un turno e valgono solo i risultati del turno in corso: una lettura o un salvataggio partiti in
+    // un'apertura precedente non mostrano uno stato superato e non toccano l'interruttore di quella nuova.
+    let turno = 0;
+    const turnoAttuale = () => {
+        const mio = turno;
+        return () => mio === turno;
+    };
 
     const mostra = letta => {
         impostazione = letta;
@@ -79,48 +86,63 @@ export function initPrivacyBanco() {
         else leva.removeAttribute('aria-busy');
     };
 
+    /** Legge l'impostazione in vigore, anche con un'altra lettura in corso: quella vecchia non conta più. */
     const leggi = async () => {
-        if (inCorso) return;
+        turno += 1;
+        const attuale = turnoAttuale();
         occupa(true);
         esito.textContent = '';
         riprova.hidden = true;
         try {
-            mostra(await api(ENDPOINT));
+            const letta = await api(ENDPOINT, { condividi: false });
+            if (attuale()) mostra(letta);
         } catch (errore) {
-            nonLetta(errore.message);
+            if (attuale()) nonLetta(errore.message);
         } finally {
-            occupa(false);
+            if (attuale()) occupa(false);
+        }
+    };
+
+    /** Dopo un 409 mostra l'impostazione in vigore e lo dice, se nel frattempo non è cominciata un'altra lettura. */
+    const rileggiDopoConflitto = async attuale => {
+        try {
+            const letta = await api(ENDPOINT, { condividi: false });
+            if (!attuale()) return;
+            mostra(letta);
+            esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
+                + 'in vigore. Se serve, ripeti la scelta.';
+        } catch (lettura) {
+            if (attuale()) nonLetta('L’impostazione è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
+        }
+    };
+
+    const salva = async (attivare, attuale) => {
+        occupa(true);
+        esito.textContent = '';
+        try {
+            const salvata = await api(ENDPOINT, {
+                method: 'PUT',
+                // La revisione letta: se un altro account del Banco l'ha cambiata nel frattempo, il server risponde 409.
+                body: { oscuramentoAttivo: attivare, versioneRecord: impostazione.versioneRecord }
+            });
+            if (attuale()) mostra(salvata);
+        } catch (errore) {
+            if (!attuale()) return;
+            if (errore.stato === 409) await rileggiDopoConflitto(attuale);
+            else esito.textContent = errore.message;
+        } finally {
+            if (attuale()) occupa(false);
         }
     };
 
     leva.addEventListener('click', async () => {
         if (inCorso || !impostazione) return;
+        const attuale = turnoAttuale();
         const attivare = !impostazione.oscuramentoAttivo;
         // Disattivare chiede conferma: le descrizioni successive si salverebbero con i dati personali.
         if (!attivare && !await confermaDisattivazione()) return;
-        occupa(true);
-        esito.textContent = '';
-        try {
-            mostra(await api(ENDPOINT, {
-                method: 'PUT',
-                // La revisione letta: se un altro account del Banco l'ha cambiata nel frattempo, il server risponde 409.
-                body: { oscuramentoAttivo: attivare, versioneRecord: impostazione.versioneRecord }
-            }));
-        } catch (errore) {
-            if (errore.stato !== 409) {
-                esito.textContent = errore.message;
-                return;
-            }
-            try {
-                mostra(await api(ENDPOINT));
-                esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
-                    + 'in vigore. Se serve, ripeti la scelta.';
-            } catch (lettura) {
-                nonLetta('L’impostazione è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
-            }
-        } finally {
-            occupa(false);
-        }
+        // Mentre si confermava può essere cominciata un'altra apertura: la scelta valeva per quella di prima.
+        if (attuale()) await salva(attivare, attuale);
     });
     riprova.addEventListener('click', () => void leggi());
 

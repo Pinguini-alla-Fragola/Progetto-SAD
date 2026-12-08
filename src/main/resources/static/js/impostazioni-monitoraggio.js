@@ -80,6 +80,13 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     // La regola letta, con la revisione che il server confronta a ogni salvataggio.
     let regola = null;
     let inCorso = false;
+    // Ogni lettura apre un turno e valgono solo i risultati del turno in corso: una lettura o un salvataggio partiti in
+    // un'apertura precedente non mostrano uno stato superato e non toccano gli interruttori di quella nuova.
+    let turno = 0;
+    const turnoAttuale = () => {
+        const mio = turno;
+        return () => mio === turno;
+    };
 
     const aiuto = campo.getAttribute('aria-describedby');
     // Un giorno errato è descritto anche dall'esito, così il lettore di schermo dice l'errore sul campo.
@@ -123,47 +130,61 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         else leva.removeAttribute('aria-busy');
     };
 
+    const libera = () => {
+        occupa(false);
+        leva.disabled = !regola;
+    };
+
+    /** Legge la regola in vigore, anche con un'altra lettura in corso: quella vecchia non conta più. */
     const leggi = async () => {
-        if (inCorso) return;
+        turno += 1;
+        const attuale = turnoAttuale();
         occupa(true);
         esito.textContent = '';
         riprova.hidden = true;
         try {
-            mostra(await api(endpoint));
+            const letta = await api(endpoint, { condividi: false });
+            if (attuale()) mostra(letta);
         } catch (errore) {
-            nonLetta(errore.message);
+            if (attuale()) nonLetta(errore.message);
         } finally {
-            occupa(false);
-            leva.disabled = !regola;
+            if (attuale()) libera();
         }
     };
 
-    /** Salva la regola; con un 409 rilegge quella in vigore e lo dice. */
+    /** Dopo un 409 mostra la regola in vigore e lo dice, se nel frattempo non è cominciata un'altra lettura. */
+    const rileggiDopoConflitto = async attuale => {
+        try {
+            campo.value = giornoDiRoma(regola.scadenzaCorrezioni);
+            const letta = await api(endpoint, { condividi: false });
+            if (!attuale()) return;
+            mostra(letta);
+            esito.textContent = CONFLITTO;
+        } catch (lettura) {
+            if (attuale()) nonLetta('La regola è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
+        }
+    };
+
+    /** Salva la regola; vale true solo se il salvataggio riesce e appartiene ancora alla lettura in corso. */
     const salvaRegola = async corpo => {
+        const attuale = turnoAttuale();
         occupa(true);
         esito.textContent = '';
         try {
-            mostra(await api(endpoint, {
+            const salvata = await api(endpoint, {
                 method: 'PUT',
                 body: { ...corpo, versioneRecord: regola.versioneRecord }
-            }));
+            });
+            if (!attuale()) return false;
+            mostra(salvata);
             return true;
         } catch (errore) {
-            if (errore.stato !== 409) {
-                esito.textContent = errore.message;
-                return false;
-            }
-            try {
-                campo.value = giornoDiRoma(regola.scadenzaCorrezioni);
-                mostra(await api(endpoint));
-                esito.textContent = CONFLITTO;
-            } catch (lettura) {
-                nonLetta('La regola è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
-            }
+            if (!attuale()) return false;
+            if (errore.stato === 409) await rileggiDopoConflitto(attuale);
+            else esito.textContent = errore.message;
             return false;
         } finally {
-            occupa(false);
-            leva.disabled = !regola;
+            if (attuale()) libera();
         }
     };
 

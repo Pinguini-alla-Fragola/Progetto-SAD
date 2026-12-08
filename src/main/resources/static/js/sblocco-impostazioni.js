@@ -71,6 +71,8 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     // Chiave dell'apertura in corso; null con le impostazioni bloccate.
     let chiave = null;
     let occupato = false;
+    // Numero dell'apertura in corso: cresce a ogni uscita, così un tentativo partito prima non vale per la successiva.
+    let apertura = 0;
     // Ultima richiesta partita prima dello sblocco attuale: un suo 403 riguarda un'apertura che non c'è più.
     let ultimaPrimaDelloSblocco = 0;
     // Messaggio del 403 che ha richiuso le impostazioni e controllo su cui si stava lavorando, da riprendere.
@@ -151,11 +153,25 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         (visibile ? controllo : contenuto.querySelector('[role="tab"][aria-selected="true"]'))?.focus();
     };
 
-    /** Uscita dalla sezione o dalla pagina: la prossima apertura chiede di nuovo la conferma. */
+    /** Durante una conferma, con la password o con la passkey, nessuna delle due può ripartire. */
+    const segnaOccupato = attivo => {
+        occupato = attivo;
+        conferma.disabled = attivo;
+        if (usaPasskey) usaPasskey.disabled = attivo;
+        if (attivo) pannello.setAttribute('aria-busy', 'true');
+        else pannello.removeAttribute('aria-busy');
+    };
+
+    /**
+     * Uscita dalla sezione o dalla pagina: la prossima apertura chiede di nuovo la conferma. Un tentativo ancora in
+     * corso appartiene all'apertura che si chiude: non tiene occupato il pannello e il suo esito non varrà più.
+     */
     const esci = ({ uscitaDallaPagina = false } = {}) => {
+        apertura += 1;
         daRiprendere = null;
         const dimenticata = dimenticaChiave();
         if (dimenticata) annullaSulServer(dimenticata, uscitaDallaPagina);
+        segnaOccupato(false);
         mostraPannello();
         pulisciModulo();
     };
@@ -173,15 +189,6 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         void rileggiPasskey();
     };
 
-    /** Durante una conferma, con la password o con la passkey, nessuna delle due può ripartire. */
-    const segnaOccupato = attivo => {
-        occupato = attivo;
-        conferma.disabled = attivo;
-        if (usaPasskey) usaPasskey.disabled = attivo;
-        if (attivo) pannello.setAttribute('aria-busy', 'true');
-        else pannello.removeAttribute('aria-busy');
-    };
-
     /** L'errore della password va sul campo; gli altri restano nell'esito, che prende il fuoco. */
     const mostraErroreSblocco = (causa, messaggio) => {
         mostraEsito(esito, messaggio, { errore: true, mostraLogin: sessioneTerminata(causa) });
@@ -197,8 +204,9 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     };
 
     /**
-     * Conferma l'identità e, se il server sblocca, mostra le impostazioni. Se intanto si è usciti dalla sezione, la
-     * chiave appena ricevuta si annulla subito: le impostazioni non restano aperte alle spalle di chi è altrove.
+     * Conferma l'identità e, se il server sblocca, mostra le impostazioni. Il tentativo vale solo per l'apertura in cui
+     * è partito: se intanto si è usciti dalla sezione o dalla pagina, anche tornando subito, la chiave ricevuta si
+     * annulla e il pannello resta com'è, così le impostazioni non si aprono senza una conferma data in questa apertura.
      *
      * @param {() => Promise<{chiave: string}>} richiesta conferma da inviare, risolta con la chiave dell'apertura
      * @param {string} attesa messaggio mentre si attende
@@ -206,21 +214,23 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
      */
     async function sblocca(richiesta, attesa, messaggio) {
         if (occupato) return;
+        const mia = apertura;
+        const superato = () => mia !== apertura;
         segnaOccupato(true);
         mostraEsito(esito, attesa);
         try {
             const { chiave: nuova } = await richiesta();
-            if (sezione?.hidden) {
+            if (superato() || sezione?.hidden) {
                 annullaSulServer(nuova);
-                pulisciModulo();
+                if (!superato()) pulisciModulo();
                 return;
             }
             mostraSbloccate(nuova);
             riprendi();
         } catch (causa) {
-            mostraErroreSblocco(causa, messaggio(causa));
+            if (!superato()) mostraErroreSblocco(causa, messaggio(causa));
         } finally {
-            segnaOccupato(false);
+            if (!superato()) segnaOccupato(false);
         }
     }
 

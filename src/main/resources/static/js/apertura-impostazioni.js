@@ -5,8 +5,11 @@ import { EVENTI, ascolta } from './eventi-area.js';
  * nuova apertura delle impostazioni, cioè dopo ogni sblocco o, senza protezione, a ogni ritorno nella sezione. Così
  * chi rientra vede le regole in vigore, anche se nel frattempo le ha cambiate un altro account del Banco.
  *
+ * Una nuova apertura chiede sempre una nuova lettura, anche se quella di un'apertura precedente è ancora in corso:
+ * per questo `leggi` deve partire comunque e scartare i risultati delle letture e dei salvataggi superati.
+ *
  * @param {HTMLElement} scheda pannello della scheda, dentro la sezione Impostazioni
- * @param {() => unknown} leggi lettura dei dati della scheda
+ * @param {() => unknown} leggi lettura dei dati della scheda, che parte anche con un'altra in corso
  * @param {Document} [documento] pagina con la scheda
  */
 export function leggiAOgniApertura(scheda, leggi, documento = globalThis.document) {

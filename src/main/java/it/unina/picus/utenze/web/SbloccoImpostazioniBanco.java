@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.WebUtils;
 
 import it.unina.picus.shared.SbloccoImpostazioni;
 import it.unina.picus.utenze.interno.applicazione.ConfermaPasskey;
@@ -30,7 +31,8 @@ import jakarta.servlet.http.HttpSession;
  * nell'intestazione {@value SbloccoImpostazioni#INTESTAZIONE}. La sessione ne conserva solo l'impronta. Uscendo dalle
  * impostazioni la pagina la dimentica e chiede di annullarla; ricaricando la pagina, o da un'altra scheda, la chiave
  * non c'è e serve un nuovo sblocco. Un nuovo sblocco sostituisce la chiave precedente. Ogni sblocco cambia
- * l'identificativo della sessione, come l'accesso.</p>
+ * l'identificativo della sessione, come l'accesso. Sblocco e chiusura passano dal mutex della sessione, come la sfida
+ * delle passkey ({@link SfidaInSessione}): una chiusura con la chiave vecchia non toglie lo sblocco che la sostituisce.</p>
  */
 @Component
 class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
@@ -118,24 +120,35 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
     ChiaveSblocco sblocca(HttpServletRequest richiesta) {
         String account = accountAutenticato()
                 .orElseThrow(() -> new IllegalStateException("Sblocco senza account autenticato"));
-        // Il livello di accesso cambia: nuovo identificativo di sessione, gli attributi restano.
-        richiesta.getSession();
-        richiesta.changeSessionId();
-        byte[] casuali = new byte[32];
-        CASUALE.nextBytes(casuali);
-        String chiave = Base64.getUrlEncoder().withoutPadding().encodeToString(casuali);
-        richiesta.getSession().setAttribute(ATTRIBUTO, new Sblocco(account, impronta(chiave)));
-        return new ChiaveSblocco(chiave);
+        HttpSession sessione = richiesta.getSession();
+        synchronized (WebUtils.getSessionMutex(sessione)) {
+            // Il livello di accesso cambia: nuovo identificativo di sessione, gli attributi restano.
+            richiesta.changeSessionId();
+            byte[] casuali = new byte[32];
+            CASUALE.nextBytes(casuali);
+            String chiave = Base64.getUrlEncoder().withoutPadding().encodeToString(casuali);
+            sessione.setAttribute(ATTRIBUTO, new Sblocco(account, impronta(chiave)));
+            return new ChiaveSblocco(chiave);
+        }
     }
 
     /**
      * Richiude le impostazioni aperte con la chiave della richiesta. Una chiave già sostituita da un altro sblocco, per
-     * esempio da un'altra scheda, non tocca lo sblocco in corso.
+     * esempio da un'altra scheda, non tocca lo sblocco in corso: confronto e rimozione avvengono sotto lo stesso mutex
+     * della sostituzione, così uno sblocco non arriva tra i due.
      *
      * @param richiesta richiesta dell'account Banco
      */
     void blocca(HttpServletRequest richiesta) {
-        sbloccoDellaRichiesta(richiesta).ifPresent(sblocco -> richiesta.getSession().removeAttribute(ATTRIBUTO));
+        HttpSession sessione = richiesta.getSession(false);
+        if (sessione == null) {
+            return;
+        }
+        synchronized (WebUtils.getSessionMutex(sessione)) {
+            if (sbloccoDellaRichiesta(richiesta).isPresent()) {
+                sessione.removeAttribute(ATTRIBUTO);
+            }
+        }
     }
 
     /** Lo sblocco della sessione, se la richiesta ne porta la chiave. Il confronto non dipende dalla chiave scritta. */
