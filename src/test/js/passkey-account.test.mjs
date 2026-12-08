@@ -1,0 +1,193 @@
+/**
+ * Passkey dell'account, la stessa sezione per OPT, operatore e Banco: descrizione delle righe, nome obbligatorio
+ * all'aggiunta (nel modulo del Banco o nella finestra dei profili) e nuovo nome senza password, con browser e server
+ * simulati.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import {
+    NOME_MANCANTE, collegaPasskeyAccount, descriviPasskey
+} from '../../main/resources/static/js/passkey-account.js';
+
+const ELENCO = '/api/utenze/passkey';
+const attendi = () => new Promise(setImmediate);
+const attendiTutto = async () => { for (let i = 0; i < 6; i++) await attendi(); };
+
+test('righe: data di aggiunta e ultimo uso nel calendario di Roma', () => {
+    const ora = new Date('2026-12-07T23:30:00Z'); // 8 dicembre, 0:30 a Roma
+    const creataIl = '2026-12-02T09:00:00Z';
+
+    assert.equal(descriviPasskey({ creataIl, ultimoUsoIl: '2026-12-07T23:10:00Z' }, ora),
+        'Aggiunta il 2 dic 2026 · usata oggi');
+    assert.equal(descriviPasskey({ creataIl, ultimoUsoIl: '2026-12-07T22:00:00Z' }, ora),
+        'Aggiunta il 2 dic 2026 · usata ieri', 'le 23 del 7 a Roma sono ieri, anche se in UTC è lo stesso giorno');
+    assert.equal(descriviPasskey({ creataIl, ultimoUsoIl: '2026-11-28T10:00:00Z' }, ora),
+        'Aggiunta il 2 dic 2026 · usata il 28 nov 2026');
+    assert.equal(descriviPasskey({ creataIl, ultimoUsoIl: null }, ora), 'Aggiunta il 2 dic 2026 · mai usata');
+});
+
+/** Campo dentro la sua etichetta, come nel frammento: closest('label') trova l'etichetta. */
+function campo(nome, { tipo = 'text' } = {}) {
+    const etichetta = new NodoFinto('label', { classe: 'campo' });
+    const input = Object.assign(new NodoFinto('input'), { name: nome, type: tipo });
+    input.closest = selettore => (selettore === 'label' ? etichetta : null);
+    etichetta.append(input);
+    return { etichetta, input };
+}
+
+function modulo(campi, ...altri) {
+    const form = new NodoFinto('form');
+    for (const { etichetta } of Object.values(campi)) form.append(etichetta);
+    form.append(...altri);
+    form.elements = { namedItem: nome => campi[nome]?.input ?? null };
+    form.reset = () => { for (const { input } of Object.values(campi)) input.value = ''; };
+    return form;
+}
+
+function pulsanteInvio(testo) {
+    const pulsante = new NodoFinto('button');
+    pulsante.setAttribute('type', 'submit');
+    pulsante.textContent = testo;
+    return pulsante;
+}
+
+/** Sezione come la scrive il frammento passkeyAccount(inLinea), con browser e server simulati. */
+function pagina(t, { inLinea = false, passkey = [] } = {}) {
+    const chiamate = [];
+    let elenco = passkey;
+    const nomi = ['document', 'fetch', 'navigator', 'PublicKeyCredential'];
+    const originali = Object.fromEntries(nomi.map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
+    const definisci = (nome, valore) => Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
+    definisci('document', { activeElement: null, createElement: tag => new NodoFinto(tag),
+        createElementNS: (_, tag) => new NodoFinto(tag), createTextNode: testo => String(testo) });
+    definisci('navigator', { credentials: { create: async () => { throw new Error('non previsto'); } } });
+    definisci('PublicKeyCredential', class {});
+    definisci('fetch', async (url, opzioni = {}) => {
+        if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
+        const metodo = opzioni.method ?? 'GET';
+        const corpo = opzioni.body && JSON.parse(opzioni.body);
+        chiamate.push({ metodo, url, corpo });
+        if (metodo === 'GET' && url === ELENCO) return Response.json(elenco);
+        const rinomina = url.match(/^\/api\/utenze\/passkey\/([^/]+)\/etichetta$/);
+        if (metodo === 'PUT' && rinomina) {
+            elenco = elenco.map(p => (p.id === rinomina[1] ? { ...p, etichetta: corpo.etichetta } : p));
+            return Response.json(elenco.find(p => p.id === rinomina[1]));
+        }
+        return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
+    });
+    t.after(() => {
+        for (const [nome, descrittore] of Object.entries(originali)) {
+            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
+            else delete globalThis[nome];
+        }
+    });
+
+    const sezione = new NodoFinto('section');
+    const parte = (tag, nome) => {
+        const nodo = new NodoFinto(tag);
+        nodo.setAttribute(`data-passkey-${nome}`, '');
+        return nodo;
+    };
+    const nomeInLinea = inLinea ? campo('etichetta') : null;
+    const form = modulo(inLinea ? { etichetta: nomeInLinea } : {}, pulsanteInvio('Aggiungi passkey'));
+    form.setAttribute('data-passkey-form', '');
+    const lista = parte('ul', 'elenco');
+    const vuoto = parte('p', 'vuoto');
+    const esito = parte('p', 'esito');
+
+    const dialogo = parte('dialog', 'conferma');
+    const titolo = new NodoFinto('h2');
+    const descrizione = parte('p', 'nome');
+    const avviso = parte('p', 'avviso-rimozione');
+    const annulla = new NodoFinto('button');
+    annulla.setAttribute('data-annulla', '');
+    const conferma = pulsanteInvio('Conferma');
+    const campiDialogo = { etichetta: campo('etichetta'), password: campo('password', { tipo: 'password' }) };
+    const formDialogo = modulo(campiDialogo, annulla, conferma);
+    dialogo.append(titolo, descrizione, avviso, formDialogo);
+    dialogo.close = () => dialogo.dispatch('close');
+    sezione.append(form, lista, vuoto, esito, dialogo);
+
+    /** Invia la finestra come il browser con method="dialog": se nessun controllo lo impedisce, si chiude. */
+    const confermaDialogo = async () => {
+        let impedito = false;
+        await formDialogo.dispatch('submit', { preventDefault: () => { impedito = true; } });
+        if (impedito) return false;
+        dialogo.returnValue = 'conferma';
+        await dialogo.dispatch('close');
+        return true;
+    };
+    return { sezione, form, lista, esito, dialogo, titolo, descrizione, campiDialogo, confermaDialogo, chiamate,
+        nomeInLinea };
+}
+
+const PORTATILE = { id: 'p1', etichetta: 'Portatile', creataIl: '2026-12-02T09:00:00Z', ultimoUsoIl: null };
+
+test('l’elenco mostra nome, descrizione e le azioni Rinomina ed Elimina per ogni passkey', async t => {
+    const p = pagina(t, { passkey: [PORTATILE] });
+
+    await collegaPasskeyAccount(p.sezione);
+
+    const [riga] = p.lista.children;
+    assert.equal(riga.querySelector('strong').textContent, 'Portatile');
+    assert.match(riga.querySelector('.picus-meta').textContent, /^Aggiunta il 2 dic 2026 · mai usata$/);
+    assert.deepEqual(riga.querySelectorAll('button').map(b => b.getAttribute('aria-label')),
+        ['Rinomina la passkey Portatile', 'Elimina la passkey Portatile']);
+    assert.equal(p.sezione.querySelector('[data-passkey-vuoto]').hidden, true);
+});
+
+test('impostazioni del Banco: senza nome nel modulo nessuna finestra e il messaggio accanto al campo', async t => {
+    const p = pagina(t, { inLinea: true });
+    await collegaPasskeyAccount(p.sezione);
+    p.nomeInLinea.input.value = '   ';
+
+    await p.form.dispatch('submit');
+
+    assert.notEqual(p.dialogo.open, true);
+    assert.equal(p.nomeInLinea.input.getAttribute('aria-invalid'), 'true');
+    assert.deepEqual(p.nomeInLinea.etichetta.querySelectorAll('.picus-errore').map(e => e.textContent), [NOME_MANCANTE]);
+    assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
+});
+
+test('profilo: «Aggiungi passkey» chiede il nome nella finestra e non prosegue senza', async t => {
+    const p = pagina(t);
+    await collegaPasskeyAccount(p.sezione);
+
+    const invio = p.form.dispatch('submit');
+    await attendi();
+    assert.equal(p.dialogo.open, true);
+    assert.equal(p.titolo.textContent, 'Aggiungi passkey');
+    assert.equal(p.campiDialogo.etichetta.etichetta.hidden, false);
+    assert.equal(p.campiDialogo.password.input.disabled, false);
+
+    p.campiDialogo.password.input.value = 'Password-1';
+    assert.equal(await p.confermaDialogo(), false, 'senza nome la finestra resta aperta');
+    assert.deepEqual(p.campiDialogo.etichetta.etichetta.querySelectorAll('.picus-errore').map(e => e.textContent),
+        [NOME_MANCANTE]);
+
+    await p.dialogo.close();
+    await invio;
+    assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
+});
+
+test('Rinomina: la finestra parte dal nome attuale, salva senza password e rilegge l’elenco', async t => {
+    const p = pagina(t, { passkey: [PORTATILE] });
+    await collegaPasskeyAccount(p.sezione);
+    const [rinomina] = p.lista.children[0].querySelectorAll('button');
+
+    rinomina.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(p.titolo.textContent, 'Rinomina passkey');
+    assert.equal(p.campiDialogo.etichetta.input.value, 'Portatile');
+    assert.equal(p.campiDialogo.password.input.disabled, true, 'cambiare nome non chiede la password');
+
+    p.campiDialogo.etichetta.input.value = '  Portatile dell’ufficio ';
+    assert.equal(await p.confermaDialogo(), true);
+    await attendiTutto();
+
+    assert.deepEqual(p.chiamate.filter(c => c.metodo === 'PUT'),
+        [{ metodo: 'PUT', url: '/api/utenze/passkey/p1/etichetta', corpo: { etichetta: 'Portatile dell’ufficio' } }]);
+    assert.equal(p.lista.children[0].querySelector('strong').textContent, 'Portatile dell’ufficio');
+    assert.equal(p.esito.textContent, 'Nome salvato.');
+});
