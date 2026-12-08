@@ -28,7 +28,7 @@ export function descriviConservazione({ ruolo, conservatoFino, profiloConservato
     const fine = giorno(conservatoFino);
     if (profiloConservato === 'false') {
         return `La conservazione del profilo è finita${fine ? ' il ' + fine : ''}: `
-            + 'riattivata, l’organizzazione ripartirà con sede, foto e referente vuoti.';
+            + 'riattivata, l’organizzazione ripartirà con sede, orari, foto e referente vuoti.';
     }
     return fine ? `Profilo conservato fino al ${fine}: riattivata, l’organizzazione lo ritroverà.`
         : 'Riattivata, l’organizzazione ritroverà il suo profilo.';

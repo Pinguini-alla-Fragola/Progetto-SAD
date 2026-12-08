@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
     aBase64Url, daBase64Url, opzioniAccesso, opzioniCreazione, credenzialeJson, messaggioPasskey, elencoPasskey,
-    accediConPasskey, registraPasskey, rimuoviPasskey, PasskeyNonRiconosciuta
+    accediConPasskey, registraPasskey, rimuoviPasskey, rinominaPasskey, PasskeyNonRiconosciuta
 } from '../../main/resources/static/js/passkey.js';
 
 const byte = (...valori) => Uint8Array.from(valori).buffer;
@@ -167,4 +167,18 @@ test('registrazione e rimozione confermano la password sugli endpoint dell’acc
     assert.equal(registrazione.corpo.credenziale.id, 'nuova');
     assert.deepEqual(registrazione.corpo.credenziale.response.transports, []);
     assert.deepEqual(rimozione.corpo, { password });
+});
+
+test('il nuovo nome va con PUT sull’etichetta della passkey, senza password', async t => {
+    const chiamate = simula(t, {
+        navigatore: {},
+        risposte: {
+            '/api/utenze/passkey/ab%2Fc/etichetta': () => Response.json({ id: 'ab/c', etichetta: 'Portatile' })
+        }
+    });
+
+    assert.deepEqual(await rinominaPasskey('ab/c', 'Portatile'), { id: 'ab/c', etichetta: 'Portatile' });
+    const [rinomina] = chiamate.filter(c => c.metodo === 'PUT');
+    assert.equal(rinomina.url, '/api/utenze/passkey/ab%2Fc/etichetta');
+    assert.deepEqual(rinomina.corpo, { etichetta: 'Portatile' });
 });

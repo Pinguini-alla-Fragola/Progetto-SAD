@@ -35,38 +35,49 @@ con `\q`. Aggiorna `PICUS_DB_PASSWORD` in `.env` e riavvia con
 
 ## Localizzazione delle sedi delle OPT
 
-Quando un'OPT salva la sede, PICUS invia via, numero civico, comune e
-provincia al servizio [Nominatim](https://nominatim.org/) di OpenStreetMap
-(`nominatim.openstreetmap.org`) per ricavarne le coordinate. Non invia altri
-dati dell'organizzazione. Il modulo della sede lo dice all'OPT. Va riportato
-anche nell'informativa sul trattamento dei dati.
+Mentre un'OPT scrive la via della sede nel Profilo, PICUS cerca gli
+indirizzi con le [API pubbliche di Photon](https://photon.komoot.io/)
+(`photon.komoot.io`), un servizio di ricerca su dati OpenStreetMap gestito da
+komoot. La richiesta parte dal server, non dal browser, e contiene solo il
+testo scritto, il comune dell'OPT e il riquadro della Campania. Non invia
+altri dati dell'organizzazione né l'indirizzo IP di chi scrive. Il modulo
+indica la fonte degli indirizzi. Va riportato anche nell'informativa sul
+trattamento dei dati.
 
-La [politica d'uso di Nominatim](https://operations.osmfoundation.org/policies/nominatim/)
-chiede al massimo una richiesta al secondo e un'identità esplicita
-dell'applicazione. `GeocodificatoreNominatim` distanzia le richieste di
-almeno 1,1 secondi anche quando più OPT salvano la sede insieme. Una
-ricerca che dovrebbe attendere più di 5 secondi riceve subito l'errore di
-servizio non disponibile (503). Gli indirizzi già trovati restano in una
-cache in memoria e non si chiedono di nuovo. Ogni OPT può salvare la sede
-al massimo 10 volte ogni 5 minuti.
-L'importazione CSV delle OPT non interroga Nominatim: se cambia il comune,
+L'OPT sceglie un indirizzo dall'elenco: si salvano solo indirizzi suggeriti
+nella stessa sessione, firmati dal server per 30 minuti, con le coordinate
+trovate da Photon. Il salvataggio non interroga più il servizio esterno e un
+testo libero non diventa mai una sede.
+
+Photon chiede un uso ragionevole delle API pubbliche: chi esagera viene
+rallentato. Il browser cerca solo dopo una pausa nella scrittura e da tre
+caratteri in su. `GeocodificatorePhoton` distanzia le richieste di almeno
+250 millisecondi per tutta l'applicazione; una ricerca che dovrebbe attendere
+più di 2 secondi riceve subito l'errore di servizio non disponibile (503). Le
+ultime 1.000 ricerche restano in una cache in memoria. Ogni OPT può chiedere
+al massimo 100 ricerche ogni 5 minuti.
+L'importazione CSV delle OPT non interroga Photon: se cambia il comune,
 cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 
 - `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
-- `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
+- `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Photon propria.
 
 ## Referente delle OPT e conservazione dopo la revoca
 
 Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
-Banco contatta (migrazione V57). Li vede solo il Banco, nell'elenco Account e
-nella rubrica; gli altri moduli non li ricevono. Va riportato anche
+Banco contatta (migrazione V57), e con la migrazione V70 anche il suo telefono,
+un'email per gli avvisi e gli orari di apertura della sede. Telefono ed email
+richiedono nome e cognome. Il Banco vede il nome nell'elenco Account e nella
+rubrica, e tutti i dati nella scheda dell'account; gli altri moduli non li
+ricevono. Se l'email per gli avvisi c'è, gli avvisi destinati all'OPT
+arrivano lì invece che all'email di accesso. Va riportato anche
 nell'informativa sul trattamento dei dati.
 
 La revoca di un account ne registra la data (migrazione V58; gli account già
 revocati prendono la data della migrazione). Per 5 anni l'account si può
 riattivare con i dati di prima, fino alla scadenza esclusa (data di revoca
 più il periodo, in UTC: una revoca del 29 febbraio scade il 28 febbraio).
-Dopo, la riattivazione di un'OPT svuota sede, foto e referente, e l'account
+Dopo, la riattivazione di un'OPT svuota sede, orari, foto e referente, e l'account
 segna per sempre come scaduti i dati legati a lui fino a quel momento
 (colonna `dati_scaduti_fino_a`, che nessuna operazione azzera). Il periodo si
 cambia con `picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per
@@ -242,7 +253,7 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Sblocco delle impostazioni del Banco, con la password delle impostazioni o con una passkey | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
-| Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
+| Ricerca degli indirizzi della sede dell'OPT | account | 100 ogni 5 minuti | `picus.utenze.indirizzi.max-richieste` |
 
 Il limite per IP usa l'indirizzo del client visto dall'applicazione.
 
@@ -413,7 +424,10 @@ condivisa. Parametri: `picus.utenze.passkey.durata-sfida` (5 minuti),
 ogni 5 minuti per account: gli altri esiti, riusciti o no, non contano); le
 richieste di accesso rientrano nel limite per indirizzo
 IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
-Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
+Le cerimonie partite da un frame di altra origine sono rifiutate. Ogni passkey
+nuova ha un nome obbligatorio, che il titolare può cambiare in seguito senza
+password (`PUT /api/utenze/passkey/{id}/etichetta`); aggiungerla o eliminarla
+richiede ancora la password. Le passkey di
 un account si eliminano alla revoca e al recupero della password; il cambio della
 password da una sessione aperta non le elimina (regole confermate dal PO).
 

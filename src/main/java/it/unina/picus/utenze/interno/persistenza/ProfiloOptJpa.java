@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import it.unina.picus.utenze.interno.dominio.DatiProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 import jakarta.persistence.Entity;
@@ -23,6 +24,9 @@ public class ProfiloOptJpa {
     private Long fotoVersione;
     private String referenteNome;
     private String referenteCognome;
+    private String referenteTelefono;
+    private String referenteEmail;
+    private String orariApertura;
 
     protected ProfiloOptJpa() {
     }
@@ -83,18 +87,23 @@ public class ProfiloOptJpa {
     }
 
     /**
-     * Sostituisce il referente dell'organizzazione.
+     * Sostituisce orari e referente dell'organizzazione. Un referente assente toglie anche telefono ed email: gli
+     * avvisi tornano all'email di accesso.
      *
-     * @param referente nome e cognome già validati
+     * @param dati orari e referente già validati
      */
-    public void aggiornaReferente(ReferenteOpt referente) {
-        this.referenteNome = referente.nome();
-        this.referenteCognome = referente.cognome();
+    public void aggiornaDati(DatiProfiloOpt dati) {
+        this.orariApertura = dati.orariApertura();
+        ReferenteOpt referente = dati.referente();
+        this.referenteNome = referente == null ? null : referente.nome();
+        this.referenteCognome = referente == null ? null : referente.cognome();
+        this.referenteTelefono = referente == null ? null : referente.telefono();
+        this.referenteEmail = referente == null ? null : referente.email();
     }
 
     /**
-     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la conservazione. I dati
-     * gestiti dal Banco restano: identificano l'organizzazione.
+     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto, orari e referente), scaduti dopo la
+     * conservazione. I dati gestiti dal Banco restano: identificano l'organizzazione.
      */
     public void svuotaDatiCurati() {
         sedeIndirizzo = null;
@@ -103,11 +112,15 @@ public class ProfiloOptJpa {
         fotoVersione = null;
         referenteNome = null;
         referenteCognome = null;
+        referenteTelefono = null;
+        referenteEmail = null;
+        orariApertura = null;
     }
 
     /** @return il referente, oppure vuoto se l'OPT non l'ha ancora indicato */
     public Optional<ReferenteOpt> referente() {
-        return referenteNome == null ? Optional.empty() : Optional.of(new ReferenteOpt(referenteNome, referenteCognome));
+        return referenteNome == null ? Optional.empty()
+                : Optional.of(new ReferenteOpt(referenteNome, referenteCognome, referenteTelefono, referenteEmail));
     }
 
     public UUID getAccountId() { return accountId; }
@@ -117,4 +130,5 @@ public class ProfiloOptJpa {
     public Double getSedeLatitudine() { return sedeLatitudine; }
     public Double getSedeLongitudine() { return sedeLongitudine; }
     public Long getFotoVersione() { return fotoVersione; }
+    public String getOrariApertura() { return orariApertura; }
 }
