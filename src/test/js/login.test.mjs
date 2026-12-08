@@ -95,21 +95,32 @@ test('dopo la passkey si riapre la pagina del link da cui era partito l’access
         rispostaAccesso: () => Response.json({ destinazione: '/comunicazioni/42?da=email' })
     });
 
-    assert.deepEqual(aperte, ['/comunicazioni/42?da=email']);
+    assert.deepEqual(aperte, [`${ORIGINE}/comunicazioni/42?da=email`]);
 });
 
 test('senza una pagina da riprendere la passkey apre la dashboard con la sezione del link', async t => {
     const aperte = await accediConPasskey(t, { hash: '#comunicazioni', rispostaAccesso: () => new Response(null, { status: 204 }) });
 
-    assert.deepEqual(aperte, ['/#comunicazioni']);
+    assert.deepEqual(aperte, [`${ORIGINE}/#comunicazioni`]);
 });
 
-test('la pagina da riprendere resta su PICUS: un altro indirizzo porta alla dashboard', async t => {
+test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibile porta alla dashboard', async t => {
     const { paginaDopoAccesso } = await import('../../main/resources/static/js/login.js');
 
-    assert.equal(paginaDopoAccesso('/comunicazioni/42', '', ORIGINE), '/comunicazioni/42');
-    assert.equal(paginaDopoAccesso('/opt/dashboard?vista=archivio', '#avvisi', ORIGINE), '/opt/dashboard?vista=archivio#avvisi');
-    for (const altrove of ['//altro.example/x', '/\\altro.example/x', 'https://altro.example/x', 'comunicazioni/42', null, 42]) {
-        assert.equal(paginaDopoAccesso(altrove, '', ORIGINE), '/', String(altrove));
+    assert.equal(paginaDopoAccesso('/comunicazioni/42', '', ORIGINE), `${ORIGINE}/comunicazioni/42`);
+    assert.equal(paginaDopoAccesso('/opt/dashboard?vista=archivio', '#avvisi', ORIGINE), `${ORIGINE}/opt/dashboard?vista=archivio#avvisi`);
+    for (const altrove of ['//altro.example/x', '/\\altro.example/x', 'https://altro.example/x', 'comunicazioni/42', '//[', null, 42]) {
+        assert.equal(paginaDopoAccesso(altrove, '', ORIGINE), `${ORIGINE}/`, String(altrove));
+    }
+});
+
+test('un percorso che normalizzato comincia con due barre apre comunque una pagina di PICUS', async t => {
+    const { paginaDopoAccesso } = await import('../../main/resources/static/js/login.js');
+
+    for (const percorso of ['/.//altro.example/x', '/a/..//altro.example/x']) {
+        // Il browser risolve rispetto alla pagina di accesso quello che riceve location.assign.
+        const aperta = new URL(paginaDopoAccesso(percorso, '#comunicazioni', ORIGINE), `${ORIGINE}/login`);
+        assert.equal(aperta.origin, ORIGINE, percorso);
+        assert.equal(aperta.hash, '#comunicazioni', percorso);
     }
 });

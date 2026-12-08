@@ -75,7 +75,7 @@ class EmailAttivazioneTest {
     }
 
     @Test
-    @DisplayName("La durata si scrive in ore se sono intere, in minuti se sono interi, altrimenti in secondi")
+    @DisplayName("La durata si scrive in ore se sono intere, in minuti se sono interi, altrimenti in secondi o come meno di un secondo")
     void durata() {
         assertTrue(note(Duration.ofHours(1)).contains("Il link vale 1 ora e una sola volta."));
         assertTrue(note(Duration.ofHours(48)).contains("Il link vale 48 ore e una sola volta."));
@@ -84,6 +84,7 @@ class EmailAttivazioneTest {
         assertTrue(note(Duration.ofSeconds(45)).contains("Il link vale 45 secondi e una sola volta."));
         assertTrue(note(Duration.ofSeconds(90)).contains("Il link vale 90 secondi e una sola volta."));
         assertTrue(note(Duration.ofSeconds(1)).contains("Il link vale 1 secondo e una sola volta."));
+        assertTrue(note(Duration.ofMillis(500)).contains("Il link vale meno di un secondo e una sola volta."));
     }
 
     @Test
