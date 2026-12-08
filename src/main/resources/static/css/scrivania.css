@@ -15,7 +15,7 @@
 .contatore-notifiche:empty { display: none; }
 /* Icone di campi e comandi: una maschera SVG colorata con un token, così seguono il tema. */
 .list-search, .list-filters .campo { position: relative; }
-.list-search::before, .list-filters .campo::after, .comune-box::after, .btn.riga-toggle::before {
+.list-search::before, .list-filters .campo::after, .comune-box::after {
     --icona: url("/img/freccia-giu.svg");
     flex: none; width: 1.25rem; height: 1.25rem; background: var(--color-slate-600); content: ""; pointer-events: none;
     -webkit-mask: var(--icona) center / contain no-repeat; mask: var(--icona) center / contain no-repeat;
@@ -477,13 +477,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .message-files { display: inline-flex; align-items: center; gap: .25rem; color: var(--color-slate-600); font-size: .8125rem; }
 .message-files::before { width: 1rem; height: 1rem; background: currentColor; content: ""; -webkit-mask: url("/img/allegato.svg") center / contain no-repeat; mask: url("/img/allegato.svg") center / contain no-repeat; }
 .message-date { text-align: right; }
-/* Righe espandibili: la freccia indica lo stato, il suo overlay rende cliccabile tutta l'intestazione. */
-.btn.riga-toggle { flex: none; gap: 0; width: 1.5rem; min-width: 0; min-height: 1.5rem; padding: 0; border: 0; background: none; color: transparent; font-size: 0; }
-.riga-toggle::after { position: absolute; inset: 0; content: ""; cursor: pointer; }
-.btn.riga-toggle[aria-expanded="true"] { transform: none; }
-.btn.riga-toggle[aria-expanded="true"]::before { --icona: url("/img/freccia-su.svg"); }
-.riga-toggle:focus-visible { outline: none; }
-.riga-toggle:focus-visible::after { outline: 3px solid var(--color-focus); outline-offset: -3px; }
 
 /* Pagina di una comunicazione: un documento a colonna unica, senza riquadri. */
 .communication-page, .communication-page :is(.picus-navbar, .picus-footer) { background: var(--color-white); }
