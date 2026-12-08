@@ -64,20 +64,21 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
 <span class="fc" id="L64">        Set&lt;UUID&gt; destinatari = ricezioni.stream().map(RicezioneDestinatario::destinatarioId)</span>
 <span class="fc" id="L65">                .collect(Collectors.toSet());</span>
 <span class="fc" id="L66">        Map&lt;UUID, String&gt; nomi = nomiAccount.nomiVisualizzati(destinatari);</span>
-<span class="fc" id="L67">        return ricezioni.stream().map(ricezione -&gt; new Riscontro(ricezione.destinatarioId(),</span>
-<span class="fc" id="L68">                        nomi.getOrDefault(ricezione.destinatarioId(), &quot;Destinatario non disponibile&quot;),</span>
-<span class="fc" id="L69">                        ricezione.confermataIl()))</span>
-<span class="fc" id="L70">                .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
-<span class="fc" id="L71">                        .thenComparing(Riscontro::destinatarioId))</span>
-<span class="fc" id="L72">                .toList();</span>
+<span class="fc" id="L67">        Map&lt;UUID, String&gt; comuni = nomiAccount.comuni(destinatari);</span>
+<span class="fc" id="L68">        return ricezioni.stream().map(ricezione -&gt; new Riscontro(ricezione.destinatarioId(),</span>
+<span class="fc" id="L69">                        nomi.getOrDefault(ricezione.destinatarioId(), &quot;Destinatario non disponibile&quot;),</span>
+<span class="fc" id="L70">                        comuni.get(ricezione.destinatarioId()), ricezione.confermataIl()))</span>
+<span class="fc" id="L71">                .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
+<span class="fc" id="L72">                        .thenComparing(Riscontro::destinatarioId))</span>
+<span class="fc" id="L73">                .toList();</span>
     }
 
     @Override
     public FileSalvato scarica(IdentitaAutenticata attore, UUID allegatoId) {
-<span class="fc" id="L77">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
-<span class="fc" id="L78">                .map(archivio::destinatari).orElse(Set.of());</span>
-<span class="fc" id="L79">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
-<span class="fc" id="L80">        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="fc" id="L78">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
+<span class="fc" id="L79">                .map(archivio::destinatari).orElse(Set.of());</span>
+<span class="fc" id="L80">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
+<span class="fc" id="L81">        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

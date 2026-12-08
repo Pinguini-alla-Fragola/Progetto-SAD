@@ -27,35 +27,38 @@ public class ServizioRitiroContatti implements RitiroContattiApi {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final AvvisiOperativiApi avvisi;
+    private final SegnaliRichieste segnali;
 
     /**
      * @param richieste lock della pratica
      * @param contatti esiti dei contatti
      * @param avvisi avviso di ritiro all'erogatore
+     * @param segnali segnali di aggiornamento per i browser collegati
      */
     public ServizioRitiroContatti(RichiestaRepository richieste, ContattiRepository contatti,
-<span class="fc" id="L37">            AvvisiOperativiApi avvisi) {</span>
-<span class="fc" id="L38">        this.richieste = richieste;</span>
-<span class="fc" id="L39">        this.contatti = contatti;</span>
-<span class="fc" id="L40">        this.avvisi = avvisi;</span>
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L39">            AvvisiOperativiApi avvisi, SegnaliRichieste segnali) {</span>
+<span class="fc" id="L40">        this.richieste = richieste;</span>
+<span class="fc" id="L41">        this.contatti = contatti;</span>
+<span class="fc" id="L42">        this.avvisi = avvisi;</span>
+<span class="fc" id="L43">        this.segnali = segnali;</span>
+<span class="fc" id="L44">    }</span>
 
     @Override
     @Transactional
     public ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, UUID richiestaId, UUID contattoId) {
-<span class="fc" id="L46">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RITIRA_CONTATTO, attore);</span>
-<span class="fc" id="L47">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
-<span class="fc" id="L48">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L49">        var contatto = contatti.cerca(contattoId).filter(c -&gt; c.richiestaId().equals(richiestaId))</span>
-<span class="fc" id="L50">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (contatto.esito() == EsitoContatto.RITIRATO) {</span>
-<span class="fc" id="L52">            return contatto;</span>
+<span class="fc" id="L49">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RITIRA_CONTATTO, attore);</span>
+<span class="fc" id="L50">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
+<span class="fc" id="L51">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L52">        var contatto = contatti.cerca(contattoId).filter(c -&gt; c.richiestaId().equals(richiestaId))</span>
+<span class="fc" id="L53">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (contatto.esito() == EsitoContatto.RITIRATO) {</span>
+<span class="fc" id="L55">            return contatto;</span>
         }
-<span class="fc" id="L54">        richiesta.verificaPresaInCarico();</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.IN_ATTESA) {</span>
-<span class="fc" id="L56">            throw new ConflittoRichiestaException(&quot;Il contatto ha già ricevuto una risposta&quot;);</span>
+<span class="fc" id="L57">        richiesta.verificaPresaInCarico();</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.IN_ATTESA) {</span>
+<span class="fc" id="L59">            throw new ConflittoRichiestaException(&quot;Il contatto ha già ricevuto una risposta&quot;);</span>
         }
-<span class="fc" id="L58">        return ritira(contatto);</span>
+<span class="fc" id="L61">        return ritira(contatto);</span>
     }
 
     /**
@@ -66,15 +69,16 @@ public class ServizioRitiroContatti implements RitiroContattiApi {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void ritiraContattiInAttesa(UUID richiestaId) {
-<span class="fc" id="L69">        contatti.storico(richiestaId).stream()</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">                .filter(contatto -&gt; contatto.esito() == EsitoContatto.IN_ATTESA)</span>
-<span class="fc" id="L71">                .forEach(this::ritira);</span>
-<span class="fc" id="L72">    }</span>
+<span class="fc" id="L72">        contatti.storico(richiestaId).stream()</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                .filter(contatto -&gt; contatto.esito() == EsitoContatto.IN_ATTESA)</span>
+<span class="fc" id="L74">                .forEach(this::ritira);</span>
+<span class="fc" id="L75">    }</span>
 
     private ContattoDisponibilita ritira(ContattoDisponibilita contatto) {
-<span class="fc" id="L75">        var ritirato = contatti.registraEsito(contatto.id(), EsitoContatto.RITIRATO);</span>
-<span class="fc" id="L76">        avvisi.avvisaRitiro(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());</span>
-<span class="fc" id="L77">        return ritirato;</span>
+<span class="fc" id="L78">        var ritirato = contatti.registraEsito(contatto.id(), EsitoContatto.RITIRATO);</span>
+<span class="fc" id="L79">        avvisi.avvisaRitiro(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());</span>
+<span class="fc" id="L80">        segnali.contatto(ritirato);</span>
+<span class="fc" id="L81">        return ritirato;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

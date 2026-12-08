@@ -109,15 +109,15 @@ public class NotificheController {
     @PostMapping(&quot;/lettura&quot;)
     public Lette segnaTutteLette(IdentitaAutenticata attore, @RequestParam(required = false) String categoria,
             @RequestParam(required = false) String fino) {
-<span class="nc" id="L112">        var parametri = new ParametriElenco();</span>
-<span class="nc" id="L113">        var scelta = parametri.scelta(&quot;categoria&quot;, categoria, CATEGORIE);</span>
-<span class="nc" id="L114">        parametri.verifica();</span>
-<span class="nc" id="L115">        return new Lette(notifiche.segnaTutteLette(attore, scelta, istante(fino)));</span>
+<span class="fc" id="L112">        var parametri = new ParametriElenco();</span>
+<span class="fc" id="L113">        var scelta = parametri.scelta(&quot;categoria&quot;, categoria, CATEGORIE);</span>
+<span class="fc" id="L114">        parametri.verifica();</span>
+<span class="fc" id="L115">        return new Lette(notifiche.segnaTutteLette(attore, scelta, istante(fino)));</span>
     }
 
     private static Instant istante(String valore) {
-<span class="nc bnc" id="L119" title="All 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
-<span class="nc" id="L120">            return null;</span>
+<span class="pc bpc" id="L119" title="3 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L120">            return null;</span>
         }
         try {
 <span class="nc" id="L123">            return Instant.parse(valore.strip());</span>
@@ -138,6 +138,6 @@ public class NotificheController {
      *
      * @param lette notifiche segnate come lette
      */
-<span class="nc" id="L141">    public record Lette(int lette) {}</span>
+<span class="fc" id="L141">    public record Lette(int lette) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

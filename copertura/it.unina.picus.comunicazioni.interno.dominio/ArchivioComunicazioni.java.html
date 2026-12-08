@@ -3,6 +3,7 @@
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,6 +34,17 @@ public interface ArchivioComunicazioni {
      * @return istante salvato della prima conferma, oppure vuoto se manca la riga del destinatario
      */
     Optional&lt;Instant&gt; registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante);
+
+    /**
+     * Ricorda la comunicazione ai destinatari che non ne hanno ancora confermato la lettura: la loro notifica torna da
+     * leggere con l'istante del promemoria e l'avviso email, se la comunicazione ne ha, torna in coda. Va chiamato in
+     * una transazione.
+     *
+     * @param comunicazioneId comunicazione da ricordare
+     * @param istante istante del promemoria
+     * @return quanti destinatari non hanno ancora confermato; vuoto se la comunicazione non esiste
+     */
+    OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante);
 
     /**
      * Conta le comunicazioni ricevute da un account e non ancora confermate.
@@ -92,7 +104,7 @@ public interface ArchivioComunicazioni {
      * @param destinatarioId identificativo dell'account
      * @param confermataIl istante della prima conferma, oppure {@code null} se in attesa
      */
-<span class="fc" id="L95">    record RicezioneDestinatario(UUID destinatarioId, Instant confermataIl) {}</span>
+<span class="fc" id="L107">    record RicezioneDestinatario(UUID destinatarioId, Instant confermataIl) {}</span>
 
     /**
      * Indica a quale comunicazione appartiene un allegato, senza leggerne il contenuto.

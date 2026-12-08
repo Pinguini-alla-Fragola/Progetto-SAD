@@ -37,6 +37,7 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
     private final RicercaErogatoriApi abilitazioni;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
+    private final SegnaliRichieste segnali;
     private final Clock clock;
 
     /**
@@ -47,96 +48,99 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
      * @param abilitazioni abilitazione della misura all'erogazione a distanza
      * @param catalogo nomi delle misure riportati nelle notifiche
      * @param avvisi notifiche all'altra parte
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock istante delle proposte e degli assensi
      */
     public ServizioProposteAppuntamento(RichiestaRepository richieste, ProposteRepository proposte,
             RicercaErogatoriApi abilitazioni, ConsultazioneCatalogoApi catalogo, AvvisiOperativiApi avvisi,
-<span class="fc" id="L54">            Clock clock) {</span>
-<span class="fc" id="L55">        this.richieste = richieste;</span>
-<span class="fc" id="L56">        this.proposte = proposte;</span>
-<span class="fc" id="L57">        this.abilitazioni = abilitazioni;</span>
-<span class="fc" id="L58">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
-<span class="fc" id="L59">        this.avvisi = avvisi;</span>
-<span class="fc" id="L60">        this.clock = clock;</span>
-<span class="fc" id="L61">    }</span>
+<span class="fc" id="L56">            SegnaliRichieste segnali, Clock clock) {</span>
+<span class="fc" id="L57">        this.richieste = richieste;</span>
+<span class="fc" id="L58">        this.proposte = proposte;</span>
+<span class="fc" id="L59">        this.abilitazioni = abilitazioni;</span>
+<span class="fc" id="L60">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
+<span class="fc" id="L61">        this.avvisi = avvisi;</span>
+<span class="fc" id="L62">        this.segnali = segnali;</span>
+<span class="fc" id="L63">        this.clock = clock;</span>
+<span class="fc" id="L64">    }</span>
 
     @Override
     public Trattativa consulta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L65">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
-<span class="fc" id="L66">        RichiestaDiMisura richiesta = richieste.cercaPerId(richiestaId)</span>
-<span class="fc" id="L67">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L68">        return vista(richiesta, RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti()));</span>
+<span class="fc" id="L68">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
+<span class="fc" id="L69">        RichiestaDiMisura richiesta = richieste.cercaPerId(richiestaId)</span>
+<span class="fc" id="L70">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L71">        return vista(richiesta, RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti()));</span>
     }
 
     @Override
     @Transactional
     public Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
-<span class="fc" id="L74">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
-<span class="fc" id="L75">        RichiestaDiMisura richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L76">        Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());</span>
-<span class="fc" id="L77">        richiesta.verificaTrattativaAperta();</span>
-<span class="fc" id="L78">        Instant ora = clock.instant();</span>
-<span class="fc" id="L79">        PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(proposta, modalita(richiesta), ora);</span>
-<span class="fc bfc" id="L80" title="All 4 branches covered.">        if (dati.modalita() == Modalita.A_DISTANZA &amp;&amp; !abilitazioni.bloccaAbilitazioneADistanza(richiesta.misuraId())) {</span>
-<span class="fc" id="L81">            throw new ConflittoRichiestaException(&quot;L'abilitazione della misura impedisce l'appuntamento a distanza&quot;);</span>
+<span class="fc" id="L77">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
+<span class="fc" id="L78">        RichiestaDiMisura richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L79">        Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());</span>
+<span class="fc" id="L80">        richiesta.verificaTrattativaAperta();</span>
+<span class="fc" id="L81">        Instant ora = clock.instant();</span>
+<span class="fc" id="L82">        PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(proposta, modalita(richiesta), ora);</span>
+<span class="fc bfc" id="L83" title="All 4 branches covered.">        if (dati.modalita() == Modalita.A_DISTANZA &amp;&amp; !abilitazioni.bloccaAbilitazioneADistanza(richiesta.misuraId())) {</span>
+<span class="fc" id="L84">            throw new ConflittoRichiestaException(&quot;L'abilitazione della misura impedisce l'appuntamento a distanza&quot;);</span>
         }
-<span class="fc" id="L83">        proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.revisione(),</span>
+<span class="fc" id="L86">        proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.revisione(),</span>
                 dati, ora));
-<span class="fc" id="L85">        avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte);</span>
-<span class="fc" id="L86">        return vista(richiesta, parte);</span>
+<span class="fc" id="L88">        avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte);</span>
+<span class="fc" id="L89">        return vista(richiesta, parte);</span>
     }
 
     @Override
     @Transactional
     public Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero) {
-<span class="fc" id="L92">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
-<span class="fc" id="L93">        RichiestaDiMisura richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L94">        Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());</span>
-<span class="fc" id="L95">        richiesta.verificaTrattativaAperta();</span>
-<span class="fc" id="L96">        trattativa(richiesta).assenti(parte, attore.accountId(), numero, clock.instant()).ifPresent(accettata -&gt; {</span>
-<span class="fc" id="L97">            proposte.registraAssenso(accettata);</span>
-<span class="fc" id="L98">            avvisaAltraParte(EventoTrattativa.ASSENSO, richiesta, parte);</span>
-<span class="fc" id="L99">        });</span>
-<span class="fc" id="L100">        return vista(richiesta, parte);</span>
+<span class="fc" id="L95">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
+<span class="fc" id="L96">        RichiestaDiMisura richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L97">        Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());</span>
+<span class="fc" id="L98">        richiesta.verificaTrattativaAperta();</span>
+<span class="fc" id="L99">        trattativa(richiesta).assenti(parte, attore.accountId(), numero, clock.instant()).ifPresent(accettata -&gt; {</span>
+<span class="fc" id="L100">            proposte.registraAssenso(accettata);</span>
+<span class="fc" id="L101">            avvisaAltraParte(EventoTrattativa.ASSENSO, richiesta, parte);</span>
+<span class="fc" id="L102">        });</span>
+<span class="fc" id="L103">        return vista(richiesta, parte);</span>
     }
 
     private RichiestaDiMisura blocca(UUID richiestaId) {
-<span class="fc" id="L104">        return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L107">        return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
     }
 
     private TrattativaAppuntamento trattativa(RichiestaDiMisura richiesta) {
-<span class="fc" id="L108">        return new TrattativaAppuntamento(richiesta.id(), proposte.elenco(richiesta.id()));</span>
+<span class="fc" id="L111">        return new TrattativaAppuntamento(richiesta.id(), proposte.elenco(richiesta.id()));</span>
     }
 
     /** La modalità è quella dell'ambito dell'assegnazione, come per la conferma dell'accordo. */
     private static Modalita modalita(RichiestaDiMisura richiesta) {
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        return richiesta.accordoADistanza() ? Modalita.A_DISTANZA : Modalita.IN_PRESENZA;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        return richiesta.accordoADistanza() ? Modalita.A_DISTANZA : Modalita.IN_PRESENZA;</span>
     }
 
     /** Il Banco notifica l'erogatore assegnato; l'erogatore notifica tutti gli account attivi del Banco. */
     private void avvisaAltraParte(EventoTrattativa evento, RichiestaDiMisura richiesta, Parte parte) {
-<span class="fc" id="L118">        var pratica = new RiferimentoPratica(richiesta.id(), proiezioni.sintesi(richiesta).nomeMisura(),</span>
-<span class="fc" id="L119">                richiesta.comuneCodice());</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (parte == Parte.BANCO) {</span>
-<span class="fc" id="L121">            avvisi.avvisaTrattativaAllErogatore(evento, pratica, richiesta.erogatoreId());</span>
+<span class="fc" id="L121">        var pratica = new RiferimentoPratica(richiesta.id(), proiezioni.sintesi(richiesta).nomeMisura(),</span>
+<span class="fc" id="L122">                richiesta.comuneCodice());</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (parte == Parte.BANCO) {</span>
+<span class="fc" id="L124">            avvisi.avvisaTrattativaAllErogatore(evento, pratica, richiesta.erogatoreId());</span>
         } else {
-<span class="fc" id="L123">            avvisi.avvisaTrattativaAlBanco(evento, pratica);</span>
+<span class="fc" id="L126">            avvisi.avvisaTrattativaAlBanco(evento, pratica);</span>
         }
-<span class="fc" id="L125">    }</span>
+<span class="fc" id="L128">        segnali.trattativa(richiesta);</span>
+<span class="fc" id="L129">    }</span>
 
     private Trattativa vista(RichiestaDiMisura richiesta, Parte parte) {
-<span class="fc" id="L128">        TrattativaAppuntamento trattativa = trattativa(richiesta);</span>
-<span class="fc" id="L129">        boolean aperta = richiesta.trattativaAperta();</span>
-<span class="fc bfc" id="L130" title="All 2 branches covered.">        return new Trattativa(richiesta.id(), parte, aperta, aperta ? modalita(richiesta) : null,</span>
-<span class="fc" id="L131">                trattativa.revisione(),</span>
-<span class="fc" id="L132">                trattativa.dallaPiuRecente().stream().map(ServizioProposteAppuntamento::proposta).toList(),</span>
-<span class="fc" id="L133">                trattativa.azioni(parte, aperta));</span>
+<span class="fc" id="L132">        TrattativaAppuntamento trattativa = trattativa(richiesta);</span>
+<span class="fc" id="L133">        boolean aperta = richiesta.trattativaAperta();</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        return new Trattativa(richiesta.id(), parte, aperta, aperta ? modalita(richiesta) : null,</span>
+<span class="fc" id="L135">                trattativa.revisione(),</span>
+<span class="fc" id="L136">                trattativa.dallaPiuRecente().stream().map(ServizioProposteAppuntamento::proposta).toList(),</span>
+<span class="fc" id="L137">                trattativa.azioni(parte, aperta));</span>
     }
 
     private static Proposta proposta(PropostaAppuntamento proposta) {
-<span class="fc" id="L137">        var dati = proposta.dati();</span>
-<span class="fc" id="L138">        return new Proposta(proposta.numero(), proposta.autore(), dati.modalita(), dati.dataOra(), dati.luogo(),</span>
-<span class="fc" id="L139">                dati.preferenze(), proposta.propostaIl(), proposta.stato(), proposta.accettataIl());</span>
+<span class="fc" id="L141">        var dati = proposta.dati();</span>
+<span class="fc" id="L142">        return new Proposta(proposta.numero(), proposta.autore(), dati.modalita(), dati.dataOra(), dati.luogo(),</span>
+<span class="fc" id="L143">                dati.preferenze(), proposta.propostaIl(), proposta.stato(), proposta.accettataIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

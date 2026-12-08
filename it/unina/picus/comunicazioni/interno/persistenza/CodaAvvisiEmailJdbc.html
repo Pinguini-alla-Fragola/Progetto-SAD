@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#accoda(java.util.UUID,java.time.Instant)" tabindex="0">accoda(UUID, Instant)</a></li>
+<li><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.time.Instant)" tabindex="0">rimettiInCodaNonConfermati(UUID, Instant)</a></li>
 <li><a href="#prenota(java.time.Instant,java.time.Instant,int)" tabindex="0">prenota(Instant, Instant, int)</a></li>
 <li><a href="#chiudiEsauriti(java.time.Instant,int)" tabindex="0">chiudiEsauriti(Instant, int)</a></li>
 <li><a href="#registraEsito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail,java.time.Instant)" tabindex="0">registraEsito(CodaAvvisiEmail.AvvisoPrenotato, EsitoAvvisoEmail, Instant)</a></li>
@@ -176,6 +177,13 @@ Banco, non lo sovrascrive.</div>
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
 riusciti della comunicazione.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.time.Instant)" class="member-name-link">rimettiInCodaNonConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Rimette in coda, per il promemoria del Banco, l'avviso email dei destinatari che non hanno ancora confermato la
+lettura, se non è già in coda.</div>
+</div>
 </div>
 </div>
 </div>
@@ -222,6 +230,25 @@ nella transazione che registra la comunicazione, dopo che i destinatari sono sta
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione appena registrata</dd>
 <dd><code>istante</code> - istante dell'invio, da cui gli avvisi sono dovuti</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rimettiInCodaNonConfermati(java.util.UUID,java.time.Instant)">
+<h3>rimettiInCodaNonConfermati</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">rimettiInCodaNonConfermati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block">Rimette in coda, per il promemoria del Banco, l'avviso email dei destinatari che non hanno ancora confermato la
+lettura, se non è già in coda. Una comunicazione inviata senza avvisi email resta senza.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
+<dd><code>istante</code> - istante del promemoria, da cui gli avvisi sono dovuti</dd>
+<dt>Returns:</dt>
+<dd>avvisi rimessi in coda</dd>
 </dl>
 </div>
 </section>

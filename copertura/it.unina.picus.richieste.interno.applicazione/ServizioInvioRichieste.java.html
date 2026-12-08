@@ -55,6 +55,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     private final SelezioneMisureApi selezioneMisure;
     private final ParoleCercate paroleCercate;
     private final ProiezioniRichiesta proiezioni;
+    private final SegnaliRichieste segnali;
     private final Clock clock;
     private final BooleanSupplier oscuramentoAttivoInScrittura;
 
@@ -66,6 +67,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
      * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
      * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare una descrizione in chiaro
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
     @Autowired
@@ -75,10 +77,11 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             SelezioneMisureApi selezioneMisure,
             NomiAccountApi nomiAccount,
             ImpostazioniPrivacyRepository impostazioniPrivacy,
+            SegnaliRichieste segnali,
             Clock clock) {
-<span class="fc" id="L79">        this(repository, catalogo, selezioneMisure, nomiAccount, clock,</span>
-<span class="fc" id="L80">                () -&gt; impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo());</span>
-<span class="fc" id="L81">    }</span>
+<span class="fc" id="L82">        this(repository, catalogo, selezioneMisure, nomiAccount, segnali, clock,</span>
+<span class="fc" id="L83">                () -&gt; impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo());</span>
+<span class="fc" id="L84">    }</span>
 
     /**
      * Crea il caso d'uso senza l'impostazione del Banco: {@link #invia} resta invariato, mentre una descrizione da
@@ -88,6 +91,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
      * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
     public ServizioInvioRichieste(
@@ -95,21 +99,23 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
             NomiAccountApi nomiAccount,
+            SegnaliRichieste segnali,
             Clock clock) {
-<span class="pc" id="L99">        this(repository, catalogo, selezioneMisure, nomiAccount, clock, () -&gt; true);</span>
-<span class="fc" id="L100">    }</span>
+<span class="pc" id="L104">        this(repository, catalogo, selezioneMisure, nomiAccount, segnali, clock, () -&gt; true);</span>
+<span class="fc" id="L105">    }</span>
 
     private ServizioInvioRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-            SelezioneMisureApi selezioneMisure, NomiAccountApi nomiAccount, Clock clock,
-<span class="fc" id="L104">            BooleanSupplier oscuramentoAttivoInScrittura) {</span>
-<span class="fc" id="L105">        this.repository = repository;</span>
-<span class="fc" id="L106">        this.catalogo = catalogo;</span>
-<span class="fc" id="L107">        this.selezioneMisure = selezioneMisure;</span>
-<span class="fc" id="L108">        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);</span>
-<span class="fc" id="L109">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
-<span class="fc" id="L110">        this.clock = clock;</span>
-<span class="fc" id="L111">        this.oscuramentoAttivoInScrittura = oscuramentoAttivoInScrittura;</span>
-<span class="fc" id="L112">    }</span>
+            SelezioneMisureApi selezioneMisure, NomiAccountApi nomiAccount, SegnaliRichieste segnali, Clock clock,
+<span class="fc" id="L109">            BooleanSupplier oscuramentoAttivoInScrittura) {</span>
+<span class="fc" id="L110">        this.repository = repository;</span>
+<span class="fc" id="L111">        this.catalogo = catalogo;</span>
+<span class="fc" id="L112">        this.selezioneMisure = selezioneMisure;</span>
+<span class="fc" id="L113">        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);</span>
+<span class="fc" id="L114">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
+<span class="fc" id="L115">        this.segnali = segnali;</span>
+<span class="fc" id="L116">        this.clock = clock;</span>
+<span class="fc" id="L117">        this.oscuramentoAttivoInScrittura = oscuramentoAttivoInScrittura;</span>
+<span class="fc" id="L118">    }</span>
 
     /**
      * Convalida i riferimenti del nuovo invio, acquisisce un lock condiviso sulla misura fino al
@@ -128,10 +134,10 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
-<span class="fc" id="L131">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
-<span class="fc" id="L132">        DatiInvio validati = ValidazioneInvio.normalizza(dati);</span>
-<span class="fc" id="L133">        var scritta = new DescrizioneScritta(validati.description(), null, false);</span>
-<span class="fc" id="L134">        return registra(attore, validati, scritta, riferimentoInvio);</span>
+<span class="fc" id="L137">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L138">        DatiInvio validati = ValidazioneInvio.normalizza(dati);</span>
+<span class="fc" id="L139">        var scritta = new DescrizioneScritta(validati.description(), null, false);</span>
+<span class="fc" id="L140">        return registra(attore, validati, scritta, riferimentoInvio);</span>
     }
 
     /**
@@ -164,50 +170,53 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, DescrizioneScritta scritta,
             UUID riferimentoInvio) {
-<span class="fc" id="L167">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (riferimentoInvio != null) {</span>
-<span class="fc" id="L169">            repository.bloccaRiferimentoPerRegistrazione(attore.accountId(), riferimentoInvio);</span>
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            if (repository.invioRifiutato(attore.accountId(), riferimentoInvio)) {</span>
-<span class="fc" id="L171">                throw new RichiestaNonRegistrataException();</span>
+<span class="fc" id="L173">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (riferimentoInvio != null) {</span>
+<span class="fc" id="L175">            repository.bloccaRiferimentoPerRegistrazione(attore.accountId(), riferimentoInvio);</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">            if (repository.invioRifiutato(attore.accountId(), riferimentoInvio)) {</span>
+<span class="fc" id="L177">                throw new RichiestaNonRegistrataException();</span>
             }
         }
-<span class="fc" id="L174">        var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());</span>
-<span class="fc" id="L175">        DatiInvio normalizzati = comuneCatalogo.map(comune -&gt; validati.conComune(comune.codice())).orElse(validati);</span>
-<span class="fc" id="L176">        var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);</span>
-<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (precedente.isPresent()) {</span>
-<span class="fc" id="L178">            return confermaInvio(precedente.get(), normalizzati, scritta);</span>
+<span class="fc" id="L180">        var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());</span>
+<span class="fc" id="L181">        DatiInvio normalizzati = comuneCatalogo.map(comune -&gt; validati.conComune(comune.codice())).orElse(validati);</span>
+<span class="fc" id="L182">        var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (precedente.isPresent()) {</span>
+<span class="fc" id="L184">            return confermaInvio(precedente.get(), normalizzati, scritta);</span>
         }
 
-<span class="fc" id="L181">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (catalogo.cercaMisura(normalizzati.misuraId()).filter(Misura::attiva).isEmpty()) {</span>
-<span class="fc" id="L183">            var ritento = recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati, scritta);</span>
-<span class="fc bfc" id="L184" title="All 2 branches covered.">            if (ritento.isPresent()) {</span>
-<span class="fc" id="L185">                return ritento.get();</span>
+<span class="fc" id="L187">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (catalogo.cercaMisura(normalizzati.misuraId()).filter(Misura::attiva).isEmpty()) {</span>
+<span class="fc" id="L189">            var ritento = recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati, scritta);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (ritento.isPresent()) {</span>
+<span class="fc" id="L191">                return ritento.get();</span>
             }
-<span class="fc" id="L187">            errori.put(&quot;misuraId&quot;, ValidazioneInvio.ERRORE_MISURA);</span>
+<span class="fc" id="L193">            errori.put(&quot;misuraId&quot;, ValidazioneInvio.ERRORE_MISURA);</span>
         }
-<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (comuneCatalogo.isEmpty()) {</span>
-<span class="fc" id="L190">            errori.put(&quot;comuneCodice&quot;, ValidazioneInvio.ERRORE_COMUNE);</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (comuneCatalogo.isEmpty()) {</span>
+<span class="fc" id="L196">            errori.put(&quot;comuneCodice&quot;, ValidazioneInvio.ERRORE_COMUNE);</span>
         }
-<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L193">            throw new DatiRichiestaNonValidiException(errori);</span>
-        }
-
-<span class="fc bfc" id="L196" title="All 2 branches covered.">        if (!selezioneMisure.bloccaMisuraAttiva(normalizzati.misuraId())) {</span>
-<span class="fc" id="L197">            return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati, scritta)</span>
-<span class="fc" id="L198">                    .orElseThrow(() -&gt; new DatiRichiestaNonValidiException(</span>
-<span class="fc" id="L199">                            Map.of(&quot;misuraId&quot;, ValidazioneInvio.ERRORE_MISURA)));</span>
-        }
-<span class="fc bfc" id="L201" title="All 4 branches covered.">        if (scritta.daRicontrollare() &amp;&amp; oscuramentoAttivoInScrittura.getAsBoolean()) {</span>
-<span class="fc" id="L202">            throw new OscuramentoRiattivatoException();</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L199">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
 
-<span class="fc" id="L205">        var nuova = RichiestaDiMisura.inviata(attore.accountId(), normalizzati, clock.instant(), riferimentoInvio);</span>
-<span class="fc" id="L206">        var impronta = scritta.impronta();</span>
-<span class="fc bfc" id="L207" title="All 2 branches covered.">        var registrata = impronta == null ? repository.registra(nuova) : repository.registra(nuova, impronta);</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (!selezioneMisure.bloccaMisuraAttiva(normalizzati.misuraId())) {</span>
+<span class="fc" id="L203">            return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati, scritta)</span>
+<span class="fc" id="L204">                    .orElseThrow(() -&gt; new DatiRichiestaNonValidiException(</span>
+<span class="fc" id="L205">                            Map.of(&quot;misuraId&quot;, ValidazioneInvio.ERRORE_MISURA)));</span>
+        }
+<span class="fc bfc" id="L207" title="All 4 branches covered.">        if (scritta.daRicontrollare() &amp;&amp; oscuramentoAttivoInScrittura.getAsBoolean()) {</span>
+<span class="fc" id="L208">            throw new OscuramentoRiattivatoException();</span>
+        }
+
+<span class="fc" id="L211">        var nuova = RichiestaDiMisura.inviata(attore.accountId(), normalizzati, clock.instant(), riferimentoInvio);</span>
+<span class="fc" id="L212">        var impronta = scritta.impronta();</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        var registrata = impronta == null ? repository.registra(nuova) : repository.registra(nuova, impronta);</span>
         // Senza inserimento la richiesta è quella di un ritento concorrente con lo stesso riferimento.
-<span class="fc bfc" id="L209" title="All 2 branches covered.">        return registrata.id().equals(nuova.id()) ? proiezioni.sintesi(registrata)</span>
-<span class="fc" id="L210">                : confermaInvio(registrata, normalizzati, scritta);</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if (!registrata.id().equals(nuova.id())) {</span>
+<span class="fc" id="L216">            return confermaInvio(registrata, normalizzati, scritta);</span>
+        }
+<span class="fc" id="L218">        segnali.pratica(registrata);</span>
+<span class="fc" id="L219">        return proiezioni.sintesi(registrata);</span>
     }
 
     /**
@@ -221,32 +230,32 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     boolean rifiutaInvio(IdentitaAutenticata attore, UUID riferimentoInvio) {
-<span class="fc bfc" id="L224" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
-<span class="fc" id="L225">            return true;</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
+<span class="fc" id="L234">            return true;</span>
         }
-<span class="fc" id="L227">        repository.bloccaRiferimentoPerRifiuto(attore.accountId(), riferimentoInvio);</span>
-<span class="fc bfc" id="L228" title="All 2 branches covered.">        if (repository.cercaPerInvio(attore.accountId(), riferimentoInvio).isPresent()) {</span>
-<span class="fc" id="L229">            return false;</span>
+<span class="fc" id="L236">        repository.bloccaRiferimentoPerRifiuto(attore.accountId(), riferimentoInvio);</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (repository.cercaPerInvio(attore.accountId(), riferimentoInvio).isPresent()) {</span>
+<span class="fc" id="L238">            return false;</span>
         }
-<span class="fc" id="L231">        repository.registraRifiutoInvio(attore.accountId(), riferimentoInvio, clock.instant());</span>
-<span class="fc" id="L232">        return true;</span>
+<span class="fc" id="L240">        repository.registraRifiutoInvio(attore.accountId(), riferimentoInvio, clock.instant());</span>
+<span class="fc" id="L241">        return true;</span>
     }
 
     private Optional&lt;RichiestaSintesi&gt; recuperaRitentoConcorrente(
             UUID accountId, UUID riferimentoInvio, DatiInvio normalizzati, DescrizioneScritta scritta) {
-<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
-<span class="fc" id="L238">            return Optional.empty();</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
+<span class="fc" id="L247">            return Optional.empty();</span>
         }
         // Un invio concorrente può avere concluso prima della disattivazione o del lock.
-<span class="fc" id="L241">        return repository.cercaPerInvio(accountId, riferimentoInvio)</span>
-<span class="fc" id="L242">                .map(concorrente -&gt; confermaInvio(concorrente, normalizzati, scritta));</span>
+<span class="fc" id="L250">        return repository.cercaPerInvio(accountId, riferimentoInvio)</span>
+<span class="fc" id="L251">                .map(concorrente -&gt; confermaInvio(concorrente, normalizzati, scritta));</span>
     }
 
     private RichiestaSintesi confermaInvio(RichiestaDiMisura richiesta, DatiInvio dati, DescrizioneScritta scritta) {
-<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (!stessoInvio(richiesta, dati, scritta)) {</span>
-<span class="fc" id="L247">            throw new ConflittoRichiestaException(&quot;Il riferimento di invio è già associato a dati diversi&quot;);</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (!stessoInvio(richiesta, dati, scritta)) {</span>
+<span class="fc" id="L256">            throw new ConflittoRichiestaException(&quot;Il riferimento di invio è già associato a dati diversi&quot;);</span>
         }
-<span class="fc" id="L249">        return proiezioni.sintesi(richiesta);</span>
+<span class="fc" id="L258">        return proiezioni.sintesi(richiesta);</span>
     }
 
     /**
@@ -255,85 +264,85 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * dalla OPT, mai con quello oscurato da salvare.
      */
     private boolean stessoInvio(RichiestaDiMisura richiesta, DatiInvio dati, DescrizioneScritta scritta) {
-<span class="fc" id="L258">        DatiInvio scritti = dati.conDescrizione(scritta.testo());</span>
-<span class="fc" id="L259">        var impronta = scritta.impronta();</span>
-<span class="fc bfc" id="L260" title="All 2 branches covered.">        if (impronta == null) {</span>
-<span class="fc" id="L261">            return richiesta.stessoInvio(scritti);</span>
+<span class="fc" id="L267">        DatiInvio scritti = dati.conDescrizione(scritta.testo());</span>
+<span class="fc" id="L268">        var impronta = scritta.impronta();</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        if (impronta == null) {</span>
+<span class="fc" id="L270">            return richiesta.stessoInvio(scritti);</span>
         }
-<span class="fc" id="L263">        return repository.cercaImprontaDescrizione(richiesta.id())</span>
-<span class="fc bfc" id="L264" title="All 4 branches covered.">                .map(registrata -&gt; richiesta.stessiDatiOltreLaDescrizione(dati) &amp;&amp; registrata.equals(impronta))</span>
-<span class="fc" id="L265">                .orElseGet(() -&gt; richiesta.stessoInvio(scritti));</span>
+<span class="fc" id="L272">        return repository.cercaImprontaDescrizione(richiesta.id())</span>
+<span class="fc bfc" id="L273" title="All 4 branches covered.">                .map(registrata -&gt; richiesta.stessiDatiOltreLaDescrizione(dati) &amp;&amp; registrata.equals(impronta))</span>
+<span class="fc" id="L274">                .orElseGet(() -&gt; richiesta.stessoInvio(scritti));</span>
     }
 
     @Override
     public Pagina&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-<span class="fc" id="L270">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
-<span class="fc" id="L271">        FiltroRichieste filtro = filtro(ricerca, false);</span>
-<span class="pc bpc" id="L272" title="1 of 2 branches missed.">        if (filtro.senzaRisultati()) {</span>
-<span class="nc" id="L273">            return Pagina.vuota(ricerca.pagina());</span>
+<span class="fc" id="L279">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L280">        FiltroRichieste filtro = filtro(ricerca, false);</span>
+<span class="pc bpc" id="L281" title="1 of 2 branches missed.">        if (filtro.senzaRisultati()) {</span>
+<span class="nc" id="L282">            return Pagina.vuota(ricerca.pagina());</span>
         }
-<span class="fc" id="L275">        UUID titolare = attore.accountId();</span>
-<span class="fc" id="L276">        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),</span>
-<span class="pc" id="L277">                () -&gt; repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);</span>
+<span class="fc" id="L284">        UUID titolare = attore.accountId();</span>
+<span class="fc" id="L285">        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="pc" id="L286">                () -&gt; repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);</span>
     }
 
     @Override
     public Pagina&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-<span class="fc" id="L282">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L283">        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);</span>
+<span class="fc" id="L291">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L292">        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);</span>
     }
 
     @Override
     public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-<span class="fc" id="L288">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L289">        return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());</span>
+<span class="fc" id="L297">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L298">        return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());</span>
     }
 
     @Override
     public long contaRichiesteNuove(IdentitaAutenticata attore) {
-<span class="nc" id="L294">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="nc" id="L295">        return repository.contaCodaBanco(NUOVE);</span>
+<span class="nc" id="L303">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="nc" id="L304">        return repository.contaCodaBanco(NUOVE);</span>
     }
 
     private Pagina&lt;RichiestaDiMisura&gt; letturaCoda(RicercaRichieste ricerca) {
-<span class="fc" id="L299">        FiltroRichieste filtro = filtro(ricerca, true);</span>
-<span class="fc bfc" id="L300" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
-<span class="fc" id="L301">            return Pagina.vuota(ricerca.pagina());</span>
+<span class="fc" id="L308">        FiltroRichieste filtro = filtro(ricerca, true);</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
+<span class="fc" id="L310">            return Pagina.vuota(ricerca.pagina());</span>
         }
-<span class="fc" id="L303">        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),</span>
-<span class="fc" id="L304">                () -&gt; repository.contaCodaBanco(filtro));</span>
+<span class="fc" id="L312">        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="fc" id="L313">                () -&gt; repository.contaCodaBanco(filtro));</span>
     }
 
     /** Ricerca negli elenchi: OPT e comuni contano solo per la coda del Banco, che li mostra. */
     private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
-<span class="fc" id="L309">        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),</span>
-<span class="fc" id="L310">                ricerca.piuRecentiPrima());</span>
+<span class="fc" id="L318">        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),</span>
+<span class="fc" id="L319">                ricerca.piuRecentiPrima());</span>
     }
 
     @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L315">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
-<span class="pc bpc" id="L316" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
-<span class="nc" id="L317">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
+<span class="fc" id="L324">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="pc bpc" id="L325" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
+<span class="nc" id="L326">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
         }
-<span class="fc" id="L319">        var richiesta = repository.cercaPerId(richiestaId)</span>
-<span class="fc" id="L320">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
-<span class="fc" id="L321">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
-<span class="fc" id="L322">        return proiezioni.dettaglio(attore, richiesta, esiti(List.of(richiesta)).get(richiestaId));</span>
+<span class="fc" id="L328">        var richiesta = repository.cercaPerId(richiestaId)</span>
+<span class="fc" id="L329">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
+<span class="fc" id="L330">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
+<span class="fc" id="L331">        return proiezioni.dettaglio(attore, richiesta, esiti(List.of(richiesta)).get(richiestaId));</span>
     }
 
     @Override
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
-<span class="fc" id="L327">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
-<span class="fc" id="L328">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,</span>
+<span class="fc" id="L336">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="fc" id="L337">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,</span>
                 &quot;Troppe richieste in una sola consultazione&quot;);
-<span class="pc bpc" id="L330" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
-<span class="nc" id="L331">            return List.of();</span>
+<span class="pc bpc" id="L339" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
+<span class="nc" id="L340">            return List.of();</span>
         }
-<span class="fc" id="L333">        List&lt;RichiestaDiMisura&gt; consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,</span>
-<span class="fc" id="L334">                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,</span>
-<span class="fc" id="L335">                r -&gt; RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));</span>
-<span class="fc" id="L336">        return proiezioni.dettagli(attore, consultabili, esiti(consultabili));</span>
+<span class="fc" id="L342">        List&lt;RichiestaDiMisura&gt; consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,</span>
+<span class="fc" id="L343">                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,</span>
+<span class="fc" id="L344">                r -&gt; RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));</span>
+<span class="fc" id="L345">        return proiezioni.dettagli(attore, consultabili, esiti(consultabili));</span>
     }
 
     /**
@@ -341,9 +350,9 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * stato appena letto: un cambio concorrente non mescola lo stato di prima con l'istante di dopo.
      */
     private Map&lt;UUID, Instant&gt; esiti(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L344">        Map&lt;UUID, StatoRichiesta&gt; concluse = richieste.stream().filter(r -&gt; r.statoPratica().esito())</span>
-<span class="fc" id="L345">                .collect(Collectors.toMap(RichiestaDiMisura::id, RichiestaDiMisura::stato));</span>
-<span class="fc bfc" id="L346" title="All 2 branches covered.">        return concluse.isEmpty() ? Map.of() : repository.entrateNegliStati(concluse);</span>
+<span class="fc" id="L353">        Map&lt;UUID, StatoRichiesta&gt; concluse = richieste.stream().filter(r -&gt; r.statoPratica().esito())</span>
+<span class="fc" id="L354">                .collect(Collectors.toMap(RichiestaDiMisura::id, RichiestaDiMisura::stato));</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">        return concluse.isEmpty() ? Map.of() : repository.entrateNegliStati(concluse);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

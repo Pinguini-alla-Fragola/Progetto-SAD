@@ -26,10 +26,12 @@ import it.unina.picus.shared.OperazioniTracciate;
 <span class="fc" id="L26">        return List.of(</span>
 <span class="fc" id="L27">                comando(COMUNICAZIONI, &quot;COMUNICAZIONE_INVIO&quot;, &quot;Invio di una comunicazione&quot;, POST,</span>
                         &quot;/api/comunicazioni&quot;),
-<span class="fc" id="L29">                comando(COMUNICAZIONI, &quot;COMUNICAZIONE_RICEZIONE&quot;, &quot;Conferma di ricezione&quot;, POST,</span>
+<span class="fc" id="L29">                comando(COMUNICAZIONI, &quot;COMUNICAZIONE_RICEZIONE&quot;, &quot;Conferma di lettura&quot;, POST,</span>
 <span class="fc" id="L30">                        &quot;/api/comunicazioni/{comunicazioneId}/ricezione&quot;).conRisorsa(RISORSA, uuid()),</span>
 <span class="fc" id="L31">                comando(COMUNICAZIONI, &quot;COMUNICAZIONE_AVVISI_EMAIL&quot;, &quot;Nuovo invio degli avvisi email&quot;, POST,</span>
-<span class="fc" id="L32">                        &quot;/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione&quot;).conRisorsa(RISORSA, uuid()));</span>
+<span class="fc" id="L32">                        &quot;/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L33">                comando(COMUNICAZIONI, &quot;COMUNICAZIONE_SOLLECITO&quot;, &quot;Promemoria a chi non ha letto&quot;, POST,</span>
+<span class="fc" id="L34">                        &quot;/api/comunicazioni/{comunicazioneId}/sollecito&quot;).conRisorsa(RISORSA, uuid()));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

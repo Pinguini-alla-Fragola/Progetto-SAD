@@ -13,6 +13,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param titolo oggetto, se indicato
  * @param contenuto testo della comunicazione
  * @param tipo tipo di destinatari scelto
+ * @param genere comunicazione scritta dal Banco o promemoria
  * @param inviataIl istante dell'invio
  * @param allegati allegati, senza il loro contenuto
  * @param destinatari numero di account che l'hanno ricevuta
@@ -21,11 +22,12 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param confermate quanti destinatari hanno confermato la ricezione: solo nell'elenco delle inviate, riservato
  *                   al Banco; altrimenti {@code null}
  */
-public record ComunicazioneSalvata(UUID id, String titolo, String contenuto, TipoDestinatari tipo, Instant inviataIl,
-        List&lt;InfoAllegato&gt; allegati, int destinatari, Instant confermataIl, Integer confermate) {
+public record ComunicazioneSalvata(UUID id, String titolo, String contenuto, TipoDestinatari tipo,
+        GenereComunicazione genere, Instant inviataIl, List&lt;InfoAllegato&gt; allegati, int destinatari,
+        Instant confermataIl, Integer confermate) {
 
-<span class="fc" id="L27">    public ComunicazioneSalvata {</span>
-<span class="fc" id="L28">        allegati = List.copyOf(allegati);</span>
-<span class="fc" id="L29">    }</span>
+<span class="fc" id="L29">    public ComunicazioneSalvata {</span>
+<span class="fc" id="L30">        allegati = List.copyOf(allegati);</span>
+<span class="fc" id="L31">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

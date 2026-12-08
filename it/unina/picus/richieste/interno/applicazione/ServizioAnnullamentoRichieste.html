@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" tabindex="0">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi, ServizioRitiroContatti, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" tabindex="0">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi, SegnaliRichieste, ServizioRitiroContatti, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -124,10 +124,11 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" class="member-name-link">ServizioAnnullamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" class="member-name-link">ServizioAnnullamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
+ <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a>&nbsp;ritiro,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
@@ -214,13 +215,14 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)">
 <h3>ServizioAnnullamentoRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioAnnullamentoRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
+ <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a>&nbsp;ritiro,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.</div>
@@ -230,6 +232,7 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <dd><code>misure</code> - nomi delle misure riportati nella risposta e negli avvisi</dd>
 <dd><code>utenze</code> - risoluzione dell'account di coordinamento del Banco</dd>
 <dd><code>avvisi</code> - scrittura degli avvisi operativi</dd>
+<dd><code>segnali</code> - segnali di aggiornamento per i browser collegati</dd>
 <dd><code>ritiro</code> - ritiro dei contatti rimasti in attesa</dd>
 <dd><code>clock</code> - orologio dello storico dei cambi di stato</dd>
 </dl>

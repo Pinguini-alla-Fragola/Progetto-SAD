@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)" tabindex="0">registra(NuovaComunicazione)</a></li>
 <li><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">registraPrimaConferma(UUID, UUID, Instant)</a></li>
+<li><a href="#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)" tabindex="0">sollecitaChiNonHaLetto(UUID, Instant)</a></li>
 <li><a href="#contaDaConfermare(java.util.UUID)" tabindex="0">contaDaConfermare(UUID)</a></li>
 <li><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">elencoInviate(FiltroComunicazioni)</a></li>
 <li><a href="#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">elencoRicevute(UUID, FiltroComunicazioni)</a></li>
@@ -200,6 +201,13 @@ all'invio.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge lo stato di ricezione di tutti i destinatari registrati all'invio.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)" class="member-name-link">sollecitaChiNonHaLetto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ricorda la comunicazione ai destinatari che non ne hanno ancora confermato la lettura: la loro notifica torna da
+leggere con l'istante del promemoria e l'avviso email, se la comunicazione ne ha, torna in coda.</div>
+</div>
 </div>
 </div>
 </div>
@@ -278,6 +286,29 @@ anche per la prima conferma, e un destinatario già caricato nella stessa transa
 <dd><code>istante</code> - istante rilevato dal server per questa conferma</dd>
 <dt>Returns:</dt>
 <dd>istante salvato della prima conferma, oppure vuoto se manca la riga del destinatario</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)">
+<h3>sollecitaChiNonHaLetto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></span>&nbsp;<span class="element-name">sollecitaChiNonHaLetto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)">ArchivioComunicazioni</a></code></span></div>
+<div class="block">Ricorda la comunicazione ai destinatari che non ne hanno ancora confermato la lettura: la loro notifica torna da
+leggere con l'istante del promemoria e l'avviso email, se la comunicazione ne ha, torna in coda. Va chiamato in
+una transazione.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)">sollecitaChiNonHaLetto</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
+<dd><code>istante</code> - istante del promemoria</dd>
+<dt>Returns:</dt>
+<dd>quanti destinatari non hanno ancora confermato; vuoto se la comunicazione non esiste</dd>
 </dl>
 </div>
 </section>

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioNotifiche.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">ServizioNotifiche.java</span></div><h1>ServizioNotifiche.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.CategoriaNotifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioNotifiche;
@@ -22,15 +25,17 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ServizioNotifiche {
 
-<span class="fc" id="L25">    private static final FiltroNotifiche NON_LETTE = new FiltroNotifiche(null, true);</span>
+<span class="fc" id="L28">    private static final FiltroNotifiche NON_LETTE = new FiltroNotifiche(null, true);</span>
 
     private final ArchivioNotifiche archivio;
+    private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
-<span class="fc" id="L30">    ServizioNotifiche(ArchivioNotifiche archivio, Clock clock) {</span>
-<span class="fc" id="L31">        this.archivio = archivio;</span>
-<span class="fc" id="L32">        this.clock = clock;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L34">    ServizioNotifiche(ArchivioNotifiche archivio, SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L35">        this.archivio = archivio;</span>
+<span class="fc" id="L36">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L37">        this.clock = clock;</span>
+<span class="fc" id="L38">    }</span>
 
     /**
      * Legge una pagina delle notifiche dell'account, dalla più recente.
@@ -42,8 +47,8 @@ public class ServizioNotifiche {
      * @throws it.unina.picus.shared.AccessoNegatoException senza un'identità verificata
      */
     public Pagina&lt;Notifica&gt; elenco(IdentitaAutenticata attore, FiltroNotifiche filtro, Paginazione pagina) {
-<span class="nc" id="L45">        UUID account = account(attore);</span>
-<span class="nc" id="L46">        return Pagina.letta(archivio.elenco(account, filtro, pagina), pagina, () -&gt; archivio.conta(account, filtro));</span>
+<span class="nc" id="L50">        UUID account = account(attore);</span>
+<span class="nc" id="L51">        return Pagina.letta(archivio.elenco(account, filtro, pagina), pagina, () -&gt; archivio.conta(account, filtro));</span>
     }
 
     /**
@@ -54,7 +59,7 @@ public class ServizioNotifiche {
      * @throws it.unina.picus.shared.AccessoNegatoException senza un'identità verificata
      */
     public long nonLette(IdentitaAutenticata attore) {
-<span class="nc" id="L57">        return archivio.conta(account(attore), NON_LETTE);</span>
+<span class="nc" id="L62">        return archivio.conta(account(attore), NON_LETTE);</span>
     }
 
     /**
@@ -67,7 +72,12 @@ public class ServizioNotifiche {
      */
     @Transactional
     public boolean segnaLetta(IdentitaAutenticata attore, UUID notificaId) {
-<span class="nc" id="L70">        return archivio.segnaLetta(account(attore), notificaId, clock.instant());</span>
+<span class="nc" id="L75">        UUID account = account(attore);</span>
+<span class="nc" id="L76">        boolean letta = archivio.segnaLetta(account, notificaId, clock.instant());</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if (letta) {</span>
+<span class="nc" id="L78">            segnalaAlleAltreSchede(account);</span>
+        }
+<span class="nc" id="L80">        return letta;</span>
     }
 
     /**
@@ -82,16 +92,25 @@ public class ServizioNotifiche {
      */
     @Transactional
     public int segnaTutteLette(IdentitaAutenticata attore, CategoriaNotifica categoria, Instant fino) {
-<span class="nc" id="L85">        UUID account = account(attore);</span>
-<span class="nc" id="L86">        Instant ora = clock.instant();</span>
-<span class="nc bnc" id="L87" title="All 4 branches missed.">        Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;</span>
-<span class="nc" id="L88">        return archivio.segnaTutteLette(account, new FiltroNotifiche(categoria, true), limite, ora);</span>
+<span class="fc" id="L95">        UUID account = account(attore);</span>
+<span class="fc" id="L96">        Instant ora = clock.instant();</span>
+<span class="pc bpc" id="L97" title="3 of 4 branches missed.">        Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;</span>
+<span class="fc" id="L98">        int segnate = archivio.segnaTutteLette(account, new FiltroNotifiche(categoria, true), limite, ora);</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (segnate &gt; 0) {</span>
+<span class="fc" id="L100">            segnalaAlleAltreSchede(account);</span>
+        }
+<span class="fc" id="L102">        return segnate;</span>
     }
 
+    /** Le altre schede dell'account aggiornano la campanella; quella che ha letto la rilegge senza danni. */
+    private void segnalaAlleAltreSchede(UUID account) {
+<span class="fc" id="L107">        segnalazioni.segnala(Argomento.NOTIFICHE, null, Destinatari.account(account));</span>
+<span class="fc" id="L108">    }</span>
+
     private static UUID account(IdentitaAutenticata attore) {
-<span class="nc bnc" id="L92" title="All 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
+<span class="pc bpc" id="L111" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
                 &quot;Identità verificata obbligatoria&quot;);
-<span class="nc" id="L94">        return attore.accountId();</span>
+<span class="fc" id="L113">        return attore.accountId();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

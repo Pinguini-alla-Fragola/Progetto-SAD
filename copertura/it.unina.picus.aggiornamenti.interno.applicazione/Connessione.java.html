@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Connessione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.aggiornamenti.interno.applicazione</a> &gt; <span class="el_source">Connessione.java</span></div><h1>Connessione.java</h1><pre class="source lang-java linenums">package it.unina.picus.aggiornamenti.interno.applicazione;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
+
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+import jakarta.servlet.http.HttpSession;
+
+/**
+ * Un flusso aperto da una scheda del browser. Gli eventi si accodano in {@link InAttesa} e partono da un thread
+ * dell'esecutore, mai da quello che li produce; ogni connessione ha al più un invio in corso, quindi un browser lento
+ * non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro.
+ */
+public final class Connessione {
+
+    private final Canale canale;
+    private final UUID accountId;
+    private final RuoloUtente ruolo;
+    private final HttpSession sessione;
+    private final Executor invii;
+    private final Consumer&lt;Connessione&gt; alGuasto;
+
+<span class="fc" id="L29">    private final InAttesa inAttesa = new InAttesa();</span>
+    private boolean inInvio;
+    private boolean chiusa;
+
+    Connessione(Canale canale, UUID accountId, RuoloUtente ruolo, HttpSession sessione, Executor invii,
+<span class="fc" id="L34">            Consumer&lt;Connessione&gt; alGuasto) {</span>
+<span class="fc" id="L35">        this.canale = canale;</span>
+<span class="fc" id="L36">        this.accountId = accountId;</span>
+<span class="fc" id="L37">        this.ruolo = ruolo;</span>
+<span class="fc" id="L38">        this.sessione = sessione;</span>
+<span class="fc" id="L39">        this.invii = invii;</span>
+<span class="fc" id="L40">        this.alGuasto = alGuasto;</span>
+<span class="fc" id="L41">    }</span>
+
+    UUID accountId() {
+<span class="fc" id="L44">        return accountId;</span>
+    }
+
+    RuoloUtente ruolo() {
+<span class="fc" id="L48">        return ruolo;</span>
+    }
+
+    HttpSession sessione() {
+<span class="fc" id="L52">        return sessione;</span>
+    }
+
+    /** Identificativo attuale della sessione, che cambia per esempio allo sblocco delle impostazioni del Banco. */
+    String sessioneId() {
+        try {
+<span class="fc" id="L58">            return sessione.getId();</span>
+<span class="nc" id="L59">        } catch (IllegalStateException invalidata) {</span>
+<span class="nc" id="L60">            return null;</span>
+        }
+    }
+
+    void accodaPronto() {
+<span class="fc" id="L65">        accoda(InAttesa::aggiungiPronto);</span>
+<span class="fc" id="L66">    }</span>
+
+    void accodaBattito() {
+<span class="fc" id="L69">        accoda(InAttesa::aggiungiBattito);</span>
+<span class="fc" id="L70">    }</span>
+
+    void accoda(Argomento argomento, UUID risorsaId) {
+<span class="fc" id="L73">        accoda(attesa -&gt; attesa.aggiungi(argomento, risorsaId));</span>
+<span class="fc" id="L74">    }</span>
+
+    /**
+     * Invia {@code sostituito} dopo gli eventi già in attesa, poi chiude il flusso: il browser non lo riapre, così
+     * due schede oltre il limite non si espellono a vicenda.
+     */
+    void congeda() {
+<span class="fc" id="L81">        accoda(InAttesa::aggiungiSostituito);</span>
+<span class="fc" id="L82">    }</span>
+
+    /** Smette di inviare e chiude il flusso; le chiamate successive non hanno effetti. */
+    void chiudi() {
+<span class="fc" id="L86">        synchronized (this) {</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            if (chiusa) {</span>
+<span class="fc" id="L88">                return;</span>
+            }
+<span class="fc" id="L90">            chiusa = true;</span>
+<span class="fc" id="L91">        }</span>
+<span class="fc" id="L92">        canale.chiudi();</span>
+<span class="fc" id="L93">    }</span>
+
+    private void accoda(Consumer&lt;InAttesa&gt; aggiunta) {
+<span class="fc" id="L96">        synchronized (this) {</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            if (chiusa) {</span>
+<span class="nc" id="L98">                return;</span>
+            }
+<span class="fc" id="L100">            aggiunta.accept(inAttesa);</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (inInvio) {</span>
+<span class="fc" id="L102">                return;</span>
+            }
+<span class="fc" id="L104">            inInvio = true;</span>
+<span class="fc" id="L105">        }</span>
+        try {
+<span class="fc" id="L107">            invii.execute(this::svuota);</span>
+<span class="nc" id="L108">        } catch (RejectedExecutionException registroFermo) {</span>
+<span class="nc" id="L109">            alGuasto.accept(this);</span>
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">    }</span>
+
+    private void svuota() {
+        List&lt;Messaggio&gt; lotto;
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        while ((lotto = prossimoLotto()) != null) {</span>
+            try {
+<span class="fc" id="L117">                canale.invia(lotto);</span>
+<span class="fc" id="L118">            } catch (IOException | RuntimeException scritturaFallita) {</span>
+<span class="fc" id="L119">                alGuasto.accept(this);</span>
+<span class="fc" id="L120">                return;</span>
+<span class="fc" id="L121">            }</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (lotto.contains(Messaggio.SOSTITUITO)) {</span>
+<span class="fc" id="L123">                chiudi();</span>
+<span class="fc" id="L124">                return;</span>
+            }
+        }
+<span class="fc" id="L127">    }</span>
+
+    private synchronized List&lt;Messaggio&gt; prossimoLotto() {
+<span class="fc bfc" id="L130" title="All 4 branches covered.">        if (chiusa || inAttesa.vuota()) {</span>
+<span class="fc" id="L131">            inInvio = false;</span>
+<span class="fc" id="L132">            return null;</span>
+        }
+<span class="fc" id="L134">        return inAttesa.estrai();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

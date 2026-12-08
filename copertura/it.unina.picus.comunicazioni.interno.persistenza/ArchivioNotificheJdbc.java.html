@@ -84,16 +84,16 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
     @Override
     @Transactional
     public int segnaTutteLette(UUID destinatarioId, FiltroNotifiche filtro, Instant fino, Instant istante) {
-<span class="nc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_operativi set letta_il = :istante
                  where destinatario_id = :destinatario and tipo in (:tipi) and letta_il is null
                    and registrato_il &lt;= :fino
                 &quot;&quot;&quot;)
-<span class="nc" id="L92">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc" id="L93">                .param(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="nc" id="L94">                .param(&quot;tipi&quot;, nomi(filtro))</span>
-<span class="nc" id="L95">                .param(&quot;fino&quot;, istante(fino), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc" id="L96">                .update();</span>
+<span class="fc" id="L92">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L93">                .param(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L94">                .param(&quot;tipi&quot;, nomi(filtro))</span>
+<span class="fc" id="L95">                .param(&quot;fino&quot;, istante(fino), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L96">                .update();</span>
     }
 
     private static JdbcClient.StatementSpec condizioni(JdbcClient.StatementSpec query, UUID destinatarioId,
@@ -102,7 +102,7 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
     }
 
     private static List&lt;String&gt; nomi(FiltroNotifiche filtro) {
-<span class="nc" id="L105">        return filtro.tipi().stream().map(TipoAvviso::name).toList();</span>
+<span class="fc" id="L105">        return filtro.tipi().stream().map(TipoAvviso::name).toList();</span>
     }
 
     private static Notifica notifica(ResultSet riga) throws SQLException {
@@ -126,7 +126,7 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
 
     /** Il driver di PostgreSQL legge gli istanti come {@link OffsetDateTime}. */
     private static OffsetDateTime istante(Instant istante) {
-<span class="nc" id="L129">        return istante.atOffset(ZoneOffset.UTC);</span>
+<span class="fc" id="L129">        return istante.atOffset(ZoneOffset.UTC);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioAvvisiOperativi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">ServizioAvvisiOperativi.java</span></div><h1>ServizioAvvisiOperativi.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
@@ -23,121 +26,141 @@ import java.util.UUID;
 
 /**
  * Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
- * al Banco vanno a tutti i suoi account attivi.
+ * al Banco vanno a tutti i suoi account attivi. Ogni notifica registrata segnala ai destinatari collegati di rileggere
+ * la campanella, dopo il commit.
  */
 @Service
 @Transactional(readOnly = true)
 class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoApi, NotificheMonitoraggioApi {
+<span class="fc" id="L35">    private static final Destinatari BANCO = Destinatari.ruolo(RuoloUtente.BANCO);</span>
+
     private final ArchivioAvvisi archivio;
     private final Clock clock;
     private final DestinatariAvvisi destinatari;
     private final UtenzeApi utenze;
+    private final SegnalazioniApi segnalazioni;
 
-<span class="fc" id="L36">    ServizioAvvisiOperativi(ArchivioAvvisi archivio, Clock clock, DestinatariAvvisi destinatari, UtenzeApi utenze) {</span>
-<span class="fc" id="L37">        this.archivio = archivio;</span>
-<span class="fc" id="L38">        this.clock = clock;</span>
-<span class="fc" id="L39">        this.destinatari = destinatari;</span>
-<span class="fc" id="L40">        this.utenze = utenze;</span>
-<span class="fc" id="L41">    }</span>
+    ServizioAvvisiOperativi(ArchivioAvvisi archivio, Clock clock, DestinatariAvvisi destinatari, UtenzeApi utenze,
+<span class="fc" id="L44">            SegnalazioniApi segnalazioni) {</span>
+<span class="fc" id="L45">        this.archivio = archivio;</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc" id="L47">        this.destinatari = destinatari;</span>
+<span class="fc" id="L48">        this.utenze = utenze;</span>
+<span class="fc" id="L49">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L50">    }</span>
 
     @Override
     @Transactional
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="fc" id="L46">        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
-<span class="fc" id="L47">        archivio.registraDisponibilita(pratica, contattoId, destinatarioId, clock.instant());</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L55">        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
+<span class="fc" id="L56">        archivio.registraDisponibilita(pratica, contattoId, destinatarioId, clock.instant());</span>
+<span class="fc" id="L57">        segnalaNotifiche(Destinatari.account(destinatarioId));</span>
+<span class="fc" id="L58">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="fc" id="L54">        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
-<span class="fc" id="L55">        archivio.registraRitiro(pratica, contattoId, destinatarioId, clock.instant());</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L64">        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
+<span class="fc" id="L65">        archivio.registraRitiro(pratica, contattoId, destinatarioId, clock.instant());</span>
+<span class="fc" id="L66">        segnalaNotifiche(Destinatari.account(destinatarioId));</span>
+<span class="fc" id="L67">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="fc" id="L62">        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
-<span class="fc" id="L63">        archivio.registraRispostaTardiva(pratica, contattoId, destinatarioId, clock.instant());</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L73">        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
+<span class="fc" id="L74">        archivio.registraRispostaTardiva(pratica, contattoId, destinatarioId, clock.instant());</span>
+<span class="fc" id="L75">        segnalaNotifiche(Destinatari.account(destinatarioId));</span>
+<span class="fc" id="L76">    }</span>
 
     /** Un avviso legato a un contatto va al solo destinatario di quel contatto. */
     private RiferimentoPratica verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="pc bpc" id="L68" title="2 of 6 branches missed.">        if (richiestaId == null || contattoId == null || destinatarioId == null) {</span>
-<span class="fc" id="L69">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso obbligatori&quot;);</span>
+<span class="pc bpc" id="L80" title="2 of 6 branches missed.">        if (richiestaId == null || contattoId == null || destinatarioId == null) {</span>
+<span class="fc" id="L81">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso obbligatori&quot;);</span>
         }
-<span class="fc" id="L71">        return destinatari.riferimento(richiestaId, contattoId, destinatarioId).orElseThrow(</span>
-<span class="fc" id="L72">                () -&gt; new IllegalArgumentException(&quot;Riferimenti dell'avviso non coerenti con il contatto&quot;));</span>
+<span class="fc" id="L83">        return destinatari.riferimento(richiestaId, contattoId, destinatarioId).orElseThrow(</span>
+<span class="fc" id="L84">                () -&gt; new IllegalArgumentException(&quot;Riferimenti dell'avviso non coerenti con il contatto&quot;));</span>
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaAnnullamento(RichiestaAnnullata richiesta, Set&lt;UUID&gt; destinatari) {
-<span class="fc" id="L79">        var istante = clock.instant();</span>
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
-<span class="fc" id="L81">            archivio.registraAnnullamento(richiesta, destinatarioId, istante);</span>
-<span class="fc" id="L82">        }</span>
-<span class="fc" id="L83">    }</span>
+<span class="fc" id="L91">        var istante = clock.instant();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="fc" id="L93">            archivio.registraAnnullamento(richiesta, destinatarioId, istante);</span>
+<span class="fc" id="L94">        }</span>
+<span class="fc" id="L95">        segnalaNotifiche(Destinatari.account(destinatari));</span>
+<span class="fc" id="L96">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaRisposta(RiferimentoPratica pratica, boolean disponibile) {
-<span class="fc bfc" id="L89" title="All 2 branches covered.">        var tipo = disponibile ? TipoAvviso.RISPOSTA_DISPONIBILE : TipoAvviso.RISPOSTA_NON_DISPONIBILE;</span>
-<span class="fc" id="L90">        archivio.registraEsito(tipo, pratica, accountDelBanco(), clock.instant());</span>
-<span class="fc" id="L91">    }</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        var tipo = disponibile ? TipoAvviso.RISPOSTA_DISPONIBILE : TipoAvviso.RISPOSTA_NON_DISPONIBILE;</span>
+<span class="fc" id="L103">        archivio.registraEsito(tipo, pratica, accountDelBanco(), clock.instant());</span>
+<span class="fc" id="L104">        segnalaNotifiche(BANCO);</span>
+<span class="fc" id="L105">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaRifiuto(RiferimentoPratica pratica, UUID titolareId) {
-<span class="fc" id="L97">        archivio.registraEsito(TipoAvviso.RICHIESTA_RIFIUTATA, pratica, Set.of(titolareId), clock.instant());</span>
-<span class="fc" id="L98">    }</span>
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void avvisaAccordo(RiferimentoPratica pratica, UUID titolareId, UUID erogatoreId) {
-<span class="fc" id="L104">        archivio.registraEsito(TipoAvviso.ACCORDO_CONFERMATO, pratica, Set.of(titolareId, erogatoreId),</span>
-<span class="fc" id="L105">                clock.instant());</span>
-<span class="fc" id="L106">    }</span>
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void avvisaTrattativaAlBanco(EventoTrattativa evento, RiferimentoPratica pratica) {
-<span class="fc" id="L112">        archivio.registraEsito(evento.tipo(), pratica, accountDelBanco(), clock.instant());</span>
+<span class="fc" id="L111">        archivio.registraEsito(TipoAvviso.RICHIESTA_RIFIUTATA, pratica, Set.of(titolareId), clock.instant());</span>
+<span class="fc" id="L112">        segnalaNotifiche(Destinatari.account(titolareId));</span>
 <span class="fc" id="L113">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaAccordo(RiferimentoPratica pratica, UUID titolareId, UUID erogatoreId) {
+<span class="fc" id="L119">        archivio.registraEsito(TipoAvviso.ACCORDO_CONFERMATO, pratica, Set.of(titolareId, erogatoreId),</span>
+<span class="fc" id="L120">                clock.instant());</span>
+<span class="fc" id="L121">        segnalaNotifiche(Destinatari.account(titolareId, erogatoreId));</span>
+<span class="fc" id="L122">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaTrattativaAlBanco(EventoTrattativa evento, RiferimentoPratica pratica) {
+<span class="fc" id="L128">        archivio.registraEsito(evento.tipo(), pratica, accountDelBanco(), clock.instant());</span>
+<span class="fc" id="L129">        segnalaNotifiche(BANCO);</span>
+<span class="fc" id="L130">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId) {
-<span class="fc" id="L119">        archivio.registraEsito(evento.tipo(), pratica, Set.of(erogatoreId), clock.instant());</span>
-<span class="fc" id="L120">    }</span>
+<span class="fc" id="L136">        archivio.registraEsito(evento.tipo(), pratica, Set.of(erogatoreId), clock.instant());</span>
+<span class="fc" id="L137">        segnalaNotifiche(Destinatari.account(erogatoreId));</span>
+<span class="fc" id="L138">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void notificaSchedeComplete(int anno, int trimestre) {
-<span class="pc bpc" id="L126" title="2 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
-<span class="nc" id="L127">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
+<span class="pc bpc" id="L144" title="2 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
+<span class="nc" id="L145">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
         }
-<span class="fc" id="L129">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
-<span class="fc" id="L130">    }</span>
+<span class="fc" id="L147">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
+<span class="fc" id="L148">        segnalaNotifiche(BANCO);</span>
+<span class="fc" id="L149">    }</span>
+
+    private void segnalaNotifiche(Destinatari destinatariNotifica) {
+<span class="fc" id="L152">        segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatariNotifica);</span>
+<span class="fc" id="L153">    }</span>
 
     private List&lt;UUID&gt; accountDelBanco() {
-<span class="fc" id="L133">        return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();</span>
+<span class="fc" id="L156">        return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();</span>
     }
 
     @Override
     public List&lt;AvvisoOperativo&gt; elencoAvvisiOperativi(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L138" title="2 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
+<span class="pc bpc" id="L161" title="2 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
                 &quot;Identità verificata obbligatoria&quot;);
-<span class="fc" id="L140">        return archivio.elencoPer(attore.accountId());</span>
+<span class="fc" id="L163">        return archivio.elencoPer(attore.accountId());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

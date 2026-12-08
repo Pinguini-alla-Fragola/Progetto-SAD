@@ -5,6 +5,8 @@ import java.time.Clock;
 import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -34,87 +36,135 @@ import jakarta.servlet.http.HttpSession;
  * cioè dall'accesso, anche se resta sempre attiva: oltre, si chiude come una sessione revocata. L'accesso stesso
  * cambia l'identificativo della sessione (Spring Security, per il login da modulo e per quello JSON).&lt;/p&gt;
  *
+ * &lt;p&gt;Si chiude anche dopo il timeout di inattività della sessione ({@code server.servlet.session.timeout}) senza
+ * richieste dell'utente. Il flusso degli aggiornamenti ({@code Accept: text/event-stream}) e le riletture che il
+ * browser fa da solo dopo un segnale ({@value #LETTURA_AUTOMATICA}) tengono viva la sessione nel contenitore ma non
+ * contano come attività: una pagina lasciata aperta non allunga la sessione (ADR-011).&lt;/p&gt;
+ *
  * &lt;p&gt;Gli asset statici sono pubblici e non mostrano dati dell'account: per loro la verifica, che legge l'account
  * dal database, non si esegue.&lt;/p&gt;
  */
 @Component
 class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSessione {
 
-<span class="fc" id="L43">    private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();</span>
-<span class="fc" id="L44">    private static final RequestMatcher ASSET_STATICI = new OrRequestMatcher(</span>
-<span class="fc" id="L45">            PERCORSO.matcher(&quot;/css/**&quot;),</span>
-<span class="fc" id="L46">            PERCORSO.matcher(&quot;/js/**&quot;),</span>
-<span class="fc" id="L47">            PERCORSO.matcher(&quot;/img/**&quot;),</span>
-<span class="fc" id="L48">            PERCORSO.matcher(&quot;/fonts/**&quot;),</span>
-<span class="fc" id="L49">            PERCORSO.matcher(&quot;/favicon.ico&quot;));</span>
+<span class="fc" id="L50">    private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();</span>
+<span class="fc" id="L51">    private static final RequestMatcher ASSET_STATICI = new OrRequestMatcher(</span>
+<span class="fc" id="L52">            PERCORSO.matcher(&quot;/css/**&quot;),</span>
+<span class="fc" id="L53">            PERCORSO.matcher(&quot;/js/**&quot;),</span>
+<span class="fc" id="L54">            PERCORSO.matcher(&quot;/img/**&quot;),</span>
+<span class="fc" id="L55">            PERCORSO.matcher(&quot;/fonts/**&quot;),</span>
+<span class="fc" id="L56">            PERCORSO.matcher(&quot;/favicon.ico&quot;));</span>
 
     /** Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata. */
-<span class="fc" id="L52">    static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + &quot;.inizio&quot;;</span>
+<span class="fc" id="L59">    static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + &quot;.inizio&quot;;</span>
+
+    /** Attributo di sessione con l'istante, in millisecondi, dell'ultima richiesta che conta come attività. */
+<span class="fc" id="L62">    static final String ULTIMA_ATTIVITA = VerificaSessioneFilter.class.getName() + &quot;.ultimaAttivita&quot;;</span>
+
+    /** Intestazione delle riletture automatiche del browser, che non contano come attività dell'utente. */
+    static final String LETTURA_AUTOMATICA = &quot;X-Lettura-Automatica&quot;;
 
     private final AutenticazioneUtenze utenze;
     private final Clock clock;
     private final Duration durataMassima;
 
     VerificaSessioneFilter(AutenticazioneUtenze utenze, Clock clock,
-<span class="fc" id="L59">            @Value(&quot;${picus.utenze.sessione.durata-massima}&quot;) Duration durataMassima) {</span>
-<span class="fc" id="L60">        this.utenze = utenze;</span>
-<span class="fc" id="L61">        this.clock = clock;</span>
-<span class="fc" id="L62">        this.durataMassima = durataMassima;</span>
-<span class="fc" id="L63">    }</span>
+<span class="fc" id="L72">            @Value(&quot;${picus.utenze.sessione.durata-massima}&quot;) Duration durataMassima) {</span>
+<span class="fc" id="L73">        this.utenze = utenze;</span>
+<span class="fc" id="L74">        this.clock = clock;</span>
+<span class="fc" id="L75">        this.durataMassima = durataMassima;</span>
+<span class="fc" id="L76">    }</span>
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-<span class="fc" id="L67">        return ASSET_STATICI.matches(request);</span>
+<span class="fc" id="L80">        return ASSET_STATICI.matches(request);</span>
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
-<span class="fc" id="L73">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
-<span class="fc" id="L75">            chain.doFilter(request, response);</span>
-<span class="fc" id="L76">            return;</span>
+<span class="fc" id="L86">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L87" title="All 4 branches covered.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
+<span class="fc" id="L88">            chain.doFilter(request, response);</span>
+<span class="fc" id="L89">            return;</span>
         }
 
-<span class="fc" id="L79">        HttpSession sessione = request.getSession(false);</span>
-<span class="fc bfc" id="L80" title="All 4 branches covered.">        if (sessione != null &amp;&amp; oltreLaDurataMassima(sessione)) {</span>
-<span class="fc" id="L81">            chiudiSessione(request, response, sessione);</span>
-<span class="fc" id="L82">            return;</span>
+<span class="fc" id="L92">        HttpSession sessione = request.getSession(false);</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        if (sessione != null &amp;&amp; scaduta(sessione)) {</span>
+<span class="fc" id="L94">            chiudiSessione(request, response, sessione);</span>
+<span class="fc" id="L95">            return;</span>
         }
-<span class="fc" id="L84">        var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
-<span class="fc" id="L86">            chiudiSessione(request, response, sessione);</span>
-<span class="fc" id="L87">            return;</span>
+<span class="fc" id="L97">        var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
+<span class="fc" id="L99">            chiudiSessione(request, response, sessione);</span>
+<span class="fc" id="L100">            return;</span>
         }
-<span class="fc" id="L89">        var identita = corrente.orElseThrow();</span>
-<span class="fc" id="L90">        request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);</span>
+<span class="fc" id="L102">        var identita = corrente.orElseThrow();</span>
+<span class="fc" id="L103">        request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);</span>
         // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
-<span class="fc" id="L92">        var aggiornata = PrincipalePicus.autenticazione(identita, principale.versioneCredenziali(), auth.getDetails());</span>
-<span class="fc" id="L93">        SecurityContextHolder.getContext().setAuthentication(aggiornata);</span>
-<span class="fc" id="L94">        chain.doFilter(request, response);</span>
-<span class="fc" id="L95">    }</span>
-
-    /** La durata si conta dalla prima richiesta autenticata della sessione, che segue subito l'accesso. */
-    private boolean oltreLaDurataMassima(HttpSession sessione) {
-<span class="fc" id="L99">        long ora = clock.millis();</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (!(sessione.getAttribute(INIZIO_SESSIONE) instanceof Long inizio)) {</span>
-<span class="fc" id="L101">            sessione.setAttribute(INIZIO_SESSIONE, ora);</span>
-<span class="fc" id="L102">            return false;</span>
+<span class="fc" id="L105">        var aggiornata = PrincipalePicus.autenticazione(identita, principale.versioneCredenziali(), auth.getDetails());</span>
+<span class="fc" id="L106">        SecurityContextHolder.getContext().setAuthentication(aggiornata);</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (sessione != null) {</span>
+<span class="fc" id="L108">            annotaRichiesta(sessione, request);</span>
         }
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        return ora - inizio &gt; durataMassima.toMillis();</span>
+<span class="fc" id="L110">        chain.doFilter(request, response);</span>
+<span class="fc" id="L111">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;La durata massima si conta dalla prima richiesta autenticata, che segue subito l'accesso; l'inattività
+     * dall'ultima richiesta dell'utente. Senza questi istanti, cioè prima della prima richiesta, la sessione è
+     * valida.&lt;/p&gt;
+     */
+    @Override
+    public boolean scaduta(HttpSession sessione) {
+<span class="fc" id="L122">        long ora = clock.millis();</span>
+        try {
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            return oltre(sessione, INIZIO_SESSIONE, ora, durataMassima.toMillis())</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                    || oltre(sessione, ULTIMA_ATTIVITA, ora, inattivitaMassima(sessione));</span>
+<span class="fc" id="L126">        } catch (IllegalStateException invalidata) {</span>
+<span class="fc" id="L127">            return true;</span>
+        }
+    }
+
+    private static boolean oltre(HttpSession sessione, String attributo, long ora, long limite) {
+<span class="fc bfc" id="L132" title="All 6 branches covered.">        return limite &gt; 0 &amp;&amp; sessione.getAttribute(attributo) instanceof Long istante &amp;&amp; ora - istante &gt; limite;</span>
+    }
+
+    /** Il timeout del contenitore, in millisecondi; zero o meno vuol dire senza limite. */
+    private static long inattivitaMassima(HttpSession sessione) {
+<span class="fc" id="L137">        return sessione.getMaxInactiveInterval() * 1000L;</span>
+    }
+
+    /** Fissa l'inizio alla prima richiesta e l'ultima attività a ogni richiesta dell'utente. */
+    private void annotaRichiesta(HttpSession sessione, HttpServletRequest request) {
+<span class="fc" id="L142">        long ora = clock.millis();</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (sessione.getAttribute(INIZIO_SESSIONE) == null) {</span>
+<span class="fc" id="L144">            sessione.setAttribute(INIZIO_SESSIONE, ora);</span>
+        }
+<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (attivitaDellUtente(request) || sessione.getAttribute(ULTIMA_ATTIVITA) == null) {</span>
+<span class="fc" id="L147">            sessione.setAttribute(ULTIMA_ATTIVITA, ora);</span>
+        }
+<span class="fc" id="L149">    }</span>
+
+    private static boolean attivitaDellUtente(HttpServletRequest request) {
+<span class="fc" id="L152">        String accetta = request.getHeader(HttpHeaders.ACCEPT);</span>
+<span class="fc bfc" id="L153" title="All 4 branches covered.">        return request.getHeader(LETTURA_AUTOMATICA) == null</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">                &amp;&amp; (accetta == null || !accetta.contains(MediaType.TEXT_EVENT_STREAM_VALUE));</span>
     }
 
     private static void chiudiSessione(HttpServletRequest request, HttpServletResponse response, HttpSession sessione)
             throws IOException {
-<span class="fc" id="L109">        SecurityContextHolder.clearContext();</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (sessione != null) {</span>
-<span class="fc" id="L111">            sessione.invalidate();</span>
+<span class="fc" id="L159">        SecurityContextHolder.clearContext();</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (sessione != null) {</span>
+<span class="fc" id="L161">            sessione.invalidate();</span>
         }
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (RichiestaApi.chiedeJson(request)) {</span>
-<span class="fc" id="L114">            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (RichiestaApi.chiedeJson(request)) {</span>
+<span class="fc" id="L164">            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect</span>
         } else {
-<span class="fc" id="L116">            response.sendRedirect(request.getContextPath() + &quot;/login?error&quot;);</span>
+<span class="fc" id="L166">            response.sendRedirect(request.getContextPath() + &quot;/login?error&quot;);</span>
         }
-<span class="fc" id="L118">    }</span>
+<span class="fc" id="L168">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

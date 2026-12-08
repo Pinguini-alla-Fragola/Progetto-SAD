@@ -116,23 +116,38 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
 <span class="fc" id="L116">                .setParameter(&quot;comunicazione&quot;, comunicazioneId).executeUpdate();</span>
 <span class="fc" id="L117">    }</span>
 
+    /** L'indice unico su comunicazione e destinatario tiene una sola notifica a testa, anche dopo più promemoria. */
+    @Override
+    public int sollecitaComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante) {
+<span class="fc" id="L122">        return entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+                insert into comunicazioni_avvisi_operativi
+                    (id, destinatario_id, tipo, registrato_il, comunicazione_id)
+                select gen_random_uuid(), destinatario_id, :tipo, :istante, comunicazione_id
+                  from comunicazioni_destinatari
+                 where comunicazione_id = :comunicazione and confermata_il is null
+                on conflict (comunicazione_id, destinatario_id) where comunicazione_id is not null
+                do update set letta_il = null, registrato_il = excluded.registrato_il
+<span class="fc" id="L130">                &quot;&quot;&quot;).setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
+<span class="fc" id="L131">                .setParameter(&quot;comunicazione&quot;, comunicazioneId).executeUpdate();</span>
+    }
+
     @Override
     public void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante) {
-<span class="fc" id="L121">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L136">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_operativi set letta_il = :istante
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario and letta_il is null
-<span class="fc" id="L124">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L125">                .setParameter(&quot;destinatario&quot;, destinatarioId).executeUpdate();</span>
-<span class="fc" id="L126">    }</span>
+<span class="fc" id="L139">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L140">                .setParameter(&quot;destinatario&quot;, destinatarioId).executeUpdate();</span>
+<span class="fc" id="L141">    }</span>
 
     @Override
     public List&lt;AvvisoOperativo&gt; elencoPer(UUID destinatarioId) {
-<span class="fc" id="L130">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L145">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select a from AvvisoOperativoJpa a where a.destinatarioId = :account and a.tipo in :tipi
                 order by a.registratoIl, a.id
-<span class="fc" id="L133">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
-<span class="fc" id="L134">                .setParameter(&quot;tipi&quot;, TIPI_ELENCO)</span>
-<span class="fc" id="L135">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();</span>
+<span class="fc" id="L148">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
+<span class="fc" id="L149">                .setParameter(&quot;tipi&quot;, TIPI_ELENCO)</span>
+<span class="fc" id="L150">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

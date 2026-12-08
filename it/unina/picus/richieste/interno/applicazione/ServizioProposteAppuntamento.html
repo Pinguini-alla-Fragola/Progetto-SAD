@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,java.time.Clock)" tabindex="0">ServizioProposteAppuntamento(RichiestaRepository, ProposteRepository, RicercaErogatoriApi, ConsultazioneCatalogoApi, AvvisiOperativiApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" tabindex="0">ServizioProposteAppuntamento(RichiestaRepository, ProposteRepository, RicercaErogatoriApi, ConsultazioneCatalogoApi, AvvisiOperativiApi, SegnaliRichieste, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -118,11 +118,12 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,java.time.Clock)" class="member-name-link">ServizioProposteAppuntamento</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioProposteAppuntamento</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ProposteRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ProposteRepository</a>&nbsp;proposte,
  <a href="../../../catalogo/api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a>&nbsp;abilitazioni,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
+ <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega lo scambio alle porte di persistenza e degli altri moduli.</div>
@@ -179,7 +180,7 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)">
 <h3>ServizioProposteAppuntamento</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioProposteAppuntamento</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
@@ -187,6 +188,7 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
  <a href="../../../catalogo/api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a>&nbsp;abilitazioni,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
+ <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Collega lo scambio alle porte di persistenza e degli altri moduli.</div>
 <dl class="notes">
@@ -196,6 +198,7 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <dd><code>abilitazioni</code> - abilitazione della misura all'erogazione a distanza</dd>
 <dd><code>catalogo</code> - nomi delle misure riportati nelle notifiche</dd>
 <dd><code>avvisi</code> - notifiche all'altra parte</dd>
+<dd><code>segnali</code> - segnali di aggiornamento per i browser collegati</dd>
 <dd><code>clock</code> - istante delle proposte e degli assensi</dd>
 </dl>
 </div>

@@ -58,6 +58,11 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#method-detail" tabindex="0">Method Details</a>
+<ol class="toc-list">
+<li><a href="#scaduta(jakarta.servlet.http.HttpSession)" tabindex="0">scaduta(HttpSession)</a></li>
+</ol>
+</li>
 </ol>
 <button class="hide-sidebar"><span>Hide sidebar&nbsp;</span><img src="../../../../resource-files/left.svg" alt="Hide sidebar"></button><button class="show-sidebar"><img src="../../../../resource-files/right.svg" alt="Show sidebar"><span>&nbsp;Show sidebar</span></button></nav>
 <main role="main">
@@ -90,9 +95,54 @@ area o metodo la prima richiesta usi. Non importa nulla dai moduli applicativi.<
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
+<div id="method-summary-table">
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Method</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#scaduta(jakarta.servlet.http.HttpSession)" class="member-name-link">scaduta</a><wbr>(jakarta.servlet.http.HttpSession&nbsp;sessione)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Dice, con i soli dati in memoria, se la sessione ha superato l'inattività o la durata massima, oppure è già
+invalidata: la sua prossima richiesta la chiuderà.</div>
+</div>
+</div>
+</div>
+</div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-jakarta.servlet.Filter">Methods inherited from interface&nbsp;jakarta.servlet.Filter</h3>
 <code>destroy, doFilter, init</code></div>
+</section>
+</li>
+</ul>
+</section>
+<section class="details">
+<ul class="details-list">
+<!-- ============ METHOD DETAIL ========== -->
+<li>
+<section class="method-details" id="method-detail">
+<h2>Method Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="scaduta(jakarta.servlet.http.HttpSession)">
+<h3>scaduta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">scaduta</span><wbr><span class="parameters">(jakarta.servlet.http.HttpSession&nbsp;sessione)</span></div>
+<div class="block">Dice, con i soli dati in memoria, se la sessione ha superato l'inattività o la durata massima, oppure è già
+invalidata: la sua prossima richiesta la chiuderà. Serve a chi tiene aperta una sessione senza farle richieste,
+come il flusso degli aggiornamenti; non legge il database e non cambia la sessione.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>sessione</code> - sessione da controllare</dd>
+<dt>Returns:</dt>
+<dd>vero se la sessione non è più utilizzabile</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
 </section>
 </li>
 </ul>

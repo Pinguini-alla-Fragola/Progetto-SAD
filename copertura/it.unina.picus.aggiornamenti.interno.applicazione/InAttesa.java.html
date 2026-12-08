@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InAttesa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.aggiornamenti.interno.applicazione</a> &gt; <span class="el_source">InAttesa.java</span></div><h1>InAttesa.java</h1><pre class="source lang-java linenums">package it.unina.picus.aggiornamenti.interno.applicazione;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import it.unina.picus.aggiornamenti.api.Argomento;
+
+/**
+ * Eventi di una connessione non ancora scritti. Si fondono: al più un segnale per argomento, che perde
+ * l'identificativo quando arrivano risorse diverse (il browser allora rilegge tutto l'argomento). La memoria resta
+ * limitata dal numero di argomenti, qualunque sia la velocità del browser. Non è sincronizzata: la protegge la
+ * connessione.
+ */
+<span class="fc" id="L18">final class InAttesa {</span>
+
+    private boolean pronto;
+    private boolean battito;
+    private boolean sostituito;
+<span class="fc" id="L23">    private final Map&lt;Argomento, UUID&gt; segnali = new EnumMap&lt;&gt;(Argomento.class);</span>
+
+    void aggiungiPronto() {
+<span class="fc" id="L26">        pronto = true;</span>
+<span class="fc" id="L27">    }</span>
+
+    void aggiungiBattito() {
+<span class="fc" id="L30">        battito = true;</span>
+<span class="fc" id="L31">    }</span>
+
+    void aggiungiSostituito() {
+<span class="fc" id="L34">        sostituito = true;</span>
+<span class="fc" id="L35">    }</span>
+
+    void aggiungi(Argomento argomento, UUID risorsaId) {
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!segnali.containsKey(argomento)) {</span>
+<span class="fc" id="L39">            segnali.put(argomento, risorsaId);</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        } else if (!Objects.equals(segnali.get(argomento), risorsaId)) {</span>
+<span class="fc" id="L41">            segnali.put(argomento, null);</span>
+        }
+<span class="fc" id="L43">    }</span>
+
+    boolean vuota() {
+<span class="fc bfc" id="L46" title="All 8 branches covered.">        return !pronto &amp;&amp; !battito &amp;&amp; !sostituito &amp;&amp; segnali.isEmpty();</span>
+    }
+
+    /**
+     * Toglie e restituisce gli eventi: prima {@code pronto}, poi i segnali, per ultimo {@code sostituito}; il battito
+     * solo se non c'è altro, perché ogni evento dice già che il flusso è vivo.
+     */
+    List&lt;Messaggio&gt; estrai() {
+<span class="fc" id="L54">        List&lt;Messaggio&gt; messaggi = new ArrayList&lt;&gt;(segnali.size() + 1);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (pronto) {</span>
+<span class="fc" id="L56">            messaggi.add(Messaggio.PRONTO);</span>
+        }
+<span class="fc" id="L58">        segnali.forEach((argomento, risorsaId) -&gt; messaggi.add(Messaggio.segnale(argomento, risorsaId)));</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (sostituito) {</span>
+<span class="fc" id="L60">            messaggi.add(Messaggio.SOSTITUITO);</span>
+        }
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (messaggi.isEmpty() &amp;&amp; battito) {</span>
+<span class="fc" id="L63">            messaggi.add(Messaggio.BATTITO);</span>
+        }
+<span class="fc" id="L65">        pronto = false;</span>
+<span class="fc" id="L66">        battito = false;</span>
+<span class="fc" id="L67">        sostituito = false;</span>
+<span class="fc" id="L68">        segnali.clear();</span>
+<span class="fc" id="L69">        return messaggi;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

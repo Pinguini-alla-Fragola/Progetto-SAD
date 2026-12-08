@@ -63,6 +63,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#INIZIO_SESSIONE" tabindex="0">INIZIO_SESSIONE</a></li>
+<li><a href="#ULTIMA_ATTIVITA" tabindex="0">ULTIMA_ATTIVITA</a></li>
+<li><a href="#LETTURA_AUTOMATICA" tabindex="0">LETTURA_AUTOMATICA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -74,6 +76,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" tabindex="0">shouldNotFilter(HttpServletRequest)</a></li>
 <li><a href="#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" tabindex="0">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a></li>
+<li><a href="#scaduta(jakarta.servlet.http.HttpSession)" tabindex="0">scaduta(HttpSession)</a></li>
 </ol>
 </li>
 </ol>
@@ -111,6 +114,11 @@ qualunque area o metodo la prima richiesta usi.
 cioè dall'accesso, anche se resta sempre attiva: oltre, si chiude come una sessione revocata. L'accesso stesso
 cambia l'identificativo della sessione (Spring Security, per il login da modulo e per quello JSON).</p>
 
+<p>Si chiude anche dopo il timeout di inattività della sessione (<code>server.servlet.session.timeout</code>) senza
+richieste dell'utente. Il flusso degli aggiornamenti (<code>Accept: text/event-stream</code>) e le riletture che il
+browser fa da solo dopo un segnale (<a href="#LETTURA_AUTOMATICA">"X-Lettura-Automatica"</a>) tengono viva la sessione nel contenitore ma non
+contano come attività: una pagina lasciata aperta non allunga la sessione (ADR-011).</p>
+
 <p>Gli asset statici sono pubblici e non mostrano dati dell'account: per loro la verifica, che legge l'account
 dal database, non si esegue.</p></div>
 </div>
@@ -130,6 +138,16 @@ dal database, non si esegue.</p></div>
 <div class="col-second even-row-color"><code><a href="#INIZIO_SESSIONE" class="member-name-link">INIZIO_SESSIONE</a></code></div>
 <div class="col-last even-row-color">
 <div class="block">Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#LETTURA_AUTOMATICA" class="member-name-link">LETTURA_AUTOMATICA</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Intestazione delle riletture automatiche del browser, che non contano come attività dell'utente.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#ULTIMA_ATTIVITA" class="member-name-link">ULTIMA_ATTIVITA</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Attributo di sessione con l'istante, in millisecondi, dell'ultima richiesta che conta come attività.</div>
 </div>
 </div>
 <div class="inherited-list">
@@ -171,9 +189,15 @@ dal database, non si esegue.</p></div>
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
  jakarta.servlet.FilterChain&nbsp;chain)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scaduta(jakarta.servlet.http.HttpSession)" class="member-name-link">scaduta</a><wbr>(jakarta.servlet.http.HttpSession&nbsp;sessione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dice, con i soli dati in memoria, se la sessione ha superato l'inattività o la durata massima, oppure è già
+invalidata: la sua prossima richiesta la chiuderà.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -206,6 +230,32 @@ dal database, non si esegue.</p></div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">INIZIO_SESSIONE</span></div>
 <div class="block">Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ULTIMA_ATTIVITA">
+<h3>ULTIMA_ATTIVITA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ULTIMA_ATTIVITA</span></div>
+<div class="block">Attributo di sessione con l'istante, in millisecondi, dell'ultima richiesta che conta come attività.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="LETTURA_AUTOMATICA">
+<h3>LETTURA_AUTOMATICA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">LETTURA_AUTOMATICA</span></div>
+<div class="block">Intestazione delle riletture automatiche del browser, che non contano come attività dell'utente.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.VerificaSessioneFilter.LETTURA_AUTOMATICA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -263,6 +313,29 @@ dal database, non si esegue.</p></div>
 <dt>Throws:</dt>
 <dd><code>jakarta.servlet.ServletException</code></dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="scaduta(jakarta.servlet.http.HttpSession)">
+<h3>scaduta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">scaduta</span><wbr><span class="parameters">(jakarta.servlet.http.HttpSession&nbsp;sessione)</span></div>
+<div class="block">Dice, con i soli dati in memoria, se la sessione ha superato l'inattività o la durata massima, oppure è già
+invalidata: la sua prossima richiesta la chiuderà. Serve a chi tiene aperta una sessione senza farle richieste,
+come il flusso degli aggiornamenti; non legge il database e non cambia la sessione.
+
+<p>La durata massima si conta dalla prima richiesta autenticata, che segue subito l'accesso; l'inattività
+dall'ultima richiesta dell'utente. Senza questi istanti, cioè prima della prima richiesta, la sessione è
+valida.</p></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../shared/ControlloSessione.html#scaduta(jakarta.servlet.http.HttpSession)">scaduta</a></code>&nbsp;in interface&nbsp;<code><a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>sessione</code> - sessione da controllare</dd>
+<dt>Returns:</dt>
+<dd>vero se la sessione non è più utilizzabile</dd>
 </dl>
 </div>
 </section>

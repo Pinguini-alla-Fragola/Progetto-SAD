@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi)" tabindex="0">ServizioRitiroContatti(RichiestaRepository, ContattiRepository, AvvisiOperativiApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste)" tabindex="0">ServizioRitiroContatti(RichiestaRepository, ContattiRepository, AvvisiOperativiApi, SegnaliRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -107,9 +107,10 @@ sotto il lock della pratica condiviso con la risposta.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi)" class="member-name-link">ServizioRitiroContatti</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste)" class="member-name-link">ServizioRitiroContatti</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti,
- <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi)</code></div>
+ <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
+ <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -155,17 +156,19 @@ sotto il lock della pratica condiviso con la risposta.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste)">
 <h3>ServizioRitiroContatti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioRitiroContatti</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti,
- <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi)</span></div>
+ <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
+ <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - lock della pratica</dd>
 <dd><code>contatti</code> - esiti dei contatti</dd>
 <dd><code>avvisi</code> - avviso di ritiro all'erogatore</dd>
+<dd><code>segnali</code> - segnali di aggiornamento per i browser collegati</dd>
 </dl>
 </div>
 </section>
