@@ -26,9 +26,11 @@ class OperazioniTracciateComunicazioni implements OperazioniTracciate {
         return List.of(
                 comando(COMUNICAZIONI, "COMUNICAZIONE_INVIO", "Invio di una comunicazione", POST,
                         "/api/comunicazioni"),
-                comando(COMUNICAZIONI, "COMUNICAZIONE_RICEZIONE", "Conferma di ricezione", POST,
+                comando(COMUNICAZIONI, "COMUNICAZIONE_RICEZIONE", "Conferma di lettura", POST,
                         "/api/comunicazioni/{comunicazioneId}/ricezione").conRisorsa(RISORSA, uuid()),
                 comando(COMUNICAZIONI, "COMUNICAZIONE_AVVISI_EMAIL", "Nuovo invio degli avvisi email", POST,
-                        "/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione").conRisorsa(RISORSA, uuid()));
+                        "/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione").conRisorsa(RISORSA, uuid()),
+                comando(COMUNICAZIONI, "COMUNICAZIONE_SOLLECITO", "Promemoria a chi non ha letto", POST,
+                        "/api/comunicazioni/{comunicazioneId}/sollecito").conRisorsa(RISORSA, uuid()));
     }
 }

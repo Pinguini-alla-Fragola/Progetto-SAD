@@ -27,7 +27,8 @@ import it.unina.picus.shared.SessioneDiProva;
 
 /**
  * Gli avvisi email partono al commit di chi li accoda. Il controllo periodico è spostato a un'ora, così il test
- * fallisce se la spedizione aspetta il controllo invece di partire dopo l'invio o dopo la ripetizione del Banco.
+ * fallisce se la spedizione aspetta il controllo invece di partire dopo l'invio, la ripetizione o il promemoria del
+ * Banco.
  */
 @IntegrazionePostgresql
 @TestPropertySource(properties = "picus.comunicazioni.avvisi-email.intervallo=PT1H")
@@ -73,6 +74,19 @@ class AvvisiEmailDopoIlCommitTest {
 
         banco.post("/api/comunicazioni/{id}/avvisi-email/ripetizione", null, comunicazione)
                 .andExpect(status().isOk());
+
+        await().atMost(ENTRO).untilAsserted(() -> assertThat(stati(comunicazione)).containsOnly("SIMULATO"));
+    }
+
+    @Test
+    @DisplayName("Dopo il promemoria del Banco le email di chi non ha confermato ripartono subito")
+    void ripartonoDopoIlPromemoria() throws Exception {
+        UUID comunicazione = invia();
+        await().atMost(ENTRO).untilAsserted(() -> assertThat(stati(comunicazione)).containsOnly("SIMULATO"));
+        jdbc.update("update comunicazioni_avvisi_email set stato = 'NON_RIUSCITO', tentativi = 5 "
+                + "where comunicazione_id = ?", comunicazione);
+
+        banco.post("/api/comunicazioni/{id}/sollecito", null, comunicazione).andExpect(status().isOk());
 
         await().atMost(ENTRO).untilAsserted(() -> assertThat(stati(comunicazione)).containsOnly("SIMULATO"));
     }

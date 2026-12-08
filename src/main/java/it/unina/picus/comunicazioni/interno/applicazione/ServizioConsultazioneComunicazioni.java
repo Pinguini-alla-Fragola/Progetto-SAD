@@ -64,9 +64,10 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
         Set<UUID> destinatari = ricezioni.stream().map(RicezioneDestinatario::destinatarioId)
                 .collect(Collectors.toSet());
         Map<UUID, String> nomi = nomiAccount.nomiVisualizzati(destinatari);
+        Map<UUID, String> comuni = nomiAccount.comuni(destinatari);
         return ricezioni.stream().map(ricezione -> new Riscontro(ricezione.destinatarioId(),
                         nomi.getOrDefault(ricezione.destinatarioId(), "Destinatario non disponibile"),
-                        ricezione.confermataIl()))
+                        comuni.get(ricezione.destinatarioId()), ricezione.confermataIl()))
                 .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Riscontro::destinatarioId))
                 .toList();

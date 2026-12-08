@@ -53,8 +53,8 @@ class ArchitetturaModuliTest {
     void sharedIndipendenteDaiModuli() {
         noClasses().that().resideInAPackage(RADICE + ".shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        RADICE + ".catalogo..", RADICE + ".comunicazioni..", RADICE + ".monitoraggio..",
-                        RADICE + ".richieste..", RADICE + ".utenze..")
+                        RADICE + ".aggiornamenti..", RADICE + ".catalogo..", RADICE + ".comunicazioni..",
+                        RADICE + ".monitoraggio..", RADICE + ".richieste..", RADICE + ".utenze..")
                 .check(CLASSI);
     }
 

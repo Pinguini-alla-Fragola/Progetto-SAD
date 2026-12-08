@@ -41,7 +41,8 @@ function precaricati(frammento) {
 
 for (const [frammento, entry, pagine] of [
     ['dashboard', 'area.js', ['banco/dashboard.html', 'opt/dashboard.html', 'operatore/dashboard.html']],
-    ['richiesta', 'pagina-richiesta.js', ['richieste/dettaglio.html']]
+    ['richiesta', 'pagina-richiesta.js', ['richieste/dettaglio.html']],
+    ['comunicazione', 'pagina-comunicazione.js', ['comunicazioni/dettaglio.html']]
 ]) {
     test(`il frammento ${frammento} precarica esattamente gli import statici di ${entry}`, () => {
         const attesi = grafoStatico(entry);
