@@ -5,7 +5,8 @@
 <!--/*
     Azioni a destra della testata di ogni pagina dell'area riservata (#378). Il pulsante del centro notifiche va
     prima del menu dell'account. Ogni pannello è un popover aperto dal suo pulsante: Esc, clic fuori e ritorno del
-    focus al pulsante li gestisce il browser, e aprirne uno chiude l'altro. menu-account.js collega tema e uscita.
+    focus al pulsante li gestisce il browser, e aprirne uno chiude l'altro. menu-account.js collega tema, aspetto e
+    uscita.
 */-->
 <div th:fragment="azioni" class="testata-azioni" th:if="${testataAccount != null}" th:with="account=${testataAccount}">
     <th:block th:replace="~{fragments/centro-notifiche :: campanella}"></th:block>
@@ -27,26 +28,42 @@
         <a class="menu-account-voce" th:href="${account.sezione.indirizzo}" data-sezione autofocus>
             <svg class="icon" aria-hidden="true"><use th:href="|/img/icons.svg#${account.sezione.icona}|"></use></svg><span th:text="${account.sezione.etichetta}">Impostazioni</span>
         </a>
-        <fieldset class="menu-account-temi" data-temi>
-            <legend>Tema</legend>
-            <label class="menu-account-tema" th:each="tema : ${account.temi}">
-                <input type="radio" name="tema-interfaccia" th:value="${tema.codice}" th:checked="${tema.codice == account.tema}">
-                <span th:text="${tema.etichetta}">Chiaro</span>
-                <span class="tema-campione" th:data-campione="${tema.codice}" aria-hidden="true"></span>
-            </label>
-        </fieldset>
+        <!--/* Tema e aspetto si scelgono a parte e valgono insieme: ogni tema si vede chiaro, scuro o automatico. Ogni
+            scelta è un gruppo di radio: le frecce cambiano voce, come in ogni gruppo di scelte esclusive. */-->
+        <div class="menu-account-interfaccia" data-interfaccia>
+            <fieldset class="menu-account-temi">
+                <legend>Tema</legend>
+                <label class="menu-account-tema" th:each="tema : ${account.temi}">
+                    <input type="radio" name="tema-interfaccia" data-scelta="tema" th:value="${tema.codice}"
+                           th:checked="${tema.codice == account.tema}">
+                    <span class="tema-campioni" th:data-campioni="${tema.codice}" aria-hidden="true">
+                        <i></i><i></i><i></i>
+                    </span>
+                    <span th:text="${tema.etichetta}">Pinguini alla Fragola</span>
+                </label>
+            </fieldset>
+            <fieldset class="menu-account-aspetti">
+                <legend>Aspetto</legend>
+                <span class="menu-account-segmenti">
+                    <label class="menu-account-aspetto" th:each="aspetto : ${account.aspetti}">
+                        <input type="radio" name="aspetto-interfaccia" data-scelta="aspetto" th:value="${aspetto.codice}"
+                               th:checked="${aspetto.codice == account.aspetto}">
+                        <span th:text="${aspetto.etichetta}">Chiaro</span>
+                    </label>
+                </span>
+            </fieldset>
+        </div>
         <details class="menu-account-aiuto">
             <summary class="menu-account-voce">
                 <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#help"></use></svg><span>Aiuto</span>
                 <svg class="icon menu-account-freccia" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>
             </summary>
-            <!--/* Un contenuto pubblicato è un collegamento con la sua versione; uno in arrivo resta testo, senza
-                collegamenti inattivi (#422). */-->
+            <!--/* Un contenuto pubblicato è un collegamento; uno in arrivo resta testo, senza collegamenti inattivi
+                (#422). */-->
             <ul>
                 <li th:each="voce : ${account.aiuto}">
                     <a th:if="${voce.pubblicata}" class="menu-account-aiuto-voce" th:href="${voce.indirizzo}"
-                       href="/aiuto/manuale"><span th:text="${voce.titolo}">Manuale d’uso</span>
-                        <span class="menu-account-versione" th:text="|versione ${voce.versione}|">versione 1.0</span></a>
+                       href="/aiuto/manuale" th:text="${voce.titolo}">Manuale d’uso</a>
                     <th:block th:unless="${voce.pubblicata}"><span th:text="${voce.titolo}">Cookie policy</span>
                         <span class="badge-anteprima">In arrivo</span></th:block>
                 </li>

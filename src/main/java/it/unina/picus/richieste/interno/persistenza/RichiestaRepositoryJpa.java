@@ -226,6 +226,18 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         return Map.copyOf(risultato);
     }
 
+    @Override
+    public Optional<OrigineTransizione> origineIngresso(UUID richiestaId, StatoRichiesta stato) {
+        return entityManager.createQuery("""
+                select t from TransizioneRichiestaJpa t where t.richiestaId = :richiesta and t.statoA = :stato
+                order by t.avvenutaIl desc, t.id desc
+                """, TransizioneRichiestaJpa.class)
+                .setParameter("richiesta", richiestaId)
+                .setParameter("stato", stato)
+                .setMaxResults(1)
+                .getResultStream().findFirst().map(TransizioneRichiestaJpa::origine);
+    }
+
     /** Aggiunge allo storico il cambio di stato, che si salva con la transazione chiamante. */
     private void registraTransizione(UUID richiestaId, StatoRichiesta da, StatoRichiesta a,
             OrigineTransizione origine) {

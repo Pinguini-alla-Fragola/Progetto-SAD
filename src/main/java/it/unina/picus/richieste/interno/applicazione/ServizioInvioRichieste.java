@@ -55,6 +55,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     private final SelezioneMisureApi selezioneMisure;
     private final ParoleCercate paroleCercate;
     private final ProiezioniRichiesta proiezioni;
+    private final SegnaliRichieste segnali;
     private final Clock clock;
     private final BooleanSupplier oscuramentoAttivoInScrittura;
 
@@ -66,6 +67,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
      * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
      * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare una descrizione in chiaro
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
     @Autowired
@@ -75,8 +77,9 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             SelezioneMisureApi selezioneMisure,
             NomiAccountApi nomiAccount,
             ImpostazioniPrivacyRepository impostazioniPrivacy,
+            SegnaliRichieste segnali,
             Clock clock) {
-        this(repository, catalogo, selezioneMisure, nomiAccount, clock,
+        this(repository, catalogo, selezioneMisure, nomiAccount, segnali, clock,
                 () -> impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo());
     }
 
@@ -88,6 +91,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
      * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
     public ServizioInvioRichieste(
@@ -95,18 +99,20 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
             NomiAccountApi nomiAccount,
+            SegnaliRichieste segnali,
             Clock clock) {
-        this(repository, catalogo, selezioneMisure, nomiAccount, clock, () -> true);
+        this(repository, catalogo, selezioneMisure, nomiAccount, segnali, clock, () -> true);
     }
 
     private ServizioInvioRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-            SelezioneMisureApi selezioneMisure, NomiAccountApi nomiAccount, Clock clock,
+            SelezioneMisureApi selezioneMisure, NomiAccountApi nomiAccount, SegnaliRichieste segnali, Clock clock,
             BooleanSupplier oscuramentoAttivoInScrittura) {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
         this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);
         this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.segnali = segnali;
         this.clock = clock;
         this.oscuramentoAttivoInScrittura = oscuramentoAttivoInScrittura;
     }
@@ -206,8 +212,11 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         var impronta = scritta.impronta();
         var registrata = impronta == null ? repository.registra(nuova) : repository.registra(nuova, impronta);
         // Senza inserimento la richiesta è quella di un ritento concorrente con lo stesso riferimento.
-        return registrata.id().equals(nuova.id()) ? proiezioni.sintesi(registrata)
-                : confermaInvio(registrata, normalizzati, scritta);
+        if (!registrata.id().equals(nuova.id())) {
+            return confermaInvio(registrata, normalizzati, scritta);
+        }
+        segnali.pratica(registrata);
+        return proiezioni.sintesi(registrata);
     }
 
     /**

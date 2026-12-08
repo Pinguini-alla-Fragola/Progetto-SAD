@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -74,7 +75,8 @@ class ConfermaPasskeyTest {
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles,
-            mock(PasswordEncoder.class), Clock.fixed(ORA, ZoneOffset.UTC), Duration.ofMinutes(5), 10);
+            mock(PasswordEncoder.class), mock(ApplicationEventPublisher.class), Clock.fixed(ORA, ZoneOffset.UTC),
+            Duration.ofMinutes(5), 10);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.BANCO);
 
     @BeforeEach
