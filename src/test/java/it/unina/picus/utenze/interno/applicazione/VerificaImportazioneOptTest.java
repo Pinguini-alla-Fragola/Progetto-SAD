@@ -1,0 +1,92 @@
+package it.unina.picus.utenze.interno.applicazione;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
+import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
+import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;
+
+/**
+ * Controllo del CSV prima dell'importazione: ogni riga valida passa dalla previsione e mai dall'elaborazione che
+ * scrive; le righe con errori di lettura o di formato sono scartate con il loro motivo, come all'importazione.
+ */
+@Tag("unit")
+@DisplayName("Controllo del CSV delle OPT senza registrare nulla")
+class VerificaImportazioneOptTest {
+
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+
+    private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+
+    @Test
+    @DisplayName("Le righe valide hanno l'esito previsto, quelle non valide il motivo; nessuna riga viene registrata")
+    void prevedeSenzaRegistrare() {
+        when(elaborazione.prevedi(anyLong(), any(DatiOpt.class))).thenAnswer(chiamata -> {
+            long numero = chiamata.getArgument(0);
+            DatiOpt dati = chiamata.getArgument(1);
+            return new RisultatoRiga(numero, "OPT-A".equals(dati.codiceStruttura()) ? Esito.CREATA : Esito.AGGIORNATA,
+                    List.of());
+        });
+        String csv = "codice_struttura,nome_opt,comune,email\n"
+                + "OPT-A,Ente A,napoli,ente-a@picus.test\n"
+                + "OPT-B,Ente B,napoli,ente-b@picus.test\n"
+                + "OPT-C,Ente C,napoli,non-un-indirizzo\n";
+
+        ReportImportazioneOpt report = importazione.verifica(BANCO, csv(csv));
+
+        assertThat(report.righe()).extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito).containsExactly(
+                tuple(2L, Esito.CREATA),
+                tuple(3L, Esito.AGGIORNATA),
+                tuple(4L, Esito.SCARTATA));
+        assertThat(report.righe().get(2).motivi()).containsExactly("Inserisci un indirizzo email valido.");
+        verify(elaborazione, never()).applica(any(UUID.class), anyLong(), any(DatiOpt.class));
+    }
+
+    @Test
+    @DisplayName("Una colonna del vecchio modello, come il codice fiscale, non serve più: la riga si legge lo stesso")
+    void colonnaInPiuIgnorata() {
+        when(elaborazione.prevedi(anyLong(), any(DatiOpt.class)))
+                .thenAnswer(chiamata -> new RisultatoRiga(chiamata.getArgument(0), Esito.CREATA, List.of()));
+        String csv = "codice_struttura,nome_opt,comune,codice_fiscale,email\n"
+                + "OPT-A,Ente A,napoli,12345678903,ente-a@picus.test\n";
+
+        assertThat(importazione.verifica(BANCO, csv(csv)).righe()).extracting(RisultatoRiga::esito)
+                .containsExactly(Esito.CREATA);
+    }
+
+    @Test
+    @DisplayName("Solo il Banco controlla un file")
+    void soloIlBanco() {
+        IdentitaAutenticata opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
+
+        assertThatThrownBy(() -> importazione.verifica(opt, csv("codice_struttura,nome_opt,comune,email\n")))
+                .isInstanceOf(AccessoNegatoException.class);
+        verifyNoInteractions(elaborazione);
+    }
+
+    private static ByteArrayInputStream csv(String testo) {
+        return new ByteArrayInputStream(testo.getBytes(StandardCharsets.UTF_8));
+    }
+}

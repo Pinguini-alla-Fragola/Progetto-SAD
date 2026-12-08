@@ -21,7 +21,7 @@ export function leggiRubricaAccount(ruolo, vociServer = null) {
     const sorgente = Array.isArray(vociServer) && vociServer.length > 0
         ? vociServer
         : Array.from(
-            document.querySelectorAll?.(`#account .account-row[data-ruolo="${ruolo}"]`) || [],
+            document.querySelectorAll?.(`#account [data-ruolo="${ruolo}"]`) || [],
             riga => riga.dataset
         );
     const mappa = new Map();

@@ -40,6 +40,10 @@ public class AccountJpa {
     private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
     @Convert(converter = AspettoInterfacciaJpa.class)
     private AspettoInterfaccia aspetto = AspettoInterfaccia.PREDEFINITO;
+    /** Lo scrive il database all'inserimento, così vale per ogni strada che crea un account. */
+    @Column(insertable = false, updatable = false)
+    private Instant creatoIl;
+    private UUID creatoDa;
 
     protected AccountJpa() {
     }
@@ -134,6 +138,15 @@ public class AccountJpa {
     }
 
     /**
+     * Ricorda quale account del Banco ha creato questo, per mostrarlo nel dettaglio.
+     *
+     * @param autore account che ha chiesto la creazione
+     */
+    public void registraAutore(UUID autore) {
+        this.creatoDa = Objects.requireNonNull(autore, "autore obbligatorio");
+    }
+
+    /**
      * Cambia il nome visualizzato dell'account.
      *
      * @param nuovoNome nome già validato
@@ -151,6 +164,8 @@ public class AccountJpa {
     public long getVersioneCredenziali() { return versioneCredenziali; }
     public Instant getRevocatoIl() { return revocatoIl; }
     public Instant getDatiScadutiFinoA() { return datiScadutiFinoA; }
+    public Instant getCreatoIl() { return creatoIl; }
+    public UUID getCreatoDa() { return creatoDa; }
 
     /** @return vero se l'account può accedere */
     public boolean isAttivo() {

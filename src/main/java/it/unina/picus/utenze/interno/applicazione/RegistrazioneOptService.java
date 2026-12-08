@@ -42,7 +42,6 @@ public class RegistrazioneOptService {
             String codiceStruttura,
             String nome,
             String comuneCodice,
-            String codiceFiscale,
             String email
     ) {}
 
@@ -60,7 +59,8 @@ public class RegistrazioneOptService {
      */
     public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
         RegoleAccessoUtenze.verificaBanco(attore);
-        AccountJpa account = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)));
+        AccountJpa account = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)),
+                attore.accountId());
         return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));
     }
 
@@ -79,33 +79,24 @@ public class RegistrazioneOptService {
                 .or(() -> codice.matches("[0-9]{5}") ? catalogo.codiceComuneCanonico("0" + codice) : Optional.empty())
                 .orElseThrow(() -> new DatiOptNonValidiException(
                         "comuneCodice", ConflittiAnagraficaOpt.COMUNE_NON_VALIDO));
-        return new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.codiceFiscale(), dati.email());
+        return new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.email());
     }
 
     /**
      * Crea account e profilo nella transazione del caso d'uso chiamante.
      *
      * @param dati anagrafica già validata
+     * @param autore account del Banco che chiede la creazione
      * @return account OPT in attesa di attivazione
      */
-    AccountJpa creaAccount(DatiOpt dati) {
-        if (accounts.existsByEmailIgnoreCase(dati.email())) {
-            throw new DatiOptNonValidiException("email", ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
-        }
-        if (profiliOpt.existsByCodiceStrutturaIgnoreCase(dati.codiceStruttura())) {
-            throw new DatiOptNonValidiException("codiceStruttura", ConflittiAnagraficaOpt.CODICE_STRUTTURA_GIA_USATO);
-        }
-
+    AccountJpa creaAccount(DatiOpt dati, UUID autore) {
+        verificaDisponibili(dati);
         try {
             AccountJpa account = AccountJpa.inAttesaDiAttivazione(dati.email(), dati.nome(), RuoloUtente.OPT);
+            account.registraAutore(autore);
             account = accounts.saveAndFlush(account);
 
-            ProfiloOptJpa profilo = new ProfiloOptJpa(
-                    account.getId(),
-                    dati.codiceStruttura(),
-                    dati.comuneCodice(),
-                    dati.codiceFiscale()
-            );
+            ProfiloOptJpa profilo = new ProfiloOptJpa(account.getId(), dati.codiceStruttura(), dati.comuneCodice());
             profiliOpt.saveAndFlush(profilo);
 
             return account;
@@ -115,7 +106,22 @@ public class RegistrazioneOptService {
         }
     }
 
+    /**
+     * Controlla che email e codice struttura di una nuova OPT siano liberi, senza scrivere nulla.
+     *
+     * @param dati anagrafica già validata
+     * @throws DatiOptNonValidiException se uno dei due appartiene già a un account
+     */
+    void verificaDisponibili(DatiOpt dati) {
+        if (accounts.existsByEmailIgnoreCase(dati.email())) {
+            throw new DatiOptNonValidiException("email", ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
+        }
+        if (profiliOpt.existsByCodiceStrutturaIgnoreCase(dati.codiceStruttura())) {
+            throw new DatiOptNonValidiException("codiceStruttura", ConflittiAnagraficaOpt.CODICE_STRUTTURA_GIA_USATO);
+        }
+    }
+
     /** Anagrafica normalizzata secondo le regole condivise delle OPT. */
-    record DatiOpt(String codiceStruttura, String nome, String comuneCodice, String codiceFiscale, String email) {
+    record DatiOpt(String codiceStruttura, String nome, String comuneCodice, String email) {
     }
 }

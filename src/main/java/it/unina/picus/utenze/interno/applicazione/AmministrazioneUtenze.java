@@ -60,11 +60,9 @@ public interface AmministrazioneUtenze {
      * @param email indirizzo istituzionale di accesso
      * @param codiceStruttura identificativo dell'organizzazione
      * @param comuneCodice comune della sede
-     * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
      * @param referente persona di riferimento, oppure {@code null} se l'OPT non l'ha ancora indicata
      */
-    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale,
-            ReferenteOpt referente) {}
+    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente) {}
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.
@@ -78,6 +76,9 @@ public interface AmministrazioneUtenze {
      * @param stato stato corrente dell'utenza
      * @param referente referente di una OPT, oppure {@code null} se non indicato o se l'elenco non lo riporta
      * @param revoca revoca di un account revocato, oppure {@code null} se non revocato o se l'elenco non la riporta
+     * @param creazione quando e da chi è stato creato, oppure {@code null} se l'elenco non lo riporta
+     * @param invito link di attivazione ancora da usare, oppure {@code null} se non ce n'è o se l'elenco non lo
+     *               riporta
      */
     record AccountAmministrativo(
             UUID id,
@@ -88,8 +89,26 @@ public interface AmministrazioneUtenze {
             RuoloUtente ruolo,
             StatoUtenza stato,
             ReferenteOpt referente,
-            RevocaAccount revoca
+            RevocaAccount revoca,
+            Creazione creazione,
+            Invito invito
     ) {}
+
+    /**
+     * Creazione di un account. Gli account nati prima che si registrasse possono non avere né data né autore.
+     *
+     * @param il istante della creazione, oppure {@code null} se non registrato
+     * @param autore nome dell'account del Banco che lo ha creato, oppure {@code null} se non registrato
+     */
+    record Creazione(Instant il, String autore) {}
+
+    /**
+     * Ultimo link di attivazione emesso e non ancora usato.
+     *
+     * @param inviatoIl istante in cui è stato emesso
+     * @param scadenza istante in cui smette di valere
+     */
+    record Invito(Instant inviatoIl, Instant scadenza) {}
 
     /**
      * Revoca di un account, per dire al Banco che cosa ritrova chi viene riattivato.

@@ -29,9 +29,8 @@ final class LettoreCsvOpt {
     private static final String CODICE = "codice_struttura";
     private static final String NOME = "nome_opt";
     private static final String COMUNE = "comune";
-    private static final String CODICE_FISCALE = "codice_fiscale";
     private static final String EMAIL = "email";
-    private static final List<String> COLONNE_OBBLIGATORIE = List.of(CODICE, NOME, COMUNE, CODICE_FISCALE, EMAIL);
+    private static final List<String> COLONNE_OBBLIGATORIE = List.of(CODICE, NOME, COMUNE, EMAIL);
     private static final CSVFormat FORMATO = CSVFormat.RFC4180.builder()
             .setHeader()
             .setDuplicateHeaderMode(DuplicateHeaderMode.DISALLOW)
@@ -102,7 +101,7 @@ final class LettoreCsvOpt {
     /** Crea una riga conservando codice ed email anche se mancano altre colonne. */
     private static Riga leggiRiga(long numero, CSVRecord record) {
         var dati = new ComandoRegistrazioneOpt(valore(record, CODICE), valore(record, NOME),
-                valore(record, COMUNE), valore(record, CODICE_FISCALE), valore(record, EMAIL));
+                valore(record, COMUNE), valore(record, EMAIL));
         List<String> errori = new ArrayList<>();
         if (!record.isConsistent()) {
             errori.add("Il numero di campi non corrisponde all'intestazione.");
