@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,6 +35,7 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountA
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /**
  * Elenco Account del Banco su PostgreSQL: ricerca, filtri e ordine valgono su tutto l'elenco e il server restituisce
@@ -249,6 +251,42 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Recapiti e orari del profilo arrivano nella riga insieme a provenienza, link di attivazione e revoca")
+    void profiloCreazioneInvitoERevocaInsieme() {
+        profilo(mensa, "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it", "lun–ven 9–13");
+        profilo(caritas, "Luca", "Russo", null, null, "sab 10–12");
+        Instant creata = Instant.parse("2026-11-02T09:30:00Z");
+        jdbc.update("update utenze_account set creato_il = ?, creato_da = ? where id = ?",
+                Timestamp.from(creata), banco, mensa);
+        dati.impostaStatoAccount(mensa, "IN_ATTESA_DI_ATTIVAZIONE");
+        Instant inviato = Instant.parse("2026-12-05T08:12:00Z");
+        link(mensa, 1, inviato, null);
+        Instant revocata = Instant.now().minus(Duration.ofDays(10)).truncatedTo(ChronoUnit.SECONDS);
+        jdbc.update("update utenze_account set stato = 'REVOCATO', revocato_il = ? where id = ?",
+                Timestamp.from(revocata), caritas);
+        UUID senzaProfilo = dati.opt("Parrocchia del Carmine", "napoli");
+
+        Map<UUID, AccountAmministrativo> righe = cerca("").elementi().stream()
+                .collect(Collectors.toMap(AccountAmministrativo::id, account -> account));
+
+        AccountAmministrativo daAttivare = righe.get(mensa);
+        assertThat(daAttivare.referente())
+                .isEqualTo(new ReferenteOpt("Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"));
+        assertThat(daAttivare.orariApertura()).isEqualTo("lun–ven 9–13");
+        assertThat(daAttivare.creazione()).isEqualTo(new Creazione(creata, "Banco di prova"));
+        assertThat(daAttivare.invito()).isEqualTo(new Invito(inviato, inviato.plus(Duration.ofHours(72))));
+        assertThat(daAttivare.revoca()).isNull();
+        AccountAmministrativo revocato = righe.get(caritas);
+        assertThat(revocato.referente()).isEqualTo(new ReferenteOpt("Luca", "Russo", null, null));
+        assertThat(revocato.orariApertura()).isEqualTo("sab 10–12");
+        assertThat(revocato.revoca().il()).isEqualTo(revocata);
+        assertThat(revocato.revoca().profiloConservato()).isTrue();
+        assertThat(revocato.invito()).isNull();
+        assertThat(righe.get(senzaProfilo).referente()).isNull();
+        assertThat(righe.get(senzaProfilo).orariApertura()).isNull();
+    }
+
+    @Test
     @DisplayName("Gli altri moduli trovano gli account di un ruolo per nome, anche revocati, senza caratteri jolly")
     void ricercaPerNomeDegliAltriModuli() {
         assertThat(nomiAccount.cercaPerNome("ERDI", RuoloUtente.OPERATORE)).containsExactly(luca);
@@ -256,6 +294,15 @@ class ElencoAccountBancoPostgresTest {
         assertThat(nomiAccount.cercaPerNome("Verdi", RuoloUtente.OPT)).isEmpty();
         assertThat(nomiAccount.cercaPerNome("%", RuoloUtente.OPERATORE)).isEmpty();
         assertThat(nomiAccount.cercaPerNome("banco", RuoloUtente.BANCO)).hasSize(1);
+    }
+
+    private void profilo(UUID opt, String nome, String cognome, String telefono, String email, String orari) {
+        jdbc.update("""
+                update utenze_profili_opt
+                set referente_nome = ?, referente_cognome = ?, referente_telefono = ?, referente_email = ?,
+                    orari_apertura = ?
+                where account_id = ?
+                """, nome, cognome, telefono, email, orari, opt);
     }
 
     private void link(UUID account, long ordine, Instant emesso, Instant usato) {

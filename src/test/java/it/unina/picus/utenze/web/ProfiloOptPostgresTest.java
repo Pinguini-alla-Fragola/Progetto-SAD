@@ -9,9 +9,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -220,9 +225,41 @@ class ProfiloOptPostgresTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(elenco).contains("data-id=\"" + opt + "\"", "data-referente=\"Maria Esposito\"",
                 "data-referente-telefono=\"081 555 0123\"", "data-referente-email=\"avvisi@esempio.it\"",
-                "data-orari=\"lun–ven 9–13\"", "OPT · Referente Maria Esposito");
+                "data-orari=\"lun–ven 9–13\"");
         assertThat(recapiti.recapitoAttivo(opt))
                 .hasValueSatisfying(r -> assertThat(r.email()).isEqualTo("avvisi@esempio.it"));
+    }
+
+    @Test
+    @DisplayName("Le righe del Banco danno al dettaglio profilo e provenienza dell'OPT e il link inviato a chi è da attivare")
+    void dettaglioDelBancoConProvenienzaEInvito() throws Exception {
+        salva(sessioneOpt, profilo(null, "lun–ven 9–13", "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"))
+                .andExpect(status().isOk());
+        String emailBanco = AccountConAccesso.email("banco");
+        UUID banco = account.banco(emailBanco);
+        jdbc.update("update utenze_account set creato_il = ?, creato_da = ? where id = ?",
+                Timestamp.from(Instant.parse("2026-11-02T09:30:00Z")), banco, opt);
+        UUID daAttivare = account.opt(AccountConAccesso.email("da-attivare"));
+        jdbc.update("update utenze_account set stato = 'IN_ATTESA_DI_ATTIVAZIONE', creato_da = ? where id = ?",
+                banco, daAttivare);
+        Instant inviato = Instant.parse("2026-12-05T08:12:00Z");
+        jdbc.update("""
+                insert into utenze_token_attivazione
+                    (id, account_id, token_hash, scadenza, creato_il, usato_il, da_importazione_opt, ordine_emissione)
+                values (?, ?, ?, ?, ?, null, false, 1)
+                """, UUID.randomUUID(), daAttivare, UUID.randomUUID().toString(),
+                Timestamp.from(inviato.plus(Duration.ofHours(72))), Timestamp.from(inviato));
+
+        String elenco = mvc.perform(get("/banco/dashboard/account").session(account.accedi(emailBanco)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(riga(elenco, opt)).contains("data-referente=\"Maria Esposito\"",
+                "data-referente-telefono=\"081 555 0123\"", "data-referente-email=\"avvisi@esempio.it\"",
+                "data-orari=\"lun–ven 9–13\"", "data-creato-il=\"2026-11-02T09:30:00Z\"",
+                "data-creato-da=\"Account BANCO\"").doesNotContain("data-invito-");
+        assertThat(riga(elenco, daAttivare)).contains("data-stato=\"IN_ATTESA_DI_ATTIVAZIONE\"",
+                "data-creato-da=\"Account BANCO\"", "data-invito-inviato-il=\"2026-12-05T08:12:00Z\"",
+                "data-invito-scadenza=\"2026-12-08T08:12:00Z\"").doesNotContain("data-referente", "data-orari");
     }
 
     @Test
@@ -279,6 +316,13 @@ class ProfiloOptPostgresTest {
         String email = AccountConAccesso.email("operatore");
         account.operatore(email);
         return email;
+    }
+
+    /** La riga nascosta da cui il pannello del Banco legge i dati dell'account. */
+    private static String riga(String elenco, UUID id) {
+        Matcher riga = Pattern.compile("<div[^>]*\\bdata-id=\"" + id + "\"[^>]*>").matcher(elenco);
+        assertThat(riga.find()).as("riga dell'account %s", id).isTrue();
+        return riga.group();
     }
 
     private String[] referenteNelDatabase(UUID id) {
