@@ -56,9 +56,12 @@ class GeocodificatorePhoton implements Geocodificatore {
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
     private static final Duration INTERVALLO_MINIMO = Duration.ofMillis(250);
     private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(2);
-    /** Numero civico alla fine del testo: 12, 12b, 12/A, 12 bis. */
+    /**
+     * Numero civico alla fine del testo, dopo uno spazio o una virgola: 12, 12b, 12/A, 12 bis. Il separatore si
+     * guarda all'indietro senza consumarlo, così una lunga serie di spazi non fa ripartire la ricerca da ognuno.
+     */
     private static final Pattern CIVICO_FINALE = Pattern.compile(
-            "[\\s,]+(\\p{N}+(?:\\s?(?:bis|ter|[\\p{L}]))?(?:/\\p{Alnum}+)?)$", Pattern.CASE_INSENSITIVE);
+            "(?<=[\\s,])(\\p{N}+(?:\\s?(?:bis|ter|\\p{L}))?(?:/\\p{Alnum}+)?)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern NON_LETTERE = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private final HttpClient http;
