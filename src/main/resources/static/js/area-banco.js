@@ -91,21 +91,44 @@ function mostraAccount() {
         }));
 }
 
+const NUMERO = new Intl.NumberFormat('it-IT');
+
+/**
+ * Percentuale intera di destinatari che hanno confermato la lettura. Si arrotonda, ma 100 vale solo quando hanno
+ * confermato tutti e 0 solo quando non ha confermato nessuno: 451 su 452 resta 99%, 1 su 452 è 1%.
+ */
+export function percentualeConferme(confermate, destinatari) {
+    const lette = Number(confermate) || 0;
+    const totale = Number(destinatari) || 0;
+    if (lette <= 0 || totale <= 0) return 0;
+    if (lette >= totale) return 100;
+    return Math.min(99, Math.max(1, Math.round((lette / totale) * 100)));
+}
+
+/** Riga della card: titolo della comunicazione, barra e quota di conferme («45%» e «202 su 452»). */
+export function rigaConferme({ titolo: oggetto, destinatari, confermate }) {
+    const titolo = oggetto || 'Senza oggetto';
+    const percentuale = percentualeConferme(confermate, destinatari);
+    const quota = `${NUMERO.format(confermate)} su ${NUMERO.format(destinatari)}`;
+    const riga = el('li');
+    riga.title = `${titolo}: ${quota} hanno confermato la lettura`;
+    const piena = el('span', null, 'pan-piena');
+    piena.style.width = `${percentuale}%`;
+    // La barra ripete il numero accanto: i lettori di schermo leggono solo il testo.
+    const traccia = el('span', null, 'pan-traccia');
+    traccia.setAttribute('aria-hidden', 'true');
+    traccia.append(piena);
+    const numeri = el('span', null, 'pan-quota');
+    numeri.append(el('strong', `${percentuale}%`), el('span', quota));
+    riga.append(el('span', titolo, 'pan-nome'), traccia, numeri);
+    return riga;
+}
+
 async function mostraRicezioni() {
     const { elementi } = await api('/api/comunicazioni/inviate?pagina=0');
     const lista = el('ul', null, 'pan-barre');
     // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
-    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(({ titolo: oggetto, destinatari, confermate }) => {
-        const titolo = oggetto || 'Senza oggetto';
-        const riga = el('li');
-        riga.title = `${titolo}: ${confermate} di ${destinatari} hanno confermato`;
-        const piena = el('span', null, 'pan-piena');
-        piena.style.width = destinatari ? `${(confermate / destinatari) * 100}%` : '0';
-        const traccia = el('span', null, 'pan-traccia');
-        traccia.append(piena);
-        riga.append(el('span', titolo, 'pan-nome'), traccia, el('strong', `${confermate} di ${destinatari}`));
-        return riga;
-    }));
+    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(rigaConferme));
     byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
 }
 

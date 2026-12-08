@@ -2,6 +2,8 @@ package it.unina.picus.utenze.web;
 
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -51,17 +53,31 @@ class AttivazioneController {
     }
 
     /**
-     * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
-     * risponde allo stesso modo, {@code valido: false}. Le verifiche sono limitate per indirizzo IP.
+     * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link valido risponde anche con l'email
+     * dell'account, che la pagina mostra in sola lettura; un link scaduto, già usato o inventato risponde allo stesso
+     * modo, {@code valido: false}, senza altri dati. Le verifiche sono limitate per indirizzo IP.
      */
     @PostMapping("/api/auth/attiva/verifica")
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
-        boolean valido = corpo.token() instanceof String token && !token.isBlank()
-                && attivazioneService.isTokenValido(token);
-        return ResponseEntity.ok(Map.of("valido", valido));
+        String token = corpo.token() instanceof String testo ? testo : null;
+        return ResponseEntity.ok(attivazioneService.emailDaAttivare(token)
+                .map(email -> new EsitoVerifica(true, email))
+                .orElse(EsitoVerifica.NON_VALIDO));
+    }
+
+    /**
+     * Esito della verifica del link. L'email c'è solo con un link valido: un link non valido non dice nulla
+     * dell'account.
+     *
+     * @param valido se il link si può ancora usare
+     * @param email email dell'account da attivare, assente se il link non è valido
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record EsitoVerifica(boolean valido, String email) {
+        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null);
     }
 
     /**
