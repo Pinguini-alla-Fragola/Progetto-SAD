@@ -279,8 +279,15 @@ public final class ModelloEmailLink {
         helper.addInline(CONTENT_ID_LOGO, "picus-logo.png", LOGO, "image/png");
     }
 
-    /** Scrive una durata in ore se sono intere, altrimenti in minuti: «72 ore», «1 ora», «90 minuti». */
+    /**
+     * Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
+     * «90 minuti», «45 secondi».
+     */
     static String inParole(Duration durata) {
+        if (durata.toSecondsPart() != 0) {
+            long secondi = durata.toSeconds();
+            return secondi + (secondi == 1 ? " secondo" : " secondi");
+        }
         if (durata.toMinutesPart() == 0 && durata.toHours() > 0) {
             long ore = durata.toHours();
             return ore + (ore == 1 ? " ora" : " ore");
