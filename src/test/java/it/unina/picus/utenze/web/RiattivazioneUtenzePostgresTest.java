@@ -103,9 +103,9 @@ class RiattivazioneUtenzePostgresTest {
         assertThat(jdbc.queryForObject("select revocato_il from utenze_account where id = ?", java.sql.Timestamp.class, opt))
                 .isNull();
         assertThat(datiScadutiFinoA(opt)).isNull();
-        mvc.perform(get("/api/opt/profilo/referente").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/opt/profilo").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/opt/profilo/referente").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/opt/profilo").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Maria"));
     }

@@ -24,6 +24,7 @@ class ErroriPasskey {
     static final String PASSWORD_NON_CORRETTA = "La password non è corretta.";
     static final String REGISTRAZIONE_NON_RIUSCITA = "La passkey non è stata registrata. Riprova.";
     static final String SFIDA_NON_VALIDA = "La verifica è scaduta oppure non è valida. Ricomincia da capo.";
+    static final String ETICHETTA_MANCANTE = "Dai un nome alla passkey, così la riconosci dopo.";
     static final String ETICHETTA_NON_VALIDA =
             "Il nome della passkey può avere al massimo " + GestionePasskey.LUNGHEZZA_MAX_ETICHETTA
                     + " caratteri e non può contenere caratteri di controllo.";
@@ -41,6 +42,8 @@ class ErroriPasskey {
                     Map.of("password", PASSWORD_NON_CORRETTA));
             case REGISTRAZIONE_NON_RIUSCITA -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, REGISTRAZIONE_NON_RIUSCITA);
             case SFIDA_NON_VALIDA -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, SFIDA_NON_VALIDA);
+            case ETICHETTA_MANCANTE -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, ETICHETTA_MANCANTE,
+                    Map.of("etichetta", ETICHETTA_MANCANTE));
             case ETICHETTA_NON_VALIDA -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, ETICHETTA_NON_VALIDA,
                     Map.of("etichetta", ETICHETTA_NON_VALIDA));
             case LIMITE_RAGGIUNTO -> ErroreApi.risposta(HttpStatus.CONFLICT, LIMITE_RAGGIUNTO);

@@ -2,37 +2,46 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head><title>Passkey dell'account</title></head>
 <body>
-    <section th:fragment="passkeyAccount" class="impostazione" aria-labelledby="titolo-passkey" data-passkey-account>
-        <div class="impostazione-testo">
-            <h3 id="titolo-passkey">Passkey</h3>
-            <p>Accedi con impronta, volto o PIN del dispositivo, senza digitare la password. La password resta valida.</p>
-        </div>
-        <div class="passkey-gestione">
-            <ul class="passkey-elenco" aria-labelledby="titolo-passkey" aria-busy="true" data-passkey-elenco></ul>
-            <p class="picus-meta" data-passkey-vuoto hidden>Nessuna passkey registrata.</p>
-            <form class="passkey-aggiungi" data-passkey-form>
-                <label class="campo">Nome della passkey (facoltativo)
+    <!--/*
+        Passkey dell'account, la stessa per OPT, operatore e Banco. Con inLinea il nome della nuova passkey si scrive
+        sopra l'elenco (impostazioni del Banco); altrimenti «Aggiungi passkey» lo chiede nella finestra con la password.
+    */-->
+    <section th:fragment="passkeyAccount(inLinea)" class="passkey-sezione" aria-labelledby="titolo-passkey" data-passkey-account>
+        <th:block th:if="${inLinea}">
+            <p class="passkey-spiega">Con una passkey entri con impronta, volto o PIN del dispositivo, senza digitare la password. La password resta valida.</p>
+            <form class="passkey-aggiungi passkey-aggiungi-in-linea" novalidate data-passkey-form>
+                <label class="campo">Nome della nuova passkey
                     <input class="form-control" type="text" name="etichetta" maxlength="60" autocomplete="off"
                            placeholder="Per esempio: telefono di lavoro">
                 </label>
-                <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button>
+                <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi passkey</button>
             </form>
-            <p id="passkey-esito" class="picus-esito" role="status" tabindex="-1" data-passkey-esito></p>
-            <dialog class="picus-dialog confirmation-dialog" aria-labelledby="titolo-conferma-passkey" data-passkey-conferma>
-                <form method="dialog">
-                    <h2 id="titolo-conferma-passkey">Conferma identità</h2>
-                    <p class="confirmation-request" data-passkey-nome></p>
-                    <p data-passkey-avviso-rimozione hidden>La rimozione disattiva questa passkey e chiude le altre sessioni del tuo account.</p>
-                    <label class="campo">Password dell’account
-                        <input type="password" class="form-control" name="password" autocomplete="current-password" required autofocus>
-                    </label>
-                    <div class="picus-actions">
-                        <button class="btn btn-secondary" type="button" data-annulla>Annulla</button>
-                        <button class="btn btn-primary" type="submit" value="conferma">Conferma</button>
-                    </div>
-                </form>
-            </dialog>
-        </div>
+        </th:block>
+        <h3 class="etichetta-sezione" id="titolo-passkey" th:text="${inLinea} ? 'Passkey registrate' : 'Passkey'">Passkey</h3>
+        <ul class="passkey-elenco" aria-labelledby="titolo-passkey" aria-busy="true" data-passkey-elenco></ul>
+        <p class="picus-meta" data-passkey-vuoto hidden>Nessuna passkey: entri con la password.</p>
+        <form class="passkey-aggiungi" novalidate data-passkey-form th:unless="${inLinea}">
+            <button class="btn btn-secondary btn-sm" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi passkey</button>
+        </form>
+        <p class="picus-esito" role="status" tabindex="-1" data-passkey-esito></p>
+        <dialog class="picus-dialog confirmation-dialog" aria-labelledby="titolo-dialogo-passkey" data-passkey-conferma>
+            <form method="dialog" novalidate>
+                <h2 id="titolo-dialogo-passkey">Aggiungi passkey</h2>
+                <p class="confirmation-request" data-passkey-nome hidden></p>
+                <label class="campo" hidden>Nome della passkey
+                    <input type="text" class="form-control" name="etichetta" maxlength="60" autocomplete="off"
+                           placeholder="Per esempio: telefono di lavoro" disabled>
+                </label>
+                <p data-passkey-avviso-rimozione hidden>Chi la usa non entra più, e le altre sessioni del tuo account si chiudono.</p>
+                <label class="campo" hidden>Password dell’account
+                    <input type="password" class="form-control" name="password" autocomplete="current-password" disabled>
+                </label>
+                <div class="picus-actions">
+                    <button class="btn btn-secondary" type="button" data-annulla>Annulla</button>
+                    <button class="btn btn-primary" type="submit" value="conferma">Conferma</button>
+                </div>
+            </form>
+        </dialog>
     </section>
 </body>
 </html>

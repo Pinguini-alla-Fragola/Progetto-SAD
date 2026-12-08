@@ -61,7 +61,7 @@ class RiattivazioneController {
                     ? " Entra con un nuovo accesso e la password di prima."
                     : MessaggiInvito.nuovoLink(esito.invito());
             String profilo = esito.profilo() == Profilo.SVUOTATO
-                    ? " Il periodo di conservazione era finito: sede, foto e referente vanno inseriti di nuovo."
+                    ? " Il periodo di conservazione era finito: sede, orari, foto e referente vanno inseriti di nuovo."
                     : "";
             return riattivato + accesso + profilo;
         }

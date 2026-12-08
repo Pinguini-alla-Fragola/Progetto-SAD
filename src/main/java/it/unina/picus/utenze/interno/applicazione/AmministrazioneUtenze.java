@@ -61,8 +61,11 @@ public interface AmministrazioneUtenze {
      * @param codiceStruttura identificativo dell'organizzazione
      * @param comuneCodice comune della sede
      * @param referente persona di riferimento, oppure {@code null} se l'OPT non l'ha ancora indicata
+     * @param sede via e numero civico della sede, oppure {@code null} se l'OPT non l'ha ancora scelta
+     * @param orariApertura orari di apertura, oppure {@code null} se non indicati
      */
-    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente) {}
+    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente,
+            String sede, String orariApertura) {}
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.
@@ -75,6 +78,8 @@ public interface AmministrazioneUtenze {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      * @param referente referente di una OPT, oppure {@code null} se non indicato o se l'elenco non lo riporta
+     * @param orariApertura orari di apertura di una OPT, oppure {@code null} se non indicati o se l'elenco non li
+     *        riporta
      * @param revoca revoca di un account revocato, oppure {@code null} se non revocato o se l'elenco non la riporta
      * @param creazione quando e da chi è stato creato, oppure {@code null} se l'elenco non lo riporta
      * @param invito link di attivazione ancora da usare, oppure {@code null} se non ce n'è o se l'elenco non lo
@@ -89,6 +94,7 @@ public interface AmministrazioneUtenze {
             RuoloUtente ruolo,
             StatoUtenza stato,
             ReferenteOpt referente,
+            String orariApertura,
             RevocaAccount revoca,
             Creazione creazione,
             Invito invito

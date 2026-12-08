@@ -138,10 +138,11 @@ picus:
     # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
     chiave-impronte: "${PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:}"
   localizzazione:
-    # Politica d'uso di Nominatim: in esercizio nome e contatto dell'installazione, per esempio "PICUS (ops@ente.it)".
+    # Indirizzi suggeriti per la sede dell'OPT, dal servizio Photon su dati OpenStreetMap: in esercizio nome e contatto
+    # dell'installazione, per esempio "PICUS (ops@ente.it)".
     user-agent: "${PICUS_LOCALIZZAZIONE_USER_AGENT:PICUS/1.0}"
-    # Da cambiare solo per usare un'istanza Nominatim propria.
-    url: "${PICUS_LOCALIZZAZIONE_URL:https://nominatim.openstreetmap.org/search}"
+    # Da cambiare solo per usare un'istanza Photon propria.
+    url: "${PICUS_LOCALIZZAZIONE_URL:https://photon.komoot.io/api}"
   mail:
     from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
   comunicazioni:
