@@ -139,7 +139,8 @@ function riepilogoMancante(causa, riprova) {
 
 /**
  * Elenco dell'archivio con il suo pannello. Un riepilogo letto resta in memoria finché la riga ha lo stesso esito; un
- * annullamento dopo la conferma, visto rileggendo l'elenco, lo fa rileggere e aggiorna il pannello se è aperto.
+ * annullamento dopo la conferma, visto rileggendo l'elenco, lo fa rileggere e aggiorna il pannello se è aperto, anche
+ * quando la riga esce dalla pagina perché non rispetta più il filtro.
  */
 export class ArchivioEsiti {
     #elenco;
@@ -152,16 +153,21 @@ export class ArchivioEsiti {
     #posizione = { pagina: 0, dimensione: 1, totale: 0 };
     /** Riepiloghi letti, per richiesta, con l'esito della riga a cui valgono: {firma, riepilogo}. */
     #riepiloghi = new Map();
-    /** Esito di ogni richiesta come l'ha dato l'ultima lettura dell'elenco: una risposta per un esito superato si scarta. */
+    /**
+     * Esito di ogni richiesta come l'ha dato l'ultima lettura dell'elenco, null se la richiesta è uscita dall'elenco:
+     * una risposta per un esito superato si scarta.
+     */
     #firme = new Map();
     /** Richiesta mostrata nel pannello: una risposta arrivata dopo un'altra apertura si scarta. */
     #mostrata = null;
+    /** Voce da cui è stata aperta la richiesta del pannello. */
+    #voceMostrata = null;
 
     /**
      * @param {HTMLElement} contenitore elenco {@code #archivio-esiti}
      * @param {object} [opzioni]
      * @param {HTMLElement} [opzioni.ospite] vista che il pannello affianca sugli schermi larghi
-     * @param {(url: string) => Promise<any>} [opzioni.leggi] chiamata al server
+     * @param {(url: string, opzioni?: {condividi?: boolean}) => Promise<any>} [opzioni.leggi] chiamata al server
      * @param {Document} [opzioni.documento] documento della pagina
      * @param {Window} [opzioni.finestra] finestra di cui il pannello segue la larghezza
      */
@@ -211,9 +217,11 @@ export class ArchivioEsiti {
     }
 
     #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }) {
+        const stessaPagina = pagina === this.#posizione.pagina;
         this.#voci = voci;
-        for (const { voce } of voci) this.#esitoLetto(voce);
         this.#posizione = { pagina, dimensione, totale };
+        for (const { voce } of voci) this.#esitoLetto(voce);
+        if (stessaPagina) this.#mostrataFuoriElenco();
         if (conteggi) {
             const { tutti, confermate, rifiutate, annullate } = conteggi;
             this.#elenco.conteggiFiltro('esito', { '': tutti, confermata: confermate, rifiutata: rifiutate, annullata: annullate });
@@ -235,9 +243,25 @@ export class ArchivioEsiti {
         void this.#leggiRiepilogo(voce);
     }
 
+    /**
+     * La stessa pagina, riletta, non contiene più la richiesta del pannello aperto (per esempio è stata annullata e il
+     * filtro è «Confermate»): il pannello resta aperto e si aggiorna leggendo la richiesta per identificativo. Chi
+     * cambia pagina, anche con «Successivo», non la rilegge.
+     */
+    #mostrataFuoriElenco() {
+        const voce = this.#voceMostrata;
+        if (!voce || !this.#pannello?.aperto || this.#indice(voce.richiesta.id) >= 0) return;
+        const { id } = voce.richiesta;
+        this.#riepiloghi.delete(id);
+        this.#firme.set(id, null);
+        this.#pannello.aggiorna({ corpo: [inAttesa()], piede: this.#piede(voce) });
+        void this.#leggiRiepilogo(voce, null);
+    }
+
     /** Dopo un aggiornamento la riga scelta è nuova e il pannello non la conosce: la scelta si toglie qui. */
     #chiuso() {
         this.#mostrata = null;
+        this.#voceMostrata = null;
         for (const riga of this.#contenitore.querySelectorAll('.riga-compatta-apri[aria-current]')) {
             riga.removeAttribute('aria-current');
         }
@@ -252,6 +276,7 @@ export class ArchivioEsiti {
     apri(voce, origine) {
         const { id, nomeMisura } = voce.richiesta;
         this.#mostrata = id;
+        this.#voceMostrata = voce;
         this.#firme.set(id, firmaEsito(voce));
         const noto = this.#riepilogoNoto(voce);
         this.pannello.apri({
@@ -268,21 +293,27 @@ export class ArchivioEsiti {
         return noto?.firma === firmaEsito(voce) ? noto.riepilogo : null;
     }
 
-    async #leggiRiepilogo(voce) {
+    /**
+     * Legge il riepilogo per l'esito indicato, senza condividere una lettura già in volo che potrebbe valere per un
+     * esito precedente; la risposta si scarta se nel frattempo l'esito della riga è cambiato.
+     *
+     * @param {object} voce voce della richiesta
+     * @param {string | null} firma esito atteso, null per una richiesta che non è più nell'elenco
+     */
+    async #leggiRiepilogo(voce, firma = firmaEsito(voce)) {
         const { id } = voce.richiesta;
-        const firma = firmaEsito(voce);
         const attuale = () => this.#firme.get(id) === firma;
         try {
-            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito');
+            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito', { condividi: false });
             if (!attuale()) return;
-            this.#riepiloghi.set(id, { firma, riepilogo });
+            if (firma !== null) this.#riepiloghi.set(id, { firma, riepilogo });
             if (this.#mostrata === id) this.#pannello.aggiorna({ corpo: corpoEsito(riepilogo) });
         } catch (causa) {
             registraErrore('Riepilogo dell’esito non disponibile', causa);
             if (this.#mostrata !== id || !attuale()) return;
             this.#pannello.aggiorna({ corpo: riepilogoMancante(causa, () => {
                 this.#pannello.aggiorna({ corpo: [inAttesa()] });
-                void this.#leggiRiepilogo(voce);
+                void this.#leggiRiepilogo(voce, firma);
             }) });
         }
     }
