@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
@@ -47,8 +48,10 @@ class TransazioneInvioComunicazioniTest {
     @BeforeEach
     void crea() {
         var validatore = new ValidatoreComunicazione(List.of((bozza, errori) -> eventi.add("controlli")));
+        ApplicationEventPublisher pubblicazioni = evento -> eventi.add("avvisi accodati");
         servizio = new ServizioInvioComunicazioni(validatore, new DestinatariComunicazione(utenze), archivio,
-                Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC), new TransazioniRegistrate());
+                pubblicazioni, Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC),
+                new TransazioniRegistrate());
     }
 
     @Test
@@ -64,7 +67,8 @@ class TransazioneInvioComunicazioniTest {
         var inviata = servizio.invia(banco, comando());
 
         assertThat(inviata.destinatari()).isEqualTo(1);
-        assertThat(eventi).containsExactly("controlli", "apertura", "destinatari", "registra", "conferma");
+        assertThat(eventi).containsExactly("controlli", "apertura", "destinatari", "registra", "avvisi accodati",
+                "conferma");
     }
 
     @Test

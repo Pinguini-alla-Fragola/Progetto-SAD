@@ -8,7 +8,7 @@
     <li><a href="#opt-richieste">Inviare una richiesta</a></li>
     <li><a href="#opt-seguire">Seguire e annullare una richiesta</a></li>
     <li><a href="#opt-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
-    <li><a href="#opt-offerta">Offerta e fasce di disponibilità</a></li>
+    <li><a href="#opt-offerta">Offerta delle misure</a></li>
     <li><a href="#opt-comunicazioni">Comunicazioni del Banco</a></li>
     <li><a href="#opt-monitoraggio">Conteggi trimestrali</a></li>
     <li><a href="#opt-profilo">Profilo e sede</a></li>
@@ -60,26 +60,12 @@
 <section th:replace="~{aiuto/manuale-comune :: rispostaDisponibilita('opt', 'opt-disponibilita')}"></section>
 
 <section id="opt-offerta" class="manuale-sezione" aria-labelledby="opt-offerta-titolo">
-    <h2 id="opt-offerta-titolo">Offerta e fasce di disponibilità</h2>
+    <h2 id="opt-offerta-titolo">Offerta delle misure</h2>
     <p>
         L’offerta dice al Banco quali misure potete erogare. In <a href="/opt/dashboard#offerta">«Offerta» ›
         «Dichiara misure»</a> scegli la misura e chi la eroga, la vostra organizzazione o un professionista esterno,
         poi «Salva nell’offerta». «Offerta attuale» elenca le misure dichiarate; «Ritira misura» ne toglie una.
     </p>
-    <h3>Fasce di disponibilità</h3>
-    <p>
-        Per ogni misura dichiarata puoi pubblicare fino a 20 fasce orarie indicative: il Banco le vede quando fissa
-        un appuntamento con voi. Scegli «Disponibilità» accanto alla misura, poi «Aggiungi una fascia».
-    </p>
-    <ol class="manuale-passi">
-        <li>Scegli la cadenza: giornaliera, settimanale nei giorni indicati, mensile o trimestrale.</li>
-        <li>Indica orario di inizio e fine, ora di Roma, il giorno da cui vale e, se vuoi, l’ultimo giorno.</li>
-        <li>Scegli «Aggiungi fascia». «Prossime quattro settimane» mostra il calendario che ne risulta.</li>
-    </ol>
-    <p class="manuale-esempio">
-        <strong>Esempio.</strong> Ogni martedì e giovedì dalle 15:00 alle 18:00, dal 12 gennaio al 30 giugno.
-    </p>
-    <p>Oggi le fasce delle OPT valgono solo per appuntamenti in presenza.</p>
 </section>
 
 <section th:replace="~{aiuto/manuale-comune :: comunicazioniRicevute('opt', 'opt-comunicazioni')}"></section>

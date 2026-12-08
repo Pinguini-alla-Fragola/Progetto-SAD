@@ -172,6 +172,7 @@ export class ElencoPaginato {
         this.nuovaRichiesta = ultimaRichiesta();
         this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo });
         this.ripristina();
+        this.segnaOrdine();
     }
 
     costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo }) {
@@ -206,17 +207,7 @@ export class ElencoPaginato {
             this.vociFiltro(chiave, voci);
             scelta.addEventListener('change', () => this.vaiA(0));
         }
-        this.ordine = null;
-        if (ordine) {
-            const contenitore = el('label', null, 'campo list-sort');
-            this.ordine = el('select', null, 'form-control');
-            this.ordine.replaceChildren(...ordine.voci.map(([valore, testo]) => opzione(testo, valore)));
-            this.ordine.value = ordine.iniziale;
-            this.ammessi.set(this.ordine, new Set(ordine.voci.map(([valore]) => valore)));
-            contenitore.append(el('span', 'Ordina per'), this.ordine);
-            scatolaFiltri.append(contenitore);
-            this.ordine.addEventListener('change', () => this.vaiA(0));
-        }
+        this.costruisciOrdine(ordine, scatolaFiltri);
         /** Date del periodo per parametro: «dal» e «al», primo e ultimo giorno compresi. */
         this.date = new Map();
         if (periodo) {
@@ -267,6 +258,59 @@ export class ElencoPaginato {
         this.contenitore.classList.add('list-view');
         this.contenitore.replaceChildren(this.strumenti, this.stato, this.colonne, this.voci, this.vuoto, this.problema,
             this.pagine);
+    }
+
+    /**
+     * Crea la scelta dell'ordine: un menu tra i filtri oppure, se la pagina ha un posto {@code data-ordine} con l'id del
+     * contenitore (per esempio nella testata della vista), pulsanti affiancati in quel posto. In quel caso il menu resta
+     * fuori dal documento e conserva il valore, così parametri e stato salvato non cambiano.
+     */
+    costruisciOrdine(ordine, scatolaFiltri) {
+        this.ordine = null;
+        this.segmentiOrdine = null;
+        if (!ordine) return;
+        this.ordine = el('select', null, 'form-control');
+        this.ordine.replaceChildren(...ordine.voci.map(([valore, testo]) => opzione(testo, valore)));
+        this.ordine.value = ordine.iniziale;
+        this.ammessi.set(this.ordine, new Set(ordine.voci.map(([valore]) => valore)));
+        this.ordine.addEventListener('change', () => this.vaiA(0));
+        const posto = this.contenitore.id && document.querySelector?.(`[data-ordine="${this.contenitore.id}"]`);
+        if (posto) {
+            this.segmentiOrdine = this.segmenti(ordine.voci);
+            posto.prepend(this.segmentiOrdine);
+            return;
+        }
+        const contenitore = el('label', null, 'campo list-sort');
+        contenitore.append(el('span', 'Ordina per'), this.ordine);
+        scatolaFiltri.append(contenitore);
+    }
+
+    /** Un pulsante per ogni ordine: quello in uso risulta premuto, gli altri lo sostituiscono e tornano alla prima pagina. */
+    segmenti(voci) {
+        const gruppo = el('div', null, 'segmenti');
+        gruppo.setAttribute('role', 'group');
+        gruppo.setAttribute('aria-label', 'Ordina');
+        gruppo.append(...voci.map(([valore, testo]) => {
+            const voce = el('button', testo);
+            voce.type = 'button';
+            voce.value = valore;
+            voce.addEventListener('click', () => this.ordina(valore));
+            return voce;
+        }));
+        return gruppo;
+    }
+
+    async ordina(valore) {
+        if (this.ordine.value === valore) return;
+        this.ordine.value = valore;
+        this.segnaOrdine();
+        await this.vaiA(0);
+    }
+
+    segnaOrdine() {
+        for (const voce of this.segmentiOrdine?.children ?? []) {
+            voce.setAttribute('aria-pressed', String(voce.value === this.ordine.value));
+        }
     }
 
     campoData(chiave, etichetta) {
@@ -418,6 +462,9 @@ export class ElencoPaginato {
             : '';
         if (this.conteggio) this.conteggio.textContent = String(totale);
         this.strumenti.hidden = !filtrato && totale <= SOGLIA_STRUMENTI;
+        // Con meno di due elementi non c'è nulla da ordinare.
+        if (this.segmentiOrdine) this.segmentiOrdine.hidden = totale < 2;
+        this.segnaOrdine();
         this.stato.hidden = !totale;
         this.voci.hidden = !totale;
         this.colonne.hidden = !totale || !this.colonne.children.length;

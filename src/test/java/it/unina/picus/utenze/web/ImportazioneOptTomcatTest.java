@@ -49,7 +49,9 @@ import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "server.servlet.session.cookie.secure=false")
+// I ritentativi rendono disponibile la riga e aspettano il controllo periodico: qui ogni secondo.
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "server.servlet.session.cookie.secure=false", "picus.utenze.importazione.intervallo-consegna-inviti=PT1S"})
 @Import(PostgresqlDiProva.class)
 class ImportazioneOptTomcatTest {
 

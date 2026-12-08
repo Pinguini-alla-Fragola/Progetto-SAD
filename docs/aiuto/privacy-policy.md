@@ -17,7 +17,7 @@ dei dati, se nominato, e suoi contatti.]
   di cui restano solo chiave pubblica, identificativo, nome scelto e date, mai
   dati biometrici.
 - **OPT**: denominazione, codice struttura, comune, email, foto facoltativa,
-  sede (via e numero civico), offerta di misure e fasce di disponibilità.
+  sede (via e numero civico) e offerta di misure.
 - **Operatori**: nome, cognome, codice fiscale, email, telefono facoltativo, tipologia,
   comune e misure; nella scheda trimestrale anche luogo e data di nascita,
   qualifica, contratto, area e livello, ore lavorate e costo orario lordo.
