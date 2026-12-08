@@ -115,6 +115,13 @@ async function avanza(t, ms) {
     await finisci();
 }
 
+/** Il flusso diventa attivo e il riallineamento del suo pronto finisce: le letture contano da qui. */
+async function collega(t, flusso, ...viste) {
+    flusso.invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    for (const vista of viste) vista.letture.length = 0;
+}
+
 function contatore() {
     const letture = [];
     const aggiorna = async () => { letture.push('lettura'); };
@@ -129,7 +136,7 @@ test('un segnale rilegge solo le viste del suo argomento, una volta per i segnal
     const notifiche = contatore();
     aggiornamenti.iscrivi('richieste', richieste);
     aggiornamenti.iscrivi(['notifiche', 'comunicazioni'], notifiche);
-    ultimo().invia('pronto');
+    await collega(t, ultimo(), richieste, notifiche);
 
     ultimo().invia('richieste', { id: 'r1' });
     ultimo().invia('richieste', { id: 'r2' });
@@ -149,7 +156,7 @@ test('il dettaglio aperto rilegge solo per la sua risorsa o per un segnale su tu
     aggiornamenti.avvia();
     const dettaglio = contatore();
     aggiornamenti.iscrivi('richieste', dettaglio, { id: 'r1' });
-    ultimo().invia('pronto');
+    await collega(t, ultimo(), dettaglio);
 
     ultimo().invia('richieste', { id: 'r2' });
     await avanza(t, ACCORPAMENTO);
@@ -162,40 +169,43 @@ test('il dettaglio aperto rilegge solo per la sua risorsa o per un segnale su tu
     assert.equal(dettaglio.letture.length, 2);
 });
 
-test('il primo pronto non rilegge le viste della pagina appena caricata, una riconnessione del browser sì', async t => {
+test('il primo pronto riallinea anche le viste che hanno letto mentre il flusso si apriva', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    let sulServer = 0;
+    let mostrato = null;
+    const leggi = async () => { mostrato = sulServer; };
+    aggiornamenti.avvia();
+    aggiornamenti.iscrivi('richieste', leggi);
+    await leggi();
+    sulServer = 1;
+
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(mostrato, 1, 'il cambiamento arrivato prima che il server seguisse la scheda non ha segnali');
+});
+
+test('ogni pronto, dopo una riconnessione del browser o un flusso riaperto, riallinea tutte le viste', async t => {
     const { aggiornamenti, ultimo } = prepara(t);
     const primaDelFlusso = contatore();
     aggiornamenti.iscrivi('notifiche', primaDelFlusso);
     aggiornamenti.avvia();
     const dopoIlFlusso = contatore();
     aggiornamenti.iscrivi('richieste', dopoIlFlusso);
-
-    ultimo().invia('pronto');
-    await avanza(t, ACCORPAMENTO);
-    assert.equal(primaDelFlusso.letture.length, 0, 'ha letto caricando la pagina, insieme all’apertura del flusso');
-    assert.equal(dopoIlFlusso.letture.length, 0, 'ha letto con il flusso già aperto');
+    await collega(t, ultimo(), primaDelFlusso, dopoIlFlusso);
 
     ultimo().errore(0);
     ultimo().invia('pronto');
     await avanza(t, ACCORPAMENTO);
     assert.equal(primaDelFlusso.letture.length, 1, 'i segnali persi durante il calo di rete si recuperano rileggendo');
     assert.equal(dopoIlFlusso.letture.length, 1);
-});
-
-test('il primo pronto di un flusso riaperto rilegge solo chi ha letto prima della riapertura', async t => {
-    const { aggiornamenti, ultimo } = prepara(t);
-    aggiornamenti.avvia();
-    ultimo().invia('pronto');
-    const primaDellaRiapertura = contatore();
-    aggiornamenti.iscrivi('notifiche', primaDellaRiapertura);
 
     await avanza(t, GUARDIA);
-    const dopoLaRiapertura = contatore();
-    aggiornamenti.iscrivi('richieste', dopoLaRiapertura);
+    const durante = contatore();
+    aggiornamenti.iscrivi('contatti', durante);
     ultimo().invia('pronto');
     await avanza(t, ACCORPAMENTO);
-    assert.equal(primaDellaRiapertura.letture.length, 1);
-    assert.equal(dopoLaRiapertura.letture.length, 0, 'ha letto con il nuovo flusso già aperto');
+    assert.equal(primaDelFlusso.letture.length, 2);
+    assert.equal(durante.letture.length, 1, 'anche chi si è iscritto mentre il flusso si riapriva');
 });
 
 test('le viste di una pagina caricata in secondo piano rileggono quando il flusso si apre', async t => {
@@ -266,12 +276,37 @@ test('la scheda nascosta chiude il flusso dopo un minuto e al ritorno lo riapre 
     assert.equal(flussi[0].chiuso, true);
     assert.equal(flussi.length, 1, 'nascosta non riapre');
 
+    vista.letture.length = 0;
+
     documento.mostra('visible');
     assert.equal(flussi.length, 2);
     ultimo().invia('pronto');
     await avanza(t, ACCORPAMENTO);
     assert.equal(vista.letture.length, 1, 'il ritorno nella scheda è una riconnessione e riallinea');
 });
+
+test('il ritorno sulla scheda con il flusso ancora aperto riallinea le viste una volta, senza aprire un altro flusso',
+    async t => {
+        const { aggiornamenti, flussi, ultimo, documento } = prepara(t);
+        aggiornamenti.avvia();
+        const vista = contatore();
+        aggiornamenti.iscrivi('richieste', vista);
+        await collega(t, ultimo(), vista);
+
+        documento.mostra('hidden');
+        await avanza(t, 5_000);
+        documento.mostra('visible');
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(flussi.length, 1, 'il flusso è ancora quello di prima');
+        assert.equal(vista.letture.length, 1, 'anche senza segnali, per esempio dopo una lettura non riuscita');
+
+        documento.mostra('hidden');
+        await avanza(t, 5_000);
+        ultimo().invia('richieste');
+        documento.mostra('visible');
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(vista.letture.length, 2, 'il riallineamento si unisce alla rilettura del segnale già in attesa');
+    });
 
 test('una scheda aperta in secondo piano apre il flusso solo quando diventa visibile', t => {
     const { aggiornamenti, flussi, documento } = prepara(t, { visibile: false });
@@ -487,18 +522,24 @@ test('avviare due volte apre un solo flusso', t => {
     assert.equal(flussi.length, 1);
 });
 
-test('«Ricarica» rilegge le viste dicendo che l’ha chiesto chi usa la pagina; i segnali e i riallineamenti no', async t => {
-    const { aggiornamenti, ultimo, ricarica } = prepara(t);
-    aggiornamenti.avvia();
-    const occasioni = [];
-    aggiornamenti.iscrivi('richieste', async occasione => { occasioni.push(occasione); });
-    ultimo().invia('pronto');
-    ultimo().invia('richieste');
-    await avanza(t, ACCORPAMENTO);
-    ricarica.click();
-    await avanza(t, ACCORPAMENTO);
-    assert.deepEqual(occasioni, [{ chiesta: false, automatica: true }, { chiesta: true, automatica: false }]);
-});
+test('le viste sanno se rileggono per un riallineamento, per un segnale o per «Ricarica» di chi usa la pagina',
+    async t => {
+        const { aggiornamenti, ultimo, ricarica } = prepara(t);
+        aggiornamenti.avvia();
+        const occasioni = [];
+        aggiornamenti.iscrivi('richieste', async occasione => { occasioni.push(occasione); });
+        ultimo().invia('pronto');
+        await avanza(t, ACCORPAMENTO);
+        ultimo().invia('richieste');
+        await avanza(t, ACCORPAMENTO);
+        ricarica.click();
+        await avanza(t, ACCORPAMENTO);
+        assert.deepEqual(occasioni, [
+            { chiesta: false, segnale: false, automatica: true },
+            { chiesta: false, segnale: true, automatica: true },
+            { chiesta: true, segnale: false, automatica: false }
+        ]);
+    });
 
 test('una vista con novità da non mostrare da sola tiene «Non aggiornato» anche con il flusso attivo', async t => {
     const { aggiornamenti, ultimo, avviso, annuncio } = prepara(t);
