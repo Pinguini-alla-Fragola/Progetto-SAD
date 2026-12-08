@@ -4,10 +4,11 @@ import { el } from './dom.js';
 import { formattaDataOra } from './formato-data.js';
 import { registraErrore } from './registro-errori.js';
 
+/** Chi chiama mentre una lettura è in corso ne riceve il risultato; le opzioni valgono per chi la fa partire. */
 function condividi(leggi) {
     let inCorso;
-    return () => {
-        inCorso ??= leggi().finally(() => { inCorso = null; });
+    return opzioni => {
+        inCorso ??= leggi(opzioni).finally(() => { inCorso = null; });
         return inCorso;
     };
 }
@@ -47,13 +48,13 @@ const MASSIMO_PER_LETTURA = 200;
  *
  * @returns {Promise<{trovati: Map<string, object>, falliti: Set<string>}>}
  */
-async function leggiInBlocco(leggi, percorso, ids, chiave) {
+async function leggiInBlocco(leggi, percorso, ids, chiave, opzioni = {}) {
     const trovati = new Map();
     const falliti = new Set();
     for (let inizio = 0; inizio < ids.length; inizio += MASSIMO_PER_LETTURA) {
         const blocco = ids.slice(inizio, inizio + MASSIMO_PER_LETTURA);
         try {
-            const elementi = await leggi(percorso + '?ids=' + blocco.map(encodeURIComponent).join(','));
+            const elementi = await leggi(percorso + '?ids=' + blocco.map(encodeURIComponent).join(','), opzioni);
             for (const elemento of elementi) trovati.set(chiave(elemento), elemento);
         } catch (causa) {
             registraErrore('Lettura in blocco non riuscita: ' + percorso, causa);
@@ -76,11 +77,12 @@ function daRileggere(dettaglio) {
 }
 
 export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? caricaNomiComuni : creaCaricamentoComuni(leggi)) {
-    const leggiAvvisi = condividi(() => leggi('/api/avvisi'));
+    const leggiAvvisi = condividi(opzioni => leggi('/api/avvisi', opzioni));
     const contattiNoti = new Map();
 
-    const disponibilita = condividi(async () => {
-        const avvisi = await leggiAvvisi();
+    // Con {automatica} le letture sono di quelle che la pagina fa da sola (#441).
+    const disponibilita = condividi(async ({ automatica = false } = {}) => {
+        const avvisi = await leggiAvvisi({ automatica });
         const unici = new Map();
         const ritiri = new Map();
         const tardive = new Map();
@@ -97,7 +99,8 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         const daLeggere = [...unici.keys()].filter(id => daRileggere(contattiNoti.get(id)));
         const [letti, comuni] = await Promise.all([
             daLeggere.length
-                ? leggiInBlocco(leggi, '/api/contatti-disponibilita', daLeggere, dettaglio => dettaglio.contatto.id)
+                ? leggiInBlocco(leggi, '/api/contatti-disponibilita', daLeggere, dettaglio => dettaglio.contatto.id,
+                    { automatica })
                 : NESSUNA_LETTURA,
             unici.size ? caricaComuni() : new Map()
         ]);
@@ -131,18 +134,6 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
     return { disponibilita };
 }
 
-export function avviaPollingDisponibilita(aggiorna, documento = document) {
-    const quandoVisibile = () => {
-        if (documento.visibilityState === 'visible') aggiorna();
-    };
-    documento.addEventListener('visibilitychange', quandoVisibile);
-    documento.defaultView?.addEventListener('pageshow', evento => {
-        if (evento.persisted) quandoVisibile();
-    });
-    setInterval(quandoVisibile, 30000);
-    quandoVisibile();
-}
-
 export function mostraContatoreDisponibilita(badge, stato, totale) {
     const numero = totale ? String(totale) : '';
     const testo = totale === 1 ? '1 richiesta di disponibilità in attesa'
@@ -155,7 +146,7 @@ export function mostraContatoreDisponibilita(badge, stato, totale) {
 
 let letturaDashboard;
 
-/** Lettura condivisa dalla dashboard: il polling e l'aggiornamento manuale delle disponibilità leggono /api/avvisi una volta sola. */
+/** Lettura condivisa dalla dashboard: le letture delle disponibilità che si sovrappongono leggono /api/avvisi una volta sola. */
 export function letturaAvvisiDashboard() {
     letturaDashboard ??= creaLetturaAvvisi();
     return letturaDashboard;

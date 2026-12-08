@@ -46,8 +46,11 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         else delete globalThis.document;
     });
     const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
-    await avviaDisponibilita();
-    return { nodo, pulsanti, documento, invia: async disponibile => {
+    const iscrizioni = [];
+    await avviaDisponibilita(undefined, {
+        segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni })
+    });
+    return { nodo, pulsanti, documento, contatto, iscrizioni, invia: async disponibile => {
         await pulsanti[disponibile ? 0 : 1].eventi.click();
         return duranteInvio;
     } };
@@ -120,4 +123,29 @@ test('un contatto ritirato dal Banco lo dice e non permette una risposta', async
     assert.equal(ui.nodo('messaggio-conferma').hidden, true);
     assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
     assert.match(ui.nodo('avviso-contatto-chiuso').textContent, /Banco ha ritirato/);
+});
+
+test('il contatto segue ritiro e assegnazione; ritirato mentre si sceglie, il fuoco passa all’avviso', async t => {
+    const ui = await schermata(t);
+    assert.deepEqual(ui.iscrizioni.map(({ argomento, opzioni }) => [argomento, opzioni.id]),
+        [['contatti', 'contatto'], ['richieste', 'richiesta']]);
+    const azioni = ui.nodo('sezione-azioni');
+    azioni.contains = nodo => ui.pulsanti.includes(nodo);
+    ui.pulsanti[0].focus();
+
+    ui.contatto.esito = 'RITIRATO';
+    await ui.iscrizioni[0].aggiorna();
+    assert.equal(azioni.hidden, true);
+    const avviso = ui.nodo('avviso-contatto-chiuso');
+    assert.equal(avviso.hidden, false);
+    assert.match(avviso.textContent, /ritirato questo contatto/);
+    assert.equal(ui.documento.activeElement, avviso);
+});
+
+test('una risposta in invio non viene ridisegnata dalla rilettura automatica', async t => {
+    const ui = await schermata(t);
+    ui.pulsanti.forEach(pulsante => { pulsante.disabled = true; });
+    ui.contatto.esito = 'RITIRATO';
+    await ui.iscrizioni[0].aggiorna();
+    assert.equal(ui.nodo('sezione-azioni').hidden, false);
 });

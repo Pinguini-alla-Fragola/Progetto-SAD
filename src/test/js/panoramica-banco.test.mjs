@@ -8,7 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { percentualeConferme, rigaConferme } from '../../main/resources/static/js/area-banco.js';
+import { percentualeConferme, rigaConferme, seguiPanoramica } from '../../main/resources/static/js/area-banco.js';
+import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
 
@@ -75,4 +76,77 @@ test('il template chiama la card «Conferme di lettura» e spiega in una riga co
     assert.match(card, /Quanti destinatari hanno confermato di aver letto le ultime comunicazioni\./);
     assert.match(card, /<div id="pan-comunicazioni"><\/div>/);
     assert.doesNotMatch(html, /Comunicazioni confermate/);
+});
+
+test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tutta quando torna in vista', () => {
+    const documento = new EventTarget();
+    const panoramica = { hidden: false };
+    const altra = { hidden: false };
+    const gestori = new Map();
+    const riletture = [];
+    let complete = 0;
+    seguiPanoramica(panoramica, {
+        documento,
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna),
+        rileggi: contenitori => riletture.push(contenitori),
+        aggiornaTutta: async () => { complete += 1; }
+    });
+
+    gestori.get('richieste')();
+    gestori.get('comunicazioni')();
+    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni']]);
+
+    panoramica.hidden = true;
+    gestori.get('richieste')();
+    gestori.get('richieste')();
+    assert.equal(riletture.length, 2, 'nascosta non legge');
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: altra }, documento);
+    assert.equal(complete, 0);
+
+    panoramica.hidden = false;
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: panoramica }, documento);
+    assert.equal(complete, 1, 'tornata in vista si rilegge una volta');
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: panoramica }, documento);
+    assert.equal(complete, 1, 'senza segnali persi non rilegge di nuovo');
+});
+
+test('chi passa a un altro riquadro durante la rilettura automatica resta su quello ridisegnato', async t => {
+    const body = new NodoFinto('body');
+    const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista', 'pan-comunicazioni']
+        .map(id => [id, new NodoFinto('div', { id })]));
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { value: {
+        activeElement: body, body, createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }),
+        getElementById: id => parti[id] ?? null
+    }, configurable: true });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    let trattieni = null;
+    t.mock.method(globalThis, 'fetch', async () => {
+        await trattieni;
+        return Response.json({ elementi: [], perStato: { CREATA: 2, PRESA_IN_CARICO: 1, IN_PROGRAMMAZIONE: 1 } });
+    });
+    const gestori = new Map();
+    seguiPanoramica(parti.panoramica, {
+        documento: new EventTarget(),
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna)
+    });
+    await gestori.get('richieste')({ automatica: true });
+    // Come nel browser: togliere i riquadri con il fuoco lo riporta al body.
+    const stati = parti['pan-stati'];
+    const sostituisci = stati.replaceChildren.bind(stati);
+    stati.replaceChildren = (...nodi) => {
+        const perso = stati.contains(document.activeElement);
+        sostituisci(...nodi);
+        if (perso) document.activeElement = body;
+    };
+    const riquadro = indice => stati.children[indice];
+
+    riquadro(0).focus();
+    let rilascia;
+    trattieni = new Promise(resolve => { rilascia = resolve; });
+    const lettura = gestori.get('richieste')({ automatica: true });
+    riquadro(1).focus();
+    rilascia();
+    await lettura;
+    assert.equal(document.activeElement, riquadro(1), 'il fuoco resta su «Presa in carico», scelto durante l’attesa');
 });

@@ -559,11 +559,10 @@ function scheda(t) {
     const nodi = {
         sezione: new NodoFinto('section', { id: 'richieste' }),
         vista: Object.assign(new NodoFinto('div', { id: 'richieste-view-archivio' }), { hidden: true }),
-        box: new NodoFinto('div', { id: 'archivio-esiti' }),
-        aggiorna: new NodoFinto('button', { id: 'archivio-aggiorna' })
+        box: new NodoFinto('div', { id: 'archivio-esiti' })
     };
     nodi.vista.append(nodi.box);
-    nodi.sezione.append(nodi.vista, nodi.aggiorna);
+    nodi.sezione.append(nodi.vista);
     ambiente.documento.body.append(nodi.sezione);
     const chieste = [];
     const leggi = async url => {
@@ -573,11 +572,17 @@ function scheda(t) {
     return { ...ambiente, nodi, chieste, leggi };
 }
 
-test('l’archivio si legge solo quando la scheda diventa visibile, poi con il pulsante di aggiornamento', async t => {
+test('l’archivio si legge solo quando la scheda diventa visibile, poi a ogni segnale sulle richieste', async t => {
     const { documento, nodi, chieste, leggi } = scheda(t);
+    const iscrizioni = [];
+    const segui = (argomenti, aggiorna) => iscrizioni.push({ argomenti, aggiorna });
 
-    assert.equal(initArchivioEsiti({ documento, leggi }), undefined);
+    assert.equal(initArchivioEsiti({ documento, leggi, segui }), undefined);
     assert.equal(chieste.length, 0, 'scheda nascosta: nessuna lettura');
+    assert.deepEqual(iscrizioni.map(({ argomenti }) => argomenti), ['richieste']);
+    const [{ aggiorna }] = iscrizioni;
+    await aggiorna();
+    assert.equal(chieste.length, 0, 'mai letto: il segnale aspetta la prima apertura');
 
     nodi.vista.hidden = false;
     pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: nodi.vista }, documento);
@@ -588,9 +593,17 @@ test('l’archivio si legge solo quando la scheda diventa visibile, poi con il p
     await attendi();
     assert.equal(chieste.length, 1, 'la scheda già letta non si rilegge a ogni cambio di sezione');
 
-    await nodi.aggiorna.dispatch('click');
-    assert.equal(chieste.length, 2);
-    assert.equal(nodi.aggiorna.disabled, false);
+    await aggiorna();
+    assert.equal(chieste.length, 2, 'sullo schermo si rilegge subito');
+    assert.equal(chieste[1].get('pagina'), chieste[0].get('pagina'));
+
+    nodi.vista.hidden = true;
+    await aggiorna();
+    assert.equal(chieste.length, 2, 'nascosto non si rilegge...');
+    nodi.vista.hidden = false;
+    pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: nodi.vista }, documento);
+    await attendi();
+    assert.equal(chieste.length, 3, '...ma al ritorno sì');
 });
 
 test('esito e periodo diventano parametri e restano nella sessione per il ritorno dal dettaglio', async t => {

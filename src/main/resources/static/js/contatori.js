@@ -2,7 +2,7 @@ import { registraErrore } from './registro-errori.js';
 
 /**
  * Contatori della pagina letti dal server, come le comunicazioni da confermare, le richieste nuove del Banco e le
- * notifiche non lette: si rileggono una lettura alla volta e quando la scheda del browser torna visibile.
+ * notifiche non lette: si rileggono una lettura alla volta, anche con gli aggiornamenti automatici della pagina.
  */
 
 const MASSIMO_MOSTRATO = 99;
@@ -17,46 +17,38 @@ export function numeroMostrato(numero) {
  * un'altra da fare subito dopo, perché la lettura in corso potrebbe essere partita prima della novità. Un contatore
  * è solo un aiuto: se la lettura non riesce, la pagina resta usabile e la causa resta nella console.
  *
- * @param {() => Promise<void>} aggiornamento lettura e presentazione del contatore
+ * <p>L'aggiornamento riceve {@code { automatica }} dall'occasione (#441), da passare alle chiamate all'API. Quello
+ * accodato è automatico solo se lo erano tutte le richieste che l'hanno chiesto. Un evento del DOM come occasione
+ * vale come richiesta di chi usa la pagina.</p>
+ *
+ * @param {(opzioni: {automatica: boolean}) => Promise<void>} aggiornamento lettura e presentazione del contatore
  * @param {string} contesto che cosa non è riuscito, come apparirà nella console
- * @returns {() => Promise<void>} aggiornamento da chiamare a ogni occasione
+ * @returns {(occasione?: {automatica?: boolean}) => Promise<void>} aggiornamento da chiamare a ogni occasione
  */
 export function inSerie(aggiornamento, contesto) {
     let inCorso = false;
-    let daRipetere = false;
-    return async function aggiorna() {
+    /** Aggiornamento da ripetere dopo quello in corso, null se nessuno l'ha chiesto. */
+    let daRipetere = null;
+    return async function aggiorna(occasione) {
+        const automatica = occasione?.automatica === true;
         if (inCorso) {
-            daRipetere = true;
+            daRipetere = { automatica: (daRipetere?.automatica ?? true) && automatica };
             return;
         }
         inCorso = true;
         try {
-            await aggiornamento();
+            await aggiornamento({ automatica });
         } catch (causa) {
             registraErrore(contesto, causa);
         } finally {
             inCorso = false;
             if (daRipetere) {
-                daRipetere = false;
-                void aggiorna();
+                const ripetizione = daRipetere;
+                daRipetere = null;
+                void aggiorna(ripetizione);
             }
         }
     };
-}
-
-/**
- * Richiama l'aggiornamento quando la scheda del browser torna visibile o la pagina torna dalla cache del browser.
- *
- * @param {() => unknown} aggiorna aggiornamento da richiamare
- * @param {Document} documento pagina da osservare
- */
-export function quandoTornaVisibile(aggiorna, documento = document) {
-    documento.addEventListener('visibilitychange', () => {
-        if (documento.visibilityState === 'visible') void aggiorna();
-    });
-    documento.defaultView?.addEventListener('pageshow', evento => {
-        if (evento.persisted) void aggiorna();
-    });
 }
 
 /**

@@ -1,8 +1,10 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
+import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 const byId = id => document.getElementById(id);
 
@@ -46,9 +48,11 @@ function apriCoda(stato) {
     filtro.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function mostraRichieste() {
+async function mostraRichieste({ automatica = false, primaDelRidisegno = null } = {}) {
     // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
-    const { elementi: prime, perStato = {} } = await api('/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI);
+    const { elementi: prime, perStato = {} } = await api(
+        '/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI, { automatica });
+    primaDelRidisegno?.();
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
         const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
@@ -124,8 +128,9 @@ export function rigaConferme({ titolo: oggetto, destinatari, confermate }) {
     return riga;
 }
 
-async function mostraRicezioni() {
-    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0');
+async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } = {}) {
+    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0', { automatica });
+    primaDelRidisegno?.();
     const lista = el('ul', null, 'pan-barre');
     // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
     lista.append(...elementi.slice(0, MASSIMO_VOCI).map(rigaConferme));
@@ -142,9 +147,56 @@ async function aggiornaPanoramica() {
     }
 }
 
+/** I riquadri della panoramica si riconoscono dallo stato o dal collegamento della richiesta. */
+const chiavePanoramica = voce => voce.dataset.stato ?? chiaveRiga(voce);
+
+/**
+ * Rilettura automatica di una parte della panoramica (#441): chi la usa con la tastiera resta sullo stesso riquadro
+ * o sulla stessa richiesta; se non c'è più, il focus va alla sezione. Se la lettura non riesce resta
+ * quello che c'era. Il focus si legge subito prima di ridisegnare: durante la lettura chi usa la pagina può aver
+ * scelto un altro riquadro.
+ */
+async function rileggiPanoramica(contenitori, mostra, occasione) {
+    let posizioni = [];
+    const primaDelRidisegno = () => {
+        posizioni = contenitori.map(id => [byId(id), focusNelleRighe(byId(id), chiavePanoramica)]);
+    };
+    await mostra({ ...occasione, primaDelRidisegno });
+    for (const [contenitore, focus] of posizioni) {
+        if (!ripristinaFocusRighe(contenitore, focus, chiavePanoramica)) byId('panoramica').focus({ preventScroll: true });
+    }
+}
+
+/**
+ * Segue i segnali del server per la panoramica (#441). Sullo schermo rilegge subito la parte cambiata; nascosta non
+ * legge nulla e si rilegge tutta quando torna in vista, anche con «Indietro» del browser.
+ *
+ * @param {HTMLElement} panoramica sezione della panoramica
+ * @param {{segui?: typeof iscrivi, rileggi?: typeof rileggiPanoramica, aggiornaTutta?: () => Promise<void>,
+ *     documento?: Document}} [dipendenze] iscrizione ai segnali, riletture e pagina, sostituibili nei test
+ */
+export function seguiPanoramica(panoramica, {
+    segui = iscrivi, rileggi = rileggiPanoramica, aggiornaTutta = aggiornaPanoramica, documento = document
+} = {}) {
+    let indietro = false;
+    const seInVista = (contenitori, mostra) => occasione => {
+        if (!panoramica.hidden) return rileggi(contenitori, mostra, occasione);
+        indietro = true;
+        return undefined;
+    };
+    segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
+    segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
+    ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
+        if (dettaglio?.pannello !== panoramica || !indietro) return;
+        indietro = false;
+        void aggiornaTutta();
+    }, { documento });
+}
+
 function collegaPanoramica() {
     if (!byId('panoramica')) return;
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
+    seguiPanoramica(byId('panoramica'));
     void aggiornaPanoramica();
 }
 

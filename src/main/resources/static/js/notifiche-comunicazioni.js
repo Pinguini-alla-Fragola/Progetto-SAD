@@ -1,5 +1,6 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { inSerie, mostraContatoreVoce, quandoTornaVisibile } from './contatori.js';
+import { inSerie, mostraContatoreVoce } from './contatori.js';
 
 function testoAccessibile(numero) {
     return numero === 1 ? '1 comunicazione da confermare' : numero + ' comunicazioni da confermare';
@@ -8,12 +9,12 @@ function testoAccessibile(numero) {
 /**
  * Mostra accanto alla voce «Comunicazioni» quante comunicazioni ricevute aspettano la conferma di ricezione.
  * Aprire una comunicazione non la toglie dal conteggio: serve il pulsante «Confermo la lettura».
- * Il conteggio si aggiorna all'apertura della pagina, quando si entra nella sezione e quando la scheda del
- * browser torna visibile, così una comunicazione arrivata nel frattempo compare senza ricaricare la pagina.
+ * Il conteggio si aggiorna all'apertura della pagina, quando si entra nella sezione e a ogni segnale sulle
+ * comunicazioni (#441), così una comunicazione arrivata nel frattempo compare senza ricaricare la pagina.
  */
 function avvia(voce) {
-    const aggiorna = inSerie(async () => {
-        const { daConfermare } = await api('/api/comunicazioni/da-confermare');
+    const aggiorna = inSerie(async ({ automatica }) => {
+        const { daConfermare } = await api('/api/comunicazioni/da-confermare', { automatica });
         mostraContatoreVoce(voce, daConfermare, testoAccessibile(daConfermare));
     }, 'Contatore delle comunicazioni non disponibile');
     voce.addEventListener('click', aggiorna);
@@ -21,7 +22,7 @@ function avvia(voce) {
     window.addEventListener('hashchange', () => {
         if (location.hash === voce.hash) void aggiorna();
     });
-    quandoTornaVisibile(aggiorna);
+    iscrivi('comunicazioni', aggiorna);
     void aggiorna();
 }
 
