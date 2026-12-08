@@ -184,8 +184,12 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
         if (!bozza || select.value) {
             sincronizza();
         } else if (!elenco.hidden) {
+            // La voce evidenziata con la tastiera resta quella, se c'è ancora: Invio sceglie ciò che si vede.
+            const evidenziata = visibili[attivo]?.codice;
             apri();
-            if (input.value.trim()) evidenzia(0);
+            const ritrovata = visibili.findIndex(voce => voce.codice === evidenziata);
+            if (ritrovata >= 0) evidenzia(ritrovata);
+            else if (input.value.trim()) evidenzia(0);
         }
     };
     new MutationObserver(rileggi).observe(select, { childList: true });
