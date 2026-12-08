@@ -8,7 +8,7 @@ Ogni OPT usa un account organizzativo e una email, anche quando eroga tramite un
 
 Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #26 revoca il solo account organizzativo OPT e #30 il singolo account personale del Banco, invalidando sessioni e link ancora validi e conservando i dati. Subentro nelle pratiche in #67/Q-18, conservazione in #42 e continuità/riattivazione in #65/Q-01/Q-15: [referente, email di accesso e riattivazione](#referente-email-di-accesso-e-riattivazione).
 
-Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380): Chiaro, predefinito, Scuro o Come il dispositivo. `GET` e `PUT /api/account/tema` leggono e cambiano solo il tema dell'account della sessione e rifiutano un codice fuori elenco; l'elenco dei temi vive solo in `TemaInterfaccia`. Le pagine arrivano già con il tema scelto, quelle prima dell'accesso restano chiare.
+Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia, Pinguini alla Fragola (predefinito) o Banco Alimentare della Campania, e il suo aspetto, Chiaro (predefinito), Scuro o Automatico. `GET` e `PUT /api/account/tema` leggono e cambiano insieme tema e aspetto dell'account della sessione e rifiutano un codice fuori elenco senza salvare nulla; gli elenchi vivono solo in `TemaInterfaccia` e `AspettoInterfaccia`. Le pagine arrivano già con tema e aspetto scelti, quelle prima dell'accesso restano Pinguini alla Fragola chiaro.
 
 ## Referente, email di accesso e riattivazione
 
@@ -58,9 +58,9 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 
 ## Dati e import CSV
 
-Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
+Campi della OPT: codice struttura, nome, comune ed email; il codice fiscale non si chiede. Per l’operatore sono nome/cognome, email, telefono facoltativo, codice fiscale (16 lettere o cifre, senza verifica del carattere di controllo), tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
 
-CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale`, `email`:
+CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `email`. Prima dell’importazione il Banco vede l’esito previsto di ogni riga, senza che nulla venga salvato:
 
 - File illeggibile o colonna mancante: nessuna riga importata.
 - Righe invalide scartate, valide importate; report con riga e motivo. Tutte le righe coinvolte in duplicati interni scartate.

@@ -309,6 +309,69 @@ test('le scelte di un filtro si aggiornano con la pagina e mantengono quella att
     assert.equal(anno().value, '');
 });
 
+test('un filtro a pillole sta sotto la ricerca, invia la voce premuta, mostra i conteggi e si azzera con i filtri', async t => {
+    const { vista, richieste } = elenco(t, pagina45, {
+        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperte'], ['CHIUSA', 'Chiuse']], pillole: true }],
+        ordine: null
+    });
+    const gruppo = vista.strumenti.children.at(-1);
+    const pillole = () => gruppo.children;
+    const premute = () => pillole().map(voce => voce.getAttribute('aria-pressed'));
+
+    assert.equal(gruppo.className, 'list-pills');
+    assert.equal(gruppo.getAttribute('role'), 'group');
+    assert.equal(gruppo.getAttribute('aria-label'), 'Stato');
+    assert.equal(vista.strumenti.children[1].hidden, true, 'senza select la scatola dei filtri resta nascosta');
+    assert.deepEqual(pillole().map(voce => voce.textContent), ['Tutti', 'Aperte', 'Chiuse']);
+    assert.deepEqual(premute(), ['true', 'false', 'false']);
+
+    vista.conteggiFiltro('stato', { '': 45, APERTA: 30, CHIUSA: '15' });
+    assert.deepEqual(pillole().map(voce => voce.textContent), ['Tutti45', 'Aperte30', 'Chiuse15']);
+    vista.conteggiFiltro('stato', { '': 45, APERTA: 'molte' });
+    assert.deepEqual(pillole().map(voce => voce.textContent), ['Tutti45', 'Aperte', 'Chiuse'], 'un conteggio non numerico non compare');
+
+    await vista.vaiA(2);
+    await pillole()[2].dispatch('click');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', stato: 'CHIUSA' }, 'una voce nuova riparte dalla prima pagina');
+    assert.deepEqual(premute(), ['false', 'false', 'true']);
+    assert.equal(vista.filtrato, true);
+    const inviate = richieste.length;
+    await pillole()[2].dispatch('click');
+    assert.equal(richieste.length, inviate, 'la voce già premuta non rilegge l’elenco');
+
+    vista.vociFiltro('stato', [['CHIUSA', 'Chiuse'], ['SOSPESA', 'Sospese']]);
+    assert.deepEqual(premute(), ['false', 'true', 'false'], 'la voce scelta resta premuta se c’è ancora');
+
+    await vista.cancellaFiltri();
+    assert.deepEqual(richieste.at(-1), { pagina: '0' });
+    assert.deepEqual(premute(), ['true', 'false', 'false']);
+});
+
+test('un filtro a pillole si ritrova riaprendo la vista solo con un valore ancora ammesso', async t => {
+    const memoria = new Map();
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
+    });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    const opzioni = {
+        chiaveStato: 'prova.pillole', ordine: null,
+        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperte']], pillole: true }]
+    };
+
+    const { vista } = elenco(t, pagina45, opzioni);
+    await vista.filtri.get('stato').voci.get('APERTA').pulsante.dispatch('click');
+    const { vista: riaperta, richieste } = elenco(t, pagina45, opzioni);
+    assert.equal(riaperta.filtri.get('stato').value, 'APERTA');
+    await riaperta.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', stato: 'APERTA' });
+
+    memoria.set('prova.pillole', JSON.stringify({ filtri: { stato: 'SOSPESA' } }));
+    const { vista: alterata } = elenco(t, pagina45, opzioni);
+    assert.equal(alterata.filtri.get('stato').value, '');
+});
+
 test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’ordine del server', async () => {
     const indirizzi = [];
     const elementi = await leggiTutteLePagine('/api/utenze/rubrica', { ruolo: 'OPT' }, async indirizzo => {

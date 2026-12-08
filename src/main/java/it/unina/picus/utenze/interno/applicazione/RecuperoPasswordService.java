@@ -9,10 +9,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -62,15 +64,17 @@ public class RecuperoPasswordService {
     private final TokenRecuperoPasswordRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final PasskeyRepository passkey;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     @Autowired
     public RecuperoPasswordService(AccountRepository accounts, TokenRecuperoPasswordRepository tokens,
-            PasswordEncoder passwordEncoder, PasskeyRepository passkey, Clock clock) {
+            PasswordEncoder passwordEncoder, PasskeyRepository passkey, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
         this.passkey = Objects.requireNonNull(passkey);
+        this.eventi = Objects.requireNonNull(eventi);
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -171,6 +175,7 @@ public class RecuperoPasswordService {
         // Il recupero si usa soprattutto quando qualcuno ha preso l'account, e può aver registrato una sua
         // passkey: si eliminano tutte, nella stessa transazione. Registrarne una nuova richiede pochi secondi.
         passkey.rimuoviTutteDellAccount(accountId);
+        eventi.publishEvent(new CredenzialiAggiornate(accountId));
     }
 
     /**

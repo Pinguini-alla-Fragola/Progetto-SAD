@@ -18,7 +18,6 @@ public class ProfiloOptJpa {
     private UUID accountId;
     private String codiceStruttura;
     private String comuneCodice;
-    private String codiceFiscale;
     private String sedeIndirizzo;
     private Double sedeLatitudine;
     private Double sedeLongitudine;
@@ -32,11 +31,10 @@ public class ProfiloOptJpa {
     protected ProfiloOptJpa() {
     }
 
-    public ProfiloOptJpa(UUID accountId, String codiceStruttura, String comuneCodice, String codiceFiscale) {
+    public ProfiloOptJpa(UUID accountId, String codiceStruttura, String comuneCodice) {
         this.accountId = Objects.requireNonNull(accountId, "accountId obbligatorio");
         this.codiceStruttura = Objects.requireNonNull(codiceStruttura, "codiceStruttura obbligatorio");
         this.comuneCodice = Objects.requireNonNull(comuneCodice, "comuneCodice obbligatorio");
-        this.codiceFiscale = Objects.requireNonNull(codiceFiscale, "codiceFiscale obbligatorio");
     }
 
     /**
@@ -128,7 +126,6 @@ public class ProfiloOptJpa {
     public UUID getAccountId() { return accountId; }
     public String getCodiceStruttura() { return codiceStruttura; }
     public String getComuneCodice() { return comuneCodice; }
-    public String getCodiceFiscale() { return codiceFiscale; }
     public String getSedeIndirizzo() { return sedeIndirizzo; }
     public Double getSedeLatitudine() { return sedeLatitudine; }
     public Double getSedeLongitudine() { return sedeLongitudine; }

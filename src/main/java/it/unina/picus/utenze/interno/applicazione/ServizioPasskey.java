@@ -15,6 +15,7 @@ import it.unina.picus.shared.Testo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,7 @@ import com.yubico.webauthn.exception.AssertionFailedException;
 import com.yubico.webauthn.exception.RegistrationFailedException;
 
 import it.unina.picus.shared.Testo.Impaginazione;
+import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
@@ -77,12 +79,13 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
     private final PasskeyRepository passkey;
     private final UserHandlePasskeyRepository handles;
     private final PasswordEncoder encoder;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final Duration durataSfida;
     private final int massimoPerAccount;
 
     ServizioPasskey(RelyingParty rp, AccountRepository accounts, PasskeyRepository passkey,
-            UserHandlePasskeyRepository handles, PasswordEncoder encoder, Clock clock,
+            UserHandlePasskeyRepository handles, PasswordEncoder encoder, ApplicationEventPublisher eventi, Clock clock,
             @Value("${picus.utenze.passkey.durata-sfida:PT5M}") Duration durataSfida,
             @Value("${picus.utenze.passkey.massimo-per-account:10}") int massimoPerAccount) {
         this.rp = rp;
@@ -90,6 +93,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
         this.passkey = passkey;
         this.handles = handles;
         this.encoder = encoder;
+        this.eventi = eventi;
         this.clock = clock;
         this.durataSfida = durataSfida;
         this.massimoPerAccount = massimoPerAccount;
@@ -240,6 +244,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
             throw new PasskeyException(Motivo.NON_TROVATA);
         }
         // Le sessioni aperte con la versione di prima si chiudono, comprese quelle aperte con la passkey tolta.
+        eventi.publishEvent(new CredenzialiAggiornate(accountId));
         return versioneSessione + 1;
     }
 

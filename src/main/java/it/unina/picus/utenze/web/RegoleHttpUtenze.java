@@ -27,8 +27,9 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
                         "/api/opt/*/riattiva", "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito",
                         "/api/operatori/*/riattiva").hasRole("BANCO")
-                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email").hasRole("BANCO")
-                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
+                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/operatori/*/email").hasRole("BANCO")
+                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
+                .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                 .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio

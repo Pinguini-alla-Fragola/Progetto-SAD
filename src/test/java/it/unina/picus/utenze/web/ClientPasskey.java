@@ -92,7 +92,7 @@ final class ClientPasskey {
 
     // ------------------------------------------------------------------ account e login con password
 
-    /** Account attivo; una OPT ha anche il profilo con un codice fiscale sintetico, come dopo la V17. */
+    /** Account attivo; una OPT ha anche il profilo con codice struttura e comune. */
     Account nuovoAccount(String ruolo) {
         UUID id = UUID.randomUUID();
         String email = "pk-" + id + "@picus.test";
@@ -102,10 +102,9 @@ final class ClientPasskey {
                 """, id, email, hashPassword, "Account di prova passkey", ruolo);
         if ("OPT".equals(ruolo)) {
             jdbc.update("""
-                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                    values (?, ?, 'napoli', ?)
-                    """, id, "PK-" + id.toString().replace("-", "").substring(0, 26),
-                IntegrazionePostgresBase.codiceFiscaleDiProva());
+                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                    values (?, ?, 'napoli')
+                    """, id, "PK-" + id.toString().replace("-", "").substring(0, 26));
         }
         return new Account(id, email, ruolo);
     }

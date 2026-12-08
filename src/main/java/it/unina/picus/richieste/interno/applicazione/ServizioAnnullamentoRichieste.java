@@ -2,13 +2,13 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
-import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
@@ -19,6 +19,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import java.time.Clock;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -35,6 +36,7 @@ public class ServizioAnnullamentoRichieste {
     private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final SegnaliRichieste segnali;
     private final ServizioRitiroContatti ritiro;
     private final Clock clock;
 
@@ -45,16 +47,18 @@ public class ServizioAnnullamentoRichieste {
      * @param misure nomi delle misure riportati nella risposta e negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param ritiro ritiro dei contatti rimasti in attesa
      * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
-                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi,
+                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, SegnaliRichieste segnali,
                                          ServizioRitiroContatti ritiro, Clock clock) {
         this.richieste = richieste;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.segnali = segnali;
         this.ritiro = ritiro;
         this.clock = clock;
     }
@@ -70,6 +74,28 @@ public class ServizioAnnullamentoRichieste {
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
+    }
+
+    /**
+     * Chi ha annullato la pratica, letto dallo storico, per l'avviso di annullamento. Lo consultano gli stessi account
+     * che consultano il dettaglio.
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @return autore; vuoto se la pratica non è Annullata o se l'annullamento precede lo storico
+     * @throws SecurityException se l'attore non può consultare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    @Transactional(readOnly = true)
+    public Optional<AutoreAnnullamento> autoreAnnullamento(IdentitaAutenticata attore, UUID richiestaId) {
+        RegoleAccessoRichiesta.verificaIdentita(attore);
+        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
+        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {
+            return Optional.empty();
+        }
+        return richieste.origineIngresso(richiestaId, StatoRichiesta.ANNULLATA)
+                .map(origine -> AutoreAnnullamento.di(origine, richiesta.soggetti()));
     }
 
     /**
@@ -123,9 +149,10 @@ public class ServizioAnnullamentoRichieste {
                 throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
             }
             ritiro.ritiraContattiInAttesa(richiestaId);
+            segnali.pratica(annullata);
             var sintesi = proiezioni.sintesi(annullata);
-            avvisi.avvisaAnnullamento(new RichiestaAnnullata(
-                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti, attore));
+            avvisi.avvisaAnnullamento(RiferimentiAnnullamento.di(annullata, sintesi.nomeMisura()),
+                    destinatari(soggetti, attore));
             return sintesi;
         }
         return proiezioni.sintesi(richiesta);

@@ -67,7 +67,6 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
 class SelezioneComuneOptTest {
 
     private static final String PASSWORD_UTENTI = "Password-di-prova-279";
-    private static final String CF_NUMERICO = "80012345676";
 
     /** Comuni campani nel catalogo ISTAT del 1° gennaio 2026 (V27): 547 nuovi più Napoli, Portici e Pozzuoli. */
     private static final int COMUNI_CAMPANI = 550;
@@ -437,7 +436,6 @@ class SelezioneComuneOptTest {
         modulo.put("nome", nome);
         modulo.put("codiceStruttura", codiceStruttura);
         modulo.put("comune", comune);
-        modulo.put("codiceFiscale", CF_NUMERICO);
         modulo.put("email", email);
         return modulo;
     }
@@ -496,32 +494,22 @@ class SelezioneComuneOptTest {
     }
 
     /**
-     * Comune mostrato per l'account nel frammento aggiornato dell'elenco del Banco: la cella Comune e l'attributo
-     * {@code data-comune} sono letti solo dentro l'{@code <article>} di quell'account.
+     * Comune mostrato per l'account nel frammento aggiornato dell'elenco del Banco: l'attributo {@code data-comune}
+     * della riga di dati da cui la pagina costruisce la riga visibile e il dettaglio.
      */
     private String comuneNellElencoAccount(UUID id) throws Exception {
         String frammento = mvc.perform(get("/banco/dashboard/account").session(banco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        String riga = rigaAccount(frammento, id);
-        String comune = attributo(riga, "data-comune");
-        Matcher cella = Pattern.compile("<span class=\"cell-label\">Comune</span>\\s*<span>([^<]*)</span>")
-            .matcher(riga);
-        assertThat(cella.find()).as("cella Comune nella riga di %s", id).isTrue();
-        assertThat(HtmlUtils.htmlUnescape(cella.group(1).strip())).as("cella Comune nella riga di %s", id)
-            .isEqualTo(comune);
-        assertThat(cella.find()).as("una sola cella Comune nella riga di %s", id).isFalse();
-        return comune;
+        return attributo(rigaAccount(frammento, id), "data-comune");
     }
 
-    /** L'intero {@code <article>} dell'account, dall'apertura alla sua chiusura; deve comparire una sola volta. */
+    /** La riga di dati dell'account, nascosta, che la pagina trasforma in riga dell'elenco; deve comparire una sola volta. */
     private static String rigaAccount(String html, UUID id) {
-        Matcher riga = Pattern.compile("<article class=\"account-row\"[^>]*\\sdata-id=\"" + id + "\"[^>]*>.*?</article>",
-            Pattern.DOTALL).matcher(html);
+        Matcher riga = Pattern.compile("<div hidden[^>]*\\sdata-id=\"" + id + "\"[^>]*></div>").matcher(html);
         assertThat(riga.find()).as("riga dell'account %s nell'elenco", id).isTrue();
         String trovata = riga.group();
         assertThat(riga.find()).as("una sola riga per l'account %s", id).isFalse();
-        assertThat(trovata.indexOf("<article", 1)).as("riga dell'account %s senza article annidati", id).isNegative();
         return trovata;
     }
 
@@ -585,9 +573,9 @@ class SelezioneComuneOptTest {
                 values (?, ?, ?, ?, 'OPT', 'ATTIVO')
                 """, id, email, encoder.encode(PASSWORD_UTENTI), nome);
         jdbc.update("""
-                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                values (?, ?, ?, ?)
-                """, id, codiceStruttura, comune, "80099999999");
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                values (?, ?, ?)
+                """, id, codiceStruttura, comune);
         return id;
     }
 

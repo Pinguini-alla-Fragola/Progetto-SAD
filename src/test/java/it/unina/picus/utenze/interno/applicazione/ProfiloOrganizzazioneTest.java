@@ -42,9 +42,9 @@ class ProfiloOrganizzazioneTest {
         UUID id = UUID.randomUUID();
         when(accounts.findById(id)).thenReturn(Optional.of(opt(true)));
         when(profili.findById(id)).thenReturn(Optional.of(
-                new ProfiloOptJpa(id, "OPT-DEMO", "napoli", "00000000000")));
+                new ProfiloOptJpa(id, "OPT-DEMO", "napoli")));
 
-        assertEquals(new ProfiloOrganizzazione("ente@picus.test", "OPT-DEMO", "napoli", "00000000000", null, null, null),
+        assertEquals(new ProfiloOrganizzazione("ente@picus.test", "OPT-DEMO", "napoli", null, null, null),
                 servizio.consultaPropriaOpt(new IdentitaAutenticata(id, RuoloUtente.OPT)).orElseThrow());
     }
 

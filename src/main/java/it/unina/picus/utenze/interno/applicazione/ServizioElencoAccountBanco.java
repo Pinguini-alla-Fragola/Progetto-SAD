@@ -17,6 +17,8 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
@@ -39,7 +41,7 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     private static final Map<RuoloUtente, String> ETICHETTE_RUOLO =
             Map.of(RuoloUtente.OPT, "OPT", RuoloUtente.OPERATORE, "Operatore");
     private static final Map<StatoUtenza, String> ETICHETTE_STATO = Map.of(StatoUtenza.ATTIVO, "Attivo",
-            StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, "In attesa di attivazione", StatoUtenza.REVOCATO, "Revocato");
+            StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, "Da attivare", StatoUtenza.REVOCATO, "Revocato");
 
     private final ElencoAccountJpa elenco;
     private final RiferimentiCatalogo catalogo;
@@ -88,7 +90,10 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
                         riga.referenteEmail());
         RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO
                 ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;
+        Invito invito = riga.invitoInviatoIl() == null ? null
+                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());
         return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),
-                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, riga.orariApertura(), revoca);
+                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, riga.orariApertura(), revoca,
+                new Creazione(riga.creatoIl(), riga.autore()), invito);
     }
 }

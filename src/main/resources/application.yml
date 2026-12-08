@@ -149,6 +149,16 @@ picus:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.
       intervallo: PT60S
+  aggiornamenti:
+    # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
+    durata-flusso: PT30M
+    # Battito verso il browser: deve restare sotto il timeout di lettura dei proxy (nginx: 60 secondi).
+    battito: PT25S
+    # Flussi per sessione e per account: oltre, il più vecchio riceve «sostituito» e si chiude.
+    massimo-per-sessione: 5
+    massimo-per-account: 10
+    # Flussi aperti al massimo nel processo: oltre, 503 con Retry-After.
+    massimo-connessioni: 1000
   registro:
     # Mesi per cui il registro delle operazioni conserva le voci, con gli indirizzi IP (#373): proposta da confermare
     # con il committente. Ogni giorno si eliminano le voci più vecchie.

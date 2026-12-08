@@ -137,6 +137,8 @@ class OperatoriControllerTest {
             assertThat(account.get("ruolo")).isEqualTo("OPERATORE");
             assertThat(account.get("stato")).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
             assertThat(account.get("nome")).isEqualTo(NOME_VISUALIZZATO);
+            assertThat(account.get("creato_da")).as("autore della creazione").isEqualTo(banco);
+            assertThat(((Timestamp) account.get("creato_il")).toInstant()).isBetween(prima, dopo);
             Map<String, Object> profilo = operatori.profilo(id);
             assertThat(profilo.get("tipologia")).isEqualTo(tipologia);
             assertThat(profilo.get("comune_codice")).isEqualTo("napoli");
@@ -231,6 +233,24 @@ class OperatoriControllerTest {
             String nuovo = OperatoriDiProva.ultimoLink(posta, "smtp@picus.test", 2);
             assertThat(operatori.impronteAttive(id)).containsExactly(impronta(nuovo));
         }
+
+        @ParameterizedTest(name = "telefono {0}")
+        @ValueSource(strings = { "assente", "   " })
+        @DisplayName("Telefono facoltativo e carattere di controllo non verificato: l'account nasce senza telefono")
+        void senzaTelefonoECodiceNonVerificato(String telefono) throws Exception {
+            Map<String, Object> modulo = modulo("senza.telefono@picus.test", "PRVOPR80A01F839D", INTERNO, m01);
+            if ("assente".equals(telefono)) {
+                modulo.remove("telefono");
+            } else {
+                modulo.put("telefono", telefono);
+            }
+
+            UUID id = idCreato(operatori.crea(banco, modulo).andExpect(status().isCreated()));
+
+            Map<String, Object> profilo = operatori.profilo(id);
+            assertThat(profilo.get("telefono")).isNull();
+            assertThat(profilo.get("codice_fiscale")).isEqualTo("PRVOPR80A01F839D");
+        }
     }
 
     @Nested
@@ -297,9 +317,8 @@ class OperatoriControllerTest {
             return Stream.of(
                     Arguments.of("nome", "nome", "Inserisci il nome"),
                     Arguments.of("cognome", "cognome", "Inserisci il cognome"),
-                    Arguments.of("codiceFiscale", "codiceFiscale", "Inserisci un codice fiscale valido"),
+                    Arguments.of("codiceFiscale", "codiceFiscale", "Inserisci il codice fiscale"),
                     Arguments.of("email", "email", "Inserisci un'email valida"),
-                    Arguments.of("telefono", "telefono", "Inserisci un numero di telefono valido"),
                     Arguments.of("comuneCodice", "comune", "Seleziona un comune del catalogo"));
         }
 
@@ -378,12 +397,16 @@ class OperatoriControllerTest {
         }
 
         @ParameterizedTest(name = "codice fiscale \"{0}\"")
-        @ValueSource(strings = { "PRVOPR80A01F839D", "PRVOPR80A01F839", "PRVOPR80A01F839CX", "12345678901",
-                "PRVOPR80A01F8391", "PRV0PR80A01F839C" })
-        @DisplayName("Codice fiscale con forma o carattere di controllo errati: 400 sul solo campo codice fiscale")
-        void codiceFiscaleNonValido(String codiceFiscale) throws Exception {
+        @CsvSource(delimiter = '|', value = {
+                "PRVOPR80A01F839   | Servono 16 caratteri tra lettere e numeri: ne hai scritti 15",
+                "PRVOPR80A01F839CX | Servono 16 caratteri tra lettere e numeri: ne hai scritti 17",
+                "12345678901       | Servono 16 caratteri tra lettere e numeri: ne hai scritti 11",
+                "PRVOPR80A01F83-C  | Usa solo lettere e numeri",
+                "PRVOPR80À01F839C  | Usa solo lettere e numeri" })
+        @DisplayName("Codice fiscale di lunghezza sbagliata o con caratteri non ammessi: 400 che dice cosa correggere")
+        void codiceFiscaleNonValido(String codiceFiscale, String messaggio) throws Exception {
             assertThat(campiErrati(operatori.crea(banco, modulo("campi@picus.test", codiceFiscale, INTERNO, m01))))
-                    .containsExactly(Map.entry("codiceFiscale", "Inserisci un codice fiscale valido"));
+                    .containsExactly(Map.entry("codiceFiscale", messaggio));
             nessunEffetto();
         }
 
@@ -404,7 +427,7 @@ class OperatoriControllerTest {
         @DisplayName("Modulo vuoto: indica insieme tutti i campi da correggere")
         void moduloVuoto() throws Exception {
             assertThat(campiErrati(operatori.crea(banco, "{}"))).containsOnlyKeys(
-                    "nome", "cognome", "codiceFiscale", "email", "telefono", "tipo", "comune", "misure");
+                    "nome", "cognome", "codiceFiscale", "email", "tipo", "comune", "misure");
             nessunEffetto();
         }
 

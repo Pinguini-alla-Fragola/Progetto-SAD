@@ -4,21 +4,20 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Temi dell'interfaccia che un account può scegliere. È l'unico elenco dei temi: API e pagine lo leggono da qui e il
+ * Temi dell'interfaccia che un account può scegliere: i colori di PICUS. Ogni tema si vede chiaro, scuro o automatico
+ * secondo l'{@link AspettoInterfaccia}, scelto a parte. È l'unico elenco dei temi: API e pagine lo leggono da qui e il
  * database controlla solo la forma del codice, quindi un tema nuovo si aggiunge con una costante e con i suoi colori
  * nei fogli di stile.
  */
 public enum TemaInterfaccia {
 
-    /** Tema predefinito, l'aspetto storico di PICUS. */
-    CHIARO("Chiaro"),
-    /** Superfici scure e testi chiari. */
-    SCURO("Scuro"),
-    /** Chiaro o scuro secondo l'impostazione del dispositivo. */
-    DISPOSITIVO("Come il dispositivo");
+    /** Tema predefinito, blu e arancio: i colori storici di PICUS. */
+    PINGUINI_ALLA_FRAGOLA("Pinguini alla Fragola"),
+    /** Verde e arancio, i colori del Banco Alimentare della Campania, senza il suo logo. */
+    BANCO_ALIMENTARE("Banco Alimentare della Campania");
 
     /** Tema di chi non ne ha scelto uno. */
-    public static final TemaInterfaccia PREDEFINITO = CHIARO;
+    public static final TemaInterfaccia PREDEFINITO = PINGUINI_ALLA_FRAGOLA;
 
     private final String etichetta;
 

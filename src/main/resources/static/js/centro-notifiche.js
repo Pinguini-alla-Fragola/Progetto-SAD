@@ -45,8 +45,8 @@ export function titoloNotifica(notifica) {
 }
 
 /**
- * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la comunicazione o il
- * promemoria nella sezione delle comunicazioni, o il monitoraggio della dashboard.
+ * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la pagina della
+ * comunicazione o del promemoria, o il monitoraggio della dashboard.
  *
  * @param {object} notifica notifica del server
  * @param {string} area area dell'account: banco, opt o operatore
@@ -57,7 +57,7 @@ export function indirizzoNotifica(notifica, area) {
         const ritorno = area === 'banco' ? 'coda' : RITORNI[notifica.tipo];
         return '/richieste/' + encodeURIComponent(notifica.richiestaId) + (ritorno ? '?da=' + ritorno : '');
     }
-    if (notifica.comunicazioneId) return indirizzoComunicazione(area, notifica.comunicazioneId);
+    if (notifica.comunicazioneId) return indirizzoComunicazione(notifica.comunicazioneId);
     return `/${area}/dashboard#rendicontazione`;
 }
 
@@ -223,6 +223,8 @@ class CentroNotifiche {
         });
         parti.tutte.addEventListener('click', () => this.segnaTutte());
         this.doc.addEventListener('comunicazioni:ricezione-confermata', this.aggiornaContatore);
+        // Un avviso letto fuori dalla campanella, per esempio aprendolo nella vista «Avvisi».
+        this.doc.addEventListener('notifiche:lette', this.aggiornaContatore);
         quandoTornaVisibile(() => {
             void this.aggiornaContatore();
             if (this.aperto) void this.carica(0);
