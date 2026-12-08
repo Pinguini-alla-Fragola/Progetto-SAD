@@ -11,7 +11,11 @@ alter table utenze_account
     add column creato_da uuid references utenze_account (id) on delete set null;
 
 update utenze_account a
-   set creato_il = (select min(t.creato_il) from utenze_token_attivazione t where t.account_id = a.id);
+   set creato_il = primo.creato_il
+  from (select account_id, min(creato_il) as creato_il
+          from utenze_token_attivazione
+         group by account_id) primo
+ where primo.account_id = a.id;
 
 alter table utenze_account
     alter column creato_il set default now();
