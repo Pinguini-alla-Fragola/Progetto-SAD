@@ -116,7 +116,7 @@
         <th:block th:fragment="vociTitolare">
             <th:block th:if="${annullamentoDisponibile}">
                 <hr role="separator">
-                <button id="menu-annulla" class="rischio" type="button" role="menuitem"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg>Annulla la richiesta</button>
+                <button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento}"></button>
             </th:block>
         </th:block>
     </th:block>
