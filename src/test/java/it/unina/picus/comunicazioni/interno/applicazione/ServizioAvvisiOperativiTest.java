@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
@@ -92,7 +93,8 @@ class ServizioAvvisiOperativiTest {
     @Test
     @DisplayName("L'annullamento registra un avviso per ogni destinatario con lo stesso istante")
     void annullamentoPerOgniDestinatario() {
-        var annullata = new RichiestaAnnullata(richiesta, "Misura sintetica", "A000");
+        var annullata = new RichiestaAnnullata(richiesta, "Misura sintetica", "A000", DestinatarioMisura.PERSONA,
+                ORA.minusSeconds(3600), UUID.randomUUID(), null);
         var altro = UUID.randomUUID();
         var coinvolti = new LinkedHashSet<UUID>(List.of(destinatario, altro));
 
