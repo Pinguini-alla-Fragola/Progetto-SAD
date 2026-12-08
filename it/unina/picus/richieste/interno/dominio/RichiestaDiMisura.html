@@ -78,7 +78,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#annulla(java.lang.String)" tabindex="0">annulla(String)</a></li>
 <li><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">transita(RichiesteApi.StatoRichiesta, UUID, RichiesteApi.AmbitoContatto, RichiesteApi.DettagliAccordo)</a></li>
 <li><a href="#annullata(java.lang.String)" tabindex="0">annullata(String)</a></li>
-<li><a href="#verificaAccordoDaRegistrare()" tabindex="0">verificaAccordoDaRegistrare()</a></li>
 <li><a href="#trattativaAperta()" tabindex="0">trattativaAperta()</a></li>
 <li><a href="#verificaTrattativaAperta()" tabindex="0">verificaTrattativaAperta()</a></li>
 <li><a href="#accordoADistanza()" tabindex="0">accordoADistanza()</a></li>
@@ -357,18 +356,13 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="block">Returns se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccordoDaRegistrare()" class="member-name-link">verificaAccordoDaRegistrare</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaPresaInCarico()" class="member-name-link">verificaPresaInCarico</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Impone che la pratica attenda l'accordo con l'erogatore assegnato, cioè che il Banco possa confermarlo.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaPresaInCarico()" class="member-name-link">verificaPresaInCarico</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Impone lo stato previsto per contatto e assegnazione.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaTrattativaAperta()" class="member-name-link">verificaTrattativaAperta</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaTrattativaAperta()" class="member-name-link">verificaTrattativaAperta</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento.</div>
 </div>
 </div>
@@ -629,19 +623,6 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">annullata</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoRegistrato)</span></div>
 <div class="block">Crea la pratica Annullata con il motivo già validato e lo stato di partenza.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="verificaAccordoDaRegistrare()">
-<h3>verificaAccordoDaRegistrare</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaAccordoDaRegistrare</span>()</div>
-<div class="block">Impone che la pratica attenda l'accordo con l'erogatore assegnato, cioè che il Banco possa confermarlo.</div>
-<dl class="notes">
-<dt>Throws:</dt>
-<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica non è In programmazione con erogatore assegnato</dd>
-</dl>
 </div>
 </section>
 </li>

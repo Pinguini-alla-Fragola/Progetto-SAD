@@ -2,6 +2,8 @@
 
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,31 +39,45 @@ class AttivazioneController {
     private final LimitatoreRichieste limitatoreLink;
 
     AttivazioneController(AttivazioneUtenzaService attivazioneService,
-<span class="fc" id="L40">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
-<span class="fc" id="L41">        this.attivazioneService = attivazioneService;</span>
-<span class="fc" id="L42">        this.limitatoreLink = limitatoreLink;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L42">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
+<span class="fc" id="L43">        this.attivazioneService = attivazioneService;</span>
+<span class="fc" id="L44">        this.limitatoreLink = limitatoreLink;</span>
+<span class="fc" id="L45">    }</span>
 
     /** Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-<span class="fc" id="L46">    record VerificaLink(Object token) {</span>
+<span class="fc" id="L48">    record VerificaLink(Object token) {</span>
         @Override
         public String toString() {
-<span class="nc" id="L49">            return &quot;VerificaLink[...]&quot;;</span>
+<span class="nc" id="L51">            return &quot;VerificaLink[...]&quot;;</span>
         }
     }
 
     /**
-     * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
-     * risponde allo stesso modo, {@code valido: false}. Le verifiche sono limitate per indirizzo IP.
+     * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link valido risponde anche con l'email
+     * dell'account, che la pagina mostra in sola lettura; un link scaduto, già usato o inventato risponde allo stesso
+     * modo, {@code valido: false}, senza altri dati. Le verifiche sono limitate per indirizzo IP.
      */
     @PostMapping(&quot;/api/auth/attiva/verifica&quot;)
     ResponseEntity&lt;?&gt; verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
-<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {</span>
-<span class="fc" id="L60">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {</span>
+<span class="fc" id="L63">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
         }
-<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        boolean valido = corpo.token() instanceof String token &amp;&amp; !token.isBlank()</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">                &amp;&amp; attivazioneService.isTokenValido(token);</span>
-<span class="fc" id="L64">        return ResponseEntity.ok(Map.of(&quot;valido&quot;, valido));</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        String token = corpo.token() instanceof String testo ? testo : null;</span>
+<span class="fc" id="L66">        return ResponseEntity.ok(attivazioneService.emailDaAttivare(token)</span>
+<span class="fc" id="L67">                .map(email -&gt; new EsitoVerifica(true, email))</span>
+<span class="fc" id="L68">                .orElse(EsitoVerifica.NON_VALIDO));</span>
+    }
+
+    /**
+     * Esito della verifica del link. L'email c'è solo con un link valido: un link non valido non dice nulla
+     * dell'account.
+     *
+     * @param valido se il link si può ancora usare
+     * @param email email dell'account da attivare, assente se il link non è valido
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+<span class="fc" id="L79">    record EsitoVerifica(boolean valido, String email) {</span>
+<span class="fc" id="L80">        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null);</span>
     }
 
     /**
@@ -72,23 +88,23 @@ class AttivazioneController {
      * @param nuovaPassword password scelta
      */
     @JsonRigoroso(campo = &quot;token&quot;, messaggio = MESSAGGIO_TOKEN)
-<span class="fc" id="L75">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
+<span class="fc" id="L91">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
             @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword) {
         @Override
         public String toString() {
-<span class="nc" id="L79">            return &quot;RichiestaAttivazione[...]&quot;;</span>
+<span class="nc" id="L95">            return &quot;RichiestaAttivazione[...]&quot;;</span>
         }
     }
 
     @PostMapping(&quot;/api/auth/attiva/conferma&quot;)
     ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         try {
-<span class="fc" id="L86">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword());</span>
-<span class="fc" id="L87">            return ResponseEntity.ok(Map.of(</span>
+<span class="fc" id="L102">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword());</span>
+<span class="fc" id="L103">            return ResponseEntity.ok(Map.of(</span>
                     &quot;messaggio&quot;, &quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;
             ));
-<span class="fc" id="L90">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
-<span class="fc" id="L91">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+<span class="fc" id="L106">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
+<span class="fc" id="L107">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
         }
     }
 }

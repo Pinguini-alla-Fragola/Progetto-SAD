@@ -45,7 +45,7 @@ public interface AvvisiEmailComunicazioni {
      * @param tentativi tentativi automatici fatti nel giro corrente
      * @param aggiornatoIl istante dell'ultimo cambiamento
      */
-<span class="nc" id="L48">    record AvvisoEmail(UUID destinatarioId, String nomeVisualizzato, StatoAvvisoEmail stato, int tentativi,</span>
+<span class="fc" id="L48">    record AvvisoEmail(UUID destinatarioId, String nomeVisualizzato, StatoAvvisoEmail stato, int tentativi,</span>
             Instant aggiornatoIl) {}
 
     /**
@@ -54,6 +54,6 @@ public interface AvvisiEmailComunicazioni {
      * @param rimessiInCoda avvisi tornati in coda, zero se non ce n'erano
      * @param avvisi stato aggiornato di tutti gli avvisi della comunicazione
      */
-<span class="nc" id="L57">    record RipetizioneAvvisiEmail(int rimessiInCoda, List&lt;AvvisoEmail&gt; avvisi) {}</span>
+<span class="fc" id="L57">    record RipetizioneAvvisiEmail(int rimessiInCoda, List&lt;AvvisoEmail&gt; avvisi) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfigurazioneStatoServizi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">ConfigurazioneStatoServizi.java</span></div><h1>ConfigurazioneStatoServizi.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -11,43 +12,59 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import it.unina.picus.shared.ConnessioniEsterne;
+
 /**
- * Indirizzo del link «Stato servizi» nella pagina di accesso, dalla configurazione {@code picus.stato-servizi.url}.
+ * Indirizzo del link «Stato dei servizi» nella pagina di accesso, dalla configurazione
+ * {@code picus.stato-servizi.url}.
  *
  * &lt;p&gt;Con l'indirizzo pubblico del servizio di stato indipendente il link punta lì; senza, o con un valore che non è
  * un indirizzo http o https (come uno schema {@code javascript:}), resta la pagina dello stesso host. Un valore
- * non valido è segnalato nel log e non impedisce l'avvio di PICUS.&lt;/p&gt;
+ * non valido è segnalato nel log e non impedisce l'avvio di PICUS. Il collegamento mostra anche lo stato complessivo,
+ * letto dai dati pubblici del servizio ({@code stato.json} accanto alla pagina).&lt;/p&gt;
  */
 @Configuration(proxyBeanMethods = false)
-<span class="fc" id="L22">class ConfigurazioneStatoServizi {</span>
+<span class="fc" id="L27">class ConfigurazioneStatoServizi {</span>
     static final String PAGINA_LOCALE = &quot;/stato/&quot;;
 
-<span class="fc" id="L25">    private static final Logger LOG = LoggerFactory.getLogger(ConfigurazioneStatoServizi.class);</span>
-<span class="fc" id="L26">    private static final Set&lt;String&gt; SCHEMI = Set.of(&quot;http&quot;, &quot;https&quot;);</span>
+<span class="fc" id="L30">    private static final Logger LOG = LoggerFactory.getLogger(ConfigurazioneStatoServizi.class);</span>
+<span class="fc" id="L31">    private static final Set&lt;String&gt; SCHEMI = Set.of(&quot;http&quot;, &quot;https&quot;);</span>
 
     @Bean
     LinkStatoServizi linkStatoServizi(@Value(&quot;${picus.stato-servizi.url:}&quot;) String indirizzo) {
-<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (indirizzo.isBlank()) {</span>
-<span class="fc" id="L31">            return new LinkStatoServizi(PAGINA_LOCALE);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (indirizzo.isBlank()) {</span>
+<span class="fc" id="L36">            return new LinkStatoServizi(PAGINA_LOCALE);</span>
         }
-<span class="fc" id="L33">        return indirizzoWeb(indirizzo.strip())</span>
-<span class="fc" id="L34">                .map(uri -&gt; new LinkStatoServizi(uri.toString()))</span>
-<span class="fc" id="L35">                .orElseGet(this::linkLocale);</span>
+<span class="fc" id="L38">        return indirizzoWeb(indirizzo.strip())</span>
+<span class="fc" id="L39">                .map(uri -&gt; new LinkStatoServizi(uri.toString()))</span>
+<span class="fc" id="L40">                .orElseGet(this::linkLocale);</span>
+    }
+
+    /**
+     * Con il servizio di stato su un altro host la pagina di accesso ne legge lo stato complessivo, mostrato sul
+     * collegamento: la Content Security Policy deve consentire quella lettura. Con la pagina dello stesso host non
+     * serve nulla.
+     */
+    @Bean
+    ConnessioniEsterne connessioneStatoServizi(LinkStatoServizi link) {
+<span class="fc" id="L50">        URI indirizzo = URI.create(link.indirizzo());</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        List&lt;URI&gt; esterni = indirizzo.isAbsolute() ? List.of(indirizzo) : List.of();</span>
+<span class="fc" id="L52">        return () -&gt; esterni;</span>
     }
 
     private LinkStatoServizi linkLocale() {
-<span class="fc" id="L39">        LOG.warn(&quot;PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato servizi» resta {}.&quot;,</span>
+<span class="fc" id="L56">        LOG.warn(&quot;PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato dei servizi» resta {}.&quot;,</span>
                 PAGINA_LOCALE);
-<span class="fc" id="L41">        return new LinkStatoServizi(PAGINA_LOCALE);</span>
+<span class="fc" id="L58">        return new LinkStatoServizi(PAGINA_LOCALE);</span>
     }
 
     private static Optional&lt;URI&gt; indirizzoWeb(String indirizzo) {
         try {
-<span class="fc" id="L46">            return Optional.of(URI.create(indirizzo))</span>
-<span class="fc bfc" id="L47" title="All 4 branches covered.">                    .filter(uri -&gt; uri.getHost() != null &amp;&amp; uri.getScheme() != null)</span>
-<span class="fc" id="L48">                    .filter(uri -&gt; SCHEMI.contains(uri.getScheme().toLowerCase(Locale.ROOT)));</span>
-<span class="fc" id="L49">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L50">            return Optional.empty();</span>
+<span class="fc" id="L63">            return Optional.of(URI.create(indirizzo))</span>
+<span class="fc bfc" id="L64" title="All 4 branches covered.">                    .filter(uri -&gt; uri.getHost() != null &amp;&amp; uri.getScheme() != null)</span>
+<span class="fc" id="L65">                    .filter(uri -&gt; SCHEMI.contains(uri.getScheme().toLowerCase(Locale.ROOT)));</span>
+<span class="fc" id="L66">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L67">            return Optional.empty();</span>
         }
     }
 }

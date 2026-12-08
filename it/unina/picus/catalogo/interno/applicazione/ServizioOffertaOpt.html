@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.FasceOfferta,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">ServizioOffertaOpt(OffertaTerritoriale, FasceOfferta, MisuraRepository, UtenzeApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">ServizioOffertaOpt(OffertaTerritoriale, MisuraRepository, UtenzeApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -106,8 +106,7 @@ implements <a href="../../api/GestioneOffertaOptApi.html" title="interface in it
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.FasceOfferta,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ServizioOffertaOpt</a><wbr>(<a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a>&nbsp;offerta,
- <a href="../dominio/FasceOfferta.html" title="interface in it.unina.picus.catalogo.interno.dominio">FasceOfferta</a>&nbsp;fasce,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ServizioOffertaOpt</a><wbr>(<a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a>&nbsp;offerta,
  <a href="../dominio/MisuraRepository.html" title="interface in it.unina.picus.catalogo.interno.dominio">MisuraRepository</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</code></div>
 <div class="col-last even-row-color">
@@ -164,18 +163,16 @@ implements <a href="../../api/GestioneOffertaOptApi.html" title="interface in it
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.FasceOfferta,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)">
 <h3>ServizioOffertaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioOffertaOpt</span><wbr><span class="parameters">(<a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a>&nbsp;offerta,
- <a href="../dominio/FasceOfferta.html" title="interface in it.unina.picus.catalogo.interno.dominio">FasceOfferta</a>&nbsp;fasce,
  <a href="../dominio/MisuraRepository.html" title="interface in it.unina.picus.catalogo.interno.dominio">MisuraRepository</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</span></div>
 <div class="block">Collega l'offerta ai dati di catalogo e alle identità organizzative.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>offerta</code> - porta di persistenza delle dichiarazioni</dd>
-<dd><code>fasce</code> - porta di persistenza delle fasce, rimosse con il ritiro dell'offerta</dd>
 <dd><code>misure</code> - porta di persistenza delle misure, usata per il lock condiviso</dd>
 <dd><code>utenze</code> - contratto di consultazione e verifica delle utenze</dd>
 </dl>
@@ -241,8 +238,7 @@ transazione e blocca poi il profilo OPT, seguendo l'ordine della ricerca erogato
  long&nbsp;misuraId)</span></div>
 <div class="block">Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.
 
-<p>La dichiarazione può essere ritirata anche se la misura è stata disattivata. Il ritiro rimuove le fasce
-dell'offerta: una nuova dichiarazione parte senza calendario.</div>
+<p>La dichiarazione può essere ritirata anche se la misura è stata disattivata.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/GestioneOffertaOptApi.html#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)">ritiraOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>

@@ -115,13 +115,18 @@ il token. Gli errori seguono il formato comune delle API, anche per un corpo JSO
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="AttivazioneController.RichiestaAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AttivazioneController.RichiestaAttivazione</a></code></div>
+<div class="col-second even-row-color"><code><a href="AttivazioneController.EsitoVerifica.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AttivazioneController.EsitoVerifica</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Corpo della scelta della password con il link.</div>
+<div class="block">Esito della verifica del link.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="AttivazioneController.VerificaLink.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AttivazioneController.VerificaLink</a></code></div>
+<div class="col-second odd-row-color"><code><a href="AttivazioneController.RichiestaAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AttivazioneController.RichiestaAttivazione</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Corpo della scelta della password con il link.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="AttivazioneController.VerificaLink.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AttivazioneController.VerificaLink</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo.</div>
 </div>
 </div>
@@ -281,8 +286,9 @@ il token. Gli errori seguono il formato comune delle API, anche per un corpo JSO
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">verificaLink</span><wbr><span class="parameters">(@RequestBody
  <a href="AttivazioneController.VerificaLink.html" title="class in it.unina.picus.utenze.web">AttivazioneController.VerificaLink</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiestaHttp)</span></div>
-<div class="block">Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
-risponde allo stesso modo, <code>valido: false</code>. Le verifiche sono limitate per indirizzo IP.</div>
+<div class="block">Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link valido risponde anche con l'email
+dell'account, che la pagina mostra in sola lettura; un link scaduto, già usato o inventato risponde allo stesso
+modo, <code>valido: false</code>, senza altri dati. Le verifiche sono limitate per indirizzo IP.</div>
 </div>
 </section>
 </li>

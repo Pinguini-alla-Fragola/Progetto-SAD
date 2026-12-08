@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService)" tabindex="0">CodaInvitiImportazioneOpt(JdbcClient, AccountRepository, AttivazioneUtenzaService)</a></li>
+<li><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher)" tabindex="0">CodaInvitiImportazioneOpt(JdbcClient, AccountRepository, AttivazioneUtenzaService, ApplicationEventPublisher)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -138,9 +138,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService)" class="member-name-link">CodaInvitiImportazioneOpt</a><wbr>(org.springframework.jdbc.core.simple.JdbcClient&nbsp;jdbc,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">CodaInvitiImportazioneOpt</a><wbr>(org.springframework.jdbc.core.simple.JdbcClient&nbsp;jdbc,
  <a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione)</code></div>
+ <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -158,7 +159,9 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accoda(java.util.UUID)" class="member-name-link">accoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Al commit l'invito parte subito (<a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>InvitoOptAccodato</code></a>).</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#completa(it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt.Consegna)" class="member-name-link">completa</a><wbr>(<a href="CodaInvitiImportazioneOpt.Consegna.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt.Consegna</a>&nbsp;consegna)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -212,12 +215,13 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService)">
+<section class="detail" id="&lt;init&gt;(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher)">
 <h3>CodaInvitiImportazioneOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">CodaInvitiImportazioneOpt</span><wbr><span class="parameters">(org.springframework.jdbc.core.simple.JdbcClient&nbsp;jdbc,
  <a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione)</span></div>
+ <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</span></div>
 </div>
 </section>
 </li>
@@ -235,6 +239,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">accoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block">Al commit l'invito parte subito (<a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>InvitoOptAccodato</code></a>).</div>
 </div>
 </section>
 </li>

@@ -57,8 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#INVITI_PER_CICLO" tabindex="0">INVITI_PER_CICLO</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione)" tabindex="0">ConsegnaInvitiImportazioneOpt(CodaInvitiImportazioneOpt, ConsegnaLinkAttivazione)</a></li>
@@ -66,6 +72,9 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#dopoLAccodamento(it.unina.picus.utenze.interno.applicazione.InvitoOptAccodato)" tabindex="0">dopoLAccodamento(InvitoOptAccodato)</a></li>
+<li><a href="#controlloPeriodico()" tabindex="0">controlloPeriodico()</a></li>
+<li><a href="#chiudi()" tabindex="0">chiudi()</a></li>
 <li><a href="#consegnaInAttesa()" tabindex="0">consegnaInAttesa()</a></li>
 </ol>
 </li>
@@ -85,12 +94,29 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Component
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConsegnaInvitiImportazioneOpt</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Consegna gli inviti persistiti dopo il commit e fuori dalla richiesta HTTP. L'intervallo tra due controlli della
-coda è la proprietà <code>picus.utenze.importazione.intervallo-consegna-inviti</code>.</div>
+<div class="block">Consegna gli inviti persistiti dopo il commit e fuori dalla richiesta HTTP: un giro parte su un thread suo al commit
+di chi accoda (<a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>InvitoOptAccodato</code></a>). Il controllo periodico,
+<code>picus.utenze.importazione.intervallo-consegna-inviti</code>, serve ai nuovi tentativi e a quanto accodato prima di
+un riavvio.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#INVITI_PER_CICLO" class="member-name-link">INVITI_PER_CICLO</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -117,8 +143,21 @@ coda è la proprietà <code>picus.utenze.importazione.intervallo-consegna-inviti
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegnaInAttesa()" class="member-name-link">consegnaInAttesa</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudi()" class="member-name-link">chiudi</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegnaInAttesa()" class="member-name-link">consegnaInAttesa</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Consegna gli inviti disponibili, fino a <a href="#INVITI_PER_CICLO">50</a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#controlloPeriodico()" class="member-name-link">controlloPeriodico</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dopoLAccodamento(it.unina.picus.utenze.interno.applicazione.InvitoOptAccodato)" class="member-name-link">dopoLAccodamento</a><wbr>(<a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione">InvitoOptAccodato</a>&nbsp;accodato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Fa partire un giro dopo il commit della transazione che ha accodato l'invito.</div>
+</div>
 </div>
 </div>
 </div>
@@ -131,6 +170,30 @@ coda è la proprietà <code>picus.utenze.importazione.intervallo-consegna-inviti
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="INVITI_PER_CICLO">
+<h3>INVITI_PER_CICLO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">INVITI_PER_CICLO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.ConsegnaInvitiImportazioneOpt.INVITI_PER_CICLO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -154,11 +217,48 @@ coda è la proprietà <code>picus.utenze.importazione.intervallo-consegna-inviti
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="dopoLAccodamento(it.unina.picus.utenze.interno.applicazione.InvitoOptAccodato)">
+<h3>dopoLAccodamento</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@TransactionalEventListener(fallbackExecution=true)
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">dopoLAccodamento</span><wbr><span class="parameters">(<a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione">InvitoOptAccodato</a>&nbsp;accodato)</span></div>
+<div class="block">Fa partire un giro dopo il commit della transazione che ha accodato l'invito.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>accodato</code> - invito appena confermato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="controlloPeriodico()">
+<h3>controlloPeriodico</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Scheduled(fixedDelayString="${picus.utenze.importazione.intervallo-consegna-inviti:PT60S}",
+           initialDelayString="${picus.utenze.importazione.intervallo-consegna-inviti:PT60S}")
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">controlloPeriodico</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="chiudi()">
+<h3>chiudi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PreDestroy
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">chiudi</span>()</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="consegnaInAttesa()">
 <h3>consegnaInAttesa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Scheduled(fixedDelayString="${picus.utenze.importazione.intervallo-consegna-inviti:PT1S}")
-</span><span class="return-type">void</span>&nbsp;<span class="element-name">consegnaInAttesa</span>()</div>
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">consegnaInAttesa</span>()</div>
+<div class="block">Consegna gli inviti disponibili, fino a <a href="#INVITI_PER_CICLO">50</a>.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>vero se si è fermato al limite e la coda può avere altri inviti</dd>
+</dl>
 </div>
 </section>
 </li>

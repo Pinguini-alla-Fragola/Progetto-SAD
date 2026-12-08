@@ -17,14 +17,10 @@ import it.unina.picus.shared.RegoleHttpModulo;
 <span class="fc" id="L17">        regole.requestMatchers(HttpMethod.GET, &quot;/api/catalogo/offerte-opt/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
 <span class="fc" id="L18">                .requestMatchers(HttpMethod.HEAD, &quot;/api/catalogo/offerte-opt/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
 <span class="fc" id="L19">                .requestMatchers(&quot;/api/catalogo/offerte-opt/misure/*&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L20">                .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/offerte-opt/*/fasce&quot;,</span>
-<span class="fc" id="L21">                        &quot;/api/catalogo/offerte-opt/*/occorrenze&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L22">                .requestMatchers(&quot;/api/catalogo/offerte-opt/misure/*/fasce&quot;,</span>
-<span class="fc" id="L23">                        &quot;/api/catalogo/offerte-opt/misure/*/fasce/*&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L24">                .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/misure/tutte&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L25">                .requestMatchers(HttpMethod.POST, &quot;/api/catalogo/misure&quot;,</span>
-<span class="fc" id="L26">                        &quot;/api/catalogo/misure/*/disattivazione&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(HttpMethod.PUT, &quot;/api/catalogo/misure/*&quot;).hasRole(&quot;BANCO&quot;);</span>
-<span class="fc" id="L28">    }</span>
+<span class="fc" id="L20">                .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/misure/tutte&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L21">                .requestMatchers(HttpMethod.POST, &quot;/api/catalogo/misure&quot;,</span>
+<span class="fc" id="L22">                        &quot;/api/catalogo/misure/*/disattivazione&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L23">                .requestMatchers(HttpMethod.PUT, &quot;/api/catalogo/misure/*&quot;).hasRole(&quot;BANCO&quot;);</span>
+<span class="fc" id="L24">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

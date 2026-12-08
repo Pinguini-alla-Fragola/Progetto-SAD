@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione,it.unina.picus.comunicazioni.interno.applicazione.DestinatariComunicazione,it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,java.time.Clock,org.springframework.transaction.PlatformTransactionManager)" tabindex="0">ServizioInvioComunicazioni(ValidatoreComunicazione, DestinatariComunicazione, ArchivioComunicazioni, Clock, PlatformTransactionManager)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione,it.unina.picus.comunicazioni.interno.applicazione.DestinatariComunicazione,it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,org.springframework.context.ApplicationEventPublisher,java.time.Clock,org.springframework.transaction.PlatformTransactionManager)" tabindex="0">ServizioInvioComunicazioni(ValidatoreComunicazione, DestinatariComunicazione, ArchivioComunicazioni, ApplicationEventPublisher, Clock, PlatformTransactionManager)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -106,9 +106,10 @@ database serve solo per cercare i destinatari e registrare la comunicazione.</di
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione,it.unina.picus.comunicazioni.interno.applicazione.DestinatariComunicazione,it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,java.time.Clock,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">ServizioInvioComunicazioni</a><wbr>(<a href="../dominio/ValidatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ValidatoreComunicazione</a>&nbsp;validatore,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione,it.unina.picus.comunicazioni.interno.applicazione.DestinatariComunicazione,it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,org.springframework.context.ApplicationEventPublisher,java.time.Clock,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">ServizioInvioComunicazioni</a><wbr>(<a href="../dominio/ValidatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ValidatoreComunicazione</a>&nbsp;validatore,
  <a href="DestinatariComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DestinatariComunicazione</a>&nbsp;destinatari,
  <a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -156,12 +157,13 @@ database serve solo per cercare i destinatari e registrare la comunicazione.</di
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione,it.unina.picus.comunicazioni.interno.applicazione.DestinatariComunicazione,it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,java.time.Clock,org.springframework.transaction.PlatformTransactionManager)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione,it.unina.picus.comunicazioni.interno.applicazione.DestinatariComunicazione,it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,org.springframework.context.ApplicationEventPublisher,java.time.Clock,org.springframework.transaction.PlatformTransactionManager)">
 <h3>ServizioInvioComunicazioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioInvioComunicazioni</span><wbr><span class="parameters">(<a href="../dominio/ValidatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ValidatoreComunicazione</a>&nbsp;validatore,
  <a href="DestinatariComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DestinatariComunicazione</a>&nbsp;destinatari,
  <a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni)</span></div>
 </div>

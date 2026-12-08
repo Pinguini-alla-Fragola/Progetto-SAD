@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)" tabindex="0">ServizioAvvisiEmailComunicazioni(CodaAvvisiEmail, NomiAccountApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.NomiAccountApi,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">ServizioAvvisiEmailComunicazioni(CodaAvvisiEmail, NomiAccountApi, ApplicationEventPublisher, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -116,8 +116,9 @@ prima di cercare la comunicazione, come per i riscontri: chi non è il Banco ric
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)" class="member-name-link">ServizioAvvisiEmailComunicazioni</a><wbr>(<a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;coda,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.NomiAccountApi,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioAvvisiEmailComunicazioni</a><wbr>(<a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;coda,
  <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -164,11 +165,12 @@ prima di cercare la comunicazione, come per i riscontri: chi non è il Banco ric
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.NomiAccountApi,org.springframework.context.ApplicationEventPublisher,java.time.Clock)">
 <h3>ServizioAvvisiEmailComunicazioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioAvvisiEmailComunicazioni</span><wbr><span class="parameters">(<a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;coda,
  <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>

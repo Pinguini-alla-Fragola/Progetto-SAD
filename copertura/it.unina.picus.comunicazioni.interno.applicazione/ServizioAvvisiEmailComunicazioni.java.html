@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,50 +29,56 @@ class ServizioAvvisiEmailComunicazioni implements AvvisiEmailComunicazioni {
 
     private static final String NOME_NON_DISPONIBILE = &quot;Destinatario non disponibile&quot;;
 
-<span class="fc" id="L31">    private static final Comparator&lt;AvvisoEmail&gt; PER_NOME =</span>
-<span class="fc" id="L32">            Comparator.comparing(AvvisoEmail::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
-<span class="fc" id="L33">                    .thenComparing(AvvisoEmail::destinatarioId);</span>
+<span class="fc" id="L32">    private static final Comparator&lt;AvvisoEmail&gt; PER_NOME =</span>
+<span class="fc" id="L33">            Comparator.comparing(AvvisoEmail::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
+<span class="fc" id="L34">                    .thenComparing(AvvisoEmail::destinatarioId);</span>
 
     private final CodaAvvisiEmail coda;
     private final NomiAccountApi nomiAccount;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-<span class="fc" id="L39">    ServizioAvvisiEmailComunicazioni(CodaAvvisiEmail coda, NomiAccountApi nomiAccount, Clock clock) {</span>
-<span class="fc" id="L40">        this.coda = coda;</span>
-<span class="fc" id="L41">        this.nomiAccount = nomiAccount;</span>
-<span class="fc" id="L42">        this.clock = clock;</span>
-<span class="fc" id="L43">    }</span>
+    ServizioAvvisiEmailComunicazioni(CodaAvvisiEmail coda, NomiAccountApi nomiAccount,
+<span class="fc" id="L42">            ApplicationEventPublisher eventi, Clock clock) {</span>
+<span class="fc" id="L43">        this.coda = coda;</span>
+<span class="fc" id="L44">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L45">        this.eventi = eventi;</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc" id="L47">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public List&lt;AvvisoEmail&gt; elenco(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="nc" id="L48">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="nc" id="L49">        return avvisiConNomi(comunicazioneId);</span>
+<span class="nc" id="L52">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="nc" id="L53">        return avvisiConNomi(comunicazioneId);</span>
     }
 
     /** Aggiornamento e lettura nella stessa transazione: il Banco vede subito gli avvisi tornati in coda. */
     @Override
     @Transactional
     public RipetizioneAvvisiEmail ripeti(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="nc" id="L56">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="nc" id="L57">        int rimessi = coda.rimettiInCoda(comunicazioneId, clock.instant());</span>
-<span class="nc" id="L58">        return new RipetizioneAvvisiEmail(rimessi, avvisiConNomi(comunicazioneId));</span>
+<span class="fc" id="L60">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc" id="L61">        int rimessi = coda.rimettiInCoda(comunicazioneId, clock.instant());</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (rimessi &gt; 0) {</span>
+<span class="fc" id="L63">            eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));</span>
+        }
+<span class="fc" id="L65">        return new RipetizioneAvvisiEmail(rimessi, avvisiConNomi(comunicazioneId));</span>
     }
 
     private List&lt;AvvisoEmail&gt; avvisiConNomi(UUID comunicazioneId) {
-<span class="nc" id="L62">        List&lt;AvvisoDestinatario&gt; avvisi = coda.avvisi(comunicazioneId)</span>
-<span class="nc" id="L63">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
-<span class="nc bnc" id="L64" title="All 2 branches missed.">        if (avvisi.isEmpty()) {</span>
-<span class="nc" id="L65">            return List.of();</span>
+<span class="fc" id="L69">        List&lt;AvvisoDestinatario&gt; avvisi = coda.avvisi(comunicazioneId)</span>
+<span class="fc" id="L70">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (avvisi.isEmpty()) {</span>
+<span class="nc" id="L72">            return List.of();</span>
         }
-<span class="nc" id="L67">        Set&lt;UUID&gt; destinatari = avvisi.stream().map(AvvisoDestinatario::destinatarioId).collect(Collectors.toSet());</span>
-<span class="nc" id="L68">        Map&lt;UUID, String&gt; nomi = nomiAccount.nomiVisualizzati(destinatari);</span>
-<span class="nc" id="L69">        return avvisi.stream()</span>
-<span class="nc" id="L70">                .map(avviso -&gt; new AvvisoEmail(avviso.destinatarioId(),</span>
-<span class="nc" id="L71">                        nomi.getOrDefault(avviso.destinatarioId(), NOME_NON_DISPONIBILE), avviso.stato(),</span>
-<span class="nc" id="L72">                        avviso.tentativi(), avviso.aggiornatoIl()))</span>
-<span class="nc" id="L73">                .sorted(PER_NOME)</span>
-<span class="nc" id="L74">                .toList();</span>
+<span class="fc" id="L74">        Set&lt;UUID&gt; destinatari = avvisi.stream().map(AvvisoDestinatario::destinatarioId).collect(Collectors.toSet());</span>
+<span class="fc" id="L75">        Map&lt;UUID, String&gt; nomi = nomiAccount.nomiVisualizzati(destinatari);</span>
+<span class="fc" id="L76">        return avvisi.stream()</span>
+<span class="fc" id="L77">                .map(avviso -&gt; new AvvisoEmail(avviso.destinatarioId(),</span>
+<span class="fc" id="L78">                        nomi.getOrDefault(avviso.destinatarioId(), NOME_NON_DISPONIBILE), avviso.stato(),</span>
+<span class="fc" id="L79">                        avviso.tentativi(), avviso.aggiornatoIl()))</span>
+<span class="fc" id="L80">                .sorted(PER_NOME)</span>
+<span class="fc" id="L81">                .toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

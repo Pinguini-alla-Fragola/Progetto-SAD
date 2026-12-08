@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LavoroSvegliabile.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">LavoroSvegliabile.java</span></div><h1>LavoroSvegliabile.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Lavoro su una coda persistita che parte quando qualcuno accoda, invece di interrogare il database a intervalli
+ * brevi. Il modulo lo sveglia dopo il commit di chi accoda (per esempio con un {@code @TransactionalEventListener}):
+ * il lavoro gira su un thread virtuale, quindi trova le righe e non rallenta la richiesta. Un controllo periodico raro
+ * lo sveglia per i nuovi tentativi e per quanto accodato prima di un riavvio.
+ *
+ * &lt;p&gt;Gira al massimo un giro alla volta: le sveglie che arrivano durante un giro ne chiedono uno solo in più, che
+ * riparte appena finisce quello corrente. Un giro che si ferma al suo limite di righe ne chiede subito un altro, così
+ * la coda si svuota senza aspettare il controllo periodico.&lt;/p&gt;
+ */
+public final class LavoroSvegliabile {
+
+<span class="fc" id="L27">    private static final Logger LOG = LoggerFactory.getLogger(LavoroSvegliabile.class);</span>
+<span class="fc" id="L28">    private static final Duration ATTESA_ALLA_CHIUSURA = Duration.ofSeconds(5);</span>
+
+    private static final int FERMO = 0;
+    private static final int IN_CORSO = 1;
+    private static final int DA_RIPETERE = 2;
+
+    private final String nome;
+    private final BooleanSupplier giro;
+    private final ExecutorService esecuzioni;
+<span class="fc" id="L37">    private final AtomicInteger stato = new AtomicInteger(FERMO);</span>
+
+    /**
+     * Prepara il lavoro, fermo finché qualcuno non lo sveglia.
+     *
+     * @param nome nome del lavoro, usato per i thread e nei log
+     * @param giro un giro sulla coda: vero se si è fermato al limite di righe e la coda può averne altre. Le
+     *         eccezioni si annotano e non fermano le sveglie successive
+     */
+<span class="fc" id="L46">    public LavoroSvegliabile(String nome, BooleanSupplier giro) {</span>
+<span class="fc" id="L47">        this.nome = Objects.requireNonNull(nome);</span>
+<span class="fc" id="L48">        this.giro = Objects.requireNonNull(giro);</span>
+<span class="fc" id="L49">        this.esecuzioni = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name(nome + &quot;-&quot;, 0).factory());</span>
+<span class="fc" id="L50">    }</span>
+
+    /** Fa partire il lavoro ora, o chiede un altro giro se è già in corso. */
+    public void sveglia() {
+<span class="fc bfc" id="L54" title="All 4 branches covered.">        if (stato.getAndUpdate(attuale -&gt; attuale == FERMO ? IN_CORSO : DA_RIPETERE) != FERMO) {</span>
+<span class="fc" id="L55">            return;</span>
+        }
+        try {
+<span class="fc" id="L58">            esecuzioni.execute(this::esegui);</span>
+<span class="fc" id="L59">        } catch (RejectedExecutionException chiuso) {</span>
+<span class="fc" id="L60">            stato.set(FERMO);</span>
+<span class="fc" id="L61">        }</span>
+<span class="fc" id="L62">    }</span>
+
+    /**
+     * Non accetta altre sveglie e interrompe il giro in corso, se non finisce entro pochi secondi: le righe
+     * prenotate tornano disponibili alla scadenza della prenotazione.
+     */
+    public void chiudi() {
+<span class="fc" id="L69">        esecuzioni.shutdown();</span>
+        try {
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">            if (!esecuzioni.awaitTermination(ATTESA_ALLA_CHIUSURA.toMillis(), TimeUnit.MILLISECONDS)) {</span>
+<span class="nc" id="L72">                esecuzioni.shutdownNow();</span>
+            }
+<span class="nc" id="L74">        } catch (InterruptedException interrotto) {</span>
+<span class="nc" id="L75">            esecuzioni.shutdownNow();</span>
+<span class="nc" id="L76">            Thread.currentThread().interrupt();</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">    }</span>
+
+    private void esegui() {
+        do {
+<span class="fc" id="L82">            stato.set(IN_CORSO);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            if (giro()) {</span>
+<span class="fc" id="L84">                stato.compareAndSet(IN_CORSO, DA_RIPETERE);</span>
+            }
+<span class="pc bpc" id="L86" title="1 of 4 branches missed.">        } while (!stato.compareAndSet(IN_CORSO, FERMO) &amp;&amp; !esecuzioni.isShutdown());</span>
+<span class="fc" id="L87">    }</span>
+
+    private boolean giro() {
+        try {
+<span class="fc" id="L91">            return giro.getAsBoolean();</span>
+<span class="fc" id="L92">        } catch (RuntimeException errore) {</span>
+<span class="fc" id="L93">            LOG.warn(&quot;Giro del lavoro {} interrotto da un errore: riparte alla prossima sveglia&quot;, nome, errore);</span>
+<span class="fc" id="L94">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

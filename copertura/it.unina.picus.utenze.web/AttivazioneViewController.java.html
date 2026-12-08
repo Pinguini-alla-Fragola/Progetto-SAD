@@ -14,10 +14,9 @@ import org.springframework.web.bind.annotation.GetMapping;
     /** La pagina è la stessa per tutti: con un link valido è lo script a mostrare la scelta della password. */
     @GetMapping(&quot;/attiva&quot;)
     String mostraPaginaAttivazione(Model modello) {
-<span class="fc" id="L17">        modello.addAttribute(&quot;attivazione&quot;, true);</span>
-<span class="fc" id="L18">        modello.addAttribute(&quot;endpoint&quot;, &quot;/api/auth/attiva/reinvio&quot;);</span>
-<span class="fc" id="L19">        modello.addAttribute(&quot;endpointPassword&quot;, &quot;/api/auth/attiva/conferma&quot;);</span>
-<span class="fc" id="L20">        return &quot;credenziali&quot;;</span>
+<span class="fc" id="L17">        modello.addAttribute(&quot;endpoint&quot;, &quot;/api/auth/attiva/reinvio&quot;);</span>
+<span class="fc" id="L18">        modello.addAttribute(&quot;endpointPassword&quot;, &quot;/api/auth/attiva/conferma&quot;);</span>
+<span class="fc" id="L19">        return &quot;credenziali&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

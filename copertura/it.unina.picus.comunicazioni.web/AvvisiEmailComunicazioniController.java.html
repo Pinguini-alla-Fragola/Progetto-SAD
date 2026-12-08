@@ -37,16 +37,16 @@ public class AvvisiEmailComunicazioniController {
      * @param tentativi tentativi automatici fatti nel giro corrente
      * @param aggiornatoIl istante dell'ultimo cambiamento
      */
-<span class="nc" id="L40">    public record AvvisoEmailJson(UUID destinatarioId, String nomeVisualizzato, String stato, int tentativi,</span>
+<span class="fc" id="L40">    public record AvvisoEmailJson(UUID destinatarioId, String nomeVisualizzato, String stato, int tentativi,</span>
             Instant aggiornatoIl) {
 
         static AvvisoEmailJson da(AvvisoEmail avviso) {
-<span class="nc" id="L44">            return new AvvisoEmailJson(avviso.destinatarioId(), avviso.nomeVisualizzato(), avviso.stato().name(),</span>
-<span class="nc" id="L45">                    avviso.tentativi(), avviso.aggiornatoIl());</span>
+<span class="fc" id="L44">            return new AvvisoEmailJson(avviso.destinatarioId(), avviso.nomeVisualizzato(), avviso.stato().name(),</span>
+<span class="fc" id="L45">                    avviso.tentativi(), avviso.aggiornatoIl());</span>
         }
 
         static List&lt;AvvisoEmailJson&gt; da(List&lt;AvvisoEmail&gt; avvisi) {
-<span class="nc" id="L49">            return avvisi.stream().map(AvvisoEmailJson::da).toList();</span>
+<span class="fc" id="L49">            return avvisi.stream().map(AvvisoEmailJson::da).toList();</span>
         }
     }
 
@@ -56,10 +56,10 @@ public class AvvisiEmailComunicazioniController {
      * @param rimessiInCoda avvisi non riusciti tornati in coda, zero se non ce n'erano
      * @param avvisi stato aggiornato di tutti gli avvisi
      */
-<span class="nc" id="L59">    public record RipetizioneJson(int rimessiInCoda, List&lt;AvvisoEmailJson&gt; avvisi) {</span>
+<span class="fc" id="L59">    public record RipetizioneJson(int rimessiInCoda, List&lt;AvvisoEmailJson&gt; avvisi) {</span>
 
         static RipetizioneJson da(RipetizioneAvvisiEmail ripetizione) {
-<span class="nc" id="L62">            return new RipetizioneJson(ripetizione.rimessiInCoda(), AvvisoEmailJson.da(ripetizione.avvisi()));</span>
+<span class="fc" id="L62">            return new RipetizioneJson(ripetizione.rimessiInCoda(), AvvisoEmailJson.da(ripetizione.avvisi()));</span>
         }
     }
 
@@ -78,7 +78,7 @@ public class AvvisiEmailComunicazioniController {
     /** Rimette in coda gli avvisi non riusciti; ripetuta, non spedisce email in più. */
     @PostMapping(&quot;/ripetizione&quot;)
     public RipetizioneJson ripeti(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="nc" id="L81">        return RipetizioneJson.da(avvisi.ripeti(attore, comunicazioneId));</span>
+<span class="fc" id="L81">        return RipetizioneJson.da(avvisi.ripeti(attore, comunicazioneId));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

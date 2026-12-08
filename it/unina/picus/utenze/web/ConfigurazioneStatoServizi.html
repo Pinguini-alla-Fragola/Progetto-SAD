@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#linkStatoServizi(java.lang.String)" tabindex="0">linkStatoServizi(String)</a></li>
+<li><a href="#connessioneStatoServizi(it.unina.picus.utenze.web.LinkStatoServizi)" tabindex="0">connessioneStatoServizi(LinkStatoServizi)</a></li>
 </ol>
 </li>
 </ol>
@@ -91,11 +92,13 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Configuration(proxyBeanMethods=false)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConfigurazioneStatoServizi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Indirizzo del link «Stato servizi» nella pagina di accesso, dalla configurazione <code>picus.stato-servizi.url</code>.
+<div class="block">Indirizzo del link «Stato dei servizi» nella pagina di accesso, dalla configurazione
+<code>picus.stato-servizi.url</code>.
 
 <p>Con l'indirizzo pubblico del servizio di stato indipendente il link punta lì; senza, o con un valore che non è
 un indirizzo http o https (come uno schema <code>javascript:</code>), resta la pagina dello stesso host. Un valore
-non valido è segnalato nel log e non impedisce l'avvio di PICUS.</p></div>
+non valido è segnalato nel log e non impedisce l'avvio di PICUS. Il collegamento mostra anche lo stato complessivo,
+letto dai dati pubblici del servizio (<code>stato.json</code> accanto alla pagina).</p></div>
 </div>
 </section>
 <section class="summary">
@@ -139,9 +142,15 @@ non valido è segnalato nel log e non impedisce l'avvio di PICUS.</p></div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LinkStatoServizi.html" title="class in it.unina.picus.utenze.web">LinkStatoServizi</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#linkStatoServizi(java.lang.String)" class="member-name-link">linkStatoServizi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../../shared/ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#connessioneStatoServizi(it.unina.picus.utenze.web.LinkStatoServizi)" class="member-name-link">connessioneStatoServizi</a><wbr>(<a href="LinkStatoServizi.html" title="class in it.unina.picus.utenze.web">LinkStatoServizi</a>&nbsp;link)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Con il servizio di stato su un altro host la pagina di accesso ne legge lo stato complessivo, mostrato sul
+collegamento: la Content Security Policy deve consentire quella lettura.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LinkStatoServizi.html" title="class in it.unina.picus.utenze.web">LinkStatoServizi</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#linkStatoServizi(java.lang.String)" class="member-name-link">linkStatoServizi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -206,6 +215,18 @@ non valido è segnalato nel log e non impedisce l'avvio di PICUS.</p></div>
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type"><a href="LinkStatoServizi.html" title="class in it.unina.picus.utenze.web">LinkStatoServizi</a></span>&nbsp;<span class="element-name">linkStatoServizi</span><wbr><span class="parameters">(@Value("${picus.stato-servizi.url:}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="connessioneStatoServizi(it.unina.picus.utenze.web.LinkStatoServizi)">
+<h3>connessioneStatoServizi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="return-type"><a href="../../shared/ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a></span>&nbsp;<span class="element-name">connessioneStatoServizi</span><wbr><span class="parameters">(<a href="LinkStatoServizi.html" title="class in it.unina.picus.utenze.web">LinkStatoServizi</a>&nbsp;link)</span></div>
+<div class="block">Con il servizio di stato su un altro host la pagina di accesso ne legge lo stato complessivo, mostrato sul
+collegamento: la Content Security Policy deve consentire quella lettura. Con la pagina dello stesso host non
+serve nulla.</div>
 </div>
 </section>
 </li>

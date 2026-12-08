@@ -75,7 +75,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" tabindex="0">controlloSessioneSoloNellaCatena(ControlloSessione)</a></li>
 <li><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.RegistrazioneOperazioni)" tabindex="0">registrazioneOperazioniSoloNellaCatena(RegistrazioneOperazioni)</a></li>
-<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, RegistrazioneOperazioni, SbloccoImpostazioni, JsonMapper, ObjectProvider)</a></li>
+<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, RegistrazioneOperazioni, SbloccoImpostazioni, JsonMapper, ObjectProvider, ObjectProvider)</a></li>
+<li><a href="#politicaContenuti(java.util.List)" tabindex="0">politicaContenuti(List)</a></li>
 <li><a href="#passwordEncoder()" tabindex="0">passwordEncoder()</a></li>
 </ol>
 </li>
@@ -97,8 +98,9 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SecurityConfig</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi e non ne conosce gli URL:
-il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo e i ruoli richiesti dai
-percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared"><code>RegoleHttpModulo</code></a>.</div>
+il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo, i ruoli richiesti dai
+percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared"><code>RegoleHttpModulo</code></a> e gli host esterni letti dalle pagine dalle sue
+<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared"><code>ConnessioniEsterne</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -144,7 +146,7 @@ una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.pic
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -158,19 +160,26 @@ una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.pic
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.crypto.password.PasswordEncoder</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passwordEncoder()" class="member-name-link">passwordEncoder</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.RegistrazioneOperazioni)" class="member-name-link">registrazioneOperazioniSoloNellaCatena</a><wbr>(<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazione)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#politicaContenuti(java.util.List)" class="member-name-link">politicaContenuti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&gt;&nbsp;esterni)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Content Security Policy delle risposte: senza indirizzi esterni le connessioni restano sullo stesso host
+(<code>default-src 'self'</code>); con indirizzi esterni <code>connect-src</code> aggiunge solo la loro origine.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.RegistrazioneOperazioni)" class="member-name-link">registrazioneOperazioniSoloNellaCatena</a><wbr>(<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
  <a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
  <a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a>&nbsp;sbloccoImpostazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
- org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+ org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli,
+ org.springframework.beans.factory.ObjectProvider&lt;<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a>&gt;&nbsp;connessioni)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -256,7 +265,7 @@ una e salterebbe la password delle impostazioni.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)">
+<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)">
 <h3>securityFilterChain</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
@@ -265,11 +274,28 @@ una e salterebbe la password delle impostazioni.</div>
  <a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
  <a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a>&nbsp;sbloccoImpostazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
- org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli)</span>
+ org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli,
+ org.springframework.beans.factory.ObjectProvider&lt;<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a>&gt;&nbsp;connessioni)</span>
                                                                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a></span></div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="politicaContenuti(java.util.List)">
+<h3>politicaContenuti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">politicaContenuti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&gt;&nbsp;esterni)</span></div>
+<div class="block">Content Security Policy delle risposte: senza indirizzi esterni le connessioni restano sullo stesso host
+(<code>default-src 'self'</code>); con indirizzi esterni <code>connect-src</code> aggiunge solo la loro origine.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>esterni</code> - indirizzi letti dalle pagine con <code>fetch</code> (<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared"><code>ConnessioniEsterne</code></a>)</dd>
+<dt>Returns:</dt>
+<dd>le direttive della politica</dd>
 </dl>
 </div>
 </section>

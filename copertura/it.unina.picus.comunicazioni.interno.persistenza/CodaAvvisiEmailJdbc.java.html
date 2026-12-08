@@ -106,49 +106,49 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
 <span class="fc" id="L106">                .param(&quot;comunicazione&quot;, avviso.comunicazioneId())</span>
 <span class="fc" id="L107">                .param(&quot;destinatario&quot;, avviso.destinatarioId())</span>
 <span class="fc" id="L108">                .param(&quot;prenotazione&quot;, avviso.prenotazioneId())</span>
-<span class="pc bpc" id="L109" title="1 of 2 branches missed.">                .update() == 1;</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     /** Il join esterno distingue una comunicazione senza avvisi da un identificativo assente, con una query sola. */
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;List&lt;AvvisoDestinatario&gt;&gt; avvisi(UUID comunicazioneId) {
-<span class="nc" id="L116">        List&lt;Optional&lt;AvvisoDestinatario&gt;&gt; righe = jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L116">        List&lt;Optional&lt;AvvisoDestinatario&gt;&gt; righe = jdbc.sql(&quot;&quot;&quot;</span>
                 select a.destinatario_id, a.stato, a.tentativi, a.aggiornato_il
                   from comunicazioni c
                   left join comunicazioni_avvisi_email a on a.comunicazione_id = c.id
                  where c.id = :comunicazione
                 &quot;&quot;&quot;)
-<span class="nc" id="L122">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="nc" id="L123">                .query((riga, numero) -&gt; avviso(riga))</span>
-<span class="nc" id="L124">                .list();</span>
-<span class="nc bnc" id="L125" title="All 2 branches missed.">        if (righe.isEmpty()) {</span>
+<span class="fc" id="L122">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L123">                .query((riga, numero) -&gt; avviso(riga))</span>
+<span class="fc" id="L124">                .list();</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        if (righe.isEmpty()) {</span>
 <span class="nc" id="L126">            return Optional.empty();</span>
         }
-<span class="nc" id="L128">        return Optional.of(righe.stream().flatMap(Optional::stream).toList());</span>
+<span class="fc" id="L128">        return Optional.of(righe.stream().flatMap(Optional::stream).toList());</span>
     }
 
     @Override
     @Transactional
     public int rimettiInCoda(UUID comunicazioneId, Instant ora) {
-<span class="nc" id="L134">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L134">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_email
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :ora, prenotazione_id = null,
                        aggiornato_il = :ora
                  where comunicazione_id = :comunicazione and stato = 'NON_RIUSCITO'
                 &quot;&quot;&quot;)
-<span class="nc" id="L140">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc" id="L141">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="nc" id="L142">                .update();</span>
+<span class="fc" id="L140">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L141">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L142">                .update();</span>
     }
 
     private static Optional&lt;AvvisoDestinatario&gt; avviso(ResultSet riga) throws SQLException {
-<span class="nc" id="L146">        UUID destinatario = riga.getObject(&quot;destinatario_id&quot;, UUID.class);</span>
-<span class="nc bnc" id="L147" title="All 2 branches missed.">        if (destinatario == null) {</span>
+<span class="fc" id="L146">        UUID destinatario = riga.getObject(&quot;destinatario_id&quot;, UUID.class);</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (destinatario == null) {</span>
 <span class="nc" id="L148">            return Optional.empty();</span>
         }
-<span class="nc" id="L150">        return Optional.of(new AvvisoDestinatario(destinatario, StatoAvvisoEmail.valueOf(riga.getString(&quot;stato&quot;)),</span>
-<span class="nc" id="L151">                riga.getInt(&quot;tentativi&quot;), riga.getObject(&quot;aggiornato_il&quot;, OffsetDateTime.class).toInstant()));</span>
+<span class="fc" id="L150">        return Optional.of(new AvvisoDestinatario(destinatario, StatoAvvisoEmail.valueOf(riga.getString(&quot;stato&quot;)),</span>
+<span class="fc" id="L151">                riga.getInt(&quot;tentativi&quot;), riga.getObject(&quot;aggiornato_il&quot;, OffsetDateTime.class).toInstant()));</span>
     }
 
     /** Il driver di PostgreSQL legge gli istanti come {@link OffsetDateTime}. */

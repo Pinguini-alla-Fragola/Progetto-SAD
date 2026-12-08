@@ -72,6 +72,9 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#dopoLAccodamento(it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailAccodati)" tabindex="0">dopoLAccodamento(AvvisiEmailAccodati)</a></li>
+<li><a href="#controlloPeriodico()" tabindex="0">controlloPeriodico()</a></li>
+<li><a href="#chiudi()" tabindex="0">chiudi()</a></li>
 <li><a href="#consegnaDovuti()" tabindex="0">consegnaDovuti()</a></li>
 <li><a href="#consegna(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" tabindex="0">consegna(CodaAvvisiEmail.AvvisoPrenotato)</a></li>
 </ol>
@@ -98,8 +101,12 @@ loadScripts(document, 'script');</script>
 <p>A ogni ciclo riserva un avviso alla volta, cerca l'indirizzo dell'account, spedisce e registra l'esito, senza
 tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Al primo
 errore del server di posta il ciclo si ferma: gli altri avvisi restano in coda per il ciclo successivo, così un
-server guasto non trattiene il thread dei lavori periodici. La spedizione è "almeno una volta": se il processo si
-ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p></div>
+server guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si
+ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
+
+<p>Il ciclo parte dopo il commit di chi accoda (<a href="AvvisiEmailAccodati.html" title="class in it.unina.picus.comunicazioni.interno.applicazione"><code>AvvisiEmailAccodati</code></a>), su un thread suo. Il controllo
+periodico, <code>picus.comunicazioni.avvisi-email.intervallo</code>, serve ai nuovi tentativi e a quanto accodato prima
+di un riavvio.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -116,7 +123,7 @@ ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla 
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#AVVISI_PER_CICLO" class="member-name-link">AVVISI_PER_CICLO</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Avvisi trattati al massimo in un ciclo: limita il tempo per cui il ciclo occupa il thread dei lavori.</div>
+<div class="block">Avvisi trattati al massimo in un ciclo: limita la durata di un ciclo prima del successivo.</div>
 </div>
 </div>
 </section>
@@ -148,15 +155,26 @@ ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla 
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegna(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">consegna</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudi()" class="member-name-link">chiudi</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegna(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">consegna</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Tratta un avviso riservato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegnaDovuti()" class="member-name-link">consegnaDovuti</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegnaDovuti()" class="member-name-link">consegnaDovuti</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Spedisce gli avvisi dovuti, fino a <a href="#AVVISI_PER_CICLO">50</a> per ciclo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#controlloPeriodico()" class="member-name-link">controlloPeriodico</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dopoLAccodamento(it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailAccodati)" class="member-name-link">dopoLAccodamento</a><wbr>(<a href="AvvisiEmailAccodati.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailAccodati</a>&nbsp;accodati)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Fa partire un ciclo dopo il commit della transazione che ha accodato degli avvisi.</div>
 </div>
 </div>
 </div>
@@ -180,7 +198,7 @@ ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla 
 <h3>AVVISI_PER_CICLO</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">AVVISI_PER_CICLO</span></div>
-<div class="block">Avvisi trattati al massimo in un ciclo: limita il tempo per cui il ciclo occupa il thread dei lavori.</div>
+<div class="block">Avvisi trattati al massimo in un ciclo: limita la durata di un ciclo prima del successivo.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -220,13 +238,48 @@ ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla 
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="dopoLAccodamento(it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailAccodati)">
+<h3>dopoLAccodamento</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@TransactionalEventListener(fallbackExecution=true)
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">dopoLAccodamento</span><wbr><span class="parameters">(<a href="AvvisiEmailAccodati.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailAccodati</a>&nbsp;accodati)</span></div>
+<div class="block">Fa partire un ciclo dopo il commit della transazione che ha accodato degli avvisi.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>accodati</code> - avvisi appena confermati</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="controlloPeriodico()">
+<h3>controlloPeriodico</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Scheduled(fixedDelayString="${picus.comunicazioni.avvisi-email.intervallo:PT60S}",
+           initialDelayString="${picus.comunicazioni.avvisi-email.intervallo:PT60S}")
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">controlloPeriodico</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="chiudi()">
+<h3>chiudi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PreDestroy
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">chiudi</span>()</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="consegnaDovuti()">
 <h3>consegnaDovuti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Scheduled(fixedDelayString="${picus.comunicazioni.avvisi-email.intervallo:PT5S}",
-           initialDelayString="${picus.comunicazioni.avvisi-email.intervallo:PT5S}")
-</span><span class="return-type">void</span>&nbsp;<span class="element-name">consegnaDovuti</span>()</div>
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">consegnaDovuti</span>()</div>
 <div class="block">Spedisce gli avvisi dovuti, fino a <a href="#AVVISI_PER_CICLO">50</a> per ciclo.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>vero se si è fermato al limite e la coda può avere altri avvisi dovuti</dd>
+</dl>
 </div>
 </section>
 </li>
