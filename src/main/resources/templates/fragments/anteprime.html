@@ -12,87 +12,75 @@
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
-    <th:block th:if="${sbloccoImpostazioni != null}"><div th:replace="~{fragments/sblocco-impostazioni :: sbloccate(${sbloccoImpostazioni})}"></div></th:block>
-    <section id="impostazioni-rettifiche" class="impostazioni-rettifiche" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0">
+    <!--/* Rettifiche: una riga a interruttore per regola; la scadenza si sceglie sotto, solo per le regole aperte. */-->
+    <section id="impostazioni-rettifiche" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0">
         <header class="impostazioni-intro">
             <h2>Rettifiche</h2>
-            <p>Decidi se OPT e operatori possono rettificare le schede trimestrali che hanno già inviato e, se serve, fino a quando. Le due regole sono indipendenti e all’inizio sono chiuse.</p>
+            <p>Decidi se OPT e operatori possono correggere le schede che hanno già inviato e fino a quando.</p>
         </header>
-        <section class="rettifiche-blocco" aria-labelledby="sezione-correzioni-opt">
-            <h3 id="sezione-correzioni-opt">Schede delle OPT</h3>
-            <p class="picus-meta">Le OPT rettificano la propria scheda dal monitoraggio, aprendo il trimestre già inviato.</p>
-            <div class="stato-rettifiche" id="riquadro-correzioni-opt" data-stato="">
-                <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
-                <div class="stato-rettifiche-testo">
-                    <strong id="titolo-correzioni-opt">Regole sulle rettifiche</strong>
-                    <p id="stato-correzioni-opt" role="status"></p>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-correzioni-opt">Schede delle OPT</h3>
+                    <p id="spiega-correzioni-opt">Le OPT correggono dal monitoraggio la scheda di un trimestre già inviata.</p>
+                    <p class="stato-impostazione" id="stato-correzioni-opt"></p>
                 </div>
-                <div class="picus-actions">
-                    <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-opt" aria-controls="config-correzioni-opt" aria-expanded="false" disabled>Modifica regole</button>
-                    <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-opt" hidden>Riprova il caricamento</button>
-                </div>
+                <button class="leva" type="button" role="switch" id="leva-correzioni-opt" aria-checked="false" disabled
+                        aria-labelledby="titolo-correzioni-opt" aria-describedby="spiega-correzioni-opt stato-correzioni-opt"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-regole-correzioni-opt" hidden>Riprova</button>
             </div>
-            <form id="config-correzioni-opt" class="picus-form form-layout regole-rettifiche" hidden>
-                <fieldset><legend class="sr-only">Regole sulle rettifiche delle schede delle OPT</legend>
-                    <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
-                        <span><strong>Consenti alle OPT di rettificare le schede già inviate</strong>
-                        <span class="campo-aiuto">Se la togli, le schede già inviate e quelle già rettificate restano come sono.</span></span></label>
-                    <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
-                        <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
-                </fieldset>
-                <div class="form-submit">
-                    <button class="btn btn-primary" type="submit">Salva regole</button>
-                    <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-opt" hidden>Ricarica le regole</button>
-                    <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-opt">Annulla</button>
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-correzioni-schede">Schede degli operatori</h3>
+                    <p id="spiega-correzioni-schede">Gli operatori correggono dal monitoraggio la propria scheda di un trimestre già inviata.</p>
+                    <p class="stato-impostazione" id="stato-correzioni-schede"></p>
                 </div>
-            </form>
-            <p class="picus-esito esito-rettifiche" id="config-correzioni-esito" role="status"></p>
-        </section>
-        <section class="rettifiche-blocco" aria-labelledby="sezione-correzioni-schede">
-            <h3 id="sezione-correzioni-schede">Schede degli operatori</h3>
-            <p class="picus-meta">Gli operatori rettificano la propria scheda dalla scheda trimestrale, aprendo il trimestre già inviato. I totali usano solo i valori in vigore.</p>
-            <div class="stato-rettifiche" id="riquadro-correzioni-schede" data-stato="">
-                <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
-                <div class="stato-rettifiche-testo">
-                    <strong id="titolo-correzioni-schede">Regole sulle rettifiche</strong>
-                    <p id="stato-correzioni-schede" role="status"></p>
-                </div>
-                <div class="picus-actions">
-                    <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-schede" aria-controls="config-correzioni-schede" aria-expanded="false" disabled>Modifica regole</button>
-                    <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-schede" hidden>Riprova il caricamento</button>
-                </div>
+                <button class="leva" type="button" role="switch" id="leva-correzioni-schede" aria-checked="false" disabled
+                        aria-labelledby="titolo-correzioni-schede" aria-describedby="spiega-correzioni-schede stato-correzioni-schede"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-regole-correzioni-schede" hidden>Riprova</button>
             </div>
-            <form id="config-correzioni-schede" class="picus-form form-layout regole-rettifiche" hidden>
-                <fieldset><legend class="sr-only">Regole sulle rettifiche delle schede degli operatori</legend>
-                    <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
-                        <span><strong>Consenti agli operatori di rettificare le schede già inviate</strong>
-                        <span class="campo-aiuto">Se la togli, le schede già inviate e quelle già rettificate restano come sono.</span></span></label>
-                    <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
-                        <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
-                </fieldset>
-                <div class="form-submit">
-                    <button class="btn btn-primary" type="submit">Salva regole</button>
-                    <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-schede" hidden>Ricarica le regole</button>
-                    <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-schede">Annulla</button>
-                </div>
-            </form>
-            <p class="picus-esito esito-rettifiche" id="config-correzioni-schede-esito" role="status"></p>
-        </section>
+        </div>
+        <form class="scadenza-rettifiche" id="scadenza-correzioni-opt" novalidate hidden>
+            <label class="campo" for="data-correzioni-opt">Schede delle OPT: aperte fino al</label>
+            <div class="campo-con-azione">
+                <input class="form-control" id="data-correzioni-opt" name="scadenza" type="date" aria-describedby="aiuto-correzioni-opt">
+                <button class="btn btn-primary" type="submit">Salva</button>
+            </div>
+            <p class="campo-aiuto" id="aiuto-correzioni-opt">Lasciala vuota per non fissare una scadenza. Il giorno scelto è compreso.</p>
+        </form>
+        <p class="picus-esito" id="config-correzioni-esito" role="status"></p>
+        <form class="scadenza-rettifiche" id="scadenza-correzioni-schede" novalidate hidden>
+            <label class="campo" for="data-correzioni-schede">Schede degli operatori: aperte fino al</label>
+            <div class="campo-con-azione">
+                <input class="form-control" id="data-correzioni-schede" name="scadenza" type="date" aria-describedby="aiuto-correzioni-schede">
+                <button class="btn btn-primary" type="submit">Salva</button>
+            </div>
+            <p class="campo-aiuto" id="aiuto-correzioni-schede">Lasciala vuota per non fissare una scadenza. Il giorno scelto è compreso.</p>
+        </form>
+        <p class="picus-esito" id="config-correzioni-schede-esito" role="status"></p>
     </section>
-    <section id="impostazioni-privacy" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
+    <section id="impostazioni-privacy" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Privacy dei dati</h2>
-            <p>Con l’oscuramento attivo, prima di salvare la descrizione di una richiesta PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto come «Persona 1». Vale per le richieste inviate da quel momento.</p>
+            <p>Prima di salvare la descrizione di una richiesta, PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto.</p>
         </header>
-        <div class="stato-rettifiche" id="riquadro-privacy" data-stato="">
-            <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#shield"></use></svg></span>
-            <div class="stato-rettifiche-testo">
-                <strong id="titolo-privacy">Oscuramento dei dati personali</strong>
-                <p id="stato-privacy" role="status"></p>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
+                    <p id="spiega-privacy">Vale per le richieste inviate da quando lo attivi.</p>
+                    <p class="stato-impostazione" id="stato-privacy"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-privacy" aria-checked="false" disabled
+                        aria-labelledby="titolo-privacy" aria-describedby="spiega-privacy stato-privacy"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-privacy" hidden>Riprova</button>
             </div>
-            <div class="picus-actions">
-                <button type="button" class="btn btn-primary" id="cambia-privacy" hidden>Attiva l’oscuramento</button>
-                <button type="button" class="btn btn-secondary" id="riprova-privacy" hidden>Riprova il caricamento</button>
+            <div class="riga-impostazione" id="riga-servizio-privacy" hidden>
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-servizio-privacy">Stato del servizio</h3>
+                    <p id="spiega-servizio-privacy"></p>
+                </div>
+                <p class="stato-impostazione" id="stato-servizio-privacy"></p>
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>

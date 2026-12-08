@@ -1,14 +1,17 @@
 /**
- * Impostazione «Privacy dei dati» del Banco: lettura alla prima apertura della scheda, avviso con il servizio non
- * disponibile, attivazione diretta, disattivazione con conferma, conflitto con un altro account ed errori.
+ * Scheda «Privacy dei dati» del Banco: lettura quando la scheda si vede e a ogni nuova apertura delle impostazioni,
+ * interruttore dell'oscuramento (attivare subito, disattivare con conferma), stato del servizio, conflitto con un altro
+ * account, errori, letture e salvataggi di un'apertura precedente che arrivano tardi.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { initPrivacyBanco } from '../../main/resources/static/js/impostazioni-privacy.js';
+import { descriviPrivacy, initPrivacyBanco } from '../../main/resources/static/js/impostazioni-privacy.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const ENDPOINT = '/api/richieste/privacy';
+const NON_RISPONDE_ATTIVO = 'Il servizio che oscura i dati non risponde: finché non torna, le OPT inviano le richieste '
+    + 'senza descrizione.';
 
 const nodo = (tag, id, campi = {}) => Object.assign(new NodoFinto(tag, { id }), campi);
 
@@ -36,16 +39,19 @@ function serverPrivacy(iniziale = {}) {
 function paginaPrivacy(t, server, { visibile = false } = {}) {
     const chiamate = [];
     const ascoltatori = new Map();
+    const sezione = nodo('section', 'impostazioni');
     const nodi = {
-        impostazioni: nodo('section', 'impostazioni'),
         pannello: nodo('section', 'impostazioni-privacy', { hidden: !visibile }),
-        riquadro: nodo('div', 'riquadro-privacy'),
-        titolo: nodo('strong', 'titolo-privacy'),
+        leva: nodo('button', 'leva-privacy', { disabled: true }),
         stato: nodo('p', 'stato-privacy'),
-        cambia: nodo('button', 'cambia-privacy', { hidden: true, className: 'btn btn-primary' }),
+        rigaServizio: nodo('div', 'riga-servizio-privacy', { hidden: true }),
+        spiegaServizio: nodo('p', 'spiega-servizio-privacy'),
+        statoServizio: nodo('p', 'stato-servizio-privacy'),
         riprova: nodo('button', 'riprova-privacy', { hidden: true }),
         esito: nodo('p', 'privacy-esito')
     };
+    nodi.leva.setAttribute('aria-checked', 'false');
+    nodi.pannello.closest = selettore => (selettore === '.area-panel' ? sezione : null);
     const perId = new Map(Object.values(nodi).map(n => [n.id, n]));
     const documento = {
         getElementById: id => perId.get(id) ?? null,
@@ -73,12 +79,18 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
             else delete globalThis[nome];
         }
     });
+    const attendi = async () => {
+        for (let i = 0; i < 3; i++) await new Promise(setImmediate);
+    };
+    const pubblicaEAttendi = async (evento, dettaglio) => {
+        pubblica(evento, dettaglio, documento);
+        await attendi();
+    };
     const mostraScheda = async () => {
         nodi.pannello.hidden = false;
-        pubblica(EVENTI.SCHEDA_MOSTRATA, nodi.pannello, documento);
-        await new Promise(setImmediate);
+        await pubblicaEAttendi(EVENTI.SCHEDA_MOSTRATA, { pannello: nodi.pannello });
     };
-    /** Clic sul pulsante; con un valore risponde al dialog di conferma che si apre. */
+    /** Clic sull'interruttore; con un valore risponde al dialog di conferma che si apre. */
     const clic = async (pulsante, risposta) => {
         const azione = pulsante.dispatch('click');
         await new Promise(setImmediate);
@@ -89,154 +101,251 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
             await dialog.dispatch('close');
         }
         await azione;
+        await attendi();
     };
-    return { ...nodi, chiamate, documento, mostraScheda, clic, avvia: () => initPrivacyBanco() };
+    const letture = () => chiamate.filter(({ metodo }) => metodo === 'GET').length;
+    return {
+        ...nodi, sezione, chiamate, documento, letture, mostraScheda, pubblicaEAttendi, clic,
+        avvia: () => initPrivacyBanco()
+    };
 }
 
-test('la scheda si legge alla prima apertura e mostra l’oscuramento attivo', async t => {
+test('la scheda si legge quando si vede: interruttore acceso, data della scelta e servizio disponibile', async t => {
     const pagina = paginaPrivacy(t, serverPrivacy());
     await pagina.avvia();
     assert.deepEqual(pagina.chiamate, [], 'finché la scheda è nascosta non si legge nulla');
 
     await pagina.mostraScheda();
     assert.deepEqual(pagina.chiamate.map(({ metodo, url }) => [metodo, url]), [['GET', ENDPOINT]]);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo');
-    assert.equal(pagina.riquadro.dataset.stato, 'attivo');
-    assert.match(pagina.stato.textContent, /^Le descrizioni delle nuove richieste si salvano con i dati personali oscurati\. Ultima modifica il .*2026.*\(ora di Roma\)\.$/);
-    assert.equal(pagina.cambia.hidden, false);
-    assert.equal(pagina.cambia.textContent, 'Disattiva l’oscuramento');
-    assert.equal(pagina.cambia.className, 'btn btn-secondary');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.leva.disabled, false);
+    assert.equal(pagina.stato.textContent, 'Attivo dal 5 dic 2026, 10:30');
+    assert.equal(pagina.stato.dataset.tono, 'ok');
+    assert.equal(pagina.rigaServizio.hidden, false);
+    assert.equal(pagina.statoServizio.textContent, 'Disponibile');
+    assert.equal(pagina.statoServizio.dataset.tono, 'ok');
+    assert.equal(pagina.spiegaServizio.textContent, 'Il servizio che oscura i dati risponde.');
 
     await pagina.mostraScheda();
-    assert.equal(pagina.chiamate.length, 1, 'riaprire la scheda non rilegge');
+    assert.equal(pagina.letture(), 1, 'tornare sulla scheda nella stessa apertura non rilegge');
 });
 
-test('se la scheda è già visibile all’avvio si legge subito', async t => {
-    const pagina = paginaPrivacy(t, serverPrivacy(), { visibile: true });
-    await pagina.avvia();
-    assert.equal(pagina.chiamate.length, 1);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo');
-});
-
-test('con il servizio non disponibile avvisa che le OPT inviano le richieste senza descrizione', async t => {
-    const pagina = paginaPrivacy(t, serverPrivacy({ servizioDisponibile: false, aggiornataIl: null }));
-    await pagina.avvia();
-    await pagina.mostraScheda();
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo, servizio non disponibile');
-    assert.equal(pagina.riquadro.dataset.stato, 'sospeso');
-    assert.equal(pagina.stato.textContent, 'Il servizio che oscura i dati non risponde: finché non torna, '
-        + 'le OPT inviano le richieste senza descrizione.');
-    assert.equal(pagina.cambia.textContent, 'Disattiva l’oscuramento');
-});
-
-test('disattivare chiede conferma: annullando non cambia nulla, confermando salva con la versione letta', async t => {
+test('a ogni nuova apertura delle impostazioni la scheda visibile si rilegge', async t => {
     const server = serverPrivacy();
-    const pagina = paginaPrivacy(t, server);
+    const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    await pagina.mostraScheda();
+    assert.equal(pagina.letture(), 1, 'già visibile all’avvio: si legge subito');
 
-    await pagina.clic(pagina.cambia, 'annulla');
+    server.stato.oscuramentoAttivo = false;
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    assert.equal(pagina.letture(), 2);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+
+    await pagina.pubblicaEAttendi(EVENTI.SEZIONE_MOSTRATA, { pannello: pagina.sezione });
+    assert.equal(pagina.letture(), 3, 'senza protezione conta il ritorno nella sezione');
+    await pagina.pubblicaEAttendi(EVENTI.SEZIONE_MOSTRATA, { pannello: nodo('section', 'richieste') });
+    assert.equal(pagina.letture(), 3, 'un’altra sezione non legge le impostazioni');
+});
+
+test('con il servizio non disponibile lo dice, con il testo giusto per l’interruttore acceso o spento', async t => {
+    const server = serverPrivacy({ servizioDisponibile: false, aggiornataIl: null });
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    await pagina.avvia();
+    assert.equal(pagina.statoServizio.textContent, 'Non disponibile');
+    assert.equal(pagina.statoServizio.dataset.tono, 'no');
+    assert.equal(pagina.spiegaServizio.textContent, NON_RISPONDE_ATTIVO);
+    assert.equal(pagina.stato.textContent, '', 'senza modifiche registrate l’interruttore basta');
+});
+
+test('disattivare chiede conferma: annullando non cambia nulla, confermando salva con la revisione letta', async t => {
+    const server = serverPrivacy();
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    await pagina.avvia();
+
+    await pagina.clic(pagina.leva, 'annulla');
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo');
-    assert.equal(pagina.cambia.disabled, false);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.leva.disabled, false);
     assert.match(pagina.documento._dialog.querySelector('#testo-conferma-presa').textContent, /Quelle già salvate restano oscurate/);
 
-    await pagina.clic(pagina.cambia, 'conferma');
-    const salvataggi = pagina.chiamate.filter(({ metodo }) => metodo === 'PUT');
-    assert.deepEqual(salvataggi, [{ metodo: 'PUT', url: ENDPOINT, corpo: { oscuramentoAttivo: false, versioneRecord: 3 } }]);
+    await pagina.clic(pagina.leva, 'conferma');
+    assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT'),
+        [{ metodo: 'PUT', url: ENDPOINT, corpo: { oscuramentoAttivo: false, versioneRecord: 3 } }]);
     assert.equal(server.stato.oscuramentoAttivo, false);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento disattivato');
-    assert.equal(pagina.riquadro.dataset.stato, 'disattivo');
-    assert.match(pagina.stato.textContent, /^Le descrizioni delle nuove richieste si salvano come le scrivono le OPT\. Ultima modifica il /);
-    assert.equal(pagina.cambia.textContent, 'Attiva l’oscuramento');
-    assert.equal(pagina.cambia.className, 'btn btn-primary');
-    assert.equal(pagina.cambia.disabled, false);
-    assert.equal(pagina.esito.textContent, 'Oscuramento disattivato.');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.leva.getAttribute('aria-busy'), null);
+    assert.equal(pagina.leva.disabled, false);
+    assert.equal(pagina.stato.textContent, 'Disattivato dal 5 dic 2026, 12:15');
+    assert.equal(pagina.stato.dataset.tono, undefined);
 });
 
-test('attivare non chiede conferma e invia la versione letta', async t => {
+test('attivare non chiede conferma e invia la revisione letta', async t => {
     const server = serverPrivacy({ oscuramentoAttivo: false, versioneRecord: 8 });
-    const pagina = paginaPrivacy(t, server);
+    const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    await pagina.mostraScheda();
-    assert.equal(pagina.riquadro.dataset.stato, 'disattivo');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
 
-    await pagina.clic(pagina.cambia);
+    await pagina.clic(pagina.leva);
     assert.equal(pagina.documento._dialog, undefined, 'nessun dialog per attivare');
     assert.deepEqual(pagina.chiamate.at(-1), { metodo: 'PUT', url: ENDPOINT, corpo: { oscuramentoAttivo: true, versioneRecord: 8 } });
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo');
-    assert.equal(pagina.esito.textContent, 'Oscuramento attivato.');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.esito.textContent, '');
 });
 
 test('se un altro account l’ha cambiata nel frattempo rilegge e mostra l’impostazione in vigore', async t => {
     const server = serverPrivacy({ oscuramentoAttivo: false });
-    const pagina = paginaPrivacy(t, server);
+    const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    await pagina.mostraScheda();
     // Un altro account del Banco attiva l'oscuramento dopo la lettura.
     Object.assign(server.stato, { oscuramentoAttivo: true, versioneRecord: 4 });
 
-    await pagina.clic(pagina.cambia);
+    await pagina.clic(pagina.leva);
     assert.deepEqual(pagina.chiamate.map(({ metodo }) => metodo), ['GET', 'PUT', 'GET']);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo');
-    assert.equal(pagina.cambia.textContent, 'Disattiva l’oscuramento');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
     assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato l’impostazione nel frattempo/);
 
-    // La scelta ripetuta parte dalla versione appena riletta.
-    await pagina.clic(pagina.cambia, 'conferma');
+    // La scelta ripetuta parte dalla revisione appena riletta.
+    await pagina.clic(pagina.leva, 'conferma');
     assert.deepEqual(pagina.chiamate.at(-1).corpo, { oscuramentoAttivo: false, versioneRecord: 4 });
-    assert.equal(pagina.titolo.textContent, 'Oscuramento disattivato');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
 });
 
-test('se dopo il conflitto la rilettura non riesce resta solo «Riprova il caricamento»', async t => {
+test('se dopo il conflitto la rilettura non riesce resta solo «Riprova»', async t => {
     const server = serverPrivacy({ oscuramentoAttivo: false });
-    const pagina = paginaPrivacy(t, server);
+    const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    await pagina.mostraScheda();
     server.stato.versioneRecord = 9;
     server.risposte.lettura = () => Response.json({ messaggio: 'Database non raggiungibile' }, { status: 500 });
 
-    await pagina.clic(pagina.cambia);
-    assert.match(pagina.esito.textContent, /^L’impostazione è cambiata nel frattempo e non si è potuta rileggere\. Database non raggiungibile$/);
-    assert.equal(pagina.cambia.hidden, true);
+    await pagina.clic(pagina.leva);
+    assert.equal(pagina.esito.textContent, 'L’impostazione è cambiata nel frattempo e non si è potuta rileggere. Database non raggiungibile');
+    assert.equal(pagina.leva.hidden, true);
+    assert.equal(pagina.rigaServizio.hidden, true);
     assert.equal(pagina.riprova.hidden, false);
 
     server.risposte.lettura = null;
     await pagina.clic(pagina.riprova);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento disattivato');
-    assert.equal(pagina.cambia.hidden, false);
+    assert.equal(pagina.leva.hidden, false);
+    assert.equal(pagina.leva.disabled, false);
     assert.equal(pagina.riprova.hidden, true);
     assert.equal(pagina.esito.textContent, '');
 });
 
-test('una lettura non riuscita propone di riprovare', async t => {
+test('una lettura non riuscita propone di riprovare e lascia l’interruttore inattivo', async t => {
     const server = serverPrivacy();
     server.risposte.lettura = () => Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 });
-    const pagina = paginaPrivacy(t, server);
+    const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    await pagina.mostraScheda();
     assert.equal(pagina.esito.textContent, 'Servizio non disponibile');
-    assert.equal(pagina.stato.textContent, '');
-    assert.equal(pagina.cambia.hidden, true);
+    assert.equal(pagina.leva.hidden, true);
+    assert.equal(pagina.leva.disabled, true);
     assert.equal(pagina.riprova.hidden, false);
+
+    await pagina.clic(pagina.leva);
+    assert.equal(pagina.letture(), 1, 'senza impostazione letta l’interruttore non fa nulla');
 
     server.risposte.lettura = null;
     await pagina.clic(pagina.riprova);
-    assert.equal(pagina.titolo.textContent, 'Oscuramento attivo');
-    assert.equal(pagina.chiamate.length, 2);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.letture(), 2);
 });
 
-test('un salvataggio rifiutato lascia l’impostazione com’era e il pulsante usabile', async t => {
+test('un salvataggio rifiutato lascia l’impostazione com’era e l’interruttore usabile', async t => {
     const server = serverPrivacy({ oscuramentoAttivo: false });
     server.risposte.salvataggio = () => Response.json({ messaggio: 'Richiesta non valida', campi: {} }, { status: 400 });
-    const pagina = paginaPrivacy(t, server);
+    const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    await pagina.mostraScheda();
 
-    await pagina.clic(pagina.cambia);
+    await pagina.clic(pagina.leva);
     assert.equal(pagina.esito.textContent, 'Richiesta non valida');
-    assert.equal(pagina.titolo.textContent, 'Oscuramento disattivato');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
     assert.equal(server.stato.oscuramentoAttivo, false);
-    assert.equal(pagina.cambia.disabled, false);
-    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 1, 'nessuna rilettura fuori dal conflitto');
+    assert.equal(pagina.leva.disabled, false);
+    assert.equal(pagina.letture(), 1, 'nessuna rilettura fuori dal conflitto');
+});
+
+/** Risposta che il test consegna quando vuole, per una lettura o un salvataggio lenti. */
+function rispostaInSospeso() {
+    let consegna;
+    const risposta = new Promise(risolvi => { consegna = risolvi; });
+    return { risposta, consegna };
+}
+
+test('una lettura di un’apertura precedente ancora in corso non vale per la nuova, che rilegge e riattiva l’interruttore', async t => {
+    const server = serverPrivacy({ oscuramentoAttivo: false });
+    const lenta = rispostaInSospeso();
+    server.risposte.lettura = () => lenta.risposta;
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    void pagina.avvia();
+    await new Promise(setImmediate);
+    assert.equal(pagina.leva.disabled, true);
+
+    // Si esce e si rientra: la nuova apertura legge subito, senza aspettare quella vecchia.
+    server.risposte.lettura = null;
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    assert.equal(pagina.letture(), 2);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.leva.disabled, false);
+    assert.equal(pagina.leva.getAttribute('aria-busy'), null);
+
+    lenta.consegna(Response.json({ oscuramentoAttivo: true, servizioDisponibile: true, versioneRecord: 1, aggiornataIl: null }));
+    await new Promise(setImmediate);
+    await new Promise(setImmediate);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false', 'il risultato superato si scarta');
+    assert.equal(pagina.leva.disabled, false);
+
+    await pagina.clic(pagina.leva);
+    assert.deepEqual(pagina.chiamate.at(-1).corpo, { oscuramentoAttivo: true, versioneRecord: 3 }, 'si salva sulla revisione nuova');
+});
+
+test('un salvataggio di un’apertura precedente non cambia quella nuova né il suo interruttore', async t => {
+    const server = serverPrivacy({ oscuramentoAttivo: false });
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    await pagina.avvia();
+    const lento = rispostaInSospeso();
+    server.risposte.salvataggio = () => lento.risposta;
+    const salvataggio = pagina.leva.dispatch('click');
+    await new Promise(setImmediate);
+    assert.equal(pagina.leva.disabled, true);
+
+    server.risposte.salvataggio = null;
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    assert.equal(pagina.leva.disabled, false);
+
+    lento.consegna(Response.json({ messaggio: 'Le impostazioni sono bloccate.' }, { status: 400 }));
+    await salvataggio;
+    await new Promise(setImmediate);
+    assert.equal(pagina.esito.textContent, '', 'l’errore della vecchia apertura non compare');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.leva.disabled, false);
+});
+
+test('se mentre si conferma la disattivazione comincia un’altra apertura, la scelta non parte', async t => {
+    const server = serverPrivacy();
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    await pagina.avvia();
+    const azione = pagina.leva.dispatch('click');
+    await new Promise(setImmediate);
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    const dialog = pagina.documento._dialog;
+    dialog.returnValue = 'conferma';
+    await dialog.dispatch('close');
+    await azione;
+    await new Promise(setImmediate);
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
+    assert.equal(server.stato.oscuramentoAttivo, true);
+});
+
+test('descriviPrivacy: data della scelta solo se c’è, servizio con il testo per lo stato dell’interruttore', () => {
+    assert.deepEqual(descriviPrivacy({ oscuramentoAttivo: false, servizioDisponibile: false, aggiornataIl: null }), {
+        stato: { testo: '', tono: '' },
+        servizio: {
+            testo: 'Non disponibile', tono: 'no',
+            spiega: 'Il servizio che oscura i dati non risponde: se attivi l’oscuramento, finché non torna le OPT '
+                + 'inviano le richieste senza descrizione.'
+        }
+    });
+    assert.equal(descriviPrivacy({ oscuramentoAttivo: true, servizioDisponibile: false }).servizio.spiega, NON_RISPONDE_ATTIVO);
+    assert.equal(descriviPrivacy({ oscuramentoAttivo: false, servizioDisponibile: true, aggiornataIl: '2026-07-01T08:00:00Z' })
+        .stato.testo, 'Disattivato dal 1 lug 2026, 10:00');
 });
