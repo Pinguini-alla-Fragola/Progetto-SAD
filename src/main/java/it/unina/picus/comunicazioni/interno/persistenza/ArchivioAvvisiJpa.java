@@ -60,11 +60,23 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
                 .executeUpdate();
     }
 
+    /** Con i riferimenti che l'elenco degli annullamenti mostra e filtra (V68). */
     @Override
     public void registraAnnullamento(RichiestaAnnullata richiesta, UUID destinatarioId, Instant istante) {
-        registraSullaPratica(TipoAvviso.RICHIESTA_ANNULLATA,
-                new RiferimentoPratica(richiesta.richiestaId(), richiesta.nomeMisura(), richiesta.comuneCodice()),
-                destinatarioId, istante);
+        entityManager.createNativeQuery("""
+                insert into comunicazioni_avvisi_operativi
+                    (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
+                     tipo_destinatario, inviata_il, titolare_id, appuntamento_il)
+                values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune,
+                        :tipoDestinatario, :inviata, :titolare, :appuntamento)
+                on conflict do nothing
+                """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiesta.richiestaId())
+                .setParameter("destinatario", destinatarioId).setParameter("tipo", TipoAvviso.RICHIESTA_ANNULLATA.name())
+                .setParameter("istante", istante).setParameter("misura", richiesta.nomeMisura())
+                .setParameter("comune", richiesta.comuneCodice())
+                .setParameter("tipoDestinatario", richiesta.destinatario() == null ? null : richiesta.destinatario().name())
+                .setParameter("inviata", richiesta.inviataIl()).setParameter("titolare", richiesta.titolareId())
+                .setParameter("appuntamento", richiesta.appuntamentoIl()).executeUpdate();
     }
 
     @Override

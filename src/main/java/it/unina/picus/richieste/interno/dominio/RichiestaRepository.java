@@ -105,6 +105,15 @@ public interface RichiestaRepository {
      */
     Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti);
 
+    /**
+     * Legge dallo storico chi ha portato la pratica nello stato indicato, l'ultima volta che è successo.
+     *
+     * @param richiestaId pratica
+     * @param stato stato di arrivo della transizione
+     * @return autore e istante; vuoto se la transizione precede lo storico o non c'è
+     */
+    Optional<OrigineTransizione> origineIngresso(UUID richiestaId, StatoRichiesta stato);
+
     /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
     Map<UUID, Integer> carichiConfermati(Instant da);
 

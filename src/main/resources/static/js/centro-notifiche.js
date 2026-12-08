@@ -223,6 +223,8 @@ class CentroNotifiche {
         });
         parti.tutte.addEventListener('click', () => this.segnaTutte());
         this.doc.addEventListener('comunicazioni:ricezione-confermata', this.aggiornaContatore);
+        // Un avviso letto fuori dalla campanella, per esempio aprendolo nella vista «Avvisi».
+        this.doc.addEventListener('notifiche:lette', this.aggiornaContatore);
         quandoTornaVisibile(() => {
             void this.aggiornaContatore();
             if (this.aperto) void this.carica(0);
