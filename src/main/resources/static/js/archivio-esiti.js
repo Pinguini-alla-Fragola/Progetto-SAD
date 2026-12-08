@@ -389,7 +389,8 @@ export class ArchivioEsiti {
             this.#azione += 1;
             const azione = this.#azione;
             await this.#elenco.vaiA(pagina);
-            if (azione !== this.#azione || this.#posizione.pagina !== pagina) return;
+            // Il dialog chiuso è già non aperto prima che arrivi l'evento «close», che cambia l'azione.
+            if (azione !== this.#azione || !this.#pannello?.aperto || this.#posizione.pagina !== pagina) return;
             prossima = this.#voci[0];
         }
         if (prossima) this.apri(prossima.voce, prossima.riga.querySelector('.riga-compatta-apri'));
