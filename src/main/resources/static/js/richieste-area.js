@@ -106,8 +106,12 @@ const elenchiRichieste = new WeakMap();
 /**
  * Elenco delle richieste chiesto al server una pagina alla volta: ricerca, stato e ordine valgono su tutta la coda
  * del Banco o su tutte le richieste della OPT. Una nuova chiamata ricarica la pagina mostrata con gli stessi filtri.
+ *
+ * @param {'banco' | 'opt'} area area dell'account
+ * @param {{primaDiMostrare?: (pagina: object) => void}} [opzioni] chiamata a ogni pagina mostrata; vale solo alla
+ *     prima chiamata, che crea l'elenco
  */
-export async function caricaRichieste(area) {
+export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
     const banco = area === 'banco';
     const box = document.getElementById(banco ? 'coda' : 'richieste-mie');
     if (!box) return;
@@ -115,6 +119,7 @@ export async function caricaRichieste(area) {
     if (!elenco) {
         const utente = document.body?.dataset?.utente;
         elenco = new ElencoPaginato(box, {
+            primaDiMostrare,
             leggi: async parametri => {
                 const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri);
                 const richieste = banco

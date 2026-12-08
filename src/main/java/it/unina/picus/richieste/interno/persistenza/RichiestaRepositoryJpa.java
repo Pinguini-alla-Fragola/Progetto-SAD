@@ -304,6 +304,32 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
+    public void registraAperturaCoda(UUID accountId, Instant istante) {
+        // Due schede aperte insieme non sbagliano il contatore: vince l'apertura più recente.
+        entityManager.createNativeQuery("""
+                insert into richieste_aperture_coda (account_id, aperta_il) values (:account, :istante)
+                on conflict (account_id) do update
+                    set aperta_il = greatest(richieste_aperture_coda.aperta_il, excluded.aperta_il)
+                """)
+                .setParameter("account", accountId)
+                .setParameter("istante", istante)
+                .executeUpdate();
+    }
+
+    @Override
+    public long contaArriviDopoAperturaCoda(UUID accountId) {
+        return ((Number) entityManager.createNativeQuery("""
+                select count(*) from richieste r
+                 where r.stato = :stato
+                   and r.inviata_il > coalesce((select a.aperta_il from richieste_aperture_coda a
+                                                 where a.account_id = :account), '-infinity')
+                """)
+                .setParameter("stato", StatoRichiesta.CREATA.name())
+                .setParameter("account", accountId)
+                .getSingleResult()).longValue();
+    }
+
+    @Override
     public List<EsitoArchiviato> archivioEsiti(FiltroArchivio filtro, Paginazione pagina) {
         // Stesso ordine dell'indice dell'archivio, letto in un verso o nell'altro: senza data in fondo ai recenti.
         String ordine = filtro.ricerca().piuRecentiPrima()

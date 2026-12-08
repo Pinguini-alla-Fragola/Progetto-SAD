@@ -79,14 +79,24 @@ public interface InvioRichiesteApi {
     CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca);
 
     /**
-     * Conta le richieste inviate dalle OPT e non ancora prese in carico, per il contatore della voce «Richieste» del
-     * Banco: le richieste nuove non sono notifiche personali, ma lavoro comune a tutti gli account del Banco.
+     * Conta le richieste arrivate dopo l'ultima apertura della Coda di questo account e non ancora prese in carico,
+     * per il contatore della voce «Richieste» del Banco. Le richieste da prendere in carico restano lavoro comune
+     * di tutti gli account e si vedono nella Coda; il contatore dice solo che cosa è arrivato di nuovo.
      *
      * @param attore identità verificata del Banco
-     * @return numero di richieste nello stato {@link StatoRichiesta#CREATA}
+     * @return richieste nello stato {@link StatoRichiesta#CREATA} inviate dopo l'ultima apertura, tutte se l'account
+     *         non ha mai aperto la Coda
      * @throws SecurityException se l'attore non è il Banco
      */
     long contaRichiesteNuove(IdentitaAutenticata attore);
+
+    /**
+     * Registra che l'account del Banco ha aperto la Coda: il contatore delle richieste nuove riparte da zero.
+     *
+     * @param attore identità verificata del Banco
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    void segnaCodaAperta(IdentitaAutenticata attore);
 
     /**
      * Ricerca in un elenco di richieste, valida su tutto l'elenco e non solo sulla pagina.

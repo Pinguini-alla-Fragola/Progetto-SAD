@@ -149,6 +149,22 @@ public interface RichiestaRepository {
     Map<StatoRichiesta, Long> contaCodaPerStato();
 
     /**
+     * Registra che l'account del Banco ha aperto la Coda: il suo contatore delle richieste nuove riparte da qui.
+     *
+     * @param accountId account del Banco
+     * @param istante apertura
+     */
+    void registraAperturaCoda(UUID accountId, Instant istante);
+
+    /**
+     * Conta le richieste Creata inviate dopo l'ultima apertura della Coda dell'account, tutte se non l'ha mai aperta.
+     *
+     * @param accountId account del Banco
+     * @return richieste arrivate e non ancora prese in carico
+     */
+    long contaArriviDopoAperturaCoda(UUID accountId);
+
+    /**
      * Legge una pagina dell'archivio degli esiti: le sole pratiche Confermate, Rifiutate o Annullate, per data
      * dell'esito con l'identificativo come spareggio. Gli esiti senza data sono i più vecchi: dopo gli altri
      * dal più recente, prima degli altri dal meno recente; un periodo li esclude.

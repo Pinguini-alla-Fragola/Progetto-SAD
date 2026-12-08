@@ -2,6 +2,7 @@ import { setupWorkspace } from './workspace.js';
 import { renderList } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { caricaRichieste } from './richieste-area.js';
+import { seguiCodaBanco } from './coda-banco.js';
 import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
 import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
@@ -79,7 +80,7 @@ export function avviaDashboard() {
             ['privacy dei dati', initPrivacyBanco],
             ['registro delle operazioni', () => import('./registro-operazioni.js')
                 .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
-            ['richieste', () => caricaRichieste(area)],
+            ['richieste', () => seguiCodaBanco()],
             ['archivio degli esiti', () => import('./archivio-esiti.js')
                 .then(({ initArchivioEsiti }) => initArchivioEsiti())],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
