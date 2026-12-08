@@ -16,8 +16,8 @@ test('il template carica il modulo, usa la testata condivisa e include una volta
     assert.match(html, /<main id="contenuto"[^>]*data-richiesta-id=\$\{richiestaId\}/);
     assert.match(html, /dettaglio-parti :: testataPratica\(~\{:: fattiTitolare\}, ~\{:: vociTitolare\}\)/);
     assert.equal(html.match(/dettaglio-parti :: annullamento\}/g)?.length, 1);
-    assert.match(html, /<button id="menu-annulla" class="rischio" type="button" role="menuitem">/,
-        'la voce del menu ⋯ che apre il dialog');
+    assert.match(html, /<button th:replace="~\{richieste\/dettaglio-parti :: ingressoAnnullamento\}"><\/button>/,
+        'la voce del menu ⋯ che apre il dialog, dal frammento condiviso');
     assert.match(html, /<a class="btn btn-primary" href="\/richieste\/nuova">[\s\S]*?Invia nuova richiesta<\/a>/);
 });
 
