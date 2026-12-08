@@ -100,7 +100,8 @@ function avviaComunicazioneInviata(pagina, id) {
         filtro.replaceChildren(...FILTRI.map(([valore, etichetta, tiene]) => {
             const pulsante = el('button', null, 'list-pill');
             pulsante.type = 'button';
-            pulsante.append(el('span', etichetta), el('b', String(stato.riscontri.filter(tiene).length)));
+            const quanti = stato.riscontri.filter(riscontro => tiene(riscontro)).length;
+            pulsante.append(el('span', etichetta), el('b', String(quanti)));
             pulsante.addEventListener('click', () => {
                 if (stato.filtro === valore) return;
                 stato.filtro = valore;
@@ -116,7 +117,7 @@ function avviaComunicazioneInviata(pagina, id) {
     function disegna(fuocoPagine = false) {
         for (const [valore, pulsante] of pulsantiFiltro) pulsante.setAttribute('aria-pressed', String(valore === stato.filtro));
         const tiene = FILTRI.find(([valore]) => valore === stato.filtro)[2];
-        const scelti = stato.riscontri.filter(tiene);
+        const scelti = stato.riscontri.filter(riscontro => tiene(riscontro));
         const pagineTotali = Math.max(1, Math.ceil(scelti.length / DESTINATARI_PER_PAGINA));
         stato.pagina = Math.min(stato.pagina, pagineTotali - 1);
         const primo = stato.pagina * DESTINATARI_PER_PAGINA;
