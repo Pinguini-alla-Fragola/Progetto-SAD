@@ -5,13 +5,48 @@
 <!--/* Blocchi usati sia dalla vista della richiesta confermata sia da quella in lavorazione: definirli una volta
        evita markup e identificativi duplicati nel template principale. */-->
 <dl th:fragment="datiRiepilogo" class="request-facts-grid">
-    <div th:if="${nomeOptRichiedente != null and !vistaTitolare}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
-    <div th:unless="${vistaTitolare}"><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
+    <div th:if="${nomeOptRichiedente != null}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
+    <div><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
     <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
     <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
     <div th:if="${dettaglio.personeNucleo != null}"><dt>Persone a cui serve la misura</dt><dd th:text="${dettaglio.personeNucleo}"></dd></div>
     <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
 </dl>
+
+<!--/* Testata della pratica, uguale in ogni vista: titolo, fatti principali con icona, tappe e menu «Altre azioni».
+       La vista passa i fatti e le proprie voci di menu come frammenti th:block; «Copia l’identificativo» c'è sempre.
+       Le tappe usano `tappa` per le pratiche aperte o confermate, `tappaChiusura` ed `etichettaChiusura` per quelle
+       annullate o rifiutate: i passi prima sono fatti, quello in cui si è fermata è perso, l'ultimo dice l'esito. */-->
+<header th:fragment="testataPratica(fatti, voci)" class="pratica-testata">
+    <div class="pratica-titolo">
+        <h1 th:text="${richiesta.nomeMisura}">Misura</h1>
+        <ul class="fatti-testa" th:insert="${fatti}"></ul>
+    </div>
+    <div class="testa-dx">
+        <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa != null}">
+            <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} }"
+                th:class="${passo.index == tappa ? 'ora' : (passo.index < tappa ? 'fatta' : null)}"
+                th:attr="aria-current=${passo.index == tappa ? 'step' : null}" th:text="${nome}"></li>
+        </ol>
+        <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa == null and tappaChiusura != null}">
+            <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione'} }"
+                th:class="${passo.index < tappaChiusura ? 'fatta' : (passo.index == tappaChiusura ? 'persa' : null)}"><span th:text="${nome}"></span><span class="sr-only" th:if="${passo.index == tappaChiusura}">, interrotta qui</span></li>
+            <li class="chiusa" aria-current="step" th:text="${etichettaChiusura}">Annullata</li>
+        </ol>
+        <div class="menu-altro" data-menu-altro>
+            <button id="menu-altro-pulsante" class="btn btn-secondary btn-icona" type="button" aria-label="Altre azioni"
+                    title="Altre azioni" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-altro-voci"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#more"></use></svg></button>
+            <div id="menu-altro-voci" class="menu-altro-voci" role="menu" aria-labelledby="menu-altro-pulsante" hidden>
+                <button id="menu-copia-id" type="button" role="menuitem" th:attr="data-copia=${richiesta.id}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia l’identificativo</button>
+                <th:block th:insert="${voci}"></th:block>
+            </div>
+            <p class="menu-altro-esito" role="status" aria-live="polite" hidden></p>
+        </div>
+    </div>
+</header>
+
+<!--/* Un fatto della testata: icona dello sprite e testo. */-->
+<li th:fragment="fatto(icona, testo)"><svg class="icon" aria-hidden="true"><use th:href="${'/img/icons.svg#' + icona}"></use></svg><span th:text="${testo}"></span></li>
 
 <section th:fragment="bisogno" class="request-section" aria-labelledby="titolo-bisogno">
     <h2 id="titolo-bisogno">Bisogno e contesto</h2>
@@ -68,32 +103,37 @@
     </details>
 </section>
 
-<details th:fragment="annullamento(righe)" class="request-future" id="sezione-annullamento">
-        <summary>Annulla richiesta</summary>
-        <form id="form-annullamento" class="picus-form" method="post" novalidate
-              th:attr="data-motivo-obbligatorio=${motivoAnnullamentoObbligatorio}">
+<!--/* Annullamento per il Banco, la OPT titolare e l'erogatore assegnato: la voce «Annulla la richiesta» del menu della
+       testata (#menu-annulla) apre questo dialog, che è già la conferma. Il motivo è facoltativo solo in Creata, la
+       stessa regola che applica il comando. */-->
+<dialog th:fragment="annullamento" id="dialogo-annullamento" class="picus-dialog confirmation-dialog dialogo-annullamento"
+        aria-labelledby="titolo-annullamento" aria-describedby="conseguenza-annullamento">
+        <form id="form-annullamento" method="post" novalidate th:attr="data-motivo-obbligatorio=${motivoAnnullamentoObbligatorio}">
+            <h2 id="titolo-annullamento">Annullare la richiesta?</h2>
+            <p id="conseguenza-annullamento" th:text="${banco ? 'L’OPT riceve un avviso e l’eventuale appuntamento non vale più.'
+                : (vistaTitolare ? 'Il Banco riceve un avviso e l’eventuale appuntamento non vale più.'
+                : 'Il Banco e l’OPT ricevono un avviso e l’eventuale appuntamento non vale più.')}"></p>
             <fieldset id="campi-annullamento" class="campi-form" disabled>
                 <label class="campo" for="annullamento-motivo">
-                    <span th:text="${motivoAnnullamentoObbligatorio ? 'Motivo dell’annullamento (obbligatorio)' : 'Motivo dell’annullamento (facoltativo)'}">Motivo dell’annullamento</span>
-                    <textarea id="annullamento-motivo" name="motivo" class="form-control" th:rows="${righe}" maxlength="500"
+                    <span th:text="${motivoAnnullamentoObbligatorio ? 'Motivo (obbligatorio)' : 'Motivo (facoltativo)'}">Motivo</span>
+                    <textarea id="annullamento-motivo" name="motivo" class="form-control" rows="3" maxlength="500"
                               disabled
                               th:required="${motivoAnnullamentoObbligatorio}"
                               aria-describedby="errore-annullamento-motivo"></textarea>
                 </label>
                 <p id="errore-annullamento-motivo" class="field-error picus-errore" role="alert"></p>
-                <div class="picus-actions future-actions">
-                    <button id="annulla-richiesta" type="submit" class="btn btn-danger btn-sm" disabled>Annulla la richiesta</button>
-                </div>
             </fieldset>
-            <div class="picus-actions">
-                <a id="annullamento-rileggi" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Rileggi lo stato corrente</a>
-            </div>
             <p id="esito-annullamento" class="picus-esito" role="status" tabindex="-1"></p>
+            <a id="annullamento-rileggi" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Rileggi lo stato corrente</a>
+            <div class="picus-actions">
+                <button id="annullamento-indietro" type="button" class="btn btn-secondary">Indietro</button>
+                <button id="annulla-richiesta" type="submit" class="btn btn-danger" disabled>Annulla la richiesta</button>
+            </div>
         </form>
-</details>
+</dialog>
 
         <aside th:fragment="riepilogoPratica" class="pratica-riepilogo" aria-labelledby="titolo-riepilogo-pratica">
-            <h2 id="titolo-riepilogo-pratica" th:text="${vistaTitolare ? 'La tua richiesta' : 'Riepilogo'}">Riepilogo</h2>
+            <h2 id="titolo-riepilogo-pratica">Riepilogo</h2>
                 <dl th:replace="~{richieste/dettaglio-parti :: datiRiepilogo}"></dl>
             <th:block th:if="${dettaglio.titolareId != null}"><section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section></th:block>
             <section class="request-section" id="storico-recente" th:if="${banco}" hidden aria-labelledby="titolo-storico">
@@ -105,7 +145,8 @@
                 <p>Identificativo</p>
                 <code th:text="${richiesta.id}"></code>
             </details>
-        <th:block th:if="${annullamentoDisponibile}"><details th:replace="~{richieste/dettaglio-parti :: annullamento(4)}"></details></th:block>
+        <th:block th:if="${annullamentoDisponibile}"><button id="menu-annulla" type="button" class="btn btn-ghost btn-sm annulla-apri">Annulla la richiesta</button>
+            <dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
         </aside>
 </body>
 </html>
