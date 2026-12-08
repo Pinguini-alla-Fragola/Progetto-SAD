@@ -19,6 +19,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.jayway.jsonpath.JsonPath;
+
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
 
@@ -110,7 +112,7 @@ class FlussoEventiTomcatTest {
                 {"misuraId": %d, "tipoDestinatario": "PERSONA", "comuneCodice": "napoli",
                  "description": "Descrizione di prova"}""".formatted(misuraId));
         assertThat(invio.statusCode()).isEqualTo(201);
-        String id = invio.body().replaceAll("(?s).*\"id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String id = JsonPath.read(invio.body(), "$.id");
 
         var segnale = delBanco.prossimo("richieste");
         assertThat(Duration.ofNanos(System.nanoTime() - inizio)).isLessThan(ENTRO_TRE_SECONDI);
