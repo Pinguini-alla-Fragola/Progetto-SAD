@@ -52,6 +52,33 @@ test('la voce «Richieste» mostra gli arrivi letti dal server e il numero che p
     assert.equal(voce.querySelector('.contatore-notifiche'), null, 'la Coda aperta toglie il numero');
 });
 
+test('una lettura partita prima dell’apertura della Coda non rimette il numero; quelle partite dopo sì', async () => {
+    const doc = documentoFinto();
+    const voce = Object.assign(new NodoFinto('a', { href: '/banco/dashboard#richieste' }), { ownerDocument: doc });
+    doc.querySelectorAll = selettore => (selettore.includes('a[href$="#richieste"]') ? [voce] : []);
+    const letture = [];
+    const leggi = url => (url === API_APERTURA_CODA
+        ? Promise.resolve({ nuove: 0 })
+        : new Promise(rispondi => letture.push(rispondi)));
+    const contatore = () => voce.querySelector('.contatore-notifiche');
+
+    const aggiorna = avviaRichiesteNuove(doc, { leggi });
+    await attendi();
+    assert.equal(letture.length, 1, 'la lettura del contatore è partita');
+    await segnaCodaAperta(doc, { leggi });
+    assert.equal(contatore(), null, 'l’apertura confermata azzera il numero');
+
+    letture.shift()({ nuove: 3 });
+    await attendi();
+    assert.equal(contatore(), null, 'la lettura partita prima dell’apertura non rimette «3 richieste nuove»');
+
+    void aggiorna();
+    await attendi();
+    letture.shift()({ nuove: 1 });
+    await attendi();
+    assert.match(contatore().textContent, /^11 richiesta nuova$/, 'gli arrivi letti dopo l’apertura restano');
+});
+
 /** Dashboard con la sezione Richieste e la scheda Coda, visibili o no. */
 function dashboard({ sezioneVisibile = true, codaVisibile = true } = {}) {
     const doc = documentoFinto();

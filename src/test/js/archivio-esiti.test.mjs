@@ -166,8 +166,8 @@ test('la rifiutata non ha appuntamento; a distanza il luogo dice «A distanza»;
     assert.ok(annullata.some(blocco => blocco.className === 'pannello-tappe'), 'fin dove era arrivata');
 });
 
-/** Server simulato: pagine da 2 voci, conteggi fissi, riepiloghi per richiesta con errori a scelta. */
-function server(voci, { errori = {} } = {}) {
+/** Server simulato: pagine da 2 voci, conteggi fissi, riepiloghi per richiesta con errori o risposte a scelta. */
+function server(voci, { errori = {}, riepiloghi = {} } = {}) {
     const chiamate = [];
     const leggi = async url => {
         chiamate.push(url);
@@ -182,7 +182,7 @@ function server(voci, { errori = {} } = {}) {
         if (chiesto) {
             const errore = errori['r' + chiesto[1]];
             if (errore) throw errore();
-            return riepilogo(chiesto[1]);
+            return riepiloghi['r' + chiesto[1]]?.() ?? riepilogo(chiesto[1]);
         }
         throw new Error('Indirizzo inatteso: ' + url);
     };
@@ -242,6 +242,53 @@ test('una riga apre il pannello «Esito»: subito la misura, poi il riepilogo, c
     await prima.dispatch('click');
     assert.match(pannello.querySelector('.pannello-esito-titolo').textContent, /^Confermata/, 'il riepilogo noto compare subito');
     assert.equal(chiamate.filter(chiamata => chiamata.endsWith('/esito')).length, 1);
+});
+
+test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto; un esito invariato si riusa', async t => {
+    const voci = [voce(1), voce(2)];
+    const riepiloghi = {};
+    const { vista, contenitore, archivio, chiamate } = costruisci(t, voci, { riepiloghi });
+    const titolo = () => pannelloDi(vista).querySelector('.pannello-esito-titolo').textContent;
+    const letture = id => chiamate.filter(chiamata => chiamata === '/api/richieste/' + id + '/esito').length;
+    const annullataDopo = (n, esitoIl) => {
+        voci[n - 1] = voce(n, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl });
+        riepiloghi['r' + n] = () => riepilogo(n, {
+            stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', esitoIl,
+            appuntamento: null
+        });
+    };
+    await archivio.carica();
+    await righe(contenitore)[0].dispatch('click');
+    await attendi();
+    assert.match(titolo(), /^Confermata/);
+
+    // Pannello chiuso: la richiesta si annulla dopo la conferma, l'archivio si rilegge e la riga si riapre.
+    pannelloDi(vista).close();
+    annullataDopo(1, '2026-12-05T10:00:00Z');
+    await archivio.carica();
+    assert.match(contenitore.textContent, /Annullata dopo la conferma/);
+    await righe(contenitore)[0].dispatch('click');
+    await attendi();
+    assert.match(titolo(), /^Annullata/, 'il pannello non mostra più la conferma con l’appuntamento');
+    assert.equal(letture('r1'), 2);
+
+    // Pannello aperto sulla seconda riga: l'aggiornamento che la cambia aggiorna anche il pannello.
+    await righe(contenitore)[1].dispatch('click');
+    await attendi();
+    assert.match(titolo(), /^Confermata/);
+    annullataDopo(2, '2026-12-05T11:00:00Z');
+    await archivio.carica();
+    await attendi();
+    assert.ok(pannelloDi(vista).open);
+    assert.match(titolo(), /^Annullata/);
+    assert.equal(letture('r2'), 2);
+
+    // Esiti invariati: nessuna nuova lettura.
+    await archivio.carica();
+    await righe(contenitore)[0].dispatch('click');
+    await attendi();
+    assert.match(titolo(), /^Annullata/);
+    assert.deepEqual([letture('r1'), letture('r2')], [2, 2]);
 });
 
 test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma sull’ultimo esito', async t => {
