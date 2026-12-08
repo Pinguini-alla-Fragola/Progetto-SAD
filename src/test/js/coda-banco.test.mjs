@@ -161,7 +161,41 @@ test('un segnale sulle richieste rilegge la Coda solo se è sullo schermo', asyn
     d.coda.hidden = true;
     await aggiorna();
     assert.deepEqual(riletture, ['banco'], 'sull’Archivio la Coda si rilegge quando torna in vista');
+    d.coda.hidden = false;
+    d.doc.visibilityState = 'hidden';
+    await aggiorna();
+    assert.deepEqual(riletture, ['banco'], 'con la scheda del browser in background si rilegge al ritorno');
 });
+
+test('con la scheda del browser in background la Coda non azzera il contatore; al ritorno si rilegge e lo azzera',
+    async () => {
+        const d = dashboard();
+        await seguiCodaBanco(d.doc, d);
+        assert.equal(d.aperture.length, 1);
+
+        d.doc.visibilityState = 'hidden';
+        d.mostraPagina();
+        assert.equal(d.aperture.length, 1, 'una pagina arrivata con la scheda nascosta, anche dopo una lettura partita '
+            + 'in primo piano, non azzera');
+        d.doc.dispatchEvent({ type: 'visibilitychange' });
+        await attendi();
+        assert.equal(d.letture.length, 1, 'nascondendo la scheda la Coda non si rilegge');
+
+        d.doc.visibilityState = 'visible';
+        d.doc.dispatchEvent({ type: 'visibilitychange' });
+        await attendi();
+        assert.equal(d.letture.length, 2, 'al ritorno la Coda si rilegge');
+        assert.equal(d.aperture.length, 2, 'e azzera il contatore');
+
+        d.sezione.hidden = true;
+        d.doc.visibilityState = 'hidden';
+        d.doc.dispatchEvent({ type: 'visibilitychange' });
+        d.doc.visibilityState = 'visible';
+        d.doc.dispatchEvent({ type: 'visibilitychange' });
+        await attendi();
+        assert.equal(d.letture.length, 2, 'tornando su un’altra sezione la Coda non si rilegge');
+        assert.equal(d.aperture.length, 2);
+    });
 
 test('un’apertura non registrata resta un errore nel registro, senza fermare la Coda', async t => {
     const d = dashboard();
