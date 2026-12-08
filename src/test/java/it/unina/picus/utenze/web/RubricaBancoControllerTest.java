@@ -69,26 +69,33 @@ class RubricaBancoControllerTest {
         assertThat(risposta).doesNotContain("@");
 
         UUID nuovo = dati.operatore("Nuovo Operatore Live", "INTERNO_BANCO", "napoli", false);
-        mvc.perform(post("/api/monitoraggio/schede-operatore")
+        jdbc.update("update utenze_profili_operatore set codice_fiscale = 'NVOLVE80A01F839Q' where account_id = ?",
+                nuovo);
+        mvc.perform(post("/api/monitoraggio/schede")
                         .param("anno", "2025").param("trimestre", "1")
                         .with(user(nuovo.toString()).roles("OPERATORE")).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"ore":6,"costoOrarioLordo":20.00,"conteggi":{"donne":9223372036854775807}}
+                                {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01",
+                                 "tipologia":"PSICOLOGO","contratto":"CO_CO_CO","costoOrario":20},"ore":6,
+                                 "attivita":{"nuclei":{"incontrati":3,"serviziPubblici":1,"serviziPrivati":0},
+                                 "destinatari":{"donne":9,"uomini":1},
+                                 "eta":{"minori":1,"da18a29":2,"da30a64":7,"da65":0},
+                                 "diCui":{"disabilita":0,"paesiTerzi":1,"stranieriMinoranze":0,"senzaDimora":0}}}
                                 """))
                 .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/monitoraggio/schede-operatore/ricevute/riepilogo")
-                        .param("anno", "2025").param("trimestre", "1")
+        mvc.perform(get("/api/monitoraggio/trimestri/2025/1")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numeroSchede").value(1))
-                .andExpect(jsonPath("$.conteggi.donne").value("9223372036854775807"));
-        mvc.perform(get("/api/monitoraggio/schede-operatore/ricevute")
-                        .param("anno", "2025").param("trimestre", "1")
+                .andExpect(jsonPath("$.operatori.ricevute").value(1))
+                .andExpect(jsonPath("$.operatori.attese").value(2))
+                .andExpect(jsonPath("$.operatori.voci.DONNE").value(9));
+        mvc.perform(get("/api/monitoraggio/trimestri/2025/1/invii").param("stato", "inviate")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.elementi[0].operatoreId").value(nuovo.toString()));
+                .andExpect(jsonPath("$.elementi[0].id").value(nuovo.toString()))
+                .andExpect(jsonPath("$.elementi[0].nome").value("Nuovo Operatore Live"));
 
         mvc.perform(get("/api/utenze/rubrica")
                         .param("ruolo", "OPERATORE")
