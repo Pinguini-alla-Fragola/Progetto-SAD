@@ -145,8 +145,10 @@ Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml
   con un'attesa massima di 5 secondi, e mostra lo stato complessivo con un pallino: «Servizi attivi»,
   «Servizi rallentati», «Manutenzione in corso», «Disservizio parziale» o «Servizi non disponibili». Con la
   rilevazione scaduta, oltre `validoFinoA` o se la lettura non riesce, il collegamento resta neutro, «Stato dei
-  servizi». Con la pagina su un altro host PICUS aggiunge la sua origine a `connect-src` nella Content Security
-  Policy; la lettura passa grazie al CORS di `stato.json`.
+  servizi». Uno stato mostrato vale fino a `validoFinoA`: a quel punto il collegamento torna neutro e la pagina
+  rilegge `stato.json`, non prima di 30 secondi dalla lettura precedente. Con la pagina su un altro host PICUS
+  aggiunge la sua origine a `connect-src` nella Content Security Policy; la lettura passa grazie al CORS di
+  `stato.json`.
 
 ## Gestione degli incidenti
 

@@ -5,6 +5,10 @@
  */
 
 export const ATTESA_MASSIMA_MS = 5000;
+/** Tra due letture passa almeno questo tempo, anche se un rapporto scade prima. */
+export const RILETTURA_MINIMA_MS = 30_000;
+/** Ritardo massimo accettato da setTimeout: oltre, il browser lo eseguirebbe subito. */
+const RITARDO_MASSIMO_MS = 2_147_483_647;
 const PREFISSO = 'Stato dei servizi: ';
 
 /** Stato complessivo ({@code riepilogo}) → testo breve e tono del pallino. */
@@ -33,7 +37,9 @@ export function statoDaMostrare(dati, adesso = Date.now()) {
 
 /**
  * Aggiorna il collegamento con lo stato letto. La lettura non porta cookie, ha un tempo massimo e non blocca la
- * pagina: un errore lascia il collegamento com'è.
+ * pagina. Senza un rapporto valido (errore, dati scaduti o sconosciuti) il collegamento torna neutro. Uno stato
+ * mostrato vale fino al {@code validoFinoA} del rapporto: allora il collegamento torna neutro e lo stato si rilegge,
+ * non prima di {@link RILETTURA_MINIMA_MS} dalla lettura precedente.
  *
  * @param {HTMLAnchorElement | null} [collegamento] il collegamento con {@code data-stato-servizi}
  * @param {typeof fetch} [leggi] funzione di lettura, sostituibile nei test
@@ -41,18 +47,44 @@ export function statoDaMostrare(dati, adesso = Date.now()) {
 export async function mostraStatoServizi(collegamento = document.querySelector('a[data-stato-servizi]'),
     leggi = globalThis.fetch) {
     if (!collegamento) return;
+    const testo = collegamento.querySelector('[data-stato-testo]');
+    const neutro = { testo: testo.textContent, tono: collegamento.dataset.tono };
+
+    const mostra = stato => {
+        testo.textContent = (stato ?? neutro).testo;
+        collegamento.dataset.tono = (stato ?? neutro).tono;
+        if (stato) collegamento.setAttribute('aria-label', PREFISSO + stato.testo.toLowerCase());
+        else collegamento.removeAttribute('aria-label');
+    };
+
+    const aggiorna = async () => {
+        const dati = await leggiDati(collegamento.href, leggi);
+        const adesso = Date.now();
+        const stato = dati && statoDaMostrare(dati, adesso);
+        mostra(stato);
+        const scadenza = Date.parse(dati?.validoFinoA);
+        if (!stato || !Number.isFinite(scadenza)) return;
+        const durata = Math.min(scadenza - adesso, RITARDO_MASSIMO_MS);
+        setTimeout(() => {
+            mostra(null);
+            setTimeout(aggiorna, Math.max(0, RILETTURA_MINIMA_MS - durata));
+        }, durata);
+    };
+
+    await aggiorna();
+}
+
+/** Dati pubblici accanto alla pagina di stato, o {@code null} se non arrivano o non sono leggibili. */
+async function leggiDati(pagina, leggi) {
     try {
-        const risposta = await leggi(new URL('stato.json', collegamento.href), {
+        const risposta = await leggi(new URL('stato.json', pagina), {
             credentials: 'omit',
             headers: { Accept: 'application/json' },
             signal: AbortSignal.timeout(ATTESA_MASSIMA_MS)
         });
-        const stato = risposta.ok ? statoDaMostrare(await risposta.json()) : null;
-        if (!stato) return;
-        collegamento.querySelector('[data-stato-testo]').textContent = stato.testo;
-        collegamento.setAttribute('aria-label', PREFISSO + stato.testo.toLowerCase());
-        collegamento.dataset.tono = stato.tono;
+        return risposta.ok ? await risposta.json() : null;
     } catch {
-        // Servizio di stato irraggiungibile o risposta illeggibile: il collegamento resta neutro.
+        // Servizio di stato irraggiungibile o risposta illeggibile: lo stato non è noto.
+        return null;
     }
 }
