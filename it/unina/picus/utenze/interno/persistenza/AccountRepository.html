@@ -118,7 +118,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Accoun
 <div class="col-first even-row-color"><code>static interface&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="AccountRepository.NomeAccount.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Proiezione usata per risolvere i nomi negli storici degli altri moduli.</div>
+<div class="block">Proiezione usata per risolvere nomi e ruoli negli storici degli altri moduli.</div>
 </div>
 </div>
 </section>
@@ -191,7 +191,7 @@ leggerebbero tutta la tabella.</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountRepository.NomeAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findNomiByIdIn(java.util.Set)" class="member-name-link">findNomiByIdIn</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Proietta i soli identificativi e nomi degli account richiesti, in qualsiasi stato.</div>
+<div class="block">Proietta i soli identificativi, nomi e ruoli degli account richiesti, in qualsiasi stato.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementaVersioneCredenzialiSeInvariata(java.util.UUID,long)" class="member-name-link">incrementaVersioneCredenzialiSeInvariata</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
@@ -317,7 +317,7 @@ la scadenza si decide poi in memoria, con la stessa regola della scheda del Banc
 <h3>findNomiByIdIn</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountRepository.NomeAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a>&gt;</span>&nbsp;<span class="element-name">findNomiByIdIn</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
-<div class="block">Proietta i soli identificativi e nomi degli account richiesti, in qualsiasi stato.</div>
+<div class="block">Proietta i soli identificativi, nomi e ruoli degli account richiesti, in qualsiasi stato.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>ids</code> - identificativi da cercare</dd>

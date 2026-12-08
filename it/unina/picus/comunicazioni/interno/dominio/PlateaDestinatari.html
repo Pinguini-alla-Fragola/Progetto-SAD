@@ -57,11 +57,17 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#TUTTI" tabindex="0">TUTTI</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.RuoloUtente,boolean)" tabindex="0">PlateaDestinatari(RuoloUtente, boolean)</a></li>
+<li><a href="#%3Cinit%3E(java.util.Set,boolean)" tabindex="0">PlateaDestinatari(Set, boolean)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -70,7 +76,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
-<li><a href="#ruolo()" tabindex="0">ruolo()</a></li>
+<li><a href="#ruoli()" tabindex="0">ruoli()</a></li>
 <li><a href="#gruppo()" tabindex="0">gruppo()</a></li>
 </ol>
 </li>
@@ -89,19 +95,36 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-ruolo">ruolo</span></code> - ruolo degli account che possono ricevere la comunicazione</dd>
+<dd><code><span id="param-ruoli">ruoli</span></code> - ruoli degli account che possono ricevere la comunicazione</dd>
 <dd><code><span id="param-gruppo">gruppo</span></code> - vero se il Banco sceglie i singoli account, falso se la comunicazione va a tutti</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">PlateaDestinatari</span>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, boolean&nbsp;gruppo)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">PlateaDestinatari</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;&nbsp;ruoli, boolean&nbsp;gruppo)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">A quale ruolo si rivolge un tipo di destinatari e se il Banco sceglie un gruppo di account.
+<div class="block">A quali ruoli si rivolge un tipo di destinatari e se il Banco sceglie un gruppo di account.
 Le comunicazioni alle OPT arrivano agli account delle organizzazioni.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final <a href="PlateaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PlateaDestinatari</a></code></div>
+<div class="col-second even-row-color"><code><a href="#TUTTI" class="member-name-link">TUTTI</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Tutti gli account che possono ricevere una comunicazione, OPT e operatori, da cui il Banco sceglie.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -110,7 +133,7 @@ Le comunicazioni alle OPT arrivano agli account delle organizzazioni.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.RuoloUtente,boolean)" class="member-name-link">PlateaDestinatari</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.Set,boolean)" class="member-name-link">PlateaDestinatari</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;&nbsp;ruoli,
  boolean&nbsp;gruppo)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>PlateaDestinatari</code> record class.</div>
@@ -149,10 +172,10 @@ Le comunicazioni alle OPT arrivano agli account delle organizzazioni.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruolo()" class="member-name-link">ruolo</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli()" class="member-name-link">ruoli</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-ruolo"><code>ruolo</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="#param-ruoli"><code>ruoli</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
@@ -171,21 +194,38 @@ Le comunicazioni alle OPT arrivano agli account delle organizzazioni.</div>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="TUTTI">
+<h3>TUTTI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="PlateaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PlateaDestinatari</a></span>&nbsp;<span class="element-name">TUTTI</span></div>
+<div class="block">Tutti gli account che possono ricevere una comunicazione, OPT e operatori, da cui il Banco sceglie.</div>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.RuoloUtente,boolean)">
+<section class="detail" id="&lt;init&gt;(java.util.Set,boolean)">
 <h3>PlateaDestinatari</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">PlateaDestinatari</span><wbr><span class="parameters">(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">PlateaDestinatari</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;&nbsp;ruoli,
  boolean&nbsp;gruppo)</span></div>
 <div class="block">Creates an instance of a <code>PlateaDestinatari</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>ruolo</code> - the value for the <a href="#param-ruolo"><code>ruolo</code></a> record component</dd>
+<dd><code>ruoli</code> - the value for the <a href="#param-ruoli"><code>ruoli</code></a> record component</dd>
 <dd><code>gruppo</code> - the value for the <a href="#param-gruppo"><code>gruppo</code></a> record component</dd>
 </dl>
 </div>
@@ -209,7 +249,7 @@ Le comunicazioni alle OPT arrivano agli account delle organizzazioni.</div>
 <dt>Parameters:</dt>
 <dd><code>tipo</code> - tipo di destinatari</dd>
 <dt>Returns:</dt>
-<dd>ruolo e modalità di scelta corrispondenti</dd>
+<dd>ruoli e modalità di scelta corrispondenti</dd>
 </dl>
 </div>
 </section>
@@ -262,14 +302,14 @@ Le comunicazioni alle OPT arrivano agli account delle organizzazioni.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="ruolo()">
-<h3>ruolo</h3>
+<section class="detail" id="ruoli()">
+<h3>ruoli</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a></span>&nbsp;<span class="element-name">ruolo</span>()</div>
-<div class="block">Returns the value of the <a href="#param-ruolo"><code>ruolo</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</span>&nbsp;<span class="element-name">ruoli</span>()</div>
+<div class="block">Returns the value of the <a href="#param-ruoli"><code>ruoli</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-ruolo"><code>ruolo</code></a> record component</dd>
+<dd>the value of the <a href="#param-ruoli"><code>ruoli</code></a> record component</dd>
 </dl>
 </div>
 </section>

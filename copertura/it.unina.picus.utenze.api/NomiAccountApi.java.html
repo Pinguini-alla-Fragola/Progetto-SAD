@@ -36,6 +36,14 @@ public interface NomiAccountApi {
     Map&lt;UUID, String&gt; comuni(Set&lt;UUID&gt; accountIds);
 
     /**
+     * Legge in blocco il ruolo degli account indicati, anche revocati.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return ruolo per identificativo, senza voci per gli account sconosciuti
+     */
+    Map&lt;UUID, RuoloUtente&gt; ruoli(Set&lt;UUID&gt; accountIds);
+
+    /**
      * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
      * distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
      *
@@ -53,6 +61,6 @@ public interface NomiAccountApi {
      * @param stato stato dell'account
      * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, senza contare le maiuscole
      */
-<span class="fc" id="L56">    record Nominativo(String nome, String riferimento, StatoUtenza stato, boolean omonimo) {}</span>
+<span class="fc" id="L64">    record Nominativo(String nome, String riferimento, StatoUtenza stato, boolean omonimo) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

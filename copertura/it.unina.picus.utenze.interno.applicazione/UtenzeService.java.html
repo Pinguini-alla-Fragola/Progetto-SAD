@@ -72,134 +72,144 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     /** {@inheritDoc} */
     @Override
+    public Map&lt;UUID, RuoloUtente&gt; ruoli(Set&lt;UUID&gt; accountIds) {
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (accountIds.isEmpty()) {</span>
+<span class="nc" id="L77">            return Map.of();</span>
+        }
+<span class="fc" id="L79">        return accounts.findNomiByIdIn(accountIds).stream()</span>
+<span class="fc" id="L80">                .collect(Collectors.toUnmodifiableMap(NomeAccount::getId, NomeAccount::getRuolo));</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public Map&lt;UUID, Nominativo&gt; nominativi(Set&lt;UUID&gt; accountIds) {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public Map&lt;UUID, String&gt; comuni(Set&lt;UUID&gt; accountIds) {
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        Map&lt;UUID, String&gt; codici = accountIds.isEmpty() ? Map.of() : elenco.codiciComune(accountIds);</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
-<span class="fc" id="L84">            return Map.of();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        Map&lt;UUID, String&gt; codici = accountIds.isEmpty() ? Map.of() : elenco.codiciComune(accountIds);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
+<span class="fc" id="L94">            return Map.of();</span>
         }
-<span class="fc" id="L86">        Map&lt;String, String&gt; nomi = catalogo.nomiComuni(Set.copyOf(codici.values()));</span>
-<span class="fc" id="L87">        Map&lt;UUID, String&gt; comuni = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L88">        codici.forEach((account, codice) -&gt; {</span>
-<span class="fc" id="L89">            String nome = nomi.get(codice);</span>
-<span class="pc bpc" id="L90" title="1 of 2 branches missed.">            if (nome != null) {</span>
-<span class="fc" id="L91">                comuni.put(account, nome);</span>
+<span class="fc" id="L96">        Map&lt;String, String&gt; nomi = catalogo.nomiComuni(Set.copyOf(codici.values()));</span>
+<span class="fc" id="L97">        Map&lt;UUID, String&gt; comuni = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L98">        codici.forEach((account, codice) -&gt; {</span>
+<span class="fc" id="L99">            String nome = nomi.get(codice);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            if (nome != null) {</span>
+<span class="fc" id="L101">                comuni.put(account, nome);</span>
             }
-<span class="fc" id="L93">        });</span>
-<span class="fc" id="L94">        return Map.copyOf(comuni);</span>
+<span class="fc" id="L103">        });</span>
+<span class="fc" id="L104">        return Map.copyOf(comuni);</span>
     }
 
     @Override
     public Set&lt;UUID&gt; cercaPerNome(String parola, RuoloUtente ruolo) {
-<span class="fc" id="L99">        return new LinkedHashSet&lt;&gt;(elenco.idPerNome(parola, ruolo));</span>
+<span class="fc" id="L109">        return new LinkedHashSet&lt;&gt;(elenco.idPerNome(parola, ruolo));</span>
     }
 
     @Override
     public Optional&lt;AccountSintetico&gt; cercaAccount(UUID accountId) {
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L105">            return Optional.empty();</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L115">            return Optional.empty();</span>
         }
-<span class="fc" id="L107">        return accounts.findById(accountId).map(UtenzeService::sintetico);</span>
+<span class="fc" id="L117">        return accounts.findById(accountId).map(UtenzeService::sintetico);</span>
     }
 
     @Override
     public List&lt;AccountSintetico&gt; elencoAccountAttivi(RuoloUtente ruolo) {
-<span class="fc" id="L112">        return accounts.findByRuoloAndStato(ruolo, StatoUtenza.ATTIVO).stream()</span>
-<span class="fc" id="L113">                .map(UtenzeService::sintetico).toList();</span>
+<span class="fc" id="L122">        return accounts.findByRuoloAndStato(ruolo, StatoUtenza.ATTIVO).stream()</span>
+<span class="fc" id="L123">                .map(UtenzeService::sintetico).toList();</span>
     }
 
     @Override
     public List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(
             long misuraId, Set&lt;String&gt; comuni, boolean includiCentriPicus) {
-<span class="pc bpc" id="L119" title="3 of 4 branches missed.">        if (comuni.isEmpty() &amp;&amp; !includiCentriPicus) {</span>
-<span class="nc" id="L120">            return List.of();</span>
+<span class="pc bpc" id="L129" title="3 of 4 branches missed.">        if (comuni.isEmpty() &amp;&amp; !includiCentriPicus) {</span>
+<span class="nc" id="L130">            return List.of();</span>
         }
         // Un insieme vuoto in &quot;in ()&quot; non e' portabile: un codice impossibile mantiene valida la query.
-<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        var ammessi = comuni.isEmpty() ? Set.of(&quot;&quot;) : comuni;</span>
-<span class="fc" id="L124">        return profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus).stream()</span>
-<span class="fc" id="L125">                .map(p -&gt; new ProfiloErogatore(p.getAccountId(), p.getNome(),</span>
-<span class="fc" id="L126">                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))</span>
-<span class="fc" id="L127">                .toList();</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        var ammessi = comuni.isEmpty() ? Set.of(&quot;&quot;) : comuni;</span>
+<span class="fc" id="L134">        return profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus).stream()</span>
+<span class="fc" id="L135">                .map(p -&gt; new ProfiloErogatore(p.getAccountId(), p.getNome(),</span>
+<span class="fc" id="L136">                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))</span>
+<span class="fc" id="L137">                .toList();</span>
     }
 
     @Override
     public List&lt;ProfiloErogatore&gt; elencoOptAttiveNeiComuni(Set&lt;UUID&gt; ids, Set&lt;String&gt; comuni) {
-<span class="pc bpc" id="L132" title="1 of 4 branches missed.">        if (ids.isEmpty() || comuni.isEmpty()) {</span>
-<span class="fc" id="L133">            return List.of();</span>
+<span class="pc bpc" id="L142" title="1 of 4 branches missed.">        if (ids.isEmpty() || comuni.isEmpty()) {</span>
+<span class="fc" id="L143">            return List.of();</span>
         }
-<span class="fc" id="L135">        return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -&gt; new ProfiloErogatore(</span>
-<span class="fc" id="L136">                p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();</span>
+<span class="fc" id="L145">        return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -&gt; new ProfiloErogatore(</span>
+<span class="fc" id="L146">                p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();</span>
     }
 
     @Override
     public Map&lt;UUID, Instant&gt; datiScadutiFinoA(Instant istante) {
-<span class="fc" id="L141">        Map&lt;UUID, Instant&gt; scaduti = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L142" title="All 2 branches covered.">        for (ConservazioneAccount account : accounts.findConservazioni()) {</span>
-<span class="fc bfc" id="L143" title="All 2 branches covered.">            if (!finestra.datiConservati(account.getRevocatoIl(), istante)) {</span>
-<span class="fc" id="L144">                scaduti.put(account.getId(), istante);</span>
-<span class="fc bfc" id="L145" title="All 2 branches covered.">            } else if (account.getDatiScadutiFinoA() != null) {</span>
-<span class="fc" id="L146">                scaduti.put(account.getId(), account.getDatiScadutiFinoA());</span>
+<span class="fc" id="L151">        Map&lt;UUID, Instant&gt; scaduti = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        for (ConservazioneAccount account : accounts.findConservazioni()) {</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">            if (!finestra.datiConservati(account.getRevocatoIl(), istante)) {</span>
+<span class="fc" id="L154">                scaduti.put(account.getId(), istante);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">            } else if (account.getDatiScadutiFinoA() != null) {</span>
+<span class="fc" id="L156">                scaduti.put(account.getId(), account.getDatiScadutiFinoA());</span>
             }
-<span class="fc" id="L148">        }</span>
-<span class="fc" id="L149">        return Map.copyOf(scaduti);</span>
+<span class="fc" id="L158">        }</span>
+<span class="fc" id="L159">        return Map.copyOf(scaduti);</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional&lt;ProfiloErogatore&gt; bloccaProfiloPerMisura(UUID accountId, long misuraId) {
-<span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L156">            return Optional.empty();</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L166">            return Optional.empty();</span>
         }
-<span class="fc" id="L158">        var account = blocca(AccountJpa.class, accountId);</span>
-<span class="pc bpc" id="L159" title="1 of 4 branches missed.">        if (account == null || !account.isAttivo()) {</span>
-<span class="fc" id="L160">            return Optional.empty();</span>
+<span class="fc" id="L168">        var account = blocca(AccountJpa.class, accountId);</span>
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">        if (account == null || !account.isAttivo()) {</span>
+<span class="fc" id="L170">            return Optional.empty();</span>
         }
-<span class="pc bpc" id="L162" title="1 of 3 branches missed.">        return switch (account.getRuolo()) {</span>
-<span class="fc" id="L163">            case OPT -&gt; Optional.ofNullable(blocca(ProfiloOptJpa.class, accountId))</span>
-<span class="fc" id="L164">                    .map(p -&gt; new ProfiloErogatore(accountId, account.getNome(), TipoErogatore.OPT,</span>
-<span class="fc" id="L165">                            p.getComuneCodice(), false));</span>
-<span class="fc" id="L166">            case OPERATORE -&gt; bloccaOperatorePerMisura(account, misuraId);</span>
-<span class="nc" id="L167">            case BANCO -&gt; Optional.empty();</span>
+<span class="pc bpc" id="L172" title="1 of 3 branches missed.">        return switch (account.getRuolo()) {</span>
+<span class="fc" id="L173">            case OPT -&gt; Optional.ofNullable(blocca(ProfiloOptJpa.class, accountId))</span>
+<span class="fc" id="L174">                    .map(p -&gt; new ProfiloErogatore(accountId, account.getNome(), TipoErogatore.OPT,</span>
+<span class="fc" id="L175">                            p.getComuneCodice(), false));</span>
+<span class="fc" id="L176">            case OPERATORE -&gt; bloccaOperatorePerMisura(account, misuraId);</span>
+<span class="nc" id="L177">            case BANCO -&gt; Optional.empty();</span>
         };
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaAccountAttivo(UUID accountId) {
-<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L175">            return false;</span>
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L185">            return false;</span>
         }
-<span class="fc" id="L177">        var account = blocca(AccountJpa.class, accountId);</span>
-<span class="pc bpc" id="L178" title="1 of 4 branches missed.">        return account != null &amp;&amp; account.isAttivo();</span>
+<span class="fc" id="L187">        var account = blocca(AccountJpa.class, accountId);</span>
+<span class="pc bpc" id="L188" title="1 of 4 branches missed.">        return account != null &amp;&amp; account.isAttivo();</span>
     }
 
     private Optional&lt;ProfiloErogatore&gt; bloccaOperatorePerMisura(AccountJpa account, long misuraId) {
-<span class="fc" id="L182">        UUID accountId = account.getId();</span>
-<span class="fc" id="L183">        var profilo = blocca(ProfiloOperatoreJpa.class, accountId);</span>
-<span class="fc" id="L184">        var competenza = blocca(OperatoreMisuraJpa.class, new OperatoreMisuraJpa.Chiave(accountId, misuraId));</span>
-<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        if (profilo == null || competenza == null) {</span>
-<span class="nc" id="L186">            return Optional.empty();</span>
+<span class="fc" id="L192">        UUID accountId = account.getId();</span>
+<span class="fc" id="L193">        var profilo = blocca(ProfiloOperatoreJpa.class, accountId);</span>
+<span class="fc" id="L194">        var competenza = blocca(OperatoreMisuraJpa.class, new OperatoreMisuraJpa.Chiave(accountId, misuraId));</span>
+<span class="pc bpc" id="L195" title="2 of 4 branches missed.">        if (profilo == null || competenza == null) {</span>
+<span class="nc" id="L196">            return Optional.empty();</span>
         }
-<span class="fc" id="L188">        return Optional.of(new ProfiloErogatore(accountId, account.getNome(),</span>
-<span class="fc" id="L189">                TipoErogatore.valueOf(profilo.getTipologia()), profilo.getComuneCodice(), profilo.isCentroPicus()));</span>
+<span class="fc" id="L198">        return Optional.of(new ProfiloErogatore(accountId, account.getNome(),</span>
+<span class="fc" id="L199">                TipoErogatore.valueOf(profilo.getTipologia()), profilo.getComuneCodice(), profilo.isCentroPicus()));</span>
     }
 
     private &lt;T&gt; T blocca(Class&lt;T&gt; tipo, Object id) {
-<span class="fc" id="L193">        var entita = em.find(tipo, id, LockModeType.PESSIMISTIC_READ);</span>
-<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        if (entita != null) {</span>
-<span class="fc" id="L195">            em.refresh(entita, LockModeType.PESSIMISTIC_READ);</span>
+<span class="fc" id="L203">        var entita = em.find(tipo, id, LockModeType.PESSIMISTIC_READ);</span>
+<span class="pc bpc" id="L204" title="1 of 2 branches missed.">        if (entita != null) {</span>
+<span class="fc" id="L205">            em.refresh(entita, LockModeType.PESSIMISTIC_READ);</span>
         }
-<span class="fc" id="L197">        return entita;</span>
+<span class="fc" id="L207">        return entita;</span>
     }
 
     private static AccountSintetico sintetico(AccountJpa a) {
-<span class="fc" id="L201">        return new AccountSintetico(a.getId(), a.getNome(),</span>
-<span class="fc" id="L202">                a.getRuolo(), a.getStato());</span>
+<span class="fc" id="L211">        return new AccountSintetico(a.getId(), a.getNome(),</span>
+<span class="fc" id="L212">                a.getRuolo(), a.getStato());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

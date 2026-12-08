@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">sollecita(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.web.SollecitoLetturaController.SollecitoJsonRichiesta)" tabindex="0">sollecita(IdentitaAutenticata, UUID, SollecitoLetturaController.SollecitoJsonRichiesta)</a></li>
 </ol>
 </li>
 </ol>
@@ -86,7 +86,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@RestController
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SollecitoLetturaController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Promemoria del Banco a chi non ha ancora confermato la lettura di una comunicazione.</div>
+<div class="block">Promemoria del Banco a chi non ha ancora confermato la lettura di una comunicazione: senza corpo a tutti, con
+l'elenco degli account solo a quelli, per esempio i destinatari di un comune.</div>
 </div>
 </section>
 <section class="summary">
@@ -104,6 +105,11 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color"><code><a href="SollecitoLetturaController.SollecitoJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJson</a></code></div>
 <div class="col-last even-row-color">
 <div class="block">Esito del promemoria.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="SollecitoLetturaController.SollecitoJsonRichiesta.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJsonRichiesta</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Account a cui mandare il promemoria, scelti con i filtri della pagina.</div>
 </div>
 </div>
 </section>
@@ -133,8 +139,9 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SollecitoLetturaController.SollecitoJson.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">sollecita</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.web.SollecitoLetturaController.SollecitoJsonRichiesta)" class="member-name-link">sollecita</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="SollecitoLetturaController.SollecitoJsonRichiesta.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJsonRichiesta</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
@@ -170,13 +177,15 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.web.SollecitoLetturaController.SollecitoJsonRichiesta)">
 <h3>sollecita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/api/comunicazioni/{comunicazioneId}/sollecito")
 </span><span class="return-type"><a href="SollecitoLetturaController.SollecitoJson.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJson</a></span>&nbsp;<span class="element-name">sollecita</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @PathVariable
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ @RequestBody(required=false)
+ <a href="SollecitoLetturaController.SollecitoJsonRichiesta.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJsonRichiesta</a>&nbsp;corpo)</span></div>
 </div>
 </section>
 </li>

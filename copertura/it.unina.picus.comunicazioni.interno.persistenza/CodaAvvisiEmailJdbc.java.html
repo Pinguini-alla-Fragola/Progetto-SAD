@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -30,9 +31,9 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
 
     private final JdbcClient jdbc;
 
-<span class="fc" id="L33">    CodaAvvisiEmailJdbc(JdbcClient jdbc) {</span>
-<span class="fc" id="L34">        this.jdbc = jdbc;</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L34">    CodaAvvisiEmailJdbc(JdbcClient jdbc) {</span>
+<span class="fc" id="L35">        this.jdbc = jdbc;</span>
+<span class="fc" id="L36">    }</span>
 
     /**
      * Accoda un avviso per ogni destinatario registrato della comunicazione, con una sola istruzione. Va chiamato
@@ -43,48 +44,51 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     void accoda(UUID comunicazioneId, Instant istante) {
-<span class="fc" id="L46">        jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L47">        jdbc.sql(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_email
                     (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il)
                 select comunicazione_id, destinatario_id, :istante, :istante
                   from comunicazioni_destinatari
                  where comunicazione_id = :comunicazione
                 &quot;&quot;&quot;)
-<span class="fc" id="L53">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L54">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L55">                .update();</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L54">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L55">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L56">                .update();</span>
+<span class="fc" id="L57">    }</span>
 
     /**
-     * Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari che non hanno
-     * ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
+     * Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari indicati che non
+     * hanno ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
      * invio. Una comunicazione inviata senza avvisi email resta senza.
      *
      * @param comunicazioneId comunicazione da ricordare
+     * @param destinatari account a cui ricordarla, almeno uno
      * @param istante istante del promemoria, da cui gli avvisi sono dovuti
      * @return avvisi rimessi in coda
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    int rimettiInCodaNonConfermati(UUID comunicazioneId, Instant istante) {
-<span class="fc" id="L69">        return jdbc.sql(&quot;&quot;&quot;</span>
+    int rimettiInCodaNonConfermati(UUID comunicazioneId, Set&lt;UUID&gt; destinatari, Instant istante) {
+<span class="fc" id="L71">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_email a
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
                        aggiornato_il = :istante, motivo = 'SOLLECITO'
                   from comunicazioni_destinatari d
                  where a.comunicazione_id = :comunicazione and a.stato &lt;&gt; 'IN_CODA'
+                   and a.destinatario_id in (:destinatari)
                    and d.comunicazione_id = a.comunicazione_id and d.destinatario_id = a.destinatario_id
                    and d.confermata_il is null
                 &quot;&quot;&quot;)
-<span class="fc" id="L78">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L79">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L80">                .update();</span>
+<span class="fc" id="L81">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L82">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L83">                .param(&quot;destinatari&quot;, destinatari)</span>
+<span class="fc" id="L84">                .update();</span>
     }
 
     /** La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga. */
     @Override
     @Transactional
     public Optional&lt;AvvisoPrenotato&gt; prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {
-<span class="fc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L91">        return jdbc.sql(&quot;&quot;&quot;</span>
                 with riservato as (
                     update comunicazioni_avvisi_email a
                        set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(),
@@ -102,93 +106,93 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                   from riservato r
                   join comunicazioni c on c.id = r.comunicazione_id
                 &quot;&quot;&quot;)
-<span class="fc" id="L105">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L106">                .param(&quot;fineRiserva&quot;, istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L107">                .param(&quot;massimo&quot;, massimoTentativi)</span>
-<span class="fc" id="L108">                .query((riga, numero) -&gt; new AvvisoPrenotato(riga.getObject(&quot;prenotazione_id&quot;, UUID.class),</span>
-<span class="fc" id="L109">                        riga.getObject(&quot;comunicazione_id&quot;, UUID.class), riga.getObject(&quot;destinatario_id&quot;, UUID.class),</span>
-<span class="fc" id="L110">                        riga.getInt(&quot;tentativi&quot;), GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;)),</span>
-<span class="fc" id="L111">                        riga.getObject(&quot;inviata_il&quot;, OffsetDateTime.class).toInstant(),</span>
-<span class="fc" id="L112">                        MotivoAvvisoEmail.valueOf(riga.getString(&quot;motivo&quot;))))</span>
-<span class="fc" id="L113">                .optional();</span>
+<span class="fc" id="L109">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L110">                .param(&quot;fineRiserva&quot;, istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L111">                .param(&quot;massimo&quot;, massimoTentativi)</span>
+<span class="fc" id="L112">                .query((riga, numero) -&gt; new AvvisoPrenotato(riga.getObject(&quot;prenotazione_id&quot;, UUID.class),</span>
+<span class="fc" id="L113">                        riga.getObject(&quot;comunicazione_id&quot;, UUID.class), riga.getObject(&quot;destinatario_id&quot;, UUID.class),</span>
+<span class="fc" id="L114">                        riga.getInt(&quot;tentativi&quot;), GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;)),</span>
+<span class="fc" id="L115">                        riga.getObject(&quot;inviata_il&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="fc" id="L116">                        MotivoAvvisoEmail.valueOf(riga.getString(&quot;motivo&quot;))))</span>
+<span class="fc" id="L117">                .optional();</span>
     }
 
     @Override
     @Transactional
     public int chiudiEsauriti(Instant ora, int massimoTentativi) {
-<span class="fc" id="L119">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L123">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_email
                    set stato = 'NON_RIUSCITO', disponibile_dal = null, prenotazione_id = null, aggiornato_il = :ora
                  where stato = 'IN_CODA' and disponibile_dal &lt;= :ora and tentativi &gt;= :massimo
                 &quot;&quot;&quot;)
-<span class="fc" id="L124">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L125">                .param(&quot;massimo&quot;, massimoTentativi)</span>
-<span class="fc" id="L126">                .update();</span>
+<span class="fc" id="L128">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L129">                .param(&quot;massimo&quot;, massimoTentativi)</span>
+<span class="fc" id="L130">                .update();</span>
     }
 
     @Override
     @Transactional
     public boolean registraEsito(AvvisoPrenotato avviso, EsitoAvvisoEmail esito, Instant ora) {
-<span class="fc" id="L132">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L136">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_email
                    set stato = :stato, disponibile_dal = :prossimo, prenotazione_id = null, aggiornato_il = :ora
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario
                    and prenotazione_id = :prenotazione and stato = 'IN_CODA'
                 &quot;&quot;&quot;)
-<span class="fc" id="L138">                .param(&quot;stato&quot;, esito.stato().name())</span>
-<span class="fc" id="L139">                .param(&quot;prossimo&quot;, istante(esito.prossimoTentativo()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L140">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L141">                .param(&quot;comunicazione&quot;, avviso.comunicazioneId())</span>
-<span class="fc" id="L142">                .param(&quot;destinatario&quot;, avviso.destinatarioId())</span>
-<span class="fc" id="L143">                .param(&quot;prenotazione&quot;, avviso.prenotazioneId())</span>
-<span class="pc bpc" id="L144" title="1 of 2 branches missed.">                .update() == 1;</span>
+<span class="fc" id="L142">                .param(&quot;stato&quot;, esito.stato().name())</span>
+<span class="fc" id="L143">                .param(&quot;prossimo&quot;, istante(esito.prossimoTentativo()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L144">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L145">                .param(&quot;comunicazione&quot;, avviso.comunicazioneId())</span>
+<span class="fc" id="L146">                .param(&quot;destinatario&quot;, avviso.destinatarioId())</span>
+<span class="fc" id="L147">                .param(&quot;prenotazione&quot;, avviso.prenotazioneId())</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     /** Il join esterno distingue una comunicazione senza avvisi da un identificativo assente, con una query sola. */
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;List&lt;AvvisoDestinatario&gt;&gt; avvisi(UUID comunicazioneId) {
-<span class="fc" id="L151">        List&lt;Optional&lt;AvvisoDestinatario&gt;&gt; righe = jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L155">        List&lt;Optional&lt;AvvisoDestinatario&gt;&gt; righe = jdbc.sql(&quot;&quot;&quot;</span>
                 select a.destinatario_id, a.stato, a.tentativi, a.aggiornato_il
                   from comunicazioni c
                   left join comunicazioni_avvisi_email a on a.comunicazione_id = c.id
                  where c.id = :comunicazione
                 &quot;&quot;&quot;)
-<span class="fc" id="L157">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L158">                .query((riga, numero) -&gt; avviso(riga))</span>
-<span class="fc" id="L159">                .list();</span>
-<span class="pc bpc" id="L160" title="1 of 2 branches missed.">        if (righe.isEmpty()) {</span>
-<span class="nc" id="L161">            return Optional.empty();</span>
+<span class="fc" id="L161">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L162">                .query((riga, numero) -&gt; avviso(riga))</span>
+<span class="fc" id="L163">                .list();</span>
+<span class="pc bpc" id="L164" title="1 of 2 branches missed.">        if (righe.isEmpty()) {</span>
+<span class="nc" id="L165">            return Optional.empty();</span>
         }
-<span class="fc" id="L163">        return Optional.of(righe.stream().flatMap(Optional::stream).toList());</span>
+<span class="fc" id="L167">        return Optional.of(righe.stream().flatMap(Optional::stream).toList());</span>
     }
 
     @Override
     @Transactional
     public int rimettiInCoda(UUID comunicazioneId, Instant ora) {
-<span class="fc" id="L169">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L173">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_email
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :ora, prenotazione_id = null,
                        aggiornato_il = :ora
                  where comunicazione_id = :comunicazione and stato = 'NON_RIUSCITO'
                 &quot;&quot;&quot;)
-<span class="fc" id="L175">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L176">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L177">                .update();</span>
+<span class="fc" id="L179">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L180">                .param(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L181">                .update();</span>
     }
 
     private static Optional&lt;AvvisoDestinatario&gt; avviso(ResultSet riga) throws SQLException {
-<span class="fc" id="L181">        UUID destinatario = riga.getObject(&quot;destinatario_id&quot;, UUID.class);</span>
-<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (destinatario == null) {</span>
-<span class="nc" id="L183">            return Optional.empty();</span>
+<span class="fc" id="L185">        UUID destinatario = riga.getObject(&quot;destinatario_id&quot;, UUID.class);</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        if (destinatario == null) {</span>
+<span class="nc" id="L187">            return Optional.empty();</span>
         }
-<span class="fc" id="L185">        return Optional.of(new AvvisoDestinatario(destinatario, StatoAvvisoEmail.valueOf(riga.getString(&quot;stato&quot;)),</span>
-<span class="fc" id="L186">                riga.getInt(&quot;tentativi&quot;), riga.getObject(&quot;aggiornato_il&quot;, OffsetDateTime.class).toInstant()));</span>
+<span class="fc" id="L189">        return Optional.of(new AvvisoDestinatario(destinatario, StatoAvvisoEmail.valueOf(riga.getString(&quot;stato&quot;)),</span>
+<span class="fc" id="L190">                riga.getInt(&quot;tentativi&quot;), riga.getObject(&quot;aggiornato_il&quot;, OffsetDateTime.class).toInstant()));</span>
     }
 
     /** Il driver di PostgreSQL legge gli istanti come {@link OffsetDateTime}. */
     private static OffsetDateTime istante(Instant istante) {
-<span class="fc bfc" id="L191" title="All 2 branches covered.">        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

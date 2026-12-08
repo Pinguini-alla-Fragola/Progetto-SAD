@@ -57,10 +57,17 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#CAMPO_DESTINATARI" tabindex="0">CAMPO_DESTINATARI</a></li>
+</ol>
+</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">sollecita(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)" tabindex="0">sollecita(IdentitaAutenticata, UUID, List)</a></li>
 </ol>
 </li>
 </ol>
@@ -78,28 +85,53 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">SollecitoLettura</span></div>
-<div class="block">Caso d'uso: il Banco ricorda una comunicazione a chi non ne ha ancora confermato la lettura. La notifica torna da
-leggere, in cima al centro notifiche, e l'avviso email torna in coda; chi ha già confermato non riceve nulla.</div>
+<div class="block">Caso d'uso: il Banco ricorda una comunicazione a chi non ne ha ancora confermato la lettura, a tutti o solo agli
+account che sceglie, per esempio quelli di un comune. La notifica torna da leggere, in cima al centro notifiche, e
+l'avviso email torna in coda; chi ha già confermato non riceve nulla.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CAMPO_DESTINATARI" class="member-name-link">CAMPO_DESTINATARI</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Campo dell'errore quando gli account scelti non si possono leggere.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab5', 3)" class="table-tab">Default Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">sollecita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">sollecita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Manda il promemoria ai destinatari che non hanno ancora confermato la lettura.</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Manda il promemoria a tutti i destinatari che non hanno ancora confermato la lettura.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)" class="member-name-link">sollecita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;destinatari)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Manda il promemoria ai destinatari scelti che non hanno ancora confermato la lettura.</div>
 </div>
 </div>
 </div>
@@ -110,6 +142,31 @@ leggere, in cima al centro notifiche, e l'avviso email torna in coda; chi ha gi�
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="CAMPO_DESTINATARI">
+<h3>CAMPO_DESTINATARI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CAMPO_DESTINATARI</span></div>
+<div class="block">Campo dell'errore quando gli account scelti non si possono leggere.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.applicazione.SollecitoLettura.CAMPO_DESTINATARI">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
@@ -119,9 +176,9 @@ leggere, in cima al centro notifiche, e l'avviso email torna in coda; chi ha gi�
 <section class="detail" id="sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>sollecita</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">sollecita</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">sollecita</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
-<div class="block">Manda il promemoria ai destinatari che non hanno ancora confermato la lettura.</div>
+<div class="block">Manda il promemoria a tutti i destinatari che non hanno ancora confermato la lettura.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
@@ -130,6 +187,32 @@ leggere, in cima al centro notifiche, e l'avviso email torna in coda; chi ha gi�
 <dd>quanti destinatari ricevono il promemoria, zero se hanno già confermato tutti</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
+<dd><code><a href="RisorsaComunicazioniNonTrovataException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RisorsaComunicazioniNonTrovataException</a></code> - se la comunicazione non esiste</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)">
+<h3>sollecita</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">sollecita</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;destinatari)</span></div>
+<div class="block">Manda il promemoria ai destinatari scelti che non hanno ancora confermato la lettura. Gli account che non sono
+destinatari della comunicazione, o che hanno già confermato, non ricevono nulla.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>comunicazioneId</code> - comunicazione inviata</dd>
+<dd><code>destinatari</code> - identificativi degli account scelti dal Banco, al massimo
+    <a href="../dominio/RegolaDestinatari.html#MASSIMO_GRUPPO">1000</a>; <code>null</code> per
+    tutti</dd>
+<dt>Returns:</dt>
+<dd>quanti destinatari ricevono il promemoria, zero se tra gli scelti hanno già confermato tutti</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
+<dd><code><a href="DatiComunicazioneNonValidiException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DatiComunicazioneNonValidiException</a></code> - se gli account scelti sono troppi o uno non è un identificativo</dd>
 <dd><code><a href="RisorsaComunicazioniNonTrovataException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RisorsaComunicazioniNonTrovataException</a></code> - se la comunicazione non esiste</dd>
 </dl>
 </div>

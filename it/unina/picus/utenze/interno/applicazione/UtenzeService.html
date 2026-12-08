@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#nomiVisualizzati(java.util.Set)" tabindex="0">nomiVisualizzati(Set)</a></li>
+<li><a href="#ruoli(java.util.Set)" tabindex="0">ruoli(Set)</a></li>
 <li><a href="#nominativi(java.util.Set)" tabindex="0">nominativi(Set)</a></li>
 <li><a href="#comuni(java.util.Set)" tabindex="0">comuni(Set)</a></li>
 <li><a href="#cercaPerNome(java.lang.String,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">cercaPerNome(String, RuoloUtente)</a></li>
@@ -215,6 +216,11 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge in blocco il nome visualizzato degli account indicati, anche se revocati.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli(java.util.Set)" class="member-name-link">ruoli</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge in blocco il ruolo degli account indicati, anche revocati.</div>
+</div>
 </div>
 </div>
 </div>
@@ -267,6 +273,23 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <dd><code>accountIds</code> - identificativi degli account da consultare</dd>
 <dt>Returns:</dt>
 <dd>nomi per identificativo, senza voci per gli account sconosciuti</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ruoli(java.util.Set)">
+<h3>ruoli</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</span>&nbsp;<span class="element-name">ruoli</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block">Legge in blocco il ruolo degli account indicati, anche revocati.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/NomiAccountApi.html#ruoli(java.util.Set)">ruoli</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>accountIds</code> - identificativi degli account da consultare</dd>
+<dt>Returns:</dt>
+<dd>ruolo per identificativo, senza voci per gli account sconosciuti</dd>
 </dl>
 </div>
 </section>

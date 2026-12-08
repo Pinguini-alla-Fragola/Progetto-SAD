@@ -2,11 +2,15 @@
 
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.RuoloUtente;
+
 /**
  * Account che il Banco può scegliere per un invio a un gruppo.
  *
  * @param id identificativo dell'account
  * @param nome nome mostrato nell'elenco
+ * @param tipo {@link RuoloUtente#OPT} o {@link RuoloUtente#OPERATORE}
+ * @param comune comune della sede della OPT o del territorio dell'operatore, {@code null} se non è noto
  */
-<span class="fc" id="L11">public record AccountSelezionabile(UUID id, String nome) {}</span>
+<span class="fc" id="L15">public record AccountSelezionabile(UUID id, String nome, RuoloUtente tipo, String comune) {}</span>
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

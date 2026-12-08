@@ -57,8 +57,15 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#MESSAGGIO_TROPPI" tabindex="0">MESSAGGIO_TROPPI</a></li>
+<li><a href="#MESSAGGIO_ILLEGGIBILE" tabindex="0">MESSAGGIO_ILLEGGIBILE</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">ServizioSollecitoLettura(ArchivioComunicazioni, ApplicationEventPublisher, Clock)</a></li>
@@ -66,7 +73,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">sollecita(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)" tabindex="0">sollecita(IdentitaAutenticata, UUID, List)</a></li>
 </ol>
 </li>
 </ol>
@@ -96,6 +103,27 @@ riceve il promemoria, la consegna delle email parte al commit invece di aspettar
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_ILLEGGIBILE" class="member-name-link">MESSAGGIO_ILLEGGIBILE</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TROPPI" class="member-name-link">MESSAGGIO_TROPPI</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+</div>
+<div class="inherited-list">
+<h3 id="fields-inherited-from-class-it.unina.picus.comunicazioni.interno.applicazione.SollecitoLettura">Fields inherited from interface&nbsp;<a href="SollecitoLettura.html#field-summary" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></h3>
+<code><a href="SollecitoLettura.html#CAMPO_DESTINATARI">CAMPO_DESTINATARI</a></code></div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -123,10 +151,11 @@ riceve il promemoria, la consegna delle email parte al commit invece di aspettar
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">sollecita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)" class="member-name-link">sollecita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;destinatari)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Manda il promemoria ai destinatari che non hanno ancora confermato la lettura.</div>
+<div class="block">Manda il promemoria ai destinatari scelti che non hanno ancora confermato la lettura.</div>
 </div>
 </div>
 </div>
@@ -134,12 +163,55 @@ riceve il promemoria, la consegna delle email parte al commit invece di aspettar
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-it.unina.picus.comunicazioni.interno.applicazione.SollecitoLettura">Methods inherited from interface&nbsp;<a href="SollecitoLettura.html#method-summary" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></h3>
+<code><a href="SollecitoLettura.html#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" title="sollecita(IdentitaAutenticata, UUID)">sollecita</a></code></div>
 </section>
 </li>
 </ul>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="MESSAGGIO_TROPPI">
+<h3>MESSAGGIO_TROPPI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_TROPPI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.applicazione.ServizioSollecitoLettura.MESSAGGIO_TROPPI">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_ILLEGGIBILE">
+<h3>MESSAGGIO_ILLEGGIBILE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_ILLEGGIBILE</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.applicazione.ServizioSollecitoLettura.MESSAGGIO_ILLEGGIBILE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -164,22 +236,27 @@ riceve il promemoria, la consegna delle email parte al commit invece di aspettar
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)">
 <h3>sollecita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">sollecita</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="SollecitoLettura.html#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">SollecitoLettura</a></code></span></div>
-<div class="block">Manda il promemoria ai destinatari che non hanno ancora confermato la lettura.</div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;destinatari)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="SollecitoLettura.html#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)">SollecitoLettura</a></code></span></div>
+<div class="block">Manda il promemoria ai destinatari scelti che non hanno ancora confermato la lettura. Gli account che non sono
+destinatari della comunicazione, o che hanno già confermato, non ricevono nulla.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="SollecitoLettura.html#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">sollecita</a></code>&nbsp;in interface&nbsp;<code><a href="SollecitoLettura.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></code></dd>
+<dd><code><a href="SollecitoLettura.html#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.List)">sollecita</a></code>&nbsp;in interface&nbsp;<code><a href="SollecitoLettura.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dd><code>comunicazioneId</code> - comunicazione inviata</dd>
+<dd><code>destinatari</code> - identificativi degli account scelti dal Banco, al massimo
+    <a href="../dominio/RegolaDestinatari.html#MASSIMO_GRUPPO">1000</a>; <code>null</code> per
+    tutti</dd>
 <dt>Returns:</dt>
-<dd>quanti destinatari ricevono il promemoria, zero se hanno già confermato tutti</dd>
+<dd>quanti destinatari ricevono il promemoria, zero se tra gli scelti hanno già confermato tutti</dd>
 </dl>
 </div>
 </section>

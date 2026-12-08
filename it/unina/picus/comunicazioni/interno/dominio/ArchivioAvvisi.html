@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#registraEsito(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.Collection,java.time.Instant)" tabindex="0">registraEsito(ComunicazioniApi.TipoAvviso, RiferimentoPratica, Collection, Instant)</a></li>
 <li><a href="#registraSchedeComplete(int,int,java.util.Collection,java.time.Instant)" tabindex="0">registraSchedeComplete(int, int, Collection, Instant)</a></li>
 <li><a href="#registraComunicazione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" tabindex="0">registraComunicazione(UUID, ComunicazioniApi.TipoAvviso, Instant)</a></li>
-<li><a href="#sollecitaComunicazione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" tabindex="0">sollecitaComunicazione(UUID, ComunicazioniApi.TipoAvviso, Instant)</a></li>
+<li><a href="#sollecitaComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" tabindex="0">sollecitaComunicazione(UUID, Set, ComunicazioniApi.TipoAvviso, Instant)</a></li>
 <li><a href="#segnaLettaComunicazione(java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">segnaLettaComunicazione(UUID, UUID, Instant)</a></li>
 <li><a href="#elencoPer(java.util.UUID)" tabindex="0">elencoPer(UUID)</a></li>
 </ol>
@@ -176,12 +176,13 @@ account, risposta dell'erogatore una volta per risposta.</div>
 dice già che l'ha letta, e il contatore non deve chiederglielo una seconda volta.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sollecitaComunicazione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" class="member-name-link">sollecitaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sollecitaComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" class="member-name-link">sollecitaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimette da leggere, con l'istante del promemoria del Banco, la notifica della comunicazione per ogni destinatario
-che non ne ha ancora confermato la lettura; se la notifica manca, la registra.</div>
+indicato che non ne ha ancora confermato la lettura; se la notifica manca, la registra.</div>
 </div>
 </div>
 </div>
@@ -331,18 +332,20 @@ stessa transazione.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="sollecitaComunicazione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)">
+<section class="detail" id="sollecitaComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)">
 <h3>sollecitaComunicazione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">sollecitaComunicazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Rimette da leggere, con l'istante del promemoria del Banco, la notifica della comunicazione per ogni destinatario
-che non ne ha ancora confermato la lettura; se la notifica manca, la registra. Il chiamante ha già bloccato le
-righe di quei destinatari, così una conferma concorrente non ritrova la notifica da leggere.</div>
+indicato che non ne ha ancora confermato la lettura; se la notifica manca, la registra. Il chiamante ha già
+bloccato le righe di quei destinatari, così una conferma concorrente non ritrova la notifica da leggere.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
+<dd><code>destinatari</code> - account a cui ricordarla, almeno uno</dd>
 <dd><code>tipo</code> - <a href="../../api/ComunicazioniApi.TipoAvviso.html#COMUNICAZIONE_RICEVUTA"><code>ComunicazioniApi.TipoAvviso.COMUNICAZIONE_RICEVUTA</code></a> o <a href="../../api/ComunicazioniApi.TipoAvviso.html#PROMEMORIA_RICEVUTO"><code>ComunicazioniApi.TipoAvviso.PROMEMORIA_RICEVUTO</code></a></dd>
 <dd><code>istante</code> - istante del promemoria</dd>
 <dt>Returns:</dt>

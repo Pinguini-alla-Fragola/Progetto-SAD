@@ -61,12 +61,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">DestinatariComunicazione(UtenzeApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.api.NomiAccountApi)" tabindex="0">DestinatariComunicazione(UtenzeApi, NomiAccountApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#attivi(it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari)" tabindex="0">attivi(PlateaDestinatari)</a></li>
+<li><a href="#selezionabili(it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari)" tabindex="0">selezionabili(PlateaDestinatari)</a></li>
 <li><a href="#risolvi(it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione,it.unina.picus.shared.Errori)" tabindex="0">risolvi(BozzaComunicazione, Errori)</a></li>
 </ol>
 </li>
@@ -100,7 +101,8 @@ attivazione o revocati non ricevono comunicazioni.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">DestinatariComunicazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.api.NomiAccountApi)" class="member-name-link">DestinatariComunicazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -119,13 +121,19 @@ attivazione o revocati non ricevono comunicazioni.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../../utenze/api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attivi(it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari)" class="member-name-link">attivi</a><wbr>(<a href="../dominio/PlateaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PlateaDestinatari</a>&nbsp;platea)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Restituisce gli account attivi della platea, in ordine di nome, per permettere al Banco di scegliere il gruppo.</div>
+<div class="block">Restituisce gli account attivi della platea, in ordine di nome.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#risolvi(it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione,it.unina.picus.shared.Errori)" class="member-name-link">risolvi</a><wbr>(<a href="../dominio/BozzaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">BozzaComunicazione</a>&nbsp;bozza,
  <a href="../../../shared/Errori.html" title="class in it.unina.picus.shared">Errori</a>&nbsp;errori)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce i destinatari della bozza, già controllata dalle regole.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#selezionabili(it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari)" class="member-name-link">selezionabili</a><wbr>(<a href="../dominio/PlateaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PlateaDestinatari</a>&nbsp;platea)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Restituisce gli account attivi della platea tra cui il Banco sceglie il gruppo, in ordine di nome, con il ruolo
+e il comune che l'elenco usa per i filtri.</div>
 </div>
 </div>
 </div>
@@ -145,10 +153,11 @@ attivazione o revocati non ricevono comunicazioni.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.api.NomiAccountApi)">
 <h3>DestinatariComunicazione</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">DestinatariComunicazione</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</span></div>
+<div class="member-signature"><span class="element-name">DestinatariComunicazione</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount)</span></div>
 </div>
 </section>
 </li>
@@ -165,12 +174,28 @@ attivazione o revocati non ricevono comunicazioni.</div>
 <h3>attivi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../../utenze/api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</span>&nbsp;<span class="element-name">attivi</span><wbr><span class="parameters">(<a href="../dominio/PlateaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PlateaDestinatari</a>&nbsp;platea)</span></div>
-<div class="block">Restituisce gli account attivi della platea, in ordine di nome, per permettere al Banco di scegliere il gruppo.</div>
+<div class="block">Restituisce gli account attivi della platea, in ordine di nome.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>platea</code> - ruolo degli account cercati</dd>
+<dd><code>platea</code> - ruoli degli account cercati</dd>
 <dt>Returns:</dt>
 <dd>gli account attivi</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="selezionabili(it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari)">
+<h3>selezionabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</span>&nbsp;<span class="element-name">selezionabili</span><wbr><span class="parameters">(<a href="../dominio/PlateaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PlateaDestinatari</a>&nbsp;platea)</span></div>
+<div class="block">Restituisce gli account attivi della platea tra cui il Banco sceglie il gruppo, in ordine di nome, con il ruolo
+e il comune che l'elenco usa per i filtri.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>platea</code> - ruoli degli account cercati</dd>
+<dt>Returns:</dt>
+<dd>gli account selezionabili</dd>
 </dl>
 </div>
 </section>

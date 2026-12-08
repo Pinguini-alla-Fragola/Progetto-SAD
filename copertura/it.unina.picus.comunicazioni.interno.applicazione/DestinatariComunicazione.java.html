@@ -2,6 +2,7 @@
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -12,6 +13,7 @@ import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;
+import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
@@ -24,21 +26,39 @@ import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
 class DestinatariComunicazione {
 
     private final UtenzeApi utenze;
+    private final NomiAccountApi nomiAccount;
 
-<span class="fc" id="L28">    DestinatariComunicazione(UtenzeApi utenze) {</span>
-<span class="fc" id="L29">        this.utenze = utenze;</span>
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L31">    DestinatariComunicazione(UtenzeApi utenze, NomiAccountApi nomiAccount) {</span>
+<span class="fc" id="L32">        this.utenze = utenze;</span>
+<span class="fc" id="L33">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L34">    }</span>
 
     /**
-     * Restituisce gli account attivi della platea, in ordine di nome, per permettere al Banco di scegliere il gruppo.
+     * Restituisce gli account attivi della platea, in ordine di nome.
      *
-     * @param platea ruolo degli account cercati
+     * @param platea ruoli degli account cercati
      * @return gli account attivi
      */
     List&lt;AccountSintetico&gt; attivi(PlateaDestinatari platea) {
-<span class="fc" id="L39">        return utenze.elencoAccountAttivi(platea.ruolo()).stream()</span>
-<span class="fc" id="L40">                .sorted(Comparator.comparing(AccountSintetico::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER))</span>
-<span class="fc" id="L41">                .toList();</span>
+<span class="fc" id="L43">        return platea.ruoli().stream().flatMap(ruolo -&gt; utenze.elencoAccountAttivi(ruolo).stream())</span>
+<span class="fc" id="L44">                .sorted(Comparator.comparing(AccountSintetico::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
+<span class="fc" id="L45">                        .thenComparing(AccountSintetico::id))</span>
+<span class="fc" id="L46">                .toList();</span>
+    }
+
+    /**
+     * Restituisce gli account attivi della platea tra cui il Banco sceglie il gruppo, in ordine di nome, con il ruolo
+     * e il comune che l'elenco usa per i filtri.
+     *
+     * @param platea ruoli degli account cercati
+     * @return gli account selezionabili
+     */
+    List&lt;AccountSelezionabile&gt; selezionabili(PlateaDestinatari platea) {
+<span class="fc" id="L57">        List&lt;AccountSintetico&gt; attivi = attivi(platea);</span>
+<span class="fc" id="L58">        Map&lt;UUID, String&gt; comuni = nomiAccount.comuni(attivi.stream().map(AccountSintetico::id)</span>
+<span class="fc" id="L59">                .collect(Collectors.toUnmodifiableSet()));</span>
+<span class="fc" id="L60">        return attivi.stream().map(account -&gt; new AccountSelezionabile(account.id(), account.nomeVisualizzato(),</span>
+<span class="fc" id="L61">                account.ruolo(), comuni.get(account.id()))).toList();</span>
     }
 
     /**
@@ -49,21 +69,27 @@ class DestinatariComunicazione {
      * @return gli account destinatari
      */
     Set&lt;UUID&gt; risolvi(BozzaComunicazione bozza, Errori errori) {
-<span class="fc" id="L52">        PlateaDestinatari platea = PlateaDestinatari.di(bozza.tipo());</span>
-<span class="fc" id="L53">        Set&lt;UUID&gt; attivi = attivi(platea).stream().map(AccountSintetico::id).collect(Collectors.toUnmodifiableSet());</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (!platea.gruppo()) {</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">            if (attivi.isEmpty()) {</span>
-<span class="fc" id="L56">                errori.aggiungi(CampoComunicazione.DESTINATARI_TIPO,</span>
+<span class="fc" id="L72">        PlateaDestinatari platea = PlateaDestinatari.di(bozza.tipo());</span>
+<span class="fc" id="L73">        Set&lt;UUID&gt; attivi = attivi(platea).stream().map(AccountSintetico::id).collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (!platea.gruppo()) {</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            if (attivi.isEmpty()) {</span>
+<span class="fc" id="L76">                errori.aggiungi(CampoComunicazione.DESTINATARI_TIPO,</span>
                         &quot;Non ci sono account attivi a cui inviare la comunicazione&quot;);
             }
-<span class="fc" id="L59">            return attivi;</span>
+<span class="fc" id="L79">            return attivi;</span>
         }
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (!attivi.containsAll(bozza.gruppo())) {</span>
-<span class="nc bnc" id="L62" title="All 2 branches missed.">            errori.aggiungi(CampoComunicazione.GRUPPO, platea.ruolo() == RuoloUtente.OPT</span>
-<span class="nc" id="L63">                    ? &quot;Il gruppo può contenere solo OPT attive&quot;</span>
-<span class="nc" id="L64">                    : &quot;Il gruppo può contenere solo operatori attivi&quot;);</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (!attivi.containsAll(bozza.gruppo())) {</span>
+<span class="nc" id="L82">            errori.aggiungi(CampoComunicazione.GRUPPO, gruppoNonAmmesso(platea.ruoli()));</span>
         }
-<span class="fc" id="L66">        return bozza.gruppo();</span>
+<span class="fc" id="L84">        return bozza.gruppo();</span>
+    }
+
+    private static String gruppoNonAmmesso(Set&lt;RuoloUtente&gt; ruoli) {
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (!ruoli.contains(RuoloUtente.OPERATORE)) {</span>
+<span class="nc" id="L89">            return &quot;Il gruppo può contenere solo OPT attive&quot;;</span>
+        }
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        return ruoli.contains(RuoloUtente.OPT) ? &quot;Il gruppo può contenere solo OPT e operatori attivi&quot;</span>
+<span class="nc" id="L92">                : &quot;Il gruppo può contenere solo operatori attivi&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

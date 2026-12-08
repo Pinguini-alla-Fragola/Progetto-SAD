@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.RuoloUtente;
+
 /**
  * Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi, che il centro notifiche mostra
  * come notifiche. Non è un servizio: i casi d'uso del modulo sono esposti dalle rotte HTTP di
@@ -22,10 +24,12 @@ public final class ComunicazioniApi {
      *
      * @param destinatarioId account destinatario
      * @param nomeVisualizzato nome dell'organizzazione o dell'operatore
+     * @param tipo {@link RuoloUtente#OPT} o {@link RuoloUtente#OPERATORE}, {@code null} se l'account non è più noto
      * @param comune comune della sede della OPT o del territorio dell'operatore, {@code null} se non è noto
      * @param confermataIl istante della prima conferma, oppure {@code null} in assenza di riscontro
      */
-<span class="fc" id="L28">    public record Riscontro(UUID destinatarioId, String nomeVisualizzato, String comune, Instant confermataIl) {}</span>
+<span class="fc" id="L31">    public record Riscontro(UUID destinatarioId, String nomeVisualizzato, RuoloUtente tipo, String comune,</span>
+            Instant confermataIl) {}
 
     /**
      * Avviso di un evento operativo con i riferimenti da usare nel modulo Richieste.
@@ -38,19 +42,21 @@ public final class ComunicazioniApi {
      * @param nomeMisura misura della richiesta annullata, {@code null} per gli altri avvisi
      * @param comuneCodice comune della richiesta annullata, {@code null} per gli altri avvisi
      */
-<span class="fc" id="L41">    public record AvvisoOperativo(UUID id, TipoAvviso tipo, UUID richiestaId, UUID contattoId, Instant registratoIl,</span>
+<span class="fc" id="L45">    public record AvvisoOperativo(UUID id, TipoAvviso tipo, UUID richiestaId, UUID contattoId, Instant registratoIl,</span>
             String nomeMisura, String comuneCodice) {}
 
     /** Selezioni previste per una comunicazione del Banco. */
-<span class="fc" id="L45">    public enum TipoDestinatari {</span>
+<span class="fc" id="L49">    public enum TipoDestinatari {</span>
         /** Tutti gli account organizzativi OPT attivi. */
-<span class="fc" id="L47">        TUTTE_LE_OPT,</span>
+<span class="fc" id="L51">        TUTTE_LE_OPT,</span>
         /** Account organizzativi OPT selezionati dal Banco. */
-<span class="fc" id="L49">        GRUPPO_OPT,</span>
+<span class="fc" id="L53">        GRUPPO_OPT,</span>
         /** Tutti gli account personali degli operatori attivi. */
-<span class="fc" id="L51">        TUTTI_GLI_OPERATORI,</span>
+<span class="fc" id="L55">        TUTTI_GLI_OPERATORI,</span>
         /** Account personali degli operatori selezionati dal Banco. */
-<span class="fc" id="L53">        GRUPPO_OPERATORI</span>
+<span class="fc" id="L57">        GRUPPO_OPERATORI,</span>
+        /** OPT e operatori selezionati dal Banco nello stesso elenco. */
+<span class="fc" id="L59">        GRUPPO_OPT_E_OPERATORI</span>
     }
 
     /**
@@ -70,30 +76,30 @@ public final class ComunicazioniApi {
      * @param nomeMisura misura della pratica, se nota
      * @param comuneCodice comune della pratica, se noto
      */
-<span class="nc" id="L73">    public record Notifica(UUID id, TipoAvviso tipo, CategoriaNotifica categoria, Instant registrataIl,</span>
+<span class="nc" id="L79">    public record Notifica(UUID id, TipoAvviso tipo, CategoriaNotifica categoria, Instant registrataIl,</span>
             Instant lettaIl, UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno,
             Integer trimestre, String nomeMisura, String comuneCodice) {}
 
     /** Filtri del centro notifiche: ogni tipo notificabile appartiene a uno solo. */
-<span class="fc" id="L78">    public enum CategoriaNotifica {</span>
+<span class="fc" id="L84">    public enum CategoriaNotifica {</span>
         /** Annullamento, rifiuto, proposte di appuntamento e accordo confermato della pratica. */
-<span class="fc" id="L80">        RICHIESTE,</span>
+<span class="fc" id="L86">        RICHIESTE,</span>
         /** Contatti di disponibilità e risposte degli erogatori. */
-<span class="fc" id="L82">        DISPONIBILITA,</span>
+<span class="fc" id="L88">        DISPONIBILITA,</span>
         /** Comunicazioni e promemoria ricevuti dal Banco. */
-<span class="fc" id="L84">        COMUNICAZIONI,</span>
+<span class="fc" id="L90">        COMUNICAZIONI,</span>
         /** Rendicontazione trimestrale. */
-<span class="fc" id="L86">        MONITORAGGIO;</span>
+<span class="fc" id="L92">        MONITORAGGIO;</span>
 
         /** {@return tipi notificabili della categoria} */
         public Set&lt;TipoAvviso&gt; tipi() {
-<span class="nc" id="L90">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
-<span class="nc bnc" id="L91" title="All 2 branches missed.">            for (TipoAvviso tipo : TipoAvviso.values()) {</span>
-<span class="nc bnc" id="L92" title="All 2 branches missed.">                if (tipo.categoria == this) {</span>
-<span class="nc" id="L93">                    tipi.add(tipo);</span>
+<span class="nc" id="L96">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">            for (TipoAvviso tipo : TipoAvviso.values()) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                if (tipo.categoria == this) {</span>
+<span class="nc" id="L99">                    tipi.add(tipo);</span>
                 }
             }
-<span class="nc" id="L96">            return tipi;</span>
+<span class="nc" id="L102">            return tipi;</span>
         }
     }
 
@@ -101,54 +107,54 @@ public final class ComunicazioniApi {
      * Eventi comunicati nell'app. Quelli con una categoria sono notifiche del centro notifiche; gli altri restano
      * informazioni del contatto o anteprime.
      */
-<span class="fc" id="L104">    public enum TipoAvviso {</span>
+<span class="fc" id="L110">    public enum TipoAvviso {</span>
         /** Disponibilità da valutare per il contatto ricevuto. */
-<span class="fc" id="L106">        RICHIESTA_DISPONIBILITA(CategoriaNotifica.DISPONIBILITA),</span>
+<span class="fc" id="L112">        RICHIESTA_DISPONIBILITA(CategoriaNotifica.DISPONIBILITA),</span>
         /** Annullamento della richiesta. */
-<span class="fc" id="L108">        RICHIESTA_ANNULLATA(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L114">        RICHIESTA_ANNULLATA(CategoriaNotifica.RICHIESTE),</span>
         /** Contatto di disponibilità ritirato dal Banco o chiuso dall'annullamento della richiesta. */
-<span class="fc" id="L110">        CONTATTO_RITIRATO(CategoriaNotifica.DISPONIBILITA),</span>
+<span class="fc" id="L116">        CONTATTO_RITIRATO(CategoriaNotifica.DISPONIBILITA),</span>
         /** Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto. */
-<span class="fc" id="L112">        RISPOSTA_TARDIVA(null),</span>
+<span class="fc" id="L118">        RISPOSTA_TARDIVA(null),</span>
         /** All'altra parte dello scambio: nuova proposta di appuntamento nella pratica (#187, #398). */
-<span class="fc" id="L114">        PROPOSTA_APPUNTAMENTO(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L120">        PROPOSTA_APPUNTAMENTO(CategoriaNotifica.RICHIESTE),</span>
         /** A chi ha inviato la proposta corrente: l'altra parte ha dato l'assenso (#398). */
-<span class="fc" id="L116">        PROPOSTA_ACCETTATA(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L122">        PROPOSTA_ACCETTATA(CategoriaNotifica.RICHIESTE),</span>
         /** Al Banco: l'erogatore interpellato è disponibile. */
-<span class="fc" id="L118">        RISPOSTA_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
+<span class="fc" id="L124">        RISPOSTA_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
         /** Al Banco: l'erogatore interpellato non è disponibile. */
-<span class="fc" id="L120">        RISPOSTA_NON_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
+<span class="fc" id="L126">        RISPOSTA_NON_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),</span>
         /** Alla OPT richiedente: il Banco ha rifiutato la richiesta. */
-<span class="fc" id="L122">        RICHIESTA_RIFIUTATA(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L128">        RICHIESTA_RIFIUTATA(CategoriaNotifica.RICHIESTE),</span>
         /** Alla OPT richiedente e all'erogatore assegnato: il Banco ha confermato l'accordo. */
-<span class="fc" id="L124">        ACCORDO_CONFERMATO(CategoriaNotifica.RICHIESTE),</span>
+<span class="fc" id="L130">        ACCORDO_CONFERMATO(CategoriaNotifica.RICHIESTE),</span>
         /** Alla OPT o all'operatore destinatario: nuova comunicazione del Banco. */
-<span class="fc" id="L126">        COMUNICAZIONE_RICEVUTA(CategoriaNotifica.COMUNICAZIONI),</span>
+<span class="fc" id="L132">        COMUNICAZIONE_RICEVUTA(CategoriaNotifica.COMUNICAZIONI),</span>
         /** Alla OPT o all'operatore destinatario: nuovo promemoria del Banco. */
-<span class="fc" id="L128">        PROMEMORIA_RICEVUTO(CategoriaNotifica.COMUNICAZIONI),</span>
+<span class="fc" id="L134">        PROMEMORIA_RICEVUTO(CategoriaNotifica.COMUNICAZIONI),</span>
         /** Al Banco: ogni operatore attivo ha inviato la scheda del trimestre. */
-<span class="fc" id="L130">        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO);</span>
+<span class="fc" id="L136">        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO);</span>
 
         private final CategoriaNotifica categoria;
 
-<span class="fc" id="L134">        TipoAvviso(CategoriaNotifica categoria) {</span>
-<span class="fc" id="L135">            this.categoria = categoria;</span>
-<span class="fc" id="L136">        }</span>
+<span class="fc" id="L140">        TipoAvviso(CategoriaNotifica categoria) {</span>
+<span class="fc" id="L141">            this.categoria = categoria;</span>
+<span class="fc" id="L142">        }</span>
 
         /** {@return filtro del centro notifiche, vuoto se il tipo non è una notifica} */
         public Optional&lt;CategoriaNotifica&gt; categoria() {
-<span class="nc" id="L140">            return Optional.ofNullable(categoria);</span>
+<span class="nc" id="L146">            return Optional.ofNullable(categoria);</span>
         }
 
         /** {@return tipi mostrati nel centro notifiche} */
         public static Set&lt;TipoAvviso&gt; notificabili() {
-<span class="fc" id="L145">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
-<span class="fc bfc" id="L146" title="All 2 branches covered.">            for (TipoAvviso tipo : values()) {</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">                if (tipo.categoria != null) {</span>
-<span class="fc" id="L148">                    tipi.add(tipo);</span>
+<span class="fc" id="L151">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">            for (TipoAvviso tipo : values()) {</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">                if (tipo.categoria != null) {</span>
+<span class="fc" id="L154">                    tipi.add(tipo);</span>
                 }
             }
-<span class="fc" id="L151">            return tipi;</span>
+<span class="fc" id="L157">            return tipi;</span>
         }
     }
 }
