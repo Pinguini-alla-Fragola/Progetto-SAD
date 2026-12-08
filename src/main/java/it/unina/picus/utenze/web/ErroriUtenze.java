@@ -23,7 +23,7 @@ import it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException;
         InvitiOperatoriController.class,
         RegistrazioneOptController.class,
         RevocaOperatoriController.class,
-        EmailOptController.class,
+        EmailAccountController.class,
         RiattivazioneController.class })
 class ErroriUtenze {
 
