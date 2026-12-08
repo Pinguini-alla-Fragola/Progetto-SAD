@@ -89,18 +89,22 @@ class GeocodificatorePhotonTest {
     @ParameterizedTest(name = "\"{0}\" finisce con il civico \"{1}\"")
     @CsvSource(delimiter = '|', nullValues = "-", value = {
             "Via Toledo 156|156", "Via Toledo, 12b|12b", "Via Toledo 12/A|12/A", "Via Toledo 12 bis|12 bis",
-            "Via Toledo|-", "Via IV Novembre|-", "156|-"})
+            "Via Toledo 12BIS|12BIS", "Via Toledo 3 12b|12b", "Via A/B 12|12", "Via Toledo 12/|-",
+            "Via Toledo 12  bis|-", "Via Toledo|-", "Via IV Novembre|-", "156|-"})
     void civicoFinale(String testo, String civico) {
         assertThat(GeocodificatorePhoton.civicoFinale(testo)).isEqualTo(civico);
     }
 
     @Test
-    @DisplayName("Un testo con molti spazi o tabulazioni si esamina in tempo lineare")
+    @DisplayName("Un testo lungo, con molti spazi o molte cifre, si esamina in tempo lineare")
     void civicoFinaleSenzaRitorniIndietro() {
-        String testo = "Via" + "\t".repeat(100_000) + "x";
+        String spazi = "Via" + "\t".repeat(100_000) + "x";
+        String cifre = "Via " + "1".repeat(100_000) + "x!";
 
-        assertTimeoutPreemptively(Duration.ofSeconds(2),
-                () -> assertThat(GeocodificatorePhoton.civicoFinale(testo)).isNull());
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+            assertThat(GeocodificatorePhoton.civicoFinale(spazi)).isNull();
+            assertThat(GeocodificatorePhoton.civicoFinale(cifre)).isNull();
+        });
     }
 
     @Test
