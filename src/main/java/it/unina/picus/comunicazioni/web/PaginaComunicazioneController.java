@@ -1,0 +1,130 @@
+package it.unina.picus.comunicazioni.web;
+
+import java.text.NumberFormat;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni;
+import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
+import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta. Il permesso è quello del caso
+ * d'uso di consultazione: chi non è il Banco né un destinatario riceve il diniego, senza sapere se la comunicazione
+ * esiste. Testo e allegati arrivano già nella pagina; conferme di lettura, destinatari e avvisi email li legge lo
+ * script.
+ */
+@Controller
+class PaginaComunicazioneController {
+
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
+            .withZone(ZoneId.of("Europe/Rome"));
+    private static final Map<TipoDestinatari, String> PLATEE = Map.of(
+            TipoDestinatari.TUTTE_LE_OPT, "Tutte le OPT", TipoDestinatari.GRUPPO_OPT, "Gruppo di OPT",
+            TipoDestinatari.TUTTI_GLI_OPERATORI, "Tutti gli operatori",
+            TipoDestinatari.GRUPPO_OPERATORI, "Gruppo di operatori");
+    private static final Pattern PARAGRAFI = Pattern.compile("\\R\\h*+\\R");
+    private static final long KB = 1024;
+    private static final long MB = KB * KB;
+
+    /**
+     * Allegato come lo mostra la pagina.
+     *
+     * @param id identificativo, per lo scaricamento
+     * @param nome nome del file
+     * @param dimensione dimensione leggibile, per esempio {@code 240 KB}
+     */
+    record AllegatoPagina(UUID id, String nome, String dimensione) {}
+
+    private final ConsultazioneComunicazioni consultazione;
+
+    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione) {
+        this.consultazione = consultazione;
+    }
+
+    @GetMapping("/comunicazioni/{comunicazioneId}")
+    String pagina(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId, Model modello) {
+        ComunicazioneSalvata comunicazione = consultazione.consulta(attore, comunicazioneId);
+        boolean banco = attore.ruolo() == RuoloUtente.BANCO;
+        boolean promemoria = comunicazione.genere() == GenereComunicazione.PROMEMORIA;
+        String area = attore.ruolo().name().toLowerCase(Locale.ROOT);
+        modello.addAttribute("area", area);
+        modello.addAttribute("banco", banco);
+        modello.addAttribute("comunicazione", comunicazione);
+        modello.addAttribute("dataInvio", DATA.format(comunicazione.inviataIl()));
+        modello.addAttribute("paragrafi", paragrafi(comunicazione.contenuto()));
+        modello.addAttribute("allegati",
+                comunicazione.allegati().stream().map(PaginaComunicazioneController::allegato).toList());
+        if (banco) {
+            // Il ritorno riapre la scheda dell'elenco da cui il Banco è arrivato.
+            modello.addAttribute("ritorno",
+                    "/banco/dashboard?vista=" + (promemoria ? "promemoria-inviati" : "inviate") + "#comunicazioni");
+            modello.addAttribute("etichettaRitorno", promemoria ? "Promemoria inviati" : "Comunicazioni inviate");
+            modello.addAttribute("sezione", promemoria ? "Promemoria inviato" : "Comunicazione inviata");
+            modello.addAttribute("platea", platea(comunicazione));
+        } else {
+            modello.addAttribute("ritorno", "/" + area + "/dashboard#comunicazioni");
+            modello.addAttribute("etichettaRitorno", "Comunicazioni");
+            modello.addAttribute("sezione", "Dal Banco");
+            if (comunicazione.confermataIl() != null) {
+                modello.addAttribute("confermataIl", DATA.format(comunicazione.confermataIl()));
+            }
+        }
+        return "comunicazioni/dettaglio";
+    }
+
+    /** Le pagine mostrano un errore HTML; le API delle comunicazioni conservano il proprio contratto JSON. */
+    @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    String nonTrovata() {
+        return "error/404";
+    }
+
+    /** {@return a chi è andata e quanti l'hanno ricevuta, per esempio «Gruppo di operatori · 20 persone»} */
+    static String platea(ComunicazioneSalvata comunicazione) {
+        int numero = comunicazione.destinatari();
+        boolean operatori = comunicazione.tipo() == TipoDestinatari.TUTTI_GLI_OPERATORI
+                || comunicazione.tipo() == TipoDestinatari.GRUPPO_OPERATORI;
+        String quanti = operatori ? (numero == 1 ? "1 persona" : numero + " persone")
+                : (numero == 1 ? "1 organizzazione" : numero + " organizzazioni");
+        return PLATEE.get(comunicazione.tipo()) + " · " + quanti;
+    }
+
+    /** {@return testo diviso nei paragrafi separati da righe vuote; gli a capo singoli restano nel paragrafo} */
+    static List<String> paragrafi(String testo) {
+        return PARAGRAFI.splitAsStream(testo).map(String::strip).filter(paragrafo -> !paragrafo.isEmpty()).toList();
+    }
+
+    private static AllegatoPagina allegato(InfoAllegato allegato) {
+        return new AllegatoPagina(allegato.id(), allegato.nomeFile(), dimensione(allegato.dimensioneByte()));
+    }
+
+    /** Stessa forma dei pesi mostrati negli elenchi: byte, KB o MB con al più un decimale. */
+    static String dimensione(long byteFile) {
+        if (byteFile < KB) {
+            return byteFile + " B";
+        }
+        NumberFormat formato = NumberFormat.getNumberInstance(Locale.ITALIAN);
+        formato.setMaximumFractionDigits(1);
+        return byteFile < MB ? formato.format((double) byteFile / KB) + " KB"
+                : formato.format((double) byteFile / MB) + " MB";
+    }
+}

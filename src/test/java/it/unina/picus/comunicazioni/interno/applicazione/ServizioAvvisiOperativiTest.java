@@ -2,6 +2,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
@@ -57,7 +59,8 @@ class ServizioAvvisiOperativiTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari, utenze);
+        servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari, utenze,
+                mock(SegnalazioniApi.class));
     }
 
     @Test

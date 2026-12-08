@@ -47,6 +47,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     private final RicercaErogatoriApi catalogo;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
+    private final SegnaliRichieste segnali;
     private final UtenzeApi utenze;
     private final Clock clock;
 
@@ -58,17 +59,19 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param catalogo ricerca di erogatori compatibili
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi e delle notifiche di rifiuto e accordo
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param utenze stato dell'account dell'erogatore assegnato
      * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
             RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
-            UtenzeApi utenze, Clock clock) {
+            SegnaliRichieste segnali, UtenzeApi utenze, Clock clock) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.catalogo = catalogo;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.avvisi = avvisi;
+        this.segnali = segnali;
         this.utenze = utenze;
         this.clock = clock;
     }
@@ -122,6 +125,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
         var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());
         avvisi.avvisaDisponibilita(richiestaId, contatto.id(), erogatoreId);
+        segnali.contatto(contatto);
         return contatto;
     }
 
@@ -250,6 +254,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (!richieste.aggiorna(statoAtteso, richiesta, origine)) {
             throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
         }
+        segnali.pratica(richiesta);
         return origine.avvenutaIl();
     }
 

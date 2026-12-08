@@ -37,6 +37,7 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
     private final RicercaErogatoriApi abilitazioni;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
+    private final SegnaliRichieste segnali;
     private final Clock clock;
 
     /**
@@ -47,16 +48,18 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
      * @param abilitazioni abilitazione della misura all'erogazione a distanza
      * @param catalogo nomi delle misure riportati nelle notifiche
      * @param avvisi notifiche all'altra parte
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock istante delle proposte e degli assensi
      */
     public ServizioProposteAppuntamento(RichiestaRepository richieste, ProposteRepository proposte,
             RicercaErogatoriApi abilitazioni, ConsultazioneCatalogoApi catalogo, AvvisiOperativiApi avvisi,
-            Clock clock) {
+            SegnaliRichieste segnali, Clock clock) {
         this.richieste = richieste;
         this.proposte = proposte;
         this.abilitazioni = abilitazioni;
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.avvisi = avvisi;
+        this.segnali = segnali;
         this.clock = clock;
     }
 
@@ -122,6 +125,7 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         } else {
             avvisi.avvisaTrattativaAlBanco(evento, pratica);
         }
+        segnali.trattativa(richiesta);
     }
 
     private Trattativa vista(RichiestaDiMisura richiesta, Parte parte) {

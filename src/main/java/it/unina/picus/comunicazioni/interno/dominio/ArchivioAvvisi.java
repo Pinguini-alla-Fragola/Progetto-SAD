@@ -89,6 +89,18 @@ public interface ArchivioAvvisi {
     void registraComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante);
 
     /**
+     * Rimette da leggere, con l'istante del promemoria del Banco, la notifica della comunicazione per ogni destinatario
+     * che non ne ha ancora confermato la lettura; se la notifica manca, la registra. Il chiamante ha già bloccato le
+     * righe di quei destinatari, così una conferma concorrente non ritrova la notifica da leggere.
+     *
+     * @param comunicazioneId comunicazione da ricordare
+     * @param tipo {@link TipoAvviso#COMUNICAZIONE_RICEVUTA} o {@link TipoAvviso#PROMEMORIA_RICEVUTO}
+     * @param istante istante del promemoria
+     * @return quanti destinatari ricevono di nuovo la notifica
+     */
+    int sollecitaComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante);
+
+    /**
      * Segna come letta la notifica di una comunicazione quando il destinatario ne conferma la ricezione: la conferma
      * dice già che l'ha letta, e il contatore non deve chiederglielo una seconda volta.
      *

@@ -29,6 +29,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     private final RichiestaRepository richieste;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final SegnaliRichieste segnali;
     private final ConsultazioneCatalogoApi catalogo;
     private final Clock clock;
 
@@ -38,6 +39,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * @param richieste accesso alle richieste assegnate sotto lock
      * @param utenze lettura degli account attivi del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param catalogo lettura dei nomi delle misure riportati negli avvisi
      * @param clock orologio dello storico dei cambi di stato
      */
@@ -45,11 +47,13 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
         RichiestaRepository richieste,
         UtenzeApi utenze,
         AvvisiAnnullamentoApi avvisi,
+        SegnaliRichieste segnali,
         ConsultazioneCatalogoApi catalogo,
         Clock clock) {
         this.richieste = richieste;
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.segnali = segnali;
         this.catalogo = catalogo;
         this.clock = clock;
     }
@@ -79,6 +83,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
                 var misura = misure.get(richiesta.misuraId());
                 var riferimento = RiferimentiAnnullamento.di(annullata, misura == null ? null : misura.dati().nome());
                 avvisi.avvisaAnnullamento(riferimento, destinatariPerPratica(destinatariBanco, soggetti));
+                segnali.pratica(annullata);
                 annullate++;
             }
         }

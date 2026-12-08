@@ -54,7 +54,7 @@ public interface ConsultazioneComunicazioni {
      *
      * @param attore identità verificata della sessione
      * @param comunicazioneId identificativo della comunicazione inviata
-     * @return destinatari ordinati per nome, con l'eventuale istante di conferma
+     * @return destinatari ordinati per nome, con il comune e l'eventuale istante di conferma
      * @throws SecurityException se l'attore non è il Banco
      * @throws RisorsaComunicazioniNonTrovataException se la comunicazione non esiste
      */

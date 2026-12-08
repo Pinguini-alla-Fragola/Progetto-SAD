@@ -53,6 +53,30 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 .update();
     }
 
+    /**
+     * Rimette in coda, per il promemoria del Banco, l'avviso email dei destinatari che non hanno ancora confermato la
+     * lettura, se non è già in coda. Una comunicazione inviata senza avvisi email resta senza.
+     *
+     * @param comunicazioneId comunicazione da ricordare
+     * @param istante istante del promemoria, da cui gli avvisi sono dovuti
+     * @return avvisi rimessi in coda
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    int rimettiInCodaNonConfermati(UUID comunicazioneId, Instant istante) {
+        return jdbc.sql("""
+                update comunicazioni_avvisi_email a
+                   set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
+                       aggiornato_il = :istante
+                  from comunicazioni_destinatari d
+                 where a.comunicazione_id = :comunicazione and a.stato <> 'IN_CODA'
+                   and d.comunicazione_id = a.comunicazione_id and d.destinatario_id = a.destinatario_id
+                   and d.confermata_il is null
+                """)
+                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("comunicazione", comunicazioneId)
+                .update();
+    }
+
     @Override
     @Transactional
     public Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {

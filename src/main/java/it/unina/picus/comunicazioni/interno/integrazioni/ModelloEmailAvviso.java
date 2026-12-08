@@ -17,10 +17,10 @@ final class ModelloEmailAvviso {
 
     private static final Testi NUOVA_COMUNICAZIONE = new Testi(OGGETTO, "Nuova comunicazione del Banco",
             "Il Banco ti ha inviato una nuova comunicazione su PICUS. Accedi per leggerla, scaricare gli eventuali "
-                    + "allegati e confermarne la ricezione.",
+                    + "allegati e confermare di averla letta.",
             "Leggi la comunicazione", "Da sapere:",
             List.of("Il testo e gli allegati della comunicazione si leggono solo in PICUS, dopo l'accesso.",
-                    "La ricezione si conferma solo in PICUS, con il pulsante «Confermo la ricezione»: questa email "
+                    "La lettura si conferma solo in PICUS, con il pulsante «Confermo la lettura»: questa email "
                             + "non la sostituisce."));
 
     private ModelloEmailAvviso() {

@@ -1,5 +1,8 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.CategoriaNotifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioNotifiche;
@@ -25,10 +28,12 @@ public class ServizioNotifiche {
     private static final FiltroNotifiche NON_LETTE = new FiltroNotifiche(null, true);
 
     private final ArchivioNotifiche archivio;
+    private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
-    ServizioNotifiche(ArchivioNotifiche archivio, Clock clock) {
+    ServizioNotifiche(ArchivioNotifiche archivio, SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
+        this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
 
@@ -67,7 +72,12 @@ public class ServizioNotifiche {
      */
     @Transactional
     public boolean segnaLetta(IdentitaAutenticata attore, UUID notificaId) {
-        return archivio.segnaLetta(account(attore), notificaId, clock.instant());
+        UUID account = account(attore);
+        boolean letta = archivio.segnaLetta(account, notificaId, clock.instant());
+        if (letta) {
+            segnalaAlleAltreSchede(account);
+        }
+        return letta;
     }
 
     /**
@@ -85,7 +95,16 @@ public class ServizioNotifiche {
         UUID account = account(attore);
         Instant ora = clock.instant();
         Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;
-        return archivio.segnaTutteLette(account, new FiltroNotifiche(categoria, true), limite, ora);
+        int segnate = archivio.segnaTutteLette(account, new FiltroNotifiche(categoria, true), limite, ora);
+        if (segnate > 0) {
+            segnalaAlleAltreSchede(account);
+        }
+        return segnate;
+    }
+
+    /** Le altre schede dell'account aggiornano la campanella; quella che ha letto la rilegge senza danni. */
+    private void segnalaAlleAltreSchede(UUID account) {
+        segnalazioni.segnala(Argomento.NOTIFICHE, null, Destinatari.account(account));
     }
 
     private static UUID account(IdentitaAutenticata attore) {
