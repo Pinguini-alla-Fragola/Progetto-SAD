@@ -21,7 +21,7 @@ class ConfigurazioneLimitatori {
     static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
     static final String REINVIO_ATTIVAZIONE = "limitatoreReinvioAttivazione";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
-    static final String SEDE_PROFILO = "limitatoreSedeProfilo";
+    static final String INDIRIZZI_PROFILO = "limitatoreIndirizziProfilo";
     static final String INGRESSI_PER_IP = "limitatoreIngressiPerIp";
     static final String GESTIONE_PASSKEY = "limitatoreGestionePasskey";
 
@@ -31,7 +31,7 @@ class ConfigurazioneLimitatori {
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
     static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
-    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);
+    static final Duration INDIRIZZI_FINESTRA = Duration.ofMinutes(5);
     static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);
     static final Duration GESTIONE_PASSKEY_FINESTRA = Duration.ofMinutes(5);
 
@@ -84,13 +84,14 @@ class ConfigurazioneLimitatori {
     }
 
     /**
-     * Salvataggio della sede dell'OPT: al massimo {@code maxRichieste} ogni 5 minuti per account, perché ogni
-     * salvataggio interroga il servizio esterno di localizzazione, che ammette una richiesta al secondo.
+     * Suggerimenti degli indirizzi per la sede dell'OPT: al massimo {@code maxRichieste} ogni 5 minuti per account,
+     * perché ogni ricerca nuova interroga il servizio esterno di localizzazione. Il browser cerca solo dopo una breve
+     * pausa nella scrittura, quindi un indirizzo costa poche ricerche.
      */
-    @Bean(SEDE_PROFILO)
-    LimitatoreRichieste limitatoreSedeProfilo(Clock clock,
-            @Value("${picus.utenze.sede.max-richieste:10}") int maxRichieste) {
-        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    @Bean(INDIRIZZI_PROFILO)
+    LimitatoreRichieste limitatoreIndirizziProfilo(Clock clock,
+            @Value("${picus.utenze.indirizzi.max-richieste:100}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, INDIRIZZI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**

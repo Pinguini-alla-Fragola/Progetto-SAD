@@ -15,7 +15,8 @@ public interface RecapitiAccountApi {
      * avvisi.
      *
      * @param accountId account da avvisare
-     * @return email e nome dell'account, oppure vuoto se l'account non esiste o non è attivo
+     * @return email e nome dell'account, oppure vuoto se l'account non esiste o non è attivo; per un'OPT che ha
+     *         indicato l'email del referente, quella al posto dell'email di accesso
      */
     Optional<Recapito> recapitoAttivo(UUID accountId);
 

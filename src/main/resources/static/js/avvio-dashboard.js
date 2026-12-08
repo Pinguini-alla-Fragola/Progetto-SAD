@@ -13,7 +13,7 @@ import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModiNuovaOpt, collegaModuloNuovaOpt } from './nuova-opt.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
-import { collegaReferenteOpt } from './referente-opt.js';
+import { collegaProfiloOperatore } from './profilo-operatore.js';
 import { avviaSezioni } from './pagina.js';
 import { avviaOperatori } from './operatori.js';
 import { avviaComunicazioni } from './comunicazioni.js';
@@ -76,12 +76,12 @@ export function avviaDashboard() {
         lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
         if (area === 'opt') {
             lavori.push(['richieste', () => caricaRichieste(area)],
-                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt],
-                ['referente', collegaReferenteOpt]);
+                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
             avviaAggiornamentoDisponibilita();
         }
         lavori.push(['scheda trimestrale', () => import('./scheda-trimestrale.js')
             .then(({ initSchedaTrimestrale }) => initSchedaTrimestrale())]);
+        if (area === 'operatore') lavori.push(['profilo', collegaProfiloOperatore]);
     }
     lavori.push(['comunicazioni', avviaComunicazioni]);
     // Scelte, comuni e campi di testo arricchiscono i controlli che le sezioni hanno appena preparato.

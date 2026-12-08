@@ -30,6 +30,7 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -44,10 +45,11 @@ class AreaController {
     private final Environment ambiente;
     private final SbloccoImpostazioniBanco sbloccoImpostazioni;
     private final LinkStatoServizi linkStatoServizi;
+    private final ProfiliOperatore profiliOperatore;
 
     AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, ElencoAccountBanco elencoAccount,
             RiferimentiCatalogo catalogo, Environment ambiente, SbloccoImpostazioniBanco sbloccoImpostazioni,
-            LinkStatoServizi linkStatoServizi) {
+            LinkStatoServizi linkStatoServizi, ProfiliOperatore profiliOperatore) {
         this.utenze = utenze;
         this.amministrazione = amministrazione;
         this.elencoAccount = elencoAccount;
@@ -55,6 +57,7 @@ class AreaController {
         this.ambiente = ambiente;
         this.sbloccoImpostazioni = sbloccoImpostazioni;
         this.linkStatoServizi = linkStatoServizi;
+        this.profiliOperatore = profiliOperatore;
     }
 
     @GetMapping("/login")
@@ -92,6 +95,8 @@ class AreaController {
                 modello.addAttribute("comuneProfiloOpt",
                         catalogo.etichettaComune(profilo.comuneCodice()).orElse(profilo.comuneCodice()));
             });
+        } else if (identita.ruolo() == RuoloUtente.OPERATORE) {
+            modello.addAttribute("profiloOperatore", profiliOperatore.consulta(identita));
         }
         return vistaArea(identita.ruolo());
     }

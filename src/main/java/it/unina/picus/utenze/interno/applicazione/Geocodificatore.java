@@ -1,22 +1,39 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import java.util.Optional;
+import java.util.List;
 
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
 
-/** Porta verso il servizio che converte un indirizzo in coordinate. */
+/** Porta verso il servizio che suggerisce gli indirizzi esistenti, con le loro coordinate, mentre si scrive. */
 public interface Geocodificatore {
 
     /**
-     * Cerca un indirizzo dentro un comune campano.
+     * Suggerisce vie e numeri civici di un comune campano che corrispondono al testo scritto finora.
      *
-     * @param indirizzo via e numero civico
+     * @param testo parte di via e numero civico, già ripulita
      * @param comune nome ufficiale del comune
      * @param provincia provincia del comune, se nota
-     * @return coordinate, oppure vuoto se l'indirizzo non si trova
+     * @return indirizzi trovati nel comune, dal più pertinente; vuoto se non ce ne sono
      * @throws LocalizzazioneNonDisponibileException se il servizio non risponde
      */
-    Optional<Coordinate> cerca(String indirizzo, String comune, String provincia);
+    List<IndirizzoTrovato> suggerisci(String testo, String comune, String provincia);
+
+    /**
+     * Indirizzo esistente, come lo conosce OpenStreetMap.
+     *
+     * @param via nome della via
+     * @param civico numero civico, oppure {@code null} se il testo non lo indica e la mappa conosce solo la via
+     * @param cap codice di avviamento postale, se noto
+     * @param zona quartiere o frazione, se nota
+     * @param punto posizione del civico o, senza civico noto, della via
+     */
+    record IndirizzoTrovato(String via, String civico, String cap, String zona, Coordinate punto) {
+
+        /** @return via e numero civico, come si salvano nella sede */
+        public String indirizzo() {
+            return civico == null ? via : via + " " + civico;
+        }
+    }
 
     /**
      * Punto WGS84.

@@ -15,3 +15,7 @@ Quando l’OPT salva la sede, PICUS invia a Nominatim solo via, civico, comune e
 ## Conseguenze
 
 La mappa del Banco usa le coordinate già salvate. Se il servizio è indisponibile, l’aggiornamento della sede va riprovato.
+
+## Aggiornamento del 2026-12-08
+
+La sede ora si sceglie da un elenco di indirizzi suggeriti mentre l’OPT scrive, e Nominatim non ammette la ricerca durante la scrittura. Il servizio diventa Photon, sugli stessi dati OpenStreetMap: riceve il testo scritto e il comune dell’OPT, e restituisce indirizzi con le coordinate. PICUS salva solo un indirizzo suggerito e firmato dal server, quindi il salvataggio non chiama più il servizio esterno. Se il servizio è indisponibile, non si possono cercare indirizzi nuovi, mentre la sede già salvata resta valida.
