@@ -7,7 +7,21 @@ export function confermaPresaInCarico(misura, opt) {
     });
 }
 
-export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo, testo: descrizione, azione, dettagli, pericolo = false }) {
+/**
+ * Chiede conferma di un'operazione in un dialog nativo e risolve {@code true} solo se si sceglie l'azione.
+ *
+ * @param {object} conferma
+ * @param {string} conferma.titolo domanda del dialog
+ * @param {string} [conferma.richiesta] riga di riepilogo sotto il titolo; senza, la riga non compare
+ * @param {string} conferma.testo conseguenze dell'operazione
+ * @param {string} conferma.azione testo del pulsante che conferma
+ * @param {Node} [conferma.dettagli] contenuto in più prima dei pulsanti
+ * @param {boolean} [conferma.pericolo] pulsante rosso, per ciò che toglie qualcosa
+ * @param {string} [conferma.annulla] testo del pulsante che rinuncia
+ * @returns {Promise<boolean>}
+ */
+export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo, testo: descrizione, azione, dettagli,
+    pericolo = false, annulla = 'Annulla' }) {
     const dialog = document.createElement('dialog');
     dialog.className = 'picus-dialog confirmation-dialog';
     dialog.setAttribute('aria-labelledby', 'titolo-conferma-presa');
@@ -24,7 +38,7 @@ export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo,
     const form = document.createElement('form');
     form.method = 'dialog';
     form.className = 'picus-actions';
-    for (const [testo, valore, classe] of [['Annulla', 'annulla', 'secondary'], [azione, 'conferma', pericolo ? 'danger' : 'primary']]) {
+    for (const [testo, valore, classe] of [[annulla, 'annulla', 'secondary'], [azione, 'conferma', pericolo ? 'danger' : 'primary']]) {
         const button = document.createElement('button');
         button.type = 'submit';
         button.value = valore;
@@ -33,7 +47,9 @@ export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo,
         if (valore === 'annulla') button.autofocus = true;
         form.append(button);
     }
-    dialog.append(titolo, richiesta, testo);
+    dialog.append(titolo);
+    if (riepilogo) dialog.append(richiesta);
+    dialog.append(testo);
     if (dettagli) dialog.append(dettagli);
     dialog.append(form);
     document.body.append(dialog);

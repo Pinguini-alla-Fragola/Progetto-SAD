@@ -55,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgresqlDiProva.class)
 class ImportazioneOptTomcatTest {
 
-    private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,codice_fiscale,email\n";
+    private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
     private static final String BOUNDARY = "picus-csv-test";
     private static final String PASSWORD = "Password-di-prova-1";
 
@@ -82,7 +82,7 @@ class ImportazioneOptTomcatTest {
                 HttpResponse.BodyHandlers.ofString());
 
         assertThat(risposta.statusCode()).isEqualTo(200);
-        assertThat(risposta.body()).contains("codice_struttura;nome_opt;comune;codice_fiscale;email");
+        assertThat(risposta.body()).contains("codice_struttura;nome_opt;comune;email").doesNotContain("codice_fiscale");
     }
 
     @BeforeEach
@@ -111,9 +111,9 @@ class ImportazioneOptTomcatTest {
                 values (?, ?, 'x', 'OPT con sede', 'OPT', 'ATTIVO')
                 """, conSede, conSede + "@picus.test");
         jdbc.update("""
-                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale,
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice,
                         sede_indirizzo, sede_latitudine, sede_longitudine)
-                values (?, ?, 'napoli', '12345678901', 'Via Toledo 10', 40.8413, 14.2488)
+                values (?, ?, 'napoli', 'Via Toledo 10', 40.8413, 14.2488)
                 """, conSede, "POS-" + conSede.toString().substring(0, 8));
         var ids = new ArrayList<UUID>();
         ids.add(conSede);
@@ -159,8 +159,7 @@ class ImportazioneOptTomcatTest {
 
         var csv = new StringBuilder(INTESTAZIONE);
         for (int i = 1; i <= 450; i++) {
-            csv.append(String.format(Locale.ROOT, "CSV-%d,OPT sintetica,napoli,%s,csv-%d@picus.test%n",
-                    i, ImportazioneOptBlackBox.codiceFiscaleSintetico(), i));
+            csv.append(String.format(Locale.ROOT, "CSV-%d,OPT sintetica,napoli,csv-%d@picus.test%n", i, i));
         }
         try {
             var risposta = carica(csv.toString(), tokenCsrf());
@@ -194,11 +193,10 @@ class ImportazioneOptTomcatTest {
     @ValueSource(booleans = {false, true})
     void completaLInvitoCsvDopoLaConsegnaCondivisa(boolean simulato) throws Exception {
         String codice = simulato ? "CSV-INVITO-SIMULATO" : "CSV-INVITO-INVIATO";
-        String codiceFiscale = simulato ? "12345678895" : "12345678796";
         String email = simulato ? "invito-simulato@picus.test" : "invito-inviato@picus.test";
         when(posta.isSimulato()).thenReturn(simulato);
 
-        UUID account = importaOptPerReinvio(codice, codiceFiscale, email);
+        UUID account = importaOptPerReinvio(codice, email);
 
         verify(consegnaLink, timeout(5000)).consegna(argThat(dati -> email.equals(dati.emailDestinatario())));
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(invitiAccodati(account)).isZero());
@@ -232,7 +230,7 @@ class ImportazioneOptTomcatTest {
             return null;
         }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
 
-        var risposta = carica(INTESTAZIONE + "INTERROTTA,OPT sintetica,napoli,12345678291," + email + "\n", tokenCsrf());
+        var risposta = carica(INTESTAZIONE + "INTERROTTA,OPT sintetica,napoli," + email + "\n", tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);
         assertThat(primaConsegna.await(5, SECONDS)).isTrue();
         assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
@@ -255,7 +253,7 @@ class ImportazioneOptTomcatTest {
             throw new IllegalStateException("SMTP rifiuta il destinatario");
         }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
 
-        var risposta = carica(INTESTAZIONE + "RIFIUTATA,OPT sintetica,napoli,12345678903," + email + "\n", tokenCsrf());
+        var risposta = carica(INTESTAZIONE + "RIFIUTATA,OPT sintetica,napoli," + email + "\n", tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);
 
         for (int numero = 1; numero <= 5; numero++) {
@@ -284,7 +282,7 @@ class ImportazioneOptTomcatTest {
             return null;
         }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
 
-        UUID account = importaOptPerReinvio("REINVIO-FALLITO", "12345678499", email);
+        UUID account = importaOptPerReinvio("REINVIO-FALLITO", email);
         String primoLinkCsv = tentativi.poll(5, SECONDS);
         assertThat(primoLinkCsv).isNotNull();
         assertThat(reinviaInvito(account).statusCode()).isEqualTo(502);
@@ -304,7 +302,6 @@ class ImportazioneOptTomcatTest {
     @ValueSource(booleans = {false, true})
     void unReinvioManualeRiuscitoSostituisceLInvitoCsv(boolean simulato) throws Exception {
         String codice = simulato ? "REINVIO-SIMULATO" : "REINVIO-ACCETTATO";
-        String codiceFiscale = simulato ? "12345678697" : "12345678598";
         String email = simulato ? "reinvio-simulato@picus.test" : "reinvio-accettato@picus.test";
         when(posta.isSimulato()).thenReturn(simulato);
         var tentativi = new LinkedBlockingQueue<String>();
@@ -317,7 +314,7 @@ class ImportazioneOptTomcatTest {
             return null;
         }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
 
-        UUID account = importaOptPerReinvio(codice, codiceFiscale, email);
+        UUID account = importaOptPerReinvio(codice, email);
         String linkCsv = tentativi.poll(5, SECONDS);
         assertThat(linkCsv).isNotNull();
         var risposta = reinviaInvito(account);
@@ -330,8 +327,8 @@ class ImportazioneOptTomcatTest {
         assertThat(attivazione.isTokenValido(linkCsv)).isFalse();
     }
 
-    private UUID importaOptPerReinvio(String codice, String codiceFiscale, String email) throws Exception {
-        String csv = INTESTAZIONE + codice + ",OPT sintetica,napoli," + codiceFiscale + "," + email + "\n";
+    private UUID importaOptPerReinvio(String codice, String email) throws Exception {
+        String csv = INTESTAZIONE + codice + ",OPT sintetica,napoli," + email + "\n";
         assertThat(carica(csv, tokenCsrf()).statusCode()).isEqualTo(200);
         return jdbc.queryForObject("select id from utenze_account where email = ?", UUID.class, email);
     }
@@ -357,7 +354,7 @@ class ImportazioneOptTomcatTest {
 
     @Test
     void richiedeCsrfAnchePerUnMultipart() throws Exception {
-        var csv = INTESTAZIONE + "CSRF,OPT sintetica,napoli,12345678192,csrf@picus.test\n";
+        var csv = INTESTAZIONE + "CSRF,OPT sintetica,napoli,csrf@picus.test\n";
         assertThat(carica(csv, null).statusCode()).isEqualTo(403);
         var risposta = carica(csv, tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);

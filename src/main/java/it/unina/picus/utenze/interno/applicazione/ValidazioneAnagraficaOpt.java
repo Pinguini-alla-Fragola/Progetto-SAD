@@ -9,13 +9,12 @@ import jakarta.mail.internet.InternetAddress;
 
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
-import it.unina.picus.utenze.interno.dominio.CodiceFiscale;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 
 /**
  * Regole dell'anagrafica di una OPT, comuni alla registrazione manuale e all'importazione da file: campi
- * obbligatori, lunghezze massime, normalizzazione, email e codice fiscale. I campi si controllano nell'ordine del
- * modulo e il primo non valido ferma la lettura.
+ * obbligatori, lunghezze massime, normalizzazione ed email. I campi si controllano nell'ordine del modulo e il primo
+ * non valido ferma la lettura.
  */
 final class ValidazioneAnagraficaOpt {
 
@@ -25,7 +24,6 @@ final class ValidazioneAnagraficaOpt {
 
     private static final String EMAIL = "email";
     private static final String EMAIL_NON_VALIDA = "Inserisci un indirizzo email valido.";
-    private static final String CODICE_FISCALE = "codiceFiscale";
 
     private static final RegolaTesto CODICE_STRUTTURA = new RegolaTesto("codiceStruttura",
             "Il codice struttura è obbligatorio.", LUNGHEZZA_MAX_CODICE_STRUTTURA,
@@ -55,9 +53,8 @@ final class ValidazioneAnagraficaOpt {
         String codiceStruttura = CODICE_STRUTTURA.applica(comando.codiceStruttura());
         String nome = NOME.applica(comando.nome());
         String comuneCodice = COMUNE.applica(comando.comuneCodice());
-        String codiceFiscale = codiceFiscale(comando.codiceFiscale());
         String email = email(comando.email());
-        return new DatiOpt(codiceStruttura, nome, comuneCodice, codiceFiscale, email);
+        return new DatiOpt(codiceStruttura, nome, comuneCodice, email);
     }
 
     /**
@@ -82,18 +79,6 @@ final class ValidazioneAnagraficaOpt {
             throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);
         }
         return normalizzata;
-    }
-
-    private static String codiceFiscale(String valore) {
-        if (valore == null || valore.isBlank()) {
-            throw new DatiOptNonValidiException(CODICE_FISCALE, "Il codice fiscale è obbligatorio.");
-        }
-        String codice = valore.strip().toUpperCase(Locale.ROOT);
-        if (!CodiceFiscale.validoPerOrganizzazione(codice)) {
-            throw new DatiOptNonValidiException(CODICE_FISCALE,
-                    "Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.");
-        }
-        return codice;
     }
 
     /**

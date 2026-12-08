@@ -1,6 +1,7 @@
 package it.unina.picus.aggiornamenti.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -26,7 +27,7 @@ import jakarta.servlet.http.HttpSession;
 
 /**
  * Registro delle connessioni (#440): instradamento per ruolo e per account, fusione dei segnali in attesa, limiti per
- * sessione, per account e totale, rimozione dopo un errore di scrittura, battito e chiusure.
+ * sessione, per account e totale, rimozione dopo un errore di scrittura, di rete o no, battito e chiusure.
  */
 @Tag("unit")
 @DisplayName("Registro delle connessioni SSE: instradamento, fusione, limiti e chiusure")
@@ -192,16 +193,34 @@ class RegistroConnessioniTest {
     }
 
     @Test
-    @DisplayName("Un errore di scrittura toglie la connessione: i segnali successivi non la cercano più")
-    void erroreDiScrittura() throws Exception {
+    @DisplayName("Un errore di rete toglie la connessione senza chiudere il flusso, che dopo l'errore chiude il server")
+    void erroreDiRete() throws Exception {
+        registro = registroConLimiti(5, 10, 1);
         CanaleDiProva rotto = new CanaleDiProva().guasto();
         registro.apri(banco, new MockHttpSession(), rotto);
+        rotto.attendiScrittura();
 
-        assertThat(rotto.chiuso()).isTrue();
+        CanaleDiProva nuovo = apriQuandoLibero(banco);
+        assertThat(nuovo.prossimo()).isEqualTo(Messaggio.PRONTO);
+        registro.consegna(List.of(segnale(Argomento.RICHIESTE, null, Destinatari.account(banco.accountId()))));
+
+        assertThat(nuovo.prossimo()).isEqualTo(new Messaggio("richieste", null));
+        assertThat(rotto.arrivatiEntro(SILENZIO)).isEmpty();
+        assertThat(rotto.scritture()).isEqualTo(1);
+        assertThat(rotto.apertoAncora()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Un errore di scrittura che non è di rete toglie la connessione e chiude il flusso")
+    void erroreDellApplicazione() throws Exception {
+        CanaleDiProva difettoso = new CanaleDiProva().difettoso();
+        registro.apri(banco, new MockHttpSession(), difettoso);
+
+        assertThat(difettoso.chiuso()).isTrue();
         CanaleDiProva nuovo = pronto(banco);
         registro.consegna(List.of(segnale(Argomento.RICHIESTE, null, Destinatari.account(banco.accountId()))));
         assertThat(nuovo.prossimo()).isEqualTo(new Messaggio("richieste", null));
-        assertThat(rotto.arrivatiEntro(SILENZIO)).isEmpty();
+        assertThat(difettoso.scritture()).isEqualTo(1);
     }
 
     @Test
@@ -281,6 +300,17 @@ class RegistroConnessioniTest {
     private CanaleDiProva apri(IdentitaAutenticata identita) {
         CanaleDiProva canale = new CanaleDiProva();
         assertThat(registro.apri(identita, new MockHttpSession(), canale)).isPresent();
+        return canale;
+    }
+
+    /** Apre appena il registro ha di nuovo posto, cioè quando la connessione guasta lo ha lasciato. */
+    private CanaleDiProva apriQuandoLibero(IdentitaAutenticata identita) {
+        CanaleDiProva canale = new CanaleDiProva();
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            while (registro.apri(identita, new MockHttpSession(), canale).isEmpty()) {
+                Thread.onSpinWait();
+            }
+        }, "La connessione guasta non ha lasciato il registro");
         return canale;
     }
 

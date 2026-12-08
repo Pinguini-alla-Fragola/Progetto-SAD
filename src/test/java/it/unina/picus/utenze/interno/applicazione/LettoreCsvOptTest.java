@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 class LettoreCsvOptTest {
     @Test
     void conservaIlFormatoConVirgolaSeUnaColonnaFacoltativaContieneUnPuntoEVirgola() {
-        String csv = "note;facoltative,codice_struttura,nome_opt,comune,codice_fiscale,email\n"
-                + "nota,OPT-01,Organizzazione di prova,napoli,12345678901,opt@example.invalid\n";
+        String csv = "note;facoltative,codice_struttura,nome_opt,comune,email\n"
+                + "nota,OPT-01,Organizzazione di prova,napoli,opt@example.invalid\n";
 
         var righe = LettoreCsvOpt.leggi(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 
@@ -21,8 +21,8 @@ class LettoreCsvOptTest {
 
     @Test
     void leggeIlModelloConPuntoEVirgolaECampiTraVirgolette() {
-        String csv = "\uFEFFcodice_struttura;nome_opt;comune;codice_fiscale;email\r\n"
-                + "OPT-01;\"Organizzazione; di prova\";063049;12345678901;opt@example.invalid\r\n";
+        String csv = "\uFEFFcodice_struttura;nome_opt;comune;email\r\n"
+                + "OPT-01;\"Organizzazione; di prova\";063049;opt@example.invalid\r\n";
 
         var righe = LettoreCsvOpt.leggi(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 

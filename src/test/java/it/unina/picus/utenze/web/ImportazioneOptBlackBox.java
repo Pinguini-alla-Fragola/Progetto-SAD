@@ -60,7 +60,7 @@ import jakarta.servlet.Filter;
  * preparare i dati.</p>
  *
  * <p>Le importazioni passano solo dalla rotta HTTP. Il database riceve direttamente i soli dati preparatori e
- * si legge soltanto per ciò che nessuna API espone: conteggi, codice fiscale, hash della password e inviti ancora
+ * si legge soltanto per ciò che nessuna API espone: conteggi, hash della password e inviti ancora
  * in coda ({@code utenze_inviti_importazione_opt}, la cui riga è rimossa a consegna riuscita).</p>
  *
  * <p>Non si estende {@code AccessiBlackBoxTest}: il suo tag US-28 è ereditato e il suo database è condiviso con
@@ -75,7 +75,7 @@ import jakarta.servlet.Filter;
 abstract class ImportazioneOptBlackBox {
 
     static final String IMPORTAZIONI = "/api/opt/importazioni";
-    static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,codice_fiscale,email";
+    static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email";
     static final String COMUNE = "napoli";
     static final String ALTRO_COMUNE = "pozzuoli";
 
@@ -85,30 +85,26 @@ abstract class ImportazioneOptBlackBox {
     private static final Duration FINESTRA_DI_QUIETE = Duration.ofMillis(2500);
 
     /** Riga del CSV; i metodi {@code con…} ne cambiano un solo campo. */
-    record Riga(String codice, String nome, String comune, String codiceFiscale, String email) {
+    record Riga(String codice, String nome, String comune, String email) {
 
         Riga conCodice(String valore) {
-            return new Riga(valore, nome, comune, codiceFiscale, email);
+            return new Riga(valore, nome, comune, email);
         }
 
         Riga conNome(String valore) {
-            return new Riga(codice, valore, comune, codiceFiscale, email);
+            return new Riga(codice, valore, comune, email);
         }
 
         Riga conComune(String valore) {
-            return new Riga(codice, nome, valore, codiceFiscale, email);
-        }
-
-        Riga conCodiceFiscale(String valore) {
-            return new Riga(codice, nome, comune, valore, email);
+            return new Riga(codice, nome, valore, email);
         }
 
         Riga conEmail(String valore) {
-            return new Riga(codice, nome, comune, codiceFiscale, valore);
+            return new Riga(codice, nome, comune, valore);
         }
 
         String csv() {
-            return String.join(",", codice, nome, comune, codiceFiscale, email);
+            return String.join(",", codice, nome, comune, email);
         }
     }
 
@@ -116,7 +112,7 @@ abstract class ImportazioneOptBlackBox {
     record EsitoRiga(String esito, List<String> motivi) {}
 
     /** Dati di un account riletti dopo un'operazione. */
-    record Utenza(AccountAmministrativo dati, String codiceFiscale, String hashPassword) {}
+    record Utenza(AccountAmministrativo dati, String hashPassword) {}
 
     /** Stato completo delle utenze, per il confronto prima/dopo. */
     record Istantanea(Map<UUID, Utenza> utenze, long account, long profiliOpt) {}
@@ -155,28 +151,15 @@ abstract class ImportazioneOptBlackBox {
     static Riga nuovaRiga() {
         String unico = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         return new Riga("T24-" + unico.toUpperCase(Locale.ROOT), "OPT sintetica " + unico, COMUNE,
-                codiceFiscaleSintetico(), "opt-" + unico + "@picus.test");
+                "opt-" + unico + "@picus.test");
     }
 
-    /** Codice fiscale numerico inventato, con la cifra di controllo coerente. */
-    static String codiceFiscaleSintetico() {
-        int numero = Math.floorMod(UUID.randomUUID().hashCode(), 1_000_000_000);
-        String base = "9" + String.format(Locale.ROOT, "%09d", numero);
-        int somma = 0;
-        for (int i = 0; i < base.length(); i++) {
-            int cifra = base.charAt(i) - '0';
-            int peso = i % 2 == 0 ? cifra : cifra * 2;
-            somma += peso > 9 ? peso - 9 : peso;
-        }
-        return base + (10 - somma % 10) % 10;
-    }
-
-    /** OPT già registrata e attiva, con codice fiscale e password di prova. */
+    /** OPT già registrata e attiva, con password di prova. */
     Account optRegistrata() {
         Account opt = scenario.opt(COMUNE);
         // stesso formato maiuscolo con cui il Banco registra il codice struttura
-        jdbc.update("update utenze_profili_opt set codice_fiscale = ?, codice_struttura = upper(codice_struttura) "
-                + "where account_id = ?", codiceFiscaleSintetico(), opt.id());
+        jdbc.update("update utenze_profili_opt set codice_struttura = upper(codice_struttura) where account_id = ?",
+                opt.id());
         return opt;
     }
 
@@ -188,7 +171,7 @@ abstract class ImportazioneOptBlackBox {
     Riga rigaDi(Account opt) {
         Utenza u = istantanea().utenze().get(opt.id());
         return new Riga(u.dati().riferimento(), u.dati().nomeVisualizzato(), u.dati().comuneCodice(),
-                u.codiceFiscale(), u.dati().email());
+                u.dati().email());
     }
 
     static String csv(Riga... righe) {
@@ -203,7 +186,12 @@ abstract class ImportazioneOptBlackBox {
 
     /** Caricamento multipart del file nella sessione indicata. */
     static RequestBuilder caricamento(MockHttpSession sessione, Csrf csrf, byte[] contenuto) {
-        return multipart(IMPORTAZIONI).file(new MockMultipartFile("file", "opt.csv", "text/csv", contenuto))
+        return caricamento(IMPORTAZIONI, sessione, csrf, contenuto);
+    }
+
+    /** Caricamento multipart del file sulla rotta indicata: l'importazione o il suo controllo preliminare. */
+    static RequestBuilder caricamento(String rotta, MockHttpSession sessione, Csrf csrf, byte[] contenuto) {
+        return multipart(rotta).file(new MockMultipartFile("file", "opt.csv", "text/csv", contenuto))
                 .session(sessione).header(csrf.header(), csrf.token()).accept(MediaType.APPLICATION_JSON);
     }
 
@@ -221,6 +209,11 @@ abstract class ImportazioneOptBlackBox {
     Map<Integer, EsitoRiga> importa(String csv) throws Exception {
         MockHttpServletResponse risposta = carica(scenario.banco(), csv.getBytes(StandardCharsets.UTF_8));
         assertEquals(200, risposta.getStatus(), "un CSV leggibile deve produrre il report");
+        return report(risposta);
+    }
+
+    /** Esiti della risposta per numero di riga, sia dell'importazione sia del controllo preliminare. */
+    static Map<Integer, EsitoRiga> report(MockHttpServletResponse risposta) throws Exception {
         List<Map<String, Object>> righe = JsonPath.read(risposta.getContentAsString(StandardCharsets.UTF_8), "$.righe");
         Map<Integer, EsitoRiga> report = new LinkedHashMap<>();
         for (Map<String, Object> riga : righe) {
@@ -259,11 +252,9 @@ abstract class ImportazioneOptBlackBox {
         Map<UUID, Utenza> tutte = new HashMap<>();
         for (RuoloUtente ruolo : RuoloUtente.values()) {
             for (AccountAmministrativo dati : utenze.elencoAccountPerRuolo(ruolo)) {
-                String cf = jdbc.query("select codice_fiscale from utenze_profili_opt where account_id = ?",
-                        rs -> rs.next() ? rs.getString(1) : null, dati.id());
                 String hash = jdbc.queryForObject("select password_hash from utenze_account where id = ?",
                         String.class, dati.id());
-                tutte.put(dati.id(), new Utenza(dati, cf, hash));
+                tutte.put(dati.id(), new Utenza(dati, hash));
             }
         }
         return new Istantanea(tutte, conta("utenze_account"), conta("utenze_profili_opt"));

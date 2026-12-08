@@ -45,6 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -82,7 +83,7 @@ e questa proprietà il contesto è diverso da quello degli altri test di integra
 più, sullo stesso container.
 
 Gli attori dei dinieghi sono utenti registrati come in produzione: le OPT con RegistrazioneOptService, quindi
-con profilo e codice fiscale, e gli Operatori con la creazione del Banco. Solo il Banco nasce direttamente sul
+con il profilo, e gli Operatori con la creazione del Banco. Solo il Banco nasce direttamente sul
 database, perché non ha un flusso di registrazione.
 
 Un link "invalidato" si controlla sulla colonna usato_il e non solo con isTokenValido/isLinkValido, che
@@ -115,8 +116,8 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
              "ore":12.5,"costoOrarioLordo":20,"conteggi":{"minori":3,"famiglie":0}}
             """;
 
-    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -147,6 +148,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     void prepara() throws Exception {
         limitatore.azzeraTutto();
         sessioneBanco = accedi(nuovoBanco().email());
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     //AC1 – revoca di un account attivo o in attesa di attivazione
@@ -525,12 +527,12 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         return operatore;
     }
 
-    /* OPT registrata come in produzione, con profilo e codice fiscale, e attivata con password {@link #PASSWORD}. */
+    /* OPT registrata come in produzione, con il profilo, e attivata con password {@link #PASSWORD}. */
     private Account optAttiva() {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
         String email = "opt-rev30-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-            "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", codiceFiscaleDiProva(), email));
+        EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+            "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", email));
         attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD);
         assertEquals("ATTIVO", statoAccount(esito.accountId()));
         return new Account(esito.accountId(), email);

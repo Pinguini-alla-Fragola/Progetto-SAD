@@ -76,9 +76,9 @@ class AccessoBancoAmministrazioneTest {
     @MethodSource("attoriNonBanco")
     @DisplayName("Registrazione, reinvio dell'invito e importazione delle OPT respinti per chi non è il Banco")
     void registrazioneEImportazioneRiservateAlBanco(IdentitaAutenticata attore) {
-        var comando = new ComandoRegistrazioneOpt("OPT-1", "OPT di prova", "napoli", "12345678903", "opt@picus.test");
+        var comando = new ComandoRegistrazioneOpt("OPT-1", "OPT di prova", "napoli", "opt@picus.test");
         var file = new ByteArrayInputStream(
-                "codice_struttura,nome_opt,comune,codice_fiscale,email\n".getBytes(StandardCharsets.UTF_8));
+                "codice_struttura,nome_opt,comune,email\n".getBytes(StandardCharsets.UTF_8));
 
         assertThatThrownBy(() -> registrazione.registraOpt(attore, comando))
                 .isInstanceOf(AccessoNegatoException.class);

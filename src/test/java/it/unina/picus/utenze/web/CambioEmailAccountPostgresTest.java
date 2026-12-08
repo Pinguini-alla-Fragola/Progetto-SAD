@@ -31,19 +31,23 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
-import it.unina.picus.utenze.interno.applicazione.CambioEmailOpt;
+import it.unina.picus.utenze.interno.applicazione.CambioEmailAccount;
 import it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
 
-/** Il Banco cambia l'email di accesso di un'OPT sulla stessa utenza (#406), con PostgreSQL e sicurezza reali. */
+/**
+ * Il Banco cambia l'email di accesso di un'OPT (#406) o di un operatore sulla stessa utenza, con PostgreSQL e
+ * sicurezza reali.
+ */
 @IntegrazionePostgresql
-@DisplayName("Cambio dell'email di accesso di un'OPT su PostgreSQL (#406)")
-class CambioEmailOptPostgresTest {
+@DisplayName("Cambio dell'email di accesso di un'OPT o di un operatore su PostgreSQL")
+class CambioEmailAccountPostgresTest {
 
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Banco che crea gli account: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -54,7 +58,7 @@ class CambioEmailOptPostgresTest {
     @Autowired
     private LimitatoreAccessi limitatore;
     @Autowired
-    private CambioEmailOpt cambio;
+    private CambioEmailAccount cambio;
     @Autowired
     private RegistrazioneOptService registrazione;
     @Autowired
@@ -73,6 +77,7 @@ class CambioEmailOptPostgresTest {
         String emailBanco = AccountConAccesso.email("banco");
         account.banco(emailBanco);
         banco = account.accedi(emailBanco);
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     @Test
@@ -131,7 +136,7 @@ class CambioEmailOptPostgresTest {
         cambia(opt, "{\"email\":\"" + revocato + "\"}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.campi.email").value(org.hamcrest.Matchers.containsString("revocat")));
         cambia(opt, "{\"email\":\"" + attuale + "\"}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.email").exists());
+                .andExpect(jsonPath("$.campi.email").value("È già l'indirizzo di accesso di questo account."));
         cambia(opt, "{\"email\":\"non-valida@@picus\"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.email").exists());
         cambia(opt, "{\"email\":true}").andExpect(status().isBadRequest())
@@ -141,38 +146,69 @@ class CambioEmailOptPostgresTest {
     }
 
     @Test
-    @DisplayName("OPT revocata, account di un operatore o inesistente: nessun cambio")
+    @DisplayName("Account revocato, del ruolo sbagliato per l'indirizzo, del Banco o inesistente: nessun cambio")
     void accountNonAmmessi() throws Exception {
         String revocata = AccountConAccesso.email("revocata");
         UUID opt = account.opt(revocata);
         mvc.perform(post("/api/opt/" + opt + "/revoca").session(banco).with(csrf())).andExpect(status().isOk());
         String emailOperatore = AccountConAccesso.email("operatore");
         UUID operatore = account.operatore(emailOperatore);
+        UUID altroBanco = account.banco(AccountConAccesso.email("altro-banco"));
+        String libera = "{\"email\":\"" + AccountConAccesso.email("libera") + "\"}";
 
-        cambia(opt, "{\"email\":\"" + AccountConAccesso.email("libera") + "\"}").andExpect(status().isConflict());
-        cambia(operatore, "{\"email\":\"" + AccountConAccesso.email("libera") + "\"}").andExpect(status().isConflict());
-        cambia(UUID.randomUUID(), "{\"email\":\"" + AccountConAccesso.email("libera") + "\"}")
-                .andExpect(status().isNotFound());
+        cambia(opt, libera).andExpect(status().isConflict());
+        cambia(operatore, libera).andExpect(status().isConflict());
+        cambia("operatori", opt, libera).andExpect(status().isConflict());
+        cambia("operatori", altroBanco, libera).andExpect(status().isConflict());
+        cambia(UUID.randomUUID(), libera).andExpect(status().isNotFound());
+        cambia("operatori", UUID.randomUUID(), libera).andExpect(status().isNotFound());
 
         assertThat(account.emailDi(opt)).isEqualTo(revocata);
         assertThat(account.emailDi(operatore)).isEqualTo(emailOperatore);
     }
 
     @Test
-    @DisplayName("Un'OPT o un operatore non cambiano l'email di accesso di un'OPT, nemmeno la propria")
+    @DisplayName("Operatore attivo: stessa utenza e password con il nuovo indirizzo, il vecchio non entra, e il registro lo annota")
+    void operatoreAttivo() throws Exception {
+        String vecchia = AccountConAccesso.email("op-vecchia");
+        UUID operatore = account.operatore(vecchia);
+        String linkRecupero = recupero.preparaLink(vecchia).orElseThrow().tokenInChiaro();
+        String nuova = AccountConAccesso.email("op-nuova");
+
+        cambia("operatori", operatore, "{\"email\":\"" + nuova + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountId").value(operatore.toString()))
+                .andExpect(jsonPath("$.email").value(nuova))
+                .andExpect(jsonPath("$.stato").value("ATTIVO"));
+
+        assertThat(account.emailDi(operatore)).isEqualTo(nuova);
+        assertThat(recupero.isLinkValido(linkRecupero)).isFalse();
+        assertThat(account.statoAccesso(vecchia)).isEqualTo(401);
+        assertThat(account.statoAccesso(nuova)).isEqualTo(204);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from registro_operazioni
+                where operazione = 'OPERATORE_EMAIL' and risorsa = ? and esito = 'RIUSCITA'
+                """, Integer.class, operatore.toString())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Un'OPT o un operatore non cambiano l'email di accesso di un account, nemmeno la propria")
     void soloIlBanco() throws Exception {
         String emailOpt = AccountConAccesso.email("opt");
         UUID opt = account.opt(emailOpt);
         String emailOperatore = AccountConAccesso.email("op");
-        account.operatore(emailOperatore);
+        UUID operatore = account.operatore(emailOperatore);
 
         for (MockHttpSession sessione : List.of(account.accedi(emailOpt), account.accedi(emailOperatore))) {
-            mvc.perform(put("/api/opt/" + opt + "/email").session(sessione).with(csrf())
-                            .accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"email\":\"" + AccountConAccesso.email("furto") + "\"}"))
-                    .andExpect(status().isForbidden());
+            for (String indirizzo : List.of("/api/opt/" + opt + "/email", "/api/operatori/" + operatore + "/email")) {
+                mvc.perform(put(indirizzo).session(sessione).with(csrf())
+                                .accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"email\":\"" + AccountConAccesso.email("furto") + "\"}"))
+                        .andExpect(status().isForbidden());
+            }
         }
         assertThat(account.emailDi(opt)).isEqualTo(emailOpt);
+        assertThat(account.emailDi(operatore)).isEqualTo(emailOperatore);
     }
 
     @Test
@@ -187,7 +223,7 @@ class CambioEmailOptPostgresTest {
             List<Future<Boolean>> esiti = List.of(prima, seconda).stream().map(opt -> esecutore.submit(() -> {
                 via.await();
                 try {
-                    cambio.cambia(BANCO, opt, conteso);
+                    cambio.cambia(attoreBanco, RuoloUtente.OPT, opt, conteso);
                     return true;
                 } catch (EmailNonDisponibileException e) {
                     return false;
@@ -207,14 +243,18 @@ class CambioEmailOptPostgresTest {
     }
 
     private ResultActions cambia(UUID opt, String corpo) throws Exception {
-        return mvc.perform(put("/api/opt/" + opt + "/email").session(banco).with(csrf())
+        return cambia("opt", opt, corpo);
+    }
+
+    private ResultActions cambia(String risorsa, UUID account, String corpo) throws Exception {
+        return mvc.perform(put("/api/" + risorsa + "/" + account + "/email").session(banco).with(csrf())
                 .accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
     private EsitoRegistrazioneOpt registraInAttesa() {
         String codice = "OPT-EM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        return registrazione.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                codice, "OPT in attesa", "napoli", "12345678903", AccountConAccesso.email("attesa")));
+        return registrazione.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                codice, "OPT in attesa", "napoli", AccountConAccesso.email("attesa")));
     }
 
     private int linkAttivazioneValidi(UUID opt) {

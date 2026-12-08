@@ -75,7 +75,7 @@ public class RegistroConnessioni implements SmartLifecycle {
      */
     public Optional<Connessione> apri(IdentitaAutenticata identita, HttpSession sessione, Canale canale) {
         Connessione nuova = new Connessione(canale, identita.accountId(), identita.ruolo(), sessione, invii,
-                this::chiudi);
+                this::togli);
         List<Connessione> eccedenti;
         synchronized (this) {
             eccedenti = eccedenti(perAccount.getOrDefault(identita.accountId(), List.of()), nuova.sessioneId());
@@ -98,9 +98,7 @@ public class RegistroConnessioni implements SmartLifecycle {
      * @param connessione connessione da chiudere
      */
     public void chiudi(Connessione connessione) {
-        synchronized (this) {
-            togli(connessione);
-        }
+        togli(connessione);
         connessione.chiudi();
     }
 
@@ -201,7 +199,8 @@ public class RegistroConnessioni implements SmartLifecycle {
         return eccedenti;
     }
 
-    private void togli(Connessione connessione) {
+    /** Toglie la connessione dal registro senza toccare il flusso. */
+    private synchronized void togli(Connessione connessione) {
         List<Connessione> dellAccount = perAccount.get(connessione.accountId());
         if (dellAccount == null || !dellAccount.remove(connessione)) {
             return;

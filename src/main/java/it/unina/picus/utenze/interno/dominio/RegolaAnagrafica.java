@@ -2,7 +2,7 @@ package it.unina.picus.utenze.interno.dominio;
 
 import it.unina.picus.shared.Errori;
 
-/** Controlla nome, cognome e codice fiscale. */
+/** Controlla nome, cognome e forma del codice fiscale. */
 public final class RegolaAnagrafica implements RegolaDatiOperatore {
 
     static final int LUNGHEZZA_MAX_NOME = 100;
@@ -16,7 +16,7 @@ public final class RegolaAnagrafica implements RegolaDatiOperatore {
             errori.aggiungi(CampoOperatore.COGNOME, "Inserisci il cognome");
         }
         if (!CodiceFiscale.valido(dati.codiceFiscale())) {
-            errori.aggiungi(CampoOperatore.CODICE_FISCALE, "Inserisci un codice fiscale valido");
+            errori.aggiungi(CampoOperatore.CODICE_FISCALE, CodiceFiscale.errore(dati.codiceFiscale()));
         }
     }
 

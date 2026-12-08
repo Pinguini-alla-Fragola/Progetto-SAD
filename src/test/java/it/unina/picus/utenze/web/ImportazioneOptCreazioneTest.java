@@ -64,7 +64,6 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
             assertEquals(riga.nome(), opt.nomeVisualizzato());
             assertEquals(riga.comune(), opt.comuneCodice());
             assertEquals(riga.email(), opt.email());
-            assertEquals(riga.codiceFiscale(), istantanea().utenze().get(opt.id()).codiceFiscale());
         }
         attendiUnInvito(prima, seconda);
         attendiCodaConclusa(prima, seconda);
@@ -170,18 +169,12 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
                 campo("nome_opt vuoto", r -> r.conNome("")),
                 campo("nome_opt di soli spazi", r -> r.conNome("   ")),
                 campo("comune vuoto", r -> r.conComune("")),
-                campo("codice_fiscale vuoto", r -> r.conCodiceFiscale("")),
                 campo("email vuota", r -> r.conEmail("")),
                 campo("email senza chiocciola", r -> r.conEmail("opt-sintetica.picus.test")),
                 campo("email senza parte locale", r -> r.conEmail("@picus.test")),
                 campo("email senza dominio", r -> r.conEmail("opt-sintetica@")),
                 campo("email con spazio interno", r -> r.conEmail("opt sintetica@picus.test")),
-                campo("email con due chiocciole", r -> r.conEmail("opt@sintetica@picus.test")),
-                campo("codice fiscale di 10 cifre", r -> r.conCodiceFiscale("9123456789")),
-                campo("codice fiscale di 12 cifre", r -> r.conCodiceFiscale("912345678901")),
-                campo("codice fiscale di 11 caratteri non numerici", r -> r.conCodiceFiscale("9123456789A")),
-                campo("codice fiscale di 16 cifre", r -> r.conCodiceFiscale("9123456789012345")),
-                campo("codice fiscale di 15 caratteri", r -> r.conCodiceFiscale("XXXYYY00A00X000")));
+                campo("email con due chiocciole", r -> r.conEmail("opt@sintetica@picus.test")));
     }
 
     private static Arguments campo(String classe, UnaryOperator<Riga> difetto) {
@@ -217,7 +210,7 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         Istantanea prima = istantanea();
 
         Map<Integer, EsitoRiga> report = importa(csv(nuovaRiga().conNome(""), valida,
-                nuovaRiga().conEmail("opt-sintetica.picus.test"), altraValida, nuovaRiga().conCodiceFiscale("123")));
+                nuovaRiga().conEmail("opt-sintetica.picus.test"), altraValida, nuovaRiga().conComune("")));
 
         for (int scartata : List.of(2, 4, 6)) {
             assertScartata(report, scartata);
