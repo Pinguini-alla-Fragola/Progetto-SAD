@@ -39,8 +39,8 @@ import it.unina.picus.utenze.interno.applicazione.Geocodificatore;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Profilo dell'OPT (#402 e riprogettazione del profilo): sede scelta dagli indirizzi suggeriti, orari e referente, con
- * la catena di sicurezza e PostgreSQL reali.
+ * Profilo dell'OPT (#402 e riprogettazione del profilo): sede scelta dagli indirizzi suggeriti e referente, con la
+ * catena di sicurezza e PostgreSQL reali.
  */
 @IntegrazionePostgresql
 @DisplayName("Profilo dell'OPT su PostgreSQL")
@@ -82,7 +82,6 @@ class ProfiloOptPostgresTest {
     void scegliESalva() throws Exception {
         leggi(sessioneOpt).andExpect(status().isOk())
                 .andExpect(jsonPath("$.sede").value(nullValue()))
-                .andExpect(jsonPath("$.orariApertura").value(nullValue()))
                 .andExpect(jsonPath("$.nome").value(nullValue()));
 
         cerca(sessioneOpt, "  Via   Toledo ").andExpect(status().isOk())
@@ -94,11 +93,11 @@ class ProfiloOptPostgresTest {
                 .andExpect(jsonPath("$[1].scelta").value(nullValue()));
         assertThat(((GeocodificatoreDiProva) geocodificatore).ultimaRicerca()).isEqualTo("Via Toledo | Napoli | Napoli");
 
-        salva(sessioneOpt, profilo(sceltaNota(sessioneOpt), " lun–ven  9:00–13:00 ", "  Maria   Grazia ", "D'Angelo",
-                "081 555 0123", "Referente@Esempio.IT"))
+        salva(sessioneOpt, profilo(sceltaNota(sessioneOpt), "  Maria   Grazia ", "D'Angelo", "081 555 0123",
+                "Referente@Esempio.IT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sede").value(GeocodificatoreDiProva.INDIRIZZO_NOTO))
-                .andExpect(jsonPath("$.orariApertura").value("lun–ven 9:00–13:00"))
+                .andExpect(jsonPath("$.orariApertura").doesNotExist())
                 .andExpect(jsonPath("$.nome").value("Maria Grazia"))
                 .andExpect(jsonPath("$.cognome").value("D'Angelo"))
                 .andExpect(jsonPath("$.telefono").value("081 555 0123"))
@@ -117,10 +116,10 @@ class ProfiloOptPostgresTest {
     @Test
     @DisplayName("Senza una nuova scelta la sede resta com'è; con i campi del referente vuoti il referente si toglie")
     void sedeInvariataEReferenteTolto() throws Exception {
-        salva(sessioneOpt, profilo(sceltaNota(sessioneOpt), null, "Maria", "Rossi", "081 555 0123", null))
+        salva(sessioneOpt, profilo(sceltaNota(sessioneOpt), "Maria", "Rossi", "081 555 0123", null))
                 .andExpect(status().isOk());
 
-        salva(sessioneOpt, profilo(null, "", "", "", "", ""))
+        salva(sessioneOpt, profilo(null, "", "", "", ""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sede").value(GeocodificatoreDiProva.INDIRIZZO_NOTO))
                 .andExpect(jsonPath("$.nome").value(nullValue()))
@@ -137,11 +136,11 @@ class ProfiloOptPostgresTest {
         MockHttpSession altra = account.accedi(altraEmail);
 
         for (String falsa : new String[] { "Via Toledo 156", scelta.substring(1), scelta + "x" }) {
-            salva(sessioneOpt, profilo(falsa, null, null, null, null, null))
+            salva(sessioneOpt, profilo(falsa, null, null, null, null))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campi.indirizzo").value("Scegli di nuovo l'indirizzo dall'elenco"));
         }
-        salva(altra, profilo(scelta, null, null, null, null, null))
+        salva(altra, profilo(scelta, null, null, null, null))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.indirizzo").exists());
         assertThat(jdbc.queryForObject("select sede_indirizzo from utenze_profili_opt where account_id = ?",
@@ -151,9 +150,8 @@ class ProfiloOptPostgresTest {
     @Test
     @DisplayName("Campi non validi, non testuali o in più: 400 sui campi e profilo invariato")
     void datiNonValidi() throws Exception {
-        salva(sessioneOpt, profilo(null, "<b>sempre</b>", "", "R0ssi", "081-555", "non-email"))
+        salva(sessioneOpt, profilo(null, "", "R0ssi", "081-555", "non-email"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.orariApertura").value("Scrivi gli orari come testo semplice"))
                 .andExpect(jsonPath("$.campi.nome").value("Indica il nome del referente"))
                 .andExpect(jsonPath("$.campi.cognome").value("Usa solo lettere, spazi, apostrofi, punti e trattini"))
                 .andExpect(jsonPath("$.campi.telefono").value("Usa solo cifre e spazi, con il + davanti se serve"))
@@ -166,8 +164,20 @@ class ProfiloOptPostgresTest {
                 .andExpect(jsonPath("$.campi.profilo").exists());
 
         assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-        assertThat(jdbc.queryForObject("select orari_apertura from utenze_profili_opt where account_id = ?",
-                String.class, opt)).isNull();
+    }
+
+    @Test
+    @DisplayName("Gli orari di apertura non ci sono più: il campo è rifiutato e la colonna è tolta (V75)")
+    void senzaOrariDiApertura() throws Exception {
+        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"lun–ven 9–13\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.profilo").exists());
+
+        assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
+        assertThat(jdbc.queryForObject("""
+                select count(*) from information_schema.columns
+                where table_name = 'utenze_profili_opt' and column_name = 'orari_apertura'
+                """, Integer.class)).isZero();
     }
 
     @Test
@@ -197,24 +207,24 @@ class ProfiloOptPostgresTest {
     @DisplayName("Ogni OPT cambia solo il proprio profilo; Banco e operatori non lo usano")
     void soloLaPropriaOpt() throws Exception {
         UUID altra = account.opt(AccountConAccesso.email("altra"));
-        salva(sessioneOpt, profilo(null, null, "Maria", "Rossi", null, null)).andExpect(status().isOk());
+        salva(sessioneOpt, profilo(null, "Maria", "Rossi", null, null)).andExpect(status().isOk());
 
         assertThat(referenteNelDatabase(altra)).containsOnlyNulls();
         for (String email : new String[] { emailBanco(), emailOperatore() }) {
             MockHttpSession sessione = account.accedi(email);
             leggi(sessione).andExpect(status().isForbidden());
             cerca(sessione, "Via Toledo").andExpect(status().isForbidden());
-            salva(sessione, profilo(null, null, "Luca", "Bianchi", null, null)).andExpect(status().isForbidden());
+            salva(sessione, profilo(null, "Luca", "Bianchi", null, null)).andExpect(status().isForbidden());
         }
         assertThat(referenteNelDatabase(opt)).containsExactly("Maria", "Rossi", null, null);
     }
 
     @Test
-    @DisplayName("Il Banco vede referente, recapiti e orari; gli avvisi vanno all'email del referente, se c'è")
+    @DisplayName("Il Banco vede referente e recapiti; gli avvisi vanno all'email del referente, se c'è")
     void visibileAlBancoEAvvisi() throws Exception {
         assertThat(recapiti.recapitoAttivo(opt)).hasValueSatisfying(r -> assertThat(r.email()).isEqualTo(emailOpt));
 
-        salva(sessioneOpt, profilo(null, "lun–ven 9–13", "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"))
+        salva(sessioneOpt, profilo(null, "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"))
                 .andExpect(status().isOk());
         MockHttpSession banco = account.accedi(emailBanco());
 
@@ -224,8 +234,8 @@ class ProfiloOptPostgresTest {
         String elenco = mvc.perform(get("/banco/dashboard/account").param("testo", "esposito").session(banco))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(elenco).contains("data-id=\"" + opt + "\"", "data-referente=\"Maria Esposito\"",
-                "data-referente-telefono=\"081 555 0123\"", "data-referente-email=\"avvisi@esempio.it\"",
-                "data-orari=\"lun–ven 9–13\"");
+                "data-referente-telefono=\"081 555 0123\"", "data-referente-email=\"avvisi@esempio.it\"")
+                .doesNotContain("data-orari");
         assertThat(recapiti.recapitoAttivo(opt))
                 .hasValueSatisfying(r -> assertThat(r.email()).isEqualTo("avvisi@esempio.it"));
     }
@@ -233,7 +243,7 @@ class ProfiloOptPostgresTest {
     @Test
     @DisplayName("Le righe del Banco danno al dettaglio profilo e provenienza dell'OPT e il link inviato a chi è da attivare")
     void dettaglioDelBancoConProvenienzaEInvito() throws Exception {
-        salva(sessioneOpt, profilo(null, "lun–ven 9–13", "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"))
+        salva(sessioneOpt, profilo(null, "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"))
                 .andExpect(status().isOk());
         String emailBanco = AccountConAccesso.email("banco");
         UUID banco = account.banco(emailBanco);
@@ -255,11 +265,11 @@ class ProfiloOptPostgresTest {
 
         assertThat(riga(elenco, opt)).contains("data-referente=\"Maria Esposito\"",
                 "data-referente-telefono=\"081 555 0123\"", "data-referente-email=\"avvisi@esempio.it\"",
-                "data-orari=\"lun–ven 9–13\"", "data-creato-il=\"2026-11-02T09:30:00Z\"",
+                "data-creato-il=\"2026-11-02T09:30:00Z\"",
                 "data-creato-da=\"Account BANCO\"").doesNotContain("data-invito-");
         assertThat(riga(elenco, daAttivare)).contains("data-stato=\"IN_ATTESA_DI_ATTIVAZIONE\"",
                 "data-creato-da=\"Account BANCO\"", "data-invito-inviato-il=\"2026-12-05T08:12:00Z\"",
-                "data-invito-scadenza=\"2026-12-08T08:12:00Z\"").doesNotContain("data-referente", "data-orari");
+                "data-invito-scadenza=\"2026-12-08T08:12:00Z\"").doesNotContain("data-referente");
     }
 
     @Test
@@ -269,7 +279,7 @@ class ProfiloOptPostgresTest {
                 .andExpect(status().isOk());
 
         leggi(sessioneOpt).andExpect(status().isUnauthorized());
-        salva(sessioneOpt, profilo(null, null, "Maria", "Rossi", null, null)).andExpect(status().isUnauthorized());
+        salva(sessioneOpt, profilo(null, "Maria", "Rossi", null, null)).andExpect(status().isUnauthorized());
         assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
     }
 
@@ -280,11 +290,9 @@ class ProfiloOptPostgresTest {
         return JsonPath.parse(risposta).read("$[0].scelta", String.class);
     }
 
-    private static String profilo(String sede, String orari, String nome, String cognome, String telefono,
-            String email) {
+    private static String profilo(String sede, String nome, String cognome, String telefono, String email) {
         Map<String, String> corpo = new LinkedHashMap<>();
         corpo.put("sede", sede);
-        corpo.put("orariApertura", orari);
         corpo.put("nome", nome);
         corpo.put("cognome", cognome);
         corpo.put("telefono", telefono);

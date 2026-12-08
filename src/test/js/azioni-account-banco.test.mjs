@@ -19,7 +19,7 @@ test('conservazione: un’OPT entro il periodo ritrova il profilo fino alla data
 
 test('conservazione: oltre il periodo l’OPT riparte con il profilo vuoto; per un operatore conta il nuovo accesso', () => {
     assert.match(descriviConservazione({ ruolo: 'OPT', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: 'false' }),
-        /finita il 1 marzo 2021: .*sede, orari, foto e referente vuoti/);
+        /finita il 1 marzo 2021: .*sede, foto e referente vuoti/);
     assert.match(descriviConservazione({ ruolo: 'OPT', profiloConservato: 'false' }), /^La conservazione del profilo è finita: /);
     assert.equal(descriviConservazione({ ruolo: 'OPT' }), 'Riattivata, l’organizzazione ritroverà il suo profilo.');
     assert.equal(descriviConservazione({ ruolo: 'OPERATORE' }), 'L’operatore tornerà a entrare con un nuovo accesso.');
