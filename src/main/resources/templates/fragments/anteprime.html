@@ -242,7 +242,6 @@
             <div class="impostazione-testo"><h3>Dati dell’organizzazione</h3><p>Li gestisce il Banco: per correggerli contattalo.</p></div>
             <dl class="profilo-dati">
                 <div><dt>Codice struttura</dt><dd th:text="${profilo.codiceStruttura}"></dd></div>
-                <div th:if="${profilo.codiceFiscale != null}"><dt>Codice fiscale</dt><dd th:text="${profilo.codiceFiscale}"></dd></div>
                 <div><dt>Email di accesso</dt><dd th:text="${profilo.email}"></dd></div>
                 <div th:if="${comune != null}"><dt>Comune</dt><dd th:text="${comune}"></dd></div>
             </dl>

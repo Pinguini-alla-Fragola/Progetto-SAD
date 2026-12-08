@@ -25,6 +25,61 @@ function opzione(testo, valore) {
     return nodo;
 }
 
+/**
+ * Filtro mostrato come fila di pillole, una sola premuta: la prima, «Tutti», vale nessun filtro. Come un select espone
+ * {@code value}, così l'elenco lo legge, lo salva e lo azzera allo stesso modo; accanto a ogni voce può mostrare un
+ * conteggio.
+ */
+class FiltroPillole {
+
+    constructor(etichetta, alCambio) {
+        this.gruppo = el('div', null, 'list-pills');
+        this.gruppo.setAttribute('role', 'group');
+        this.gruppo.setAttribute('aria-label', etichetta);
+        this.alCambio = alCambio;
+        this.valore = '';
+        /** Pulsante e nodo del conteggio di ogni voce, per valore. */
+        this.voci = new Map();
+    }
+
+    get value() {
+        return this.valore;
+    }
+
+    set value(valore) {
+        this.valore = valore;
+        for (const [chiave, { pulsante }] of this.voci) pulsante.setAttribute('aria-pressed', String(chiave === valore));
+    }
+
+    /** Sostituisce le voci, con «Tutti» per prima, tenendo premuta quella attuale se c'è ancora. */
+    sostituisciVoci(voci, tutti) {
+        this.voci.clear();
+        this.gruppo.replaceChildren(...[['', tutti], ...voci].map(([valore, testo]) => {
+            const chiave = String(valore);
+            const pulsante = el('button', null, 'list-pill');
+            const numero = el('b');
+            pulsante.type = 'button';
+            pulsante.append(el('span', testo), numero);
+            pulsante.addEventListener('click', () => {
+                if (chiave === this.valore) return;
+                this.value = chiave;
+                this.alCambio();
+            });
+            this.voci.set(chiave, { pulsante, numero });
+            return pulsante;
+        }));
+        this.value = this.valore;
+    }
+
+    /** Scrive accanto a ogni voce il suo conteggio; una voce senza conteggio resta senza numero. */
+    conteggi(conteggi) {
+        for (const [chiave, { numero }] of this.voci) {
+            const valore = conteggi?.[chiave];
+            numero.textContent = valore != null && valore !== '' && Number.isFinite(Number(valore)) ? String(valore) : '';
+        }
+    }
+}
+
 function leggiStato(chiave) {
     if (!chiave) return null;
     try { return JSON.parse(sessionStorage.getItem(chiave)); }
@@ -96,6 +151,9 @@ function identita(elemento) {
  * righe già pronte da mostrare. Con {@code periodo} l'elenco aggiunge le date «Dal» e «Al», inviate come {@code dal} e
  * {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa {@code primaDiMostrare} riceve la stessa pagina solo quando
  * viene davvero mostrata: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
+ *
+ * Un filtro con {@code pillole: true} si mostra come fila di pulsanti sotto la ricerca invece che come select; i
+ * conteggi delle sue voci si scrivono con {@link ElencoPaginato#conteggiFiltro}.
  */
 export class ElencoPaginato {
 
@@ -130,7 +188,15 @@ export class ElencoPaginato {
         this.filtri = new Map();
         /** Valori che ogni scelta ammette: si ripristina solo un valore ancora presente. */
         this.ammessi = new Map();
-        for (const { chiave, etichetta, voci = [] } of filtri) {
+        const pillole = [];
+        for (const { chiave, etichetta, voci = [], pillole: comePillole = false } of filtri) {
+            if (comePillole) {
+                const scelta = new FiltroPillole(etichetta, () => this.vaiA(0));
+                pillole.push(scelta.gruppo);
+                this.filtri.set(chiave, scelta);
+                this.vociFiltro(chiave, voci);
+                continue;
+            }
             const contenitore = el('label', null, 'campo');
             const scelta = el('select', null, 'form-control');
             scelta.dataset.filter = chiave;
@@ -158,10 +224,10 @@ export class ElencoPaginato {
                 scatolaFiltri.append(this.campoData(chiave, etichetta));
             }
         }
-        scatolaFiltri.hidden = !filtri.length && !ordine && !periodo;
+        scatolaFiltri.hidden = !scatolaFiltri.children.length;
         this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri());
         this.azzera.classList.add('btn-quiet');
-        this.strumenti.append(ricerca, scatolaFiltri, this.azzera);
+        this.strumenti.append(ricerca, scatolaFiltri, this.azzera, ...pillole);
 
         this.riepilogo = el('p', null, 'list-summary sr-only');
         this.riepilogo.setAttribute('role', 'status');
@@ -233,8 +299,20 @@ export class ElencoPaginato {
         const attuale = scelta.value;
         const ammessi = new Set(['', ...voci.map(([valore]) => String(valore))]);
         this.ammessi.set(scelta, ammessi);
-        scelta.replaceChildren(opzione(tutti, ''), ...voci.map(([valore, testo]) => opzione(testo, String(valore))));
+        if (scelta instanceof FiltroPillole) scelta.sostituisciVoci(voci, tutti);
+        else scelta.replaceChildren(opzione(tutti, ''), ...voci.map(([valore, testo]) => opzione(testo, String(valore))));
         scelta.value = ammessi.has(attuale) ? attuale : '';
+    }
+
+    /**
+     * Scrive i conteggi accanto alle voci di un filtro a pillole; per gli altri filtri non fa nulla.
+     *
+     * @param {string} chiave filtro da aggiornare
+     * @param {Record<string, number | string>} conteggi numero per valore della voce, con {@code ''} per «Tutti»
+     */
+    conteggiFiltro(chiave, conteggi) {
+        const scelta = this.filtri.get(chiave);
+        if (scelta instanceof FiltroPillole) scelta.conteggi(conteggi);
     }
 
     ammette(scelta, valore) {
