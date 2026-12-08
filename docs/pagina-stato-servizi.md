@@ -2,7 +2,7 @@
 
 La pagina appartiene al servizio di stato e sta in `servizio-stato/src/main/resources/`: l'HTML in
 `pagina-stato/`, CSS, JavaScript e favicon in `static/`. PICUS non la ospita: la pagina di accesso la collega con
-«Stato servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
+«Stato dei servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
 instrada al servizio).
 Nella demo la pagina è pubblicata alla radice di `https://status.strawberrypenguin.it/`: Caddy la inoltra
 al servizio, che al suo interno serve ancora `/stato/`, e reindirizza i vecchi indirizzi sotto `/stato/`.
@@ -137,10 +137,18 @@ Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml
   basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
   pubblico completo, per esempio `https://picus.example.org/login`: il servizio lo scrive nel link della pagina al
   momento di servirla.
-- **Da PICUS alla pagina.** La pagina di accesso mostra «Stato servizi». Si imposta `PICUS_STATO_URL`
+- **Da PICUS alla pagina.** La pagina di accesso mostra «Stato dei servizi». Si imposta `PICUS_STATO_URL`
   (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
   vuoto, o se non è un indirizzo http o https valido (nel log compare un avviso e PICUS parte comunque), il link porta a
   `/stato/` dello stesso host, che il reverse proxy instrada al servizio.
+- **Stato sul collegamento.** La pagina di accesso legge `stato.json` accanto alla pagina collegata, senza cookie e
+  con un'attesa massima di 5 secondi, e mostra lo stato complessivo con un pallino: «Servizi attivi»,
+  «Servizi rallentati», «Manutenzione in corso», «Disservizio parziale» o «Servizi non disponibili». Con la
+  rilevazione scaduta, oltre `validoFinoA` o se la lettura non riesce, il collegamento resta neutro, «Stato dei
+  servizi». Uno stato mostrato vale fino a `validoFinoA`: a quel punto il collegamento torna neutro e la pagina
+  rilegge `stato.json`, non prima di 30 secondi dalla lettura precedente. Con la pagina su un altro host PICUS
+  aggiunge la sua origine a `connect-src` nella Content Security Policy; la lettura passa grazie al CORS di
+  `stato.json`.
 
 ## Gestione degli incidenti
 
