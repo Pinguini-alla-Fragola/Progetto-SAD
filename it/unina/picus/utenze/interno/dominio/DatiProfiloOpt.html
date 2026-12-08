@@ -57,27 +57,19 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#CAMPO_ORARI" tabindex="0">CAMPO_ORARI</a></li>
-<li><a href="#LUNGHEZZA_MASSIMA_ORARI" tabindex="0">LUNGHEZZA_MASSIMA_ORARI</a></li>
-</ol>
-</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt)" tabindex="0">DatiProfiloOpt(String, ReferenteOpt)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ReferenteOpt)" tabindex="0">DatiProfiloOpt(ReferenteOpt)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">da(String, String, String, String, String)</a></li>
+<li><a href="#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">da(String, String, String, String)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
-<li><a href="#orariApertura()" tabindex="0">orariApertura()</a></li>
 <li><a href="#referente()" tabindex="0">referente()</a></li>
 </ol>
 </li>
@@ -96,40 +88,17 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-orariApertura">orariApertura</span></code> - orari in testo libero, oppure <code>null</code> se non indicati</dd>
 <dd><code><span id="param-referente">referente</span></code> - persona di riferimento, oppure <code>null</code> se l'OPT lascia vuoti i suoi campi</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">DatiProfiloOpt</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura, <a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">DatiProfiloOpt</span>(<a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Dati che l'OPT scrive nel proprio profilo, oltre alla sede: orari di apertura e referente, già ripuliti.</div>
+<div class="block">Dati che l'OPT scrive nel proprio profilo, oltre alla sede: il referente, già ripulito.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#CAMPO_ORARI" class="member-name-link">CAMPO_ORARI</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Campo del modulo con gli orari, usato anche negli errori.</div>
-</div>
-<div class="col-first odd-row-color"><code>static final int</code></div>
-<div class="col-second odd-row-color"><code><a href="#LUNGHEZZA_MASSIMA_ORARI" class="member-name-link">LUNGHEZZA_MASSIMA_ORARI</a></code></div>
-<div class="col-last odd-row-color">
-<div class="block">Lunghezza massima degli orari, la stessa della colonna.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -138,8 +107,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt)" class="member-name-link">DatiProfiloOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura,
- <a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ReferenteOpt)" class="member-name-link">DatiProfiloOpt</a><wbr>(<a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>DatiProfiloOpt</code> record class.</div>
 </div>
@@ -158,13 +126,12 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">da</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orari,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">da</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;telefono,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Ripulisce e controlla orari e referente insieme, così il modulo mostra tutti gli errori al primo invio.</div>
+<div class="block">Ripulisce e controlla i campi del referente insieme, così il modulo mostra tutti gli errori al primo invio.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -176,19 +143,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#orariApertura()" class="member-name-link">orariApertura</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#referente()" class="member-name-link">referente</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#referente()" class="member-name-link">referente</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-referente"><code>referente</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -203,63 +165,19 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="CAMPO_ORARI">
-<h3>CAMPO_ORARI</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CAMPO_ORARI</span></div>
-<div class="block">Campo del modulo con gli orari, usato anche negli errori.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.dominio.DatiProfiloOpt.CAMPO_ORARI">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="LUNGHEZZA_MASSIMA_ORARI">
-<h3>LUNGHEZZA_MASSIMA_ORARI</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA_MASSIMA_ORARI</span></div>
-<div class="block">Lunghezza massima degli orari, la stessa della colonna.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.dominio.DatiProfiloOpt.LUNGHEZZA_MASSIMA_ORARI">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.dominio.ReferenteOpt)">
 <h3>DatiProfiloOpt</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DatiProfiloOpt</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura,
- <a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DatiProfiloOpt</span><wbr><span class="parameters">(<a href="ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente)</span></div>
 <div class="block">Creates an instance of a <code>DatiProfiloOpt</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>orariApertura</code> - the value for the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 <dd><code>referente</code> - the value for the <a href="#param-referente"><code>referente</code></a> record component</dd>
 </dl>
 </div>
@@ -274,18 +192,16 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="da(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="da(java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>da</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></span>&nbsp;<span class="element-name">da</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orari,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></span>&nbsp;<span class="element-name">da</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;telefono,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
-<div class="block">Ripulisce e controlla orari e referente insieme, così il modulo mostra tutti gli errori al primo invio.</div>
+<div class="block">Ripulisce e controlla i campi del referente insieme, così il modulo mostra tutti gli errori al primo invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>orari</code> - orari di apertura, facoltativi</dd>
 <dd><code>nome</code> - nome del referente</dd>
 <dd><code>cognome</code> - cognome del referente</dd>
 <dd><code>telefono</code> - telefono del referente, facoltativo</dd>
@@ -341,19 +257,6 @@ loadScripts(document, 'script');</script>
 <dd><code>o</code> - the object with which to compare</dd>
 <dt>Returns:</dt>
 <dd><code>true</code> if this object is the same as the <code>o</code> argument; <code>false</code> otherwise.</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="orariApertura()">
-<h3>orariApertura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">orariApertura</span>()</div>
-<div class="block">Returns the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 </dl>
 </div>
 </section>

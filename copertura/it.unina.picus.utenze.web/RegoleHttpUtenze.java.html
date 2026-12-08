@@ -36,7 +36,7 @@ import it.unina.picus.shared.RegoleHttpModulo;
 <span class="fc" id="L36">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
 <span class="fc" id="L38">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-                // Profilo dell'OPT autenticata: sede, orari, referente e foto
+                // Profilo dell'OPT autenticata: sede, referente e foto
 <span class="fc" id="L40">                .requestMatchers(&quot;/api/opt/profilo&quot;, &quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
                 // Profilo dell'operatore autenticato: nome e cognome
 <span class="fc" id="L42">                .requestMatchers(&quot;/api/operatore/profilo&quot;).hasRole(&quot;OPERATORE&quot;)</span>

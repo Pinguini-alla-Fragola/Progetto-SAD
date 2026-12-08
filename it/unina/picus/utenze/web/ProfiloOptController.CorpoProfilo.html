@@ -77,11 +77,11 @@ loadScripts(document, 'script');</script>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#sede()" tabindex="0">sede()</a></li>
-<li><a href="#orariApertura()" tabindex="0">orariApertura()</a></li>
 <li><a href="#nome()" tabindex="0">nome()</a></li>
 <li><a href="#cognome()" tabindex="0">cognome()</a></li>
 <li><a href="#telefono()" tabindex="0">telefono()</a></li>
 <li><a href="#email()" tabindex="0">email()</a></li>
+<li><a href="#orariApertura()" tabindex="0">orariApertura()</a></li>
 </ol>
 </li>
 </ol>
@@ -100,11 +100,11 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-sede">sede</span></code> - scelta firmata dell'indirizzo</dd>
-<dd><code><span id="param-orariApertura">orariApertura</span></code> - orari di apertura</dd>
 <dd><code><span id="param-nome">nome</span></code> - nome del referente</dd>
 <dd><code><span id="param-cognome">cognome</span></code> - cognome del referente</dd>
 <dd><code><span id="param-telefono">telefono</span></code> - telefono del referente</dd>
 <dd><code><span id="param-email">email</span></code> - email per gli avvisi</dd>
+<dd><code><span id="param-orariApertura">orariApertura</span></code> - campo delle pagine aperte prima della V75: vuoto si ignora, scritto dà 400</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -114,7 +114,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="profilo",
               <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Indica i dati del profilo come testo")
-</span><span class="modifiers">static record </span><span class="element-name type-name-label">ProfiloOptController.CorpoProfilo</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sede, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;telefono, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">ProfiloOptController.CorpoProfilo</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sede, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;telefono, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica i dati del profilo come testo") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Corpo del salvataggio: solo testi. La sede è la scelta firmata di un indirizzo suggerito, oppure <code>null</code>
 per lasciarla com'è.</div>
@@ -146,11 +146,11 @@ per lasciarla com'è.</div>
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">CorpoProfilo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sede,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;telefono,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>CorpoProfilo</code> record class.</div>
 </div>
@@ -259,20 +259,20 @@ per lasciarla com'è.</div>
 <h3>CorpoProfilo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">CorpoProfilo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sede,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;telefono,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura)</span></div>
 <div class="block">Creates an instance of a <code>CorpoProfilo</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>sede</code> - the value for the <a href="#param-sede"><code>sede</code></a> record component</dd>
-<dd><code>orariApertura</code> - the value for the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 <dd><code>nome</code> - the value for the <a href="#param-nome"><code>nome</code></a> record component</dd>
 <dd><code>cognome</code> - the value for the <a href="#param-cognome"><code>cognome</code></a> record component</dd>
 <dd><code>telefono</code> - the value for the <a href="#param-telefono"><code>telefono</code></a> record component</dd>
 <dd><code>email</code> - the value for the <a href="#param-email"><code>email</code></a> record component</dd>
+<dd><code>orariApertura</code> - the value for the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -346,19 +346,6 @@ per lasciarla com'è.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="orariApertura()">
-<h3>orariApertura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">orariApertura</span>()</div>
-<div class="block">Returns the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="nome()">
 <h3>nome</h3>
 <div class="horizontal-scroll">
@@ -406,6 +393,19 @@ per lasciarla com'è.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-email"><code>email</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="orariApertura()">
+<h3>orariApertura</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">orariApertura</span>()</div>
+<div class="block">Returns the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 </dl>
 </div>
 </section>

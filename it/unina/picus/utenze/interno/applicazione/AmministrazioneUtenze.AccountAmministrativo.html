@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,java.lang.String,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" tabindex="0">AccountAmministrativo(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, ReferenteOpt, String, AmministrazioneUtenze.RevocaAccount, AmministrazioneUtenze.Creazione, AmministrazioneUtenze.Invito)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" tabindex="0">AccountAmministrativo(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, ReferenteOpt, AmministrazioneUtenze.RevocaAccount, AmministrazioneUtenze.Creazione, AmministrazioneUtenze.Invito)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -78,7 +78,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#ruolo()" tabindex="0">ruolo()</a></li>
 <li><a href="#stato()" tabindex="0">stato()</a></li>
 <li><a href="#referente()" tabindex="0">referente()</a></li>
-<li><a href="#orariApertura()" tabindex="0">orariApertura()</a></li>
 <li><a href="#revoca()" tabindex="0">revoca()</a></li>
 <li><a href="#creazione()" tabindex="0">creazione()</a></li>
 <li><a href="#invito()" tabindex="0">invito()</a></li>
@@ -107,8 +106,6 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-ruolo">ruolo</span></code> - ruolo dell'account</dd>
 <dd><code><span id="param-stato">stato</span></code> - stato corrente dell'utenza</dd>
 <dd><code><span id="param-referente">referente</span></code> - referente di una OPT, oppure <code>null</code> se non indicato o se l'elenco non lo riporta</dd>
-<dd><code><span id="param-orariApertura">orariApertura</span></code> - orari di apertura di una OPT, oppure <code>null</code> se non indicati o se l'elenco non li
-       riporta</dd>
 <dd><code><span id="param-revoca">revoca</span></code> - revoca di un account revocato, oppure <code>null</code> se non revocato o se l'elenco non la riporta</dd>
 <dd><code><span id="param-creazione">creazione</span></code> - quando e da chi è stato creato, oppure <code>null</code> se l'elenco non lo riporta</dd>
 <dd><code><span id="param-invito">invito</span></code> - link di attivazione ancora da usare, oppure <code>null</code> se non ce n'è o se l'elenco non lo
@@ -120,7 +117,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">AmministrazioneUtenze.AccountAmministrativo</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>&nbsp;stato, <a href="../dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura, <a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a>&nbsp;revoca, <a href="AmministrazioneUtenze.Creazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Creazione</a>&nbsp;creazione, <a href="AmministrazioneUtenze.Invito.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Invito</a>&nbsp;invito)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">AmministrazioneUtenze.AccountAmministrativo</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>&nbsp;stato, <a href="../dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente, <a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a>&nbsp;revoca, <a href="AmministrazioneUtenze.Creazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Creazione</a>&nbsp;creazione, <a href="AmministrazioneUtenze.Invito.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Invito</a>&nbsp;invito)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati di un account per le operazioni amministrative del Banco.</div>
 </div>
@@ -135,7 +132,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,java.lang.String,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" class="member-name-link">AccountAmministrativo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" class="member-name-link">AccountAmministrativo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento,
@@ -143,7 +140,6 @@ loadScripts(document, 'script');</script>
  <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>&nbsp;stato,
  <a href="../dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura,
  <a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a>&nbsp;revoca,
  <a href="AmministrazioneUtenze.Creazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Creazione</a>&nbsp;creazione,
  <a href="AmministrazioneUtenze.Invito.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Invito</a>&nbsp;invito)</code></div>
@@ -204,39 +200,34 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-nomeVisualizzato"><code>nomeVisualizzato</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#orariApertura()" class="member-name-link">orariApertura</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#referente()" class="member-name-link">referente</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#referente()" class="member-name-link">referente</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-referente"><code>referente</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revoca()" class="member-name-link">revoca</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revoca()" class="member-name-link">revoca</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-revoca"><code>revoca</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riferimento()" class="member-name-link">riferimento</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riferimento()" class="member-name-link">riferimento</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-riferimento"><code>riferimento</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruolo()" class="member-name-link">ruolo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruolo()" class="member-name-link">ruolo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-ruolo"><code>ruolo</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato()" class="member-name-link">stato</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato()" class="member-name-link">stato</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-stato"><code>stato</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -257,7 +248,7 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,java.lang.String,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)">
 <h3>AccountAmministrativo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">AccountAmministrativo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
@@ -268,7 +259,6 @@ loadScripts(document, 'script');</script>
  <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>&nbsp;stato,
  <a href="../dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a>&nbsp;referente,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;orariApertura,
  <a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a>&nbsp;revoca,
  <a href="AmministrazioneUtenze.Creazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Creazione</a>&nbsp;creazione,
  <a href="AmministrazioneUtenze.Invito.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Invito</a>&nbsp;invito)</span></div>
@@ -283,7 +273,6 @@ loadScripts(document, 'script');</script>
 <dd><code>ruolo</code> - the value for the <a href="#param-ruolo"><code>ruolo</code></a> record component</dd>
 <dd><code>stato</code> - the value for the <a href="#param-stato"><code>stato</code></a> record component</dd>
 <dd><code>referente</code> - the value for the <a href="#param-referente"><code>referente</code></a> record component</dd>
-<dd><code>orariApertura</code> - the value for the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 <dd><code>revoca</code> - the value for the <a href="#param-revoca"><code>revoca</code></a> record component</dd>
 <dd><code>creazione</code> - the value for the <a href="#param-creazione"><code>creazione</code></a> record component</dd>
 <dd><code>invito</code> - the value for the <a href="#param-invito"><code>invito</code></a> record component</dd>
@@ -446,19 +435,6 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-referente"><code>referente</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="orariApertura()">
-<h3>orariApertura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">orariApertura</span>()</div>
-<div class="block">Returns the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-orariApertura"><code>orariApertura</code></a> record component</dd>
 </dl>
 </div>
 </section>

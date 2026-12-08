@@ -245,7 +245,7 @@ assegnato non richiede un controllo a chi segnala.</div>
 <dd>
 <div class="block">L'indirizzo si riutilizza solo riattivando la stessa utenza (decisione del PO sulla #65).</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,java.lang.String,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" class="member-name-link">AccountAmministrativo(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, ReferenteOpt, String, AmministrazioneUtenze.RevocaAccount, AmministrazioneUtenze.Creazione, AmministrazioneUtenze.Invito)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" class="member-name-link">AccountAmministrativo(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, ReferenteOpt, AmministrazioneUtenze.RevocaAccount, AmministrazioneUtenze.Creazione, AmministrazioneUtenze.Invito)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>AccountAmministrativo</code> record class.</div>
 </dd>
@@ -483,7 +483,7 @@ esito precedente.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ModificaProfiloOpt)" class="member-name-link">aggiorna(IdentitaAutenticata, ProfiliOpt.ModificaProfiloOpt)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.html" title="interface in it.unina.picus.utenze.interno.applicazione">ProfiliOpt</a></dt>
 <dd>
-<div class="block">Salva insieme sede, orari e referente.</div>
+<div class="block">Salva insieme sede e referente.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ModificaProfiloOpt)" class="member-name-link">aggiorna(IdentitaAutenticata, ProfiliOpt.ModificaProfiloOpt)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOpt</a></dt>
 <dd>&nbsp;</dd>
@@ -507,7 +507,7 @@ esito precedente.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html#aggiornaDati(it.unina.picus.utenze.interno.dominio.DatiProfiloOpt)" class="member-name-link">aggiornaDati(DatiProfiloOpt)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOptJpa</a></dt>
 <dd>
-<div class="block">Sostituisce orari e referente dell'organizzazione.</div>
+<div class="block">Sostituisce il referente dell'organizzazione.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ContattoDisponibilitaJpa.html#aggiornaEsito(it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" class="member-name-link">aggiornaEsito(RichiesteApi.EsitoContatto)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a></dt>
 <dd>
@@ -2090,10 +2090,8 @@ quella del trimestre.</div>
 <dd>
 <div class="block">Campo del modulo con il nome, usato anche negli errori.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#CAMPO_ORARI" class="member-name-link">CAMPO_ORARI</a> - Static variable in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
-<dd>
-<div class="block">Campo del modulo con gli orari, usato anche negli errori.</div>
-</dd>
+<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.html#CAMPO_ORARI" class="member-name-link">CAMPO_ORARI</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.html" title="class in it.unina.picus.utenze.web">ProfiloOptController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreFiltro.html#CAMPO_PAGINA" class="member-name-link">CAMPO_PAGINA</a> - Static variable in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreFiltro.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreFiltro</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#CAMPO_PASSKEY" class="member-name-link">CAMPO_PASSKEY</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
@@ -4564,13 +4562,13 @@ rimozione di una passkey.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/NomeOperatore.html#da(java.lang.String,java.lang.String)" class="member-name-link">da(String, String)</a> - Static method in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">da(String, String, String, String)</a> - Static method in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
+<dd>
+<div class="block">Ripulisce e controlla i campi del referente insieme, così il modulo mostra tutti gli errori al primo invio.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/ReferenteOpt.html#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">da(String, String, String, String)</a> - Static method in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/ReferenteOpt.html" title="class in it.unina.picus.utenze.interno.dominio">ReferenteOpt</a></dt>
 <dd>
 <div class="block">Ripulisce e controlla i dati del referente scritti nel profilo.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#da(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">da(String, String, String, String, String)</a> - Static method in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
-<dd>
-<div class="block">Ripulisce e controlla orari e referente insieme, così il modulo mostra tutti gli errori al primo invio.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/AvvisiEmailComunicazioniController.AvvisoEmailJson.html#da(java.util.List)" class="member-name-link">da(List)</a> - Static method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/AvvisiEmailComunicazioniController.AvvisoEmailJson.html" title="class in it.unina.picus.comunicazioni.web">AvvisiEmailComunicazioniController.AvvisoEmailJson</a></dt>
 <dd>&nbsp;</dd>
@@ -4851,9 +4849,9 @@ altri 4xx dati non validi, i 5xx un errore del server.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a> - Record Class in <a href="it/unina/picus/utenze/interno/dominio/package-summary.html">it.unina.picus.utenze.interno.dominio</a></dt>
 <dd>
-<div class="block">Dati che l'OPT scrive nel proprio profilo, oltre alla sede: orari di apertura e referente, già ripuliti.</div>
+<div class="block">Dati che l'OPT scrive nel proprio profilo, oltre alla sede: il referente, già ripulito.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt)" class="member-name-link">DatiProfiloOpt(String, ReferenteOpt)</a> - Constructor for record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ReferenteOpt)" class="member-name-link">DatiProfiloOpt(ReferenteOpt)</a> - Constructor for record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>DatiProfiloOpt</code> record class.</div>
 </dd>
@@ -8226,8 +8224,6 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>
 <div class="block">Returns progressivo della proposta nella richiesta.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html#getOrariApertura()" class="member-name-link">getOrariApertura()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOptJpa</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneJpa.html#getOrdineEmissione()" class="member-name-link">getOrdineEmissione()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#getPasswordHash()" class="member-name-link">getPasswordHash()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
@@ -11024,10 +11020,6 @@ JSON.</div>
 <dd>
 <div class="block">Lunghezza massima di nome e cognome, la stessa delle colonne.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#LUNGHEZZA_MASSIMA_ORARI" class="member-name-link">LUNGHEZZA_MASSIMA_ORARI</a> - Static variable in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
-<dd>
-<div class="block">Lunghezza massima degli orari, la stessa della colonna.</div>
-</dd>
 <dt><a href="it/unina/picus/shared/ParametriElenco.html#LUNGHEZZA_MASSIMA_TESTO" class="member-name-link">LUNGHEZZA_MASSIMA_TESTO</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ParametriElenco.html" title="class in it.unina.picus.shared">ParametriElenco</a></dt>
 <dd>
 <div class="block">Lunghezza massima del testo da cercare, come per le comunicazioni.</div>
@@ -11320,6 +11312,8 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/EmailDigitata.html#MESSAGGIO_NON_VALIDA" class="member-name-link">MESSAGGIO_NON_VALIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.html#MESSAGGIO_ORARI_TOLTI" class="member-name-link">MESSAGGIO_ORARI_TOLTI</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.html" title="class in it.unina.picus.utenze.web">ProfiloOptController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#MESSAGGIO_PASSKEY_NON_RICONOSCIUTA" class="member-name-link">MESSAGGIO_PASSKEY_NON_RICONOSCIUTA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/AttivazioneController.html#MESSAGGIO_PASSWORD" class="member-name-link">MESSAGGIO_PASSWORD</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AttivazioneController.html" title="class in it.unina.picus.utenze.web">AttivazioneController</a></dt>
@@ -11587,7 +11581,7 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <dd>
 <div class="block">Creates an instance of a <code>ModificaPrivacyJson</code> record class.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">ModificaProfiloOpt(String, String, String, String, String, String)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.ModificaProfiloOpt</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">ModificaProfiloOpt(String, String, String, String, String)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.ModificaProfiloOpt</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ModificaProfiloOpt</code> record class.</div>
 </dd>
@@ -12706,38 +12700,14 @@ operatori e sblocco delle impostazioni.</div>
 <dd>
 <div class="block">Lettura delle date e ore inserite nell'interfaccia, che indica sempre l'ora di Roma.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.ModificaProfiloOpt</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ModificaProfiloOpt.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.ProfiloOpt</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">DatiProfiloOpt</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/dominio/DatiProfiloOpt.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa.RigaAccount</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
 <dt><a href="it/unina/picus/utenze/web/ProfiloOptController.CorpoProfilo.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.CorpoProfilo.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.CorpoProfilo</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/ProfiloOptController.CorpoProfilo.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html#orariApertura()" class="member-name-link">orariApertura()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html#param-orariApertura"><code>orariApertura</code></a> record component.</div>
-</dd>
+<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.html#orariTolti()" class="member-name-link">orariTolti()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.html" title="class in it.unina.picus.utenze.web">ProfiloOptController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.OrariToltiException.html#%3Cinit%3E()" class="member-name-link">OrariToltiException()</a> - Constructor for exception class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.OrariToltiException.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.OrariToltiException</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html#ordina(java.util.List,java.util.Map)" class="member-name-link">ordina(List, Map)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a> - Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
@@ -13611,7 +13581,7 @@ chiede prima di compilare il modulo se può scrivere una descrizione.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.applicazione">ProfiliOpt</a> - Interface in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
-<div class="block">Profilo dell'OPT autenticata: sede scelta tra gli indirizzi di OpenStreetMap, orari di apertura e referente.</div>
+<div class="block">Profilo dell'OPT autenticata: sede scelta tra gli indirizzi di OpenStreetMap e referente.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.IndirizzoSuggerito.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.IndirizzoSuggerito</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
@@ -13645,7 +13615,7 @@ chiede prima di compilare il modulo se può scrivere una descrizione.</div>
 <dd>
 <div class="block">Creates an instance of a <code>ProfiloErogatore</code> record class.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">ProfiloJson(String, String, String, String, String, String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></dt>
+<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">ProfiloJson(String, String, String, String, String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ProfiloJson</code> record class.</div>
 </dd>
@@ -13679,19 +13649,23 @@ chiede prima di compilare il modulo se può scrivere una descrizione.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html#%3Cinit%3E(java.lang.String,java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt)" class="member-name-link">ProfiloOpt(String, String, ReferenteOpt)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.ProfiloOpt</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt)" class="member-name-link">ProfiloOpt(String, ReferenteOpt)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ProfiliOpt.ProfiloOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOpt.ProfiloOpt</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ProfiloOpt</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/ProfiloOptController.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
-<div class="block">Profilo dell'OPT autenticata: sede, orari e referente si salvano insieme, con un solo pulsante.</div>
+<div class="block">Profilo dell'OPT autenticata: sede e referente si salvano insieme, con un solo pulsante.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/ProfiloOptController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ProfiliOpt,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">ProfiloOptController(ProfiliOpt, LimitatoreRichieste)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.html" title="class in it.unina.picus.utenze.web">ProfiloOptController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ProfiloOptController.CorpoProfilo.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.CorpoProfilo</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
 <div class="block">Corpo del salvataggio: solo testi.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ProfiloOptController.OrariToltiException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.OrariToltiException</a> - Exception Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Orari di apertura scritti da una pagina aperta prima che il profilo li perdesse.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/ProfiloOptController.ProfiloJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
@@ -13713,7 +13687,7 @@ chiede prima di compilare il modulo se può scrivere una descrizione.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptRepository.SedeAttiva.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.SedeAttiva</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt,java.lang.String,java.lang.String)" class="member-name-link">ProfiloOrganizzazione(String, String, String, ReferenteOpt, String, String)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.dominio.ReferenteOpt,java.lang.String)" class="member-name-link">ProfiloOrganizzazione(String, String, String, ReferenteOpt, String)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ProfiloOrganizzazione</code> record class.</div>
 </dd>
@@ -15410,7 +15384,7 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 <dd>
 <div class="block">Identificativo dell'unica riga, fissato dalla migrazione.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant,java.lang.String,java.time.Instant,java.time.Instant)" class="member-name-link">RigaAccount(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, String, String, String, String, String, Instant, Instant, String, Instant, Instant)</a> - Constructor for record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa.RigaAccount</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant,java.lang.String,java.time.Instant,java.time.Instant)" class="member-name-link">RigaAccount(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, String, String, String, String, Instant, Instant, String, Instant, Instant)</a> - Constructor for record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa.RigaAccount</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>RigaAccount</code> record class.</div>
 </dd>
@@ -17244,12 +17218,12 @@ storico del pannello laterale, dal contatto più recente.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html#svuotaDatiCurati()" class="member-name-link">svuotaDatiCurati()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOptJpa</a></dt>
 <dd>
-<div class="block">Svuota i dati che l'OPT cura nel proprio profilo (sede, foto, orari e referente), scaduti dopo la
+<div class="block">Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la
 conservazione.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RiattivazioneUtenze.Profilo.html#SVUOTATO" class="member-name-link">SVUOTATO</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RiattivazioneUtenze.Profilo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">RiattivazioneUtenze.Profilo</a></dt>
 <dd>
-<div class="block">La conservazione era finita: sede, orari, foto e referente dell'OPT sono stati svuotati.</div>
+<div class="block">La conservazione era finita: sede, foto e referente dell'OPT sono stati svuotati.</div>
 </dd>
 </dl>
 <h2 class="title" id="I:T">T</h2>

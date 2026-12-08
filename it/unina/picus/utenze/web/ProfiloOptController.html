@@ -65,6 +65,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#MESSAGGIO_TROPPE_RICERCHE" tabindex="0">MESSAGGIO_TROPPE_RICERCHE</a></li>
 <li><a href="#MESSAGGIO_NON_DISPONIBILE" tabindex="0">MESSAGGIO_NON_DISPONIBILE</a></li>
+<li><a href="#CAMPO_ORARI" tabindex="0">CAMPO_ORARI</a></li>
+<li><a href="#MESSAGGIO_ORARI_TOLTI" tabindex="0">MESSAGGIO_ORARI_TOLTI</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -78,6 +80,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#indirizzi(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">indirizzi(IdentitaAutenticata, String)</a></li>
 <li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOptController.CorpoProfilo)" tabindex="0">aggiorna(IdentitaAutenticata, ProfiloOptController.CorpoProfilo)</a></li>
 <li><a href="#nonValido(it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException)" tabindex="0">nonValido(ProfiloNonValidoException)</a></li>
+<li><a href="#orariTolti()" tabindex="0">orariTolti()</a></li>
 <li><a href="#sedeNonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" tabindex="0">sedeNonValida(SedeOptNonValidaException)</a></li>
 <li><a href="#localizzazioneNonDisponibile()" tabindex="0">localizzazioneNonDisponibile()</a></li>
 <li><a href="#troppeRicerche()" tabindex="0">troppeRicerche()</a></li>
@@ -101,7 +104,7 @@ loadScripts(document, 'script');</script>
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ProfiloOptController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Profilo dell'OPT autenticata: sede, orari e referente si salvano insieme, con un solo pulsante. La sede si sceglie
+<div class="block">Profilo dell'OPT autenticata: sede e referente si salvano insieme, con un solo pulsante. La sede si sceglie
 tra gli indirizzi suggeriti mentre si scrive; il percorso non ha identificativi, quindi nessuno può leggere o
 cambiare il profilo di un'altra organizzazione.</div>
 </div>
@@ -122,14 +125,19 @@ cambiare il profilo di un'altra organizzazione.</div>
 <div class="col-last even-row-color">
 <div class="block">Corpo del salvataggio: solo testi.</div>
 </div>
-<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ProfiloOptController.ProfiloJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></code></div>
+<div class="col-first odd-row-color"><code>(package private) static final class&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ProfiloOptController.OrariToltiException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.OrariToltiException</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Orari di apertura scritti da una pagina aperta prima che il profilo li perdesse.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ProfiloOptController.ProfiloJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Profilo come lo legge la pagina: i campi non indicati valgono <code>null</code>.</div>
 </div>
-<div class="col-first even-row-color"><code>(package private) static final class&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ProfiloOptController.TroppeRicercheException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.TroppeRicercheException</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code>(package private) static final class&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ProfiloOptController.TroppeRicercheException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOptController.TroppeRicercheException</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Ricerche di indirizzi oltre il limite per account.</div>
 </div>
 </div>
@@ -145,7 +153,13 @@ cambiare il profilo di un'altra organizzazione.</div>
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#MESSAGGIO_NON_DISPONIBILE" class="member-name-link">MESSAGGIO_NON_DISPONIBILE</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CAMPO_ORARI" class="member-name-link">CAMPO_ORARI</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_NON_DISPONIBILE" class="member-name-link">MESSAGGIO_NON_DISPONIBILE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_ORARI_TOLTI" class="member-name-link">MESSAGGIO_ORARI_TOLTI</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TROPPE_RICERCHE" class="member-name-link">MESSAGGIO_TROPPE_RICERCHE</a></code></div>
@@ -194,15 +208,18 @@ cambiare il profilo di un'altra organizzazione.</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonValido(it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException)" class="member-name-link">nonValido</a><wbr>(<a href="../interno/dominio/ProfiloNonValidoException.html" title="class in it.unina.picus.utenze.interno.dominio">ProfiloNonValidoException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ProfiloOptController.ProfiloJson.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#profilo(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">profilo</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#orariTolti()" class="member-name-link">orariTolti</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sedeNonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" class="member-name-link">sedeNonValida</a><wbr>(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ProfiloOptController.ProfiloJson.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.ProfiloJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#profilo(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">profilo</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppeRicerche()" class="member-name-link">troppeRicerche</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sedeNonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" class="member-name-link">sedeNonValida</a><wbr>(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppeRicerche()" class="member-name-link">troppeRicerche</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -246,6 +263,38 @@ cambiare il profilo di un'altra organizzazione.</div>
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ProfiloOptController.MESSAGGIO_NON_DISPONIBILE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="CAMPO_ORARI">
+<h3>CAMPO_ORARI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CAMPO_ORARI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ProfiloOptController.CAMPO_ORARI">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_ORARI_TOLTI">
+<h3>MESSAGGIO_ORARI_TOLTI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_ORARI_TOLTI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ProfiloOptController.MESSAGGIO_ORARI_TOLTI">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>
@@ -323,6 +372,15 @@ cambiare il profilo di un'altra organizzazione.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/ProfiloNonValidoException.html" title="class in it.unina.picus.utenze.interno.dominio">ProfiloNonValidoException</a>.class)
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonValido</span><wbr><span class="parameters">(<a href="../interno/dominio/ProfiloNonValidoException.html" title="class in it.unina.picus.utenze.interno.dominio">ProfiloNonValidoException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="orariTolti()">
+<h3>orariTolti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="ProfiloOptController.OrariToltiException.html" title="class in it.unina.picus.utenze.web">ProfiloOptController.OrariToltiException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">orariTolti</span>()</div>
 </div>
 </section>
 </li>

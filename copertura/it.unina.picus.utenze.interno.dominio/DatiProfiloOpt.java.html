@@ -1,32 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DatiProfiloOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.dominio</a> &gt; <span class="el_source">DatiProfiloOpt.java</span></div><h1>DatiProfiloOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.dominio;
 
-import java.text.Normalizer;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
-
-import it.unina.picus.shared.Testo;
-import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
- * Dati che l'OPT scrive nel proprio profilo, oltre alla sede: orari di apertura e referente, già ripuliti.
+ * Dati che l'OPT scrive nel proprio profilo, oltre alla sede: il referente, già ripulito.
  *
- * @param orariApertura orari in testo libero, oppure {@code null} se non indicati
  * @param referente persona di riferimento, oppure {@code null} se l'OPT lascia vuoti i suoi campi
  */
-<span class="fc" id="L17">public record DatiProfiloOpt(String orariApertura, ReferenteOpt referente) {</span>
-
-    /** Campo del modulo con gli orari, usato anche negli errori. */
-    public static final String CAMPO_ORARI = &quot;orariApertura&quot;;
-    /** Lunghezza massima degli orari, la stessa della colonna. */
-    public static final int LUNGHEZZA_MASSIMA_ORARI = 120;
-
-<span class="fc" id="L24">    private static final Pattern SPAZI = Pattern.compile(&quot;[\\s\\p{Z}]+&quot;);</span>
+<span class="fc" id="L11">public record DatiProfiloOpt(ReferenteOpt referente) {</span>
 
     /**
-     * Ripulisce e controlla orari e referente insieme, così il modulo mostra tutti gli errori al primo invio.
+     * Ripulisce e controlla i campi del referente insieme, così il modulo mostra tutti gli errori al primo invio.
      *
-     * @param orari orari di apertura, facoltativi
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente, facoltativo
@@ -34,27 +20,13 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return dati ripuliti
      * @throws ProfiloNonValidoException se un campo non è valido
      */
-    public static DatiProfiloOpt da(String orari, String nome, String cognome, String telefono, String email) {
-<span class="fc" id="L38">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L39">        String orariPuliti = orari(orari, errori);</span>
-<span class="fc" id="L40">        ReferenteOpt referente = ReferenteOpt.leggi(nome, cognome, telefono, email, errori).orElse(null);</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L42">            throw new ProfiloNonValidoException(errori);</span>
+    public static DatiProfiloOpt da(String nome, String cognome, String telefono, String email) {
+<span class="fc" id="L24">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L25">        ReferenteOpt referente = ReferenteOpt.leggi(nome, cognome, telefono, email, errori).orElse(null);</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L27">            throw new ProfiloNonValidoException(errori);</span>
         }
-<span class="fc" id="L44">        return new DatiProfiloOpt(orariPuliti, referente);</span>
-    }
-
-    private static String orari(String valore, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L48" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
-<span class="fc" id="L49">            return null;</span>
-        }
-<span class="fc" id="L51">        String testo = SPAZI.matcher(Normalizer.normalize(valore, Normalizer.Form.NFC)).replaceAll(&quot; &quot;).strip();</span>
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (testo.length() &gt; LUNGHEZZA_MASSIMA_ORARI) {</span>
-<span class="fc" id="L53">            errori.put(CAMPO_ORARI, &quot;Usa al massimo &quot; + LUNGHEZZA_MASSIMA_ORARI + &quot; caratteri&quot;);</span>
-<span class="fc bfc" id="L54" title="All 4 branches covered.">        } else if (Testo.contieneCaratteriDiControllo(testo, Impaginazione.VIETATA) || testo.indexOf('&lt;') &gt;= 0) {</span>
-<span class="fc" id="L55">            errori.put(CAMPO_ORARI, &quot;Scrivi gli orari come testo semplice&quot;);</span>
-        }
-<span class="fc" id="L57">        return testo;</span>
+<span class="fc" id="L29">        return new DatiProfiloOpt(referente);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

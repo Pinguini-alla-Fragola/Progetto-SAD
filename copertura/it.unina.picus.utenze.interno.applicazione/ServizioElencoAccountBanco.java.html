@@ -93,7 +93,7 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
 <span class="fc bfc" id="L93" title="All 2 branches covered.">        Invito invito = riga.invitoInviatoIl() == null ? null</span>
 <span class="fc" id="L94">                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());</span>
 <span class="fc" id="L95">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
-<span class="fc" id="L96">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, riga.orariApertura(), revoca,</span>
+<span class="fc" id="L96">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,</span>
 <span class="fc" id="L97">                new Creazione(riga.creatoIl(), riga.autore()), invito);</span>
     }
 }

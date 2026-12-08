@@ -78,7 +78,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 <span class="fc" id="L78">            Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);</span>
 <span class="fc" id="L79">            return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),</span>
 <span class="fc" id="L80">                    profilo.riferimento(), profilo.comune(), account.getRuolo(),</span>
-<span class="fc" id="L81">                    account.getStato(), null, null, null, null, null);</span>
+<span class="fc" id="L81">                    account.getStato(), null, null, null, null);</span>
 <span class="fc" id="L82">        }).toList();</span>
     }
 
@@ -110,7 +110,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 <span class="fc" id="L110">                .flatMap(account -&gt; profiliOpt.findById(id).map(profilo -&gt;</span>
 <span class="fc" id="L111">                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),</span>
 <span class="fc" id="L112">                                profilo.getComuneCodice(), profilo.referente().orElse(null),</span>
-<span class="fc" id="L113">                                profilo.getSedeIndirizzo(), profilo.getOrariApertura())));</span>
+<span class="fc" id="L113">                                profilo.getSedeIndirizzo())));</span>
     }
 
     @Override

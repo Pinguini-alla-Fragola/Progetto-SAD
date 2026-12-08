@@ -61,7 +61,7 @@ class RiattivazioneController {
 <span class="fc" id="L61">                    ? &quot; Entra con un nuovo accesso e la password di prima.&quot;</span>
 <span class="fc" id="L62">                    : MessaggiInvito.nuovoLink(esito.invito());</span>
 <span class="fc bfc" id="L63" title="All 2 branches covered.">            String profilo = esito.profilo() == Profilo.SVUOTATO</span>
-<span class="fc" id="L64">                    ? &quot; Il periodo di conservazione era finito: sede, orari, foto e referente vanno inseriti di nuovo.&quot;</span>
+<span class="fc" id="L64">                    ? &quot; Il periodo di conservazione era finito: sede, foto e referente vanno inseriti di nuovo.&quot;</span>
 <span class="fc" id="L65">                    : &quot;&quot;;</span>
 <span class="fc" id="L66">            return riattivato + accesso + profilo;</span>
         }

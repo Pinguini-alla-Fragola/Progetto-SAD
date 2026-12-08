@@ -90,8 +90,8 @@ class ServizioProfiliOpt implements ProfiliOpt {
     @Override
     public ProfiloOpt aggiorna(IdentitaAutenticata opt, ModificaProfiloOpt modifica) {
 <span class="fc" id="L92">        UUID id = idOpt(opt);</span>
-<span class="fc" id="L93">        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.orariApertura(), modifica.nome(), modifica.cognome(),</span>
-<span class="fc" id="L94">                modifica.telefono(), modifica.email());</span>
+<span class="fc" id="L93">        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.nome(), modifica.cognome(), modifica.telefono(),</span>
+<span class="fc" id="L94">                modifica.email());</span>
 <span class="fc" id="L95">        return scrittura.execute(stato -&gt; {</span>
 <span class="fc" id="L96">            verificaAttiva(accounts.findByIdForUpdate(id).orElse(null));</span>
 <span class="fc" id="L97">            ProfiloOptJpa profilo = profilo(id);</span>
@@ -141,7 +141,7 @@ class ServizioProfiliOpt implements ProfiliOpt {
     }
 
     private static ProfiloOpt vista(ProfiloOptJpa profilo) {
-<span class="fc" id="L144">        return new ProfiloOpt(profilo.getSedeIndirizzo(), profilo.getOrariApertura(), profilo.referente().orElse(null));</span>
+<span class="fc" id="L144">        return new ProfiloOpt(profilo.getSedeIndirizzo(), profilo.referente().orElse(null));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
