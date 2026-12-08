@@ -131,6 +131,16 @@ export class PannelloLaterale {
         if (attivo && !attivo.isConnected) this.#titolo.focus();
     }
 
+    /**
+     * La riga che ha aperto il dettaglio è stata ridisegnata, per esempio da un aggiornamento automatico dell'elenco:
+     * la nuova diventa la riga scelta e riprende il fuoco alla chiusura.
+     *
+     * @param {HTMLElement} riga riga ridisegnata
+     */
+    riprendiDa(riga) {
+        if (this.aperto) this.#scegli(riga);
+    }
+
     /** Chiude il pannello; il fuoco torna alla riga che lo ha aperto. */
     chiudi() {
         if (this.aperto) this.#dialog.close();

@@ -2,8 +2,9 @@ import { mostraErroreLista, opzioniLista } from './richieste-area.js';
 import { el as elemento } from './dom.js';
 import { renderList, listRow } from './list-view.js';
 import { api } from './area-client.js';
+import { iscrivi } from './aggiornamenti.js';
 import {
-    avviaPollingDisponibilita, contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita, nomeComune
+    contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
 import { formattaDataOra } from './formato-data.js';
 
@@ -23,19 +24,25 @@ const ORA = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, hour: '2-digit', 
 const GIORNO_MESE = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, day: 'numeric', month: 'short' });
 const DATA_BREVE = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, day: 'numeric', month: 'short', year: 'numeric' });
 const UN_GIORNO = 86400000;
-const AVVERTIMENTO = 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna».';
-const ERRORE_AGGIORNAMENTO = 'Impossibile aggiornare i contatti. Puoi riprovare con «Aggiorna».';
+const AVVERTIMENTO = 'Alcuni contatti non sono aggiornati. Ricarica la pagina per riprovare.';
+const ERRORE_AGGIORNAMENTO = 'Impossibile aggiornare i contatti. Ricarica la pagina per riprovare.';
 
-export function caricaAvvisi() {
+/**
+ * Legge le richieste di disponibilità, o si unisce alla lettura in corso.
+ *
+ * @param {{automatica?: boolean}} [occasione] con {@code automatica} la lettura è una di quelle che la pagina fa da
+ *     sola (#441); un evento del DOM vale come richiesta di chi usa la pagina
+ */
+export function caricaAvvisi({ automatica = false } = {}) {
     const box = document.getElementById('assegnazioni');
     if (!box) return;
-    aggiornamentoDisponibilita ??= aggiornaDisponibilita(box)
+    aggiornamentoDisponibilita ??= aggiornaDisponibilita(box, { automatica: automatica === true })
         .finally(() => { aggiornamentoDisponibilita = null; });
     return aggiornamentoDisponibilita;
 }
 
 /**
- * Dopo una risposta l'elenco si rilegge con una lettura partita dopo il salvataggio. Quella del polling eventualmente
+ * Dopo una risposta l'elenco si rilegge con una lettura partita dopo il salvataggio. Quella automatica eventualmente
  * in corso è partita prima: si aspetta senza mostrarla, poi ne parte una nuova.
  */
 async function ricaricaDopoRisposta() {
@@ -44,8 +51,18 @@ async function ricaricaDopoRisposta() {
     await caricaAvvisi();
 }
 
+/**
+ * Rilettura automatica (#441): una lettura in corso può essere partita prima del cambiamento, quindi si aspetta che
+ * finisca e se ne fa una nuova.
+ */
+async function rileggiAvvisi({ automatica = false } = {}) {
+    while (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
+    await caricaAvvisi({ automatica });
+}
+
+/** Le richieste di disponibilità si rileggono quando cambia un contatto o arriva un avviso (#441). */
 export function avviaAggiornamentoDisponibilita() {
-    avviaPollingDisponibilita(caricaAvvisi);
+    if (document.getElementById('assegnazioni')) iscrivi(['contatti', 'notifiche'], rileggiAvvisi);
 }
 
 function giornoDiRoma(data) {
@@ -143,7 +160,7 @@ function rigaRisposta({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
     const titolo = dettaglio ? dettaglio.nomeMisura || 'Nome della misura non disponibile' : 'Contatto non disponibile';
     const sotto = dettaglio
         ? dove(dettaglio, comuni)
-        : errore === 'temporaneo' ? 'Aggiorna i contatti per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.';
+        : errore === 'temporaneo' ? 'Ricarica la pagina per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.';
     const nodo = elemento(dettaglio ? 'a' : 'div', null, 'risposta-disponibilita');
     if (dettaglio) {
         nodo.href = dettaglio.assegnato ? linkPratica(dettaglio.contatto.richiestaId) : linkContatto(dettaglio.contatto.id);
@@ -231,7 +248,7 @@ function mostraContatti(box, contatti, comuni) {
     }
 }
 
-async function aggiornaDisponibilita(box) {
+async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     const stato = document.getElementById('stato-disponibilita');
     const primaLettura = firmaDisponibilita == null;
     const risposte = risposteInviate;
@@ -240,7 +257,7 @@ async function aggiornaDisponibilita(box) {
         stato.textContent = 'Caricamento dei contatti…';
     }
     try {
-        const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita();
+        const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita({ automatica });
         // Partita prima di una risposta inviata nel frattempo: mostrerebbe ancora la domanda aperta.
         if (risposte !== risposteInviate) return;
         const badge = document.getElementById('contatore-disponibilita');

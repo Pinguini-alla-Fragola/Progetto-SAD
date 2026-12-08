@@ -270,9 +270,6 @@ export async function avviaCoordinamento(pagina) {
     esito.textContent = 'Caricamento dei contatti…';
     try {
         await mostraContatti(id, esito, { ritiro: ammesse.has('RITIRA_CONTATTO') });
-        const aggiorna = link('Aggiorna', location.pathname + location.search);
-        aggiorna.className = 'btn btn-ghost btn-sm';
-        azioni.append(aggiorna);
     } catch (causa) {
         esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica per aggiornare i contatti.';
         esito.classList.add('picus-errore');

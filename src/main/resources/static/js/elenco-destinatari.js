@@ -134,7 +134,10 @@ export class ElencoDestinatari {
         if (!this.filtriPillole.has(this.stato.pillola)) this.stato.pillola = '';
     }
 
-    /** Sostituisce l'elenco: i comuni proposti sono quelli dei destinatari, con quanti sono. */
+    /**
+     * Sostituisce l'elenco: i comuni proposti sono quelli dei destinatari, con quanti sono. Le opzioni del comune si
+     * ricreano solo se comuni o numeri cambiano, così una rilettura non tocca il campo mentre lo si usa.
+     */
     imposta(voci) {
         this.voci = voci;
         const comuni = new Map();
@@ -142,12 +145,16 @@ export class ElencoDestinatari {
             if (comune) comuni.set(comune, (comuni.get(comune) ?? 0) + 1);
         }
         const ordinati = [...comuni].sort(([a], [b]) => a.localeCompare(b, 'it'));
-        this.comune.replaceChildren(new Option('Tutti', ''), ...ordinati.map(([nome, quanti]) => {
-            const opzione = new Option(nome, nome);
-            opzione.dataset.nome = nome;
-            opzione.dataset.territorio = String(quanti);
-            return opzione;
-        }));
+        const firma = JSON.stringify(ordinati);
+        if (firma !== this.firmaComuni) {
+            this.firmaComuni = firma;
+            this.comune.replaceChildren(new Option('Tutti', ''), ...ordinati.map(([nome, quanti]) => {
+                const opzione = new Option(nome, nome);
+                opzione.dataset.nome = nome;
+                opzione.dataset.territorio = String(quanti);
+                return opzione;
+            }));
+        }
         if (!comuni.has(this.stato.comune)) this.stato.comune = '';
         this.comune.value = this.stato.comune;
         // Il tipo serve solo se nell'elenco ci sono OPT e operatori insieme.

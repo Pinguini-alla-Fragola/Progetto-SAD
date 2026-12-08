@@ -4,6 +4,7 @@
  * lettura, dieci alla volta, il promemoria a chi non ha letto tra quelli dei filtri e gli avvisi email non partiti. A
  * chi l'ha ricevuta: «Confermo la lettura».
  */
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
@@ -81,7 +82,7 @@ export function rigaDestinatario(riscontro, { omonimo = false, avviso } = {}) {
  * email si ridisegna solo quello che cambia, senza perdere filtri e pagina. Chi riceve un promemoria in questa visita
  * non è proposto per un secondo: il Banco può mandarlo a un comune, poi a un altro.
  */
-function avviaComunicazioneInviata(pagina, id) {
+function avviaComunicazioneInviata(pagina, id, segui) {
     const parte = selettore => pagina.querySelector(selettore);
     const conferme = parte('[data-conferme]');
     const numero = parte('[data-conferme-numero]');
@@ -146,21 +147,47 @@ function avviaComunicazioneInviata(pagina, id) {
         avvisoEmail.hidden = !email.inviatiViaEmail();
     }
 
+    /** Ogni lettura dei riscontri ha un numero d'ordine: una risposta partita prima di quella mostrata si scarta. */
+    let partite = 0;
+    let mostrata = 0;
+
+    /** Mostra i riscontri della lettura {@code numero}; {@return false se ne è già mostrata una partita dopo} */
+    function mostraRiscontri(numero, letti) {
+        if (numero < mostrata) return false;
+        mostrata = numero;
+        riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
+        omonimo = omonimi(riscontri);
+        mostraConferme();
+        elenco.imposta(riscontri);
+        return true;
+    }
+
     async function carica() {
+        const numero = ++partite;
         conferme.setAttribute('aria-busy', 'true');
         try {
             const [letti] = await Promise.all([api(percorso(id, '/riscontri')), email.carica()]);
-            riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
-            omonimo = omonimi(riscontri);
-            mostraConferme();
             mostraEmail();
-            elenco.imposta(riscontri);
+            // Mentre si aspettavano gli avvisi email una rilettura può aver già mostrato riscontri più recenti: restano
+            // quelli, ridisegnati con gli avvisi appena letti.
+            if (!mostraRiscontri(numero, letti)) elenco.disegna();
         } catch (errore) {
+            if (numero < mostrata) return;
             testoConferme.textContent = 'Conferme di lettura non disponibili. Ricarica la pagina per riprovare.';
             elenco.mostraProblema(errore.messaggioServer || errore.message);
         } finally {
             conferme.removeAttribute('aria-busy');
         }
+    }
+
+    /**
+     * Rilettura automatica (#441): le conferme arrivate compaiono tenendo ricerca, comune, tipo, filtro per lettura e
+     * pagina dell'elenco, e chi ha già avuto il promemoria in questa visita. Se la lettura non riesce resta l'elenco di
+     * prima; una risposta superata da una lettura partita dopo non ridisegna nulla.
+     */
+    async function aggiornaRiscontri({ automatica = false } = {}) {
+        const numero = ++partite;
+        mostraRiscontri(numero, await api(percorso(id, '/riscontri'), { automatica }));
     }
 
     /**
@@ -196,6 +223,7 @@ function avviaComunicazioneInviata(pagina, id) {
         elenco.disegna();
     };
     sollecito.addEventListener('click', () => void sollecita());
+    segui('comunicazioni', aggiornaRiscontri, { id });
     return carica();
 }
 
@@ -227,12 +255,17 @@ function collegaConfermaLettura(pagina, id) {
     });
 }
 
-/** Avvio della pagina: la parte del Banco se la pagina ha le conferme, altrimenti quella di chi l'ha ricevuta. */
-export function avviaComunicazione(documento = document) {
+/**
+ * Avvio della pagina: la parte del Banco se la pagina ha le conferme, altrimenti quella di chi l'ha ricevuta.
+ *
+ * @param {Document} [documento] pagina della comunicazione
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti automatici, sostituibile nei test
+ */
+export function avviaComunicazione(documento = document, { segui = iscrivi } = {}) {
     const pagina = documento.getElementById('contenuto');
     const id = pagina?.dataset.comunicazioneId;
     if (!id) return undefined;
-    if (pagina.querySelector('[data-conferme]')) return avviaComunicazioneInviata(pagina, id);
+    if (pagina.querySelector('[data-conferme]')) return avviaComunicazioneInviata(pagina, id, segui);
     collegaConfermaLettura(pagina, id);
     return undefined;
 }

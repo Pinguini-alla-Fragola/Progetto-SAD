@@ -1,5 +1,6 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { inSerie, mostraContatoreVoce, quandoTornaVisibile } from './contatori.js';
+import { inSerie, mostraContatoreVoce } from './contatori.js';
 
 /** API del Banco: quante richieste sono arrivate dall'ultima apertura della Coda dell'account, {nuove}. */
 export const API_RICHIESTE_NUOVE = '/api/richieste/coda/nuove';
@@ -19,17 +20,18 @@ function testoAccessibile(numero) {
  * Registra che il Banco ha la Coda sullo schermo e comunica il nuovo numero alle voci «Richieste».
  *
  * @param {Document} doc pagina con la Coda
- * @param {{leggi?: typeof api}} dipendenze chiamate al server, sostituibili nei test
+ * @param {{leggi?: typeof api, automatica?: boolean}} opzioni chiamate al server, sostituibili nei test; con
+ *     {@code automatica} la Coda si è mostrata con una rilettura che la pagina ha fatto da sola (#441)
  */
-export async function segnaCodaAperta(doc = document, { leggi = api } = {}) {
-    const { nuove } = await leggi(API_APERTURA_CODA, { method: 'POST' });
+export async function segnaCodaAperta(doc = document, { leggi = api, automatica = false } = {}) {
+    const { nuove } = await leggi(API_APERTURA_CODA, { method: 'POST', automatica });
     doc.dispatchEvent(new CustomEvent(CODA_APERTA, { detail: { nuove } }));
 }
 
 /**
  * Mostra al Banco, sulla voce «Richieste», quante richieste sono arrivate dall'ultima volta che ha aperto la Coda
- * (#384). Il numero si rilegge all'apertura della pagina e al ritorno sulla scheda, e si azzera quando la Coda è
- * sullo schermo.
+ * (#384). Il numero si rilegge all'apertura della pagina e a ogni segnale sulle richieste (#441), e si azzera quando
+ * la Coda è sullo schermo.
  *
  * @param {Document} doc pagina con il menu del Banco
  * @param {{leggi?: typeof api}} dipendenze chiamate al server, sostituibili nei test
@@ -44,16 +46,16 @@ export function avviaRichiesteNuove(doc = document, { leggi = api } = {}) {
     // Una lettura partita prima dell'ultima apertura confermata conta richieste che la Coda ha già mostrato: il suo
     // numero si scarta. Le letture partite dopo portano gli arrivi successivi e restano.
     let aperture = 0;
-    const aggiorna = inSerie(async () => {
+    const aggiorna = inSerie(async ({ automatica }) => {
         const partitaDopo = aperture;
-        const { nuove } = await leggi(API_RICHIESTE_NUOVE);
+        const { nuove } = await leggi(API_RICHIESTE_NUOVE, { automatica });
         if (partitaDopo === aperture) mostra(nuove);
     }, 'Contatore delle richieste nuove non disponibile');
     doc.addEventListener(CODA_APERTA, evento => {
         aperture += 1;
         mostra(evento.detail.nuove);
     });
-    quandoTornaVisibile(aggiorna, doc);
+    iscrivi('richieste', aggiorna);
     void aggiorna();
     return aggiorna;
 }

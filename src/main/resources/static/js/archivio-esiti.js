@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { corpoAnnullamento } from './avvisi-annullamento-area.js';
 import { el } from './dom.js';
@@ -186,8 +187,9 @@ export class ArchivioEsiti {
         this.#documento = documento;
         const utente = documento.body?.dataset?.utente;
         this.#elenco = new ElencoPaginato(contenitore, {
-            leggi: parametri => this.#leggiPagina(parametri),
-            primaDiMostrare: pagina => this.#paginaMostrata(pagina),
+            leggi: (parametri, opzioni) => this.#leggiPagina(parametri, opzioni),
+            primaDiMostrare: (pagina, opzioni) => this.#paginaMostrata(pagina, opzioni),
+            chiave: riga => riga.dataset.richiestaId,
             cercaEtichetta: 'Cerca nell’archivio',
             segnaposto: 'Misura, comune o OPT',
             filtri: [{
@@ -216,8 +218,17 @@ export class ArchivioEsiti {
         return this.#elenco.carica();
     }
 
-    async #leggiPagina(parametri) {
-        const dati = await this.#leggi('/api/richieste/archivio?' + parametri);
+    /**
+     * Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+     */
+    aggiorna(occasione) {
+        return this.#elenco.aggiorna(occasione);
+    }
+
+    async #leggiPagina(parametri, { automatica = false } = {}) {
+        const dati = await this.#leggi('/api/richieste/archivio?' + parametri, { automatica });
         const voci = dati.elementi.map(voce => {
             const riga = rigaArchivio(voce, pulsante => this.apri(voce, pulsante));
             return { voce, riga };
@@ -225,27 +236,30 @@ export class ArchivioEsiti {
         return { ...dati, righe: voci.map(({ riga }) => riga), voci };
     }
 
-    #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }) {
+    #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }, { automatica = false } = {}) {
         const precedente = this.#posizione.pagina;
         this.#voci = voci;
         this.#posizione = { pagina, dimensione, totale };
-        for (const { voce } of voci) this.#esitoLetto(voce);
+        for (const { voce } of voci) this.#esitoLetto(voce, { automatica });
         // L'elenco è cambiato sotto il pannello se si è riletta la stessa pagina o se ElencoPaginato è tornato da solo
         // indietro perché quella mostrata non esiste più. Un passaggio di pagina scelto, anche con «Successivo», parte
         // invece da una pagina che esiste ancora, e la richiesta mostrata non si rilegge.
-        if (pagina === precedente || precedente * dimensione >= totale) this.#mostrataFuoriElenco();
+        if (pagina === precedente || precedente * dimensione >= totale) this.#mostrataFuoriElenco({ automatica });
         if (conteggi) {
             const { tutti, confermate, rifiutate, annullate } = conteggi;
             this.#elenco.conteggiFiltro('esito', { '': tutti, confermata: confermate, rifiutata: rifiutate, annullata: annullate });
         }
         const scelta = this.#voci.find(({ voce }) => voce.richiesta.id === this.#mostrata);
         if (scelta) this.#voceMostrata = scelta.voce;
-        scelta?.riga.querySelector('.riga-compatta-apri')?.setAttribute('aria-current', 'true');
+        const rigaScelta = scelta?.riga.querySelector('.riga-compatta-apri');
+        rigaScelta?.setAttribute('aria-current', 'true');
+        // Con il pannello aperto la riga ridisegnata riprende il fuoco alla chiusura, al posto di quella tolta.
+        if (rigaScelta && this.#pannello?.aperto) this.#pannello.riprendiDa(rigaScelta);
         this.#riallineaSuccessivo();
     }
 
     /** Registra l'esito della riga; se è cambiato il riepilogo noto non vale più e il pannello aperto si rilegge. */
-    #esitoLetto(voce) {
+    #esitoLetto(voce, opzioni) {
         const { id } = voce.richiesta;
         const firma = firmaEsito(voce);
         const precedente = this.#firme.get(id);
@@ -254,7 +268,7 @@ export class ArchivioEsiti {
         this.#riepiloghi.delete(id);
         if (this.#mostrata !== id) return;
         this.#pannello.aggiorna({ corpo: [inAttesa()] });
-        void this.#leggiRiepilogo(voce);
+        void this.#leggiRiepilogo(voce, firma, opzioni);
     }
 
     /**
@@ -263,14 +277,14 @@ export class ArchivioEsiti {
      * aperto e si aggiorna leggendo la richiesta per identificativo. Chi cambia pagina, anche con «Successivo», non la
      * rilegge.
      */
-    #mostrataFuoriElenco() {
+    #mostrataFuoriElenco(opzioni) {
         const voce = this.#voceMostrata;
         if (!voce || !this.#pannello?.aperto || this.#indice(voce.richiesta.id) >= 0) return;
         const { id } = voce.richiesta;
         this.#riepiloghi.delete(id);
         this.#firme.set(id, null);
         this.#pannello.aggiorna({ corpo: [inAttesa()] });
-        void this.#leggiRiepilogo(voce, null);
+        void this.#leggiRiepilogo(voce, null, opzioni);
     }
 
     /**
@@ -332,12 +346,14 @@ export class ArchivioEsiti {
      *
      * @param {object} voce voce della richiesta
      * @param {string | null} firma esito atteso, null per una richiesta che non è più nell'elenco
+     * @param {{automatica?: boolean}} [opzioni] con {@code automatica} la lettura segue una rilettura automatica
      */
-    async #leggiRiepilogo(voce, firma = firmaEsito(voce)) {
+    async #leggiRiepilogo(voce, firma = firmaEsito(voce), { automatica = false } = {}) {
         const { id } = voce.richiesta;
         const attuale = () => this.#firme.get(id) === firma;
         try {
-            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito', { condividi: false });
+            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito',
+                { condividi: false, automatica });
             if (!attuale()) return;
             if (firma !== null) this.#riepiloghi.set(id, { firma, riepilogo });
             if (this.#mostrata === id) this.#pannello.aggiorna({ corpo: corpoEsito(riepilogo) });
@@ -398,32 +414,35 @@ export class ArchivioEsiti {
 }
 
 /**
- * Collega la scheda «Archivio» del Banco: la prima lettura parte quando la scheda diventa visibile, le successive
- * con il pulsante di aggiornamento. Ricerca, esito, periodo, ordine e pagina restano nella sessione, così il ritorno
- * dal dettaglio ritrova la stessa vista.
+ * Collega la scheda «Archivio» del Banco: la prima lettura parte quando la scheda diventa visibile. Un esito nuovo o
+ * cambiato (#441) rilegge l'archivio sullo schermo; nascosto, lo rilegge quando torna visibile. Ricerca, esito,
+ * periodo, ordine e pagina restano nella sessione, così il ritorno dal dettaglio ritrova la stessa vista.
  *
- * @param {{documento?: Document, leggi?: (url: string) => Promise<any>, finestra?: Window}} [opzioni] documento,
- *     lettura delle pagine e finestra del pannello
+ * @param {{documento?: Document, leggi?: (url: string) => Promise<any>, finestra?: Window,
+ *     segui?: typeof iscrivi}} [opzioni] documento, lettura delle pagine, finestra del pannello e iscrizione agli
+ *     aggiornamenti automatici
  * @returns {Promise<void> | undefined} la prima lettura, se la scheda è già visibile
  */
-export function initArchivioEsiti({ documento = document, leggi = api, finestra = globalThis.window } = {}) {
+export function initArchivioEsiti({
+    documento = document, leggi = api, finestra = globalThis.window, segui = iscrivi
+} = {}) {
     const box = documento.getElementById('archivio-esiti');
     const vista = documento.getElementById('richieste-view-archivio');
     const sezione = documento.getElementById('richieste');
     if (!box || !vista) return undefined;
     const archivio = new ArchivioEsiti(box, { ospite: vista, leggi, documento, finestra });
     let letto = false;
+    const visibile = () => !vista.hidden && !sezione?.hidden;
     const caricaSeVisibile = () => {
-        if (letto || vista.hidden || sezione?.hidden) return undefined;
+        if (letto || !visibile()) return undefined;
         letto = true;
         return archivio.carica();
     };
-    const aggiorna = documento.getElementById('archivio-aggiorna');
-    aggiorna?.addEventListener('click', async () => {
-        aggiorna.disabled = true;
-        letto = true;
-        try { await archivio.carica(); }
-        finally { aggiorna.disabled = false; }
+    segui('richieste', occasione => {
+        if (!letto) return undefined;
+        if (visibile()) return archivio.aggiorna(occasione);
+        letto = false;
+        return undefined;
     });
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, caricaSeVisibile, { documento });
     return caricaSeVisibile();

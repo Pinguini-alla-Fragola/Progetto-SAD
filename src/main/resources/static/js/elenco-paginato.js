@@ -1,6 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { ultimaRichiesta } from './elenco-comunicazioni.js';
 import { el } from './dom.js';
+import { azioneInCorso, chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 /** Elementi per pagina chiesti da chi legge un elenco intero, il massimo che il server accetta. */
 export const DIMENSIONE_MASSIMA = 100;
@@ -11,6 +12,8 @@ const SOGLIA_STRUMENTI = 5;
 const PAGINE_MASSIME = 200;
 const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
+/** Mentre un'azione di una riga è in corso la rilettura automatica riprova dopo questa attesa. */
+export const ATTESA_AZIONE_MS = 1_000;
 
 function pulsante(testo, azione) {
     const nodo = el('button', testo, 'btn btn-secondary btn-sm');
@@ -148,21 +151,25 @@ function identita(elemento) {
  * grafiche delle liste lette in una volta.
  *
  * La funzione {@code leggi} riceve i parametri e restituisce {@code { righe, pagina, dimensione, totale }}, con le
- * righe già pronte da mostrare. Con {@code periodo} l'elenco aggiunge le date «Dal» e «Al», inviate come {@code dal} e
- * {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa {@code primaDiMostrare} riceve la stessa pagina solo quando
- * viene davvero mostrata: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
+ * righe già pronte da mostrare; come secondo argomento riceve {@code { automatica }}, da passare alle chiamate
+ * all'API delle riletture che la pagina fa da sola (#441). Con {@code periodo} l'elenco aggiunge le date «Dal» e
+ * «Al», inviate come {@code dal} e {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa
+ * {@code primaDiMostrare} riceve la stessa pagina solo quando viene davvero mostrata, con le stesse opzioni della
+ * lettura: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
  *
  * Un filtro con {@code pillole: true} si mostra come fila di pulsanti sotto la ricerca invece che come select; i
- * conteggi delle sue voci si scrivono con {@link ElencoPaginato#conteggiFiltro}.
+ * conteggi delle sue voci si scrivono con {@link ElencoPaginato#conteggiFiltro}. La funzione facoltativa
+ * {@code chiave} riconosce una riga tra due letture, per riportarci il focus dopo {@link ElencoPaginato#aggiorna}.
  */
 export class ElencoPaginato {
 
     constructor(contenitore, {
         leggi, cercaEtichetta = 'Cerca nell’elenco', segnaposto = 'Nome o parola chiave', filtri = [], ordine = null,
         colonne = [], nomi = ['risultato', 'risultati'], vuoto = 'Nessun elemento disponibile.', chiaveStato = null,
-        primaDiMostrare = null, periodo = false
+        primaDiMostrare = null, periodo = false, chiave = chiaveRiga
     }) {
         this.contenitore = contenitore;
+        this.chiave = chiave;
         this.leggi = leggi;
         this.primaDiMostrare = primaDiMostrare;
         this.nomi = nomi;
@@ -410,9 +417,9 @@ export class ElencoPaginato {
         return parametri;
     }
 
-    vaiA(pagina, fuocoRiepilogo = false) {
+    vaiA(pagina, fuocoRiepilogo = false, opzioni = {}) {
         this.pagina = Math.max(0, pagina);
-        return this.carica(fuocoRiepilogo);
+        return this.carica(fuocoRiepilogo, opzioni);
     }
 
     cancellaFiltri() {
@@ -424,30 +431,67 @@ export class ElencoPaginato {
         return this.vaiA(0);
     }
 
-    /** Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. */
-    async carica(fuocoRiepilogo = false) {
+    /**
+     * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. Una
+     * rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica} arriva a {@code leggi} e a
+     * {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441). {@code primaDelRidisegno} si
+     * chiama quando la risposta è arrivata, subito prima di mostrarla.
+     */
+    async carica(fuocoRiepilogo = false, { rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
         const attuale = this.nuovaRichiesta();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
-            const risposta = await this.leggi(this.parametri());
-            if (attuale()) this.mostra(risposta, fuocoRiepilogo);
+            const risposta = await this.leggi(this.parametri(), { automatica });
+            if (attuale()) {
+                primaDelRidisegno?.();
+                this.mostra(risposta, fuocoRiepilogo, { automatica });
+            }
         } catch (causa) {
+            if (rilettura) throw causa;
             if (attuale()) this.mostraProblema(causa);
         } finally {
             if (attuale()) this.contenitore.setAttribute('aria-busy', 'false');
         }
     }
 
+    /**
+     * Rilettura automatica della pagina mostrata, con gli stessi filtri (#441). Chi legge non si sposta: il focus su
+     * una riga torna sulla stessa riga, riconosciuta dalla sua chiave, e sullo stesso controllo; se la riga non
+     * c'è più va al riepilogo. Se la lettura non riesce l'elenco resta com'è. Mentre un'azione di una riga è in corso,
+     * con il suo pulsante disattivato, la rilettura aspetta che finisca: l'azione può aprire una conferma e riportare
+     * poi il focus sul pulsante.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici: con {@code automatica} la
+     *     lettura non conta come attività dell'utente
+     */
+    async aggiorna({ automatica = false } = {}) {
+        clearTimeout(this.attesaAzione);
+        if (azioneInCorso(this.voci)) {
+            this.attesaAzione = setTimeout(() => {
+                void this.aggiorna({ automatica });
+            }, ATTESA_AZIONE_MS);
+            return;
+        }
+        // Il focus si legge subito prima di ridisegnare: nell'attesa chi usa la pagina può aver scelto un'altra riga.
+        let focus = null;
+        const primaDelRidisegno = () => { focus = focusNelleRighe(this.voci, this.chiave); };
+        await this.carica(false, { rilettura: true, automatica, primaDelRidisegno });
+        if (ripristinaFocusRighe(this.voci, focus, this.chiave)) return;
+        const riepilogo = this.riepilogo.textContent ? this.riepilogo : this.vuoto;
+        riepilogo.tabIndex = -1;
+        riepilogo.focus({ preventScroll: true });
+    }
+
     /** Mostra una pagina già letta, per esempio quella scritta nel documento dal server. */
-    mostra(letta, fuocoRiepilogo = false) {
+    mostra(letta, fuocoRiepilogo = false, { automatica = false } = {}) {
         const { righe, pagina, dimensione, totale } = letta;
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo una revoca o un filtro), si torna all'ultima.
         if (!righe.length && totale > 0 && pagina >= pagineTotali) {
-            void this.vaiA(pagineTotali - 1);
+            void this.vaiA(pagineTotali - 1, false, { automatica });
             return;
         }
-        this.primaDiMostrare?.(letta);
+        this.primaDiMostrare?.(letta, { automatica });
         this.pagina = pagina;
         for (const riga of righe) riga.setAttribute('role', 'listitem');
         this.voci.replaceChildren(...righe);

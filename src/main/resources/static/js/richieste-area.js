@@ -43,7 +43,7 @@ export function pulsante(testo, azione, esito, conferma) {
             esito.classList.remove('picus-errore');
             await azione();
         } catch (causa) {
-            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Aggiorna la vista per verificare l’esito.';
+            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica la pagina per verificare l’esito.';
             esito.classList.add('picus-errore');
         } finally {
             nodo.disabled = false;
@@ -108,8 +108,8 @@ const elenchiRichieste = new WeakMap();
  * del Banco o su tutte le richieste della OPT. Una nuova chiamata ricarica la pagina mostrata con gli stessi filtri.
  *
  * @param {'banco' | 'opt'} area area dell'account
- * @param {{primaDiMostrare?: (pagina: object) => void}} [opzioni] chiamata a ogni pagina mostrata; vale solo alla
- *     prima chiamata, che crea l'elenco
+ * @param {{primaDiMostrare?: (pagina: object, opzioni: {automatica: boolean}) => void}} [opzioni] chiamata a ogni
+ *     pagina mostrata, con le opzioni della lettura; vale solo alla prima chiamata, che crea l'elenco
  */
 export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
     const banco = area === 'banco';
@@ -120,8 +120,9 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
         const utente = document.body?.dataset?.utente;
         elenco = new ElencoPaginato(box, {
             primaDiMostrare,
-            leggi: async parametri => {
-                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri);
+            leggi: async (parametri, { automatica } = {}) => {
+                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
+                    { automatica });
                 const richieste = banco
                     ? dati.elementi.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune }))
                     : dati.elementi;
@@ -144,6 +145,18 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
         elenchiRichieste.set(box, elenco);
     }
     return elenco.carica();
+}
+
+/**
+ * Rilettura automatica dell'elenco delle richieste già mostrato (#441), con gli stessi filtri e senza spostare chi
+ * legge; prima della prima lettura non fa nulla.
+ *
+ * @param {'banco' | 'opt'} area area dell'account
+ * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+ */
+export function aggiornaRichieste(area, occasione) {
+    const box = document.getElementById(area === 'banco' ? 'coda' : 'richieste-mie');
+    return box ? elenchiRichieste.get(box)?.aggiorna(occasione) : undefined;
 }
 
 function rigaElenco(r, area) {

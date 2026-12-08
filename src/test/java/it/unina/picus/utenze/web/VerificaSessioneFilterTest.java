@@ -204,6 +204,38 @@ class VerificaSessioneFilterTest {
     }
 
     @Test
+    @DisplayName("La rilettura in background di una pagina, per confrontarne l'impronta, non conta come attività")
+    void rilettureDellePagineNonContano() throws Exception {
+        accountValido();
+        var sessione = sessioneConAttivitaIl(T0);
+        var rilettura = new MockHttpServletRequest("GET", "/richieste/" + UUID.randomUUID());
+        rilettura.addHeader("Accept", "text/html");
+        rilettura.addHeader(VerificaSessioneFilter.LETTURA_AUTOMATICA, "1");
+        rilettura.setSession(sessione);
+        var catena = new MockFilterChain();
+
+        filtroAlle(T0.plusSeconds(600)).doFilter(rilettura, new MockHttpServletResponse(), catena);
+
+        assertThat(catena.getRequest()).as("la pagina si legge").isNotNull();
+        assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(T0.toEpochMilli());
+    }
+
+    @Test
+    @DisplayName("La stessa pagina aperta da chi la usa rinnova l'attività")
+    void paginaApertaDallUtenteRinnovaLAttivita() throws Exception {
+        accountValido();
+        var sessione = sessioneConAttivitaIl(T0);
+        var pagina = new MockHttpServletRequest("GET", "/richieste/" + UUID.randomUUID());
+        pagina.addHeader("Accept", "text/html");
+        pagina.setSession(sessione);
+        Instant ora = T0.plusSeconds(600);
+
+        filtroAlle(ora).doFilter(pagina, new MockHttpServletResponse(), new MockFilterChain());
+
+        assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(ora.toEpochMilli());
+    }
+
+    @Test
     @DisplayName("Il controllo in memoria per il battito non legge l'account e non cambia la sessione")
     void controlloInMemoria() {
         var attiva = sessioneConAttivitaIl(T0);

@@ -21,7 +21,7 @@
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'avvisi' ? 'Avvisi' : 'Richieste inviate'})}"></header>
 <main id="contenuto" class="pratica pratica-opt" tabindex="-1"
-      th:attr="data-richiesta-id=${richiestaId},data-stato=${stato},data-azioni=${#strings.listJoin(azioni, ' ')},data-misura=${richiesta.nomeMisura}">
+      th:attr="data-richiesta-id=${richiestaId},data-stato=${stato},data-azioni=${#strings.listJoin(azioni, ' ')},data-misura=${richiesta.nomeMisura},data-impronta=${impronta}">
     <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{:: fattiTitolare}, ~{:: vociTitolare})}"></header>
 
     <section class="passo-opt" th:unless="${chiusa}" aria-label="Stato della richiesta" th:switch="${stato}">

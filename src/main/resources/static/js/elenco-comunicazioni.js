@@ -3,6 +3,7 @@ import { api } from './area-client.js';
 import { messaggioErrore } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { el } from './dom.js';
+import { focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 const ATTESA_RICERCA_MS = 300;
 const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Gruppo di OPT'],
@@ -121,9 +122,9 @@ export class ElencoComunicazioni {
         return parametri;
     }
 
-    vaiA(pagina) {
+    vaiA(pagina, opzioni = {}) {
         this.pagina = Math.max(0, pagina);
-        return this.carica();
+        return this.carica(opzioni);
     }
 
     cancellaFiltri() {
@@ -133,28 +134,55 @@ export class ElencoComunicazioni {
         return this.vaiA(0);
     }
 
-    /** Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. */
-    async carica() {
+    /**
+     * Legge la pagina mostrata; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. Una
+     * rilettura non riuscita lascia l'elenco com'è e rilancia l'errore; {@code automatica} marca la lettura come una
+     * di quelle che la pagina fa da sola (#441). {@code primaDelRidisegno} si chiama quando la risposta è arrivata,
+     * subito prima di mostrarla.
+     */
+    async carica({ rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
         const attuale = this.nuovaRichiesta();
         const indirizzo = (this.banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?')
             + this.parametri();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
-            const risposta = await api(indirizzo);
-            if (attuale()) this.mostra(risposta);
+            const risposta = await api(indirizzo, { automatica });
+            if (attuale()) {
+                primaDelRidisegno?.();
+                this.mostra(risposta, { automatica });
+            }
         } catch (causa) {
+            if (rilettura) throw causa;
             if (attuale()) this.mostraProblema(messaggioErrore(causa));
         } finally {
             if (attuale()) this.contenitore.removeAttribute('aria-busy');
         }
     }
 
+    /**
+     * Rilettura automatica della pagina mostrata, con gli stessi filtri (#441): una comunicazione nuova o una conferma
+     * di lettura compaiono senza spostare chi legge. Il focus su una riga torna sulla stessa riga; se non c'è più va
+     * al riepilogo.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+     */
+    async aggiorna({ automatica = false } = {}) {
+        // Il focus si legge subito prima di ridisegnare: nell'attesa chi usa la pagina può aver scelto un'altra riga.
+        let focus = null;
+        const primaDelRidisegno = () => { focus = focusNelleRighe(this.voci); };
+        await this.carica({ rilettura: true, automatica, primaDelRidisegno });
+        if (ripristinaFocusRighe(this.voci, focus)) return;
+        const riepilogo = this.riepilogo.textContent ? this.riepilogo : this.vuoto;
+        riepilogo.tabIndex = -1;
+        riepilogo.focus({ preventScroll: true });
+    }
+
     /** {@return se la pagina è mostrata; false se ne è stata chiesta un'altra al suo posto} */
-    mostra({ elementi, pagina, dimensione, totale }) {
+    mostra({ elementi, pagina, dimensione, totale }, { automatica = false } = {}) {
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo un filtro), si torna all'ultima disponibile.
         if (!elementi.length && totale > 0 && pagina >= pagineTotali) {
-            void this.vaiA(pagineTotali - 1);
+            void this.vaiA(pagineTotali - 1, { automatica });
             return false;
         }
         this.pagina = pagina;

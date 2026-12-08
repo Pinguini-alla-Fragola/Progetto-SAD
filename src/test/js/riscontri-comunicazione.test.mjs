@@ -444,3 +444,146 @@ test('senza posta configurata la pagina non dice che l’avviso è partito anche
     assert.equal(parti.avvisoEmail.hidden, true);
     assert.equal(parti.conferme.querySelector('.avvisi-email').hidden, true);
 });
+
+test('una conferma arrivata compare da sola, con lo stesso filtro e il fuoco sulla stessa pillola', async t => {
+    const elenco = [riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3)];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni }) });
+    assert.deepEqual(iscrizioni.map(({ argomento, opzioni }) => [argomento, opzioni.id]), [['comunicazioni', ID]]);
+    await parti.filtro.children[2].dispatch('click');
+    parti.filtro.children[2].focus();
+
+    elenco[1] = riscontro(2, '2026-12-03T09:00:00Z');
+    await iscrizioni[0].aggiorna();
+    assert.equal(parti.numero.textContent, '2 di 3');
+    assert.deepEqual(pillole(parti), [
+        { testo: 'Tutti 3', premuto: 'false' }, { testo: 'Hanno letto 2', premuto: 'false' },
+        { testo: 'Non ancora 1', premuto: 'true' }
+    ]);
+    assert.deepEqual(righe(parti).map(({ nome }) => nome), ['OPT sintetica 3']);
+    assert.equal(document.activeElement, parti.filtro.children[2], 'il fuoco passa alla pillola ridisegnata');
+});
+
+test('una rilettura automatica tiene comune e chi ha già avuto il promemoria, senza un secondo promemoria', async t => {
+    const elenco = [...CASERTA];
+    const parti = prepara(t, server(elenco, { sollecito: () => Response.json({ sollecitati: 2 }) }));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await scegliComune(parti, 'Caserta', 'Caserta');
+    await parti.sollecito.dispatch('click');
+    await setImmediate();
+    assert.deepEqual(post(parti).map(({ corpo }) => corpo), [{ destinatari: idDi([1, 3]) }]);
+
+    elenco[0] = riscontro(1, '2026-12-03T09:00:00Z', 'Agape Onlus', { comune: 'Caserta' });
+    await iscrizioni[0]({ automatica: true });
+
+    const lettura = parti.chiamate.filter(({ url, metodo }) => metodo === 'GET' && url === RISCONTRI).at(-1);
+    assert.equal(lettura.headers['X-Lettura-Automatica'], '1', 'la rilettura non conta come attività');
+    assert.equal(parti.numero.textContent, '2 di 5');
+    assert.equal(parti.comune.value, 'Caserta');
+    assert.deepEqual(nomi(parti), ['Agape Onlus', 'Associazione Sorriso', 'Casa Nostra']);
+    assert.deepEqual(pillole(parti).map(({ testo }) => testo), ['Tutti 3', 'Hanno letto 2', 'Non ancora 1']);
+    assert.equal(parti.barraSollecito.hidden, true, 'Casa Nostra ha già avuto il promemoria');
+
+    await parti.azzera.dispatch('click');
+    assert.equal(parti.azione.textContent, 'Promemoria a questi 2', 'restano solo Croce Rossa e Lucia Ferraro');
+});
+
+test('una rilettura automatica tiene tipo e pagina dell’elenco', async t => {
+    const elenco = [...Array.from({ length: 23 }, (_, i) => riscontro(i + 1)),
+        riscontro(24, null, 'Lucia Ferraro', { tipo: 'OPERATORE' })];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    parti.tipo.value = 'OPT';
+    await parti.tipo.dispatch('change');
+    await parti.successivi.dispatch('click');
+    assert.equal(parti.testoPagine.textContent, '11–20 di 23');
+
+    elenco[11] = riscontro(12, '2026-12-03T09:00:00Z');
+    await iscrizioni[0]({ automatica: true });
+
+    assert.equal(parti.tipo.value, 'OPT');
+    assert.equal(parti.testoPagine.textContent, '11–20 di 23');
+    assert.equal(righe(parti)[1].letta, 'true', 'la conferma arrivata compare nella stessa pagina');
+});
+
+test('la prima lettura, finita dopo una rilettura più recente perché aspettava le email, non la sovrascrive', async t => {
+    const letture = [[riscontro(1)], [riscontro(1, '2026-12-03T09:00:00Z')]];
+    let rilasciaEmail;
+    const email = new Promise(resolve => { rilasciaEmail = () => resolve(Response.json([])); });
+    const parti = prepara(t, (url, metodo) => {
+        if (metodo === 'GET' && url === RISCONTRI) return Response.json(letture.shift());
+        if (metodo === 'GET' && url === AVVISI) return email;
+        throw new Error('richiesta non prevista dal test: ' + metodo + ' ' + url);
+    });
+    const iscrizioni = [];
+    const avvio = avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await setImmediate();
+    assert.equal(letture.length, 1, 'la prima lettura dei riscontri è arrivata, gli avvisi email no');
+
+    await iscrizioni[0]({ automatica: true });
+    assert.equal(parti.numero.textContent, '1 di 1');
+    rilasciaEmail();
+    await avvio;
+
+    assert.equal(parti.numero.textContent, '1 di 1', 'resta la conferma letta dopo');
+    assert.deepEqual(righe(parti).map(({ letta }) => letta), ['true']);
+    assert.equal(parti.barraSollecito.hidden, true, 'nessun promemoria per chi ha già confermato');
+    assert.equal(parti.esito.textContent, '');
+});
+
+test('una rilettura non cancella il comune che si sta scrivendo, anche se i comuni cambiano', async t => {
+    const elenco = [...CASERTA];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    const suggerimenti = () => parti.destinatari.querySelector('.comune-elenco');
+    const proposti = () => suggerimenti().children.map(voce => voce.children[0]?.textContent);
+    parti.campoComune.value = 'Cas';
+    parti.campoComune.dispatchEvent(new Event('input'));
+    assert.deepEqual(proposti(), ['Caserta']);
+
+    await iscrizioni[0]({ automatica: true });
+    assert.equal(parti.campoComune.value, 'Cas', 'con gli stessi comuni il testo resta');
+    assert.equal(suggerimenti().hidden, false, 'e i suggerimenti restano aperti');
+    assert.deepEqual(proposti(), ['Caserta']);
+    assert.equal(parti.righe.children.length, 5, 'finché non si sceglie, il comune non filtra');
+
+    elenco.push(riscontro(6, null, 'Mensa sintetica', { comune: 'Casapulla' }));
+    await iscrizioni[0]({ automatica: true });
+    assert.equal(parti.campoComune.value, 'Cas', 'con un comune in più il testo resta');
+    assert.equal(suggerimenti().hidden, false);
+    assert.deepEqual(proposti(), ['Casapulla', 'Caserta'], 'i suggerimenti seguono i comuni nuovi');
+
+    await suggerimenti().children[1].dispatch('click');
+    assert.equal(parti.comune.value, 'Caserta');
+    assert.deepEqual(nomi(parti), ['Agape Onlus', 'Associazione Sorriso', 'Casa Nostra']);
+});
+
+test('una rilettura che cambia solo i conteggi lascia evidenziato il comune scelto con la tastiera', async t => {
+    const elenco = [...CASERTA, riscontro(6, null, 'Mensa sintetica', { comune: 'Casapulla' })];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    const suggerimenti = () => parti.destinatari.querySelector('.comune-elenco');
+    const evidenziato = () => suggerimenti().children.find(voce => voce.getAttribute('aria-selected') === 'true')
+        ?.children[0].textContent;
+    parti.campoComune.value = 'Cas';
+    parti.campoComune.dispatchEvent(new Event('input'));
+    await parti.campoComune.dispatch('keydown', { key: 'ArrowDown' });
+    assert.equal(evidenziato(), 'Caserta');
+
+    elenco.push(
+        riscontro(7, null, 'Emporio sintetico', { comune: 'Caserta' }),
+        riscontro(8, null, 'Parrocchia sintetica', { comune: 'Casapulla' })
+    );
+    await iscrizioni[0]({ automatica: true });
+    assert.deepEqual(suggerimenti().children.map(voce => voce.children[0]?.textContent), ['Casapulla', 'Caserta']);
+    assert.equal(evidenziato(), 'Caserta', 'la voce evidenziata resta la stessa');
+
+    await parti.campoComune.dispatch('keydown', { key: 'Enter' });
+    assert.equal(parti.comune.value, 'Caserta');
+});
+

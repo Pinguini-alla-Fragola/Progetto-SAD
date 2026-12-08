@@ -68,12 +68,24 @@ export function ultimaRichiesta() {
     return ultimoNumero;
 }
 
+/** Intestazione delle richieste che la pagina fa da sola: il server non le conta come attività dell'utente (ADR-011). */
+export const INTESTAZIONE_LETTURA_AUTOMATICA = 'X-Lettura-Automatica';
+
 /**
  * Chiama l'API. Una lettura uguale a una già in corso ne riceve il risultato; con `condividi: false` va comunque al
  * server, per esempio dopo una modifica che la lettura in corso potrebbe non vedere.
+ *
+ * Con `automatica: true` la chiamata è una di quelle che la pagina fa da sola, dopo un segnale del server o per
+ * riallinearsi (#441): porta {@link INTESTAZIONE_LETTURA_AUTOMATICA}, così una pagina lasciata aperta non allunga la
+ * sessione, e non si unisce a letture già partite, che potrebbero non vedere la novità segnalata. L'indicazione vale
+ * solo per questa chiamata: quelle che chi usa la pagina fa nel frattempo restano attività dell'utente.
  */
-export async function api(url, opzioni = {}) {
+export async function api(url, opzioniChiamata = {}) {
     const numero = ++ultimoNumero;
+    const { automatica = false, ...richiesta } = opzioniChiamata;
+    const opzioni = automatica
+        ? { ...richiesta, headers: { ...richiesta.headers, [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' } }
+        : richiesta;
     const { method = 'GET', body, headers, decodificaJson, condividi = true } = opzioni;
     // La richiesta resta legata all'apertura delle impostazioni in cui parte, anche se poi ne comincia un'altra.
     const apertura = chiaveSblocco;

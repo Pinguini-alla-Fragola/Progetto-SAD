@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { caricaNomiComuni, contattoRispondibile, nomeComune } from './avvisi-operativi.js';
@@ -59,11 +60,11 @@ function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto
     if (spostaFocus) perId('titolo-esito').focus();
 }
 
-async function mostraAssegnazione(contatto) {
+async function mostraAssegnazione(contatto, { automatica = false } = {}) {
     if (contatto.esito !== 'DISPONIBILE') return;
     perId('attesa-assegnazione').hidden = false;
     try {
-        const dettaglio = await api('/api/richieste/' + encodeURIComponent(contatto.richiestaId));
+        const dettaglio = await api('/api/richieste/' + encodeURIComponent(contatto.richiestaId), { automatica });
         if (dettaglio.erogatoreAssegnatoId !== contatto.erogatoreId) return;
         perId('link-pratica-assegnata').href = '/richieste/' + encodeURIComponent(contatto.richiestaId) + '?da=assegnazioni';
         perId('assegnazione-contatto').hidden = false;
@@ -73,12 +74,31 @@ async function mostraAssegnazione(contatto) {
         if (causa.stato === 403) {
             perId('testo-attesa').textContent = 'La tua disponibilità è registrata. Il dettaglio della pratica non è consultabile da questo account.';
         } else {
-            perId('testo-attesa').textContent = 'La disponibilità è registrata. Non è stato possibile aggiornare l’assegnazione. Aggiorna lo stato per riprovare.';
+            perId('testo-attesa').textContent = 'La disponibilità è registrata. Non è stato possibile aggiornare l’assegnazione. Ricarica la pagina per riprovare.';
         }
     }
 }
 
-async function collegaRisposta(contattoId) {
+/**
+ * Rilettura automatica del contatto (#441): il ritiro del Banco o l'assegnazione della pratica compaiono da soli. Una
+ * risposta in invio la mostra chi l'ha inviata. Se le azioni avevano il fuoco e spariscono, il fuoco va all'avviso.
+ */
+function aggiornamentoContatto(percorso, azioni, pulsanti) {
+    return async ({ automatica = false } = {}) => {
+        if (pulsanti.some(pulsante => pulsante.disabled)) return;
+        const conFuoco = azioni.contains(document.activeElement);
+        const dettaglio = await api(percorso, { automatica });
+        mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio) });
+        await mostraAssegnazione(dettaglio.contatto, { automatica });
+        if (!conFuoco || !azioni.hidden) return;
+        const avviso = perId('avviso-contatto-chiuso');
+        const destinazione = avviso.hidden ? perId('titolo-esito') : avviso;
+        destinazione.tabIndex = -1;
+        destinazione.focus();
+    };
+}
+
+async function collegaRisposta(contattoId, segui) {
     const percorso = '/api/contatti-disponibilita/' + encodeURIComponent(contattoId);
     const azioni = perId('sezione-azioni');
     const pulsanti = [...azioni.querySelectorAll('button')];
@@ -93,6 +113,10 @@ async function collegaRisposta(contattoId) {
         const rispondibile = contattoRispondibile(dettaglio);
         mostraRisposta(dettaglio.contatto, { rispondibile });
         await mostraAssegnazione(dettaglio.contatto);
+        // Il contatto cambia con il ritiro; l'assegnazione arriva come cambiamento della pratica.
+        const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti);
+        segui('contatti', aggiorna, { id: contattoId });
+        segui('richieste', aggiorna, { id: dettaglio.contatto.richiestaId });
         if (!rispondibile) return;
     } catch (causa) {
         mostraErrore(causa, 'Il contatto non è disponibile.');
@@ -128,29 +152,44 @@ async function collegaRisposta(contattoId) {
     }
 }
 
-async function caricaStorico(richiestaId) {
+/**
+ * Storico dei contatti della richiesta; una rilettura non riuscita lascia quello mostrato e rilancia l'errore.
+ * {@code automatica} marca la lettura come una di quelle che la pagina fa da sola (#441).
+ */
+async function caricaStorico(richiestaId, { rilettura = false, automatica = false } = {}) {
     const elenco = perId('storico-contatti');
     const modello = perId('modello-contatto');
     try {
-        const contatti = await api('/api/richieste/' + encodeURIComponent(richiestaId) + '/contatti');
-        for (const contatto of contatti) {
+        const contatti = await api('/api/richieste/' + encodeURIComponent(richiestaId) + '/contatti', { automatica });
+        elenco.replaceChildren(...contatti.map(contatto => {
             const riga = modello.content.cloneNode(true);
             riga.querySelector('[data-campo=erogatore]').textContent = contatto.erogatoreId;
             riga.querySelector('[data-campo=ambito]').textContent = etichetteAmbito[contatto.ambito];
             mostraEsito(riga.querySelector('[data-campo=esito]'), contatto.esito, etichettaDiAttesa(contatto));
-            elenco.append(riga);
-        }
+            return riga;
+        }));
         perId('nessun-contatto').hidden = contatti.length !== 0;
     } catch (causa) {
+        if (rilettura) throw causa;
         mostraErrore(causa, 'Lo storico dei contatti non è disponibile.');
     } finally {
         perId('caricamento').hidden = true;
     }
 }
 
-/** Con un contatto, la risposta dell'erogatore; altrimenti lo storico dei contatti della richiesta. */
-export function avviaDisponibilita(pagina = perId('contenuto')) {
+/**
+ * Con un contatto, la risposta dell'erogatore; altrimenti lo storico dei contatti della richiesta. Entrambi si
+ * rileggono da soli con gli aggiornamenti automatici (#441).
+ *
+ * @param {HTMLElement} [pagina] contenuto della pagina, con il contatto o la richiesta
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
+ */
+export function avviaDisponibilita(pagina = perId('contenuto'), { segui = iscrivi } = {}) {
     segnalaFunzioniInattive();
-    if (pagina.dataset.contattoId) return collegaRisposta(pagina.dataset.contattoId);
-    return caricaStorico(pagina.dataset.richiestaId);
+    if (pagina.dataset.contattoId) return collegaRisposta(pagina.dataset.contattoId, segui);
+    const { richiestaId } = pagina.dataset;
+    // Ogni contatto cambiato arriva al Banco come cambiamento della sua richiesta.
+    segui('richieste', ({ automatica } = {}) => caricaStorico(richiestaId, { rilettura: true, automatica }),
+        { id: richiestaId });
+    return caricaStorico(richiestaId);
 }
