@@ -159,6 +159,9 @@ public interface RichiestaRepository {
      */
     List<EsitoArchiviato> archivioEsiti(FiltroArchivio filtro, Paginazione pagina);
 
-    /** Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine. */
-    long contaArchivioEsiti(FiltroArchivio filtro);
+    /**
+     * Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine, per esito: Confermata, Rifiutata e
+     * Annullata, anche a zero.
+     */
+    Map<StatoRichiesta, Long> contaArchivioPerEsito(FiltroArchivio filtro);
 }

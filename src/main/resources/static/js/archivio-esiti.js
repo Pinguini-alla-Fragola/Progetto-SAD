@@ -1,60 +1,292 @@
 import { api } from './area-client.js';
+import { corpoAnnullamento } from './avvisi-annullamento-area.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { ascolta, EVENTI } from './eventi-area.js';
-import { formattaDataOra } from './formato-data.js';
-import { listRow } from './list-view.js';
-import { etichetta, linkRichiesta, titoloApribile } from './richieste-area.js';
+import {
+    appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta, sezionePannello
+} from './pannello-contenuti.js';
+import { PannelloLaterale } from './pannello-laterale.js';
+import { registraErrore } from './registro-errori.js';
+import { etichetta, linkRichiesta } from './richieste-area.js';
 
-const ESITI = ['CONFERMATA', 'RIFIUTATA', 'ANNULLATA'];
+/**
+ * Archivio degli esiti del Banco: righe compatte con ricerca, pillole degli esiti con i loro conteggi, periodo e
+ * ordine. Una riga apre nel pannello laterale com'è finita la richiesta; «Apri la richiesta» porta al dettaglio e il
+ * ritorno ritrova la stessa vista.
+ */
 
-function campo(nome, valore, classe) {
-    const box = el('div', null, classe);
-    box.append(el('span', nome, 'request-field-label'), valore);
-    return box;
-}
+/** Pallino di ogni esito: verde la conferma, rosso il rifiuto, grigio l'annullamento. */
+const PUNTI = Object.freeze({ CONFERMATA: 'ok', RIFIUTATA: 'no', ANNULLATA: 'spento' });
+const DESTINATARI = Object.freeze({ PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' });
 
-/** Badge dell'esito; un annullamento arrivato dopo la conferma lo dice accanto, senza un colore in più. */
-function esito(voce) {
-    const stato = voce.richiesta.stato;
-    const box = el('div');
-    box.append(el('span', etichetta(stato), 'badge-stato badge-' + stato.toLowerCase()));
-    if (stato === 'ANNULLATA' && voce.statoPrimaAnnullamento === 'CONFERMATA') {
-        box.append(el('span', 'Dopo la conferma', 'picus-meta'));
-    }
-    return box;
+const formato = opzioni => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', ...opzioni });
+const GIORNO = formato({ day: 'numeric', month: 'short', year: 'numeric' });
+const ORA = formato({ hour: '2-digit', minute: '2-digit' });
+const NUMERO_GIORNO = formato({ day: 'numeric' });
+const PER_ESTESO = formato({ weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function esitoDellaRiga({ richiesta, statoPrimaAnnullamento }) {
+    if (richiesta.stato === 'ANNULLATA' && statoPrimaAnnullamento === 'CONFERMATA') return 'Annullata dopo la conferma';
+    return etichetta(richiesta.stato);
 }
 
 function dataEsito(istante) {
-    if (!istante) return el('span', 'Data non registrata', 'picus-meta');
-    const orario = el('time', formattaDataOra(istante));
-    orario.dateTime = istante;
-    return orario;
+    if (!istante) return el('span', 'Senza data', 'picus-meta');
+    const nodo = el('time', GIORNO.format(new Date(istante)));
+    nodo.dateTime = istante;
+    return nodo;
 }
 
 /**
- * Riga dell'archivio: misura (apre il dettaglio e il ritorno riporta all'archivio con gli stessi filtri), OPT
- * richiedente, esito e data dell'esito. Nessun dato delle persone assistite.
+ * Riga dell'archivio: misura, poi esito, comune e OPT richiedente, e la data dell'esito. Nessun dato delle persone
+ * assistite.
+ *
+ * @param {object} voce riga di {@code GET /api/richieste/archivio}
+ * @param {(pulsante: HTMLButtonElement) => void} apri chiamata al clic
  */
-export function rigaArchivio(voce) {
+export function rigaArchivio(voce, apri) {
     const { richiesta } = voce;
-    const nodo = el('article', null, 'request-row request-row-archive');
-    nodo.dataset.richiestaId = richiesta.id;
-    const misura = el('div');
-    misura.append(titoloApribile(richiesta.nomeMisura || 'Nome della misura non disponibile',
-        linkRichiesta(richiesta.id, 'archivio')));
-    if (voce.comune) misura.append(el('span', voce.comune, 'picus-meta'));
-    nodo.append(
-        campo('Misura', misura, 'request-measure'),
-        campo('OPT richiedente', el('strong', voce.optRichiedente || 'OPT non disponibile'), 'request-organization'),
-        campo('Esito', esito(voce), 'request-status'),
-        campo('Data dell’esito', dataEsito(voce.esitoIl), 'request-date'));
-    return listRow(nodo, { filters: { esito: richiesta.stato }, data: voce });
+    const riga = rigaCompatta({
+        titolo: richiesta.nomeMisura || 'Nome della misura non disponibile',
+        sotto: [esitoDellaRiga(voce), voce.comune, voce.optRichiedente].filter(Boolean).join(' · '),
+        quando: dataEsito(voce.esitoIl),
+        punto: PUNTI[richiesta.stato],
+        apri
+    });
+    riga.dataset.richiestaId = richiesta.id;
+    return riga;
 }
 
-export async function leggiArchivio(parametri, leggi = api) {
-    const dati = await leggi('/api/richieste/archivio?' + parametri);
-    return { ...dati, righe: dati.elementi.map(rigaArchivio) };
+/** «Dopo 9 giorni dall’invio, con 2 erogatori contattati.» */
+export function percorsoFinoAllEsito({ giorniAllEsito: giorni, erogatoriContattati: erogatori = 0 }) {
+    const contatti = erogatori === 0 ? 'senza erogatori contattati'
+        : erogatori === 1 ? 'con 1 erogatore contattato' : 'con ' + erogatori + ' erogatori contattati';
+    if (giorni == null) return contatti.charAt(0).toUpperCase() + contatti.slice(1) + '.';
+    const quando = giorni <= 0 ? 'Lo stesso giorno dell’invio'
+        : giorni === 1 ? 'Il giorno dopo l’invio' : 'Dopo ' + giorni + ' giorni dall’invio';
+    return quando + ', ' + contatti + '.';
+}
+
+function titoloEsito({ stato, esitoIl }) {
+    if (!esitoIl) return etichetta(stato);
+    const data = new Date(esitoIl);
+    return etichetta(stato) + ' il ' + GIORNO.format(data) + ' alle ' + ORA.format(data);
+}
+
+function destinatario({ tipoDestinatario, personeNucleo }) {
+    const testo = DESTINATARI[tipoDestinatario];
+    if (tipoDestinatario !== 'NUCLEO' || !personeNucleo) return testo;
+    return testo + ', ' + personeNucleo + (personeNucleo === 1 ? ' persona' : ' persone');
+}
+
+function referente(dati) {
+    return dati && [dati.nome, dati.telefono].filter(Boolean).join(' · ');
+}
+
+/**
+ * Corpo del pannello per una richiesta conclusa. L'annullata si mostra come nell'avviso di annullamento; la
+ * confermata aggiunge appuntamento, erogatore e referente.
+ *
+ * @param {object} riepilogo risposta di {@code GET /api/richieste/{id}/esito}
+ * @returns {Node[]} blocchi del pannello
+ */
+export function corpoEsito(riepilogo) {
+    if (riepilogo.stato === 'ANNULLATA') return corpoAnnullamento({ ...riepilogo, annullataIl: riepilogo.esitoIl });
+    const corpo = [
+        fattiPannello([['pin', riepilogo.comune], ['building', riepilogo.optRichiedente], ['people', destinatario(riepilogo)]]),
+        esitoPannello({
+            tono: riepilogo.stato === 'CONFERMATA' ? 'ok' : 'no', titolo: titoloEsito(riepilogo),
+            testo: percorsoFinoAllEsito(riepilogo)
+        })
+    ];
+    const { appuntamento } = riepilogo;
+    if (appuntamento?.dataOra) {
+        const data = new Date(appuntamento.dataOra);
+        corpo.push(sezionePannello('Appuntamento'), appuntamentoPannello({
+            giorno: NUMERO_GIORNO.format(data), quando: PER_ESTESO.format(data),
+            dove: appuntamento.luogo || (appuntamento.aDistanza ? 'A distanza' : null)
+        }));
+    }
+    corpo.push(datiPannello([['Erogatore', riepilogo.erogatore], ['Referente', referente(riepilogo.referente)]]));
+    return corpo;
+}
+
+function inAttesa() {
+    const attesa = el('p', 'Caricamento del dettaglio…', 'picus-meta');
+    attesa.setAttribute('role', 'status');
+    return attesa;
+}
+
+/** Messaggio del pannello quando il riepilogo non si legge: un accesso negato non si risolve riprovando. */
+function riepilogoMancante(causa, riprova) {
+    const definitivo = [403, 404, 409].includes(causa?.stato);
+    const messaggio = el('p', definitivo
+        ? 'Il dettaglio di questa richiesta non è consultabile.'
+        : 'Dettaglio non disponibile in questo momento.', 'picus-errore');
+    messaggio.setAttribute('role', 'alert');
+    if (definitivo) return [messaggio];
+    const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');
+    pulsante.type = 'button';
+    pulsante.addEventListener('click', riprova);
+    return [messaggio, pulsante];
+}
+
+/**
+ * Elenco dell'archivio con il suo pannello. Un riepilogo letto resta in memoria: una richiesta conclusa non cambia,
+ * salvo un annullamento dopo la conferma, che si vede rileggendo l'elenco.
+ */
+export class ArchivioEsiti {
+    #elenco;
+    #contenitore;
+    #leggi;
+    #pannello = null;
+    #creaPannello;
+    /** Voci della pagina mostrata, nell'ordine, con la riga di ciascuna. */
+    #voci = [];
+    #posizione = { pagina: 0, dimensione: 1, totale: 0 };
+    #riepiloghi = new Map();
+    /** Richiesta mostrata nel pannello: una risposta arrivata dopo un'altra apertura si scarta. */
+    #mostrata = null;
+
+    /**
+     * @param {HTMLElement} contenitore elenco {@code #archivio-esiti}
+     * @param {object} [opzioni]
+     * @param {HTMLElement} [opzioni.ospite] vista che il pannello affianca sugli schermi larghi
+     * @param {(url: string) => Promise<any>} [opzioni.leggi] chiamata al server
+     * @param {Document} [opzioni.documento] documento della pagina
+     * @param {Window} [opzioni.finestra] finestra di cui il pannello segue la larghezza
+     */
+    constructor(contenitore, { ospite = null, leggi = api, documento = globalThis.document,
+        finestra = globalThis.window } = {}) {
+        this.#contenitore = contenitore;
+        this.#leggi = leggi;
+        const utente = documento.body?.dataset?.utente;
+        this.#elenco = new ElencoPaginato(contenitore, {
+            leggi: parametri => this.#leggiPagina(parametri),
+            primaDiMostrare: pagina => this.#paginaMostrata(pagina),
+            cercaEtichetta: 'Cerca nell’archivio',
+            segnaposto: 'Misura, comune o OPT',
+            filtri: [{
+                chiave: 'esito', etichetta: 'Filtra per esito', pillole: true,
+                voci: [['confermata', 'Confermate'], ['rifiutata', 'Rifiutate'], ['annullata', 'Annullate']]
+            }],
+            ordine: { iniziale: 'recenti', voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']] },
+            periodo: true,
+            nomi: ['esito', 'esiti'],
+            vuoto: 'Nessuna richiesta ha ancora un esito. Le richieste confermate, rifiutate o annullate compariranno qui.',
+            chiaveStato: utente ? 'picus.lista.' + utente + '.archivio-esiti' : null
+        });
+        this.#creaPannello = () => new PannelloLaterale({
+            ospite, etichetta: 'Esito', chiudi: 'Chiudi l’esito', onChiusura: () => this.#chiuso()
+        }, finestra);
+    }
+
+    /** @returns {PannelloLaterale} il pannello del dettaglio, creato alla prima apertura */
+    get pannello() {
+        this.#pannello ??= this.#creaPannello();
+        return this.#pannello;
+    }
+
+    /** Rilegge la pagina mostrata con gli stessi filtri. */
+    carica() {
+        return this.#elenco.carica();
+    }
+
+    async #leggiPagina(parametri) {
+        const dati = await this.#leggi('/api/richieste/archivio?' + parametri);
+        const voci = dati.elementi.map(voce => {
+            const riga = rigaArchivio(voce, pulsante => this.apri(voce, pulsante));
+            return { voce, riga };
+        });
+        return { ...dati, righe: voci.map(({ riga }) => riga), voci };
+    }
+
+    #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }) {
+        this.#voci = voci;
+        this.#posizione = { pagina, dimensione, totale };
+        if (conteggi) {
+            const { tutti, confermate, rifiutate, annullate } = conteggi;
+            this.#elenco.conteggiFiltro('esito', { '': tutti, confermata: confermate, rifiutata: rifiutate, annullata: annullate });
+        }
+        const scelta = this.#voci.find(({ voce }) => voce.richiesta.id === this.#mostrata);
+        scelta?.riga.querySelector('.riga-compatta-apri')?.setAttribute('aria-current', 'true');
+    }
+
+    /** Dopo un aggiornamento la riga scelta è nuova e il pannello non la conosce: la scelta si toglie qui. */
+    #chiuso() {
+        this.#mostrata = null;
+        for (const riga of this.#contenitore.querySelectorAll('.riga-compatta-apri[aria-current]')) {
+            riga.removeAttribute('aria-current');
+        }
+    }
+
+    /**
+     * Apre l'esito nel pannello: subito la misura, poi il riepilogo letto dal server.
+     *
+     * @param {object} voce voce della pagina
+     * @param {HTMLElement} [origine] riga che lo apre
+     */
+    apri(voce, origine) {
+        const { id, nomeMisura } = voce.richiesta;
+        this.#mostrata = id;
+        const noto = this.#riepiloghi.get(id);
+        this.pannello.apri({
+            titolo: nomeMisura || 'Richiesta conclusa',
+            corpo: noto ? corpoEsito(noto) : [inAttesa()],
+            piede: this.#piede(voce),
+            origine
+        });
+        if (!noto) void this.#leggiRiepilogo(voce);
+    }
+
+    async #leggiRiepilogo(voce) {
+        const { id } = voce.richiesta;
+        try {
+            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito');
+            this.#riepiloghi.set(id, riepilogo);
+            if (this.#mostrata === id) this.#pannello.aggiorna({ corpo: corpoEsito(riepilogo) });
+        } catch (causa) {
+            registraErrore('Riepilogo dell’esito non disponibile', causa);
+            if (this.#mostrata !== id) return;
+            this.#pannello.aggiorna({ corpo: riepilogoMancante(causa, () => {
+                this.#pannello.aggiorna({ corpo: [inAttesa()] });
+                void this.#leggiRiepilogo(voce);
+            }) });
+        }
+    }
+
+    #indice(id) {
+        return this.#voci.findIndex(({ voce }) => voce.richiesta.id === id);
+    }
+
+    #piede(voce) {
+        const { id } = voce.richiesta;
+        const apriRichiesta = el('a', 'Apri la richiesta', 'btn btn-primary');
+        apriRichiesta.href = linkRichiesta(id, 'archivio');
+        const successivo = el('button', null, 'btn btn-secondary');
+        successivo.type = 'button';
+        successivo.append(el('span', 'Successivo'), icona('chevron'));
+        const { pagina, dimensione, totale } = this.#posizione;
+        const indice = this.#indice(id);
+        successivo.disabled = indice < 0 || pagina * dimensione + indice + 1 >= totale;
+        successivo.addEventListener('click', () => this.#apriSuccessivo(id));
+        return [apriRichiesta, successivo];
+    }
+
+    /** Apre l'esito che segue; dall'ultima riga della pagina passa alla pagina seguente, se arriva. */
+    async #apriSuccessivo(id) {
+        const indice = this.#indice(id);
+        if (indice < 0) return;
+        let prossima = this.#voci[indice + 1];
+        if (!prossima) {
+            const pagina = this.#posizione.pagina + 1;
+            await this.#elenco.vaiA(pagina);
+            if (this.#posizione.pagina !== pagina) return;
+            prossima = this.#voci[0];
+        }
+        if (prossima) this.apri(prossima.voce, prossima.riga.querySelector('.riga-compatta-apri'));
+    }
 }
 
 /**
@@ -62,38 +294,27 @@ export async function leggiArchivio(parametri, leggi = api) {
  * con il pulsante di aggiornamento. Ricerca, esito, periodo, ordine e pagina restano nella sessione, così il ritorno
  * dal dettaglio ritrova la stessa vista.
  *
- * @param {{documento?: Document, leggi?: (url: string) => Promise<any>}} [opzioni] documento e lettura delle pagine
+ * @param {{documento?: Document, leggi?: (url: string) => Promise<any>, finestra?: Window}} [opzioni] documento,
+ *     lettura delle pagine e finestra del pannello
  * @returns {Promise<void> | undefined} la prima lettura, se la scheda è già visibile
  */
-export function initArchivioEsiti({ documento = document, leggi = api } = {}) {
+export function initArchivioEsiti({ documento = document, leggi = api, finestra = globalThis.window } = {}) {
     const box = documento.getElementById('archivio-esiti');
-    const pannello = documento.getElementById('richieste-view-archivio');
+    const vista = documento.getElementById('richieste-view-archivio');
     const sezione = documento.getElementById('richieste');
-    if (!box || !pannello) return undefined;
-    const utente = documento.body?.dataset?.utente;
-    const elenco = new ElencoPaginato(box, {
-        leggi: parametri => leggiArchivio(parametri, leggi),
-        cercaEtichetta: 'Cerca misura o organizzazione',
-        segnaposto: 'Misura o organizzazione',
-        filtri: [{ chiave: 'esito', etichetta: 'Esito', voci: ESITI.map(stato => [stato.toLowerCase(), etichetta(stato)]) }],
-        ordine: { iniziale: 'recenti', voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']] },
-        periodo: true,
-        colonne: ['Misura', 'OPT richiedente', 'Esito', 'Data dell’esito'],
-        nomi: ['esito', 'esiti'],
-        vuoto: 'Nessuna richiesta ha ancora un esito. Le richieste confermate, rifiutate o annullate compariranno qui.',
-        chiaveStato: utente ? 'picus.lista.' + utente + '.archivio-esiti' : null
-    });
+    if (!box || !vista) return undefined;
+    const archivio = new ArchivioEsiti(box, { ospite: vista, leggi, documento, finestra });
     let letto = false;
     const caricaSeVisibile = () => {
-        if (letto || pannello.hidden || sezione?.hidden) return undefined;
+        if (letto || vista.hidden || sezione?.hidden) return undefined;
         letto = true;
-        return elenco.carica();
+        return archivio.carica();
     };
     const aggiorna = documento.getElementById('archivio-aggiorna');
     aggiorna?.addEventListener('click', async () => {
         aggiorna.disabled = true;
         letto = true;
-        try { await elenco.carica(); }
+        try { await archivio.carica(); }
         finally { aggiorna.disabled = false; }
     });
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, caricaSeVisibile, { documento });

@@ -318,8 +318,16 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public long contaArchivioEsiti(FiltroArchivio filtro) {
-        return conta(Condizioni.archivio(filtro));
+    public Map<StatoRichiesta, Long> contaArchivioPerEsito(FiltroArchivio filtro) {
+        Map<StatoRichiesta, Long> conteggi = new EnumMap<>(StatoRichiesta.class);
+        ESITI.forEach(stato -> conteggi.put(stato, 0L));
+        Condizioni condizioni = Condizioni.archivio(filtro);
+        condizioni.parametri(entityManager.createQuery(QueryHql.componi(
+                        "select r.stato, count(r) from RichiestaJpa r where ", condizioni.clausola(), " group by r.stato"),
+                        Object[].class))
+                .getResultList()
+                .forEach(riga -> conteggi.put((StatoRichiesta) riga[0], (Long) riga[1]));
+        return Collections.unmodifiableMap(conteggi);
     }
 
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */

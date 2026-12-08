@@ -2,6 +2,7 @@ package it.unina.picus.richieste.api;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,16 +19,16 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 public interface ArchivioEsitiApi {
 
     /**
-     * Legge una pagina dell'archivio. Mancano le richieste delle OPT i cui dati hanno superato il periodo di
-     * conservazione dopo la revoca dell'account (#42).
+     * Legge una pagina dell'archivio con i conteggi di ogni esito. Mancano le richieste delle OPT i cui dati hanno
+     * superato il periodo di conservazione dopo la revoca dell'account (#42).
      *
      * @param attore identità verificata del Banco
      * @param ricerca testo, esito, periodo, ordine e pagina
-     * @return pagina degli esiti, eventualmente vuota
+     * @return pagina degli esiti, eventualmente vuota, e conteggi con le stesse parole e lo stesso periodo
      * @throws SecurityException se l'attore non è il Banco
      * @throws DatiRichiestaNonValidiException se l'esito cercato non è Confermata, Rifiutata o Annullata
      */
-    Pagina<VoceArchivio> archivio(IdentitaAutenticata attore, RicercaArchivio ricerca);
+    ElencoArchivio archivio(IdentitaAutenticata attore, RicercaArchivio ricerca);
 
     /**
      * Ricerca nell'archivio, valida su tutto l'archivio e non solo sulla pagina. Il periodo è fatto di giorni interi
@@ -63,4 +64,47 @@ public interface ArchivioEsitiApi {
      */
     record VoceArchivio(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice, Instant esitoIl,
             StatoRichiesta statoPrimaAnnullamento) {}
+
+    /**
+     * Pagina dell'archivio con i conteggi per le pillole degli esiti.
+     *
+     * @param pagina voci della pagina; il totale è quello dell'esito cercato
+     * @param conteggi esiti di ogni tipo che rispettano parole e periodo, qualunque sia l'esito cercato
+     */
+    record ElencoArchivio(Pagina<VoceArchivio> pagina, ConteggiArchivio conteggi) {}
+
+    /**
+     * Esiti dell'archivio per tipo.
+     *
+     * @param tutti somma dei tre esiti
+     * @param confermate richieste Confermate
+     * @param rifiutate richieste Rifiutate
+     * @param annullate richieste Annullate
+     */
+    record ConteggiArchivio(long tutti, long confermate, long rifiutate, long annullate) {
+
+        /** Nessun esito, per una ricerca che non può trovare nulla. */
+        public static final ConteggiArchivio NESSUNO = new ConteggiArchivio(0, 0, 0, 0);
+
+        /** {@return conteggi letti per stato; uno stato assente vale zero} */
+        public static ConteggiArchivio di(Map<StatoRichiesta, Long> perStato) {
+            long confermate = perStato.getOrDefault(StatoRichiesta.CONFERMATA, 0L);
+            long rifiutate = perStato.getOrDefault(StatoRichiesta.RIFIUTATA, 0L);
+            long annullate = perStato.getOrDefault(StatoRichiesta.ANNULLATA, 0L);
+            return new ConteggiArchivio(confermate + rifiutate + annullate, confermate, rifiutate, annullate);
+        }
+
+        /** {@return esiti del tipo indicato, oppure tutti se {@code esito} è {@code null}} */
+        public long di(StatoRichiesta esito) {
+            if (esito == null) {
+                return tutti;
+            }
+            return switch (esito) {
+                case CONFERMATA -> confermate;
+                case RIFIUTATA -> rifiutate;
+                case ANNULLATA -> annullate;
+                default -> 0;
+            };
+        }
+    }
 }
