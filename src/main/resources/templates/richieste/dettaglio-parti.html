@@ -16,7 +16,8 @@
 <!--/* Testata della pratica, uguale in ogni vista: titolo, fatti principali con icona, tappe e menu «Altre azioni».
        La vista passa i fatti e le proprie voci di menu come frammenti th:block; «Copia l’identificativo» c'è sempre.
        Le tappe usano `tappa` per le pratiche aperte o confermate, `tappaChiusura` ed `etichettaChiusura` per quelle
-       annullate o rifiutate: i passi prima sono fatti, quello in cui si è fermata è perso, l'ultimo dice l'esito. */-->
+       annullate o rifiutate: i passi prima sono fatti, quello in cui si è fermata è perso, l'ultimo dice l'esito.
+       «Confermata» compare solo per la pratica annullata dopo la conferma. */-->
 <header th:fragment="testataPratica(fatti, voci)" class="pratica-testata">
     <div class="pratica-titolo">
         <h1 th:text="${richiesta.nomeMisura}">Misura</h1>
@@ -29,7 +30,7 @@
                 th:attr="aria-current=${passo.index == tappa ? 'step' : null}" th:text="${nome}"></li>
         </ol>
         <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa == null and tappaChiusura != null}">
-            <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione'} }"
+            <li th:each="nome, passo : ${tappaChiusura > 2 ? {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} : {'Creata', 'Presa in carico', 'In programmazione'}}"
                 th:class="${passo.index < tappaChiusura ? 'fatta' : (passo.index == tappaChiusura ? 'persa' : null)}"><span th:text="${nome}"></span><span class="sr-only" th:if="${passo.index == tappaChiusura}">, interrotta qui</span></li>
             <li class="chiusa" aria-current="step" th:text="${etichettaChiusura}">Annullata</li>
         </ol>
