@@ -98,7 +98,7 @@ function avviaComunicazioneInviata(pagina, id) {
     conferme.append(email.sezione);
 
     let riscontri = [];
-    let omonimo = () => false;
+    let omonimo = omonimi([]);
     const sollecitati = new Set();
     let inInvio = false;
 
