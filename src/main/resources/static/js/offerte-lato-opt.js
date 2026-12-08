@@ -6,11 +6,10 @@ import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
-import { collegaFasceOpt } from './fasce-opt.js';
 
 /**
- * Offerta della OPT: le misure dichiarate con la loro modalità di erogazione, il calendario delle disponibilità e
- * il modulo per dichiararne altre. Una lettura più recente dell'offerta rende inutili quelle precedenti.
+ * Offerta della OPT: le misure dichiarate con la loro modalità di erogazione e il modulo per dichiararne altre.
+ * Una lettura più recente dell'offerta rende inutili quelle precedenti.
  */
 class OffertaOpt {
     constructor(optId, dom) {
@@ -26,28 +25,6 @@ class OffertaOpt {
         this.mappaOfferte = new Map();
         this.progressivo = 0;
         this.invioInCorso = false;
-        this.misuraDisponibilita = null;
-    }
-
-    mostraDisponibilita(id, titolo) {
-        const { titoloDisponibilita, contenutoDisponibilita, modelloFasce, vistaElenco, vistaDisponibilita } = this.dom;
-        this.misuraDisponibilita = id;
-        titoloDisponibilita.textContent = `Disponibilità · ${titolo}`;
-        void collegaFasceOpt(contenutoDisponibilita, modelloFasce, { optId: this.optId, misuraId: id });
-        vistaElenco.hidden = true;
-        vistaDisponibilita.hidden = false;
-        titoloDisponibilita.focus();
-    }
-
-    tornaAllElenco(ripristinaFocus = this.dom.vistaDisponibilita.contains(document.activeElement)) {
-        const { lista, vistaDisponibilita, vistaElenco, contenutoDisponibilita } = this.dom;
-        const pulsante = [...lista.querySelectorAll('button[data-disponibilita-offerta]')]
-            .find(btn => btn.dataset.disponibilitaOfferta === this.misuraDisponibilita && !btn.closest('.record').hidden);
-        this.misuraDisponibilita = null;
-        vistaDisponibilita.hidden = true;
-        vistaElenco.hidden = false;
-        contenutoDisponibilita.replaceChildren();
-        if (ripristinaFocus) (pulsante ?? document.getElementById('offerta-opt-titolo'))?.focus();
     }
 
     /** Scegliendo una misura già dichiarata, il modulo propone la modalità in vigore. */
@@ -83,16 +60,6 @@ class OffertaOpt {
         if (precedente && attiveOrdinate.some(m => String(m.id) === precedente)) selectMisura.value = precedente;
         if (submitBtn) submitBtn.disabled = false;
         this.sincronizzaModalitaForm();
-    }
-
-    pulsanteDisponibilita(id, info) {
-        const disponibilita = el('button', 'Disponibilità', 'btn btn-secondary btn-sm');
-        disponibilita.type = 'button';
-        disponibilita.dataset.disponibilitaOfferta = id;
-        disponibilita.setAttribute('aria-label', `Disponibilità per ${info.titolo}`);
-        disponibilita.setAttribute('aria-controls', this.dom.vistaDisponibilita.id);
-        disponibilita.addEventListener('click', () => this.mostraDisponibilita(id, info.titolo));
-        return disponibilita;
     }
 
     /** Diretta o tramite professionista: si preme la modalità non in vigore per cambiarla. */
@@ -191,7 +158,6 @@ class OffertaOpt {
             }
         };
         if (info.attiva) {
-            if (this.dom.modelloFasce?.content && this.dom.vistaDisponibilita) azioni.append(this.pulsanteDisponibilita(id, info));
             this.sceltaModalita(modalita, { id, info, offerta, riga });
         } else {
             modalita.append(el('span', descModalita));
@@ -225,14 +191,6 @@ class OffertaOpt {
             }],
             empty: 'Nessuna misura dichiarata nell’offerta corrente. Usa «Dichiara misure» per aggiungere una misura attiva.'
         });
-        if (this.misuraDisponibilita) {
-            const info = risolviEtichettaMisura(this.misuraDisponibilita, this.mappaMisure);
-            if (this.mappaOfferte.has(this.misuraDisponibilita) && info.attiva) {
-                this.dom.titoloDisponibilita.textContent = `Disponibilità · ${info.titolo}`;
-            } else {
-                this.tornaAllElenco();
-            }
-        }
     }
 
     async carica({ preservaMessaggio = '' } = {}) {
@@ -314,7 +272,6 @@ class OffertaOpt {
 
     collega() {
         const { form, btnAggiorna } = this.dom;
-        document.getElementById('offerta-opt-indietro')?.addEventListener('click', () => this.tornaAllElenco(true));
         this.selectMisura?.addEventListener('change', () => {
             pulisciErroriForm(form);
             mostraEsito(this.esitoForm, '');
@@ -337,12 +294,7 @@ export function initOfferteLatoOpt() {
         lista: document.getElementById('offerta-opt'),
         esitoLista: document.getElementById('offerta-opt-esito'),
         btnAggiorna: document.getElementById('offerta-opt-aggiorna'),
-        form: document.getElementById('dichiara-offerta'),
-        modelloFasce: document.getElementById('modello-fasce-offerta'),
-        vistaElenco: document.getElementById('offerta-opt-elenco'),
-        vistaDisponibilita: document.getElementById('offerta-opt-disponibilita'),
-        titoloDisponibilita: document.getElementById('offerta-opt-disponibilita-titolo'),
-        contenutoDisponibilita: document.getElementById('offerta-opt-disponibilita-contenuto')
+        form: document.getElementById('dichiara-offerta')
     };
     const { lista, form } = dom;
     if (!lista || !form || !optId) return undefined;

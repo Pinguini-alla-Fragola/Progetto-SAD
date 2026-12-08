@@ -15,52 +15,103 @@ class Elemento {
         this.textContent = '';
         this.hidden = false;
         this.disabled = false;
+        this.dataset = {};
         this.attributi = {};
         this.ascoltatori = {};
         Object.assign(this, proprieta);
     }
 
     setAttribute(nome, valore) { this.attributi[nome] = String(valore); }
+    getAttribute(nome) { return this.attributi[nome] ?? null; }
+    removeAttribute(nome) { delete this.attributi[nome]; }
     hasAttribute(nome) { return nome in this.attributi; }
-    addEventListener(evento, azione) { this.ascoltatori[evento] = azione; }
+    addEventListener(evento, azione) { (this.ascoltatori[evento] ??= []).push(azione); }
+    querySelector() { return null; }
+
+    /** Esegue gli ascoltatori dell'evento e attende quelli asincroni. */
+    emetti(evento, dati = {}) {
+        return Promise.all((this.ascoltatori[evento] ?? []).map(azione => azione(dati)));
+    }
 }
 
-/** Gruppo di campi con il suo unico input. */
-function gruppo({ nascosto = false } = {}) {
-    const input = new Elemento({ disabled: nascosto });
-    return new Elemento({ hidden: nascosto, input, querySelector: () => input });
+/** Campo password con il valore scritto, il messaggio di validità e il fuoco. */
+class Campo extends Elemento {
+    constructor(proprieta = {}) {
+        super({ value: '', defaultValue: '', type: 'password', validita: '', ...proprieta });
+    }
+
+    setCustomValidity(messaggio) { this.validita = messaggio; }
+    focus() { globalThis.document.activeElement = this; }
+
+    /** Come chi scrive nel campo. */
+    scrivi(testo) {
+        this.value = testo;
+        return this.emetti('input');
+    }
+}
+
+/** Pulsante a occhio accanto al campo indicato. */
+function occhio(campo) {
+    const icona = new Elemento();
+    const pulsante = new Elemento({ querySelector: () => icona });
+    pulsante.setAttribute('aria-controls', campo);
+    return pulsante;
 }
 
 /** La pagina come la invia il server per /attiva: uguale con e senza link. */
-function pagina({ anteprima = false } = {}) {
+function pagina() {
     const fieldset = new Elemento();
     const pulsante = new Elemento({
         textContent: 'Richiedi il link',
-        dataset: { testoPassword: 'Salva password', testoNuovoLink: 'Richiedi un nuovo link' }
+        dataset: { testoPassword: 'Attiva l’account', testoNuovoLink: 'Richiedi un nuovo link' }
     });
+    const occhi = [occhio('password'), occhio('conferma-password')];
     const form = new Elemento({
         dataset: { endpoint: REINVIO, endpointPassword: CONFERMA },
-        reset() { this.azzerato = (this.azzerato || 0) + 1; },
         querySelector(selettore) {
             if (selettore === 'fieldset') return fieldset;
             if (selettore === 'button[type="submit"]') return pulsante;
             return null;
-        }
+        },
+        querySelectorAll: selettore => selettore === 'button[data-occhio]' ? occhi : []
     });
-    if (anteprima) form.setAttribute('data-form-anteprima', '');
+    const emailAccount = new Campo({ type: 'email' });
+    const password = new Campo({ form });
+    const conferma = new Campo({ form });
+    form.reset = function () {
+        this.azzerato = (this.azzerato || 0) + 1;
+        for (const campo of [emailAccount, password, conferma]) campo.value = campo.defaultValue;
+    };
+    const parolaRobustezza = new Elemento({ parentElement: new Elemento({ hidden: true }) });
+    const notaRobustezza = new Elemento();
+    const testoVerifica = new Elemento();
     const elementi = {
         credenziali: form,
         esito: new Elemento(),
+        'titolo-attivazione': new Elemento({
+            textContent: 'Attiva il tuo account', dataset: { titoloPassword: 'Scegli la password' }
+        }),
         'descrizione-richiesta': new Elemento(),
         'link-non-valido': new Elemento({ hidden: true }),
         'troppi-tentativi': new Elemento({ hidden: true }),
-        'gruppo-password': gruppo({ nascosto: true }),
-        'gruppo-email': gruppo(),
+        'gruppo-password': new Elemento({ hidden: true, disabled: true }),
+        'gruppo-email': new Elemento(),
+        'email-account': emailAccount,
+        password,
+        'conferma-password': conferma,
+        robustezza: new Elemento({
+            querySelector: selettore => selettore === '[data-robustezza]' ? parolaRobustezza : notaRobustezza
+        }),
+        'verifica-password': new Elemento({
+            hidden: true,
+            querySelector: selettore => selettore === '[data-verifica]' ? testoVerifica : null
+        }),
+        'link-scaduto': new Elemento({ hidden: true }),
         'vai-al-login': new Elemento({ hidden: true }),
         'riprova-verifica': new Elemento({ hidden: true }),
         'pulsante-riprova-verifica': new Elemento()
     };
-    return { form, fieldset, pulsante, elementi, ...elementi };
+    return { form, fieldset, pulsante, occhi, parolaRobustezza, notaRobustezza, testoVerifica, elementi, ...elementi };
 }
 
 let caricamenti = 0;
@@ -73,7 +124,8 @@ async function caricaPagina(t, p, rispondi, { indirizzo = {}, cronologia = [], r
     const documento = {
         getElementById: id => p.elementi[id] ?? null,
         querySelectorAll: () => [],
-        addEventListener() {}
+        addEventListener() {},
+        activeElement: null
     };
     for (const [nome, valore] of Object.entries({
         document: documento,
@@ -106,13 +158,22 @@ function formDataFinto(t, valori) {
 
 async function invia(form) {
     let impedito = false;
-    await form.ascoltatori.submit({ preventDefault() { impedito = true; } });
+    await form.emetti('submit', { preventDefault() { impedito = true; } });
     assert.ok(impedito, 'il modulo non deve ricaricare la pagina');
 }
 
-/** Il server conferma il link; le altre chiamate ricevono la risposta indicata. */
+const EMAIL_ACCOUNT = 'm.esposito@opt189.it';
+const PASSWORD = 'girasole-tram-pioggia';
+
+/** Il server conferma il link con l'email dell'account; le altre chiamate ricevono la risposta indicata. */
 function conLinkValido(altrimenti) {
-    return url => url === VERIFICA ? Response.json({ valido: true }) : altrimenti(url);
+    return url => url === VERIFICA ? Response.json({ valido: true, email: EMAIL_ACCOUNT }) : altrimenti(url);
+}
+
+/** Scrive la password e la conferma, come chi compila il modulo. */
+async function scriviPassword(p, password, conferma = password) {
+    await p.password.scrivi(password);
+    await p['conferma-password'].scrivi(conferma);
 }
 
 test('senza link: nessuna verifica, indirizzo invariato, il modulo chiede un link per email', async t => {
@@ -146,11 +207,15 @@ test('link nel frammento: verifica il token con il CSRF, ripulisce l’indirizzo
     assert.deepEqual(chiamate[0].corpo, { token: TOKEN });
     assert.deepEqual(cronologia, ['/attiva'], 'il token non resta nella barra degli indirizzi né nella cronologia');
     assert.equal(p['gruppo-password'].hidden, false);
-    assert.equal(p['gruppo-password'].input.disabled, false);
+    assert.equal(p['gruppo-password'].disabled, false);
     assert.equal(p['gruppo-email'].hidden, true);
-    assert.equal(p['gruppo-email'].input.disabled, true, 'l’email nascosta non si valida e non si invia');
+    assert.equal(p['gruppo-email'].disabled, true, 'l’email nascosta non si valida e non si invia');
     assert.equal(p['descrizione-richiesta'].hidden, true);
-    assert.equal(p.pulsante.textContent, 'Salva password');
+    assert.equal(p['titolo-attivazione'].textContent, 'Scegli la password');
+    assert.equal(p['email-account'].value, EMAIL_ACCOUNT, 'l’email dell’account in sola lettura sopra la password');
+    assert.equal(p['link-scaduto'].hidden, false);
+    assert.equal(document.activeElement, p.password, 'si scrive subito la password');
+    assert.equal(p.pulsante.textContent, 'Attiva l’account');
     assert.equal(p['riprova-verifica'].hidden, true, 'un link verificato non chiede di riprovare');
 });
 
@@ -166,21 +231,26 @@ test('link nella query string, spedito prima del frammento: stessa verifica e st
 });
 
 test('password salvata con il link: invia token e password, chiude il modulo e porta all’accesso', async t => {
-    formDataFinto(t, { nuovaPassword: 'Password-nuova-2026' });
+    formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina();
     const chiamate = await caricaPagina(t, p, conLinkValido(() => Response.json({ messaggio: 'Account attivato.' })),
         { indirizzo: { hash: '#token=' + TOKEN } });
+    await scriviPassword(p, PASSWORD);
 
     await invia(p.form);
 
     const conferme = chiamate.filter(c => c.url === CONFERMA);
     assert.equal(conferme.length, 1);
-    assert.deepEqual(conferme[0].corpo, { nuovaPassword: 'Password-nuova-2026', token: TOKEN });
+    assert.deepEqual(conferme[0].corpo, { nuovaPassword: PASSWORD, token: TOKEN });
     assert.equal(p.esito.textContent, 'Account attivato.');
     assert.equal(p.form.azzerato, 1);
     assert.equal(p.fieldset.disabled, true);
     assert.equal(p.pulsante.disabled, true, 'dopo l’attivazione il link non vale più');
     assert.equal(p['vai-al-login'].hidden, false);
+    assert.equal(p['link-scaduto'].hidden, true, 'il link è stato usato: non si chiede di rinnovarlo');
+    assert.equal(p['email-account'].value, EMAIL_ACCOUNT, 'svuotato il modulo, l’email dell’account resta');
+    assert.equal(p.robustezza.dataset.livello, '0', 'la barra torna vuota con il campo');
+    assert.equal(p['verifica-password'].hidden, true);
 });
 
 test('password rifiutata: messaggio del server e modulo attivo per riprovare con lo stesso link', async t => {
@@ -189,6 +259,7 @@ test('password rifiutata: messaggio del server e modulo attivo per riprovare con
     const chiamate = await caricaPagina(t, p, conLinkValido(() => Response.json(
         { messaggio: 'La password deve contenere almeno 12 caratteri.' }, { status: 400 })),
         { indirizzo: { hash: '#token=' + TOKEN } });
+    await scriviPassword(p, 'corta');
 
     await invia(p.form);
     await invia(p.form);
@@ -238,30 +309,31 @@ function verificheInSequenza(...risposte) {
 }
 
 test('verifica non riuscita (503 o rete): il token resta in memoria e "Riprova la verifica" chiede la password', async t => {
-    formDataFinto(t, { nuovaPassword: 'Password-nuova-2026' });
+    formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina();
     const cronologia = [];
     const chiamate = await caricaPagina(t, p, verificheInSequenza(
         () => Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 }),
         () => { throw new TypeError('Failed to fetch'); },
-        () => Response.json({ valido: true })),
+        () => Response.json({ valido: true, email: EMAIL_ACCOUNT })),
     { indirizzo: { hash: '#token=' + TOKEN }, cronologia });
     assert.equal(p['riprova-verifica'].hidden, false);
     assert.match(p.esito.textContent, /\S/, 'la pagina dice che la verifica non è riuscita');
 
-    await p['pulsante-riprova-verifica'].ascoltatori.click();
+    await p['pulsante-riprova-verifica'].emetti('click');
     assert.equal(p['riprova-verifica'].hidden, false, 'anche il secondo errore lascia riprovare');
-    await p['pulsante-riprova-verifica'].ascoltatori.click();
+    await p['pulsante-riprova-verifica'].emetti('click');
 
     assert.equal(p['gruppo-password'].hidden, false);
-    assert.equal(p.pulsante.textContent, 'Salva password');
+    assert.equal(p.pulsante.textContent, 'Attiva l’account');
     assert.equal(p['riprova-verifica'].hidden, true);
     assert.equal(p.esito.textContent, '');
     assert.deepEqual(cronologia, ['/attiva'], 'il token non torna nell’indirizzo');
 
+    await scriviPassword(p, PASSWORD);
     await invia(p.form);
     assert.deepEqual(chiamate.filter(c => c.url === CONFERMA).map(c => c.corpo),
-        [{ nuovaPassword: 'Password-nuova-2026', token: TOKEN }]);
+        [{ nuovaPassword: PASSWORD, token: TOKEN }]);
 });
 
 test('dopo un 429 la nuova verifica che risponde link non valido scarta il token', async t => {
@@ -271,8 +343,8 @@ test('dopo un 429 la nuova verifica che risponde link non valido scarta il token
         () => Response.json({ valido: false })),
     { indirizzo: { hash: '#token=' + TOKEN } });
 
-    await p['pulsante-riprova-verifica'].ascoltatori.click();
-    await p['pulsante-riprova-verifica'].ascoltatori.click();
+    await p['pulsante-riprova-verifica'].emetti('click');
+    await p['pulsante-riprova-verifica'].emetti('click');
 
     assert.equal(chiamate.length, 2, 'dopo la risposta definitiva il token non viene più inviato');
     assert.equal(p['troppi-tentativi'].hidden, true);
@@ -292,7 +364,7 @@ test('una risposta senza esito della verifica non scarta il token: si può ripro
     assert.equal(p['riprova-verifica'].hidden, false);
     assert.match(p.esito.textContent, /riprova/i);
 
-    await p['pulsante-riprova-verifica'].ascoltatori.click();
+    await p['pulsante-riprova-verifica'].emetti('click');
 
     assert.equal(chiamate.length, 2);
     assert.equal(p['gruppo-password'].hidden, false);
@@ -307,7 +379,7 @@ test('durante la nuova verifica il pulsante "Riprova la verifica" è disattivato
         () => risposta),
     { indirizzo: { hash: '#token=' + TOKEN } });
 
-    const inCorso = p['pulsante-riprova-verifica'].ascoltatori.click();
+    const inCorso = p['pulsante-riprova-verifica'].emetti('click');
     await new Promise(risolvi => setImmediate(risolvi));
     assert.equal(p['pulsante-riprova-verifica'].disabled, true);
 
@@ -316,16 +388,64 @@ test('durante la nuova verifica il pulsante "Riprova la verifica" è disattivato
     assert.equal(p['gruppo-password'].hidden, false);
 });
 
-test('anteprima del modulo: non legge il link, non tocca l’indirizzo e non invia nulla', async t => {
-    formDataFinto(t, { email: 'operatore@picus.test' });
-    const p = pagina({ anteprima: true });
-    const cronologia = [];
-    const richieste = [];
-    await caricaPagina(t, p, () => Response.json({}),
-        { indirizzo: { hash: '#token=' + TOKEN }, cronologia, richieste });
+test('password e conferma diverse: nessun invio, il campo di conferma lo dice e riceve il fuoco', async t => {
+    formDataFinto(t, { nuovaPassword: PASSWORD });
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p, conLinkValido(() => Response.json({ messaggio: 'Account attivato.' })),
+        { indirizzo: { hash: '#token=' + TOKEN } });
+    await scriviPassword(p, PASSWORD, 'girasole-tram-pioggi');
 
     await invia(p.form);
 
-    assert.deepEqual(richieste, []);
-    assert.deepEqual(cronologia, []);
+    assert.deepEqual(chiamate.filter(c => c.url === CONFERMA), [], 'la password non parte');
+    assert.equal(p['verifica-password'].hidden, false);
+    assert.equal(p['verifica-password'].dataset.esito, 'no');
+    assert.equal(p.testoVerifica.textContent, 'Le due password non coincidono');
+    assert.equal(p['conferma-password'].validita, 'Le due password non coincidono.');
+    assert.equal(p['conferma-password'].getAttribute('aria-invalid'), 'true');
+    assert.equal(document.activeElement, p['conferma-password']);
+    assert.equal(p.pulsante.disabled, false);
+
+    await p['conferma-password'].scrivi(PASSWORD);
+    assert.equal(p['verifica-password'].dataset.esito, 'ok');
+    assert.equal(p['conferma-password'].validita, '');
+    assert.equal(p['conferma-password'].hasAttribute('aria-invalid'), false);
+});
+
+test('la robustezza segue quanto si scrive nella nuova password', async t => {
+    const p = pagina();
+    await caricaPagina(t, p, conLinkValido(() => Response.json({})), { indirizzo: { hash: '#token=' + TOKEN } });
+    assert.equal(p.robustezza.dataset.livello, '0');
+    assert.equal(p.parolaRobustezza.parentElement.hidden, true, 'a campo vuoto resta solo il minimo richiesto');
+
+    await p.password.scrivi('estate2026');
+    assert.equal(p.robustezza.dataset.livello, '1');
+    assert.equal(p.parolaRobustezza.textContent, 'debole');
+    assert.equal(p.notaRobustezza.textContent, '10 di 12 caratteri');
+
+    await p.password.scrivi(PASSWORD);
+    assert.equal(p.robustezza.dataset.livello, '3');
+    assert.equal(p.parolaRobustezza.textContent, 'buona');
+    assert.equal(p.parolaRobustezza.parentElement.hidden, false);
+});
+
+test('gli occhi mostrano le due password e il modulo le maschera di nuovo prima dell’invio', async t => {
+    formDataFinto(t, { nuovaPassword: PASSWORD });
+    const p = pagina();
+    await caricaPagina(t, p, conLinkValido(() => Response.json({ messaggio: 'Account attivato.' })),
+        { indirizzo: { hash: '#token=' + TOKEN } });
+    const [occhioPassword, occhioConferma] = p.occhi;
+
+    await occhioPassword.emetti('click');
+    await occhioConferma.emetti('click');
+    assert.equal(p.password.type, 'text');
+    assert.equal(p['conferma-password'].type, 'text');
+    assert.equal(occhioPassword.getAttribute('aria-pressed'), 'true');
+
+    await scriviPassword(p, PASSWORD);
+    await invia(p.form);
+
+    assert.equal(p.password.type, 'password');
+    assert.equal(p['conferma-password'].type, 'password');
+    assert.equal(occhioConferma.getAttribute('aria-pressed'), 'false');
 });

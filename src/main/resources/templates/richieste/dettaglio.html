@@ -160,7 +160,6 @@
 
             <section id="registra-accordo" class="accordo" th:if="${azioni.contains('CONFERMA')}" aria-labelledby="titolo-accordo" tabindex="-1">
                 <h2 class="sr-only" id="titolo-accordo">Registra l’accordo</h2>
-                <th:block th:if="${erogatoreOpt}"><section th:replace="~{fragments/fasce :: fasceAccordo}"></section></th:block>
                 <form id="form-accordo">
                     <fieldset class="accordo-griglia">
                         <legend class="sr-only">Dettagli dell’appuntamento</legend>
@@ -177,7 +176,6 @@
                             <span class="campo-aiuto">Ora di Roma.</span>
                         </label>
                         <p id="errore-dataOra" class="field-error picus-errore"></p>
-                        <input type="hidden" name="istanteFascia">
                         <div id="campi-presenza" class="agreement-fields">
                             <label class="campo" for="accordo-luogo">Luogo dell’appuntamento
                                 <input id="accordo-luogo" name="luogo" class="form-control" type="text" maxlength="500" data-character-count aria-describedby="errore-luogo" required>

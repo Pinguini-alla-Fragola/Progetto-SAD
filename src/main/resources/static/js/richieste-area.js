@@ -128,7 +128,7 @@ export async function caricaRichieste(area) {
                 voci: (banco ? STATI_CODA : STATI_RICHIESTA).map(stato => [stato, etichetta(stato)]) }],
             ordine: {
                 iniziale: banco ? 'meno-recenti' : 'recenti',
-                voci: [['meno-recenti', 'Ordine di arrivo'], ['recenti', 'Più recenti']]
+                voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']]
             },
             colonne: banco ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio'],
             nomi: ['richiesta', 'richieste'],
