@@ -109,7 +109,7 @@ test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', a
         }
     });
 
-    await accediConPasskey();
+    assert.equal(await accediConPasskey(), null, 'senza una pagina da riprendere il server risponde 204');
 
     assert.deepEqual(leggi(richiesta.publicKey.challenge), [1, 2]);
     const [opzioni, verifica] = chiamate.filter(c => c.metodo === 'POST');
@@ -117,6 +117,19 @@ test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', a
     assert.equal(opzioni.headers['X-CSRF-TOKEN'], 'csrf');
     assert.equal(verifica.url, '/api/auth/passkey/accesso');
     assert.equal(verifica.corpo.credenziale.response.userHandle, 'Bg');
+});
+
+test('accesso partito da una pagina protetta: il server indica la pagina da riaprire', async t => {
+    simula(t, {
+        navigatore: { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
+            response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } },
+        risposte: {
+            '/api/auth/passkey/opzioni': () => Response.json({ publicKey: { challenge: 'AQ' } }),
+            '/api/auth/passkey/accesso': () => Response.json({ destinazione: '/comunicazioni/42' })
+        }
+    });
+
+    assert.equal(await accediConPasskey(), '/comunicazioni/42');
 });
 
 test('accesso rifiutato dal server: errore 401 con il messaggio della passkey', async t => {
