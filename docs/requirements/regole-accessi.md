@@ -1,12 +1,12 @@
 # Regole comuni per account e credenziali
 
-Versione 0.2 del **07/11/2026**. Specifica di supporto a #24/#25/#26/#27/#28/#30/#33/#44. Le soglie tecniche restano da validare in #34/Q-16.
+Versione 0.3 del **7 dicembre 2026**. Specifica di supporto alle storie di accesso, gestione e riattivazione degli account. Le soglie confermate dal committente sono registrate in [Q-16](open-questions.md#q-16-credenziali-e-link).
 
 ## Account e permessi
 
 Ogni OPT usa un account organizzativo e una email, anche quando eroga tramite un professionista esterno. Gli account personali di ruolo Operatore spettano agli interni del Banco e agli esterni pagati dal Banco. La tipologia organizzativa è distinta dalla qualifica professionale e il server accetta soltanto queste due tipologie. La creazione manuale OPT #44 è indipendente da CSV #24. Il coordinamento Banco usa un account distinto. [Matrice dei permessi](regole-funzionali.md).
 
-Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #26 revoca il solo account organizzativo OPT e #30 il singolo account personale del Banco, invalidando sessioni e link ancora validi e conservando i dati. Subentro nelle pratiche in #67/Q-18, conservazione in #42 e continuità/riattivazione in #65/Q-01/Q-15: [referente, email di accesso e riattivazione](#referente-email-di-accesso-e-riattivazione).
+Gli stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. La revoca riguarda il singolo account organizzativo OPT (#26) o personale del Banco (#30) e invalida sessioni e link ancora validi. Se l’erogatore revocato ha pratiche assegnate In programmazione o Confermate, PICUS le annulla e conserva lo storico. Le modalità di conservazione e riattivazione sono descritte sotto. [Decisione Q-18](open-questions.md#q-18-subentro-nelle-pratiche-dopo-revoca) · [Conservazione e riattivazione](#referente-email-di-accesso-e-riattivazione)
 
 Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380): Chiaro, predefinito, Scuro o Come il dispositivo. `GET` e `PUT /api/account/tema` leggono e cambiano solo il tema dell'account della sessione e rifiutano un codice fuori elenco; l'elenco dei temi vive solo in `TemaInterfaccia`. Le pagine arrivano già con il tema scelto, quelle prima dell'accesso restano chiare.
 
@@ -19,9 +19,9 @@ Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380)
 | Riattivazione (#410) | Solo il Banco (`POST /api/opt/{id}/riattiva` e `/api/operatori/{id}/riattiva`), per un account revocato del ruolo indicato, sulla stessa utenza e con la stessa email. Torna attivo se aveva già scelto una password, altrimenti in attesa con un nuovo link di attivazione. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un nuovo accesso. Una seconda riattivazione dello stesso account risponde 409 |
 | Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
 
-## Policy proposta e link
+## Credenziali e link
 
-| Aspetto | Proposta da validare |
+| Aspetto | Regola o soglia da validare |
 | --- | --- |
 | Password | Almeno 12 caratteri; stessa policy per attivazione e recupero |
 | Attivazione | Link email monouso valido 72 ore; l’utente sceglie la password |
@@ -29,13 +29,13 @@ Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380)
 | Reinvio richiesto dall’utente | Con la propria email, senza sessione; al massimo 3 richieste in 5 minuti per indirizzo, soglia da validare |
 | Recupero | Solo account attivo, link monouso di 15 minuti |
 | Password cambiata | Nuova password valida, precedente non più utilizzabile |
-| Tentativi ripetuti | Cinque fallimenti in cinque minuti; attesa proposta di 60 secondi |
+| Tentativi ripetuti | Dopo cinque fallimenti in cinque minuti si attendono 60 secondi |
 | Richieste di recupero | Con la propria email, senza sessione; al massimo 3 richieste in 5 minuti per indirizzo, soglia da validare; un nuovo link invalida il precedente |
 | Cambio password dal link | Stessa regola della password iniziale; il link si consuma insieme al cambio e chiude gli altri link aperti dell’account. Password da correggere: nessun cambio e link ancora valido. Link scaduto o già usato: nessun cambio e invito a una nuova richiesta |
 | Messaggi pubblici | Stesso riscontro per email esistente o non abilitata, senza rivelare l’account |
 | Logout | Sessione terminata sul server; successivo riuso della sessione negato |
 
-Account in attesa usano il reinvio attivazione, non il recupero. Link scaduti/usati o associati a un revocato non cambiano la password né attivano l’account. Non si inviano password temporanee. Durata complessiva delle sessioni e ulteriori dettagli tecnici da definire.
+Gli account in attesa usano il reinvio dell'attivazione. I link scaduti, consumati o associati a un account revocato vengono respinti. La durata massima della sessione è configurata a otto ore. [Configurazione applicativa](../../src/main/resources/application.yml)
 
 ## Passkey
 
@@ -53,14 +53,14 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 | Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 password errate in 5 minuti per account; gli altri esiti, riusciti o no, non contano |
 | Revoca dell’account | Le passkey dell’account vengono eliminate, come sessioni e link |
 | Recupero della password | Alla conferma della nuova password si eliminano tutte le passkey dell’account (confermato dal PO). Prima della conferma il modulo di recupero avvisa sempre l’utente: «Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova» |
-| Cambio della password | Da una sessione aperta non elimina le passkey: l’accesso con passkey resta possibile (confermato dal PO) |
+| Cambio della password da una sessione aperta | Il PO ha confermato che le passkey dovranno restare valide. Il flusso disponibile oggi per sostituire la password è il recupero tramite link descritto sopra. |
 | Dati conservati | Solo identificativo e chiave pubblica della credenziale, contatore delle firme, nome scelto, date e flag di backup della credenziale (BE e BS, vuoti per le credenziali registrate prima che si conservassero); un identificativo casuale per account. Nessuna chiave privata, dato biometrico o risposta completa del dispositivo, né nei log |
 
 ## Dati e import CSV
 
 Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
 
-CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale`, `email`:
+L’importazione accetta CSV in UTF-8 con BOM facoltativo e campi separati da virgola o punto e virgola. Le intestazioni obbligatorie sono `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale` ed `email`. [Lettore CSV](../../src/main/java/it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.java)
 
 - File illeggibile o colonna mancante: nessuna riga importata.
 - Righe invalide scartate, valide importate; report con riga e motivo. Tutte le righe coinvolte in duplicati interni scartate.
@@ -68,7 +68,7 @@ CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `codi
 - OPT esistente non revocata: aggiornare soltanto nome/comune, conservando password, stato ed email. Email differente segnalata per gestione manuale.
 - OPT assente dal file: nessuna revoca. OPT revocata: nessuna riattivazione e segnalazione nel report.
 
-Tracciato e regole di aggiornamento sono proposte del team per la #24. Prima della costruzione confermarle con il PO e stimare il perimetro; la creazione ordinaria #44 non dipende da questa funzione opzionale.
+Il Banco può scaricare il modello dalla schermata di importazione o creare una singola OPT manualmente. PICUS salva gli inviti insieme agli account importati e li spedisce in seguito. [Manuale del Banco](../../src/main/resources/templates/aiuto/manuale-banco.html) · [ADR-009](../adr/ADR-009-inviti-dopo-importazione-opt.md)
 
 ## Verifiche per incremento
 

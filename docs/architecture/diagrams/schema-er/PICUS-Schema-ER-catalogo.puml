@@ -1,11 +1,11 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
 skinparam ranksep 60
 skinparam shadowing false
-skinparam dpi 140
+skinparam dpi 110
 skinparam defaultFontName Arial
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
@@ -23,6 +23,8 @@ skinparam class {
   BorderColor<<Richieste>> #B07848
   BackgroundColor<<Comunicazioni>> #F4EEFA
   BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
   BackgroundColor<<Monitoraggio>> #FBF6E1
   BorderColor<<Monitoraggio>> #9A8240
 }
@@ -31,7 +33,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Catalogo</b></size>
+title <size:20><b>PICUS · Schema ER · Catalogo · V65</b></size>
 
 entity catalogo_adiacenze <<Catalogo>> {
   id : bigint [PK, identity]
@@ -48,6 +50,20 @@ entity catalogo_comuni <<Catalogo>> {
   provincia : varchar(100) [facoltativo]
   sigla_provincia : varchar(2) [facoltativo]
   citta_metropolitana : boolean
+}
+
+entity catalogo_fasce_offerta <<Catalogo>> {
+  id : bigint [PK, identity]
+  --
+  opt_id : uuid [FK]
+  misura_id : bigint [FK]
+  ricorrenza : varchar(12)
+  giorni_settimana : smallint
+  ora_inizio : time(0)
+  ora_fine : time(0)
+  modalita : varchar(11)
+  valida_dal : date
+  valida_al : date [facoltativo]
 }
 
 entity catalogo_misure <<Catalogo>> {
@@ -68,25 +84,12 @@ entity catalogo_offerte_opt <<Catalogo>> {
   attiva : boolean
 }
 
-entity catalogo_fasce_offerta <<Catalogo>> {
-  id : bigint [PK, identity]
-  --
-  opt_id : uuid [FK]
-  misura_id : bigint [FK]
-  ricorrenza : varchar(12)
-  giorni_settimana : smallint
-  ora_inizio : time(0)
-  ora_fine : time(0)
-  modalita : varchar(11)
-  valida_dal : date
-  valida_al : date [facoltativo]
-}
-
 entity utenze_profili_opt <<Utenze>>
 
 catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
 catalogo_comuni ||..o{ catalogo_adiacenze : comune_b
+catalogo_offerte_opt ||..o{ catalogo_fasce_offerta : opt_id, misura_id
 catalogo_misure ||..o{ catalogo_offerte_opt : misura_id
 utenze_profili_opt ||..o{ catalogo_offerte_opt : opt_id
-catalogo_offerte_opt ||..o{ catalogo_fasce_offerta : opt_id, misura_id
+
 @enduml

@@ -9,8 +9,10 @@ PICUS è un’applicazione web per il Banco, le Organizzazioni Partner Territori
 Le OPT inviano le richieste di misure di accompagnamento e ne seguono lo stato.
 Il Banco prende in carico le richieste e contatta le OPT o gli operatori che possono erogare la misura.
 Chi viene contattato indica la propria disponibilità e il Banco conferma gli appuntamenti.
-L’applicazione è pensata anche per consentire al Banco di inviare comunicazioni alle OPT e agli operatori
-e di raccogliere, per la rendicontazione, i conteggi trimestrali delle OPT e le schede degli operatori.
+Il Banco invia comunicazioni alle OPT e agli operatori, ne consulta i riscontri e raccoglie i conteggi
+trimestrali delle OPT e le schede degli operatori. Il registro delle operazioni permette al Banco
+di consultare gli esiti dei comandi. La rendicontazione gira nella webapp. La pagina pubblica di stato
+ha un proprio servizio. [Moduli e deployment](docs/architecture/README.md)
 
 ## Team
 

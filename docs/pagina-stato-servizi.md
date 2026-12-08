@@ -119,6 +119,30 @@ Se il file dello storico è illeggibile, il monitor registra un avviso e pubblic
 Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.illeggibile-<UUID>` e crea
 un nuovo archivio. Se non riesce a conservare l'originale, ritenta al ciclo successivo.
 
+### Copia e ripristino dello storico e degli incidenti
+
+Il database PostgreSQL di PICUS e il volume `storico-stato` hanno contenuti
+diversi. Quando si prepara un punto di ripristino della demo, registrare
+release e orario di ciascuna copia. Per le pratiche seguire il
+[runbook PostgreSQL del VPS](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/ops/demo-vps/docs/deploy-demo/README.md#backup-postgresql).
+Per il servizio Stato procedere così:
+
+1. Individuare il volume collegato a `/var/lib/picus-stato` nell’istanza in esercizio e i percorsi effettivi di `STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI`. Conservare gli identificativi di un incidente e di un giorno già presenti per il confronto.
+2. Sospendere la sola istanza scrivente di Stato o acquisire uno snapshot coerente del suo volume. Copiare insieme `giorni.json` e `incidenti.json`, se presenti, su un supporto distinto. Registrare quali archivi erano presenti e la loro impronta SHA-256. Riavviare il monitor dopo la copia.
+3. In un ambiente isolato, predisporre un volume vuoto e ricaricare la coppia di file agli stessi percorsi. Verificare le impronte e i permessi di lettura e scrittura del servizio prima di avviare una sola istanza della release registrata.
+4. Leggere `/stato/stato.json` e confrontare giorni, stati confermati e incidenti con i dati acquisiti. Controllare che la pagina si apra e che, con il nuovo campione, la rilevazione torni corrente. In collaudo si può aggiornare un incidente sintetico per verificare anche la scrittura dopo il ripristino.
+
+**Prova locale del 7 dicembre 2026.** Il servizio è stato compilato dalla
+[baseline della prova](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/f97c624da9c50d6e9b0407c3e548533b11657f32).
+Tre componenti hanno registrato un giorno operativo tramite sonde HTTP
+sintetiche su loopback. È stato aperto un incidente con un aggiornamento.
+A processo fermo, entrambi gli archivi sono stati copiati in una directory di
+backup e poi in una directory vuota. Le impronte SHA-256 coincidevano per
+origine, copia e destinazione. Al riavvio, con le sonde irraggiungibili,
+`/stato/stato.json` mostrava ancora lo storico dei tre componenti e lo stesso
+incidente con il suo aggiornamento. La risoluzione dell’incidente ripristinato
+ha restituito HTTP 200 e il nuovo stato era leggibile dalla pagina dati.
+
 ### Collegamenti tra PICUS e la pagina
 
 Con un reverse proxy sullo stesso host bastano i predefiniti, che sono percorsi relativi. La regola del proxy è: `/stato/`

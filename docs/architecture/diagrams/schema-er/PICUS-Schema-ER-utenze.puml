@@ -1,11 +1,11 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
 skinparam ranksep 60
 skinparam shadowing false
-skinparam dpi 140
+skinparam dpi 110
 skinparam defaultFontName Arial
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
@@ -23,6 +23,8 @@ skinparam class {
   BorderColor<<Richieste>> #B07848
   BackgroundColor<<Comunicazioni>> #F4EEFA
   BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
   BackgroundColor<<Monitoraggio>> #FBF6E1
   BorderColor<<Monitoraggio>> #9A8240
 }
@@ -31,17 +33,20 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Utenze</b></size>
+title <size:20><b>PICUS · Schema ER · Utenze · V65</b></size>
 
 entity utenze_account <<Utenze>> {
   id : uuid [PK]
   --
-  email : varchar(254) [UK]
+  email : varchar(254) [UK lower]
   password_hash : varchar(255) [facoltativo]
   nome : varchar(255)
   ruolo : varchar(20)
   stato : varchar(30)
   versione_credenziali : bigint
+  tema : varchar(32)
+  revocato_il : timestamptz [facoltativo]
+  dati_scaduti_fino_a : timestamptz [facoltativo]
 }
 
 entity utenze_foto_opt <<Utenze>> {
@@ -61,6 +66,26 @@ entity utenze_inviti_importazione_opt <<Utenze>> {
 entity utenze_operatori_misure <<Utenze>> {
   account_id : uuid [PK, FK]
   misura_id : bigint [PK, FK]
+}
+
+entity utenze_passkey <<Utenze>> {
+  id : uuid [PK]
+  --
+  account_id : uuid [FK]
+  credential_id : varchar(1400) [UK]
+  chiave_pubblica : varchar(2048)
+  contatore_firme : bigint
+  etichetta : varchar(60)
+  creata_il : timestamptz
+  ultimo_uso_il : timestamptz [facoltativo]
+  backup_idoneo : boolean [facoltativo]
+  backup_attivo : boolean [facoltativo]
+}
+
+entity utenze_passkey_utente <<Utenze>> {
+  account_id : uuid [PK, FK]
+  --
+  user_handle : varchar(128) [UK]
 }
 
 entity utenze_profili_operatore <<Utenze>> {
@@ -83,6 +108,8 @@ entity utenze_profili_opt <<Utenze>> {
   sede_latitudine : double precision [facoltativo]
   sede_longitudine : double precision [facoltativo]
   foto_versione : bigint [facoltativo]
+  referente_nome : varchar(80) [facoltativo]
+  referente_cognome : varchar(80) [facoltativo]
 }
 
 entity utenze_token_attivazione <<Utenze>> {
@@ -115,10 +142,13 @@ utenze_profili_opt ||..o| utenze_foto_opt : account_id
 utenze_account ||..o| utenze_inviti_importazione_opt : account_id
 catalogo_misure ||..o{ utenze_operatori_misure : misura_id
 utenze_profili_operatore ||..o{ utenze_operatori_misure : account_id
+utenze_account ||..o{ utenze_passkey : account_id
+utenze_account ||..o| utenze_passkey_utente : account_id
 catalogo_comuni ||..o{ utenze_profili_operatore : comune_codice
 utenze_account ||..o| utenze_profili_operatore : account_id
 catalogo_comuni ||..o{ utenze_profili_opt : comune_codice
 utenze_account ||..o| utenze_profili_opt : account_id
 utenze_account ||..o{ utenze_token_attivazione : account_id
 utenze_account ||..o{ utenze_token_recupero_password : account_id
+
 @enduml

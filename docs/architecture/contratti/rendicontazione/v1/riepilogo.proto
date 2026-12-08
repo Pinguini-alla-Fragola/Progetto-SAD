@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package picus.rendicontazione.v1;
+
+// Proposta ADR-011 per la lettura riservata al Banco.
+service Rendicontazione {
+  rpc ConsultaRiepilogoTrimestre(ConsultaRiepilogoTrimestreRequest)
+      returns (ConsultaRiepilogoTrimestreResponse);
+}
+
+message ConsultaRiepilogoTrimestreRequest {
+  // Campi obbligatori nel dominio. Il servizio segnala anche il campo omesso.
+  optional int32 anno = 1;       // Da 2000 a 2100 inclusi.
+  optional int32 trimestre = 2;  // Da 1 a 4 inclusi.
+}
+
+message ConsultaRiepilogoTrimestreResponse {
+  // Una scheda per operatore nel trimestre, con l'ultima versione accettata.
+  uint32 numero_schede = 1;
+  // Totali esatti in base dieci. "0" è uno zero dichiarato; una voce
+  // mancante non compare nella mappa. Le categorie possono sovrapporsi.
+  map<string, string> conteggi = 2;
+}

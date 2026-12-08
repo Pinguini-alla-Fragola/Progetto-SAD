@@ -1,6 +1,6 @@
 # Regole funzionali di riferimento
 
-Versione 0.4 del **14/11/2026**, aggiornata con il ciclo a sei stati e le regole di annullamento.
+Versione 0.5 del **7 dicembre 2026**. Comprende il ciclo a sei stati, le regole di annullamento e le decisioni sui conteggi trimestrali delle OPT.
 
 ## Richiesta e accordo
 
@@ -70,7 +70,7 @@ Le comunicazioni possono raggiungere tutte le OPT o un loro gruppo tramite accou
 
 Conteggi OPT: anno/trimestre, misura e voce. Vista trimestrale e cumulativa sul periodo derivano dagli stessi dati; nessun secondo inserimento. Cumulativo di conteggi dichiarati, non persone uniche; categorie sovrapponibili restano distinte e dato mancante non equivale a zero. Vedi #41 per controlli, correzioni e significato delle voci.
 
-Interni ed esterni pagati dal Banco inviano ciascuno la propria scheda personale, indipendente dalle richieste. #57 riepiloga il singolo trimestre delle schede, #69 consulta il monitoraggio organizzativo OPT. Inclusione e attribuzione delle attività svolte tramite professionisti nei conteggi OPT restano in #41/Q-13. Inserimento ministeriale manuale.
+Interni ed esterni pagati dal Banco inviano ciascuno la propria scheda personale, indipendente dalle richieste. #57 riepiloga il singolo trimestre delle schede, #69 consulta il monitoraggio organizzativo OPT. Le attività dei professionisti esterni dell'OPT rientrano nei suoi conteggi aggregati. L'attribuzione fra più OPT è fuori perimetro. L'inserimento ministeriale è manuale. [Decisione sui conteggi](open-questions.md#q-13-dati-quantitativi-opt)
 
 Rettifiche dei dati inviati (#414, #418). Il Banco apre e chiude due finestre indipendenti dalle Impostazioni › Rettifiche: una per i conteggi delle OPT e una per le schede degli operatori. Entrambe sono chiuse per impostazione e possono avere una scadenza in ora di Roma, ancora valida nell’istante indicato. Lo stato della finestra (aperta, chiusa o scaduta) lo decide il server con le stesse regole del salvataggio, che le verifica di nuovo al momento dell’invio: chi aveva aperto il modulo prima della chiusura o della scadenza riceve un rifiuto chiaro e i dati già inviati restano com’erano.
 

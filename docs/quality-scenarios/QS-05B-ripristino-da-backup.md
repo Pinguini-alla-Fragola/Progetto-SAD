@@ -17,3 +17,5 @@
 In ambiente di prova, salvare alcune richieste sintetiche prima del backup e aggiungerne una dopo. Simulare il guasto e ripristinare la copia su un database vuoto. Verificare quali dati sono stati recuperati e confrontarli con quelli presenti al momento della copia. Misurare il tempo dal guasto fino alla conferma di un nuovo invio. Le **24 ore** si misurano tra il punto a cui risalgono i dati recuperati e il momento del guasto.
 
 Le soglie di ripristino e di recupero dei dati sono proposte.
+
+Il [verbale del 7 dicembre 2026](esito-ripristino-baseline.md) riporta tempi, dataset e risultati del collaudo locale sulla baseline.

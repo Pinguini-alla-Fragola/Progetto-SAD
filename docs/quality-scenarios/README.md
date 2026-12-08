@@ -4,6 +4,9 @@ Gli scenari di qualità descrivono come PICUS dovrebbe comportarsi in situazioni
 Ogni scheda indica la risposta attesa e come verificarla.
 Le priorità in tabella sono quelle proposte dal team.
 
+Le [evidenze di verifica](verifiche-architettura.md) distinguono i risultati
+ottenuti sulla versione corrente dai criteri da provare sul servizio proposto.
+
 | Scenario | Area | Priorità proposta |
 | --- | --- | --- |
 | [QS-01A Consultazione non autorizzata di una richiesta](QS-01A-consultazione-richieste.md) | Sicurezza | P1 |

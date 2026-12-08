@@ -44,3 +44,7 @@ una migrazione senza beneficio per chi usa l'applicazione.
   corrispondente, oppure la differenza è motivata nella PR.
 - Una migrazione che aggiunge un vincolo su dati esistenti ha un controllo
   preventivo o una procedura in [Aggiornamento del database](aggiornamento-database.md).
+- Per modifiche a tabelle, colonne e FK, confrontare con il database migrato lo
+  [schema ER e le viste dei moduli](architecture/README.md#diagrammi).
+  Se una FK attraversa due moduli, aggiornare anche la
+  [matrice dei proprietari](architecture/proprieta-dati.md).

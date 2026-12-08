@@ -90,8 +90,14 @@ Touch ID, Face ID, impronta Android o chiave di sicurezza con PIN.
 
 Non allegare foto o video del dispositivo che mostrino impronte o volti.
 
-**Esito.**
+### Esito sulla demo
 
-| Data | Chi | Ambiente e indirizzo | Dispositivo e sistema | Browser | Metodo di verifica | Ruolo | Passi superati | Note |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | |
+Il **7 dicembre 2026** il team PICUS ha confermato il funzionamento delle passkey
+su tutti i dispositivi provati e la disponibilità del flusso sulla
+[demo](https://demo.picus.strawberrypenguin.it/). La conferma riguarda il
+funzionamento complessivo. Modelli, browser, ruoli e risultati dei singoli passi
+non sono stati comunicati.
+
+Per una nuova verifica, entrare nella demo con un accesso di collaudo e seguire i passi
+sopra. Nel verbale indicare data, versione di PICUS, dispositivo e sistema, browser,
+metodo di verifica, ruolo e numeri dei passi completati. [Collaudo #318](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/318)
