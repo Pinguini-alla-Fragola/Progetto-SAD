@@ -98,16 +98,18 @@ export function collegaElencoAccountBanco(
     };
 
     const mostraProfilo = riga => {
-        const { id, nome, ruolo, email, comune, stato, referente } = riga.dataset;
+        const { id, nome, ruolo, email, comune, stato, referente, referenteTelefono, referenteEmail, orari } = riga.dataset;
         const opt = ruolo === 'OPT';
         const revocato = stato === 'REVOCATO';
         const valori = { nome, ruolo: RUOLI_ACCOUNT[ruolo], email, comune, stato: STATI_ACCOUNT[stato],
-            riferimento: riferimentoLeggibile(riga.dataset), referente: referente || 'Non indicato' };
+            riferimento: riferimentoLeggibile(riga.dataset), referente: referente || 'Non indicato',
+            'telefono-referente': referenteTelefono || 'Non indicato', 'email-avvisi': referenteEmail || 'Quella di accesso',
+            orari: orari || 'Non indicati' };
         for (const [campo, valore] of Object.entries(valori)) {
             const nodo = campoProfilo(campo);
             if (nodo) nodo.textContent = valore || '—';
         }
-        for (const voce of dettaglio.querySelectorAll('[data-account-referente-voce]')) voce.hidden = !opt;
+        for (const voce of dettaglio.querySelectorAll('[data-account-voce-opt]')) voce.hidden = !opt;
         campoProfilo('riferimento-label').textContent = opt ? 'Codice struttura' : 'Tipologia';
         campoProfilo('modifica-email').hidden = !opt || revocato;
         campoProfilo('riattiva').hidden = !revocato;

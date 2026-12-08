@@ -1,39 +1,100 @@
 /**
- * Passkey nelle impostazioni dell'account (#317): elenco, aggiunta e rimozione. La password resta sempre valida;
- * senza supporto del browser la sezione lo dice e non offre l'aggiunta.
+ * Passkey dell'account (#317), con lo stesso elenco per OPT, operatore e Banco: aggiunta con un nome obbligatorio,
+ * nuovo nome e rimozione. La password resta sempre valida; senza supporto del browser la sezione lo dice e non offre
+ * l'aggiunta. Aggiungere e rimuovere chiedono la password dell'account, cambiare nome no.
  */
-import { el } from './dom.js';
-import { mostraEsito } from './esiti-form.js';
+import { el, elSvg } from './dom.js';
+import { mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
-import { formattaDataOra } from './formato-data.js';
-import { elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey } from './passkey.js';
+import {
+    elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey, rinominaPasskey
+} from './passkey.js';
 
 const NON_SUPPORTATE = 'Questo browser non consente di aggiungere passkey. Puoi accedere con la password.';
+export const NOME_MANCANTE = 'Dai un nome alla passkey, così la riconosci dopo.';
+const PASSWORD_MANCANTE = 'Scrivi la password dell’account.';
 
-function dettagli(passkey) {
-    const parti = [`Aggiunta il ${formattaDataOra(passkey.creataIl)}`];
-    parti.push(passkey.ultimoUsoIl ? `ultimo uso il ${formattaDataOra(passkey.ultimoUsoIl)}` : 'mai usata');
-    return parti.join(' · ');
+const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' });
+/** Data del calendario di Roma, per dire «oggi» e «ieri» anche a cavallo della mezzanotte. */
+const CALENDARIO = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' });
+const UN_GIORNO = 24 * 60 * 60 * 1000;
+
+/** «Aggiunta il 2 dic 2026 · usata oggi», con «ieri», una data o «mai usata». */
+export function descriviPasskey(passkey, ora = new Date()) {
+    return `Aggiunta il ${GIORNO.format(new Date(passkey.creataIl))} · ${uso(passkey.ultimoUsoIl, ora)}`;
 }
 
-/** Chiede la password per una sola operazione e svuota il campo anche dopo Annulla o Esc. */
-function confermaIdentita(dialogo, azione, nome, pericolo = false) {
+function uso(istante, ora) {
+    if (!istante) return 'mai usata';
+    const usata = new Date(istante);
+    const giorno = CALENDARIO.format(usata);
+    if (giorno === CALENDARIO.format(ora)) return 'usata oggi';
+    if (giorno === CALENDARIO.format(new Date(ora.getTime() - UN_GIORNO))) return 'usata ieri';
+    return `usata il ${GIORNO.format(usata)}`;
+}
+
+function icona(nome) {
+    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
+    svg.append(elSvg('use', { href: `/img/icons.svg#${nome}` }));
+    return svg;
+}
+
+/** Mostra o nasconde un campo della finestra: un campo nascosto è anche disattivato, così non conta nell'invio. */
+function mostraCampo(campo, visibile) {
+    campo.closest('label').hidden = !visibile;
+    campo.disabled = !visibile;
+}
+
+/**
+ * Apre la finestra per una sola operazione. Chiede il nome, la password o entrambi, li controlla prima di chiudere e
+ * svuota i campi anche dopo Annulla o Esc.
+ *
+ * @returns {Promise<{etichetta: string, password: string} | null>} i valori, oppure null se annullata
+ */
+function chiedi(dialogo, { titolo, azione, oggetto = '', nome = null, password = false, pericolo = false }) {
     const form = dialogo.querySelector('form');
+    const campoNome = form.elements.namedItem('etichetta');
+    const campoPassword = form.elements.namedItem('password');
     const conferma = form.querySelector('button[type="submit"]');
-    dialogo.querySelector('h2').textContent = azione;
-    dialogo.querySelector('[data-passkey-nome]').textContent = nome;
+    const descrizione = dialogo.querySelector('[data-passkey-nome]');
+    dialogo.querySelector('h2').textContent = titolo;
+    descrizione.textContent = oggetto;
+    descrizione.hidden = !oggetto;
     dialogo.querySelector('[data-passkey-avviso-rimozione]').hidden = !pericolo;
+    mostraCampo(campoNome, nome !== null);
+    mostraCampo(campoPassword, password);
+    campoNome.value = nome ?? '';
     conferma.textContent = azione;
     conferma.classList.toggle('btn-danger', pericolo);
     conferma.classList.toggle('btn-primary', !pericolo);
+    pulisciErroriForm(form);
     dialogo.returnValue = '';
-    return new Promise(resolve => {
+
+    const mancante = () => {
+        if (nome !== null && !campoNome.value.trim()) return [campoNome, NOME_MANCANTE];
+        if (password && !campoPassword.value) return [campoPassword, PASSWORD_MANCANTE];
+        return null;
+    };
+    const controlla = evento => {
+        pulisciErroriForm(form);
+        const [campo, messaggio] = mancante() ?? [];
+        if (!campo) return;
+        evento.preventDefault();
+        mostraErroreSuControllo(campo, messaggio);
+        campo.focus();
+    };
+    form.addEventListener('submit', controlla);
+    return new Promise(risolvi => {
         dialogo.addEventListener('close', () => {
-            const password = dialogo.returnValue === 'conferma' ? form.elements.password.value : null;
+            form.removeEventListener('submit', controlla);
+            const valori = dialogo.returnValue === 'conferma'
+                ? { etichetta: campoNome.value.trim(), password: campoPassword.value } : null;
             form.reset();
-            resolve(password);
+            pulisciErroriForm(form);
+            risolvi(valori);
         }, { once: true });
         dialogo.showModal();
+        (nome !== null ? campoNome : campoPassword).focus();
     });
 }
 
@@ -46,24 +107,48 @@ export function collegaPasskeyAccount(sezione) {
     const dialogo = parte('conferma');
     dialogo.querySelector('[data-annulla]').addEventListener('click', () => dialogo.close());
     const aggiungi = form.querySelector('button[type="submit"]');
+    // Nelle impostazioni del Banco il nome si scrive sopra l'elenco; nei profili lo chiede la finestra.
+    const campoNome = form.elements.namedItem('etichetta');
     let occupato = true;
 
-    async function rimuovi(passkey, pulsante) {
+    async function rinomina(passkey, pulsante) {
         if (occupato) return;
-        const password = await confermaIdentita(dialogo, 'Rimuovi passkey', passkey.etichetta, true);
-        if (password === null) { pulsante.focus(); return; }
-        await esegui('Rimozione della passkey…', () => rimuoviPasskey(passkey.id, password), 'Passkey rimossa.');
+        const valori = await chiedi(dialogo, { titolo: 'Rinomina passkey', azione: 'Salva', nome: passkey.etichetta });
+        if (!valori) { pulsante.focus(); return; }
+        if (valori.etichetta === passkey.etichetta) { pulsante.focus(); return; }
+        await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.');
+    }
+
+    async function elimina(passkey, pulsante) {
+        if (occupato) return;
+        const valori = await chiedi(dialogo, {
+            titolo: 'Elimina passkey', azione: 'Elimina', oggetto: passkey.etichetta, password: true, pericolo: true
+        });
+        if (!valori) { pulsante.focus(); return; }
+        await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.');
+    }
+
+    function pulsante(testo, classe, etichetta, azione) {
+        const nodo = el('button', testo, classe);
+        nodo.type = 'button';
+        nodo.setAttribute('aria-label', etichetta);
+        nodo.addEventListener('click', () => azione(nodo));
+        return nodo;
     }
 
     function riga(passkey) {
         const voce = el('li', null, 'passkey-riga');
+        const segno = el('span', null, 'passkey-segno');
+        segno.append(icona('shield'));
         const testo = el('div', null, 'passkey-testo');
-        testo.append(el('strong', passkey.etichetta), el('span', dettagli(passkey), 'picus-meta'));
-        const pulsante = el('button', 'Rimuovi', 'btn btn-ghost btn-ghost-danger btn-sm');
-        pulsante.type = 'button';
-        pulsante.setAttribute('aria-label', `Rimuovi la passkey ${passkey.etichetta}`);
-        pulsante.addEventListener('click', () => rimuovi(passkey, pulsante));
-        voce.append(testo, pulsante);
+        testo.append(el('strong', passkey.etichetta), el('span', descriviPasskey(passkey), 'picus-meta'));
+        const azioni = el('div', null, 'passkey-azioni');
+        azioni.append(
+            pulsante('Rinomina', 'btn btn-ghost btn-sm', `Rinomina la passkey ${passkey.etichetta}`,
+                nodo => rinomina(passkey, nodo)),
+            pulsante('Elimina', 'btn btn-ghost btn-ghost-danger btn-sm', `Elimina la passkey ${passkey.etichetta}`,
+                nodo => elimina(passkey, nodo)));
+        voce.append(segno, testo, azioni);
         return voce;
     }
 
@@ -101,13 +186,24 @@ export function collegaPasskeyAccount(sezione) {
         }
     }
 
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
+    form.addEventListener('submit', async evento => {
+        evento.preventDefault();
         if (occupato) return;
-        const nome = form.elements.etichetta.value.trim();
-        const password = await confermaIdentita(dialogo, 'Aggiungi passkey', nome || 'La passkey si chiamerà «Passkey».');
-        if (password === null) return;
-        if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, password), 'Passkey aggiunta.')) form.reset();
+        pulisciErroriForm(form);
+        let nome = campoNome?.value.trim() ?? null;
+        if (campoNome && !nome) {
+            mostraErroreSuControllo(campoNome, NOME_MANCANTE);
+            campoNome.focus();
+            return;
+        }
+        const valori = await chiedi(dialogo, campoNome
+            ? { titolo: 'Aggiungi passkey', azione: 'Continua', oggetto: nome, password: true }
+            : { titolo: 'Aggiungi passkey', azione: 'Continua', nome: '', password: true });
+        if (!valori) { aggiungi.focus(); return; }
+        nome = campoNome ? nome : valori.etichetta;
+        if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {
+            form.reset();
+        }
     });
 
     aggiungi.disabled = true;
@@ -133,4 +229,6 @@ function leggiQuandoSbloccate(sezione, leggi) {
     return new Promise(risolvi => ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, () => risolvi(leggi()), { documento }));
 }
 
-for (const sezione of document.querySelectorAll('[data-passkey-account]')) void collegaPasskeyAccount(sezione);
+for (const sezione of globalThis.document?.querySelectorAll?.('[data-passkey-account]') ?? []) {
+    void collegaPasskeyAccount(sezione);
+}

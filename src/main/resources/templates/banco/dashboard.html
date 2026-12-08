@@ -99,7 +99,7 @@
                          th:attr="data-pagina=${paginaAccount.pagina},data-dimensione=${paginaAccount.dimensione},data-totale=${paginaAccount.totale},data-account-attivo=${accountPerStato['ATTIVO']},data-account-in-attesa-di-attivazione=${accountPerStato['IN_ATTESA_DI_ATTIVAZIONE']},data-account-revocato=${accountPerStato['REVOCATO']}">
                     <article class="account-row" th:each="account : ${accountElenco}"
                              th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)},opt=${account.ruolo.name() == 'OPT'},referente=${account.referente == null ? null : account.referente.nomeCompleto()}"
-                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${referente},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato}">
+                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${referente},data-referente-telefono=${account.referente?.telefono},data-referente-email=${account.referente?.email},data-orari=${account.orariApertura},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato}">
                         <div class="account-identity"><button type="button" class="riga-apri" data-dettaglio-account aria-haspopup="dialog" aria-controls="account-dettaglio" th:text="${account.nomeVisualizzato}"></button>
                             <p class="picus-meta" th:text="${opt ? (referente == null ? 'OPT' : 'OPT · Referente ' + referente) : 'Operatore'}">OPT</p></div>
                         <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
@@ -129,9 +129,12 @@
                         <dl class="picus-dati">
                             <dt>Ruolo</dt><dd data-account-ruolo></dd>
                             <dt data-account-riferimento-label>Codice struttura</dt><dd data-account-riferimento></dd>
-                            <dt data-account-referente-voce>Referente</dt><dd data-account-referente data-account-referente-voce></dd>
+                            <dt data-account-voce-opt>Referente</dt><dd data-account-referente data-account-voce-opt></dd>
+                            <dt data-account-voce-opt>Telefono del referente</dt><dd data-account-telefono-referente data-account-voce-opt></dd>
+                            <dt data-account-voce-opt>Email per gli avvisi</dt><dd data-account-email-avvisi data-account-voce-opt></dd>
                             <dt>Email di accesso</dt><dd data-account-email></dd>
                             <dt>Comune</dt><dd data-account-comune></dd>
+                            <dt data-account-voce-opt>Orari di apertura</dt><dd data-account-orari data-account-voce-opt></dd>
                             <dt>Stato</dt><dd data-account-stato></dd>
                         </dl>
                         <p class="account-esito" role="status" data-account-esito></p>
