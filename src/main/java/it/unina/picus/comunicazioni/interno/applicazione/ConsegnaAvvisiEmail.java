@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
@@ -19,6 +23,7 @@ import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.TentativiAvvisoEmail;
 import it.unina.picus.utenze.api.RecapitiAccountApi;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
@@ -41,12 +46,15 @@ class ConsegnaAvvisiEmail {
     private final CodaAvvisiEmail coda;
     private final RecapitiAccountApi recapiti;
     private final PostaAvvisi posta;
+    private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
-    ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta, Clock clock) {
+    ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta,
+            SegnalazioniApi segnalazioni, Clock clock) {
         this.coda = coda;
         this.recapiti = recapiti;
         this.posta = posta;
+        this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
 
@@ -85,16 +93,25 @@ class ConsegnaAvvisiEmail {
         if (!coda.registraEsito(avviso, esito, clock.instant())) {
             LOG.warn("Esito dell'avviso email non registrato perché la riserva è scaduta "
                     + "(comunicazioneId={}, destinatarioId={})", avviso.comunicazioneId(), avviso.destinatarioId());
-        } else if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {
+            return;
+        }
+        if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {
             LOG.warn("Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})",
                     avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());
         }
+        segnalaEsitiAlBanco(avviso.comunicazioneId());
     }
 
     private void chiudiEsauriti() {
         int chiusi = coda.chiudiEsauriti(clock.instant(), TentativiAvvisoEmail.MASSIMO_TENTATIVI);
         if (chiusi > 0) {
             LOG.warn("Avvisi email chiusi come non riusciti dopo un ultimo tentativo senza esito: {}", chiusi);
+            segnalaEsitiAlBanco(null);
         }
+    }
+
+    /** Il Banco rilegge gli esiti degli avvisi della comunicazione, o di tutte se non è nota. Esito già salvato. */
+    private void segnalaEsitiAlBanco(UUID comunicazioneId) {
+        segnalazioni.segnalaSalvato(Argomento.COMUNICAZIONI, comunicazioneId, Destinatari.ruolo(RuoloUtente.BANCO));
     }
 }
