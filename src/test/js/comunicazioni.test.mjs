@@ -391,8 +391,13 @@ function preparaPagina() {
 
 /* ---------------------------------------------------------------- server simulato */
 
-/** Simula le rotte usate dalla pagina e registra tutte le chiamate. */
-function simulaServer(t, { schedeRicevute = { elementi: [{ id: OPERATORE_C.id }], pagina: 0, dimensione: 100, totale: 1 } } = {}) {
+/**
+ * Simula le rotte usate dalla pagina e registra tutte le chiamate. In {@code sospese} una promessa per tipo di invii
+ * («operatori», «opt») tiene in attesa le letture di quel tipo che partono mentre c'è.
+ */
+function simulaServer(t, {
+    schedeRicevute = { elementi: [{ id: OPERATORE_C.id }], pagina: 0, dimensione: 100, totale: 1 }, sospese = {}
+} = {}) {
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
         const metodo = opzioni.method ?? 'GET';
@@ -400,6 +405,8 @@ function simulaServer(t, { schedeRicevute = { elementi: [{ id: OPERATORE_C.id }]
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url === '/api/comunicazioni/destinatari') return Response.json(ACCOUNT);
         if (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d{4}\/[1-4]\/invii\?/.test(url)) {
+            const attesa = sospese[new URL(url, 'http://localhost').searchParams.get('tipo')];
+            if (attesa) await attesa;
             return Response.json(schedeRicevute);
         }
         if (metodo === 'GET' && /^\/api\/comunicazioni\/(inviate|ricevute)\?/.test(url)) return Response.json(PAGINA_VUOTA);
@@ -532,12 +539,37 @@ function selezionaTuttiIFiltrati(modulo) {
 
 /* ---------------------------------------------------------------- casi */
 
-function impostaPeriodo(promemoria, scadenza = '2026-10-15') {
-    for (const [nome, value] of Object.entries({ anno: '2026', trimestre: '3', scadenza })) {
-        const campo = promemoria.elements[nome];
-        campo.value = value;
-        campo.dispatchEvent({ type: 'input' });
+const CARICAMENTO = 'Caricamento dei destinatari…';
+
+/** Scrive in un campo come il browser: gli eventi partono solo se il valore cambia, «change» solo per le scelte. */
+function scrivi(modulo, nome, valore) {
+    const campo = modulo.elements[nome];
+    if (campo.value === valore) return;
+    campo.value = valore;
+    campo.dispatchEvent({ type: 'input' });
+    if (campo.tagName === 'select') campo.dispatchEvent({ type: 'change' });
+}
+
+/** Imposta 3º trimestre 2026 e scadenza; se il periodo cambia aspetta che l'elenco dei destinatari sia riletto. */
+async function impostaPeriodo(promemoria, scadenza = '2026-10-15') {
+    for (const [nome, valore] of Object.entries({ anno: '2026', trimestre: '3', scadenza })) {
+        scrivi(promemoria, nome, valore);
     }
+    await finche(() => destinatari(promemoria).esito() !== CARICAMENTO, 'elenco dei destinatari riletto');
+}
+
+/** Lascia correre i passi asincroni in sospeso, per vedere che una risposta non cambia nulla. */
+async function lasciaCorrere() {
+    for (let giro = 0; giro < 20; giro++) await new Promise(risolvi => setTimeout(risolvi, 0));
+}
+
+/** Prova a inviare mentre l'elenco non è pronto: nessuna conferma, nessuna POST e l'avviso sui destinatari. */
+async function invioRifiutato(modulo, chiamate) {
+    modulo.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(document.dialogAperto, undefined, 'nessuna conferma da chiedere');
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+    assert.match(modulo.querySelector('[data-gruppo]').textContent, /L’elenco dei destinatari non è ancora pronto/);
 }
 
 test('i destinatari sono un solo elenco di OPT e operatori, con tipo e comune, nel modulo di una colonna', async t => {
@@ -639,7 +671,7 @@ test('CA-06 · se nessun operatore ha inviato la scheda, il promemoria va a tutt
         schedeRicevute: { elementi: [], pagina: 0, dimensione: 100, totale: 0 }
     });
     assert.equal(promemoria.querySelector('input[name="titolo"], textarea, input[type="file"]'), null);
-    impostaPeriodo(promemoria);
+    await impostaPeriodo(promemoria);
     const titolo = promemoria.querySelector('[data-promemoria-titolo]').textContent;
     const contenuto = promemoria.querySelector('[data-promemoria-testo]').textContent;
     assert.equal(titolo, TITOLO_PROMEMORIA);
@@ -671,7 +703,7 @@ test('il promemoria delle schede propone solo operatori e sceglie già chi non l
     form.elements.files.files = [allegato];
     spunta(form, OPT_A);
 
-    impostaPeriodo(promemoria);
+    await impostaPeriodo(promemoria);
     const post = await invia(promemoria, chiamate, 'Inviare il promemoria a 1 operatore?');
 
     await verificaInvio(chiamate, post, {
@@ -686,7 +718,7 @@ test('il promemoria delle schede propone solo operatori e sceglie già chi non l
 
 test('la comunicazione libera conserva oggetto e testo propri con una bozza di promemoria già compilata', async t => {
     const { form, promemoria, chiamate } = await moduloPronto(t);
-    impostaPeriodo(promemoria);
+    await impostaPeriodo(promemoria);
     form.elements.titolo.value = 'Oggetto manuale sintetico';
     form.elements.contenuto.value = 'Testo manuale sintetico';
     spunta(form, OPT_A);
@@ -703,11 +735,11 @@ test('la comunicazione libera conserva oggetto e testo propri con una bozza di p
 
 test('togliere la scadenza nasconde il testo già generato e impedisce l’invio', async t => {
     const { promemoria, chiamate } = await moduloPronto(t);
-    impostaPeriodo(promemoria);
+    await impostaPeriodo(promemoria);
     const messaggio = promemoria.querySelector('[data-promemoria-messaggio]');
     assert.equal(messaggio.hidden, false);
 
-    impostaPeriodo(promemoria, '');
+    await impostaPeriodo(promemoria, '');
     promemoria.dispatchEvent({ type: 'submit', preventDefault() {} });
 
     assert.equal(messaggio.hidden, true);
@@ -724,7 +756,7 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
     assert.deepEqual(destinatari(promemoria).scelte(), [OPT_A.nome, OPT_B.nome]);
     assert.ok(chiamate.some(({ url }) => /\/invii\?tipo=opt&stato=inviate/.test(url)));
     assert.match(promemoria.querySelector('[data-promemoria-nota]').textContent, /va alle OPT/);
-    impostaPeriodo(promemoria);
+    await impostaPeriodo(promemoria);
 
     const post = await invia(promemoria, chiamate, 'Inviare il promemoria a tutte le OPT?');
 
@@ -734,6 +766,62 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
             + 'Per assistenza, contattate il Banco.',
         genere: 'PROMEMORIA', destinatariTipo: 'TUTTE_LE_OPT', gruppo: null
     });
+});
+
+test('passando da schede a conteggi le scelte si annullano subito e l’invio aspetta la lettura delle OPT', async t => {
+    const sospese = {};
+    const { promemoria, chiamate } = await moduloPronto(t, { sospese });
+    await impostaPeriodo(promemoria);
+    const elenco = destinatari(promemoria);
+    assert.deepEqual(elenco.scelte(), [OPERATORE_D.nome]);
+    const opt = Promise.withResolvers();
+    sospese.opt = opt.promise;
+
+    scrivi(promemoria, 'datiRichiesti', 'CONTEGGI');
+
+    assert.equal(elenco.righe().length, 0, 'gli operatori scelti per le schede non restano');
+    assert.equal(elenco.esito(), CARICAMENTO);
+    assert.equal(promemoria.querySelector('[data-promemoria-titolo]').textContent,
+        'Promemoria conteggi trimestrali – 3º trimestre 2026');
+    await invioRifiutato(promemoria, chiamate);
+
+    opt.resolve();
+    await finche(() => elenco.nomi().includes(OPT_A.nome), 'elenco delle OPT');
+    const post = await invia(promemoria, chiamate, 'Inviare il promemoria a tutte le OPT?');
+    const dati = JSON.parse(await post.body.get('dati').text());
+    assert.equal(dati.titolo, 'Promemoria conteggi trimestrali – 3º trimestre 2026');
+    assert.equal(dati.destinatariTipo, 'TUTTE_LE_OPT');
+});
+
+test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta più vecchia non sblocca l’invio', async t => {
+    const sospese = {};
+    const { promemoria, chiamate } = await moduloPronto(t, { sospese });
+    await impostaPeriodo(promemoria);
+    const elenco = destinatari(promemoria);
+    const [vecchia, nuova] = [Promise.withResolvers(), Promise.withResolvers()];
+    const letto = periodo => chiamate.some(({ url }) => url.startsWith(`/api/monitoraggio/trimestri/${periodo}/invii?`));
+
+    sospese.operatori = vecchia.promise;
+    scrivi(promemoria, 'anno', '2025');
+    assert.equal(elenco.righe().length, 0, 'la selezione del 2026 non resta');
+    await finche(() => letto('2025/3'), 'lettura del 3º trimestre 2025');
+    sospese.operatori = nuova.promise;
+    scrivi(promemoria, 'trimestre', '1');
+    await finche(() => letto('2025/1'), 'lettura del 1º trimestre 2025');
+
+    vecchia.resolve();
+    await lasciaCorrere();
+    assert.equal(elenco.righe().length, 0, 'la risposta del 3º trimestre arriva dopo e non conta');
+    assert.equal(elenco.esito(), CARICAMENTO);
+    await invioRifiutato(promemoria, chiamate);
+
+    nuova.resolve();
+    await finche(() => elenco.righe().length > 0, 'elenco del 1º trimestre 2025');
+    assert.deepEqual(elenco.scelte(), [OPERATORE_D.nome]);
+    const post = await invia(promemoria, chiamate, 'Inviare il promemoria a 1 operatore?');
+    const dati = JSON.parse(await post.body.get('dati').text());
+    assert.equal(dati.titolo, 'Promemoria scheda trimestrale – 1º trimestre 2025');
+    assert.deepEqual(dati.gruppo, [OPERATORE_D.id]);
 });
 
 test('se le schede ricevute sono lette solo in parte il promemoria lo dice e non sceglie nessuno', async t => {
