@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.AspettoInterfaccia;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -37,6 +38,8 @@ public class AccountJpa {
     private Instant datiScadutiFinoA;
     @Convert(converter = TemaInterfacciaJpa.class)
     private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
+    @Convert(converter = AspettoInterfacciaJpa.class)
+    private AspettoInterfaccia aspetto = AspettoInterfaccia.PREDEFINITO;
 
     protected AccountJpa() {
     }
