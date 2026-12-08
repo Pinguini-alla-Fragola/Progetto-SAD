@@ -509,3 +509,56 @@ test('una rilettura automatica tiene tipo e pagina dell’elenco', async t => {
     assert.equal(righe(parti)[1].letta, 'true', 'la conferma arrivata compare nella stessa pagina');
 });
 
+test('la prima lettura, finita dopo una rilettura più recente perché aspettava le email, non la sovrascrive', async t => {
+    const letture = [[riscontro(1)], [riscontro(1, '2026-12-03T09:00:00Z')]];
+    let rilasciaEmail;
+    const email = new Promise(resolve => { rilasciaEmail = () => resolve(Response.json([])); });
+    const parti = prepara(t, (url, metodo) => {
+        if (metodo === 'GET' && url === RISCONTRI) return Response.json(letture.shift());
+        if (metodo === 'GET' && url === AVVISI) return email;
+        throw new Error('richiesta non prevista dal test: ' + metodo + ' ' + url);
+    });
+    const iscrizioni = [];
+    const avvio = avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await setImmediate();
+    assert.equal(letture.length, 1, 'la prima lettura dei riscontri è arrivata, gli avvisi email no');
+
+    await iscrizioni[0]({ automatica: true });
+    assert.equal(parti.numero.textContent, '1 di 1');
+    rilasciaEmail();
+    await avvio;
+
+    assert.equal(parti.numero.textContent, '1 di 1', 'resta la conferma letta dopo');
+    assert.deepEqual(righe(parti).map(({ letta }) => letta), ['true']);
+    assert.equal(parti.barraSollecito.hidden, true, 'nessun promemoria per chi ha già confermato');
+    assert.equal(parti.esito.textContent, '');
+});
+
+test('una rilettura non cancella il comune che si sta scrivendo, anche se i comuni cambiano', async t => {
+    const elenco = [...CASERTA];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    const suggerimenti = () => parti.destinatari.querySelector('.comune-elenco');
+    const proposti = () => suggerimenti().children.map(voce => voce.children[0]?.textContent);
+    parti.campoComune.value = 'Cas';
+    parti.campoComune.dispatchEvent(new Event('input'));
+    assert.deepEqual(proposti(), ['Caserta']);
+
+    await iscrizioni[0]({ automatica: true });
+    assert.equal(parti.campoComune.value, 'Cas', 'con gli stessi comuni il testo resta');
+    assert.equal(suggerimenti().hidden, false, 'e i suggerimenti restano aperti');
+    assert.deepEqual(proposti(), ['Caserta']);
+    assert.equal(parti.righe.children.length, 5, 'finché non si sceglie, il comune non filtra');
+
+    elenco.push(riscontro(6, null, 'Mensa sintetica', { comune: 'Casapulla' }));
+    await iscrizioni[0]({ automatica: true });
+    assert.equal(parti.campoComune.value, 'Cas', 'con un comune in più il testo resta');
+    assert.equal(suggerimenti().hidden, false);
+    assert.deepEqual(proposti(), ['Casapulla', 'Caserta'], 'i suggerimenti seguono i comuni nuovi');
+
+    await suggerimenti().children[1].dispatch('click');
+    assert.equal(parti.comune.value, 'Caserta');
+    assert.deepEqual(nomi(parti), ['Agape Onlus', 'Associazione Sorriso', 'Casa Nostra']);
+});
+
