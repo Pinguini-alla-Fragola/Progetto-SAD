@@ -115,8 +115,9 @@ class DettaglioTitolareVistaTest {
                 .doesNotContain("id=\"dialogo-annullamento\"")
                 .doesNotContain("id=\"menu-annulla\"");
         assertThat(pagina.contains("motivo: «Motivo sintetico»")).isEqualTo(!"CREATA".equals(partenza));
-        // Dopo la conferma le tre tappe risultano fatte e l'ultima voce è «Annullata»: nessuna è interrotta.
-        assertThat(pagina.contains(", interrotta qui")).isEqualTo(!"CONFERMATA".equals(partenza));
+        // La tappa in cui si è fermata è persa; dopo la conferma compare anche «Confermata».
+        assertThat(pagina).contains(", interrotta qui");
+        assertThat(pagina.contains("<span>Confermata</span>")).isEqualTo("CONFERMATA".equals(partenza));
         assertThat(pagina.contains("L’appuntamento fissato per il 15 gen 2027 alle 11:00 non vale più."))
                 .isEqualTo("CONFERMATA".equals(partenza));
     }
