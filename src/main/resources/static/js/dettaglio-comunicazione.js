@@ -147,16 +147,32 @@ function avviaComunicazioneInviata(pagina, id, segui) {
         avvisoEmail.hidden = !email.inviatiViaEmail();
     }
 
+    /** Ogni lettura dei riscontri ha un numero d'ordine: una risposta partita prima di quella mostrata si scarta. */
+    let partite = 0;
+    let mostrata = 0;
+
+    /** Mostra i riscontri della lettura {@code numero}; {@return false se ne è già mostrata una partita dopo} */
+    function mostraRiscontri(numero, letti) {
+        if (numero < mostrata) return false;
+        mostrata = numero;
+        riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
+        omonimo = omonimi(riscontri);
+        mostraConferme();
+        elenco.imposta(riscontri);
+        return true;
+    }
+
     async function carica() {
+        const numero = ++partite;
         conferme.setAttribute('aria-busy', 'true');
         try {
             const [letti] = await Promise.all([api(percorso(id, '/riscontri')), email.carica()]);
-            riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
-            omonimo = omonimi(riscontri);
-            mostraConferme();
             mostraEmail();
-            elenco.imposta(riscontri);
+            // Mentre si aspettavano gli avvisi email una rilettura può aver già mostrato riscontri più recenti: restano
+            // quelli, ridisegnati con gli avvisi appena letti.
+            if (!mostraRiscontri(numero, letti)) elenco.disegna();
         } catch (errore) {
+            if (numero < mostrata) return;
             testoConferme.textContent = 'Conferme di lettura non disponibili. Ricarica la pagina per riprovare.';
             elenco.mostraProblema(errore.messaggioServer || errore.message);
         } finally {
@@ -167,14 +183,11 @@ function avviaComunicazioneInviata(pagina, id, segui) {
     /**
      * Rilettura automatica (#441): le conferme arrivate compaiono tenendo ricerca, comune, tipo, filtro per lettura e
      * pagina dell'elenco, e chi ha già avuto il promemoria in questa visita. Se la lettura non riesce resta l'elenco di
-     * prima.
+     * prima; una risposta superata da una lettura partita dopo non ridisegna nulla.
      */
     async function aggiornaRiscontri({ automatica = false } = {}) {
-        const letti = await api(percorso(id, '/riscontri'), { automatica });
-        riscontri = letti.map(riscontro => ({ ...riscontro, nome: riscontro.nomeVisualizzato }));
-        omonimo = omonimi(riscontri);
-        mostraConferme();
-        elenco.imposta(riscontri);
+        const numero = ++partite;
+        mostraRiscontri(numero, await api(percorso(id, '/riscontri'), { automatica }));
     }
 
     /**
