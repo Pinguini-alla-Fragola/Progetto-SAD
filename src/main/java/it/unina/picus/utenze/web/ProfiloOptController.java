@@ -30,7 +30,7 @@ import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /**
- * Profilo dell'OPT autenticata: sede, orari e referente si salvano insieme, con un solo pulsante. La sede si sceglie
+ * Profilo dell'OPT autenticata: sede e referente si salvano insieme, con un solo pulsante. La sede si sceglie
  * tra gli indirizzi suggeriti mentre si scrive; il percorso non ha identificativi, quindi nessuno può leggere o
  * cambiare il profilo di un'altra organizzazione.
  */
@@ -75,8 +75,8 @@ class ProfiloOptController {
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ProfiloJson aggiorna(IdentitaAutenticata opt, @RequestBody CorpoProfilo corpo) {
-        return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.orariApertura(),
-                corpo.nome(), corpo.cognome(), corpo.telefono(), corpo.email())));
+        return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.nome(),
+                corpo.cognome(), corpo.telefono(), corpo.email())));
     }
 
     @ExceptionHandler(ProfiloNonValidoException.class)
@@ -106,7 +106,6 @@ class ProfiloOptController {
      * per lasciarla com'è.
      *
      * @param sede scelta firmata dell'indirizzo
-     * @param orariApertura orari di apertura
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente
@@ -115,7 +114,6 @@ class ProfiloOptController {
     @JsonRigoroso(campo = "profilo", messaggio = CorpoProfilo.SOLO_TESTO)
     record CorpoProfilo(
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String sede,
-            @FormatoJson(CorpoProfilo.SOLO_TESTO) String orariApertura,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String nome,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String cognome,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String telefono,
@@ -128,21 +126,19 @@ class ProfiloOptController {
      * Profilo come lo legge la pagina: i campi non indicati valgono {@code null}.
      *
      * @param sede via e numero civico della sede
-     * @param orariApertura orari di apertura
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente
      * @param email email per gli avvisi
      */
-    record ProfiloJson(String sede, String orariApertura, String nome, String cognome, String telefono,
-            String email) {
+    record ProfiloJson(String sede, String nome, String cognome, String telefono, String email) {
 
         static ProfiloJson di(ProfiloOpt profilo) {
             ReferenteOpt referente = profilo.referente();
             return referente == null
-                    ? new ProfiloJson(profilo.sede(), profilo.orariApertura(), null, null, null, null)
-                    : new ProfiloJson(profilo.sede(), profilo.orariApertura(), referente.nome(), referente.cognome(),
-                            referente.telefono(), referente.email());
+                    ? new ProfiloJson(profilo.sede(), null, null, null, null)
+                    : new ProfiloJson(profilo.sede(), referente.nome(), referente.cognome(), referente.telefono(),
+                            referente.email());
         }
     }
 

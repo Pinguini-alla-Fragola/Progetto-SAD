@@ -36,7 +36,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
                 .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
-                // Profilo dell'OPT autenticata: sede, orari, referente e foto
+                // Profilo dell'OPT autenticata: sede, referente e foto
                 .requestMatchers("/api/opt/profilo", "/api/opt/profilo/**").hasRole("OPT")
                 // Profilo dell'operatore autenticato: nome e cognome
                 .requestMatchers("/api/operatore/profilo").hasRole("OPERATORE")

@@ -26,7 +26,6 @@ public class ProfiloOptJpa {
     private String referenteCognome;
     private String referenteTelefono;
     private String referenteEmail;
-    private String orariApertura;
 
     protected ProfiloOptJpa() {
     }
@@ -87,13 +86,12 @@ public class ProfiloOptJpa {
     }
 
     /**
-     * Sostituisce orari e referente dell'organizzazione. Un referente assente toglie anche telefono ed email: gli
-     * avvisi tornano all'email di accesso.
+     * Sostituisce il referente dell'organizzazione. Un referente assente toglie anche telefono ed email: gli avvisi
+     * tornano all'email di accesso.
      *
-     * @param dati orari e referente già validati
+     * @param dati referente già validato
      */
     public void aggiornaDati(DatiProfiloOpt dati) {
-        this.orariApertura = dati.orariApertura();
         ReferenteOpt referente = dati.referente();
         this.referenteNome = referente == null ? null : referente.nome();
         this.referenteCognome = referente == null ? null : referente.cognome();
@@ -102,7 +100,7 @@ public class ProfiloOptJpa {
     }
 
     /**
-     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto, orari e referente), scaduti dopo la
+     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la
      * conservazione. I dati gestiti dal Banco restano: identificano l'organizzazione.
      */
     public void svuotaDatiCurati() {
@@ -114,7 +112,6 @@ public class ProfiloOptJpa {
         referenteCognome = null;
         referenteTelefono = null;
         referenteEmail = null;
-        orariApertura = null;
     }
 
     /** @return il referente, oppure vuoto se l'OPT non l'ha ancora indicato */
@@ -130,5 +127,4 @@ public class ProfiloOptJpa {
     public Double getSedeLatitudine() { return sedeLatitudine; }
     public Double getSedeLongitudine() { return sedeLongitudine; }
     public Long getFotoVersione() { return fotoVersione; }
-    public String getOrariApertura() { return orariApertura; }
 }
