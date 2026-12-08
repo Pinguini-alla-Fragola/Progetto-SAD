@@ -406,6 +406,33 @@ test('la rilettura automatica tiene filtri e pagina e riporta il fuoco sullo ste
     assert.equal(vista.riepilogo.tabIndex, -1);
 });
 
+test('chi si sposta su un altro controllo durante la rilettura automatica resta lì, anche se la riga esce', async t => {
+    let ids = ['r1', 'r2'];
+    let trattieni = null;
+    const { vista } = elenco(t, async parametri => {
+        await trattieni;
+        return { righe: righeConAzioni(...ids), pagina: Number(parametri.get('pagina')), dimensione: 20, totale: ids.length };
+    });
+    await vista.carica();
+    const rileggiSpostandosi = async () => {
+        let rilascia;
+        trattieni = new Promise(resolve => { rilascia = resolve; });
+        const lettura = vista.aggiorna();
+        vista.ricerca.focus();
+        rilascia();
+        await lettura;
+    };
+
+    vista.voci.children[0].children[1].focus();
+    await rileggiSpostandosi();
+    assert.equal(document.activeElement, vista.ricerca, 'il fuoco resta nel campo di ricerca scelto durante l’attesa');
+
+    vista.voci.children[0].children[1].focus();
+    ids = ['r2'];
+    await rileggiSpostandosi();
+    assert.equal(document.activeElement, vista.ricerca, 'la riga è uscita, ma chi usa la pagina aveva già scelto altro');
+});
+
 test('una rilettura automatica non riuscita lascia l’elenco com’è e rilancia l’errore', async t => {
     let guasto = false;
     const { vista, testi } = elenco(t, () => {
