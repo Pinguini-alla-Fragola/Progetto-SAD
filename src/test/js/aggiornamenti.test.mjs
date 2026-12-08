@@ -535,9 +535,34 @@ test('le viste sanno se rileggono per un riallineamento, per un segnale o per «
         ricarica.click();
         await avanza(t, ACCORPAMENTO);
         assert.deepEqual(occasioni, [
-            { chiesta: false, segnale: false, automatica: true },
-            { chiesta: false, segnale: true, automatica: true },
-            { chiesta: true, segnale: false, automatica: false }
+            { chiesta: false, segnale: false, automatica: true, collegato: true },
+            { chiesta: false, segnale: true, automatica: true, collegato: true },
+            { chiesta: true, segnale: false, automatica: false, collegato: true }
+        ]);
+    });
+
+test('le viste sanno se il flusso è collegato: nel ripiego dopo «sostituito» no, dal pronto successivo sì',
+    async t => {
+        const { aggiornamenti, ultimo, ricarica } = prepara(t);
+        aggiornamenti.avvia();
+        const occasioni = [];
+        aggiornamenti.iscrivi('richieste', async occasione => { occasioni.push(occasione); });
+        ultimo().invia('pronto');
+        await avanza(t, ACCORPAMENTO);
+        ultimo().invia('sostituito');
+        await avanza(t, ACCORPAMENTO);
+        await avanza(t, RIPIEGO_OGNI);
+        await avanza(t, ACCORPAMENTO);
+        ricarica.click();
+        await avanza(t, ACCORPAMENTO);
+        ultimo().invia('pronto');
+        await avanza(t, ACCORPAMENTO);
+        assert.deepEqual(occasioni.map(({ chiesta, collegato }) => ({ chiesta, collegato })), [
+            { chiesta: false, collegato: true },
+            { chiesta: false, collegato: false },
+            { chiesta: false, collegato: false },
+            { chiesta: true, collegato: false },
+            { chiesta: false, collegato: true }
         ]);
     });
 

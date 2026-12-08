@@ -1,11 +1,13 @@
 /*
  * Pagine scritte dal server che seguono la loro risorsa (#441): si ricaricano da sole solo se non tolgono nulla a chi
  * le usa, altrimenti chiedono «Ricarica» nella testata; dopo la ricarica il fuoco torna dov'era. Un riallineamento
- * rilegge la pagina in background e la ricarica solo se l'impronta dei dati è cambiata.
+ * rilegge la pagina in background e la ricarica solo se l'impronta dei dati è cambiata. Senza il flusso la pagina non
+ * si ricarica mai da sola.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ACCORPAMENTO, RIPIEGO_OGNI, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
 import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
 
@@ -23,9 +25,12 @@ function memoriaFinta() {
 
 /**
  * Pagina con main, un campo, un pulsante con id e uno senza; il test sceglie focus, dialoghi ed errori. Il server
- * finto risponde alle riletture con la sua impronta; con {@code serverVero} la rilettura passa da fetch.
+ * finto risponde alle riletture con la sua impronta; con {@code serverVero} la rilettura passa da fetch. Con
+ * {@code aggiornamenti} la pagina si iscrive anche a quelli veri e il suo avviso arriva alla loro testata.
  */
-function pagina(t, { memoria = memoriaFinta(), adesso = 1_000, impronta = 'i1', serverVero = false } = {}) {
+function pagina(t, {
+    memoria = memoriaFinta(), adesso = 1_000, impronta = 'i1', serverVero = false, aggiornamenti = null
+} = {}) {
     const body = new NodoFinto('body');
     const principale = new NodoFinto('main', { id: 'contenuto' });
     if (impronta) principale.setAttribute('data-impronta', impronta);
@@ -55,16 +60,20 @@ function pagina(t, { memoria = memoriaFinta(), adesso = 1_000, impronta = 'i1', 
     seguiPagina('richieste', 'r1', {
         documento, memoria, adesso: () => adesso,
         ricarica: () => { esiti.ricariche += 1; },
-        indietro: () => { esiti.indietro += 1; },
+        indietro: () => {
+            esiti.indietro += 1;
+            aggiornamenti?.segnalaIndietro();
+        },
         segui: (argomenti, aggiorna, opzioni) => {
             iscrizioni.push({ argomenti, aggiorna, opzioni });
-            return () => {};
+            return aggiornamenti ? aggiornamenti.iscrivi(argomenti, aggiorna, opzioni) : () => {};
         },
         ...(serverVero ? {} : { rileggi })
     });
-    const segnale = (occasione = { chiesta: false, segnale: true, automatica: true }) =>
+    const segnale = (occasione = { chiesta: false, segnale: true, automatica: true, collegato: true }) =>
         iscrizioni[0].aggiorna(occasione);
-    const riallinea = () => iscrizioni[0].aggiorna({ chiesta: false, segnale: false, automatica: true });
+    const riallinea = (altro = {}) =>
+        iscrizioni[0].aggiorna({ chiesta: false, segnale: false, automatica: true, collegato: true, ...altro });
     const evento = (tipo, isTrusted = true) => principale.dispatchEvent({ type: tipo, isTrusted });
     return {
         documento, conId, senzaId, errore, annuncio, iscrizioni, esiti, segnale, riallinea, evento, memoria, server
@@ -191,6 +200,105 @@ test('«Ricarica» della testata ricarica sempre, anche con un campo toccato', t
     p.evento('input');
     p.segnale({ chiesta: true });
     assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 });
+});
+
+/** EventSource finto per gli aggiornamenti veri: il test sceglie quali eventi arrivano. */
+class FlussoFinto extends EventTarget {
+    readyState = 0;
+
+    close() {
+        this.readyState = 2;
+    }
+
+    invia(nome) {
+        this.readyState = 1;
+        this.dispatchEvent(new Event(nome));
+    }
+}
+
+/** Aggiornamenti veri con flussi finti, timer finti e una testata ridotta all'avviso «Non aggiornato». */
+function aggiornamentiVeri(t) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    const flussi = [];
+    const avviso = { hidden: true, querySelector: () => null };
+    const testata = Object.assign(new EventTarget(), {
+        visibilityState: 'visible', defaultView: new EventTarget(),
+        querySelector: selettore => (selettore === '[data-aggiornamenti-fermi]' ? avviso : null)
+    });
+    const aggiornamenti = creaAggiornamenti({
+        documento: testata,
+        apri: () => {
+            const flusso = new FlussoFinto();
+            flussi.push(flusso);
+            return flusso;
+        },
+        verifica: async () => ({ nonLette: 0 }),
+        casuale: () => 0
+    });
+    return { aggiornamenti, flussi, avviso };
+}
+
+/** Fa passare il tempo dei timer finti e lascia finire le riletture partite. */
+async function avanza(t, ms) {
+    t.mock.timers.tick(ms);
+    await new Promise(fatto => setImmediate(fatto));
+}
+
+test('dopo «sostituito» nessun ciclo del ripiego ricarica la pagina o riapre il flusso: le novità chiedono «Ricarica»',
+    async t => {
+        const { aggiornamenti, flussi, avviso } = aggiornamentiVeri(t);
+        const p = pagina(t, { aggiornamenti });
+        aggiornamenti.avvia();
+        flussi[0].invia('pronto');
+        await avanza(t, ACCORPAMENTO);
+
+        p.server.impronta = 'i2';
+        flussi[0].invia('sostituito');
+        await avanza(t, ACCORPAMENTO);
+        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
+        assert.equal(avviso.hidden, false);
+
+        for (let ciclo = 0; ciclo < 3; ciclo++) {
+            await avanza(t, RIPIEGO_OGNI);
+            await avanza(t, ACCORPAMENTO);
+        }
+        assert.equal(p.server.riletture, 5, 'il ripiego rilegge in background ogni minuto');
+        assert.equal(p.esiti.ricariche, 0, 'nessun ciclo ricarica la pagina');
+        assert.equal(flussi.length, 1, 'nessun ciclo riapre il flusso');
+        assert.equal(avviso.hidden, false);
+
+        aggiornamenti.ricarica();
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(p.esiti.ricariche, 1, '«Ricarica» ricarica la pagina');
+    });
+
+test('senza flusso una rilettura senza impronta, o della pagina che non si vede più, chiede «Ricarica»', async t => {
+    const p = pagina(t);
+    p.server.impronta = null;
+    await p.riallinea({ collegato: false });
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
+});
+
+test('senza flusso neppure un segnale ricarica la pagina da solo', t => {
+    const p = pagina(t);
+    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: false });
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
+});
+
+test('con il flusso collegato un segnale o un’impronta diversa ricaricano ancora la pagina', async t => {
+    const p = pagina(t);
+    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: true });
+    p.server.impronta = 'i2';
+    await p.riallinea({ collegato: true });
+    assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 });
+});
+
+test('«Ricarica» ricarica la pagina con il flusso collegato e senza', async t => {
+    const p = pagina(t);
+    p.evento('input');
+    await p.segnale({ chiesta: true, segnale: false, automatica: false, collegato: true });
+    await p.segnale({ chiesta: true, segnale: false, automatica: false, collegato: false });
+    assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 });
 });
 
 test('dopo una ricarica automatica il fuoco torna sull’elemento di prima e si annuncia la pagina aggiornata', t => {
