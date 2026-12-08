@@ -61,11 +61,13 @@ class UtenzeDemo implements ApplicationRunner {
 
         String operatore = "operatore@picus.test";
         creaAccount(operatore, "Operatore Demo", "OPERATORE", hash);
+        // Con il codice fiscale l'operatore della demo può inviare la scheda trimestrale; un codice già registrato resta.
         jdbc.update("""
-                insert into utenze_profili_operatore (account_id, tipologia, comune_codice)
-                select id, 'INTERNO_BANCO', 'napoli'
+                insert into utenze_profili_operatore (account_id, tipologia, comune_codice, codice_fiscale)
+                select id, 'INTERNO_BANCO', 'napoli', 'DMOPTR80A01F839O'
                 from utenze_account where email = ? and ruolo = 'OPERATORE'
-                on conflict (account_id) do nothing
+                on conflict (account_id) do update set codice_fiscale = coalesce(
+                    utenze_profili_operatore.codice_fiscale, excluded.codice_fiscale)
                 """, operatore);
         if (cambiata) {
             allineaPassword(hash);

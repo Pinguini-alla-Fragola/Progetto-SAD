@@ -24,14 +24,17 @@ public interface ConfigurazioneMonitoraggioRepository extends JpaRepository<Conf
         return new IllegalStateException("Configurazione del monitoraggio assente.");
     }
 
-    /** Stabilizza la configurazione TM-OPT-01 mentre la transazione registra i conteggi. */
+    /**
+     * Blocca in lettura le regole mentre una rettifica si salva: un cambio di regole concorrente attende il commit, e
+     * una rettifica che arriva dopo il cambio legge le regole nuove.
+     */
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = " + ConfigurazioneMonitoraggioJpa.ID_UNICO)
-    Optional<ConfigurazioneMonitoraggioJpa> bloccaPerRegistrazione();
+    Optional<ConfigurazioneMonitoraggioJpa> bloccaPerRettifica();
 
     /**
-     * Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
-     * pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.
+     * Blocca la riga in modo esclusivo per modificare le regole: attende le rettifiche in corso e serializza i
+     * salvataggi concorrenti del Banco.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = " + ConfigurazioneMonitoraggioJpa.ID_UNICO)

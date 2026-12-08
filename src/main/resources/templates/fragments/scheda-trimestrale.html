@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Scheda trimestrale</title></head>
+<body>
+<!--/*
+    Scheda trimestrale sul modello del committente: compilazione e schede inviate. «tipo» è OPERATORE oppure OPT: le OPT
+    inviano solo l'attività, che chiamano «conteggi». Le voci dell'attività e le scelte le costruisce
+    scheda-trimestrale.js, dalle stesse voci dei totali del Banco.
+*/-->
+<div th:fragment="scheda(tipo)" class="workspace-tabs" data-tabs th:with="operatore=${tipo == 'OPERATORE'}">
+    <div class="tab-list" role="tablist" th:attr="aria-label=${operatore ? 'Scheda trimestrale' : 'Conteggi trimestrali'}">
+        <button type="button" role="tab" id="scheda-tab-compila" aria-controls="scheda-view-compila" aria-selected="true" tabindex="0">Compila</button>
+        <button type="button" role="tab" id="scheda-tab-inviate" aria-controls="scheda-view-inviate" aria-selected="false" tabindex="-1" th:text="${operatore ? 'Schede inviate' : 'Conteggi inviati'}">Schede inviate</button>
+    </div>
+    <div role="tabpanel" id="scheda-view-compila" aria-labelledby="scheda-tab-compila" tabindex="0">
+        <form id="scheda-trimestrale" class="mon" novalidate th:attr="data-tipo=${tipo}">
+            <div class="mon-testa">
+                <div><h2 data-scheda-titolo tabindex="-1" th:text="${operatore ? 'Scheda trimestrale' : 'Conteggi trimestrali'}">Scheda trimestrale</h2><p data-scheda-mesi></p></div>
+                <label class="campo mon-periodo"><span class="sr-only">Trimestre</span><select class="form-control" name="periodo"></select></label>
+            </div>
+            <p class="picus-esito" data-scheda-stato role="status">Caricamento in corso…</p>
+            <section class="mon-inviata" data-scheda-inviata aria-labelledby="scheda-inviata-quando" hidden>
+                <div><strong id="scheda-inviata-quando" data-inviata-quando></strong><p data-inviata-rettifica></p></div>
+                <div class="picus-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-rettifica>Rettifica</button>
+                    <a class="btn btn-ghost btn-sm" data-scarica href="#" download><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica Excel</a>
+                </div>
+            </section>
+            <fieldset class="campi-form mon-campi" data-scheda-campi disabled>
+                <th:block th:if="${operatore}">
+                    <section class="dati-fissi" aria-labelledby="scheda-dati-titolo">
+                        <header>
+                            <h3 id="scheda-dati-titolo">I tuoi dati</h3>
+                            <button type="button" class="btn btn-ghost btn-sm" data-modifica-inquadramento aria-expanded="false" aria-controls="scheda-inquadramento" hidden>Modifica</button>
+                        </header>
+                        <dl data-dati-fissi></dl>
+                    </section>
+                    <fieldset class="mon-sezione" id="scheda-inquadramento" data-inquadramento hidden>
+                        <legend>Nascita e inquadramento</legend>
+                        <div class="numeri numeri-larghi">
+                            <label class="campo">Luogo di nascita<input class="form-control" name="luogoNascita" type="text" maxlength="100" autocomplete="off"></label>
+                            <label class="campo">Data di nascita<input class="form-control" name="dataNascita" type="date" min="1900-01-01"></label>
+                            <label class="campo">Tipologia di operatore<select class="form-control" name="tipologia"></select></label>
+                            <label class="campo">Tipologia di contratto<select class="form-control" name="contratto"></select></label>
+                            <label class="campo">Livello<select class="form-control" name="livello" aria-describedby="scheda-livello-nota"></select><span class="picus-meta" id="scheda-livello-nota">Serve per i contratti da dipendente.</span></label>
+                            <label class="campo">Costo orario lordo<span class="con-unita"><input class="form-control" name="costoOrario" type="text" inputmode="decimal" autocomplete="off"><span aria-hidden="true">€</span></span></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="mon-sezione">
+                        <legend>Ore nel trimestre</legend>
+                        <div class="numeri">
+                            <label class="campo">Ore prestate<span class="con-unita"><input class="form-control" name="ore" type="text" inputmode="decimal" autocomplete="off"><span aria-hidden="true">ore</span></span></label>
+                        </div>
+                    </fieldset>
+                </th:block>
+                <div class="mon-attivita" data-attivita></div>
+                <div class="form-submit invio">
+                    <p class="picus-meta" data-invio-nota></p>
+                    <div class="picus-actions">
+                        <button type="button" class="btn btn-ghost" data-annulla-rettifica hidden>Annulla</button>
+                        <button type="submit" class="btn btn-primary" data-invia th:text="${operatore ? 'Invia la scheda' : 'Invia i conteggi'}">Invia la scheda</button>
+                    </div>
+                </div>
+            </fieldset>
+            <p class="picus-esito" data-scheda-esito role="status" tabindex="-1"></p>
+        </form>
+    </div>
+    <div role="tabpanel" id="scheda-view-inviate" aria-labelledby="scheda-tab-inviate" tabindex="0" hidden>
+        <header class="vista-testata"><h2><th:block th:text="${operatore ? 'Schede inviate' : 'Conteggi inviati'}">Schede inviate</th:block> <span class="vista-conteggio" data-conteggio="schede-inviate"></span></h2></header>
+        <div class="picus-list" id="schede-inviate" aria-live="polite"></div>
+    </div>
+</div>
+</body>
+</html>

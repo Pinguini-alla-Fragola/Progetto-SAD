@@ -113,9 +113,14 @@ select id from demo_operatori
 where account_di_prova
 on conflict do nothing;
 
-insert into utenze_profili_operatore (account_id, tipologia, comune_codice, centro_picus)
+-- Codice fiscale sintetico e unico, con il carattere di controllo giusto: senza codice l'operatore non invia la
+-- scheda trimestrale. Le prime dodici lettere valgono 99 nel calcolo del controllo; le cifre in posizione dispari
+-- pesano secondo la tabella del codice fiscale, quella in posizione pari per il proprio valore.
+insert into utenze_profili_operatore (account_id, tipologia, comune_codice, centro_picus, codice_fiscale)
 select id, case when numero % 3 = 0 then 'ESTERNO_PAGATO_BANCO' else 'INTERNO_BANCO' end,
-       comune, false
+       comune, false, 'DMOPRV80A01F' || lpad(numero::text, 3, '0') || chr(65 + (99
+           + (array[1, 0, 5, 7, 9, 13, 15, 17, 19, 21])[numero / 100 + 1] + numero / 10 % 10
+           + (array[1, 0, 5, 7, 9, 13, 15, 17, 19, 21])[numero % 10 + 1]) % 26)
 from demo_operatori;
 
 insert into utenze_operatori_misure (account_id, misura_id)
@@ -306,7 +311,7 @@ from demo_comunicazioni d cross join lateral (
     select convert_to(d.titolo || E'\nOrari e riferimenti di esempio per la simulazione PICUS.', 'UTF8') as contenuto
 ) t where d.n % 4 = 0;
 
--- Quattro trimestri chiusi. I pesi distribuiscono 230.000 persone dichiarate su M01 nel periodo.
+-- Quattro trimestri chiusi. I pesi distribuiscono tra le OPT circa 230.000 destinatari finali nel periodo.
 create temporary table demo_trimestri on commit drop as
 select extract(year from t.inizio)::integer as anno, extract(quarter from t.inizio)::integer as trimestre,
        t.inizio + interval '3 months' as chiusura, q.totale
@@ -315,68 +320,69 @@ cross join lateral (
     select date_trunc('quarter', current_timestamp) - make_interval(months => q.indietro * 3) as inizio
 ) t;
 
+-- Conteggi delle OPT: i destinatari finali di ogni OPT sono la sua quota del totale del trimestre; le altre voci ne
+-- sono frazioni fisse, così fasce d'età, «di cui» e nuclei rispettano le quadrature del modello.
 with pesi as (
     select u.*, sum(peso) over (order by numero) as cumulato, sum(peso) over () as totale_pesi
     from demo_utenti u where u.ruolo = 'OPT' and u.numero <= 450
 ), base as (
-    select p.*, t.anno, t.trimestre, t.chiusura,
-           t.totale * p.cumulato / p.totale_pesi - t.totale * (p.cumulato - p.peso) / p.totale_pesi as persone
+    select p.id, p.numero, t.anno, t.trimestre, t.chiusura,
+           least(999999, round(t.totale * p.cumulato / p.totale_pesi
+               - t.totale * (p.cumulato - p.peso) / p.totale_pesi))::integer as destinatari
     from pesi p cross join demo_trimestri t
+), conteggi as (
+    select b.*, b.destinatari * 52 / 100 as donne, b.destinatari / 5 as minori,
+           case when b.numero % 19 = 0 then 0 else b.destinatari / 6 end as anziani,
+           b.destinatari / 3 as adulti, b.destinatari / 4 as nuclei
+    from base b
 )
-insert into monitoraggio_conteggi_opt (id, opt_id, anno, trimestre, misura_id, voce, valore, aggiornato_il)
-select gen_random_uuid(), b.id, b.anno, b.trimestre, o.misura_id, v.voce, v.valore,
-       least(b.chiusura + make_interval(days => b.numero % 14, hours => 9), current_timestamp)
-from base b
-join catalogo_offerte_opt o on o.opt_id = b.id and o.attiva
-join catalogo_misure m on m.id = o.misura_id and m.attiva
-cross join lateral (
-    select case when m.codice = 'M01' then b.persone else b.persone / (3 + b.numero % 5) end as persone
-) k
-cross join lateral (values
-    ('PERSONE_RAGGIUNTE', k.persone),
-    ('MINORI', k.persone / 5),
-    ('ANZIANI', case when b.numero % 19 = 0 then 0 else k.persone / 6 end),
-    ('NUCLEI_FAMILIARI', k.persone / 4)
-) v(voce, valore)
-join monitoraggio_categorie c on c.codice = v.voce and c.attiva
-where v.voce <> 'MINORI' or b.numero % 11 <> 0
-on conflict (opt_id, anno, trimestre, misura_id, voce) do nothing;
+insert into monitoraggio_schede (
+    id, autore_id, tipo, anno, trimestre, inviata_il,
+    nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini,
+    eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze, senza_dimora
+)
+select gen_random_uuid(), c.id, 'OPT', c.anno, c.trimestre,
+       least(c.chiusura + make_interval(days => c.numero % 14, hours => 9), current_timestamp),
+       c.nuclei, c.nuclei / 3, c.nuclei / 5, c.donne, c.destinatari - c.donne,
+       c.minori, c.destinatari - c.minori - c.adulti - c.anziani, c.adulti, c.anziani,
+       c.destinatari / 20, c.destinatari / 8, c.destinatari / 10, c.destinatari / 25
+from conteggi c
+where c.numero % 23 <> 0
+on conflict (autore_id, anno, trimestre) do nothing;
 
--- Usa la configurazione TM-OP-01 del periodo; il profilo transitorio ammette il tracciato 0.1.
-with nuove_schede as (
-    insert into monitoraggio_schede_operatore (
-        id, operatore_id, anno, trimestre, inviata_il, versione_tracciato, versione_categorie_id,
-        nome, cognome, qualifica, tipologia_contratto, area_livello, ore, scala_ore,
-        costo_orario_lordo, scala_costo_orario_lordo
-    )
-    select gen_random_uuid(), u.id, t.anno, t.trimestre,
-           least(t.chiusura + make_interval(days => u.numero % 12, hours => 11), current_timestamp),
-           '0.1', conf.versione_id, 'Operatore', 'Demo ' || u.numero::text,
-           (array['Assistente sociale', 'Educatore', 'Operatore di sportello'])[1 + u.numero % 3],
-           case when u.numero % 3 = 2 and not u.centro_picus then 'Esterno' else 'Interno' end,
-           'Area servizi', 56 + (u.numero * t.trimestre % 423) / 2.0, 1, 19 + (u.numero % 7) * 1.25, 2
-    from demo_utenti u cross join demo_trimestri t
-    left join monitoraggio_configurazioni_trimestre conf
-        on conf.tracciato = 'TM-OP-01' and conf.anno = t.anno and conf.trimestre = t.trimestre
-    where u.ruolo = 'OPERATORE' and (u.centro_picus or (u.numero + t.trimestre) % 13 <> 0)
-      and (conf.versione_id is not null or not exists (
-          select 1 from monitoraggio_versioni_categorie where tracciato = 'TM-OP-01' and stato = 'PUBBLICATA'
-      ))
-    on conflict (operatore_id, anno, trimestre) do nothing
-    returning id, ore, versione_categorie_id
+-- Schede degli operatori: qualcuno manca in ogni trimestre, come accade davvero.
+with operatori as (
+    select u.id, u.numero, u.centro_picus, a.nome as nome_account, p.codice_fiscale
+    from demo_utenti u
+    join utenze_account a on a.id = u.id
+    join utenze_profili_operatore p on p.account_id = u.id
+    where u.ruolo = 'OPERATORE' and p.codice_fiscale is not null
+), schede as (
+    select o.*, t.anno, t.trimestre, t.chiusura, 4 + (o.numero * t.trimestre) % 37 as destinatari,
+           (array['ASSISTENTE_SOCIALE', 'PSICOLOGO', 'MEDIATORE_SOCIO_CULTURALE'])[1 + o.numero % 3] as tipologia,
+           (array['FULL_TIME_INDETERMINATO', 'PART_TIME_INDETERMINATO', 'CO_CO_CO', 'PRESTAZIONE_OPERA'])
+               [1 + o.numero % 4] as contratto
+    from operatori o cross join demo_trimestri t
+    where o.centro_picus or (o.numero + t.trimestre) % 13 <> 0
 )
-insert into monitoraggio_conteggi_scheda (scheda_id, categoria, valore)
-select s.id, v.codice, floor(s.ore / (2 + v.ordine))::bigint
-from nuove_schede s
-cross join lateral (
-    select codice, ordine from monitoraggio_voci_versione_categorie where versione_id = s.versione_categorie_id
-    union all
-    select x.codice, x.ordine from (values ('PERSONE_RAGGIUNTE', 0), ('MINORI', 1), ('ANZIANI', 2)) x(codice, ordine)
-    where (s.versione_categorie_id is null or exists (
-        select 1 from monitoraggio_versioni_categorie where id = s.versione_categorie_id and stato = 'LEGACY'
-    ))
-    and not exists (select 1 from monitoraggio_voci_versione_categorie where versione_id = s.versione_categorie_id)
-) v;
+insert into monitoraggio_schede (
+    id, autore_id, tipo, anno, trimestre, inviata_il, nome, cognome, codice_fiscale, luogo_nascita, data_nascita,
+    tipologia_operatore, tipologia_contratto, livello, costo_orario, ore,
+    nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini,
+    eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze, senza_dimora
+)
+select gen_random_uuid(), s.id, 'OPERATORE', s.anno, s.trimestre,
+       least(s.chiusura + make_interval(days => s.numero % 12, hours => 11), current_timestamp),
+       split_part(s.nome_account, ' ', 1), substr(s.nome_account, length(split_part(s.nome_account, ' ', 1)) + 2),
+       s.codice_fiscale, 'Napoli', date '1975-01-01' + (s.numero * 97) % 9000,
+       s.tipologia, s.contratto,
+       case when s.contratto like '%INDETERMINATO' then (array['C3', 'D1', 'D2', 'D3'])[1 + s.numero % 4] end,
+       19 + (s.numero % 7) * 1.25, 56 + (s.numero * s.trimestre % 423) / 2.0,
+       s.destinatari / 2 + 1, s.destinatari / 5, s.destinatari / 7, s.destinatari / 2, s.destinatari - s.destinatari / 2,
+       s.destinatari / 4, s.destinatari / 4, s.destinatari - s.destinatari / 4 * 2 - s.destinatari / 8,
+       s.destinatari / 8, s.destinatari / 10, s.destinatari / 6, s.destinatari / 9, s.destinatari / 12
+from schede s
+on conflict (autore_id, anno, trimestre) do nothing;
 
 insert into picus_demo.fixture (nome) values ('simulazione-campania-v1');
 \else

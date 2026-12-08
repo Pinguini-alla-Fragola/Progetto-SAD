@@ -2,8 +2,8 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.util.Map;
 
-import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 
 /**
  * Revisione che il Banco rimanda quando salva una configurazione: chi ha letto valori nel frattempo cambiati da un
@@ -23,7 +23,7 @@ final class RevisioneRegole {
      * @param messaggioNegativa messaggio per una revisione negativa
      * @return la revisione, presente e non negativa
      * @throws ConflittoMonitoraggioException se la revisione manca
-     * @throws DatiConteggiNonValidiException se la revisione è negativa
+     * @throws DatiSchedaNonValidiException se la revisione è negativa
      */
     static long attesa(Long attesa, String messaggioNegativa) {
         if (attesa == null) {
@@ -31,19 +31,8 @@ final class RevisioneRegole {
                     "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
         }
         if (attesa < 0) {
-            throw new DatiConteggiNonValidiException(messaggioNegativa, Map.of("versioneRecord", REVISIONE_NON_NEGATIVA));
+            throw new DatiSchedaNonValidiException(messaggioNegativa, Map.of("versioneRecord", REVISIONE_NON_NEGATIVA));
         }
         return attesa;
-    }
-
-    /**
-     * @param salvata revisione salvata, letta con il blocco esclusivo
-     * @param attesa revisione da cui partono i valori del client
-     * @throws ConflittoMonitoraggioException se le regole sono cambiate dopo la lettura del client
-     */
-    static void richiediInvariata(long salvata, long attesa) {
-        if (salvata != attesa) {
-            throw new ConflittoMonitoraggioException("Le regole sono cambiate. Ricaricale prima di salvarle.");
-        }
     }
 }

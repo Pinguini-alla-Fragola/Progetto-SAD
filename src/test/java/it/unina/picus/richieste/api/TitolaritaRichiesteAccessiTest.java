@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
@@ -102,18 +101,16 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-01 · i conteggi di una OPT sono negati all'estranea, anche chiedendo tutte le OPT")
+    @DisplayName("CA-01 · i conteggi di una OPT sono negati all'estranea, che non li legge né li rettifica")
     void conteggiOptRiservatiAllaTitolare() {
-        MonitoraggioApi monitoraggio = scenario.monitoraggio(); // prima di preparare dati: sospensione immediata
         Account titolare = scenario.optRichiedente();
         Account estranea = scenario.optRichiedente();
-        var trimestre = ScenarioAccessi.TRIMESTRE;
+        UUID scheda = scenario.conteggiInviati(titolare);
 
-        monitoraggio.consultaConteggiOpt(titolare.identita(), titolare.id(), trimestre, trimestre);
-        assertNegato(() -> monitoraggio
-                .consultaConteggiOpt(estranea.identita(), titolare.id(), trimestre, trimestre));
-        assertNegato(() -> monitoraggio
-                .consultaConteggiOpt(estranea.identita(), null, trimestre, trimestre));
+        scenario.consultazioneSchede().scheda(titolare.identita(), scheda);
+        assertNegato(() -> scenario.consultazioneSchede().scheda(estranea.identita(), scheda));
+        assertNegato(() -> scenario.schede().rettifica(estranea.identita(), scheda, 1,
+                ScenarioAccessi.datiSchedaOpt()));
     }
 
     @Test

@@ -46,7 +46,7 @@ class SbloccoImpostazioniIntegrazioneTest {
     private static final String PASSWORD_ACCOUNT = "account-" + UUID.randomUUID();
     private static final String SBLOCCO = "/api/impostazioni/sblocco";
     private static final String CONFIGURAZIONE = "/api/monitoraggio/configurazione-opt";
-    private static final String VERSIONI = "/api/monitoraggio/tracciati/TM-OPT-01/versioni";
+    private static final String REGOLE_SCHEDE = "/api/monitoraggio/configurazione-schede";
     private static final String PRIVACY = "/api/richieste/privacy";
 
     @Autowired
@@ -85,7 +85,7 @@ class SbloccoImpostazioniIntegrazioneTest {
                 .andExpect(jsonPath("$.secondiRimanenti").value(0))
                 .andExpect(jsonPath("$.minutiInattivita").value(15));
         bloccata(sessione.esegui(get(CONFIGURAZIONE)));
-        bloccata(sessione.esegui(get(VERSIONI)));
+        bloccata(sessione.esegui(get(REGOLE_SCHEDE)));
         bloccata(sessione.esegui(get(PRIVACY)));
         bloccata(sessione.modifica(put(CONFIGURAZIONE), "{\"correzioniAbilitate\": true, \"versioneRecord\": 0}"));
         bloccata(sessione.modifica(put(PRIVACY), "{\"oscuramentoAttivo\": false, \"versioneRecord\": 0}"));
@@ -103,7 +103,7 @@ class SbloccoImpostazioniIntegrazioneTest {
                 .andExpect(jsonPath("$.secondiRimanenti").value(allOf(greaterThan(890), lessThanOrEqualTo(900))));
         assertNotEquals(primaId, sessione.id());
         sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
-        sessione.esegui(get(VERSIONI)).andExpect(status().isOk());
+        sessione.esegui(get(REGOLE_SCHEDE)).andExpect(status().isOk());
         sessione.esegui(get(PRIVACY)).andExpect(status().isOk());
         sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(true));
     }

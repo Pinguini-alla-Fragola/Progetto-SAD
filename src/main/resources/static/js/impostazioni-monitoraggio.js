@@ -1,21 +1,20 @@
 import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
-import { collegaCategorie } from './impostazioni-categorie.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 
 const byId = id => document.getElementById(id);
 
 /**
  * Le due finestre di rettifica del Banco: stessi controlli, endpoint e testi propri. Gli identificativi del riquadro
- * finiscono con il suffisso; l'esito dei conteggi OPT conserva l'identificativo storico.
+ * finiscono con il suffisso; l'esito delle schede delle OPT conserva l'identificativo storico.
  */
 const FINESTRE = [
     { suffisso: 'opt', endpoint: '/api/monitoraggio/configurazione-opt', esito: 'config-correzioni-esito',
-        chiuse: 'Rettifiche dei conteggi OPT disattivate: i conteggi inviati non si possono correggere.',
-        oggetto: 'Conteggi OPT correggibili' },
+        chiuse: 'Rettifiche delle schede delle OPT disattivate: le schede inviate non si possono correggere.',
+        oggetto: 'Schede delle OPT rettificabili' },
     { suffisso: 'schede', endpoint: '/api/monitoraggio/configurazione-schede', esito: 'config-correzioni-schede-esito',
-        chiuse: 'Rettifiche delle schede disattivate: le schede inviate non si possono correggere.',
+        chiuse: 'Rettifiche delle schede degli operatori disattivate: le schede inviate non si possono correggere.',
         oggetto: 'Schede degli operatori rettificabili' }
 ];
 
@@ -190,24 +189,21 @@ function collegaRettifiche(finestra) {
 }
 
 /**
- * Collega i pannelli Categorie e Rettifiche delle Impostazioni Banco: ciascuno si carica la prima volta che si vede.
- * Rettifiche ha due finestre indipendenti, per i conteggi OPT e per le schede degli operatori (#415).
+ * Collega il pannello Rettifiche delle Impostazioni Banco, che si carica la prima volta che si vede. Ha due finestre
+ * indipendenti, per le schede delle OPT e per quelle degli operatori (#415).
  */
 export async function initImpostazioniMonitoraggioBanco() {
     const impostazioni = byId('impostazioni');
-    const categorie = byId('impostazioni-categorie');
     const rettifiche = byId('impostazioni-rettifiche');
-    if (!impostazioni || !categorie || !rettifiche) return;
+    if (!impostazioni || !rettifiche) return;
     // Con la protezione attiva le impostazioni si leggono solo dopo lo sblocco.
-    const contenuto = categorie.closest('[data-impostazioni-contenuto]');
+    const contenuto = rettifiche.closest('[data-impostazioni-contenuto]');
 
-    const caricaCategorie = collegaCategorie();
     const letture = FINESTRE.map(collegaRettifiche);
     const caricaRettifiche = () => Promise.all(letture.map(leggi => leggi()));
     const caricaPannelloVisibile = () => {
-        if (impostazioni.hidden || contenuto?.hidden) return;
-        if (!categorie.hidden) return caricaCategorie();
-        if (!rettifiche.hidden) return caricaRettifiche();
+        if (impostazioni.hidden || contenuto?.hidden || rettifiche.hidden) return;
+        return caricaRettifiche();
     };
     for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA, EVENTI.IMPOSTAZIONI_SBLOCCATE]) {
         ascolta(evento, caricaPannelloVisibile);
