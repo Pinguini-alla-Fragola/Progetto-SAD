@@ -27,7 +27,8 @@ export class PannelloLaterale {
     #schermo;
     #origine = null;
     #onChiusura;
-    #cambioModo = false;
+    /** Chiusure fatte solo per cambiare forma: il loro evento «close» arriva più tardi e non va notificato. */
+    #chiusureTecniche = 0;
 
     /**
      * @param {object} [opzioni]
@@ -161,7 +162,10 @@ export class PannelloLaterale {
     }
 
     #chiuso() {
-        if (this.#cambioModo) return;
+        if (this.#chiusureTecniche > 0) {
+            this.#chiusureTecniche--;
+            return;
+        }
         this.#ospite?.classList.remove('con-pannello');
         const origine = this.#origine;
         this.#scegli(null);
@@ -175,9 +179,9 @@ export class PannelloLaterale {
     #cambiaModo() {
         if (!this.aperto) return;
         const attivo = globalThis.document.activeElement;
-        this.#cambioModo = true;
+        // close() accoda l'evento «close», che arriva dopo la riapertura: si conta, così #chiuso lo riconosce.
+        this.#chiusureTecniche++;
         this.#dialog.close();
-        this.#cambioModo = false;
         this.#ospite.classList.remove('con-pannello');
         this.#mostra();
         if (this.#dialog.contains(attivo)) attivo.focus();
