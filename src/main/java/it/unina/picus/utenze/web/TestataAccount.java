@@ -6,10 +6,11 @@ import java.util.Locale;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione;
 import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
-import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
+import it.unina.picus.utenze.web.OpzioniInterfaccia.Opzione;
 
 /**
- * Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema da applicare già nell'HTML.
+ * Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema e aspetto da applicare già
+ * nell'HTML.
  *
  * @param nome nome visualizzato dell'account
  * @param iniziali iniziali del nome, per il cerchio
@@ -19,11 +20,13 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
  *        categorie del centro notifiche
  * @param sezione voce del menu verso le impostazioni del Banco o il profilo
  * @param tema codice del tema scelto, valore di {@code data-tema}
+ * @param aspetto codice dell'aspetto scelto, valore di {@code data-aspetto}
  * @param temi temi fra cui scegliere
+ * @param aspetti aspetti fra cui scegliere
  * @param aiuto voci del menu Aiuto
  */
 record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo, String area, SezioneAccount sezione,
-        String tema, List<TemaDisponibile> temi, List<VoceAiuto> aiuto) {
+        String tema, String aspetto, List<Opzione> temi, List<Opzione> aspetti, List<VoceAiuto> aiuto) {
 
     static TestataAccount di(Intestazione intestazione) {
         RuoloUtente ruolo = intestazione.ruolo();
@@ -31,7 +34,8 @@ record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo
                 : "/api/erogatori/opt/" + intestazione.accountId() + "/foto?v=" + intestazione.fotoVersione();
         return new TestataAccount(intestazione.nome(), intestazione.iniziali(), urlFoto, nomeRuolo(ruolo),
                 ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),
-                TemiDisponibili.ELENCO, ContenutoAiuto.VOCI);
+                intestazione.aspetto().name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI,
+                ContenutoAiuto.VOCI);
     }
 
     private static String nomeRuolo(RuoloUtente ruolo) {
