@@ -120,8 +120,8 @@ export function collegaPasskeyAccount(sezione) {
 
 /**
  * Il Banco tiene le passkey tra le impostazioni protette e il server le elenca solo a impostazioni sbloccate: lì
- * l'elenco si legge a ogni sblocco, anche di una pagina arrivata già sbloccata, e dopo «Blocca ora» o la chiusura per
- * inattività si rilegge al nuovo sblocco. Altrove, e senza protezione configurata, si legge subito.
+ * l'elenco si legge a ogni sblocco, cioè a ogni apertura delle impostazioni. Altrove, e senza protezione configurata,
+ * si legge subito.
  *
  * @returns {Promise<void>} la prima lettura
  */
