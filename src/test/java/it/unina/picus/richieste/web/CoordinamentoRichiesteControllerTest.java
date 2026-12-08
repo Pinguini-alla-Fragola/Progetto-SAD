@@ -316,10 +316,13 @@ class CoordinamentoRichiesteControllerTest {
         }
 
         @Test
-        @DisplayName("La ricerca su una richiesta Creata riceve 409, su una inesistente 404")
+        @DisplayName("La ricerca su una richiesta Creata si consulta senza prenderla in carico, su una inesistente 404")
         void ricercaStatoIncompatibile() throws Exception {
-            mvc.perform(get("/api/richieste/{id}/candidati", creata()).with(come(banco, BANCO)))
-                    .andExpect(status().isConflict());
+            UUID creata = creata();
+            mvc.perform(get("/api/richieste/{id}/candidati", creata).with(come(banco, BANCO)))
+                    .andExpect(status().isOk());
+            assertThat(jdbc.queryForObject("select stato from richieste where id = ?", String.class, creata))
+                    .isEqualTo("CREATA");
             mvc.perform(get("/api/richieste/{id}/candidati", UUID.randomUUID()).with(come(banco, BANCO)))
                     .andExpect(status().isNotFound());
         }

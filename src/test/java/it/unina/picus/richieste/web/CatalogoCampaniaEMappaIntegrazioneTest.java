@@ -147,7 +147,7 @@ class CatalogoCampaniaEMappaIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Vista mappa assente per ruoli non Banco e per stati diversi da PRESA_IN_CARICO; asset statici accessibili da autenticato")
+    @DisplayName("Vista mappa del solo Banco, in Creata in sola lettura e in Presa in carico; asset statici accessibili da autenticato")
     void permessiVistaMappaEAssetStatici() throws Exception {
         UUID operatore = dati.operatore("Operatore assegnato", "INTERNO_BANCO", "napoli", false, m01);
         UUID inProgrammazione = dati.richiesta(opt, m01, "napoli", "IN_PROGRAMMAZIONE", Instant.parse("2026-11-21T09:00:00Z"));
@@ -160,7 +160,9 @@ class CatalogoCampaniaEMappaIntegrazioneTest {
                 .andExpect(content().string(not(containsString("id=\"sezione-mappa-erogatori\""))));
         mvc.perform(get("/richieste/{id}", creata).with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("id=\"sezione-mappa-erogatori\""))));
+                .andExpect(content().string(containsString("id=\"sezione-mappa-erogatori\"")));
+        mvc.perform(get("/api/richieste/{id}/candidati", creata).with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk());
         mvc.perform(get("/richieste/{id}", inProgrammazione).with(user(operatore.toString()).roles("OPERATORE")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("id=\"sezione-mappa-erogatori\""))));

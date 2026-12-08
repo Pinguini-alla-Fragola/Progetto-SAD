@@ -203,9 +203,26 @@ class ServizioCoordinamentoRichiesteTest {
         }
 
         @Test
-        @DisplayName("La ricerca è in conflitto su una richiesta non ancora presa in carico")
+        @DisplayName("Su una richiesta Creata gli erogatori compatibili si consultano senza cambiare lo stato")
         void ricercaSuRichiestaCreata() {
+            var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
             when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.CREATA)));
+            when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(operatore));
+            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of());
+
+            var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
+
+            assertThat(candidati).extracting(c -> c.erogatore().accountId()).containsExactly(locale);
+            verify(richieste, never()).cercaPerAggiornamento(any());
+            verify(richieste, never()).aggiorna(any(), any(), any());
+            verifyNoInteractions(avvisi);
+        }
+
+        @Test
+        @DisplayName("Con la richiesta già assegnata la ricerca è chiusa")
+        void ricercaSuRichiestaAssegnata() {
+            when(richieste.cercaPerId(richiestaId))
+                    .thenReturn(Optional.of(richiesta(StatoRichiesta.IN_PROGRAMMAZIONE)));
 
             assertThatThrownBy(() -> servizio.cercaErogatoriOrdinati(banco, richiestaId))
                     .isInstanceOf(ConflittoRichiestaException.class);
