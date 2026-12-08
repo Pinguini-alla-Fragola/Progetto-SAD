@@ -95,13 +95,15 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
     @Transactional(readOnly = true)
     public List<AccountSelezionabile> selezionabili(IdentitaAutenticata attore, String destinatariTipo) {
         RegoleAccessoComunicazione.verificaBanco(attore);
+        if (NormalizzatoreComunicazione.testo(destinatariTipo) == null) {
+            return destinatari.selezionabili(PlateaDestinatari.TUTTI);
+        }
         TipoDestinatari tipo = NormalizzatoreComunicazione.tipo(destinatariTipo);
         if (tipo == null) {
             throw new DatiComunicazioneNonValidiException(
                     Map.of(CampoComunicazione.DESTINATARI_TIPO, "Scegli a chi inviare la comunicazione"));
         }
-        return destinatari.attivi(PlateaDestinatari.di(tipo)).stream()
-                .map(account -> new AccountSelezionabile(account.id(), account.nomeVisualizzato())).toList();
+        return destinatari.selezionabili(PlateaDestinatari.di(tipo));
     }
 
     /** Gli allegati sono già stati controllati dalle regole: qui si fissa il tipo riconosciuto dal contenuto. */

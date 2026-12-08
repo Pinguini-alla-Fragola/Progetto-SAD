@@ -124,12 +124,14 @@ class ServizioConsultazioneRiscontriTest {
         when(nomiAccount.nomiVisualizzati(Set.of(confermato, inAttesa)))
                 .thenReturn(Map.of(confermato, "OPT Alfa", inAttesa, "OPT Beta"));
         when(nomiAccount.comuni(Set.of(confermato, inAttesa))).thenReturn(Map.of(confermato, "Napoli"));
+        when(nomiAccount.ruoli(Set.of(confermato, inAttesa)))
+                .thenReturn(Map.of(confermato, RuoloUtente.OPT, inAttesa, RuoloUtente.OPERATORE));
 
         List<Riscontro> riscontri = consultazione.elencoRiscontri(banco, comunicazione);
 
         assertThat(riscontri).containsExactly(
-                new Riscontro(confermato, "OPT Alfa", "Napoli", PRIMA_CONFERMA),
-                new Riscontro(inAttesa, "OPT Beta", null, null));
+                new Riscontro(confermato, "OPT Alfa", RuoloUtente.OPT, "Napoli", PRIMA_CONFERMA),
+                new Riscontro(inAttesa, "OPT Beta", RuoloUtente.OPERATORE, null, null));
     }
 
     @Test
@@ -143,7 +145,7 @@ class ServizioConsultazioneRiscontriTest {
     }
 
     @Test
-    @DisplayName("Nomi e comuni si chiedono in blocco, una sola volta, per tutti i destinatari")
+    @DisplayName("Nomi, tipi e comuni si chiedono in blocco, una sola volta, per tutti i destinatari")
     void nomiInBlocco() {
         List<UUID> destinatari = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(destinatari.stream()
@@ -154,6 +156,7 @@ class ServizioConsultazioneRiscontriTest {
 
         verify(nomiAccount).nomiVisualizzati(Set.copyOf(destinatari));
         verify(nomiAccount).comuni(Set.copyOf(destinatari));
+        verify(nomiAccount).ruoli(Set.copyOf(destinatari));
     }
 
     @Test
@@ -186,8 +189,8 @@ class ServizioConsultazioneRiscontriTest {
                 .thenReturn(Map.of(primo, "Operatore Rossi", secondo, "Operatore Rossi"));
 
         assertThat(consultazione.elencoRiscontri(banco, comunicazione)).containsExactlyInAnyOrder(
-                new Riscontro(primo, "Operatore Rossi", null, PRIMA_CONFERMA),
-                new Riscontro(secondo, "Operatore Rossi", null, null));
+                new Riscontro(primo, "Operatore Rossi", null, null, PRIMA_CONFERMA),
+                new Riscontro(secondo, "Operatore Rossi", null, null, null));
     }
 
     @Test

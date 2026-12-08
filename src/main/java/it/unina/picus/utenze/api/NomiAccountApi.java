@@ -36,6 +36,14 @@ public interface NomiAccountApi {
     Map<UUID, String> comuni(Set<UUID> accountIds);
 
     /**
+     * Legge in blocco il ruolo degli account indicati, anche revocati.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return ruolo per identificativo, senza voci per gli account sconosciuti
+     */
+    Map<UUID, RuoloUtente> ruoli(Set<UUID> accountIds);
+
+    /**
      * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
      * distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
      *

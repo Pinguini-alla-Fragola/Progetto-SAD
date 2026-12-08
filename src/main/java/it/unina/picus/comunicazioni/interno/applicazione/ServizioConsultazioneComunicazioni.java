@@ -19,6 +19,7 @@ import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Restituisce le comunicazioni a chi può vederle. Il permesso si controlla prima di cercare la comunicazione:
@@ -64,10 +65,12 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
         Set<UUID> destinatari = ricezioni.stream().map(RicezioneDestinatario::destinatarioId)
                 .collect(Collectors.toSet());
         Map<UUID, String> nomi = nomiAccount.nomiVisualizzati(destinatari);
+        Map<UUID, RuoloUtente> ruoli = nomiAccount.ruoli(destinatari);
         Map<UUID, String> comuni = nomiAccount.comuni(destinatari);
         return ricezioni.stream().map(ricezione -> new Riscontro(ricezione.destinatarioId(),
                         nomi.getOrDefault(ricezione.destinatarioId(), "Destinatario non disponibile"),
-                        comuni.get(ricezione.destinatarioId()), ricezione.confermataIl()))
+                        ruoli.get(ricezione.destinatarioId()), comuni.get(ricezione.destinatarioId()),
+                        ricezione.confermataIl()))
                 .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Riscontro::destinatarioId))
                 .toList();
