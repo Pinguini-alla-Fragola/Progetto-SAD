@@ -25,6 +25,7 @@ import it.unina.picus.shared.ControlloSessione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
+import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -34,7 +35,9 @@ import jakarta.servlet.http.HttpSession;
  * rifiuta.
  *
  * <p>Gli invii partono da thread virtuali dedicati. Alla chiusura dell'applicazione i flussi si chiudono prima dello
- * spegnimento ordinato del server, che altrimenti li aspetterebbe: i browser si ricollegano al riavvio.</p>
+ * spegnimento ordinato del server, che altrimenti li aspetterebbe: i browser si ricollegano al riavvio. Fermato e
+ * riavviato, per esempio quando i test mettono in pausa un contesto in cache, il registro torna ad accettare flussi:
+ * gli invii si spengono solo con la distruzione del bean.</p>
  */
 @Component
 public class RegistroConnessioni implements SmartLifecycle {
@@ -159,12 +162,16 @@ public class RegistroConnessioni implements SmartLifecycle {
             attivo = false;
         }
         chiudiSe(connessione -> true);
-        invii.shutdownNow();
     }
 
     @Override
     public synchronized boolean isRunning() {
         return attivo;
+    }
+
+    @PreDestroy
+    void spegniInvii() {
+        invii.shutdownNow();
     }
 
     private void chiudiSe(Predicate<Connessione> condizione) {
