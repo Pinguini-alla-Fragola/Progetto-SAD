@@ -52,17 +52,26 @@ public class PasskeyJpa {
 <span class="fc" id="L52">        this.backupAttivo = backupAttivo;</span>
 <span class="fc" id="L53">    }</span>
 
-<span class="fc" id="L55">    public UUID getId() { return id; }</span>
-<span class="fc" id="L56">    public UUID getAccountId() { return accountId; }</span>
-<span class="fc" id="L57">    public String getCredentialId() { return credentialId; }</span>
-<span class="fc" id="L58">    public String getChiavePubblica() { return chiavePubblica; }</span>
-<span class="fc" id="L59">    public long getContatoreFirme() { return contatoreFirme; }</span>
-<span class="fc" id="L60">    public String getEtichetta() { return etichetta; }</span>
-<span class="fc" id="L61">    public Instant getCreataIl() { return creataIl; }</span>
-<span class="fc" id="L62">    public Instant getUltimoUsoIl() { return ultimoUsoIl; }</span>
+    /**
+     * Cambia il nome con cui l'utente riconosce la passkey.
+     *
+     * @param nuova etichetta già validata
+     */
+    public void rinomina(String nuova) {
+<span class="fc" id="L61">        this.etichetta = Objects.requireNonNull(nuova, &quot;etichetta obbligatoria&quot;);</span>
+<span class="fc" id="L62">    }</span>
+
+<span class="fc" id="L64">    public UUID getId() { return id; }</span>
+<span class="fc" id="L65">    public UUID getAccountId() { return accountId; }</span>
+<span class="fc" id="L66">    public String getCredentialId() { return credentialId; }</span>
+<span class="fc" id="L67">    public String getChiavePubblica() { return chiavePubblica; }</span>
+<span class="fc" id="L68">    public long getContatoreFirme() { return contatoreFirme; }</span>
+<span class="fc" id="L69">    public String getEtichetta() { return etichetta; }</span>
+<span class="fc" id="L70">    public Instant getCreataIl() { return creataIl; }</span>
+<span class="fc" id="L71">    public Instant getUltimoUsoIl() { return ultimoUsoIl; }</span>
     /** @return BE alla registrazione, o {@code null} se sconosciuto */
-<span class="fc" id="L64">    public Boolean getBackupIdoneo() { return backupIdoneo; }</span>
+<span class="fc" id="L73">    public Boolean getBackupIdoneo() { return backupIdoneo; }</span>
     /** @return BS all'ultimo accesso, o {@code null} se sconosciuto */
-<span class="fc" id="L66">    public Boolean getBackupAttivo() { return backupAttivo; }</span>
+<span class="fc" id="L75">    public Boolean getBackupAttivo() { return backupAttivo; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

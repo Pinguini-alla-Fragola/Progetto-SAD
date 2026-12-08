@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
- * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e sedi
- * delle OPT.
+ * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e
+ * profili di OPT e operatori.
  */
 @Component
 <span class="fc" id="L15">class RegoleHttpUtenze implements RegoleHttpModulo {</span>
@@ -36,10 +36,12 @@ import it.unina.picus.shared.RegoleHttpModulo;
 <span class="fc" id="L36">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
 <span class="fc" id="L38">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-                // Sede, foto e referente dell'OPT autenticata
-<span class="fc" id="L40">                .requestMatchers(&quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L41">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L42">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
-<span class="fc" id="L43">    }</span>
+                // Profilo dell'OPT autenticata: sede, orari, referente e foto
+<span class="fc" id="L40">                .requestMatchers(&quot;/api/opt/profilo&quot;, &quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
+                // Profilo dell'operatore autenticato: nome e cognome
+<span class="fc" id="L42">                .requestMatchers(&quot;/api/operatore/profilo&quot;).hasRole(&quot;OPERATORE&quot;)</span>
+<span class="fc" id="L43">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L44">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
+<span class="fc" id="L45">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

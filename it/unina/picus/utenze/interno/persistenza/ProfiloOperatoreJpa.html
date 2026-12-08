@@ -62,11 +62,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">ProfiloOperatoreJpa()</a></li>
-<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String)" tabindex="0">ProfiloOperatoreJpa(UUID, String, String, boolean, String, String)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.utenze.interno.dominio.NomeOperatore,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String)" tabindex="0">ProfiloOperatoreJpa(UUID, NomeOperatore, String, String, boolean, String, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#rinomina(it.unina.picus.utenze.interno.dominio.NomeOperatore)" tabindex="0">rinomina(NomeOperatore)</a></li>
+<li><a href="#nome(java.lang.String)" tabindex="0">nome(String)</a></li>
 <li><a href="#getAccountId()" tabindex="0">getAccountId()</a></li>
 <li><a href="#getTipologia()" tabindex="0">getTipologia()</a></li>
 <li><a href="#getComuneCodice()" tabindex="0">getComuneCodice()</a></li>
@@ -108,7 +110,8 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E()" class="member-name-link">ProfiloOperatoreJpa</a>()</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>&nbsp;</code></div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String)" class="member-name-link">ProfiloOperatoreJpa</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.utenze.interno.dominio.NomeOperatore,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String)" class="member-name-link">ProfiloOperatoreJpa</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tipologia,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
  boolean&nbsp;centroPicus,
@@ -147,6 +150,14 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isCentroPicus()" class="member-name-link">isCentroPicus</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nome(java.lang.String)" class="member-name-link">nome</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeAccount)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rinomina(it.unina.picus.utenze.interno.dominio.NomeOperatore)" class="member-name-link">rinomina</a><wbr>(<a href="../dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a>&nbsp;nuovo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Sostituisce nome e cognome, corretti dall'operatore nel proprio profilo.</div>
+</div>
 </div>
 </div>
 </div>
@@ -173,10 +184,11 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,it.unina.picus.utenze.interno.dominio.NomeOperatore,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String)">
 <h3>ProfiloOperatoreJpa</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ProfiloOperatoreJpa</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tipologia,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
  boolean&nbsp;centroPicus,
@@ -193,6 +205,33 @@ loadScripts(document, 'script');</script>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="rinomina(it.unina.picus.utenze.interno.dominio.NomeOperatore)">
+<h3>rinomina</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">rinomina</span><wbr><span class="parameters">(<a href="../dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a>&nbsp;nuovo)</span></div>
+<div class="block">Sostituisce nome e cognome, corretti dall'operatore nel proprio profilo.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>nuovo</code> - nome e cognome già validati</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nome(java.lang.String)">
+<h3>nome</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a></span>&nbsp;<span class="element-name">nome</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeAccount)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>nomeAccount</code> - nome visualizzato dell'account, per gli operatori creati prima dei campi separati</dd>
+<dt>Returns:</dt>
+<dd>nome e cognome salvati, oppure il nome dell'account diviso al primo spazio</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="getAccountId()">
 <h3>getAccountId</h3>

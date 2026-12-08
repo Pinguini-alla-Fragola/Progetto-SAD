@@ -24,6 +24,7 @@ import it.unina.picus.utenze.interno.applicazione.PasskeyException;
     static final String PASSWORD_NON_CORRETTA = &quot;La password non è corretta.&quot;;
     static final String REGISTRAZIONE_NON_RIUSCITA = &quot;La passkey non è stata registrata. Riprova.&quot;;
     static final String SFIDA_NON_VALIDA = &quot;La verifica è scaduta oppure non è valida. Ricomincia da capo.&quot;;
+    static final String ETICHETTA_MANCANTE = &quot;Dai un nome alla passkey, così la riconosci dopo.&quot;;
     static final String ETICHETTA_NON_VALIDA =
             &quot;Il nome della passkey può avere al massimo &quot; + GestionePasskey.LUNGHEZZA_MAX_ETICHETTA
                     + &quot; caratteri e non può contenere caratteri di controllo.&quot;;
@@ -35,18 +36,20 @@ import it.unina.picus.utenze.interno.applicazione.PasskeyException;
 
     @ExceptionHandler(PasskeyException.class)
     ResponseEntity&lt;ErroreApi&gt; passkey(PasskeyException eccezione) {
-<span class="pc bpc" id="L38" title="4 of 9 branches missed.">        return switch (eccezione.motivo()) {</span>
-<span class="fc" id="L39">            case ACCESSO_NON_RIUSCITO -&gt; ErroreApi.risposta(HttpStatus.UNAUTHORIZED, ACCESSO_NON_RIUSCITO);</span>
-<span class="fc" id="L40">            case CONFERMA_IDENTITA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, PASSWORD_NON_CORRETTA,</span>
-<span class="fc" id="L41">                    Map.of(&quot;password&quot;, PASSWORD_NON_CORRETTA));</span>
-<span class="fc" id="L42">            case REGISTRAZIONE_NON_RIUSCITA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, REGISTRAZIONE_NON_RIUSCITA);</span>
-<span class="fc" id="L43">            case SFIDA_NON_VALIDA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, SFIDA_NON_VALIDA);</span>
-<span class="nc" id="L44">            case ETICHETTA_NON_VALIDA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, ETICHETTA_NON_VALIDA,</span>
-<span class="nc" id="L45">                    Map.of(&quot;etichetta&quot;, ETICHETTA_NON_VALIDA));</span>
-<span class="nc" id="L46">            case LIMITE_RAGGIUNTO -&gt; ErroreApi.risposta(HttpStatus.CONFLICT, LIMITE_RAGGIUNTO);</span>
-<span class="fc" id="L47">            case NON_TROVATA -&gt; ErroreApi.risposta(HttpStatus.NOT_FOUND, NON_TROVATA);</span>
-<span class="nc" id="L48">            case SESSIONE_NON_VALIDA -&gt; ErroreApi.risposta(HttpStatus.UNAUTHORIZED, SESSIONE_NON_VALIDA);</span>
-<span class="nc" id="L49">            case TROPPI_TENTATIVI -&gt; ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, TROPPI_TENTATIVI);</span>
+<span class="pc bpc" id="L39" title="4 of 10 branches missed.">        return switch (eccezione.motivo()) {</span>
+<span class="fc" id="L40">            case ACCESSO_NON_RIUSCITO -&gt; ErroreApi.risposta(HttpStatus.UNAUTHORIZED, ACCESSO_NON_RIUSCITO);</span>
+<span class="fc" id="L41">            case CONFERMA_IDENTITA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, PASSWORD_NON_CORRETTA,</span>
+<span class="fc" id="L42">                    Map.of(&quot;password&quot;, PASSWORD_NON_CORRETTA));</span>
+<span class="fc" id="L43">            case REGISTRAZIONE_NON_RIUSCITA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, REGISTRAZIONE_NON_RIUSCITA);</span>
+<span class="fc" id="L44">            case SFIDA_NON_VALIDA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, SFIDA_NON_VALIDA);</span>
+<span class="fc" id="L45">            case ETICHETTA_MANCANTE -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, ETICHETTA_MANCANTE,</span>
+<span class="fc" id="L46">                    Map.of(&quot;etichetta&quot;, ETICHETTA_MANCANTE));</span>
+<span class="nc" id="L47">            case ETICHETTA_NON_VALIDA -&gt; ErroreApi.risposta(HttpStatus.BAD_REQUEST, ETICHETTA_NON_VALIDA,</span>
+<span class="nc" id="L48">                    Map.of(&quot;etichetta&quot;, ETICHETTA_NON_VALIDA));</span>
+<span class="nc" id="L49">            case LIMITE_RAGGIUNTO -&gt; ErroreApi.risposta(HttpStatus.CONFLICT, LIMITE_RAGGIUNTO);</span>
+<span class="fc" id="L50">            case NON_TROVATA -&gt; ErroreApi.risposta(HttpStatus.NOT_FOUND, NON_TROVATA);</span>
+<span class="nc" id="L51">            case SESSIONE_NON_VALIDA -&gt; ErroreApi.risposta(HttpStatus.UNAUTHORIZED, SESSIONE_NON_VALIDA);</span>
+<span class="nc" id="L52">            case TROPPI_TENTATIVI -&gt; ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, TROPPI_TENTATIVI);</span>
         };
     }
 }

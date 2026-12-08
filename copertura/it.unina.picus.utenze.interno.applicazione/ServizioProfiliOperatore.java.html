@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioProfiliOperatore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ServizioProfiliOperatore.java</span></div><h1>ServizioProfiliOperatore.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.dominio.NomeOperatore;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
+
+/**
+ * Profilo dell'operatore. L'identificativo viene sempre dalla sessione; il salvataggio prende il lock dell'account,
+ * come la revoca: un operatore revocato nel frattempo non salva più nulla.
+ */
+@Service
+@Transactional
+class ServizioProfiliOperatore implements ProfiliOperatore {
+
+    private static final String SOLO_OPERATORE_ATTIVO = &quot;Il profilo lo gestisce l'operatore stesso&quot;;
+
+    private final AccountRepository accounts;
+    private final ProfiloOperatoreRepository profili;
+
+<span class="fc" id="L29">    ServizioProfiliOperatore(AccountRepository accounts, ProfiloOperatoreRepository profili) {</span>
+<span class="fc" id="L30">        this.accounts = accounts;</span>
+<span class="fc" id="L31">        this.profili = profili;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProfiloOperatore consulta(IdentitaAutenticata operatore) {
+<span class="fc" id="L37">        AccountJpa account = attivo(accounts.findById(idOperatore(operatore)).orElse(null));</span>
+<span class="fc" id="L38">        NomeOperatore nome = profili.findById(account.getId())</span>
+<span class="fc" id="L39">                .map(profilo -&gt; profilo.nome(account.getNome()))</span>
+<span class="fc" id="L40">                .orElseGet(() -&gt; NomeOperatore.dividi(account.getNome()));</span>
+<span class="fc" id="L41">        return vista(account, nome);</span>
+    }
+
+    @Override
+    public ProfiloOperatore aggiorna(IdentitaAutenticata operatore, String nome, String cognome) {
+<span class="fc" id="L46">        UUID id = idOperatore(operatore);</span>
+<span class="fc" id="L47">        NomeOperatore nuovo = NomeOperatore.da(nome, cognome);</span>
+<span class="fc" id="L48">        AccountJpa account = attivo(accounts.findByIdForUpdate(id).orElse(null));</span>
+<span class="fc" id="L49">        profili.findById(id).ifPresent(profilo -&gt; profilo.rinomina(nuovo));</span>
+<span class="fc" id="L50">        account.rinomina(nuovo.nomeVisualizzato());</span>
+<span class="fc" id="L51">        return vista(account, nuovo);</span>
+    }
+
+    private static UUID idOperatore(IdentitaAutenticata operatore) {
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(operatore != null &amp;&amp; operatore.accountId() != null</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">                &amp;&amp; operatore.ruolo() == RuoloUtente.OPERATORE, SOLO_OPERATORE_ATTIVO);</span>
+<span class="fc" id="L57">        return operatore.accountId();</span>
+    }
+
+    private static AccountJpa attivo(AccountJpa account) {
+<span class="pc bpc" id="L61" title="3 of 6 branches missed.">        boolean attivo = account != null &amp;&amp; account.haRuolo(RuoloUtente.OPERATORE) &amp;&amp; account.isAttivo();</span>
+<span class="fc" id="L62">        ControlloAccesso.richiedi(attivo, SOLO_OPERATORE_ATTIVO);</span>
+<span class="fc" id="L63">        return account;</span>
+    }
+
+    private static ProfiloOperatore vista(AccountJpa account, NomeOperatore nome) {
+<span class="fc" id="L67">        return new ProfiloOperatore(nome.nome(), nome.cognome(), account.getEmail());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

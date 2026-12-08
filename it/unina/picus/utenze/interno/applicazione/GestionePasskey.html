@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elenca(IdentitaAutenticata)</a></li>
 <li><a href="#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" tabindex="0">avviaRegistrazione(IdentitaAutenticata, String, String)</a></li>
 <li><a href="#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" tabindex="0">concludiRegistrazione(IdentitaAutenticata, SfidaPasskey, String)</a></li>
+<li><a href="#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">rinomina(IdentitaAutenticata, UUID, String)</a></li>
 <li><a href="#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" tabindex="0">rimuovi(IdentitaAutenticata, UUID, String, long)</a></li>
 </ol>
 </li>
@@ -88,8 +89,8 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">GestionePasskey</span></div>
-<div class="block">Passkey di un account autenticato: elenco, registrazione e rimozione. Registrare e rimuovere richiedono la
-password dell'account, verificata a ogni richiesta.</div>
+<div class="block">Passkey di un account autenticato: elenco, registrazione, nome e rimozione. Registrare e rimuovere richiedono la
+password dell'account, verificata a ogni richiesta; cambiare nome no, perché non cambia chi può entrare.</div>
 </div>
 </section>
 <section class="summary">
@@ -166,6 +167,13 @@ password dell'account, verificata a ogni richiesta.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimuove una passkey dell'account dopo aver verificato la password.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">rinomina</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;passkeyId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;etichetta)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Cambia il nome di una passkey dell'account.</div>
+</div>
 </div>
 </div>
 </div>
@@ -232,11 +240,11 @@ password dell'account, verificata a ogni richiesta.</div>
 <dt>Parameters:</dt>
 <dd><code>identita</code> - identità ricavata dal server</dd>
 <dd><code>password</code> - password dell'account</dd>
-<dd><code>etichetta</code> - nome da dare alla passkey, facoltativo</dd>
+<dd><code>etichetta</code> - nome da dare alla passkey, obbligatorio</dd>
 <dt>Returns:</dt>
 <dd>sfida da conservare nella sessione; al browser vanno le sue opzioni</dd>
 <dt>Throws:</dt>
-<dd><code><a href="PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a></code> - se la password non è corretta, il nome non è ammesso o il limite è raggiunto</dd>
+<dd><code><a href="PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a></code> - se il nome manca o non è ammesso, la password non è corretta o il limite è raggiunto</dd>
 </dl>
 </div>
 </section>
@@ -258,6 +266,27 @@ password dell'account, verificata a ogni richiesta.</div>
 <dd>passkey registrata</dd>
 <dt>Throws:</dt>
 <dd><code><a href="PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a></code> - se la sfida non è valida o la risposta non supera la verifica</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">
+<h3>rinomina</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></span>&nbsp;<span class="element-name">rinomina</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;passkeyId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;etichetta)</span></div>
+<div class="block">Cambia il nome di una passkey dell'account.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>identita</code> - identità ricavata dal server</dd>
+<dd><code>passkeyId</code> - passkey da rinominare</dd>
+<dd><code>etichetta</code> - nuovo nome, obbligatorio</dd>
+<dt>Returns:</dt>
+<dd>la passkey con il nuovo nome</dd>
+<dt>Throws:</dt>
+<dd><code><a href="PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a></code> - se il nome manca o non è ammesso, o la passkey non è dell'account</dd>
 </dl>
 </div>
 </section>

@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#findByAccountIdOrderByCreataIlAsc(java.util.UUID)" tabindex="0">findByAccountIdOrderByCreataIlAsc(UUID)</a></li>
 <li><a href="#countByAccountId(java.util.UUID)" tabindex="0">countByAccountId(UUID)</a></li>
 <li><a href="#findByCredentialId(java.lang.String)" tabindex="0">findByCredentialId(String)</a></li>
+<li><a href="#findByIdAndAccountId(java.util.UUID,java.util.UUID)" tabindex="0">findByIdAndAccountId(UUID, UUID)</a></li>
 <li><a href="#rimuoviDellAccount(java.util.UUID,java.util.UUID)" tabindex="0">rimuoviDellAccount(UUID, UUID)</a></li>
 <li><a href="#rimuoviTutteDellAccount(java.util.UUID)" tabindex="0">rimuoviTutteDellAccount(UUID)</a></li>
 <li><a href="#registraUso(java.lang.String,long,java.time.Instant,boolean,boolean)" tabindex="0">registraUso(String, long, Instant, boolean, boolean)</a></li>
@@ -108,26 +109,32 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Passke
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByCredentialId(java.lang.String)" class="member-name-link">findByCredentialId</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;credentialId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraUso(java.lang.String,long,java.time.Instant,boolean,boolean)" class="member-name-link">registraUso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;credentialId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByIdAndAccountId(java.util.UUID,java.util.UUID)" class="member-name-link">findByIdAndAccountId</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Una passkey dell'account: quella di un altro account non si trova.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraUso(java.lang.String,long,java.time.Instant,boolean,boolean)" class="member-name-link">registraUso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;credentialId,
  long&nbsp;nuovo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
  boolean&nbsp;backupIdoneo,
  boolean&nbsp;backupAttivo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra un accesso riuscito aggiornando il contatore delle firme in modo condizionato: la riga cambia solo
 se il nuovo valore è maggiore di quello salvato, oppure se entrambi sono zero (autenticatori che non
 contano).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimuoviDellAccount(java.util.UUID,java.util.UUID)" class="member-name-link">rimuoviDellAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimuoviDellAccount(java.util.UUID,java.util.UUID)" class="member-name-link">rimuoviDellAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimuove la passkey solo se appartiene all'account: una passkey altrui non si cancella né si riconosce.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimuoviTutteDellAccount(java.util.UUID)" class="member-name-link">rimuoviTutteDellAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimuoviTutteDellAccount(java.util.UUID)" class="member-name-link">rimuoviTutteDellAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimuove tutte le passkey di un account, per esempio alla revoca.</div>
 </div>
 </div>
@@ -183,6 +190,16 @@ contano).</div>
 <h3>findByCredentialId</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a>&gt;</span>&nbsp;<span class="element-name">findByCredentialId</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;credentialId)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="findByIdAndAccountId(java.util.UUID,java.util.UUID)">
+<h3>findByIdAndAccountId</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a>&gt;</span>&nbsp;<span class="element-name">findByIdAndAccountId</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block">Una passkey dell'account: quella di un altro account non si trova.</div>
 </div>
 </section>
 </li>

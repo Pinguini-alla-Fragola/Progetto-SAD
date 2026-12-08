@@ -30,6 +30,7 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -44,56 +45,60 @@ class AreaController {
     private final Environment ambiente;
     private final SbloccoImpostazioniBanco sbloccoImpostazioni;
     private final LinkStatoServizi linkStatoServizi;
+    private final ProfiliOperatore profiliOperatore;
 
     AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, ElencoAccountBanco elencoAccount,
             RiferimentiCatalogo catalogo, Environment ambiente, SbloccoImpostazioniBanco sbloccoImpostazioni,
-<span class="fc" id="L50">            LinkStatoServizi linkStatoServizi) {</span>
-<span class="fc" id="L51">        this.utenze = utenze;</span>
-<span class="fc" id="L52">        this.amministrazione = amministrazione;</span>
-<span class="fc" id="L53">        this.elencoAccount = elencoAccount;</span>
-<span class="fc" id="L54">        this.catalogo = catalogo;</span>
-<span class="fc" id="L55">        this.ambiente = ambiente;</span>
-<span class="fc" id="L56">        this.sbloccoImpostazioni = sbloccoImpostazioni;</span>
-<span class="fc" id="L57">        this.linkStatoServizi = linkStatoServizi;</span>
-<span class="fc" id="L58">    }</span>
+<span class="fc" id="L52">            LinkStatoServizi linkStatoServizi, ProfiliOperatore profiliOperatore) {</span>
+<span class="fc" id="L53">        this.utenze = utenze;</span>
+<span class="fc" id="L54">        this.amministrazione = amministrazione;</span>
+<span class="fc" id="L55">        this.elencoAccount = elencoAccount;</span>
+<span class="fc" id="L56">        this.catalogo = catalogo;</span>
+<span class="fc" id="L57">        this.ambiente = ambiente;</span>
+<span class="fc" id="L58">        this.sbloccoImpostazioni = sbloccoImpostazioni;</span>
+<span class="fc" id="L59">        this.linkStatoServizi = linkStatoServizi;</span>
+<span class="fc" id="L60">        this.profiliOperatore = profiliOperatore;</span>
+<span class="fc" id="L61">    }</span>
 
     @GetMapping(&quot;/login&quot;)
     String login(@AuthenticationPrincipal PrincipalePicus principale, Model modello) {
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (principale != null) {</span>
-<span class="nc" id="L63">            return &quot;redirect:/&quot;;</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (principale != null) {</span>
+<span class="nc" id="L66">            return &quot;redirect:/&quot;;</span>
         }
-<span class="fc" id="L65">        modello.addAttribute(&quot;demo&quot;, ambiente.acceptsProfiles(Profiles.of(&quot;demo&quot;)));</span>
-<span class="fc" id="L66">        modello.addAttribute(&quot;urlStatoServizi&quot;, linkStatoServizi.indirizzo());</span>
-<span class="fc" id="L67">        return &quot;login&quot;;</span>
+<span class="fc" id="L68">        modello.addAttribute(&quot;demo&quot;, ambiente.acceptsProfiles(Profiles.of(&quot;demo&quot;)));</span>
+<span class="fc" id="L69">        modello.addAttribute(&quot;urlStatoServizi&quot;, linkStatoServizi.indirizzo());</span>
+<span class="fc" id="L70">        return &quot;login&quot;;</span>
     }
 
     @GetMapping({&quot;/&quot;, &quot;/dashboard&quot;})
     String home(IdentitaAutenticata identita) {
-<span class="fc" id="L72">        return &quot;redirect:/&quot; + vistaArea(identita.ruolo());</span>
+<span class="fc" id="L75">        return &quot;redirect:/&quot; + vistaArea(identita.ruolo());</span>
     }
 
     @GetMapping({&quot;/banco/dashboard&quot;, &quot;/opt/dashboard&quot;, &quot;/operatore/dashboard&quot;})
     String dashboard(IdentitaAutenticata identita, Model modello, HttpServletRequest richiesta) {
-<span class="fc" id="L77">        var account = utenze.cercaAccount(identita.accountId())</span>
-<span class="pc" id="L78">                .orElseThrow(() -&gt; new AccessDeniedException(&quot;Account non disponibile&quot;));</span>
-<span class="fc" id="L79">        modello.addAttribute(&quot;utente&quot;, account);</span>
+<span class="fc" id="L80">        var account = utenze.cercaAccount(identita.accountId())</span>
+<span class="pc" id="L81">                .orElseThrow(() -&gt; new AccessDeniedException(&quot;Account non disponibile&quot;));</span>
+<span class="fc" id="L82">        modello.addAttribute(&quot;utente&quot;, account);</span>
 
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (identita.ruolo() == RuoloUtente.BANCO) {</span>
-<span class="fc" id="L82">            var comuni = catalogo.comuniSelezionabili();</span>
-<span class="fc" id="L83">            modello.addAttribute(&quot;comuni&quot;, comuni);</span>
-<span class="fc" id="L84">            modello.addAttribute(&quot;nomiComuni&quot;, comuni.stream()</span>
-<span class="fc" id="L85">                    .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));</span>
-<span class="fc" id="L86">            aggiungiElencoAccount(modello, RicercaAccount.PRIMA_PAGINA);</span>
-<span class="fc" id="L87">            modello.addAttribute(&quot;optElenco&quot;, amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT));</span>
-<span class="fc" id="L88">            modello.addAttribute(&quot;sbloccoImpostazioni&quot;, sbloccoImpostazioni.stato(richiesta));</span>
-<span class="fc bfc" id="L89" title="All 2 branches covered.">        } else if (identita.ruolo() == RuoloUtente.OPT) {</span>
-<span class="fc" id="L90">            amministrazione.consultaPropriaOpt(identita).ifPresent(profilo -&gt; {</span>
-<span class="fc" id="L91">                modello.addAttribute(&quot;profiloOpt&quot;, profilo);</span>
-<span class="fc" id="L92">                modello.addAttribute(&quot;comuneProfiloOpt&quot;,</span>
-<span class="fc" id="L93">                        catalogo.etichettaComune(profilo.comuneCodice()).orElse(profilo.comuneCodice()));</span>
-<span class="fc" id="L94">            });</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (identita.ruolo() == RuoloUtente.BANCO) {</span>
+<span class="fc" id="L85">            var comuni = catalogo.comuniSelezionabili();</span>
+<span class="fc" id="L86">            modello.addAttribute(&quot;comuni&quot;, comuni);</span>
+<span class="fc" id="L87">            modello.addAttribute(&quot;nomiComuni&quot;, comuni.stream()</span>
+<span class="fc" id="L88">                    .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));</span>
+<span class="fc" id="L89">            aggiungiElencoAccount(modello, RicercaAccount.PRIMA_PAGINA);</span>
+<span class="fc" id="L90">            modello.addAttribute(&quot;optElenco&quot;, amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT));</span>
+<span class="fc" id="L91">            modello.addAttribute(&quot;sbloccoImpostazioni&quot;, sbloccoImpostazioni.stato(richiesta));</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        } else if (identita.ruolo() == RuoloUtente.OPT) {</span>
+<span class="fc" id="L93">            amministrazione.consultaPropriaOpt(identita).ifPresent(profilo -&gt; {</span>
+<span class="fc" id="L94">                modello.addAttribute(&quot;profiloOpt&quot;, profilo);</span>
+<span class="fc" id="L95">                modello.addAttribute(&quot;comuneProfiloOpt&quot;,</span>
+<span class="fc" id="L96">                        catalogo.etichettaComune(profilo.comuneCodice()).orElse(profilo.comuneCodice()));</span>
+<span class="fc" id="L97">            });</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        } else if (identita.ruolo() == RuoloUtente.OPERATORE) {</span>
+<span class="fc" id="L99">            modello.addAttribute(&quot;profiloOperatore&quot;, profiliOperatore.consulta(identita));</span>
         }
-<span class="fc" id="L96">        return vistaArea(identita.ruolo());</span>
+<span class="fc" id="L101">        return vistaArea(identita.ruolo());</span>
     }
 
     /**
@@ -105,31 +110,31 @@ class AreaController {
     String elencoAccount(Model modello, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String ruolo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L108">        var elenco = aggiungiElencoAccount(modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));</span>
-<span class="fc" id="L109">        var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)</span>
-<span class="fc" id="L110">                .filter(Objects::nonNull).collect(Collectors.toSet());</span>
-<span class="fc" id="L111">        modello.addAttribute(&quot;nomiComuni&quot;, catalogo.nomiComuni(codici));</span>
-<span class="fc" id="L112">        return &quot;banco/dashboard :: elencoAccount&quot;;</span>
+<span class="fc" id="L113">        var elenco = aggiungiElencoAccount(modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));</span>
+<span class="fc" id="L114">        var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)</span>
+<span class="fc" id="L115">                .filter(Objects::nonNull).collect(Collectors.toSet());</span>
+<span class="fc" id="L116">        modello.addAttribute(&quot;nomiComuni&quot;, catalogo.nomiComuni(codici));</span>
+<span class="fc" id="L117">        return &quot;banco/dashboard :: elencoAccount&quot;;</span>
     }
 
     @ExceptionHandler(ParametriElencoNonValidiException.class)
     ResponseEntity&lt;ErroreApi&gt; parametriElencoNonValidi(ParametriElencoNonValidiException ex) {
-<span class="fc" id="L117">        return ex.risposta();</span>
+<span class="fc" id="L122">        return ex.risposta();</span>
     }
 
     /** Una pagina di account con i dati per i controlli di pagina e i conteggi per stato di tutti gli account. */
     private List&lt;AccountAmministrativo&gt; aggiungiElencoAccount(Model modello, RicercaAccount ricerca) {
-<span class="fc" id="L122">        Pagina&lt;AccountAmministrativo&gt; pagina = elencoAccount.cerca(ricerca);</span>
-<span class="fc" id="L123">        Map&lt;String, Long&gt; perStato = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L124">        elencoAccount.contaPerStato().forEach((stato, numero) -&gt; perStato.put(stato.name(), numero));</span>
-<span class="fc" id="L125">        modello.addAttribute(&quot;accountElenco&quot;, pagina.elementi());</span>
-<span class="fc" id="L126">        modello.addAttribute(&quot;paginaAccount&quot;, pagina);</span>
-<span class="fc" id="L127">        modello.addAttribute(&quot;accountPerStato&quot;, perStato);</span>
-<span class="fc" id="L128">        return pagina.elementi();</span>
+<span class="fc" id="L127">        Pagina&lt;AccountAmministrativo&gt; pagina = elencoAccount.cerca(ricerca);</span>
+<span class="fc" id="L128">        Map&lt;String, Long&gt; perStato = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L129">        elencoAccount.contaPerStato().forEach((stato, numero) -&gt; perStato.put(stato.name(), numero));</span>
+<span class="fc" id="L130">        modello.addAttribute(&quot;accountElenco&quot;, pagina.elementi());</span>
+<span class="fc" id="L131">        modello.addAttribute(&quot;paginaAccount&quot;, pagina);</span>
+<span class="fc" id="L132">        modello.addAttribute(&quot;accountPerStato&quot;, perStato);</span>
+<span class="fc" id="L133">        return pagina.elementi();</span>
     }
 
     private static String vistaArea(RuoloUtente ruolo) {
-<span class="fc" id="L132">        return ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;;</span>
+<span class="fc" id="L137">        return ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

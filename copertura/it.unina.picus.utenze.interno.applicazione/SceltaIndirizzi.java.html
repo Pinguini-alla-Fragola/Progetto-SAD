@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SceltaIndirizzi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">SceltaIndirizzi.java</span></div><h1>SceltaIndirizzi.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Optional;
+import java.util.UUID;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.utenze.interno.applicazione.Geocodificatore.Coordinate;
+
+/**
+ * Firma gli indirizzi suggeriti all'OPT, così il salvataggio accetta solo un indirizzo scelto dall'elenco: via,
+ * civico e coordinate vengono dal servizio di localizzazione, mai dal browser. La firma vale per l'OPT e il comune a
+ * cui è stato suggerito l'indirizzo e scade dopo {@code DURATA}.
+ *
+ * &lt;p&gt;La chiave è casuale e resta in memoria: dopo un riavvio una scelta ancora aperta va ripetuta. Il contenuto della
+ * scelta è leggibile da chi la riceve (sono dati che il browser ha già), ma non modificabile.&lt;/p&gt;
+ */
+@Component
+class SceltaIndirizzi {
+
+<span class="fc" id="L32">    static final Duration DURATA = Duration.ofMinutes(30);</span>
+    /** Una scelta valida è lunga poche centinaia di caratteri: oltre non si decodifica nemmeno. */
+    static final int LUNGHEZZA_MASSIMA = 1_024;
+    private static final String ALGORITMO = &quot;HmacSHA256&quot;;
+    private static final String SEPARATORE = &quot;\n&quot;;
+    private static final int PARTI = 6;
+
+    private final SecretKeySpec chiave;
+    private final Clock clock;
+
+<span class="fc" id="L42">    SceltaIndirizzi(Clock clock) {</span>
+<span class="fc" id="L43">        byte[] casuale = new byte[32];</span>
+<span class="fc" id="L44">        new SecureRandom().nextBytes(casuale);</span>
+<span class="fc" id="L45">        this.chiave = new SecretKeySpec(casuale, ALGORITMO);</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * Firma un indirizzo suggerito.
+     *
+     * @param opt OPT a cui si suggerisce
+     * @param comuneCodice comune del profilo al momento del suggerimento
+     * @param indirizzo via e numero civico già normalizzati
+     * @param punto coordinate dell'indirizzo
+     * @return scelta firmata, da rimandare al salvataggio
+     */
+    String firma(UUID opt, String comuneCodice, String indirizzo, Coordinate punto) {
+<span class="fc" id="L59">        long scadenza = Instant.now(clock).plus(DURATA).getEpochSecond();</span>
+<span class="fc" id="L60">        String contenuto = String.join(SEPARATORE, opt.toString(), comuneCodice, indirizzo,</span>
+<span class="fc" id="L61">                Double.toString(punto.latitudine()), Double.toString(punto.longitudine()), Long.toString(scadenza));</span>
+<span class="fc" id="L62">        byte[] byteContenuto = contenuto.getBytes(StandardCharsets.UTF_8);</span>
+<span class="fc" id="L63">        Base64.Encoder base64 = Base64.getUrlEncoder().withoutPadding();</span>
+<span class="fc" id="L64">        return base64.encodeToString(byteContenuto) + &quot;.&quot; + base64.encodeToString(impronta(byteContenuto));</span>
+    }
+
+    /**
+     * Controlla una scelta firmata.
+     *
+     * @param scelta testo ricevuto dal browser
+     * @param opt OPT che salva
+     * @param comuneCodice comune attuale del profilo
+     * @return l'indirizzo con le coordinate, oppure vuoto se la scelta è alterata, scaduta, di un'altra OPT o di un
+     *         altro comune
+     */
+    Optional&lt;SedeScelta&gt; verifica(String scelta, UUID opt, String comuneCodice) {
+<span class="fc bfc" id="L77" title="All 4 branches covered.">        if (scelta == null || scelta.length() &gt; LUNGHEZZA_MASSIMA) {</span>
+<span class="fc" id="L78">            return Optional.empty();</span>
+        }
+<span class="fc" id="L80">        int punto = scelta.indexOf('.');</span>
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (punto &lt;= 0 || scelta.indexOf('.', punto + 1) &gt;= 0) {</span>
+<span class="fc" id="L82">            return Optional.empty();</span>
+        }
+        byte[] contenuto;
+        byte[] firma;
+        try {
+<span class="fc" id="L87">            Base64.Decoder base64 = Base64.getUrlDecoder();</span>
+<span class="fc" id="L88">            contenuto = base64.decode(scelta.substring(0, punto));</span>
+<span class="fc" id="L89">            firma = base64.decode(scelta.substring(punto + 1));</span>
+<span class="fc" id="L90">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L91">            return Optional.empty();</span>
+<span class="fc" id="L92">        }</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (!MessageDigest.isEqual(impronta(contenuto), firma)) {</span>
+<span class="fc" id="L94">            return Optional.empty();</span>
+        }
+<span class="fc" id="L96">        String[] parti = new String(contenuto, StandardCharsets.UTF_8).split(SEPARATORE, -1);</span>
+<span class="pc bpc" id="L97" title="1 of 6 branches missed.">        if (parti.length != PARTI || !parti[0].equals(opt.toString()) || !parti[1].equals(comuneCodice)</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                || Long.parseLong(parti[5]) &lt; Instant.now(clock).getEpochSecond()) {</span>
+<span class="fc" id="L99">            return Optional.empty();</span>
+        }
+<span class="fc" id="L101">        return Optional.of(new SedeScelta(parti[2],</span>
+<span class="fc" id="L102">                new Coordinate(Double.parseDouble(parti[3]), Double.parseDouble(parti[4]))));</span>
+    }
+
+    private byte[] impronta(byte[] contenuto) {
+        try {
+<span class="fc" id="L107">            Mac mac = Mac.getInstance(ALGORITMO);</span>
+<span class="fc" id="L108">            mac.init(chiave);</span>
+<span class="fc" id="L109">            return mac.doFinal(contenuto);</span>
+<span class="nc" id="L110">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L111">            throw new IllegalStateException(&quot;HMAC-SHA256 non disponibile&quot;, e);</span>
+        }
+    }
+
+    /**
+     * Indirizzo scelto dall'elenco, con la sua posizione.
+     *
+     * @param indirizzo via e numero civico
+     * @param punto coordinate
+     */
+<span class="fc" id="L121">    record SedeScelta(String indirizzo, Coordinate punto) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

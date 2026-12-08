@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#cerca(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">cerca(String, String, String)</a></li>
+<li><a href="#suggerisci(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">suggerisci(String, String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -74,12 +74,12 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Known Implementing Classes:</dt>
-<dd><code><a href="../localizzazione/GeocodificatoreNominatim.html" title="class in it.unina.picus.utenze.interno.localizzazione">GeocodificatoreNominatim</a></code></dd>
+<dd><code><a href="../localizzazione/GeocodificatorePhoton.html" title="class in it.unina.picus.utenze.interno.localizzazione">GeocodificatorePhoton</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">Geocodificatore</span></div>
-<div class="block">Porta verso il servizio che converte un indirizzo in coordinate.</div>
+<div class="block">Porta verso il servizio che suggerisce gli indirizzi esistenti, con le loro coordinate, mentre si scrive.</div>
 </div>
 </section>
 <section class="summary">
@@ -98,6 +98,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Punto WGS84.</div>
 </div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="Geocodificatore.IndirizzoTrovato.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.IndirizzoTrovato</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Indirizzo esistente, come lo conosce OpenStreetMap.</div>
+</div>
 </div>
 </section>
 </li>
@@ -112,12 +117,12 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="Geocodificatore.Coordinate.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.Coordinate</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cerca(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">cerca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="Geocodificatore.IndirizzoTrovato.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.IndirizzoTrovato</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#suggerisci(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">suggerisci</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provincia)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Cerca un indirizzo dentro un comune campano.</div>
+<div class="block">Suggerisce vie e numeri civici di un comune campano che corrispondono al testo scritto finora.</div>
 </div>
 </div>
 </div>
@@ -134,20 +139,20 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="cerca(java.lang.String,java.lang.String,java.lang.String)">
-<h3>cerca</h3>
+<section class="detail" id="suggerisci(java.lang.String,java.lang.String,java.lang.String)">
+<h3>suggerisci</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="Geocodificatore.Coordinate.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.Coordinate</a>&gt;</span>&nbsp;<span class="element-name">cerca</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="Geocodificatore.IndirizzoTrovato.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.IndirizzoTrovato</a>&gt;</span>&nbsp;<span class="element-name">suggerisci</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provincia)</span></div>
-<div class="block">Cerca un indirizzo dentro un comune campano.</div>
+<div class="block">Suggerisce vie e numeri civici di un comune campano che corrispondono al testo scritto finora.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>indirizzo</code> - via e numero civico</dd>
+<dd><code>testo</code> - parte di via e numero civico, già ripulita</dd>
 <dd><code>comune</code> - nome ufficiale del comune</dd>
 <dd><code>provincia</code> - provincia del comune, se nota</dd>
 <dt>Returns:</dt>
-<dd>coordinate, oppure vuoto se l'indirizzo non si trova</dd>
+<dd>indirizzi trovati nel comune, dal più pertinente; vuoto se non ce ne sono</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../api/LocalizzazioneNonDisponibileException.html" title="class in it.unina.picus.utenze.api">LocalizzazioneNonDisponibileException</a></code> - se il servizio non risponde</dd>
 </dl>

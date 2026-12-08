@@ -62,7 +62,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaSede(IdentitaAutenticata)</a></li>
-<li><a href="#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">aggiornaSede(IdentitaAutenticata, String)</a></li>
 <li><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,byte%5B%5D)" tabindex="0">aggiornaFoto(IdentitaAutenticata, byte[])</a></li>
 <li><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">rimuoviFoto(IdentitaAutenticata)</a></li>
 <li><a href="#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" tabindex="0">posizioniOpt(IdentitaAutenticata, Set)</a></li>
@@ -85,7 +84,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">SediOptApi</span></div>
 <div class="block">Sede e foto profilo delle OPT, con cui la mappa degli erogatori mostra ogni OPT nel punto in cui si trova.
-La sede si converte in coordinate quando l'OPT la salva; la foto si salva già ridimensionata.</div>
+La sede arriva con le coordinate quando l'OPT la sceglie tra gli indirizzi suggeriti; la foto si salva già
+ridimensionata.</div>
 </div>
 </section>
 <section class="summary">
@@ -135,31 +135,25 @@ La sede si converte in coordinate quando l'OPT la salva; la foto si salva già r
 <div class="block">Sostituisce la foto profilo dell'OPT autenticata con l'immagine indicata, ridimensionata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">aggiornaSede</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">consultaSede</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Salva l'indirizzo della sede dell'OPT autenticata e ne ricava le coordinate nel suo comune.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">consultaSede</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge sede e foto dell'OPT autenticata.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">foto</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">foto</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Foto profilo di un'OPT, visibile al Banco e all'OPT stessa.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" class="member-name-link">posizioniOpt</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" class="member-name-link">posizioniOpt</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Posizioni delle OPT attive indicate, per la mappa del Banco.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Toglie la foto profilo dell'OPT autenticata: sulla mappa torna l'icona predefinita.</div>
 </div>
 </div>
@@ -187,26 +181,6 @@ La sede si converte in coordinate quando l'OPT la salva; la foto si salva già r
 <dd><code>opt</code> - identità ricavata dal server</dd>
 <dt>Returns:</dt>
 <dd>sede corrente, con campi vuoti se non è ancora indicata</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
-<h3>aggiornaSede</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaSede</span><wbr><span class="parameters">(<a href="IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</span></div>
-<div class="block">Salva l'indirizzo della sede dell'OPT autenticata e ne ricava le coordinate nel suo comune.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>opt</code> - identità ricavata dal server</dd>
-<dd><code>indirizzo</code> - via e numero civico, senza il comune già presente nel profilo</dd>
-<dt>Returns:</dt>
-<dd>sede aggiornata</dd>
-<dt>Throws:</dt>
-<dd><code><a href="SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a></code> - se l'indirizzo non è valido o non si trova nel comune</dd>
-<dd><code><a href="LocalizzazioneNonDisponibileException.html" title="class in it.unina.picus.utenze.api">LocalizzazioneNonDisponibileException</a></code> - se il servizio che converte gli indirizzi non risponde</dd>
 </dl>
 </div>
 </section>

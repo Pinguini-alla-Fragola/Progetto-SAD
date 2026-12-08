@@ -76,6 +76,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elenca(IdentitaAutenticata)</a></li>
 <li><a href="#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.PasskeyController.NuovaPasskeyJson,jakarta.servlet.http.HttpServletRequest)" tabindex="0">avviaRegistrazione(IdentitaAutenticata, PasskeyController.NuovaPasskeyJson, HttpServletRequest)</a></li>
 <li><a href="#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest)" tabindex="0">concludiRegistrazione(IdentitaAutenticata, RispostaPasskeyJson, HttpServletRequest)</a></li>
+<li><a href="#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.PasskeyController.NomePasskeyJson)" tabindex="0">rinomina(IdentitaAutenticata, UUID, PasskeyController.NomePasskeyJson)</a></li>
 <li><a href="#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.PasskeyController.ConfermaPasswordJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">rimuovi(IdentitaAutenticata, UUID, PasskeyController.ConfermaPasswordJson, HttpServletRequest, HttpServletResponse)</a></li>
 </ol>
 </li>
@@ -98,7 +99,8 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">PasskeyController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Passkey dell'account autenticato, per tutti e tre i ruoli. Registrare e rimuovere richiedono la password
-dell'account nel corpo della richiesta, verificata dal server; le password errate sono limitate per account.</div>
+dell'account nel corpo della richiesta, verificata dal server; le password errate sono limitate per account.
+Cambiare il nome non la richiede.</div>
 </div>
 </section>
 <section class="summary">
@@ -118,8 +120,13 @@ dell'account nel corpo della richiesta, verificata dal server; le password errat
 <div class="block">Conferma dell'identità per la rimozione.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="PasskeyController.NuovaPasskeyJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></code></div>
+<div class="col-second odd-row-color"><code><a href="PasskeyController.NomePasskeyJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController.NomePasskeyJson</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Nuovo nome di una passkey.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="PasskeyController.NuovaPasskeyJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Avvio della registrazione.</div>
 </div>
 </div>
@@ -185,6 +192,11 @@ dell'account nel corpo della richiesta, verificata dal server; le password errat
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta,
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.PasskeyController.NomePasskeyJson)" class="member-name-link">rinomina</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="PasskeyController.NomePasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NomePasskeyJson</a>&nbsp;corpo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -268,6 +280,20 @@ dell'account nel corpo della richiesta, verificata dal server; le password errat
  @RequestBody
  <a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.PasskeyController.NomePasskeyJson)">
+<h3>rinomina</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/{id}/etichetta",
+            consumes="application/json")
+</span><span class="return-type"><a href="../interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></span>&nbsp;<span class="element-name">rinomina</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ @PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ @RequestBody
+ <a href="PasskeyController.NomePasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NomePasskeyJson</a>&nbsp;corpo)</span></div>
 </div>
 </section>
 </li>

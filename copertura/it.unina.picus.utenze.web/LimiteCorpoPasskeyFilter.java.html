@@ -39,40 +39,41 @@ class LimiteCorpoPasskeyFilter extends OncePerRequestFilter {
 <span class="fc" id="L39">    private static final RequestMatcher LIMITATE = new OrRequestMatcher(</span>
 <span class="fc" id="L40">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/passkey/**&quot;),</span>
 <span class="fc" id="L41">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/utenze/passkey/**&quot;),</span>
-<span class="fc" id="L42">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/impostazioni/sblocco/passkey/**&quot;));</span>
+<span class="fc" id="L42">            PERCORSO.matcher(HttpMethod.PUT, &quot;/api/utenze/passkey/**&quot;),</span>
+<span class="fc" id="L43">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/impostazioni/sblocco/passkey/**&quot;));</span>
 
     private final JsonMapper json;
 
-<span class="fc" id="L46">    LimiteCorpoPasskeyFilter(JsonMapper json) {</span>
-<span class="fc" id="L47">        this.json = json;</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L47">    LimiteCorpoPasskeyFilter(JsonMapper json) {</span>
+<span class="fc" id="L48">        this.json = json;</span>
+<span class="fc" id="L49">    }</span>
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        return !LIMITATE.matches(request);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        return !LIMITATE.matches(request);</span>
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (request.getContentLengthLong() &gt; LIMITE_BYTE) {</span>
-<span class="fc" id="L59">            rifiuta(response);</span>
-<span class="fc" id="L60">            return;</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (request.getContentLengthLong() &gt; LIMITE_BYTE) {</span>
+<span class="fc" id="L60">            rifiuta(response);</span>
+<span class="fc" id="L61">            return;</span>
         }
-<span class="fc" id="L62">        byte[] corpo = request.getInputStream().readNBytes(LIMITE_BYTE + 1);</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (corpo.length &gt; LIMITE_BYTE) {</span>
-<span class="nc" id="L64">            rifiuta(response);</span>
-<span class="nc" id="L65">            return;</span>
+<span class="fc" id="L63">        byte[] corpo = request.getInputStream().readNBytes(LIMITE_BYTE + 1);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if (corpo.length &gt; LIMITE_BYTE) {</span>
+<span class="nc" id="L65">            rifiuta(response);</span>
+<span class="nc" id="L66">            return;</span>
         }
-<span class="fc" id="L67">        chain.doFilter(new RichiestaInMemoria(request, corpo), response);</span>
-<span class="fc" id="L68">    }</span>
+<span class="fc" id="L68">        chain.doFilter(new RichiestaInMemoria(request, corpo), response);</span>
+<span class="fc" id="L69">    }</span>
 
     private void rifiuta(HttpServletResponse response) throws IOException {
-<span class="fc" id="L71">        response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());</span>
-<span class="fc" id="L72">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
-<span class="fc" id="L73">        json.writeValue(response.getOutputStream(),</span>
-<span class="fc" id="L74">                ErroreApi.risposta(HttpStatus.PAYLOAD_TOO_LARGE, MESSAGGIO).getBody());</span>
-<span class="fc" id="L75">    }</span>
+<span class="fc" id="L72">        response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());</span>
+<span class="fc" id="L73">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L74">        json.writeValue(response.getOutputStream(),</span>
+<span class="fc" id="L75">                ErroreApi.risposta(HttpStatus.PAYLOAD_TOO_LARGE, MESSAGGIO).getBody());</span>
+<span class="fc" id="L76">    }</span>
 
     /** Ripropone il corpo già letto, così il resto della catena lo legge normalmente. */
     private static final class RichiestaInMemoria extends HttpServletRequestWrapper {
@@ -80,50 +81,50 @@ class LimiteCorpoPasskeyFilter extends OncePerRequestFilter {
         private final byte[] corpo;
 
         RichiestaInMemoria(HttpServletRequest request, byte[] corpo) {
-<span class="fc" id="L83">            super(request);</span>
-<span class="fc" id="L84">            this.corpo = corpo;</span>
-<span class="fc" id="L85">        }</span>
+<span class="fc" id="L84">            super(request);</span>
+<span class="fc" id="L85">            this.corpo = corpo;</span>
+<span class="fc" id="L86">        }</span>
 
         @Override
         public ServletInputStream getInputStream() {
-<span class="fc" id="L89">            ByteArrayInputStream origine = new ByteArrayInputStream(corpo);</span>
-<span class="fc" id="L90">            return new ServletInputStream() {</span>
+<span class="fc" id="L90">            ByteArrayInputStream origine = new ByteArrayInputStream(corpo);</span>
+<span class="fc" id="L91">            return new ServletInputStream() {</span>
                 @Override
                 public int read() {
-<span class="fc" id="L93">                    return origine.read();</span>
+<span class="fc" id="L94">                    return origine.read();</span>
                 }
 
                 @Override
                 public boolean isFinished() {
-<span class="nc bnc" id="L98" title="All 2 branches missed.">                    return origine.available() == 0;</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">                    return origine.available() == 0;</span>
                 }
 
                 @Override
                 public boolean isReady() {
-<span class="nc" id="L103">                    return true;</span>
+<span class="nc" id="L104">                    return true;</span>
                 }
 
                 @Override
                 public void setReadListener(ReadListener listener) {
-<span class="nc" id="L108">                    throw new UnsupportedOperationException();</span>
+<span class="nc" id="L109">                    throw new UnsupportedOperationException();</span>
                 }
             };
         }
 
         @Override
         public BufferedReader getReader() throws IOException {
-<span class="nc bnc" id="L115" title="All 2 branches missed.">            String codifica = getCharacterEncoding() == null ? &quot;UTF-8&quot; : getCharacterEncoding();</span>
-<span class="nc" id="L116">            return new BufferedReader(new InputStreamReader(getInputStream(), codifica));</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            String codifica = getCharacterEncoding() == null ? &quot;UTF-8&quot; : getCharacterEncoding();</span>
+<span class="nc" id="L117">            return new BufferedReader(new InputStreamReader(getInputStream(), codifica));</span>
         }
 
         @Override
         public int getContentLength() {
-<span class="fc" id="L121">            return corpo.length;</span>
+<span class="fc" id="L122">            return corpo.length;</span>
         }
 
         @Override
         public long getContentLengthLong() {
-<span class="nc" id="L126">            return corpo.length;</span>
+<span class="nc" id="L127">            return corpo.length;</span>
         }
     }
 }

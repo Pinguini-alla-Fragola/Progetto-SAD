@@ -15,7 +15,8 @@ public interface RecapitiAccountApi {
      * avvisi.
      *
      * @param accountId account da avvisare
-     * @return email e nome dell'account, oppure vuoto se l'account non esiste o non è attivo
+     * @return email e nome dell'account, oppure vuoto se l'account non esiste o non è attivo; per un'OPT che ha
+     *         indicato l'email del referente, quella al posto dell'email di accesso
      */
     Optional&lt;Recapito&gt; recapitoAttivo(UUID accountId);
 
@@ -25,12 +26,12 @@ public interface RecapitiAccountApi {
      * @param email indirizzo associato all'account
      * @param nomeVisualizzato nome dell'organizzazione o dell'operatore, per il saluto
      */
-<span class="fc" id="L28">    record Recapito(String email, String nomeVisualizzato) {</span>
+<span class="fc" id="L29">    record Recapito(String email, String nomeVisualizzato) {</span>
 
         /** Il testo del record non riporta l'indirizzo, così non finisce nei log per errore. */
         @Override
         public String toString() {
-<span class="nc" id="L33">            return &quot;Recapito[email=&lt;nascosta&gt;]&quot;;</span>
+<span class="nc" id="L34">            return &quot;Recapito[email=&lt;nascosta&gt;]&quot;;</span>
         }
     }
 }

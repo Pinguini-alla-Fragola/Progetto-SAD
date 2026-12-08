@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioProfiliOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ServizioProfiliOpt.java</span></div><h1>ServizioProfiliOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
+import it.unina.picus.utenze.api.RiferimentiCatalogo.LuogoComune;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.applicazione.Geocodificatore.IndirizzoTrovato;
+import it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi.SedeScelta;
+import it.unina.picus.utenze.interno.dominio.DatiProfiloOpt;
+import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
+import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
+import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
+
+/**
+ * Profilo dell'OPT. I suggerimenti passano dalla rete: si cercano fuori dalla transazione, così una risposta lenta
+ * del servizio non tiene aperta una connessione al database. Il salvataggio non usa la rete: la sede arriva già con
+ * le coordinate, in una scelta firmata dal server. Prende il lock dell'account, come la revoca e l'importazione CSV:
+ * un'OPT revocata nel frattempo non salva più nulla e un cambio di comune concorrente rende la scelta non valida.
+ */
+@Service
+class ServizioProfiliOpt implements ProfiliOpt {
+
+    static final String SCELTA_NON_VALIDA = &quot;Scegli di nuovo l'indirizzo dall'elenco&quot;;
+    private static final String SOLO_OPT_ATTIVA = &quot;Il profilo lo gestisce l'organizzazione stessa&quot;;
+
+    private final AccountRepository accounts;
+    private final ProfiloOptRepository profili;
+    private final RiferimentiCatalogo catalogo;
+    private final Geocodificatore geocodificatore;
+    private final SceltaIndirizzi scelte;
+    private final TransactionTemplate scrittura;
+    private final TransactionTemplate lettura;
+
+    ServizioProfiliOpt(AccountRepository accounts, ProfiloOptRepository profili, RiferimentiCatalogo catalogo,
+<span class="fc" id="L49">            Geocodificatore geocodificatore, SceltaIndirizzi scelte, PlatformTransactionManager transazioni) {</span>
+<span class="fc" id="L50">        this.accounts = accounts;</span>
+<span class="fc" id="L51">        this.profili = profili;</span>
+<span class="fc" id="L52">        this.catalogo = catalogo;</span>
+<span class="fc" id="L53">        this.geocodificatore = geocodificatore;</span>
+<span class="fc" id="L54">        this.scelte = scelte;</span>
+<span class="fc" id="L55">        this.scrittura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L56">        this.lettura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L57">        this.lettura.setReadOnly(true);</span>
+<span class="fc" id="L58">    }</span>
+
+    @Override
+    public ProfiloOpt consulta(IdentitaAutenticata opt) {
+<span class="fc" id="L62">        UUID id = idOpt(opt);</span>
+<span class="fc" id="L63">        return lettura.execute(stato -&gt; {</span>
+<span class="fc" id="L64">            verificaAttiva(accounts.findById(id).orElse(null));</span>
+<span class="fc" id="L65">            return vista(profilo(id));</span>
+        });
+    }
+
+    @Override
+    public List&lt;IndirizzoSuggerito&gt; suggerisciIndirizzi(IdentitaAutenticata opt, String testo) {
+<span class="fc" id="L71">        UUID id = idOpt(opt);</span>
+<span class="fc" id="L72">        String comuneCodice = lettura.execute(stato -&gt; {</span>
+<span class="fc" id="L73">            verificaAttiva(accounts.findById(id).orElse(null));</span>
+<span class="fc" id="L74">            return profilo(id).getComuneCodice();</span>
+        });
+<span class="fc" id="L76">        var cercato = IndirizzoSede.testoDiRicerca(testo);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (cercato.isEmpty()) {</span>
+<span class="fc" id="L78">            return List.of();</span>
+        }
+<span class="fc" id="L80">        LuogoComune luogo = catalogo.luogoComune(comuneCodice).orElseThrow(() -&gt;</span>
+<span class="nc" id="L81">                new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo non è più nel catalogo&quot;));</span>
+<span class="fc" id="L82">        List&lt;IndirizzoSuggerito&gt; suggeriti = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (IndirizzoTrovato trovato : geocodificatore.suggerisci(cercato.get(), luogo.nome(), luogo.provincia())) {</span>
+<span class="fc" id="L84">            suggeriti.add(new IndirizzoSuggerito(trovato.indirizzo(), dettaglio(trovato, luogo.nome()),</span>
+<span class="fc" id="L85">                    scelta(id, comuneCodice, trovato)));</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">        return List.copyOf(suggeriti);</span>
+    }
+
+    @Override
+    public ProfiloOpt aggiorna(IdentitaAutenticata opt, ModificaProfiloOpt modifica) {
+<span class="fc" id="L92">        UUID id = idOpt(opt);</span>
+<span class="fc" id="L93">        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.orariApertura(), modifica.nome(), modifica.cognome(),</span>
+<span class="fc" id="L94">                modifica.telefono(), modifica.email());</span>
+<span class="fc" id="L95">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L96">            verificaAttiva(accounts.findByIdForUpdate(id).orElse(null));</span>
+<span class="fc" id="L97">            ProfiloOptJpa profilo = profilo(id);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (modifica.sede() != null) {</span>
+                // La scelta vale per il comune di quando è stata suggerita: se il Banco l'ha cambiato, va ripetuta.
+<span class="fc" id="L100">                SedeScelta sede = scelte.verifica(modifica.sede(), id, profilo.getComuneCodice())</span>
+<span class="fc" id="L101">                        .orElseThrow(() -&gt; new ProfiloNonValidoException(Map.of(IndirizzoSede.CAMPO, SCELTA_NON_VALIDA)));</span>
+<span class="fc" id="L102">                profilo.aggiornaSede(sede.indirizzo(), sede.punto().latitudine(), sede.punto().longitudine());</span>
+            }
+<span class="fc" id="L104">            profilo.aggiornaDati(dati);</span>
+<span class="fc" id="L105">            return vista(profilo);</span>
+        });
+    }
+
+    /** @return la scelta firmata, oppure {@code null} se l'indirizzo non ha il civico o non è ammesso come sede */
+    private String scelta(UUID opt, String comuneCodice, IndirizzoTrovato trovato) {
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (trovato.civico() == null) {</span>
+<span class="fc" id="L112">            return null;</span>
+        }
+        try {
+<span class="fc" id="L115">            String indirizzo = IndirizzoSede.normalizza(trovato.indirizzo());</span>
+<span class="fc" id="L116">            return scelte.firma(opt, comuneCodice, indirizzo, trovato.punto());</span>
+<span class="nc" id="L117">        } catch (SedeOptNonValidaException e) {</span>
+<span class="nc" id="L118">            return null;</span>
+        }
+    }
+
+    /** CAP e comune, poi il quartiere: &quot;80134 Napoli · Montecalvario&quot;. */
+    private static String dettaglio(IndirizzoTrovato trovato, String comune) {
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        String luogo = trovato.cap() == null ? comune : trovato.cap() + &quot; &quot; + comune;</span>
+<span class="pc bpc" id="L125" title="1 of 4 branches missed.">        return trovato.zona() == null || trovato.zona().equalsIgnoreCase(comune) ? luogo : luogo + &quot; · &quot; + trovato.zona();</span>
+    }
+
+    private static UUID idOpt(IdentitaAutenticata opt) {
+<span class="pc bpc" id="L129" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.accountId() != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT,</span>
+                SOLO_OPT_ATTIVA);
+<span class="fc" id="L131">        return opt.accountId();</span>
+    }
+
+    private static void verificaAttiva(AccountJpa account) {
+<span class="pc bpc" id="L135" title="3 of 6 branches missed.">        boolean attiva = account != null &amp;&amp; account.haRuolo(RuoloUtente.OPT) &amp;&amp; account.isAttivo();</span>
+<span class="fc" id="L136">        ControlloAccesso.richiedi(attiva, SOLO_OPT_ATTIVA);</span>
+<span class="fc" id="L137">    }</span>
+
+    private ProfiloOptJpa profilo(UUID id) {
+<span class="pc" id="L140">        return profili.findById(id).orElseThrow(() -&gt; new IllegalStateException(&quot;Profilo dell'OPT mancante&quot;));</span>
+    }
+
+    private static ProfiloOpt vista(ProfiloOptJpa profilo) {
+<span class="fc" id="L144">        return new ProfiloOpt(profilo.getSedeIndirizzo(), profilo.getOrariApertura(), profilo.referente().orElse(null));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

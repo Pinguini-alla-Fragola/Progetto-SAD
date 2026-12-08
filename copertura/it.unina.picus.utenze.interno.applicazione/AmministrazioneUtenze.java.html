@@ -61,8 +61,11 @@ public interface AmministrazioneUtenze {
      * @param codiceStruttura identificativo dell'organizzazione
      * @param comuneCodice comune della sede
      * @param referente persona di riferimento, oppure {@code null} se l'OPT non l'ha ancora indicata
+     * @param sede via e numero civico della sede, oppure {@code null} se l'OPT non l'ha ancora scelta
+     * @param orariApertura orari di apertura, oppure {@code null} se non indicati
      */
-<span class="fc" id="L65">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente) {}</span>
+<span class="fc" id="L67">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente,</span>
+            String sede, String orariApertura) {}
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.
@@ -75,12 +78,14 @@ public interface AmministrazioneUtenze {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      * @param referente referente di una OPT, oppure {@code null} se non indicato o se l'elenco non lo riporta
+     * @param orariApertura orari di apertura di una OPT, oppure {@code null} se non indicati o se l'elenco non li
+     *        riporta
      * @param revoca revoca di un account revocato, oppure {@code null} se non revocato o se l'elenco non la riporta
      * @param creazione quando e da chi è stato creato, oppure {@code null} se l'elenco non lo riporta
      * @param invito link di attivazione ancora da usare, oppure {@code null} se non ce n'è o se l'elenco non lo
      *               riporta
      */
-<span class="fc" id="L83">    record AccountAmministrativo(</span>
+<span class="fc" id="L88">    record AccountAmministrativo(</span>
             UUID id,
             String nomeVisualizzato,
             String email,
@@ -89,6 +94,7 @@ public interface AmministrazioneUtenze {
             RuoloUtente ruolo,
             StatoUtenza stato,
             ReferenteOpt referente,
+            String orariApertura,
             RevocaAccount revoca,
             Creazione creazione,
             Invito invito
@@ -100,7 +106,7 @@ public interface AmministrazioneUtenze {
      * @param il istante della creazione, oppure {@code null} se non registrato
      * @param autore nome dell'account del Banco che lo ha creato, oppure {@code null} se non registrato
      */
-<span class="fc" id="L103">    record Creazione(Instant il, String autore) {}</span>
+<span class="fc" id="L109">    record Creazione(Instant il, String autore) {}</span>
 
     /**
      * Ultimo link di attivazione emesso e non ancora usato.
@@ -108,7 +114,7 @@ public interface AmministrazioneUtenze {
      * @param inviatoIl istante in cui è stato emesso
      * @param scadenza istante in cui smette di valere
      */
-<span class="fc" id="L111">    record Invito(Instant inviatoIl, Instant scadenza) {}</span>
+<span class="fc" id="L117">    record Invito(Instant inviatoIl, Instant scadenza) {}</span>
 
     /**
      * Revoca di un account, per dire al Banco che cosa ritrova chi viene riattivato.
@@ -117,7 +123,7 @@ public interface AmministrazioneUtenze {
      * @param conservatoFinoAl primo istante in cui i dati sono scaduti, oppure {@code null} senza data di revoca
      * @param profiloConservato {@code true} se un'OPT riattivata ritrova il proprio profilo
      */
-<span class="fc" id="L120">    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {</span>
+<span class="fc" id="L126">    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {</span>
 
         /**
          * @param revocatoIl istante della revoca, oppure {@code null} se non registrato
@@ -126,8 +132,8 @@ public interface AmministrazioneUtenze {
          * @return la revoca con le scadenze calcolate
          */
         static RevocaAccount di(Instant revocatoIl, FinestraRipristino finestra, Instant ora) {
-<span class="fc bfc" id="L129" title="All 2 branches covered.">            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);</span>
-<span class="fc" id="L130">            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);</span>
+<span class="fc" id="L136">            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));</span>
         }
     }
 }

@@ -2,6 +2,8 @@
 
 import java.util.UUID;
 
+import it.unina.picus.utenze.interno.dominio.NomeOperatore;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -16,25 +18,47 @@ public class ProfiloOperatoreJpa {
     private boolean centroPicus;
     private String telefono;
     private String codiceFiscale;
+    private String nome;
+    private String cognome;
 
-<span class="fc" id="L20">    protected ProfiloOperatoreJpa() {</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L24">    protected ProfiloOperatoreJpa() {</span>
+<span class="fc" id="L25">    }</span>
 
-    public ProfiloOperatoreJpa(UUID accountId, String tipologia, String comuneCodice, boolean centroPicus,
-<span class="fc" id="L24">            String telefono, String codiceFiscale) {</span>
-<span class="fc" id="L25">        this.accountId = accountId;</span>
-<span class="fc" id="L26">        this.tipologia = tipologia;</span>
-<span class="fc" id="L27">        this.comuneCodice = comuneCodice;</span>
-<span class="fc" id="L28">        this.centroPicus = centroPicus;</span>
-<span class="fc" id="L29">        this.telefono = telefono;</span>
-<span class="fc" id="L30">        this.codiceFiscale = codiceFiscale;</span>
-<span class="fc" id="L31">    }</span>
+    public ProfiloOperatoreJpa(UUID accountId, NomeOperatore nome, String tipologia, String comuneCodice,
+<span class="fc" id="L28">            boolean centroPicus, String telefono, String codiceFiscale) {</span>
+<span class="fc" id="L29">        this.accountId = accountId;</span>
+<span class="fc" id="L30">        this.nome = nome.nome();</span>
+<span class="fc" id="L31">        this.cognome = nome.cognome();</span>
+<span class="fc" id="L32">        this.tipologia = tipologia;</span>
+<span class="fc" id="L33">        this.comuneCodice = comuneCodice;</span>
+<span class="fc" id="L34">        this.centroPicus = centroPicus;</span>
+<span class="fc" id="L35">        this.telefono = telefono;</span>
+<span class="fc" id="L36">        this.codiceFiscale = codiceFiscale;</span>
+<span class="fc" id="L37">    }</span>
 
-<span class="fc" id="L33">    public UUID getAccountId() { return accountId; }</span>
-<span class="fc" id="L34">    public String getTipologia() { return tipologia; }</span>
-<span class="fc" id="L35">    public String getComuneCodice() { return comuneCodice; }</span>
-<span class="fc" id="L36">    public boolean isCentroPicus() { return centroPicus; }</span>
-<span class="nc" id="L37">    public String getTelefono() { return telefono; }</span>
-<span class="nc" id="L38">    public String getCodiceFiscale() { return codiceFiscale; }</span>
+    /**
+     * Sostituisce nome e cognome, corretti dall'operatore nel proprio profilo.
+     *
+     * @param nuovo nome e cognome già validati
+     */
+    public void rinomina(NomeOperatore nuovo) {
+<span class="fc" id="L45">        this.nome = nuovo.nome();</span>
+<span class="fc" id="L46">        this.cognome = nuovo.cognome();</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * @param nomeAccount nome visualizzato dell'account, per gli operatori creati prima dei campi separati
+     * @return nome e cognome salvati, oppure il nome dell'account diviso al primo spazio
+     */
+    public NomeOperatore nome(String nomeAccount) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        return nome == null ? NomeOperatore.dividi(nomeAccount) : new NomeOperatore(nome, cognome);</span>
+    }
+
+<span class="fc" id="L57">    public UUID getAccountId() { return accountId; }</span>
+<span class="fc" id="L58">    public String getTipologia() { return tipologia; }</span>
+<span class="fc" id="L59">    public String getComuneCodice() { return comuneCodice; }</span>
+<span class="fc" id="L60">    public boolean isCentroPicus() { return centroPicus; }</span>
+<span class="nc" id="L61">    public String getTelefono() { return telefono; }</span>
+<span class="nc" id="L62">    public String getCodiceFiscale() { return codiceFiscale; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

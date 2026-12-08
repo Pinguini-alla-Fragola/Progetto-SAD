@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfiloOptController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">ProfiloOptController.java</span></div><h1>ProfiloOptController.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
+import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOpt;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.IndirizzoSuggerito;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ModificaProfiloOpt;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ProfiloOpt;
+import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
+import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
+
+/**
+ * Profilo dell'OPT autenticata: sede, orari e referente si salvano insieme, con un solo pulsante. La sede si sceglie
+ * tra gli indirizzi suggeriti mentre si scrive; il percorso non ha identificativi, quindi nessuno può leggere o
+ * cambiare il profilo di un'altra organizzazione.
+ */
+@RestController
+@RequestMapping(value = &quot;/api/opt/profilo&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+class ProfiloOptController {
+
+    static final String MESSAGGIO_TROPPE_RICERCHE =
+            &quot;Hai cercato troppi indirizzi di seguito. Riprova tra qualche minuto&quot;;
+    static final String MESSAGGIO_NON_DISPONIBILE =
+            &quot;Non riusciamo a cercare gli indirizzi in questo momento: riprova tra qualche minuto&quot;;
+
+    private final ProfiliOpt profili;
+    private final LimitatoreRichieste limitatoreIndirizzi;
+
+    ProfiloOptController(ProfiliOpt profili,
+<span class="fc" id="L50">            @Qualifier(ConfigurazioneLimitatori.INDIRIZZI_PROFILO) LimitatoreRichieste limitatoreIndirizzi) {</span>
+<span class="fc" id="L51">        this.profili = profili;</span>
+<span class="fc" id="L52">        this.limitatoreIndirizzi = limitatoreIndirizzi;</span>
+<span class="fc" id="L53">    }</span>
+
+    @GetMapping
+    ProfiloJson profilo(IdentitaAutenticata opt) {
+<span class="fc" id="L57">        return ProfiloJson.di(profili.consulta(opt));</span>
+    }
+
+    /**
+     * Indirizzi del comune del profilo che corrispondono al testo scritto finora.
+     *
+     * @param opt identità ricavata dal server
+     * @param testo via e, se c'è, numero civico
+     * @return al più qualche indirizzo, ciascuno con la scelta da rimandare al salvataggio
+     */
+    @GetMapping(&quot;/indirizzi&quot;)
+    List&lt;IndirizzoSuggerito&gt; indirizzi(IdentitaAutenticata opt, @RequestParam(required = false) String testo) {
+        // Ogni ricerca nuova interroga il servizio esterno di localizzazione: un limite per account ne protegge l'uso.
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (limitatoreIndirizzi.ammetti(opt.accountId().toString()).isEmpty()) {</span>
+<span class="fc" id="L71">            throw new TroppeRicercheException();</span>
+        }
+<span class="fc" id="L73">        return profili.suggerisciIndirizzi(opt, testo);</span>
+    }
+
+    @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    ProfiloJson aggiorna(IdentitaAutenticata opt, @RequestBody CorpoProfilo corpo) {
+<span class="fc" id="L78">        return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.orariApertura(),</span>
+<span class="fc" id="L79">                corpo.nome(), corpo.cognome(), corpo.telefono(), corpo.email())));</span>
+    }
+
+    @ExceptionHandler(ProfiloNonValidoException.class)
+    ResponseEntity&lt;ErroreApi&gt; nonValido(ProfiloNonValidoException ex) {
+<span class="fc" id="L84">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
+    }
+
+    @ExceptionHandler(SedeOptNonValidaException.class)
+    ResponseEntity&lt;ErroreApi&gt; sedeNonValida(SedeOptNonValidaException ex) {
+<span class="nc" id="L89">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));</span>
+    }
+
+    @ExceptionHandler(LocalizzazioneNonDisponibileException.class)
+    ResponseEntity&lt;ErroreApi&gt; localizzazioneNonDisponibile() {
+<span class="fc" id="L94">        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_NON_DISPONIBILE,</span>
+<span class="fc" id="L95">                Map.of(IndirizzoSede.CAMPO, MESSAGGIO_NON_DISPONIBILE));</span>
+    }
+
+    @ExceptionHandler(TroppeRicercheException.class)
+    ResponseEntity&lt;ErroreApi&gt; troppeRicerche() {
+<span class="fc" id="L100">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICERCHE,</span>
+<span class="fc" id="L101">                Map.of(IndirizzoSede.CAMPO, MESSAGGIO_TROPPE_RICERCHE));</span>
+    }
+
+    /**
+     * Corpo del salvataggio: solo testi. La sede è la scelta firmata di un indirizzo suggerito, oppure {@code null}
+     * per lasciarla com'è.
+     *
+     * @param sede scelta firmata dell'indirizzo
+     * @param orariApertura orari di apertura
+     * @param nome nome del referente
+     * @param cognome cognome del referente
+     * @param telefono telefono del referente
+     * @param email email per gli avvisi
+     */
+    @JsonRigoroso(campo = &quot;profilo&quot;, messaggio = CorpoProfilo.SOLO_TESTO)
+<span class="fc" id="L116">    record CorpoProfilo(</span>
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String sede,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String orariApertura,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String nome,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String cognome,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String telefono,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String email) {
+
+        static final String SOLO_TESTO = &quot;Indica i dati del profilo come testo&quot;;
+    }
+
+    /**
+     * Profilo come lo legge la pagina: i campi non indicati valgono {@code null}.
+     *
+     * @param sede via e numero civico della sede
+     * @param orariApertura orari di apertura
+     * @param nome nome del referente
+     * @param cognome cognome del referente
+     * @param telefono telefono del referente
+     * @param email email per gli avvisi
+     */
+<span class="fc" id="L137">    record ProfiloJson(String sede, String orariApertura, String nome, String cognome, String telefono,</span>
+            String email) {
+
+        static ProfiloJson di(ProfiloOpt profilo) {
+<span class="fc" id="L141">            ReferenteOpt referente = profilo.referente();</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            return referente == null</span>
+<span class="fc" id="L143">                    ? new ProfiloJson(profilo.sede(), profilo.orariApertura(), null, null, null, null)</span>
+<span class="fc" id="L144">                    : new ProfiloJson(profilo.sede(), profilo.orariApertura(), referente.nome(), referente.cognome(),</span>
+<span class="fc" id="L145">                            referente.telefono(), referente.email());</span>
+        }
+    }
+
+    /** Ricerche di indirizzi oltre il limite per account. */
+    static final class TroppeRicercheException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        TroppeRicercheException() {
+<span class="fc" id="L154">            super(MESSAGGIO_TROPPE_RICERCHE, null, false, false);</span>
+<span class="fc" id="L155">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

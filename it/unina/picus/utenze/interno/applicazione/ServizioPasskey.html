@@ -77,6 +77,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elenca(IdentitaAutenticata)</a></li>
 <li><a href="#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" tabindex="0">avviaRegistrazione(IdentitaAutenticata, String, String)</a></li>
 <li><a href="#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" tabindex="0">concludiRegistrazione(IdentitaAutenticata, SfidaPasskey, String)</a></li>
+<li><a href="#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">rinomina(IdentitaAutenticata, UUID, String)</a></li>
 <li><a href="#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" tabindex="0">rimuovi(IdentitaAutenticata, UUID, String, long)</a></li>
 <li><a href="#avviaAccesso()" tabindex="0">avviaAccesso()</a></li>
 <li><a href="#concludiAccesso(it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" tabindex="0">concludiAccesso(SfidaPasskey, String)</a></li>
@@ -137,7 +138,9 @@ account già autenticato accetta solo una sua passkey.</p></div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#ETICHETTA_PREDEFINITA" class="member-name-link">ETICHETTA_PREDEFINITA</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">Nome di una registrazione avviata prima che il nome fosse obbligatorio, con la sfida ancora in sessione.</div>
+</div>
 <div class="col-first odd-row-color"><code>(package private) static final int</code></div>
 <div class="col-second odd-row-color"><code><a href="#LUNGHEZZA_MAX_RISPOSTA" class="member-name-link">LUNGHEZZA_MAX_RISPOSTA</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
@@ -234,6 +237,13 @@ account già autenticato accetta solo una sua passkey.</p></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Rimuove una passkey dell'account dopo aver verificato la password.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">rinomina</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;passkeyId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;etichetta)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Cambia il nome di una passkey dell'account.</div>
+</div>
 </div>
 </div>
 </div>
@@ -272,6 +282,7 @@ account già autenticato accetta solo una sua passkey.</p></div>
 <h3>ETICHETTA_PREDEFINITA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ETICHETTA_PREDEFINITA</span></div>
+<div class="block">Nome di una registrazione avviata prima che il nome fosse obbligatorio, con la sfida ancora in sessione.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -352,7 +363,7 @@ account già autenticato accetta solo una sua passkey.</p></div>
 <dt>Parameters:</dt>
 <dd><code>identita</code> - identità ricavata dal server</dd>
 <dd><code>password</code> - password dell'account</dd>
-<dd><code>etichetta</code> - nome da dare alla passkey, facoltativo</dd>
+<dd><code>etichetta</code> - nome da dare alla passkey, obbligatorio</dd>
 <dt>Returns:</dt>
 <dd>sfida da conservare nella sessione; al browser vanno le sue opzioni</dd>
 </dl>
@@ -378,6 +389,29 @@ account già autenticato accetta solo una sua passkey.</p></div>
 <dd><code>risposta</code> - risposta del browser, in JSON</dd>
 <dt>Returns:</dt>
 <dd>passkey registrata</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">
+<h3>rinomina</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></span>&nbsp;<span class="element-name">rinomina</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;passkeyId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;etichetta)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="GestionePasskey.html#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">GestionePasskey</a></code></span></div>
+<div class="block">Cambia il nome di una passkey dell'account.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="GestionePasskey.html#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">rinomina</a></code>&nbsp;in interface&nbsp;<code><a href="GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>identita</code> - identità ricavata dal server</dd>
+<dd><code>passkeyId</code> - passkey da rinominare</dd>
+<dd><code>etichetta</code> - nuovo nome, obbligatorio</dd>
+<dt>Returns:</dt>
+<dd>la passkey con il nuovo nome</dd>
 </dl>
 </div>
 </section>

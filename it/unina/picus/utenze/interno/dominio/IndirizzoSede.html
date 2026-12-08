@@ -64,10 +64,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#CAMPO" tabindex="0">CAMPO</a></li>
 <li><a href="#LUNGHEZZA_MINIMA" tabindex="0">LUNGHEZZA_MINIMA</a></li>
 <li><a href="#LUNGHEZZA_MASSIMA" tabindex="0">LUNGHEZZA_MASSIMA</a></li>
+<li><a href="#LUNGHEZZA_MINIMA_RICERCA" tabindex="0">LUNGHEZZA_MINIMA_RICERCA</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#testoDiRicerca(java.lang.String)" tabindex="0">testoDiRicerca(String)</a></li>
 <li><a href="#normalizza(java.lang.String)" tabindex="0">normalizza(String)</a></li>
 </ol>
 </li>
@@ -111,6 +113,11 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#LUNGHEZZA_MINIMA" class="member-name-link">LUNGHEZZA_MINIMA</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>static final int</code></div>
+<div class="col-second odd-row-color"><code><a href="#LUNGHEZZA_MINIMA_RICERCA" class="member-name-link">LUNGHEZZA_MINIMA_RICERCA</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Caratteri da scrivere prima di ricevere suggerimenti: con meno, quasi ogni via corrisponde.</div>
+</div>
 </div>
 </section>
 </li>
@@ -129,6 +136,11 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#normalizza(java.lang.String)" class="member-name-link">normalizza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Ripulisce l'indirizzo e controlla che contenga una via e un numero civico.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#testoDiRicerca(java.lang.String)" class="member-name-link">testoDiRicerca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Ripulisce il testo scritto nel campo della sede per cercarne i suggerimenti.</div>
 </div>
 </div>
 </div>
@@ -196,6 +208,23 @@ loadScripts(document, 'script');</script>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="LUNGHEZZA_MINIMA_RICERCA">
+<h3>LUNGHEZZA_MINIMA_RICERCA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA_MINIMA_RICERCA</span></div>
+<div class="block">Caratteri da scrivere prima di ricevere suggerimenti: con meno, quasi ogni via corrisponde.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.dominio.IndirizzoSede.LUNGHEZZA_MINIMA_RICERCA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -204,6 +233,21 @@ loadScripts(document, 'script');</script>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="testoDiRicerca(java.lang.String)">
+<h3>testoDiRicerca</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">testoDiRicerca</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</span></div>
+<div class="block">Ripulisce il testo scritto nel campo della sede per cercarne i suggerimenti.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>testo</code> - testo scritto finora</dd>
+<dt>Returns:</dt>
+<dd>testo ripulito, oppure vuoto se è troppo corto o lungo o contiene caratteri che nessun indirizzo ha</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="normalizza(java.lang.String)">
 <h3>normalizza</h3>
