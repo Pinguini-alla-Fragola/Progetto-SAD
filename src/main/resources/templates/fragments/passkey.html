@@ -24,20 +24,19 @@
             <button class="btn btn-secondary btn-sm" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi passkey</button>
         </form>
         <p class="picus-esito" role="status" tabindex="-1" data-passkey-esito></p>
-        <dialog class="picus-dialog confirmation-dialog" aria-labelledby="titolo-dialogo-passkey" data-passkey-conferma>
+        <dialog class="picus-dialog confirmation-dialog" aria-labelledby="titolo-dialogo-passkey" aria-describedby="testo-dialogo-passkey" data-passkey-conferma>
             <form method="dialog" novalidate>
-                <h2 id="titolo-dialogo-passkey">Aggiungi passkey</h2>
-                <p class="confirmation-request" data-passkey-nome hidden></p>
+                <h2 id="titolo-dialogo-passkey">Aggiungere una passkey?</h2>
+                <p id="testo-dialogo-passkey" data-passkey-testo hidden></p>
                 <label class="campo" hidden>Nome della passkey
                     <input type="text" class="form-control" name="etichetta" maxlength="60" autocomplete="off"
                            placeholder="Per esempio: telefono di lavoro" disabled>
                 </label>
-                <p data-passkey-avviso-rimozione hidden>Chi la usa non entra più, e le altre sessioni del tuo account si chiudono.</p>
                 <label class="campo" hidden>Password dell’account
                     <input type="password" class="form-control" name="password" autocomplete="current-password" disabled>
                 </label>
                 <div class="picus-actions">
-                    <button class="btn btn-secondary" type="button" data-annulla>Annulla</button>
+                    <button class="btn btn-secondary" type="button" data-annulla>Indietro</button>
                     <button class="btn btn-primary" type="submit" value="conferma">Conferma</button>
                 </div>
             </form>

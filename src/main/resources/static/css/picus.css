@@ -704,12 +704,18 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 .request-future .future-actions { margin-top: .5rem; }
 .request-back { margin-top: 1.5rem; }
 .appointment-date { font-weight: 650; margin-bottom: .75rem; }
-.confirmation-dialog { max-width: 32rem; padding: 2rem; background: var(--color-paper); }
-.confirmation-dialog h2 { font: 400 2rem/1.15 var(--font-display); letter-spacing: -.025em; }
-.confirmation-request { margin-block: 1rem; font-weight: 650; }
-.confirmation-request:empty { display: none; }
-.confirmation-dialog > p { line-height: 1.6; }
-.confirmation-dialog .picus-actions { display: flex; justify-content: end; gap: .75rem; margin-top: 1.75rem; }
+/* Dialoghi di conferma, uno schema per tutta l'app: domanda, una riga sulle conseguenze, «Indietro» e l'azione col suo
+   nome. L'azione è rossa e piena solo per ciò che toglie qualcosa. Sul telefono il dialog sale dal fondo come un
+   foglio, con l'azione sopra «Indietro». */
+.confirmation-dialog { width: min(100% - 2rem, 27rem); padding: 1.5rem; background: var(--color-raised);
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--color-shadow) 28%, transparent); }
+.confirmation-dialog::backdrop { background: color-mix(in srgb, var(--color-shadow) 38%, transparent); }
+.confirmation-dialog > form { display: grid; gap: .75rem; }
+.confirmation-dialog h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.confirmation-dialog h2 + p { margin: 0; color: var(--color-slate-700); font-size: .9375rem; line-height: 1.55; text-wrap: pretty; }
+.confirmation-dialog .picus-actions { justify-content: flex-end; gap: .5rem; margin: .5rem 0 0; }
+.confirmation-dialog .btn-danger:not(:disabled) { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-white); }
+.confirmation-dialog .btn-danger:not(:disabled):hover { background: color-mix(in srgb, var(--color-danger) 84%, var(--color-deep)); }
 
 @media (max-width: 1250px) {
     #coda > .list-columns, #richieste-mie > .list-columns, #archivio-esiti > .list-columns { display: none; }
@@ -742,6 +748,10 @@ body[data-area] .picus-footer { background: var(--color-ground); }
     .request-facts-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
     .request-detail { margin-block: 1.25rem; }
     .agreement-contact { grid-template-columns: minmax(0, 1fr); }
-    .confirmation-dialog { padding: 1.5rem; }
-    .confirmation-dialog .picus-actions { flex-direction: column; align-items: stretch; }
+    .confirmation-dialog { width: 100%; max-width: none; margin: auto 0 0; padding: 1.25rem 1rem max(1.5rem, env(safe-area-inset-bottom) + 1rem); border-radius: 1rem 1rem 0 0; }
+    .confirmation-dialog .picus-actions { flex-direction: column-reverse; align-items: stretch; }
 }
+@media (max-width: 660px) and (prefers-reduced-motion: no-preference) {
+    .confirmation-dialog[open] { animation: conferma-dal-basso .22s cubic-bezier(.16, 1, .3, 1); }
+}
+@keyframes conferma-dal-basso { from { transform: translateY(1.5rem); opacity: 0; } }

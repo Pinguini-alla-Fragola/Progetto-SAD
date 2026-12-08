@@ -165,8 +165,8 @@ class ModuloScheda {
             return undefined;
         }
         if (this.modificato && attuale && !await confermaOperazione({
-            titolo: 'Cambiare trimestre?', richiesta: `${this.testi.titolo} ${nomeTrimestre(attuale)}`,
-            testo: 'I dati scritti e non ancora inviati andranno persi.', azione: 'Cambia trimestre'
+            titolo: 'Cambiare trimestre?', azione: 'Cambia', pericolo: true,
+            testo: `I dati scritti per il ${nomeTrimestre(attuale)} e non ancora inviati andranno persi.`
         })) {
             this.nodi.periodo.value = chiaveTrimestre(attuale);
             return undefined;

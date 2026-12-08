@@ -13,6 +13,8 @@ import {
 const NON_SUPPORTATE = 'Questo browser non consente di aggiungere passkey. Puoi accedere con la password.';
 export const NOME_MANCANTE = 'Dai un nome alla passkey, così la riconosci dopo.';
 const PASSWORD_MANCANTE = 'Scrivi la password dell’account.';
+const CON_IL_DISPOSITIVO = 'Dopo la password la confermi con impronta, volto o PIN del dispositivo.';
+const DOPO_LA_RIMOZIONE = 'Da quel dispositivo dovrai entrare con la password, e le altre sessioni del tuo account si chiudono.';
 
 const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' });
 /** Data del calendario di Roma, per dire «oggi» e «ieri» anche a cavallo della mezzanotte. */
@@ -46,21 +48,21 @@ function mostraCampo(campo, visibile) {
 }
 
 /**
- * Apre la finestra per una sola operazione. Chiede il nome, la password o entrambi, li controlla prima di chiudere e
- * svuota i campi anche dopo Annulla o Esc.
+ * Apre la finestra per una sola operazione, con lo schema dei dialoghi di conferma: domanda, una riga sulle
+ * conseguenze, «Indietro» e l'azione. Chiede il nome, la password o entrambi, li controlla prima di chiudere e svuota
+ * i campi anche dopo Indietro o Esc.
  *
  * @returns {Promise<{etichetta: string, password: string} | null>} i valori, oppure null se annullata
  */
-function chiedi(dialogo, { titolo, azione, oggetto = '', nome = null, password = false, pericolo = false }) {
+function chiedi(dialogo, { titolo, testo = '', azione, nome = null, password = false, pericolo = false }) {
     const form = dialogo.querySelector('form');
     const campoNome = form.elements.namedItem('etichetta');
     const campoPassword = form.elements.namedItem('password');
     const conferma = form.querySelector('button[type="submit"]');
-    const descrizione = dialogo.querySelector('[data-passkey-nome]');
+    const conseguenze = dialogo.querySelector('[data-passkey-testo]');
     dialogo.querySelector('h2').textContent = titolo;
-    descrizione.textContent = oggetto;
-    descrizione.hidden = !oggetto;
-    dialogo.querySelector('[data-passkey-avviso-rimozione]').hidden = !pericolo;
+    conseguenze.textContent = testo;
+    conseguenze.hidden = !testo;
     mostraCampo(campoNome, nome !== null);
     mostraCampo(campoPassword, password);
     campoNome.value = nome ?? '';
@@ -113,7 +115,7 @@ export function collegaPasskeyAccount(sezione) {
 
     async function rinomina(passkey, pulsante) {
         if (occupato) return;
-        const valori = await chiedi(dialogo, { titolo: 'Rinomina passkey', azione: 'Salva', nome: passkey.etichetta });
+        const valori = await chiedi(dialogo, { titolo: 'Rinomina la passkey', azione: 'Salva', nome: passkey.etichetta });
         if (!valori) { pulsante.focus(); return; }
         if (valori.etichetta === passkey.etichetta) { pulsante.focus(); return; }
         await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.');
@@ -122,7 +124,8 @@ export function collegaPasskeyAccount(sezione) {
     async function elimina(passkey, pulsante) {
         if (occupato) return;
         const valori = await chiedi(dialogo, {
-            titolo: 'Elimina passkey', azione: 'Elimina', oggetto: passkey.etichetta, password: true, pericolo: true
+            titolo: `Eliminare la passkey «${passkey.etichetta}»?`, testo: DOPO_LA_RIMOZIONE, azione: 'Elimina',
+            password: true, pericolo: true
         });
         if (!valori) { pulsante.focus(); return; }
         await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.');
@@ -197,8 +200,8 @@ export function collegaPasskeyAccount(sezione) {
             return;
         }
         const valori = await chiedi(dialogo, campoNome
-            ? { titolo: 'Aggiungi passkey', azione: 'Continua', oggetto: nome, password: true }
-            : { titolo: 'Aggiungi passkey', azione: 'Continua', nome: '', password: true });
+            ? { titolo: `Aggiungere la passkey «${nome}»?`, testo: CON_IL_DISPOSITIVO, azione: 'Continua', password: true }
+            : { titolo: 'Aggiungere una passkey?', testo: CON_IL_DISPOSITIVO, azione: 'Continua', nome: '', password: true });
         if (!valori) { aggiungi.focus(); return; }
         nome = campoNome ? nome : valori.etichetta;
         if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {

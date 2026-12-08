@@ -39,8 +39,7 @@ export function confermaRiattivazione(dati) {
     return {
         titolo: `Riattivare l’accesso di ${dati.nome}?`,
         testo: descriviConservazione(dati),
-        azione: 'Riattiva',
-        annulla: 'Indietro'
+        azione: 'Riattiva'
     };
 }
 
@@ -51,8 +50,7 @@ export function confermaCambioEmail(dati, nuova) {
         testo: dati.stato === 'ATTIVO'
             ? `Da ora entrerà con ${nuova} e la password di sempre. I link inviati al vecchio indirizzo smettono di valere.`
             : `Il link di attivazione partirà verso ${nuova}; quello inviato al vecchio indirizzo smette di valere.`,
-        azione: 'Cambia',
-        annulla: 'Indietro'
+        azione: 'Cambia'
     };
 }
 
