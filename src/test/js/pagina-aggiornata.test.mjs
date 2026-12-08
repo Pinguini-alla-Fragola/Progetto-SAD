@@ -1,6 +1,7 @@
 /*
  * Pagine scritte dal server che seguono la loro risorsa (#441): si ricaricano da sole solo se non tolgono nulla a chi
- * le usa, altrimenti chiedono «Ricarica» nella testata; dopo la ricarica il fuoco torna dov'era.
+ * le usa, altrimenti chiedono «Ricarica» nella testata; dopo la ricarica il fuoco torna dov'era. Un riallineamento
+ * rilegge la pagina in background e la ricarica solo se l'impronta dei dati è cambiata.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,10 +21,14 @@ function memoriaFinta() {
     };
 }
 
-/** Pagina con main, un campo, un pulsante con id e uno senza; il test sceglie focus, dialoghi ed errori. */
-function pagina(t, { memoria = memoriaFinta(), adesso = 1_000 } = {}) {
+/**
+ * Pagina con main, un campo, un pulsante con id e uno senza; il test sceglie focus, dialoghi ed errori. Il server
+ * finto risponde alle riletture con la sua impronta; con {@code serverVero} la rilettura passa da fetch.
+ */
+function pagina(t, { memoria = memoriaFinta(), adesso = 1_000, impronta = 'i1', serverVero = false } = {}) {
     const body = new NodoFinto('body');
     const principale = new NodoFinto('main', { id: 'contenuto' });
+    if (impronta) principale.setAttribute('data-impronta', impronta);
     const campo = new NodoFinto('input', { id: 'proposta-luogo' });
     const conId = new NodoFinto('button', { id: 'menu-annulla' });
     const senzaId = new NodoFinto('button');
@@ -42,15 +47,28 @@ function pagina(t, { memoria = memoriaFinta(), adesso = 1_000 } = {}) {
     t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
     const iscrizioni = [];
     const esiti = { ricariche: 0, indietro: 0 };
+    const server = { impronta: 'i1', riletture: 0 };
+    const rileggi = async () => {
+        server.riletture += 1;
+        return server.impronta;
+    };
     seguiPagina('richieste', 'r1', {
         documento, memoria, adesso: () => adesso,
         ricarica: () => { esiti.ricariche += 1; },
         indietro: () => { esiti.indietro += 1; },
-        segui: (argomenti, aggiorna, opzioni) => { iscrizioni.push({ argomenti, aggiorna, opzioni }); return () => {}; }
+        segui: (argomenti, aggiorna, opzioni) => {
+            iscrizioni.push({ argomenti, aggiorna, opzioni });
+            return () => {};
+        },
+        ...(serverVero ? {} : { rileggi })
     });
-    const segnale = (occasione = { chiesta: false }) => iscrizioni[0].aggiorna(occasione);
+    const segnale = (occasione = { chiesta: false, segnale: true, automatica: true }) =>
+        iscrizioni[0].aggiorna(occasione);
+    const riallinea = () => iscrizioni[0].aggiorna({ chiesta: false, segnale: false, automatica: true });
     const evento = (tipo, isTrusted = true) => principale.dispatchEvent({ type: tipo, isTrusted });
-    return { documento, conId, senzaId, errore, annuncio, iscrizioni, esiti, segnale, evento, memoria };
+    return {
+        documento, conId, senzaId, errore, annuncio, iscrizioni, esiti, segnale, riallinea, evento, memoria, server
+    };
 }
 
 test('la pagina segue la sua risorsa e senza nulla in corso si ricarica da sola', t => {
@@ -58,7 +76,69 @@ test('la pagina segue la sua risorsa e senza nulla in corso si ricarica da sola'
     assert.deepEqual(p.iscrizioni.map(({ argomenti, opzioni }) => [argomenti, opzioni]), [['richieste', { id: 'r1' }]]);
     p.segnale();
     assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 });
+    assert.equal(p.server.riletture, 0, 'il segnale dice già che la risorsa è cambiata');
 });
+
+test('un riallineamento con la stessa impronta lascia ferme la pagina e il flusso', async t => {
+    const p = pagina(t);
+    await p.riallinea();
+    assert.equal(p.server.riletture, 1);
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 });
+});
+
+test('un riallineamento con un’impronta diversa vale come un segnale', async t => {
+    const p = pagina(t);
+    p.server.impronta = 'i2';
+    await p.riallinea();
+    assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 });
+
+    p.evento('input');
+    await p.riallinea();
+    assert.deepEqual(p.esiti, { ricariche: 1, indietro: 1 }, 'con un campo toccato chiede «Ricarica»');
+});
+
+test('una pagina senza impronta non si verifica sul posto: il riallineamento chiede «Ricarica»', async t => {
+    const p = pagina(t, { impronta: null });
+    await p.riallinea();
+    assert.equal(p.server.riletture, 0);
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
+});
+
+test('la rilettura in background è una lettura automatica della stessa pagina, che ne confronta l’impronta',
+    async t => {
+        const chiamate = [];
+        let risposta = () => new Response('<main data-impronta="i1"></main>');
+        t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+            chiamate.push({ url, opzioni });
+            return risposta();
+        });
+        const precedente = globalThis.DOMParser;
+        globalThis.DOMParser = class {
+            parseFromString(testo) {
+                const impronta = /data-impronta="([^"]*)"/.exec(testo)?.[1];
+                return { querySelector: () => (impronta ? { getAttribute: () => impronta } : null) };
+            }
+        };
+        t.after(() => { globalThis.DOMParser = precedente; });
+        const p = pagina(t, { serverVero: true });
+
+        await p.riallinea();
+        assert.deepEqual(chiamate.map(({ url }) => url), [INDIRIZZO]);
+        assert.equal(chiamate[0].opzioni.headers['X-Lettura-Automatica'], '1');
+        assert.equal(chiamate[0].opzioni.headers.Accept, 'text/html');
+        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 });
+
+        const rinviata = () => Object.defineProperty(new Response('<main></main>'), 'redirected', { value: true });
+        for (const guasta of [() => new Response('', { status: 503 }), rinviata]) {
+            risposta = guasta;
+            await assert.rejects(p.riallinea(), 'la rilettura non riuscita finisce nel registro degli errori');
+        }
+        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 }, 'senza la pagina riletta non cambia nulla');
+
+        risposta = () => new Response('', { status: 404 });
+        await p.riallinea();
+        assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 }, 'la richiesta che non si vede più è un cambiamento');
+    });
 
 test('un campo toccato e non inviato, un dialogo aperto o un errore in vista chiedono «Ricarica» invece', t => {
     const p = pagina(t);
