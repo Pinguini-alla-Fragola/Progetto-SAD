@@ -13,13 +13,20 @@ import { rigaCompatta, tappePannello, appuntamentoPannello, datiPannello, fattiP
 class DialogFinto extends NodoFinto {
     open = false;
     modale = false;
+    /** Come nel browser, close() può solo accodare l'evento: arriva a {@link consegna}. */
+    differito = false;
+    #inAttesa = [];
     style = { valori: new Map(), setProperty(nome, valore) { this.valori.set(nome, valore); }, removeProperty(nome) { this.valori.delete(nome); } };
     show() { this.open = true; this.modale = false; }
     showModal() { this.open = true; this.modale = true; }
     close() {
         if (!this.open) return;
         this.open = false;
-        this.dispatchEvent({ type: 'close' });
+        if (this.differito) this.#inAttesa.push({ type: 'close' });
+        else this.dispatchEvent({ type: 'close' });
+    }
+    consegna() {
+        this.#inAttesa.splice(0).forEach(evento => this.dispatchEvent(evento));
     }
     getBoundingClientRect() { return { left: 500, right: 900, top: 0, bottom: 800 }; }
 }
@@ -185,6 +192,54 @@ test('cambiando larghezza il pannello aperto cambia forma e tiene il contenuto',
     assert.equal(righe[0].getAttribute('aria-current'), 'true');
     assert.equal(testo(pannello.elemento.querySelector('.pannello-titolo')), 'Accoglienza');
 });
+
+function pannelloDifferito(t, largo) {
+    const documento = installaDocumento(t);
+    const { ospite, righe } = elencoConRighe(1);
+    const { media, finestra } = schermo(largo);
+    const stato = { chiusure: 0 };
+    const pannello = new PannelloLaterale({ ospite, onChiusura: () => stato.chiusure++ }, finestra);
+    pannello.elemento.differito = true;
+    pannello.apri({ titolo: 'Accoglienza', origine: righe[0] });
+    return { documento, ospite, riga: righe[0], media, pannello, dialog: pannello.elemento, stato };
+}
+
+for (const largo of [true, false]) {
+    const verso = largo ? 'da affiancato a modale' : 'da modale ad affiancato';
+    test(`${verso}, l’evento close che arriva dopo non chiude il dettaglio`, t => {
+        const { documento, ospite, riga, media, pannello, dialog, stato } = pannelloDifferito(t, largo);
+
+        media.cambia(!largo);
+        dialog.consegna();
+
+        assert.equal(pannello.aperto, true);
+        assert.equal(dialog.modale, largo);
+        assert.equal(ospite.classList.contains('con-pannello'), !largo, 'affiancato l’elenco fa posto al pannello');
+        assert.equal(riga.getAttribute('aria-current'), 'true');
+        assert.equal(stato.chiusure, 0, 'il cambio di forma non è una chiusura');
+
+        pannello.chiudi();
+        dialog.consegna();
+
+        assert.equal(stato.chiusure, 1, 'la chiusura dell’utente si notifica una volta');
+        assert.equal(riga.getAttribute('aria-current'), null);
+        assert.ok(!ospite.classList.contains('con-pannello'));
+        assert.equal(documento.activeElement, riga, 'il fuoco torna alla riga');
+    });
+
+    test(`${verso}, chiudere prima che arrivi l’evento del cambio notifica una volta`, t => {
+        const { ospite, riga, media, pannello, dialog, stato } = pannelloDifferito(t, largo);
+
+        media.cambia(!largo);
+        pannello.chiudi();
+        dialog.consegna();
+
+        assert.equal(pannello.aperto, false);
+        assert.equal(stato.chiusure, 1);
+        assert.equal(riga.getAttribute('aria-current'), null);
+        assert.ok(!ospite.classList.contains('con-pannello'));
+    });
+}
 
 test('senza ospite il pannello copre sempre la pagina', t => {
     installaDocumento(t);
