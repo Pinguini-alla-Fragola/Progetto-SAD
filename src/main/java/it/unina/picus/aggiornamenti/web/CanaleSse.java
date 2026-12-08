@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import it.unina.picus.aggiornamenti.interno.applicazione.Canale;
@@ -19,6 +21,8 @@ final class CanaleSse implements Canale {
 
     /** Id di {@code sostituito}: la riconnessione che lo rimanda riceve 204 e il browser smette di provare. */
     static final String SOSTITUITO = "sostituito";
+
+    private static final Logger LOG = LoggerFactory.getLogger(CanaleSse.class);
 
     private static final Duration RICONNESSIONE = Duration.ofSeconds(2);
 
@@ -41,9 +45,17 @@ final class CanaleSse implements Canale {
         }
     }
 
+    /**
+     * Chiude il flusso. Se il browser si è scollegato proprio ora, Tomcat ha già chiuso la richiesta per errore e
+     * rifiuta la chiusura da un thread dell'applicazione: non resta niente da fare.
+     */
     @Override
     public void chiudi() {
-        emitter.complete();
+        try {
+            emitter.complete();
+        } catch (IllegalStateException richiestaGiaChiusa) {
+            LOG.debug("Flusso degli aggiornamenti già chiuso dal server", richiestaGiaChiusa);
+        }
     }
 
     private static String dati(Messaggio messaggio) {
