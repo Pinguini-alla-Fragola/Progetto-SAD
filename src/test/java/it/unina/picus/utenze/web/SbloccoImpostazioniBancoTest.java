@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +29,8 @@ import it.unina.picus.shared.SbloccoImpostazioni;
 class SbloccoImpostazioniBancoTest {
 
     private static final String PASSWORD = "impostazioni-di-prova-42";
+    /** Quanto «blocca» lascia correre lo sblocco concorrente tra il confronto della chiave e la rimozione. */
+    private static final long ATTESA_SBLOCCO_CONCORRENTE_MS = 200;
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
@@ -161,6 +165,33 @@ class SbloccoImpostazioniBancoTest {
     }
 
     @Test
+    @DisplayName("«Blocca» con la chiave vecchia non toglie lo sblocco che arriva tra il confronto e la rimozione")
+    void bloccaAtomicoRispettoAlNuovoSblocco() throws InterruptedException {
+        var sblocco = sblocco(PASSWORD);
+        accediCome("banco-1");
+        var autenticazione = SecurityContextHolder.getContext().getAuthentication();
+        var sessione = new SessioneConSbloccoConcorrente();
+        String vecchia = sblocco.sblocca(richiesta(sessione, null)).chiave();
+        var nuova = new AtomicReference<String>();
+        // Appena «blocca» ha letto lo sblocco con la chiave vecchia, un'altra scheda sblocca di nuovo.
+        sessione.allaLettura = () -> new Thread(() -> {
+            SecurityContextHolder.getContext().setAuthentication(autenticazione);
+            try {
+                nuova.set(sblocco.sblocca(richiesta(sessione, null)).chiave());
+            } finally {
+                SecurityContextHolder.clearContext();
+            }
+        });
+
+        sblocco.blocca(richiesta(sessione, vecchia));
+        sessione.concorrente.join(5_000);
+
+        assertFalse(sessione.concorrente.isAlive());
+        assertTrue(sblocco.consente(richiesta(sessione, nuova.get())), "lo sblocco dell'altra scheda resta");
+        assertFalse(sblocco.consente(richiesta(sessione, vecchia)));
+    }
+
+    @Test
     @DisplayName("Senza autenticazione nessuno sblocco è consentito né si può ottenere")
     void senzaAutenticazione() {
         var sblocco = sblocco(PASSWORD);
@@ -171,6 +202,33 @@ class SbloccoImpostazioniBancoTest {
 
         assertFalse(sblocco.consente(richiesta(sessione, chiave)));
         assertThrows(IllegalStateException.class, () -> sblocco.sblocca(richiesta(new MockHttpSession(), null)));
+    }
+
+    /**
+     * Sessione che, alla prima lettura dello sblocco, fa partire uno sblocco concorrente e gli lascia il tempo di finire
+     * prima di restituire quello che ha letto: senza un mutex comune, «blocca» confronterebbe lo sblocco vecchio e poi
+     * toglierebbe quello nuovo.
+     */
+    private static final class SessioneConSbloccoConcorrente extends MockHttpSession {
+
+        private Supplier<Thread> allaLettura;
+        private Thread concorrente;
+
+        @Override
+        public Object getAttribute(String nome) {
+            Object valore = super.getAttribute(nome);
+            if (SbloccoImpostazioniBanco.ATTRIBUTO.equals(nome) && allaLettura != null && concorrente == null) {
+                concorrente = allaLettura.get();
+                concorrente.start();
+                try {
+                    concorrente.join(ATTESA_SBLOCCO_CONCORRENTE_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }
+            return valore;
+        }
     }
 
     private SbloccoImpostazioniBanco sblocco(String password) {

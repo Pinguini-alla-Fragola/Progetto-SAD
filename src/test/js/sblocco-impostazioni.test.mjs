@@ -1,7 +1,8 @@
 /**
  * Sblocco delle impostazioni del Banco a ogni apertura: modulo attivato solo dallo script, errori sul campo, chiave
  * dell'apertura mandata con le richieste, uscita dalla sezione o dalla pagina che annulla la chiave, 403 delle
- * impostazioni bloccate, risposte tardive di uno sblocco precedente e sblocco arrivato dopo l'uscita.
+ * impostazioni bloccate, risposte tardive di uno sblocco precedente e sblocco arrivato dopo l'uscita, anche quando si è
+ * già tornati nella sezione.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -342,6 +343,77 @@ test('uno sblocco che risponde dopo l’uscita dalla sezione si annulla subito e
     await assert.rejects(api(REGOLE), { stato: 403 });
     assert.equal(pagina.chiamate.at(-1).chiave, null, 'la chiave tardiva non parte con le richieste');
     assert.equal(pagina.campo.value, '');
+});
+
+test('uno sblocco partito prima di uscire e tornare non apre la nuova apertura: la sua chiave si annulla', async t => {
+    const server = serverSblocco();
+    const lenta = rispostaInSospeso();
+    server.risposte[`POST ${URL_SBLOCCO}/password`] = () => lenta.risposta;
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    const sbloccate = [];
+    ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, () => sbloccate.push(true), { documento: pagina.documento });
+    const sblocco = pagina.sblocca();
+    await pagina.asincrono();
+    assert.equal(pagina.conferma.disabled, true);
+
+    // Si esce e si torna prima della risposta: la sezione è di nuovo visibile, ma è un'altra apertura.
+    await pagina.mostraSezione(pagina.altraSezione);
+    await pagina.mostraSezione(pagina.sezione);
+    assert.equal(pagina.conferma.disabled, false, 'la nuova apertura può confermare subito');
+    assert.equal(pagina.pannello.getAttribute('aria-busy'), null);
+
+    lenta.consegna(Response.json({ chiave: 'chiave-tardiva' }));
+    await sblocco;
+    await pagina.asincrono();
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.equal(pagina.pannello.hidden, false);
+    assert.equal(sbloccate.length, 0, 'i moduli delle impostazioni non leggono nulla');
+    assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'DELETE').map(({ chiave }) => chiave), ['chiave-tardiva']);
+    await assert.rejects(api(REGOLE), { stato: 403 });
+    assert.equal(pagina.chiamate.at(-1).chiave, null, 'la chiave tardiva non parte con le richieste');
+});
+
+test('anche lasciare la pagina chiude il tentativo in corso: la sua risposta non apre nulla', async t => {
+    const server = serverSblocco();
+    const lenta = rispostaInSospeso();
+    server.risposte[`POST ${URL_SBLOCCO}/password`] = () => lenta.risposta;
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    const sblocco = pagina.sblocca();
+    await pagina.asincrono();
+    await pagina.lasciaLaPagina();
+
+    lenta.consegna(Response.json({ chiave: 'chiave-tardiva' }));
+    await sblocco;
+    await pagina.asincrono();
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'DELETE').map(({ chiave }) => chiave), ['chiave-tardiva']);
+});
+
+test('nella nuova apertura vale il nuovo sblocco: il tentativo vecchio non mostra errori e non tocca il pannello', async t => {
+    const server = serverSblocco();
+    const lenta = rispostaInSospeso();
+    server.risposte[`POST ${URL_SBLOCCO}/password`] = () => lenta.risposta;
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca('password-della-vecchia-apertura');
+    await pagina.mostraSezione(pagina.altraSezione);
+    await pagina.mostraSezione(pagina.sezione);
+
+    delete server.risposte[`POST ${URL_SBLOCCO}/password`];
+    await pagina.sblocca();
+    assert.equal(pagina.aperte(), true);
+
+    const messaggio = 'Password non corretta: serve quella delle impostazioni, non quella con cui accedi.';
+    lenta.consegna(Response.json({ codice: 'BAD_REQUEST', messaggio, campi: { password: messaggio } }, { status: 400 }));
+    await pagina.asincrono();
+    assert.equal(pagina.aperte(), true);
+    assert.equal(pagina.esito.textContent, '');
+    assert.equal(pagina.campo.getAttribute('aria-invalid'), null);
+    assert.equal(pagina.conferma.disabled, false);
+    assert.deepEqual(await api(REGOLE), { correzioniAbilitate: false });
+    assert.equal(pagina.chiamate.at(-1).chiave, 'chiave-1');
 });
 
 test('durante una conferma il modulo non riparte', async t => {

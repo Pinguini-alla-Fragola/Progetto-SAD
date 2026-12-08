@@ -1,6 +1,7 @@
 /**
  * Scheda «Rettifiche» del Banco: una riga a interruttore per regola (schede delle OPT, schede degli operatori), stato
- * con la scadenza, scelta del giorno di scadenza per le regole aperte, conflitto con un altro account ed errori.
+ * con la scadenza, scelta del giorno di scadenza per le regole aperte, conflitto con un altro account, errori, letture e
+ * salvataggi di un'apertura precedente che arrivano tardi.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -284,4 +285,61 @@ test('a ogni nuova apertura le regole si rileggono e un giorno scritto ma non sa
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 4);
     assert.equal(pagina.opt.campo.value, '2027-03-31');
     assert.equal(pagina.schede.leva.getAttribute('aria-checked'), 'true');
+});
+
+/** Risposta che il test consegna quando vuole, per una lettura o un salvataggio lenti. */
+function rispostaInSospeso() {
+    let consegna;
+    const risposta = new Promise(risolvi => { consegna = risolvi; });
+    return { risposta, consegna };
+}
+
+test('una lettura di un’apertura precedente ancora in corso non vale per la nuova, che rilegge e riattiva gli interruttori', async t => {
+    const server = serverRegole();
+    const lenta = rispostaInSospeso();
+    server.risposte.lettura = url => (url === OPT ? lenta.risposta : null);
+    const pagina = paginaRettifiche(t, server);
+    void pagina.avvia();
+    await new Promise(setImmediate);
+    await new Promise(setImmediate);
+    assert.equal(pagina.opt.leva.disabled, true);
+
+    server.risposte.lettura = null;
+    server.regole[OPT].correzioniAbilitate = true;
+    await pagina.nuovaApertura();
+    assert.equal(pagina.chiamate.filter(({ metodo, url }) => metodo === 'GET' && url === OPT).length, 2);
+    assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.opt.leva.disabled, false);
+    assert.equal(pagina.opt.salva.disabled, false);
+    assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
+
+    lenta.consegna(Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 }));
+    await new Promise(setImmediate);
+    await new Promise(setImmediate);
+    assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true', 'il risultato superato si scarta');
+    assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
+    assert.equal(pagina.opt.leva.disabled, false);
+});
+
+test('un salvataggio di un’apertura precedente non scrive «Salvato» né cambia la regola mostrata', async t => {
+    const server = serverRegole({ opt: { correzioniAbilitate: true } });
+    const pagina = paginaRettifiche(t, server);
+    await pagina.avvia();
+    const lento = rispostaInSospeso();
+    server.risposte.salvataggio = () => lento.risposta;
+    pagina.opt.campo.value = '2027-01-15';
+    const salvataggio = pagina.opt.modulo.dispatch('submit');
+    await new Promise(setImmediate);
+    assert.equal(pagina.opt.leva.disabled, true);
+
+    server.risposte.salvataggio = null;
+    await pagina.nuovaApertura();
+    assert.equal(pagina.opt.leva.disabled, false);
+
+    lento.consegna(Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: FINE_15_GENNAIO, versioneRecord: 2 }));
+    await salvataggio;
+    await new Promise(setImmediate);
+    assert.equal(pagina.opt.esito.textContent, '');
+    assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
+    assert.equal(pagina.opt.leva.disabled, false);
 });

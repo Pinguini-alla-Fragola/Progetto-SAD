@@ -153,3 +153,63 @@ test('keepalive parte solo se chiesto, anche quando la modifica rilegge il token
     const annullamenti = chiamate.filter(({ url }) => !url.endsWith('/csrf'));
     assert.deepEqual(annullamenti.map(({ keepalive }) => keepalive), [true, true, undefined]);
 });
+
+/** Server che rifiuta il primo token CSRF con un 403 e accetta i successivi; `alRinnovo` gira durante il rinnovo. */
+function serverConTokenScaduto(t, alRinnovo = () => undefined) {
+    dimenticaTokenCsrf();
+    const chiamate = [];
+    let letture = 0;
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        chiamate.push({ url, ...opzioni });
+        if (url.endsWith('/csrf')) {
+            letture++;
+            if (letture > 1) alRinnovo();
+            return Response.json({ headerName: 'X-CSRF-TOKEN', token: `token-${letture}` });
+        }
+        return opzioni.headers['X-CSRF-TOKEN'] === 'token-1' ? Response.json({}, { status: 403 }) : Response.json({ ok: true });
+    });
+    t.after(() => usaChiaveSblocco(null));
+    const modifiche = () => chiamate.filter(({ url }) => !url.endsWith('/csrf'));
+    return { chiamate, modifiche };
+}
+
+test('il ritento dopo un token scaduto riparte con la chiave dell’apertura in cui la modifica è nata', async t => {
+    const server = serverConTokenScaduto(t);
+    usaChiaveSblocco('chiave-1');
+    assert.deepEqual(await api('/api/richieste/privacy', { method: 'PUT', body: {} }), { ok: true });
+    assert.deepEqual(server.modifiche().map(({ headers }) => headers['X-Sblocco-Impostazioni']), ['chiave-1', 'chiave-1']);
+    assert.deepEqual(server.modifiche().map(({ headers }) => headers['X-CSRF-TOKEN']), ['token-1', 'token-2']);
+});
+
+test('se durante il rinnovo del token comincia un’altra apertura, la modifica non riparte e il 403 arriva a chi ha chiamato', async t => {
+    const server = serverConTokenScaduto(t, () => usaChiaveSblocco('chiave-2'));
+    usaChiaveSblocco('chiave-1');
+    await assert.rejects(api('/api/richieste/privacy', { method: 'PUT', body: {} }), { stato: 403 });
+    assert.equal(server.modifiche().length, 1);
+});
+
+test('se l’apertura finisce prima del 403, la modifica non riparte e il token non si rilegge', async t => {
+    const server = serverConTokenScaduto(t);
+    usaChiaveSblocco('chiave-1');
+    const modifica = api('/api/richieste/privacy', { method: 'PUT', body: {} });
+    usaChiaveSblocco(null);
+    await assert.rejects(modifica, { stato: 403 });
+    assert.equal(server.modifiche().length, 1);
+    assert.equal(server.chiamate.filter(({ url }) => url.endsWith('/csrf')).length, 1);
+});
+
+test('il 403 delle impostazioni bloccate arriva subito a chi ha chiamato, senza ripetere la modifica', async t => {
+    dimenticaTokenCsrf();
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        chiamate.push({ url, ...opzioni });
+        if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'token' });
+        return Response.json({ codice: 'IMPOSTAZIONI_BLOCCATE', messaggio: 'Le impostazioni sono bloccate.' }, { status: 403 });
+    });
+    t.after(() => usaChiaveSblocco(null));
+    usaChiaveSblocco('chiave-1');
+    await assert.rejects(api('/api/richieste/privacy', { method: 'PUT', body: {} }),
+        { stato: 403, codice: 'IMPOSTAZIONI_BLOCCATE', message: 'Le impostazioni sono bloccate.' });
+    assert.equal(chiamate.filter(({ method }) => method === 'PUT').length, 1);
+    assert.equal(chiamate.filter(({ url }) => url.endsWith('/csrf')).length, 1, 'il token non si rilegge');
+});

@@ -1,7 +1,7 @@
 /**
  * Scheda «Privacy dei dati» del Banco: lettura quando la scheda si vede e a ogni nuova apertura delle impostazioni,
  * interruttore dell'oscuramento (attivare subito, disattivare con conferma), stato del servizio, conflitto con un altro
- * account ed errori.
+ * account, errori, letture e salvataggi di un'apertura precedente che arrivano tardi.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -262,6 +262,78 @@ test('un salvataggio rifiutato lascia l’impostazione com’era e l’interrutt
     assert.equal(server.stato.oscuramentoAttivo, false);
     assert.equal(pagina.leva.disabled, false);
     assert.equal(pagina.letture(), 1, 'nessuna rilettura fuori dal conflitto');
+});
+
+/** Risposta che il test consegna quando vuole, per una lettura o un salvataggio lenti. */
+function rispostaInSospeso() {
+    let consegna;
+    const risposta = new Promise(risolvi => { consegna = risolvi; });
+    return { risposta, consegna };
+}
+
+test('una lettura di un’apertura precedente ancora in corso non vale per la nuova, che rilegge e riattiva l’interruttore', async t => {
+    const server = serverPrivacy({ oscuramentoAttivo: false });
+    const lenta = rispostaInSospeso();
+    server.risposte.lettura = () => lenta.risposta;
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    void pagina.avvia();
+    await new Promise(setImmediate);
+    assert.equal(pagina.leva.disabled, true);
+
+    // Si esce e si rientra: la nuova apertura legge subito, senza aspettare quella vecchia.
+    server.risposte.lettura = null;
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    assert.equal(pagina.letture(), 2);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.leva.disabled, false);
+    assert.equal(pagina.leva.getAttribute('aria-busy'), null);
+
+    lenta.consegna(Response.json({ oscuramentoAttivo: true, servizioDisponibile: true, versioneRecord: 1, aggiornataIl: null }));
+    await new Promise(setImmediate);
+    await new Promise(setImmediate);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false', 'il risultato superato si scarta');
+    assert.equal(pagina.leva.disabled, false);
+
+    await pagina.clic(pagina.leva);
+    assert.deepEqual(pagina.chiamate.at(-1).corpo, { oscuramentoAttivo: true, versioneRecord: 3 }, 'si salva sulla revisione nuova');
+});
+
+test('un salvataggio di un’apertura precedente non cambia quella nuova né il suo interruttore', async t => {
+    const server = serverPrivacy({ oscuramentoAttivo: false });
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    await pagina.avvia();
+    const lento = rispostaInSospeso();
+    server.risposte.salvataggio = () => lento.risposta;
+    const salvataggio = pagina.leva.dispatch('click');
+    await new Promise(setImmediate);
+    assert.equal(pagina.leva.disabled, true);
+
+    server.risposte.salvataggio = null;
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    assert.equal(pagina.leva.disabled, false);
+
+    lento.consegna(Response.json({ messaggio: 'Le impostazioni sono bloccate.' }, { status: 400 }));
+    await salvataggio;
+    await new Promise(setImmediate);
+    assert.equal(pagina.esito.textContent, '', 'l’errore della vecchia apertura non compare');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.leva.disabled, false);
+});
+
+test('se mentre si conferma la disattivazione comincia un’altra apertura, la scelta non parte', async t => {
+    const server = serverPrivacy();
+    const pagina = paginaPrivacy(t, server, { visibile: true });
+    await pagina.avvia();
+    const azione = pagina.leva.dispatch('click');
+    await new Promise(setImmediate);
+    await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
+    const dialog = pagina.documento._dialog;
+    dialog.returnValue = 'conferma';
+    await dialog.dispatch('close');
+    await azione;
+    await new Promise(setImmediate);
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
+    assert.equal(server.stato.oscuramentoAttivo, true);
 });
 
 test('descriviPrivacy: data della scelta solo se c’è, servizio con il testo per lo stato dell’interruttore', () => {
