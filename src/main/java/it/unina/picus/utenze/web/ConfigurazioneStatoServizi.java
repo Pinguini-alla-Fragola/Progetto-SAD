@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -11,12 +12,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import it.unina.picus.shared.ConnessioniEsterne;
+
 /**
- * Indirizzo del link «Stato servizi» nella pagina di accesso, dalla configurazione {@code picus.stato-servizi.url}.
+ * Indirizzo del link «Stato dei servizi» nella pagina di accesso, dalla configurazione
+ * {@code picus.stato-servizi.url}.
  *
  * <p>Con l'indirizzo pubblico del servizio di stato indipendente il link punta lì; senza, o con un valore che non è
  * un indirizzo http o https (come uno schema {@code javascript:}), resta la pagina dello stesso host. Un valore
- * non valido è segnalato nel log e non impedisce l'avvio di PICUS.</p>
+ * non valido è segnalato nel log e non impedisce l'avvio di PICUS. Il collegamento mostra anche lo stato complessivo,
+ * letto dai dati pubblici del servizio ({@code stato.json} accanto alla pagina).</p>
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneStatoServizi {
@@ -35,8 +40,20 @@ class ConfigurazioneStatoServizi {
                 .orElseGet(this::linkLocale);
     }
 
+    /**
+     * Con il servizio di stato su un altro host la pagina di accesso ne legge lo stato complessivo, mostrato sul
+     * collegamento: la Content Security Policy deve consentire quella lettura. Con la pagina dello stesso host non
+     * serve nulla.
+     */
+    @Bean
+    ConnessioniEsterne connessioneStatoServizi(LinkStatoServizi link) {
+        URI indirizzo = URI.create(link.indirizzo());
+        List<URI> esterni = indirizzo.isAbsolute() ? List.of(indirizzo) : List.of();
+        return () -> esterni;
+    }
+
     private LinkStatoServizi linkLocale() {
-        LOG.warn("PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato servizi» resta {}.",
+        LOG.warn("PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato dei servizi» resta {}.",
                 PAGINA_LOCALE);
         return new LinkStatoServizi(PAGINA_LOCALE);
     }
