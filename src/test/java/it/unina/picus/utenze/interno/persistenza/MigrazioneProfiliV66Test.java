@@ -22,7 +22,8 @@ import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
  * Aggiornamento a V66 di un database già in uso: gli operatori esistenti ricevono nome e cognome dal nome
- * dell'account, diviso al primo spazio; telefono ed email del referente di un'OPT richiedono il suo nome.
+ * dell'account, diviso al primo spazio quando le due parti entrano nelle colonne; telefono ed email del referente di
+ * un'OPT richiedono il suo nome.
  */
 @Testcontainers
 @DisplayName("V66 · nome e cognome degli operatori, recapiti del referente")
@@ -55,6 +56,22 @@ class MigrazioneProfiliV66Test {
 
         assertThat(nome(composto)).containsEntry("nome", "Salvatore").containsEntry("cognome", "Di Costanzo");
         assertThat(nome(semplice)).containsEntry("nome", null).containsEntry("cognome", null);
+    }
+
+    @Test
+    @DisplayName("Un nome che diviso al primo spazio non entra nelle colonne resta intero sull'account, senza divisione")
+    void nomeStoricoTroppoLungoPerLeColonne() {
+        // Ammesso da V65: nome e cognome fino a 100 caratteri ciascuno, salvati insieme come nome dell'account.
+        String nomeAccount = "Anna Maria " + "R".repeat(96);
+        UUID lungo = dati.operatore(nomeAccount, "INTERNO_BANCO", "napoli", false);
+        UUID composto = dati.operatore("Salvatore Di Costanzo", "INTERNO_BANCO", "napoli", false);
+
+        flyway("66").migrate();
+
+        assertThat(nome(lungo)).containsEntry("nome", null).containsEntry("cognome", null);
+        assertThat(jdbc.queryForObject("select nome from utenze_account where id = ?", String.class, lungo))
+                .isEqualTo(nomeAccount);
+        assertThat(nome(composto)).containsEntry("nome", "Salvatore").containsEntry("cognome", "Di Costanzo");
     }
 
     @Test

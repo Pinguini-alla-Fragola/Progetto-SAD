@@ -66,6 +66,36 @@ class GeocodificatorePhotonTest {
     }
 
     @Test
+    @DisplayName("Se la via con il civico scritto e il civico della mappa coincidono, resta il civico, in qualsiasi ordine")
+    void civicoDellaMappaPrimaDellaVia() {
+        String strada = via("Via Toledo", "Napoli", 14.2484, 40.8434);
+        String numero = civico("Via Toledo", "156", "Napoli", "80134", "Montecalvario", 14.2488, 40.8413);
+        var atteso = new IndirizzoTrovato("Via Toledo", "156", "80134", "Montecalvario", new Coordinate(40.8413, 14.2488));
+
+        assertThat(geocodificatore.leggi("{\"features\":[" + strada + "," + numero + "]}", "via toledo 156", "Napoli"))
+                .containsExactly(atteso);
+        assertThat(geocodificatore.leggi("{\"features\":[" + numero + "," + strada + "]}", "via toledo 156", "Napoli"))
+                .containsExactly(atteso);
+    }
+
+    @Test
+    @DisplayName("Il civico della mappa vince anche se arriva dopo i primi sei risultati, e tiene il posto della via")
+    void civicoDellaMappaOltreIlLimite() {
+        List<String> risultati = new ArrayList<>(List.of(via("Via Toledo", "Napoli", 14.2484, 40.8434)));
+        for (int i = 1; i <= 6; i++) {
+            risultati.add(civico("Via Toledo", "156" + (char) ('a' + i - 1), "Napoli", null, null, 14.25, 40.84));
+        }
+        risultati.add(civico("Via Toledo", "156", "Napoli", "80134", null, 14.2488, 40.8413));
+
+        List<IndirizzoTrovato> trovati = geocodificatore.leggi(
+                "{\"features\":[" + String.join(",", risultati) + "]}", "via toledo 156", "Napoli");
+
+        assertThat(trovati).hasSize(GeocodificatorePhoton.MAX_SUGGERIMENTI);
+        assertThat(trovati.getFirst()).isEqualTo(
+                new IndirizzoTrovato("Via Toledo", "156", "80134", null, new Coordinate(40.8413, 14.2488)));
+    }
+
+    @Test
     @DisplayName("Il comune si confronta senza badare a maiuscole, accenti e apostrofi")
     void comuneConfrontabile() {
         String risposta = "{\"features\":[" + civico("Via Roma", "1", "Sant’Anastasia", null, null, 14.40, 40.87) + "]}";

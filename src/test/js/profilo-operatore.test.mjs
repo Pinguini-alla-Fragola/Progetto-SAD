@@ -129,3 +129,30 @@ test('gli errori del server sui campi vanno accanto ai campi, gli altri nell\'es
     assert.equal(p.esito.classList.contains('picus-errore'), true);
     assert.match(p.esito.textContent, /^La sessione è terminata\. .*Accedi di nuovo$/);
 });
+
+test('durante il salvataggio nome e cognome non si modificano; dopo un errore restano quelli scritti', async t => {
+    const p = pagina(t);
+    p.campi.nome.value = 'Maria Rosa';
+    const bloccati = [];
+    let risposta = async () => { throw new ErroreHttp(503, { messaggio: 'Servizio non disponibile' }); };
+    collegaProfiloOperatore(p.doc, {
+        api: async (...argomenti) => {
+            bloccati.push([p.campi.nome.readOnly, p.campi.cognome.readOnly, p.modulo.getAttribute('aria-busy')]);
+            return risposta(...argomenti);
+        }
+    });
+
+    await p.modulo.dispatch('submit');
+
+    assert.deepEqual(bloccati, [[true, true, 'true']]);
+    assert.deepEqual([p.campi.nome.readOnly, p.campi.cognome.readOnly, p.modulo.getAttribute('aria-busy')],
+        [false, false, 'false']);
+    assert.equal(p.campi.nome.value, 'Maria Rosa', 'si riprova con i dati scritti');
+    assert.equal(p.esito.textContent, 'Servizio non disponibile');
+
+    risposta = async () => ({ nome: 'Maria Rosa', cognome: 'Rossi' });
+    await p.modulo.dispatch('submit');
+
+    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.deepEqual([p.campi.nome.readOnly, p.campi.cognome.readOnly], [false, false]);
+});

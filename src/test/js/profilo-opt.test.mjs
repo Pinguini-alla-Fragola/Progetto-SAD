@@ -131,6 +131,66 @@ test('una risposta arrivata dopo una ricerca più recente non sostituisce i suoi
     assert.deepEqual(voci(c.elenco), ['Via Chiaia 180121 Napoli']);
 });
 
+test('ogni modifica del testo scarta subito le opzioni della ricerca precedente, anche durante la pausa', async t => {
+    const c = combobox(t);
+    const risposte = [];
+    const sede = collegaSceltaIndirizzo(c.campo, c.riquadro, {
+        cerca: testo => new Promise(risolvi => risposte.push({ testo, risolvi })), ...c.orologio
+    });
+
+    scrivi(c.campo, 'via toledo');
+    await c.orologio.scadi();
+    scrivi(c.campo, 'via roma');
+    risposte[0].risolvi([CON_CIVICO]);
+    await attendi();
+
+    assert.equal(c.riquadro.hidden, true, 'la risposta di «via toledo» arriva nella pausa di «via roma»: non si mostra');
+    assert.equal(tasto(c.campo, 'ArrowDown'), false);
+    assert.equal(tasto(c.campo, 'Enter'), false);
+    assert.equal(sede.scelta(), null);
+
+    await c.orologio.scadi();
+    risposte[1].risolvi([{ indirizzo: 'Via Roma 1', dettaglio: '80132 Napoli', scelta: 'firma-roma' }]);
+    await attendi();
+    assert.deepEqual(voci(c.elenco), ['Via Roma 180132 Napoli']);
+
+    scrivi(c.campo, 'via roma 2');
+    assert.deepEqual(voci(c.elenco), ['Ricerca degli indirizzi…'], 'al posto delle opzioni vecchie, la ricerca nuova');
+    assert.equal(c.campo.hasAttribute('aria-activedescendant'), false);
+    assert.equal(tasto(c.campo, 'ArrowDown'), false);
+    assert.equal(tasto(c.campo, 'Enter'), false);
+    assert.equal(sede.scelta(), null);
+    assert.deepEqual(risposte.map(r => r.testo), ['via toledo', 'via roma'], 'la nuova ricerca parte solo dopo la pausa');
+});
+
+test('dopo Esc o l’uscita dal campo una risposta in ritardo lascia chiuso l’elenco, e la pausa non cerca più', async t => {
+    const c = combobox(t);
+    const risposte = [];
+    collegaSceltaIndirizzo(c.campo, c.riquadro, {
+        cerca: testo => new Promise(risolvi => risposte.push({ testo, risolvi })), ...c.orologio
+    });
+
+    scrivi(c.campo, 'via toledo');
+    await c.orologio.scadi();
+    assert.equal(tasto(c.campo, 'Escape'), false, 'a elenco chiuso Esc resta libero per la pagina');
+    risposte[0].risolvi([CON_CIVICO]);
+    await attendi();
+    assert.equal(c.riquadro.hidden, true, 'dopo Esc');
+
+    scrivi(c.campo, 'via chiaia');
+    await c.orologio.scadi();
+    c.campo.dispatchEvent({ type: 'blur' });
+    risposte[1].risolvi([CON_CIVICO]);
+    await attendi();
+    assert.equal(c.riquadro.hidden, true, 'dopo l’uscita dal campo');
+    assert.equal(c.campo.getAttribute('aria-expanded'), 'false');
+
+    scrivi(c.campo, 'via roma');
+    c.campo.dispatchEvent({ type: 'blur' });
+    await c.orologio.scadi();
+    assert.equal(risposte.length, 2, 'uscendo dal campo nella pausa, la ricerca non parte');
+});
+
 test('nessun risultato, servizio non disponibile, Esc e uscita dal campo', async t => {
     const c = combobox(t);
     let risposta = async () => [];
@@ -236,4 +296,44 @@ test('con la scelta dall’elenco il PUT porta la scelta firmata; gli errori del
     assert.equal(corpi[0].sede, 'firma-156');
     assert.equal(p.campi.telefono.getAttribute('aria-invalid'), 'true');
     assert.equal(p.esito.textContent, '');
+});
+
+test('durante il salvataggio i campi non si modificano; dopo un errore restano i dati e la scelta, per riprovare', async t => {
+    const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+    const tutti = () => Object.values(p.campi);
+    const corpi = [];
+    let esito = async () => { throw new ErroreHttp(503, { messaggio: 'Servizio non disponibile' }); };
+    collegaProfiloOpt(p.doc, {
+        ...p.orologio,
+        api: async (url, opzioni) => {
+            if (url.startsWith('/api/opt/profilo/indirizzi')) return [CON_CIVICO];
+            corpi.push(opzioni.body);
+            assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => true),
+                'sede, orari e referente bloccati finché il server non risponde');
+            assert.equal(p.modulo.getAttribute('aria-busy'), 'true');
+            assert.equal(p.riquadro.hidden, true, 'l’elenco dei suggerimenti si chiude');
+            return esito();
+        }
+    });
+    scrivi(p.campo, 'via toledo 1');
+    await p.orologio.scadi();
+    p.elenco.children[0].dispatchEvent({ type: 'click' });
+    scrivi(p.campi.telefono, '081 555 9999');
+
+    await p.modulo.dispatch('submit');
+
+    assert.equal(p.esito.textContent, 'Servizio non disponibile');
+    assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => false));
+    assert.equal(p.modulo.getAttribute('aria-busy'), 'false');
+    assert.equal(p.campo.value, 'Via Toledo 156');
+    assert.equal(p.campi.telefono.value, '081 555 9999');
+
+    esito = async () => ({ sede: 'Via Toledo 156', orariApertura: null, nome: 'Anna', cognome: 'Russo',
+        telefono: '081 555 9999', email: null });
+    await p.modulo.dispatch('submit');
+
+    assert.deepEqual(corpi.map(corpo => [corpo.sede, corpo.telefono]),
+        [['firma-156', '081 555 9999'], ['firma-156', '081 555 9999']], 'il secondo invio riusa la scelta firmata');
+    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => false));
 });
