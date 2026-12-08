@@ -25,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.Manutenzione;
 import tools.jackson.databind.json.JsonMapper;
 
 class RegistroDisserviziTest {
@@ -101,7 +102,7 @@ class RegistroDisserviziTest {
                 [{"id":"finestra","titolo":"Aggiornamento","motivo":"Verifica della demo","componenti":["picus"],
                   "inizio":"%s","fine":"%s"}]
                 """.formatted(ora.minusSeconds(600), ora.minusSeconds(300)));
-        var letture = List.of(DEGRADATO, NON_DISPONIBILE, NON_DISPONIBILE, OPERATIVO).iterator();
+        var letture = List.of(OPERATIVO, DEGRADATO, NON_DISPONIBILE, OPERATIVO).iterator();
         var sonda = new SondaDisponibilita() {
             @Override
             StatoServizio misura(URI indirizzo) {
@@ -119,11 +120,16 @@ class RegistroDisserviziTest {
         monitor.aggiorna();
         monitor.aggiorna();
         assertTrue(monitor.corrente().incidenti().isEmpty());
+        var oggi = monitor.corrente().ultimaRilevazione().atZone(Manutenzione.FUSO).toLocalDate();
+        assertEquals(OPERATIVO, monitor.corrente().componenti().getFirst().giorni().get(oggi));
         assertEquals("CONCLUSA", monitor.corrente().manutenzioni().getFirst().stato());
         monitor.aggiorna();
+        assertEquals(NON_DISPONIBILE, monitor.corrente().componenti().getFirst().giorni().get(oggi));
         assertEquals("CRITICO", monitor.corrente().incidenti().getFirst().impatto());
         assertNull(monitor.corrente().incidenti().getFirst().risoltoIl());
         monitor.aggiorna();
+        assertEquals(OPERATIVO, monitor.corrente().componenti().getFirst().stato());
+        assertEquals(NON_DISPONIBILE, monitor.corrente().componenti().getFirst().giorni().get(oggi));
         var recuperato = new RegistroDisservizi(proprieta, json).elenco().incidenti();
         assertNotNull(monitor.corrente().incidenti().getFirst().risoltoIl());
         assertEquals(monitor.corrente().incidenti(), recuperato);

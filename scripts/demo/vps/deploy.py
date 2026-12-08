@@ -3,6 +3,7 @@
 
 import fcntl
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import http.client
 import importlib.util
 import json
@@ -153,6 +154,45 @@ class Release:
         if actual != str(expected):
             raise RuntimeError(f"{path}: HTTP {actual}, atteso {expected}")
 
+    def status_maintenance_request(self, path, payload, expected):
+        token = self.run("docker", "exec", "picus-demo-picus-stato-1", "printenv", "STATO_GESTIONE_TOKEN")
+        if not token:
+            raise RuntimeError("Chiave di gestione dello stato assente")
+        with closing(http.client.HTTPConnection("127.0.0.1", 8090, timeout=5)) as client:
+            client.request("POST", path, json.dumps(payload), {
+                "Authorization": f"Bearer {token}", "Content-Type": "application/json",
+            })
+            response = client.getresponse()
+            body = response.read()
+            if response.status != expected:
+                raise RuntimeError(f"API di gestione dello stato: HTTP {response.status}")
+        return json.loads(body)
+
+    def open_status_maintenance(self, start):
+        try:
+            maintenance = self.status_maintenance_request("/gestione/manutenzioni", {
+                "titolo": f"Rilascio della demo PICUS ({self.release[:8]})",
+                "motivo": "Aggiornamento automatico della demo.",
+                "componenti": ["picus", "rendicontazione"],
+                "inizio": start.isoformat(),
+                "fine": (start + timedelta(minutes=45)).isoformat(),
+            }, 201)
+            identifier = maintenance.get("id") if isinstance(maintenance, dict) else None
+            if not isinstance(identifier, str) or not re.fullmatch(r"man-[0-9a-f-]{36}", identifier):
+                raise ValueError("ID della manutenzione inatteso")
+            return identifier
+        except (OSError, ValueError, RuntimeError, http.client.HTTPException, subprocess.SubprocessError) as error:
+            notice(f"Impossibile aprire la manutenzione nello storico: {error}")
+            return None
+
+    def close_status_maintenance(self, identifier, message):
+        if identifier is None:
+            return
+        try:
+            self.status_maintenance_request(f"/gestione/manutenzioni/{identifier}/chiusura", {"testo": message}, 200)
+        except (OSError, ValueError, RuntimeError, http.client.HTTPException, subprocess.SubprocessError) as error:
+            notice(f"Manutenzione {identifier} da chiudere nello storico: {error}")
+
     def caddy(self, verb, config):
         self.run("caddy", verb, "--config", config, "--adapter", "caddyfile")
 
@@ -256,9 +296,12 @@ class Release:
         gateway_changed = (INSTALLED / "gateway.py").read_bytes() != (invite_files / "gateway.py").read_bytes()
 
         notice("Finestra di manutenzione e backup PostgreSQL a scritture ferme.")
+        status_maintenance = None
         try:
+            maintenance_started = datetime.now(timezone.utc)
             self.caddy("reload", maintenance)
             self.public_status("/invito", 503)
+            status_maintenance = self.open_status_maintenance(maintenance_started)
             self.installed_compose("stop", "-t", "45", "picus-webapp")
             dump = snapshot / "picus.dump"
             self.dump(database, dump)
@@ -299,11 +342,13 @@ class Release:
             self.up(*SERVICES)
             self.wait_invites()
             self.caddy("reload", CADDY)
+            self.close_status_maintenance(status_maintenance, "Rilascio annullato. Ripristinata la demo precedente.")
             raise
 
         # Da questo punto gli utenti possono scrivere nel nuovo database.
         self.caddy("reload", CADDY)
         self.public_status("/invito", 200)
+        self.close_status_maintenance(status_maintenance, "Rilascio completato. La demo è di nuovo accessibile.")
         self.public_status("/login", 303)
         self.public_status("/stato/stato.json", 200, "application/json")
         runtime.unlink(missing_ok=True)
