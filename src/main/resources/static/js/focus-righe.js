@@ -36,15 +36,26 @@ export function focusNelleRighe(voci, chiave = chiaveRiga) {
 }
 
 /**
- * Riporta il focus sulla stessa riga ridisegnata e sullo stesso controllo, o sul primo della riga.
+ * {@return se il focus è ancora dove stava prima del ridisegno, o si è perso con la riga tolta: chi nel frattempo ha
+ * scelto un altro controllo resta lì}
+ */
+function fuocoDaRiportare(prima) {
+    const documento = globalThis.document;
+    const attivo = documento?.activeElement;
+    return !attivo || attivo === documento.body || attivo === prima;
+}
+
+/**
+ * Riporta il focus sulla stessa riga ridisegnata e sullo stesso controllo, o sul primo della riga. Se durante la
+ * lettura chi usa la pagina si è spostato su un altro controllo, il focus resta lì.
  *
  * @param {HTMLElement} voci contenitore delle righe
  * @param {ReturnType<typeof focusNelleRighe>} focus dove stava il focus prima
  * @param {(riga: HTMLElement) => string | undefined} [chiave] la stessa usata per {@link focusNelleRighe}
- * @returns {boolean} false se la riga non c'è più: il chiamante sceglie dove mettere il focus
+ * @returns {boolean} false se la riga non c'è più e il focus va rimesso: il chiamante sceglie dove
  */
 export function ripristinaFocusRighe(voci, focus, chiave = chiaveRiga) {
-    if (!focus || voci.contains(focus.attivo)) return true;
+    if (!focus || voci.contains(focus.attivo) || !fuocoDaRiportare(focus.attivo)) return true;
     const riga = [...voci.children].find(voce => chiave(voce) === focus.chiave);
     const controlli = riga ? controlliRiga(riga) : [];
     const destinazione = controlli[focus.posizione] ?? controlli[0];
