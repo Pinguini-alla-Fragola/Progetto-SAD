@@ -19,7 +19,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 /**
- * Avvisi di annullamento letti con l'indice parziale per destinatario e istante (V66). Ogni parola cercata diventa
+ * Avvisi di annullamento letti con l'indice parziale per destinatario e istante (V68). Ogni parola cercata diventa
  * un'alternativa tra la misura conservata nell'avviso e i comuni, le OPT e i destinatari che la contengono.
  */
 @Repository

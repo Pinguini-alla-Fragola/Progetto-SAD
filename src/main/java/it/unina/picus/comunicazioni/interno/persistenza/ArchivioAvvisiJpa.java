@@ -60,7 +60,7 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
                 .executeUpdate();
     }
 
-    /** Con i riferimenti che l'elenco degli annullamenti mostra e filtra (V66). */
+    /** Con i riferimenti che l'elenco degli annullamenti mostra e filtra (V68). */
     @Override
     public void registraAnnullamento(RichiestaAnnullata richiesta, UUID destinatarioId, Instant istante) {
         entityManager.createNativeQuery("""

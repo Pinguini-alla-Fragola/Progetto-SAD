@@ -26,7 +26,7 @@ public class AvvisoOperativoJpa {
     private String nomeMisura;
     private String comuneCodice;
     private Instant lettaIl;
-    // Riferimenti della richiesta annullata (V66), letti dall'elenco degli annullamenti.
+    // Riferimenti della richiesta annullata (V68), letti dall'elenco degli annullamenti.
     @Enumerated(EnumType.STRING)
     private DestinatarioMisura tipoDestinatario;
     private Instant inviataIl;
