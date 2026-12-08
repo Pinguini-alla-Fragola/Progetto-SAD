@@ -3,73 +3,87 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Credenziali · PICUS</title>
+    <title>Attivazione · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script th:src="@{/js/pagina-credenziali.js}" type="module"></script>
-    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
 </head>
-<body class="flow-page">
+<body class="auth-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
-<header class="picus-navbar">
-    <div class="nav-inner">
-        <a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a>
-        <a href="/login" class="nav-link"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg> Accedi</a>
+<main id="contenuto" class="picus-container auth-shell" tabindex="-1">
+    <div class="auth-brand-panel">
+        <div class="auth-brand-mark"><img src="/img/picus.svg" width="112" height="112" alt=""><p>PICUS</p></div>
+        <p class="auth-brand-description">Coordinare le risorse.<br> Accompagnare le persone.</p>
+        <a class="auth-angolo auth-indietro" href="/login"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg>Accedi</a>
     </div>
-</header>
-<main id="contenuto" class="mobile-wrapper credentials" tabindex="-1">
-    <header class="mobile-header">
-        <h1 th:text="${attivazione ? 'Attiva il tuo account' : 'Recupera la password'}"></h1>
-    </header>
-    <div class="mobile-body">
-        <p class="page-description" id="descrizione-richiesta" th:if="${attivazione}">
+    <div class="auth-content">
+        <h1 id="titolo-attivazione" data-titolo-password="Scegli la password">Attiva il tuo account</h1>
+        <p class="auth-intro" id="descrizione-richiesta">
             Inserisci l’email del tuo account: ti inviamo il link per attivarlo.
         </p>
-        <p class="page-description" id="link-non-valido" th:if="${attivazione}" hidden>
+        <p class="auth-intro" id="link-non-valido" hidden>
             Il link di attivazione non è valido, è scaduto oppure è già stato utilizzato.
             Richiedine uno nuovo indicando l’email del tuo account, oppure <a href="/login">torna all’accesso</a>.
         </p>
-        <p class="page-description" id="troppi-tentativi" th:if="${attivazione}" hidden>
+        <p class="auth-intro" id="troppi-tentativi" hidden>
             Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto,
             oppure <a href="/login">torna all’accesso</a>.
         </p>
-        <div class="form-group" id="riprova-verifica" th:if="${attivazione}" hidden>
-            <p class="page-description">
-                Non siamo riusciti a verificare il link. Riprova la verifica oppure riapri il link dall’email.
-            </p>
+        <div class="auth-intro" id="riprova-verifica" hidden>
+            <p>Non siamo riusciti a verificare il link. Riprova la verifica oppure riapri il link dall’email.</p>
             <button type="button" class="btn btn-secondary btn-block" id="pulsante-riprova-verifica">Riprova la verifica</button>
         </div>
-        <p class="page-description" th:if="${!attivazione}">
-            Per continuare richiedi un nuovo link usando l’email associata all’account.
-        </p>
         <!--/* Il token del link non passa dal server: lo script lo legge dal frammento, lo verifica e mostra la password. */-->
-        <form id="credenziali"
-              method="post"
-              action="/attiva"
-              th:data-endpoint="${endpoint}"
-              th:data-endpoint-password="${endpointPassword}"
-              th:attr="data-form-anteprima=${!attivazione ? '' : null}">
-            <fieldset th:classappend="${!attivazione} ? 'campi-inattivi'" th:disabled="${!attivazione}">
-                <div id="gruppo-password" class="form-group" hidden>
-                    <label class="form-label" for="password">Nuova password</label>
-                    <input id="password" class="form-control" name="nuovaPassword" type="password" required disabled
-                           minlength="12" maxlength="256" autocomplete="new-password" aria-describedby="password-help">
-                    <p class="form-text" id="password-help">Usa almeno 12 caratteri.</p>
-                </div>
-                <div id="gruppo-email" class="form-group">
-                    <label class="form-label" for="email">Email dell’account</label>
-                    <input id="email" class="form-control" type="email" name="email" required autocomplete="email">
-                </div>
-                <span th:classappend="${!attivazione} ? 'azione-inattiva'"
-                      th:attr="data-funzione-inattiva=${!attivazione ? '' : null}">
-                    <button type="submit" class="btn btn-primary btn-block"
-                            data-testo-password="Salva password" data-testo-nuovo-link="Richiedi un nuovo link">Richiedi il link</button>
-                </span>
+        <form id="credenziali" method="post" action="/attiva"
+              th:data-endpoint="${endpoint}" th:data-endpoint-password="${endpointPassword}">
+            <fieldset>
+                <fieldset id="gruppo-email">
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email dell’account</label>
+                        <input id="email" class="form-control" type="email" name="email" required maxlength="254"
+                               autocomplete="email">
+                    </div>
+                </fieldset>
+                <fieldset id="gruppo-password" hidden disabled>
+                    <div class="form-group">
+                        <label class="form-label" for="email-account">Email dell’account</label>
+                        <input id="email-account" class="form-control campo-sola-lettura" type="email" readonly
+                               autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password">Nuova password</label>
+                        <span class="campo-occhio">
+                            <input id="password" class="form-control" name="nuovaPassword" type="password" required
+                                   minlength="12" maxlength="256" autocomplete="new-password"
+                                   aria-describedby="robustezza-testo">
+                            <button type="button" class="occhio" data-occhio aria-controls="password"
+                                    aria-pressed="false" aria-label="Mostra la password"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#eye"></use></svg></button>
+                        </span>
+                        <div class="robustezza" id="robustezza" data-livello="0">
+                            <div class="robustezza-barre" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                            <p class="robustezza-testo" id="robustezza-testo"><span hidden>Robustezza: <strong data-robustezza></strong></span><span class="robustezza-nota" data-robustezza-nota>almeno 12 caratteri</span></p>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="conferma-password">Conferma la password</label>
+                        <!--/* Senza name: la conferma resta nella pagina e non va al server. */-->
+                        <span class="campo-occhio">
+                            <input id="conferma-password" class="form-control" type="password" required
+                                   maxlength="256" autocomplete="new-password" aria-describedby="verifica-password">
+                            <button type="button" class="occhio" data-occhio aria-controls="conferma-password"
+                                    aria-pressed="false" aria-label="Mostra la password"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#eye"></use></svg></button>
+                        </span>
+                        <p class="verifica-password" id="verifica-password" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span data-verifica></span></p>
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-primary btn-block"
+                        data-testo-password="Attiva l’account" data-testo-nuovo-link="Richiedi un nuovo link">Richiedi il link</button>
                 <p id="esito" class="picus-esito" role="status"></p>
                 <p id="vai-al-login" hidden><a href="/login">Vai all’accesso</a></p>
             </fieldset>
         </form>
+        <p class="auth-help" id="link-scaduto" hidden><span>Link scaduto?</span><a href="/attiva">Richiedine uno nuovo</a></p>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

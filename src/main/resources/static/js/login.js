@@ -1,8 +1,9 @@
+import { collegaOcchi } from './campo-password.js';
 import { accediConPasskey, messaggioPasskey, passkeySupportate } from './passkey.js';
 
 /**
- * Accesso: i profili dimostrativi compilano l'email, il pulsante segnala l'invio in corso e, dove il browser le
- * supporta, si accede anche con una passkey.
+ * Accesso: l'occhio mostra la password scritta, i profili dimostrativi compilano l'email, il pulsante segnala l'invio
+ * in corso e, dove il browser le supporta, si accede anche con una passkey.
  */
 export function avviaLogin(form = document.getElementById('formLogin')) {
     if (!form) return;
@@ -11,6 +12,7 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
     const button = document.getElementById('btnLogin');
     const passkey = document.getElementById('btnPasskey');
     const esitoPasskey = document.getElementById('esito-passkey');
+    collegaOcchi();
 
     for (const profilo of document.querySelectorAll('.demo-pill-btn[data-email]')) {
         profilo.addEventListener('click', () => {

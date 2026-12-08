@@ -658,7 +658,7 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 .auth-content .form-group { margin-bottom: .875rem; }
 .auth-password { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: .5rem; }
 .auth-password .form-label { grid-area: 1 / 1; }
-.auth-password input { grid-area: 2 / 1 / 3 / -1; }
+.auth-password .campo-occhio { grid-area: 2 / 1 / 3 / -1; }
 .auth-password a { grid-area: 1 / 2; display: inline-flex; align-items: center; min-height: 1.75rem; font-size: .875rem; }
 .auth-help { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .45rem; margin-top: .5rem; color: var(--color-slate-600); font-size: .875rem; }
 .auth-help a { display: inline-flex; align-items: center; min-height: 2.25rem; font-weight: 650; }

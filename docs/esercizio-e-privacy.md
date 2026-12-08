@@ -188,6 +188,12 @@ pagina tiene il token solo in memoria e offre "Riprova la verifica": non lo
 salva nel browser e non lo rimette nell'indirizzo. Lo scarta quando il server
 risponde che il link non è valido.
 
+Con un link di attivazione valido la verifica risponde anche con l'email
+dell'account (`{"valido": true, "email": ...}`), che la pagina mostra in sola
+lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
+quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
+`{"valido": false}`, senza dati dell'account.
+
 I link spediti prima di questo cambio portano ancora il token nella query
 string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
 dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
