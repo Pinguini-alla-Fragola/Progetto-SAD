@@ -8,13 +8,21 @@ const TEMPLATE_PARTI_DETTAGLIO = new URL('../../main/resources/templates/richies
 const MOTIVO_SEGRETO = 'Motivo riservato di verifica 123';
 
 
-test('il template di annullamento usa method=post e controlli disabilitati prima del JS', () => {
-    // Il form è definito una volta nelle parti condivise e incluso dalla vista confermata del Banco e dal
-    // riepilogo della pratica, che a sua volta è una parte condivisa.
+test('il dialog di annullamento usa method=post e controlli disabilitati prima del JS', () => {
+    // Il dialog è definito una volta nelle parti condivise e incluso dalla vista confermata del Banco e dal
+    // riepilogo della pratica (a sua volta una parte condivisa). La pagina della OPT titolare lo include a sua volta:
+    // vedi dettaglio-titolare.test.mjs.
     const html = readFileSync(TEMPLATE_PARTI_DETTAGLIO, 'utf8');
-    assert.equal(readFileSync(TEMPLATE_DETTAGLIO, 'utf8').match(/dettaglio-parti :: annullamento\(/g)?.length, 1);
-    assert.equal(html.match(/dettaglio-parti :: annullamento\(/g)?.length, 1);
-    const sezione = html.match(/<form id="form-annullamento"[\s\S]*?<\/form>/)?.[0];
+    const inclusioni = testo => testo.match(/dettaglio-parti :: annullamento\}/g)?.length;
+    assert.equal(inclusioni(readFileSync(TEMPLATE_DETTAGLIO, 'utf8')), 1);
+    assert.equal(inclusioni(html), 1);
+    const dialogo = html.match(/<dialog th:fragment="annullamento"[\s\S]*?<\/dialog>/)?.[0];
+    assert.ok(dialogo, 'dialog #dialogo-annullamento presente in dettaglio-parti.html');
+    assert.match(dialogo, /id="dialogo-annullamento"/);
+    assert.match(dialogo, /aria-labelledby="titolo-annullamento"/);
+    assert.match(dialogo, /<h2 id="titolo-annullamento">Annullare la richiesta\?<\/h2>/);
+    assert.match(dialogo, /<button id="annullamento-indietro" type="button"[^>]*>Indietro<\/button>/);
+    const sezione = dialogo.match(/<form id="form-annullamento"[\s\S]*?<\/form>/)?.[0];
     assert.ok(sezione, 'form #form-annullamento presente in dettaglio-parti.html');
     assert.match(sezione, /<form id="form-annullamento"[^>]*method="post"/);
     assert.match(sezione, /<fieldset id="campi-annullamento"[^>]*\bdisabled\b/);
@@ -25,6 +33,9 @@ test('il template di annullamento usa method=post e controlli disabilitati prima
 async function setupAnnullamento(t, { motivoObbligatorio = 'true', fetchHandler }) {
     const nodi = new Map([
         ['contenuto', new FakeNode('main', { id: 'contenuto' })],
+        ['menu-annulla', new FakeNode('button', { id: 'menu-annulla' })],
+        ['dialogo-annullamento', new FakeNode('dialog', { id: 'dialogo-annullamento' })],
+        ['annullamento-indietro', new FakeNode('button', { id: 'annullamento-indietro' })],
         ['form-annullamento', new FakeNode('form', { id: 'form-annullamento' })],
         ['campi-annullamento', new FakeNode('fieldset', { id: 'campi-annullamento' })],
         ['annullamento-motivo', new FakeNode('textarea', { id: 'annullamento-motivo' })],
@@ -94,17 +105,14 @@ async function setupAnnullamento(t, { motivoObbligatorio = 'true', fetchHandler 
         rileggi,
         esito: nodi.get('esito-annullamento'),
         erroreMotivo: nodi.get('errore-annullamento-motivo'),
+        dialogo: nodi.get('dialogo-annullamento'),
         wasReloaded: () => reloaded,
-        chiudiConferma: async returnValue => {
-            const dlg = doc._dialog;
-            assert.ok(dlg, 'dialog di conferma aperto');
-            dlg.returnValue = returnValue;
-            await dlg.dispatch('close');
-        }
+        apri: () => nodi.get('menu-annulla').dispatch('click'),
+        indietro: () => nodi.get('annullamento-indietro').dispatch('click')
     };
 }
 
-test('chiudere la conferma non invia richieste, conserva il motivo e la conferma invia POST solo nel corpo JSON', async t => {
+test('«Indietro» non invia richieste e conserva il motivo; l\'invio dal dialog manda il POST solo con il corpo JSON', async t => {
     const chiamate = [];
     const ui = await setupAnnullamento(t, {
         fetchHandler: async (url, options = {}) => {
@@ -115,22 +123,21 @@ test('chiudere la conferma non invia richieste, conserva il motivo e la conferma
             return Response.json({ id: 'req-123', stato: 'ANNULLATA' });
         }
     });
+    ui.dialogo.close = () => { ui.dialogo.open = false; };
 
+    await ui.apri();
+    assert.equal(ui.dialogo.open, true);
     ui.textarea.value = MOTIVO_SEGRETO;
-    let prevented = false;
-    const primoSubmit = ui.form.dispatch('submit', { preventDefault() { prevented = true; } });
-    assert.equal(prevented, true);
-    assert.equal(ui.campi.disabled, true);
-    await ui.chiudiConferma('annulla');
-    await primoSubmit;
+    await ui.indietro();
+    assert.equal(ui.dialogo.open, false);
     assert.equal(chiamate.length, 0);
     assert.equal(ui.textarea.value, MOTIVO_SEGRETO);
-    assert.equal(ui.campi.disabled, false);
 
-    const secondoSubmit = ui.form.dispatch('submit', { preventDefault() {} });
-    await ui.chiudiConferma('conferma');
-    await secondoSubmit;
+    await ui.apri();
+    let prevented = false;
+    await ui.form.dispatch('submit', { preventDefault() { prevented = true; } });
 
+    assert.equal(prevented, true, 'il form non parte mai senza JS: il motivo non finisce nell\'URL');
     assert.equal(ui.wasReloaded(), true);
     assert.equal(chiamate.length, 2);
     assert.equal(chiamate[1].url, '/api/richieste/req-123/annullamento');
@@ -149,10 +156,9 @@ test('un errore del server mantiene il motivo nel form e rende visibile il colle
         }
     });
 
+    await ui.apri();
     ui.textarea.value = MOTIVO_SEGRETO;
-    const invio = ui.form.dispatch('submit', { preventDefault() {} });
-    await ui.chiudiConferma('conferma');
-    await invio;
+    await ui.form.dispatch('submit', { preventDefault() {} });
 
     assert.equal(ui.wasReloaded(), false);
     assert.equal(ui.textarea.value, MOTIVO_SEGRETO);
