@@ -527,7 +527,9 @@ test('le viste sanno se rileggono per un riallineamento, per un segnale o per «
         const { aggiornamenti, ultimo, ricarica } = prepara(t);
         aggiornamenti.avvia();
         const occasioni = [];
-        aggiornamenti.iscrivi('richieste', async occasione => { occasioni.push(occasione); });
+        aggiornamenti.iscrivi('richieste', async ({ collegato, ...occasione }) => {
+            occasioni.push({ ...occasione, collegato: collegato() });
+        });
         ultimo().invia('pronto');
         await avanza(t, ACCORPAMENTO);
         ultimo().invia('richieste');
@@ -546,10 +548,15 @@ test('le viste sanno se il flusso è collegato: nel ripiego dopo «sostituito» 
         const { aggiornamenti, ultimo, ricarica } = prepara(t);
         aggiornamenti.avvia();
         const occasioni = [];
-        aggiornamenti.iscrivi('richieste', async occasione => { occasioni.push(occasione); });
+        let delPronto;
+        aggiornamenti.iscrivi('richieste', async ({ chiesta, collegato }) => {
+            delPronto ??= collegato;
+            occasioni.push({ chiesta, collegato: collegato() });
+        });
         ultimo().invia('pronto');
         await avanza(t, ACCORPAMENTO);
         ultimo().invia('sostituito');
+        assert.equal(delPronto(), false, 'una lettura partita prima di «sostituito» vede il flusso giù');
         await avanza(t, ACCORPAMENTO);
         await avanza(t, RIPIEGO_OGNI);
         await avanza(t, ACCORPAMENTO);
@@ -557,7 +564,7 @@ test('le viste sanno se il flusso è collegato: nel ripiego dopo «sostituito» 
         await avanza(t, ACCORPAMENTO);
         ultimo().invia('pronto');
         await avanza(t, ACCORPAMENTO);
-        assert.deepEqual(occasioni.map(({ chiesta, collegato }) => ({ chiesta, collegato })), [
+        assert.deepEqual(occasioni, [
             { chiesta: false, collegato: true },
             { chiesta: false, collegato: false },
             { chiesta: false, collegato: false },

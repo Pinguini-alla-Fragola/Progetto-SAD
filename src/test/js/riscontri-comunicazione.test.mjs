@@ -562,3 +562,28 @@ test('una rilettura non cancella il comune che si sta scrivendo, anche se i comu
     assert.deepEqual(nomi(parti), ['Agape Onlus', 'Associazione Sorriso', 'Casa Nostra']);
 });
 
+test('una rilettura che cambia solo i conteggi lascia evidenziato il comune scelto con la tastiera', async t => {
+    const elenco = [...CASERTA, riscontro(6, null, 'Mensa sintetica', { comune: 'Casapulla' })];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    const suggerimenti = () => parti.destinatari.querySelector('.comune-elenco');
+    const evidenziato = () => suggerimenti().children.find(voce => voce.getAttribute('aria-selected') === 'true')
+        ?.children[0].textContent;
+    parti.campoComune.value = 'Cas';
+    parti.campoComune.dispatchEvent(new Event('input'));
+    await parti.campoComune.dispatch('keydown', { key: 'ArrowDown' });
+    assert.equal(evidenziato(), 'Caserta');
+
+    elenco.push(
+        riscontro(7, null, 'Emporio sintetico', { comune: 'Caserta' }),
+        riscontro(8, null, 'Parrocchia sintetica', { comune: 'Casapulla' })
+    );
+    await iscrizioni[0]({ automatica: true });
+    assert.deepEqual(suggerimenti().children.map(voce => voce.children[0]?.textContent), ['Casapulla', 'Caserta']);
+    assert.equal(evidenziato(), 'Caserta', 'la voce evidenziata resta la stessa');
+
+    await parti.campoComune.dispatch('keydown', { key: 'Enter' });
+    assert.equal(parti.comune.value, 'Caserta');
+});
+

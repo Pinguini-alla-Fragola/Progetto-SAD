@@ -12,6 +12,9 @@ import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
 
 const INDIRIZZO = 'https://picus.test/richieste/r1?da=coda';
+/** Stato del flusso come lo chiede la pagina nel momento in cui deciderebbe di ricaricarsi. */
+const COLLEGATO = () => true;
+const GIU = () => false;
 
 function memoriaFinta() {
     const valori = new Map();
@@ -52,9 +55,11 @@ function pagina(t, {
     t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
     const iscrizioni = [];
     const esiti = { ricariche: 0, indietro: 0 };
-    const server = { impronta: 'i1', riletture: 0 };
+    // Con una promessa in {@code risposta} la rilettura resta in corso finché il test non la risolve.
+    const server = { impronta: 'i1', riletture: 0, risposta: null };
     const rileggi = async () => {
         server.riletture += 1;
+        await server.risposta;
         return server.impronta;
     };
     seguiPagina('richieste', 'r1', {
@@ -70,10 +75,10 @@ function pagina(t, {
         },
         ...(serverVero ? {} : { rileggi })
     });
-    const segnale = (occasione = { chiesta: false, segnale: true, automatica: true, collegato: true }) =>
+    const segnale = (occasione = { chiesta: false, segnale: true, automatica: true, collegato: COLLEGATO }) =>
         iscrizioni[0].aggiorna(occasione);
     const riallinea = (altro = {}) =>
-        iscrizioni[0].aggiorna({ chiesta: false, segnale: false, automatica: true, collegato: true, ...altro });
+        iscrizioni[0].aggiorna({ chiesta: false, segnale: false, automatica: true, collegato: COLLEGATO, ...altro });
     const evento = (tipo, isTrusted = true) => principale.dispatchEvent({ type: tipo, isTrusted });
     return {
         documento, conId, senzaId, errore, annuncio, iscrizioni, esiti, segnale, riallinea, evento, memoria, server
@@ -272,32 +277,58 @@ test('dopo «sostituito» nessun ciclo del ripiego ricarica la pagina o riapre i
         assert.equal(p.esiti.ricariche, 1, '«Ricarica» ricarica la pagina');
     });
 
+test('se «sostituito» arriva mentre il pronto rilegge l’impronta, la risposta cambiata chiede «Ricarica»',
+    async t => {
+        const { aggiornamenti, flussi, avviso } = aggiornamentiVeri(t);
+        const p = pagina(t, { aggiornamenti });
+        let rispondi;
+        p.server.risposta = new Promise(fatto => { rispondi = fatto; });
+        aggiornamenti.avvia();
+        flussi[0].invia('pronto');
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(p.server.riletture, 1, 'la rilettura del pronto è in corso');
+
+        flussi[0].invia('sostituito');
+        p.server.impronta = 'i2';
+        rispondi();
+        await avanza(t, 0);
+        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 }, 'il flusso è giù quando la pagina deciderebbe');
+        assert.equal(avviso.hidden, false);
+
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(p.esiti.ricariche, 0, 'neppure la rilettura del ripiego ricarica');
+        assert.equal(flussi.length, 1);
+        aggiornamenti.ricarica();
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(p.esiti.ricariche, 1, 'solo «Ricarica» ricarica');
+    });
+
 test('senza flusso una rilettura senza impronta, o della pagina che non si vede più, chiede «Ricarica»', async t => {
     const p = pagina(t);
     p.server.impronta = null;
-    await p.riallinea({ collegato: false });
+    await p.riallinea({ collegato: GIU });
     assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
 });
 
 test('senza flusso neppure un segnale ricarica la pagina da solo', t => {
     const p = pagina(t);
-    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: false });
+    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: GIU });
     assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
 });
 
 test('con il flusso collegato un segnale o un’impronta diversa ricaricano ancora la pagina', async t => {
     const p = pagina(t);
-    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: true });
+    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: COLLEGATO });
     p.server.impronta = 'i2';
-    await p.riallinea({ collegato: true });
+    await p.riallinea({ collegato: COLLEGATO });
     assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 });
 });
 
 test('«Ricarica» ricarica la pagina con il flusso collegato e senza', async t => {
     const p = pagina(t);
     p.evento('input');
-    await p.segnale({ chiesta: true, segnale: false, automatica: false, collegato: true });
-    await p.segnale({ chiesta: true, segnale: false, automatica: false, collegato: false });
+    await p.segnale({ chiesta: true, segnale: false, automatica: false, collegato: COLLEGATO });
+    await p.segnale({ chiesta: true, segnale: false, automatica: false, collegato: GIU });
     assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 });
 });
 
