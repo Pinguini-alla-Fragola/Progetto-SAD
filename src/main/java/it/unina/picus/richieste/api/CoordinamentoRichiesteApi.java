@@ -34,7 +34,8 @@ public interface CoordinamentoRichiesteApi {
     RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId);
 
     /**
-     * Presenta le opzioni compatibili di una richiesta Presa in carico. Ordina prima per
+     * Presenta le opzioni compatibili di una richiesta Presa in carico, o Creata in sola lettura: prima della presa
+     * in carico il Banco le consulta senza poterle interpellare. Ordina prima per
      * prossimità, poi a pari prossimità per precedenza degli operatori del Banco sulle OPT e
      * infine per minor carico. Il Centro PICUS a distanza è l'alternativa alle opzioni locali
      * quando la misura lo consente. Gli erogatori a cui il Banco ha ritirato un contatto della
