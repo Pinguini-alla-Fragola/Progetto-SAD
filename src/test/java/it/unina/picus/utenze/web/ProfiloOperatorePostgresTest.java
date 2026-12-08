@@ -56,7 +56,7 @@ class ProfiloOperatorePostgresTest {
     }
 
     @Test
-    @DisplayName("Un operatore creato prima della V66 legge il nome dell'account diviso al primo spazio")
+    @DisplayName("Un operatore creato prima della V70 legge il nome dell'account diviso al primo spazio")
     void nomeDellAccountDiviso() throws Exception {
         leggi(sessione).andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Account"))
