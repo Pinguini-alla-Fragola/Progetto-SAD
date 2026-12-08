@@ -20,7 +20,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
- * Gli avvisi di annullamento già registrati ricevono destinatario, invio, OPT e appuntamento della richiesta (V66),
+ * Gli avvisi di annullamento già registrati ricevono destinatario, invio, OPT e appuntamento della richiesta (V68),
  * così l'elenco li filtra e li cerca come quelli nuovi; gli altri avvisi restano senza.
  */
 @Testcontainers
@@ -34,13 +34,13 @@ class MigrazioneElencoAnnullamentiTest {
     private static final Instant APPUNTAMENTO = Instant.parse("2026-11-28T16:36:00Z");
 
     @Test
-    @DisplayName("Da V65 all'ultima versione gli avvisi storici hanno i riferimenti, compreso l'appuntamento saltato")
+    @DisplayName("Da V66 all'ultima versione gli avvisi storici hanno i riferimenti, compreso l'appuntamento saltato")
     void avvisiStoriciConRiferimenti() {
         String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
         new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
         String url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
         JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "65").migrate();
+        flyway(url, "66").migrate();
         UUID opt = opt(jdbc, "OPT sintetica");
         UUID erogatore = opt(jdbc, "OPT erogatrice");
         long misura = jdbc.queryForObject("select id from catalogo_misure order by id limit 1", Long.class);
