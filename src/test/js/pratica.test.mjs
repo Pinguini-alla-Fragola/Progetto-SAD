@@ -1,9 +1,11 @@
 /*
  * Storico dei contatti della pagina della richiesta del Banco: si apre nel pannello laterale dalla riga dei contatti e
  * dalla voce del menu «Altre azioni», dice da quanto aspetta il contatto in attesa e porta allo storico completo.
+ * In più, i template del dettaglio non scrivono due volte lo stesso identificativo.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { collegaStorico } from '../../main/resources/static/js/pratica.js';
 
@@ -106,4 +108,13 @@ test('senza contatti la pagina non ha lo storico e non collega nulla', t => {
     const { main, documento, Pannello } = pagina(t, { conModello: false });
     assert.equal(collegaStorico(main, { documento, Pannello }), null);
     assert.equal(collegaStorico(null, { documento, Pannello }), null);
+});
+
+test('nei template del dettaglio ogni identificativo è scritto una volta sola, anche fra viste alternative', () => {
+    for (const nome of ['dettaglio', 'dettaglio-parti']) {
+        const html = readFileSync(new URL(`../../main/resources/templates/richieste/${nome}.html`, import.meta.url), 'utf8');
+        const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(trovato => trovato[1]);
+        assert.ok(ids.length > 10, nome);
+        assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], nome);
+    }
 });

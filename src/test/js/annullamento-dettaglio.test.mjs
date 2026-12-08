@@ -160,10 +160,15 @@ test('il template del dettaglio carica il modulo e include il dialog dell\'annul
     assert.match(html, /<script th:src="@\{\/js\/pagina-richiesta\.js\}" type="module"><\/script>/);
     assert.match(html, /<main id="contenuto"[^>]*\n?[^>]*data-richiesta-id=\$\{richiestaId\}/);
     assert.match(html, /<dialog th:replace="~\{richieste\/dettaglio-parti :: annullamento\}"><\/dialog>/);
-    // La voce sta nel menu ⋯ della testata, un frammento di dettaglio-parti.html.
+    // La voce sta nel menu ⋯ della testata: un solo frammento di dettaglio-parti.html dà l'ingresso del dialog,
+    // come voce del menu o come pulsante del riepilogo.
     const parti = readFileSync(TEMPLATE('dettaglio-parti'), 'utf8');
-    assert.match(parti, /<button id="menu-annulla" class="rischio" type="button" role="menuitem"/,
+    assert.match(parti, /<button th:fragment="ingressoAnnullamento\(voceMenu\)" id="menu-annulla"/,
         'la voce che apre il dialog');
+    assert.match(parti, /type="button" th:attr="role=\$\{voceMenu \? 'menuitem' : null\}"/);
+    assert.match(parti, /<button th:replace="~\{richieste\/dettaglio-parti :: ingressoAnnullamento\(true\)\}">/,
+        'la voce del menu della testata');
+    assert.equal(parti.match(/id="menu-annulla"/g).length, 1, 'un solo identificativo per i due ingressi');
 });
 
 test('caricato come nella pagina, la voce apre il dialog con il fuoco sul motivo e l\'invio parte senza altre conferme', async t => {
