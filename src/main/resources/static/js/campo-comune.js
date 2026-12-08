@@ -70,6 +70,8 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     let opzioni = [];
     let visibili = [];
     let attivo = -1;
+    /** Testo scritto per cercare e non ancora diventato una scelta: nuove opzioni non lo cancellano. */
+    let bozza = false;
 
     function chiudi() {
         elenco.hidden = true;
@@ -88,6 +90,7 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     }
 
     function scegli(voce, avvisa = true) {
+        bozza = false;
         select.value = voce?.codice ?? '';
         input.value = voce?.nome ?? '';
         input.title = voce ? [voce.nome, voce.territorio].filter(Boolean).join(' · ') : '';
@@ -137,6 +140,7 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
 
     input.addEventListener('input', evento => {
         evento.stopPropagation();
+        bozza = true;
         if (select.value) {
             select.value = '';
             select.dispatchEvent(new Event('input', { bubbles: true }));
@@ -174,7 +178,16 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     select.form?.addEventListener('reset', () => setTimeout(sincronizza));
     new MutationObserver(() => input.toggleAttribute('aria-invalid', select.hasAttribute('aria-invalid')))
         .observe(select, { attributes: true, attributeFilter: ['aria-invalid'] });
-    const rileggi = () => { opzioni = leggiOpzioni(select); sincronizza(); };
+    // Con nuove opzioni chi sta scrivendo tiene il suo testo e i suggerimenti aperti seguono le opzioni nuove.
+    const rileggi = () => {
+        opzioni = leggiOpzioni(select);
+        if (!bozza || select.value) {
+            sincronizza();
+        } else if (!elenco.hidden) {
+            apri();
+            if (input.value.trim()) evidenzia(0);
+        }
+    };
     new MutationObserver(rileggi).observe(select, { childList: true });
     rileggi();
 }
