@@ -120,8 +120,7 @@ class ReferenteOptPostgresTest {
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + opt + "')].referente").value("Maria Esposito"));
         String elenco = mvc.perform(get("/banco/dashboard/account").param("testo", "esposito").session(banco))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(elenco).contains("data-id=\"" + opt + "\"", "data-referente=\"Maria Esposito\"",
-                "OPT · Referente Maria Esposito");
+        assertThat(elenco).contains("data-id=\"" + opt + "\"", "data-referente=\"Maria Esposito\"");
     }
 
     @Test

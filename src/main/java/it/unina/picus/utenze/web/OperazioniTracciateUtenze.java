@@ -19,8 +19,8 @@ import it.unina.picus.shared.OperazioniTracciate;
 /**
  * Comandi di Utenze annotati nel registro delle operazioni: recupero della password e attivazione senza sessione,
  * registrazione e rimozione delle passkey dell'account, gestione degli account del Banco, profilo dell'OPT e sblocco
- * delle impostazioni. La verifica di un link e l'avvio della registrazione di una passkey non cambiano nulla e non si
- * annotano; il token dei link sta nel corpo, mai nel percorso.
+ * delle impostazioni. La verifica di un link o di un file CSV e l'avvio della registrazione di una passkey non
+ * cambiano nulla e non si annotano; il token dei link sta nel corpo, mai nel percorso.
  */
 @Component
 class OperazioniTracciateUtenze implements OperazioniTracciate {
@@ -62,6 +62,8 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_RIATTIVAZIONE", "Riattivazione di un operatore", POST,
                         "/api/operatori/{id}/riattiva").conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPERATORE_EMAIL", "Modifica dell'email di accesso di un operatore", PUT,
+                        "/api/operatori/{id}/email").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_SEDE", "Modifica della sede dell'OPT", PUT, "/api/opt/profilo/sede"),
                 comando(UTENZE, "OPT_REFERENTE", "Modifica del referente dell'OPT", PUT,
                         "/api/opt/profilo/referente"),

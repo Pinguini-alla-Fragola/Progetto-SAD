@@ -147,19 +147,6 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
     }
 
     @Test
-    @DisplayName("CA-04 · il codice fiscale diverso di una OPT registrata non viene applicato")
-    void codiceFiscaleDiverso() throws Exception {
-        scenario.banco();
-        Account opt = optRegistrata();
-        Riga riga = Modifica.NOME_E_COMUNE.applica(rigaDi(opt)).conCodiceFiscale(codiceFiscaleSintetico());
-        Istantanea prima = istantanea();
-
-        importa(csv(riga));
-
-        assertSoloNomeEComune(prima, opt, riga);
-    }
-
-    @Test
     @DisplayName("CA-04 · stesso file caricato due volte: nessun secondo account né nuovo invito, dati e stato invariati")
     void stessoFileDueVolte() throws Exception {
         scenario.banco();
@@ -219,8 +206,8 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         Map<UUID, Utenza> attese = new HashMap<>(prima.utenze());
         attese.computeIfPresent(opt.id(), (id, u) -> new Utenza(new AccountAmministrativo(id, riga.nome(),
                 u.dati().email(), u.dati().riferimento(), riga.comune(), u.dati().ruolo(), u.dati().stato(),
-                u.dati().referente(), u.dati().revoca()),
-                u.codiceFiscale(), u.hashPassword()));
+                u.dati().referente(), u.dati().revoca(), u.dati().creazione(), u.dati().invito()),
+                u.hashPassword()));
         assertEquals(new Istantanea(attese, prima.account(), prima.profiliOpt()), istantanea());
     }
 
@@ -279,8 +266,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
             case STESSI_DATI -> originale;
             case NOME_E_COMUNE_DIVERSI -> Modifica.NOME_E_COMUNE.applica(originale);
             case EMAIL_DIVERSA -> originale.conEmail(nuovaEmail);
-            case TUTTO_DIVERSO -> Modifica.NOME_E_COMUNE.applica(originale).conEmail(nuovaEmail)
-                    .conCodiceFiscale(codiceFiscaleSintetico());
+            case TUTTO_DIVERSO -> Modifica.NOME_E_COMUNE.applica(originale).conEmail(nuovaEmail);
         };
         Riga valida = nuovaRiga();
         Istantanea prima = istantanea();

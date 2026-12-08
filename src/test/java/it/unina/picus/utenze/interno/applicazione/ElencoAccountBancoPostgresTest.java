@@ -3,11 +3,15 @@ package it.unina.picus.utenze.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.Timestamp;
 import java.text.Normalizer;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +31,8 @@ import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
 
 /**
@@ -50,6 +56,7 @@ class ElencoAccountBancoPostgresTest {
     private PlatformTransactionManager transazioni;
 
     private DatiSintetici dati;
+    private UUID banco;
     private UUID mensa;
     private UUID caritas;
     private UUID anna;
@@ -59,7 +66,7 @@ class ElencoAccountBancoPostgresTest {
     void prepara() {
         svuotaDati();
         dati = new DatiSintetici(jdbc);
-        dati.banco("Banco di prova");
+        banco = dati.banco("Banco di prova");
         mensa = dati.opt("Mensa San Gennaro", "portici");
         caritas = dati.opt("caritas diocesana", "napoli");
         luca = dati.operatore("Luca Verdi", "ESTERNO_PAGATO_BANCO", "pozzuoli", false);
@@ -216,6 +223,32 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Ogni riga dice quando e da chi è nato l'account e qual è l'ultimo link di attivazione ancora da usare")
+    void creazioneEInvito() {
+        Instant creata = Instant.parse("2026-11-02T09:30:00Z");
+        jdbc.update("update utenze_account set creato_il = ?, creato_da = ? where id = ?",
+                Timestamp.from(creata), banco, mensa);
+        jdbc.update("update utenze_account set creato_il = null where id = ?", caritas);
+        dati.impostaStatoAccount(anna, "IN_ATTESA_DI_ATTIVAZIONE");
+        Instant primo = Instant.parse("2026-12-01T08:00:00Z");
+        Instant secondo = Instant.parse("2026-12-03T10:15:00Z");
+        link(anna, 1, primo, null);
+        link(anna, 2, secondo, null);
+        link(luca, 1, primo, primo.plus(Duration.ofHours(1)));
+
+        Map<UUID, AccountAmministrativo> righe = cerca("").elementi().stream()
+                .collect(Collectors.toMap(AccountAmministrativo::id, account -> account));
+
+        assertThat(righe.get(mensa).creazione()).isEqualTo(new Creazione(creata, "Banco di prova"));
+        assertThat(righe.get(caritas).creazione()).as("account nato prima che si registrasse")
+                .isEqualTo(new Creazione(null, null));
+        assertThat(righe.get(anna).invito()).as("vale solo l'ultimo link emesso")
+                .isEqualTo(new Invito(secondo, secondo.plus(Duration.ofHours(72))));
+        assertThat(righe.get(luca).invito()).as("ultimo link già usato").isNull();
+        assertThat(righe.get(mensa).invito()).as("nessun link").isNull();
+    }
+
+    @Test
     @DisplayName("Gli altri moduli trovano gli account di un ruolo per nome, anche revocati, senza caratteri jolly")
     void ricercaPerNomeDegliAltriModuli() {
         assertThat(nomiAccount.cercaPerNome("ERDI", RuoloUtente.OPERATORE)).containsExactly(luca);
@@ -223,6 +256,16 @@ class ElencoAccountBancoPostgresTest {
         assertThat(nomiAccount.cercaPerNome("Verdi", RuoloUtente.OPT)).isEmpty();
         assertThat(nomiAccount.cercaPerNome("%", RuoloUtente.OPERATORE)).isEmpty();
         assertThat(nomiAccount.cercaPerNome("banco", RuoloUtente.BANCO)).hasSize(1);
+    }
+
+    private void link(UUID account, long ordine, Instant emesso, Instant usato) {
+        jdbc.update("""
+                insert into utenze_token_attivazione
+                    (id, account_id, token_hash, scadenza, creato_il, usato_il, da_importazione_opt, ordine_emissione)
+                values (?, ?, ?, ?, ?, ?, false, ?)
+                """, UUID.randomUUID(), account, UUID.randomUUID().toString(),
+                Timestamp.from(emesso.plus(Duration.ofHours(72))), Timestamp.from(emesso),
+                usato == null ? null : Timestamp.from(usato), ordine);
     }
 
     private Pagina<AccountAmministrativo> cerca(String testo) {

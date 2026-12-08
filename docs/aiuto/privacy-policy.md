@@ -12,12 +12,13 @@ dei dati, se nominato, e suoi contatti.]
 
 ## Dati trattati
 
-- **Account**: email, ruolo e stato dell'account; password conservata solo
-  come impronta; passkey, di cui restano solo chiave pubblica, identificativo,
-  nome scelto e date, mai dati biometrici.
-- **OPT**: denominazione, codice struttura, codice fiscale, comune, email,
-  foto facoltativa, sede (via e numero civico) e offerta di misure.
-- **Operatori**: nome, cognome, codice fiscale, email, telefono, tipologia,
+- **Account**: email, ruolo e stato dell'account, data di creazione e account
+  del Banco che lo ha creato; password conservata solo come impronta; passkey,
+  di cui restano solo chiave pubblica, identificativo, nome scelto e date, mai
+  dati biometrici.
+- **OPT**: denominazione, codice struttura, comune, email, foto facoltativa,
+  sede (via e numero civico) e offerta di misure.
+- **Operatori**: nome, cognome, codice fiscale, email, telefono facoltativo, tipologia,
   comune e misure; nella scheda trimestrale anche luogo e data di nascita,
   qualifica, contratto, area e livello, ore lavorate e costo orario lordo.
 - **Attività nel servizio**: richieste, contatti, accordi, comunicazioni e
