@@ -10,7 +10,7 @@ import { collegaSbloccoImpostazioni } from './sblocco-impostazioni.js';
 import { initImportazioneOpt } from './importazione-opt.js';
 import { initOfferteOpt } from './offerte-opt.js';
 import { collegaElencoAccountBanco } from './account-banco.js';
-import { collegaModuloNuovaOpt } from './nuova-opt.js';
+import { collegaModiNuovaOpt, collegaModuloNuovaOpt } from './nuova-opt.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
 import { collegaReferenteOpt } from './referente-opt.js';
@@ -51,6 +51,7 @@ export function avviaDashboard() {
 
     const formNuovaOpt = byId('nuova-opt');
     if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
+    collegaModiNuovaOpt(document.querySelector('select[data-modo-opt]'));
 
     const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento]];
     if (area === 'banco') {

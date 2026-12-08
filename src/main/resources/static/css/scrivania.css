@@ -397,17 +397,6 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 :is(.account-row, .request-row, .availability-row) .picus-actions { position: relative; z-index: 1; }
 a.riga-apri { text-decoration: none; }
 a.riga-apri:hover { text-decoration: underline; }
-@media (min-width: 1101px) {
-    #account .account-row, #account > .list-columns { grid-template-columns: minmax(9rem, 1.3fr) minmax(9rem, 1.3fr) minmax(5rem, .7fr) 12rem 12.5rem; gap: 1rem; }
-}
-.scheda-laterale { width: min(27rem, 100vw); height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 1.5rem; border-radius: 0; }
-.scheda-laterale[open] { animation: entra-scheda .24s cubic-bezier(.16, 1, .3, 1); }
-@keyframes entra-scheda { from { transform: translateX(2.5rem); } }
-.scheda-laterale .panel-heading { align-items: start; flex-wrap: nowrap; }
-.scheda-laterale .picus-card-title { font: 400 1.625rem/1.2 var(--font-display); outline: none; }
-.scheda-laterale .picus-dati { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.scheda-laterale .picus-dati dt { padding-top: .875rem; border-top: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
-.scheda-laterale .picus-dati dd { padding-bottom: .875rem; font-weight: 600; }
 
 /* ---------------------------------------------------------------- 5 moduli */
 .modulo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 68rem; }
@@ -469,12 +458,45 @@ textarea.testo-messaggio { max-height: 24rem; }
 .area-file .form-control { grid-column: 1 / -1; min-height: 2.5rem; border: 0; background: transparent; font-size: .875rem; }
 .area-file-bassa { padding: .75rem 1rem .25rem; }
 .area-file .picus-errore { grid-column: 1 / -1; }
+/* Zona del CSV come nell'anteprima: il campo file, invisibile, la copre tutta e riceve sia il clic sia il file trascinato. */
+.area-file-centrata { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .375rem; padding: 1.75rem 1.25rem; background: var(--color-ground); text-align: center; font-size: .9375rem; }
+.area-file-centrata > .icon { width: 1.5rem; height: 1.5rem; color: var(--color-deep); }
+.area-file-centrata > .form-control { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+.area-file-centrata:has(.form-control:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.area-file-nome { color: var(--color-deep); font-weight: 600; overflow-wrap: anywhere; }
 .passi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1rem; max-width: 68rem; margin: 0 0 1.5rem; padding: 0; list-style: none; counter-reset: passo; }
 .passi > li { counter-increment: passo; }
 .area-panel .passi h3 { display: flex; align-items: center; gap: .625rem; margin: 0 0 .75rem; font-size: 1rem; }
 .passi h3::before { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--color-primary); color: var(--color-white); content: counter(passo); font-size: .875rem; }
 .passi .btn { margin-top: 1rem; }
 .passi .form-submit { margin: 0; padding: 0; border: 0; }
+
+/* Utenze: campi a gruppi senza riquadri, scelte a segmenti, passi del CSV e azioni nel dettaglio di un account. */
+.gruppo-campi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.gruppo-campi > legend { float: left; grid-column: 1 / -1; width: 100%; margin-bottom: .25rem; padding: 0; font: 400 1.25rem/1.3 var(--font-display); }
+.gruppo-campi :is(.campo-esteso, .scelte-misure) { grid-column: 1 / -1; }
+.campo-titolo { display: flex; justify-content: space-between; gap: .5rem; }
+.campo-facoltativo { color: var(--color-slate-600); font-weight: 400; }
+.campo-spunta { padding: 0 .875rem; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
+.nuova-opt { display: grid; gap: 1.25rem; }
+.nuova-opt > .campo { justify-self: start; }
+.scelte-segmenti { display: inline-grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; justify-self: start; gap: 0; padding: .1875rem; border-radius: .625rem; background: var(--color-slate-100); }
+.scelte-segmenti .scelta { justify-content: center; min-height: 2.5rem; padding: .25rem 1rem; border: 0; border-radius: .5rem; color: var(--color-slate-700); }
+.scelte-segmenti .scelta input { position: absolute; opacity: 0; pointer-events: none; }
+.scelte-segmenti .scelta:has(input:checked) { background: var(--color-white); color: var(--color-deep); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+.passi-csv { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.passi-csv > li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: start; gap: .375rem .75rem; counter-increment: passo; }
+.passi-csv > li::before { display: grid; grid-row: 1; grid-column: 1; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-mist); content: counter(passo); font-weight: 700; }
+.passi-csv > li > * { grid-column: 2; }
+.passi-csv > li > strong { align-self: center; }
+.passi-csv p { margin: 0; color: var(--color-slate-600); font-size: .875rem; }
+.passi-csv .btn { justify-self: start; }
+.pannello-azione { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem 1rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+.pannello-azione strong { display: block; font-size: .9375rem; }
+.pannello-azione p { margin: .125rem 0 0; color: var(--color-slate-600); font-size: .875rem; }
+.pannello-azione > form { grid-column: 1 / -1; }
+.pannello-contenuto > .account-esito { justify-self: stretch; }
+@media (max-width: 660px) { .gruppo-campi { grid-template-columns: minmax(0, 1fr); } }
 #rapporto-csv :is(.account-row, .list-columns) { display: grid; grid-template-columns: 6rem 9rem minmax(0, 1fr); gap: 1rem; }
 
 /* Periodo: una riga sola, da … a … */

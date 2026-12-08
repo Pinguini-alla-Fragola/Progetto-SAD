@@ -47,6 +47,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import javax.sql.DataSource;
 
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -75,8 +76,8 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
             select count(*) from in_coda
             """;
 
-    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -111,6 +112,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
     void preparaSessioneBanco() throws Exception {
         doNothing().when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
         sessioneBanco = creaEAccedi("BANCO");
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     @Test
@@ -127,7 +129,6 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                   "codiceStruttura": "OPT-JSON-01",
                                   "nome": true,
                                   "comune": "napoli",
-                                  "codiceFiscale": "12345678192",
                                   "email": "valida@picus.test"
                                 }
                                 """))
@@ -143,7 +144,6 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                   "codiceStruttura": "OPT-JSON-02",
                                   "nome": "OPT Test",
                                   "comune": "napoli",
-                                  "codiceFiscale": "12345678192",
                                   "email": "doppio..punto@picus.test"
                                 }
                                 """))
@@ -173,7 +173,6 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                   "codiceStruttura": "%s",
                                   "nome": "OPT Errore SMTP",
                                   "comune": "napoli",
-                                  "codiceFiscale": "12345678291",
                                   "email": "%s"
                                 }
                                 """.formatted(codice, emailOpt)))
@@ -218,8 +217,8 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
     void reinviiConcorrenti_lascianoUnSoloTokenAttivo() throws Exception {
         String codice = "OPT-REINV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String emailOpt = "reinv-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt reg = registrazioneOptService.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                codice, "OPT Reinvio Concorrente", "napoli", "12345678499", emailOpt
+        EsitoRegistrazioneOpt reg = registrazioneOptService.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                codice, "OPT Reinvio Concorrente", "napoli", emailOpt
         ));
         UUID accountId = reg.accountId();
         String tokenIniziale = reg.datiInvio().tokenInChiaro();
@@ -273,8 +272,8 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
     void revocaManualeOptEOperatore_viaHttp() throws Exception {
         String codice = "OPT-REV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String emailOpt = "rev-opt-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt reg = registrazioneOptService.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                codice, "OPT Da Revocare", "napoli", "12345678598", emailOpt
+        EsitoRegistrazioneOpt reg = registrazioneOptService.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                codice, "OPT Da Revocare", "napoli", emailOpt
         ));
         UUID optId = reg.accountId();
         String tokenOpt = reg.datiInvio().tokenInChiaro();
@@ -341,7 +340,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
             Callable<Throwable> taskRevoca = () -> {
                 pronti.countDown();
                 via.await(5, TimeUnit.SECONDS);
-                return esito(() -> amministrazione.revocaUtenzaOpt(BANCO, accountId));
+                return esito(() -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId));
             };
 
             Callable<Throwable> taskAttivazione = () -> {
@@ -377,7 +376,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
         String token = reg.datiInvio().tokenInChiaro();
 
         List<Throwable> esiti = inOrdineSulLockDellAccount(accountId,
-                () -> amministrazione.revocaUtenzaOpt(BANCO, accountId),
+                () -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId),
                 () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"));
 
         assertNull(esiti.get(0), "la revoca riesce");
@@ -395,7 +394,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
 
         List<Throwable> esiti = inOrdineSulLockDellAccount(accountId,
                 () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"),
-                () -> amministrazione.revocaUtenzaOpt(BANCO, accountId));
+                () -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId));
 
         assertNull(esiti.get(0), "l'attivazione arrivata prima riesce");
         assertNull(esiti.get(1), "la revoca di un account appena attivato riesce");
@@ -407,8 +406,8 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
     private EsitoRegistrazioneOpt registraOptInAttesa(String prefissoCodice) {
         String codice = prefissoCodice + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String emailOpt = "conc-" + UUID.randomUUID() + "@picus.test";
-        return registrazioneOptService.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                codice, "OPT Concorrente", "napoli", "12345678903", emailOpt
+        return registrazioneOptService.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                codice, "OPT Concorrente", "napoli", emailOpt
         ));
     }
 

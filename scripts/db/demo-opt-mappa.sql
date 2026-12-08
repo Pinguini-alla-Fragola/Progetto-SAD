@@ -43,7 +43,6 @@ with quote (sigla, comuni, opt) as (
 )
 select numero, numero <= 3 as account_di_prova, codice as comune, 'OPT-MAPPA-' || lpad(numero::text, 3, '0') as codice,
        'OPT sintetica ' || lpad(numero::text, 3, '0') || ' – ' || nome as nome,
-       '99125000' || lpad(numero::text, 3, '0') as codice_fiscale,
        'opt-mappa-' || lpad(numero::text, 3, '0') || '@example.invalid' as email,
        130 + (numero * 137 % 640) + case when rango = 1 then 500 else 0 end as peso
 from numerate;
@@ -61,7 +60,6 @@ begin
         left join utenze_profili_opt p on p.account_id = a.id
         left join catalogo_comuni c on c.codice = p.comune_codice
         where a.ruolo <> 'OPT' or p.codice_struttura is distinct from f.codice
-           or p.codice_fiscale is distinct from f.codice_fiscale
            or a.nome is distinct from (split_part(f.nome, ' – ', 1) || ' – ' || c.nome)
     ) then
         raise exception 'Un’identità riservata alla fixture OPT corrisponde a un profilo diverso';
@@ -81,8 +79,8 @@ select a.id from demo_opt f join utenze_account a on a.email = f.email
 where f.account_di_prova
 on conflict do nothing;
 
-insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-select a.id, f.codice, f.comune, f.codice_fiscale from demo_opt f join utenze_account a on a.email = f.email
+insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+select a.id, f.codice, f.comune from demo_opt f join utenze_account a on a.email = f.email
 on conflict (account_id) do update set comune_codice = excluded.comune_codice;
 
 insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)

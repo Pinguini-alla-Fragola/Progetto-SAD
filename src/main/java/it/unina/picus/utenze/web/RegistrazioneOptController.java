@@ -53,7 +53,6 @@ class RegistrazioneOptController {
      * @param nome denominazione
      * @param comune codice del comune scelto
      * @param comuneCodice codice del comune, nome alternativo
-     * @param codiceFiscale codice fiscale
      * @param email email dell'organizzazione
      */
     @JsonRigoroso(campo = "opt", messaggio = "Sono ammessi solo i campi del modulo")
@@ -62,14 +61,13 @@ class RegistrazioneOptController {
             @FormatoJson(RichiestaCreazioneOpt.TESTO) String nome,
             @FormatoJson(RichiestaCreazioneOpt.TESTO) String comune,
             @FormatoJson(value = RichiestaCreazioneOpt.TESTO, campo = "comune") String comuneCodice,
-            @FormatoJson(RichiestaCreazioneOpt.TESTO) String codiceFiscale,
             @FormatoJson(RichiestaCreazioneOpt.TESTO) String email) {
 
         static final String TESTO = "Formato del campo non valido: è richiesto un valore testuale.";
 
         ComandoRegistrazioneOpt comando() {
             String comuneScelto = comune != null && !comune.isBlank() ? comune : comuneCodice;
-            return new ComandoRegistrazioneOpt(codiceStruttura, nome, comuneScelto, codiceFiscale, email);
+            return new ComandoRegistrazioneOpt(codiceStruttura, nome, comuneScelto, email);
         }
     }
 

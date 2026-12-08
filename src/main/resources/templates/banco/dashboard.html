@@ -95,127 +95,73 @@
                 <button type="button" role="tab" id="utenze-tab-account" aria-controls="utenze-view-account" aria-selected="true" tabindex="0">Account</button>
                 <button type="button" role="tab" id="utenze-tab-opt" aria-controls="utenze-view-opt" aria-selected="false" tabindex="-1">Nuova OPT</button>
                 <button type="button" role="tab" id="utenze-tab-operatore" aria-controls="utenze-view-operatore" aria-selected="false" tabindex="-1">Nuovo operatore</button>
-                <button type="button" role="tab" id="utenze-tab-csv" aria-controls="utenze-view-csv" aria-selected="false" tabindex="-1">Importa CSV</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
                     <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite" th:fragment="elencoAccount"
                          th:attr="data-pagina=${paginaAccount.pagina},data-dimensione=${paginaAccount.dimensione},data-totale=${paginaAccount.totale},data-account-attivo=${accountPerStato['ATTIVO']},data-account-in-attesa-di-attivazione=${accountPerStato['IN_ATTESA_DI_ATTIVAZIONE']},data-account-revocato=${accountPerStato['REVOCATO']}">
-                    <article class="account-row" th:each="account : ${accountElenco}"
-                             th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)},opt=${account.ruolo.name() == 'OPT'},referente=${account.referente == null ? null : account.referente.nomeCompleto()}"
-                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${referente},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato}">
-                        <div class="account-identity"><button type="button" class="riga-apri" data-dettaglio-account aria-haspopup="dialog" aria-controls="account-dettaglio" th:text="${account.nomeVisualizzato}"></button>
-                            <p class="picus-meta" th:text="${opt ? (referente == null ? 'OPT' : 'OPT · Referente ' + referente) : 'Operatore'}">OPT</p></div>
-                        <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${comune ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Stato</span>
-                            <span class="status-label"
-                                  th:text="${account.stato.name() == 'ATTIVO' ? 'Attivo' : (account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE' ? 'In attesa di attivazione' : 'Revocato')}">Attivo</span>
-                        </div>
-                        <div class="picus-actions">
-                            <button type="button" class="btn btn-ghost btn-sm"
-                                    data-reinvia-invito
-                                    th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
-                            <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm"
-                                    th:attr="data-revoca-opt=${opt ? account.id : null},data-revoca-operatore=${opt ? null : account.id}"
-                                    th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
-                            <button type="button" class="btn btn-ghost btn-sm" data-riattiva
-                                    th:if="${account.stato.name() == 'REVOCATO'}">Riattiva</button>
-                        </div>
-                        <p class="account-esito" role="status" data-esito-account></p>
-                    </article>
+                    <div hidden th:each="account : ${accountElenco}"
+                         th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}"
+                         th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${account.referente?.nomeCompleto()},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato},data-creato-il=${account.creazione?.il},data-creato-da=${account.creazione?.autore},data-invito-inviato-il=${account.invito?.inviatoIl},data-invito-scadenza=${account.invito?.scadenza}"></div>
                 </div>
-                    <dialog class="picus-dialog account-detail scheda-laterale" id="account-dettaglio" aria-labelledby="account-dettaglio-nome">
-                        <div class="panel-heading">
-                            <h2 class="picus-card-title" id="account-dettaglio-nome" data-account-nome tabindex="-1" autofocus>Dettaglio account</h2>
-                            <form method="dialog"><button type="submit" class="btn btn-ghost btn-sm btn-icona" aria-label="Chiudi dettaglio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button></form>
-                        </div>
-                        <dl class="picus-dati">
-                            <dt>Ruolo</dt><dd data-account-ruolo></dd>
-                            <dt data-account-riferimento-label>Codice struttura</dt><dd data-account-riferimento></dd>
-                            <dt data-account-referente-voce>Referente</dt><dd data-account-referente data-account-referente-voce></dd>
-                            <dt>Email di accesso</dt><dd data-account-email></dd>
-                            <dt>Comune</dt><dd data-account-comune></dd>
-                            <dt>Stato</dt><dd data-account-stato></dd>
-                        </dl>
-                        <p class="account-esito" role="status" data-account-esito></p>
-                        <div class="account-detail-actions" data-account-azioni hidden>
-                            <div data-account-modifica-email hidden>
-                                <button type="button" class="btn btn-secondary btn-sm" data-apri-modifica-email aria-expanded="false" aria-controls="account-email-modulo">Modifica email</button>
-                                <form id="account-email-modulo" class="picus-form account-email-modulo" novalidate hidden>
-                                    <label class="campo">Nuova email di accesso<input class="form-control" name="email" type="email" maxlength="254" autocomplete="off" spellcheck="false" required></label>
-                                    <p class="modulo-nota">L’organizzazione entrerà con il nuovo indirizzo. I link di attivazione o di recupero già inviati smettono di valere.</p>
-                                    <div class="form-submit"><button class="btn btn-primary btn-sm" type="submit">Cambia email</button><button class="btn btn-ghost btn-sm" type="button" data-annulla-modifica-email>Annulla</button></div>
-                                </form>
-                            </div>
-                            <div data-account-riattiva hidden>
-                                <p class="picus-meta" data-account-conservazione></p>
-                                <button type="button" class="btn btn-secondary btn-sm" data-riattiva>Riattiva</button>
-                            </div>
-                        </div>
-                    </dialog>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
-                    <header class="vista-testata"><h2>Nuova organizzazione partner</h2><div class="picus-actions"></div></header>
-                    <form id="nuova-opt" method="post" action="/api/opt" class="picus-form modulo">
-                        <fieldset class="modulo-riquadro"><legend>Organizzazione</legend><div class="modulo-campi">
-                            <label class="campo campo-esteso">Denominazione<input class="form-control" name="nome" type="text" maxlength="200" required></label>
-                            <label class="campo">Codice struttura<input class="form-control" name="codiceStruttura" type="text" maxlength="32" required></label>
-                            <label class="campo">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" maxlength="16" required></label>
-                        </div></fieldset>
-                        <fieldset class="modulo-riquadro"><legend>Sede e accesso</legend><div class="modulo-campi modulo-campi-uno">
-                            <div class="campo">
-                                <label for="nuova-opt-comune">Comune</label>
-                                <select id="nuova-opt-comune" class="form-control" name="comune" required data-campo-comune aria-describedby="nuova-opt-errore-comune">
-                                    <option value="">Seleziona un comune</option>
-                                    <option th:each="c : ${comuni}" th:value="${c.codice}"
-                                            th:attr="data-nome=${c.nome},data-territorio=${c.descrizioneTerritoriale()}"
-                                            th:text="${c.etichettaCompleta()}"></option>
-                                </select>
-                                <span id="nuova-opt-errore-comune" class="form-text picus-errore" role="status"></span>
-                            </div>
-                            <label class="campo">Email<input class="form-control" name="email" type="email" maxlength="254" required></label>
-                        </div><p class="modulo-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>Riceverà qui il link per attivare l’account.</p></fieldset>
-                        <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Crea organizzazione</button><p class="picus-esito" role="status"></p></div>
-                    </form>
+                    <header class="vista-testata"><h2>Nuova OPT</h2><div class="picus-actions"></div></header>
+                    <div class="modulo-singolo nuova-opt">
+                        <div class="campo"><label class="sr-only" for="nuova-opt-modo">Come aggiungere le organizzazioni</label><select id="nuova-opt-modo" class="form-control" data-scelte="segmenti" data-modo-opt><option value="una">Una alla volta</option><option value="csv">Da file CSV</option></select></div>
+                        <form id="nuova-opt" method="post" action="/api/opt" class="picus-form modulo modulo-singolo" data-modo="una">
+                            <fieldset class="gruppo-campi"><legend>Organizzazione</legend>
+                                <label class="campo campo-esteso">Denominazione<input class="form-control" name="nome" type="text" maxlength="200" required></label>
+                                <label class="campo">Codice struttura<input class="form-control" name="codiceStruttura" type="text" maxlength="32" required></label>
+                                <div class="campo">
+                                    <label for="nuova-opt-comune">Comune della sede</label>
+                                    <select id="nuova-opt-comune" class="form-control" name="comune" required data-campo-comune aria-describedby="nuova-opt-errore-comune">
+                                        <option value="">Seleziona un comune</option>
+                                        <option th:each="c : ${comuni}" th:value="${c.codice}"
+                                                th:attr="data-nome=${c.nome},data-territorio=${c.descrizioneTerritoriale()}"
+                                                th:text="${c.etichettaCompleta()}"></option>
+                                    </select>
+                                    <span id="nuova-opt-errore-comune" class="form-text picus-errore" role="status"></span>
+                                </div>
+                            </fieldset>
+                            <fieldset class="gruppo-campi"><legend>Accesso</legend>
+                                <label class="campo campo-esteso">Email dell’account<input class="form-control" name="email" type="email" maxlength="254" required aria-describedby="nuova-opt-email-aiuto"><span id="nuova-opt-email-aiuto" class="form-text">Riceverà qui il link per attivare l’account.</span></label>
+                            </fieldset>
+                            <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Crea l’organizzazione</button><p class="picus-esito" role="status"></p></div>
+                        </form>
+                        <form id="csv" class="picus-form modulo-singolo" method="post" enctype="multipart/form-data" novalidate data-modo="csv" hidden><fieldset class="campi-form" disabled>
+                            <ol class="passi-csv">
+                                <li><strong>Scarica il modello</strong>
+                                    <p id="csv-istruzioni">File UTF-8, massimo 1 MB. Il comune va indicato con il codice ISTAT: per Aversa è <code>061005</code>.</p>
+                                    <a class="btn btn-secondary btn-sm" href="/dati/modello-opt.csv" download><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica il modello CSV</a></li>
+                                <li><strong id="csv-carica">Carica il file compilato</strong>
+                                    <label class="area-file area-file-centrata"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span><strong>Trascina qui il file</strong> o fai clic per sceglierlo</span><span class="area-file-nome" data-nome-file hidden></span><input class="form-control" name="file" type="file"
+                                           required accept=".csv,text/csv" aria-describedby="csv-istruzioni"></label></li>
+                                <li><strong>Controlla e importa</strong>
+                                    <p id="csv-file-pronto" role="status">Prima dell’importazione vedi quante righe sono valide e quali hanno errori.</p></li>
+                            </ol>
+                            <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button><p class="picus-esito" role="status"></p></div>
+                        </fieldset></form>
+                        <div class="picus-list" id="rapporto-csv" aria-live="polite" hidden></div>
+                    </div>
                 </div>
                 <div role="tabpanel" id="utenze-view-operatore" aria-labelledby="utenze-tab-operatore" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Nuovo operatore</h2><div class="picus-actions"></div></header>
-                    <form id="nuovo-operatore" class="picus-form" method="post" novalidate><fieldset class="campi-form modulo" disabled>
-                        <fieldset class="modulo-riquadro"><legend>Persona</legend><div class="modulo-campi">
+                    <form id="nuovo-operatore" class="picus-form" method="post" novalidate><fieldset class="campi-form modulo modulo-singolo" disabled>
+                        <fieldset class="gruppo-campi"><legend>Persona</legend>
                             <label class="campo">Nome<input class="form-control" name="nome" type="text" required></label>
                             <label class="campo">Cognome<input class="form-control" name="cognome" type="text" required></label>
-                            <label class="campo campo-esteso">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" required></label>
+                            <label class="campo campo-esteso">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
                             <label class="campo">Email<input class="form-control" name="email" type="email" required></label>
-                            <label class="campo">Telefono<input class="form-control" name="telefono" type="tel" required></label>
-                        </div></fieldset>
-                        <fieldset class="modulo-riquadro"><legend>Incarico</legend><div class="modulo-campi modulo-campi-uno">
-                            <div class="campo"><label for="operatore-tipo">Tipologia</label><select id="operatore-tipo" class="form-control" name="tipo" required data-scelte="segmenti"><option value="INTERNO_BANCO">Interno</option><option value="ESTERNO_PAGATO_BANCO">Esterno pagato dal Banco</option></select></div>
+                            <label class="campo"><span class="campo-titolo">Telefono <span class="campo-facoltativo">facoltativo</span></span><input class="form-control" name="telefono" type="tel"></label>
+                        </fieldset>
+                        <fieldset class="gruppo-campi"><legend>Incarico</legend>
+                            <div class="campo campo-esteso"><label for="operatore-tipo">Tipologia</label><select id="operatore-tipo" class="form-control" name="tipo" required data-scelte="segmenti"><option value="INTERNO_BANCO">Interno</option><option value="ESTERNO_PAGATO_BANCO">Esterno pagato dal Banco</option></select></div>
                             <div class="campo"><label for="operatore-comune">Comune</label><select id="operatore-comune" class="form-control" name="comune" required data-campo-comune><option value="">Seleziona un comune</option></select></div>
-                            <label class="picus-check interruttore"><input name="centroPicus" type="checkbox"><span>Può erogare misure a distanza</span></label>
-                        </div></fieldset>
-                        <fieldset class="modulo-riquadro modulo-largo" data-misure><legend>Misure che può erogare</legend><div class="picus-choices scelte-misure" data-cerca="Cerca una misura"></div></fieldset>
-                        <div class="form-submit"><button class="btn btn-primary" type="submit">Crea operatore</button><p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento del catalogo.</p></div>
+                            <label class="picus-check campo-spunta"><input name="centroPicus" type="checkbox"><span>Può erogare misure a distanza</span></label>
+                        </fieldset>
+                        <fieldset class="gruppo-campi" data-misure><legend>Misure che può erogare</legend><div class="picus-choices scelte-misure campo-esteso" data-cerca="Cerca una misura"></div></fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit">Crea l’operatore</button><p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento del catalogo.</p></div>
                     </fieldset></form>
-                </div>
-                <div role="tabpanel" id="utenze-view-csv" aria-labelledby="utenze-tab-csv" tabindex="0" hidden>
-                    <header class="vista-testata"><h2>Importa organizzazioni</h2><div class="picus-actions"></div></header>
-                    <ol class="passi">
-                        <li class="modulo-riquadro">
-                            <h3>Compila il modello</h3>
-                            <p id="csv-istruzioni" class="form-text">File UTF-8, massimo 1 MB. Il comune va indicato con il codice ISTAT: per Aversa è <code>061005</code>.</p>
-                            <a class="btn btn-secondary btn-sm" href="/dati/modello-opt.csv" download><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica il modello</a>
-                        </li>
-                        <li class="modulo-riquadro">
-                            <h3>Carica il file</h3>
-                            <form id="csv" class="picus-form" method="post" enctype="multipart/form-data" novalidate><fieldset class="campi-form" disabled>
-                                <label class="area-file"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#upload"></use></svg><span><strong>Trascina qui il file CSV</strong> o fai clic per sceglierlo</span><input class="form-control" name="file" type="file"
-                                       required accept=".csv,text/csv" aria-describedby="csv-istruzioni"></label>
-                                <p id="csv-file-pronto" class="form-text" role="status"></p>
-                                <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button><p class="picus-esito" role="status"></p></div>
-                            </fieldset></form>
-                        </li>
-                    </ol>
-                    <div class="picus-list" id="rapporto-csv" aria-live="polite" hidden></div>
                 </div>
             </div>
         </section>

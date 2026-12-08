@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
@@ -73,8 +74,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     private static final String RICHIESTA_VALIDA =
             "{\"misuraId\":1,\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"napoli\",\"description\":\"Richiesta prima della revoca\"}";
 
-    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -100,6 +101,7 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     void prepara() throws Exception {
         limitatore.azzeraTutto();
         sessioneBanco = accedi(nuovoAccountDiretto("BANCO").email());
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     //AC1 – revoca di un account attivo o in attesa di attivazione
@@ -335,8 +337,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Il frammento Account del Banco riporta la OPT revocata senza la sua azione di revoca")
-    void frammentoAccount_mostraLaOptRevocataSenzaRevoca() throws Exception {
+    @DisplayName("Il frammento Account del Banco riporta la OPT revocata con la conservazione del profilo")
+    void frammentoAccount_mostraLaOptRevocata() throws Exception {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
@@ -348,10 +350,10 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         assertTrue(html.startsWith("<div class=\"picus-list\" id=\"account\""), "atteso il solo elenco Account");
         int riga = html.indexOf("data-id=\"" + opt.id() + "\"");
         assertTrue(riga >= 0, "OPT revocata assente dal frammento");
-        String articolo = html.substring(riga, html.indexOf("</article>", riga));
-        assertTrue(articolo.contains("data-stato=\"REVOCATO\""));
-        assertFalse(articolo.contains("data-revoca-opt"), "una OPT revocata non deve offrire la revoca");
-        assertFalse(html.contains("account-dettaglio-nome"), "il frammento non deve includere il resto della pagina");
+        String dati = html.substring(riga, html.indexOf('>', riga));
+        assertTrue(dati.contains("data-stato=\"REVOCATO\""));
+        assertTrue(dati.contains("data-conservato-fino=\""), "il dettaglio dice fino a quando resta il profilo");
+        assertFalse(html.contains("id=\"nuova-opt\""), "il frammento non deve includere il resto della pagina");
     }
 
     @Test
@@ -433,8 +435,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     private Opt optInAttesa() {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
         String email = "rev26-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt esito = registrazione.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                "OPT26-" + suffisso, "OPT Revoca " + suffisso, "napoli", "12345678697", email));
+        EsitoRegistrazioneOpt esito = registrazione.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                "OPT26-" + suffisso, "OPT Revoca " + suffisso, "napoli", email));
         return new Opt(esito.accountId(), email, esito.datiInvio().tokenInChiaro());
     }
 

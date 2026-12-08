@@ -50,8 +50,8 @@ class UtenzeDemo implements ApplicationRunner {
         String hash = cambiata ? encoder.encode(password) : precedente;
 
         creaAccount("banco@picus.test", "Banco Demo", "BANCO", hash);
-        creaOpt("opt-a@picus.test", "OPT A", "OPT-01", "napoli", "00000000001", hash);
-        creaOpt("opt-b@picus.test", "OPT B", "OPT-02", "pozzuoli", "00000000002", hash);
+        creaOpt("opt-a@picus.test", "OPT A", "OPT-01", "napoli", hash);
+        creaOpt("opt-b@picus.test", "OPT B", "OPT-02", "pozzuoli", hash);
 
         String operatore = "operatore@picus.test";
         creaAccount(operatore, "Operatore Demo", "OPERATORE", hash);
@@ -68,14 +68,14 @@ class UtenzeDemo implements ApplicationRunner {
         }
     }
 
-    private void creaOpt(String email, String nome, String codiceStruttura, String comune, String codiceFiscale, String hash) {
+    private void creaOpt(String email, String nome, String codiceStruttura, String comune, String hash) {
         creaAccount(email, nome, "OPT", hash);
         jdbc.update("""
-                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                select id, ?, ?, ?
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                select id, ?, ?
                 from utenze_account where email = ? and ruolo = 'OPT'
                 on conflict (account_id) do nothing
-                """, codiceStruttura, comune, codiceFiscale, email);
+                """, codiceStruttura, comune, email);
     }
 
     private void creaAccount(String email, String nome, String ruolo, String hash) {

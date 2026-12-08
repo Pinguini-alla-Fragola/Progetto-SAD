@@ -23,6 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -102,8 +103,9 @@ class ReinvioOptConcorrenzaTest {
 
     private EsitoRegistrazioneOpt registraOpt() {
         String riferimento = UUID.randomUUID().toString().substring(0, 8);
-        return registrazione.registraOpt(new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO),
+        return registrazione.registraOpt(
+                new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO),
                 new ComandoRegistrazioneOpt(
-                "OPT-" + riferimento, "OPT sintetica", "napoli", "12345678093", riferimento + "@picus.test"));
+                "OPT-" + riferimento, "OPT sintetica", "napoli", riferimento + "@picus.test"));
     }
 }

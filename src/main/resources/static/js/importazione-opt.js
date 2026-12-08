@@ -14,6 +14,15 @@ const ETICHETTE_ESITO = {
     SCARTATA: 'Scartata'
 };
 
+/** Etichette del controllo prima dell'importazione: dicono che cosa succederà a ogni riga. */
+const ETICHETTE_PREVISTE = {
+    CREATA: 'Nuova',
+    AGGIORNATA: 'Da aggiornare',
+    INVARIATA: 'Invariata',
+    SCARTATA: 'Con errori'
+};
+const TESTO_PASSO_CONTROLLO = 'Prima dell’importazione vedi quante righe sono valide e quali hanno errori.';
+
 const CLASSI_ESITO = {
     CREATA: 'badge-confermata',
     AGGIORNATA: 'badge-presa_in_carico',
@@ -31,7 +40,7 @@ function impostaErroreCampo(input, messaggio) {
     input.focus?.();
 }
 
-function renderReport(rapportoEl, righe) {
+function renderReport(rapportoEl, righe, etichette = ETICHETTE_ESITO) {
     if (!rapportoEl) return;
     const rows = (Array.isArray(righe) ? righe : []).map(voce => {
         const riga = el('article', null, 'account-row');
@@ -47,7 +56,7 @@ function renderReport(rapportoEl, righe) {
         const cellaEsito = el('div', null, 'account-cell');
         cellaEsito.append(
             el('span', 'Esito', 'cell-label'),
-            el('span', ETICHETTE_ESITO[esitoCode] || esitoCode, 'badge-stato ' + (CLASSI_ESITO[esitoCode] || ''))
+            el('span', etichette[esitoCode] || esitoCode, 'badge-stato ' + (CLASSI_ESITO[esitoCode] || ''))
         );
 
         const cellaMotivi = el('div', null, 'account-cell');
@@ -55,7 +64,7 @@ function renderReport(rapportoEl, righe) {
 
         riga.append(cellaRiga, cellaEsito, cellaMotivi);
         return listRow(riga, {
-            text: `Riga ${numero} ${ETICHETTE_ESITO[esitoCode] || esitoCode} ${motivi}`,
+            text: `Riga ${numero} ${etichette[esitoCode] || esitoCode} ${motivi}`,
             filters: { esito: esitoCode },
             data: voce
         });
@@ -65,21 +74,44 @@ function renderReport(rapportoEl, righe) {
     renderList(rapportoEl, rows, {
         searchLabel: 'Cerca nel report CSV',
         placeholder: 'Numero riga, esito o motivo',
-        filters: [{ key: 'esito', label: 'Esito', labels: ETICHETTE_ESITO }],
+        filters: [{ key: 'esito', label: 'Esito', labels: etichette }],
         columns: ['Riga', 'Esito', 'Motivi e segnalazioni'],
         empty: 'Il file CSV non contiene righe dati da importare.'
     });
+}
+
+function contaEsiti(righe) {
+    const totali = { CREATA: 0, AGGIORNATA: 0, INVARIATA: 0, SCARTATA: 0 };
+    for (const voce of righe) {
+        const chiave = String(voce?.esito || '');
+        if (Object.hasOwn(totali, chiave)) totali[chiave]++;
+    }
+    return totali;
+}
+
+/**
+ * Riepilogo del controllo: quante righe l'importazione creerebbe, aggiornerebbe, lascerebbe com'erano o scarterebbe.
+ *
+ * @param {Array<{ esito?: string }>} righe esiti previsti
+ * @returns {{ testo: string, daImportare: number }}
+ */
+export function riepilogoVerifica(righe) {
+    if (!Array.isArray(righe) || righe.length === 0) {
+        return { testo: 'Il file non contiene righe da importare.', daImportare: 0 };
+    }
+    const totali = contaEsiti(righe);
+    const daImportare = totali.CREATA + totali.AGGIORNATA;
+    const testo = `Su ${righe.length} ${righe.length === 1 ? 'riga' : 'righe'}: ${totali.CREATA} nuove, `
+        + `${totali.AGGIORNATA} da aggiornare, ${totali.INVARIATA} invariate, ${totali.SCARTATA} con errori.`
+        + (daImportare ? '' : ' Non c’è niente da importare: correggi il file e caricalo di nuovo.');
+    return { testo, daImportare };
 }
 
 function riepilogoConteggi(righe) {
     if (!Array.isArray(righe) || righe.length === 0) {
         return 'File elaborato: nessuna riga dati presente.';
     }
-    const totali = { CREATA: 0, AGGIORNATA: 0, INVARIATA: 0, SCARTATA: 0 };
-    for (const voce of righe) {
-        const chiave = String(voce?.esito || '');
-        if (Object.hasOwn(totali, chiave)) totali[chiave]++;
-    }
+    const totali = contaEsiti(righe);
     return `Importazione completata su ${righe.length} ${righe.length === 1 ? 'riga' : 'righe'}: `
         + `${totali.CREATA} create, ${totali.AGGIORNATA} aggiornate, `
         + `${totali.INVARIATA} invariate, ${totali.SCARTATA} scartate.`;
@@ -98,24 +130,76 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
     const submitBtn = form.querySelector('button[type="submit"]');
     const esitoEl = form.querySelector('.picus-esito');
     const prontoEl = form.querySelector('#csv-file-pronto');
+    const nomeFileEl = form.querySelector('[data-nome-file]');
 
     if (fieldset) fieldset.disabled = false;
 
     let invioInCorso = false;
+    /** File controllato con righe da importare: solo questo si può importare. */
+    let fileVerificato = null;
+    /** Numero del controllo più recente: la risposta di uno precedente arriva tardi e si scarta. */
+    let controllo = 0;
 
     const aggiornaStatoFile = () => {
         const file = fileInput?.files?.[0];
-        if (submitBtn) submitBtn.disabled = invioInCorso || !file;
-        if (prontoEl) prontoEl.textContent = file && file.size <= DIMENSIONE_MASSIMA_CSV && !invioInCorso
-            ? 'File pronto per l’importazione.' : '';
+        if (submitBtn) submitBtn.disabled = invioInCorso || !file || file !== fileVerificato;
+    };
+    /** Il campo file è invisibile sopra la zona: il nome del file scelto si legge qui. */
+    const mostraNomeFile = file => {
+        if (!nomeFileEl) return;
+        nomeFileEl.textContent = file?.name ?? '';
+        nomeFileEl.hidden = !file;
+    };
+    const scriviPassoControllo = testo => {
+        if (prontoEl) prontoEl.textContent = testo;
+    };
+    const nascondiReport = () => {
+        rapportoEl.hidden = true;
+        rapportoEl.replaceChildren();
+    };
+
+    /** Controlla il file scelto senza registrare nulla e mostra che cosa succederebbe a ogni riga. */
+    const verificaFile = async () => {
+        const numero = ++controllo;
+        fileVerificato = null;
+        pulisciErroriForm(form);
+        mostraEsito(esitoEl, '');
+        nascondiReport();
+        aggiornaStatoFile();
+        const file = fileInput?.files?.[0];
+        mostraNomeFile(file);
+        if (!file) return scriviPassoControllo(TESTO_PASSO_CONTROLLO);
+        if (file.size > DIMENSIONE_MASSIMA_CSV) {
+            scriviPassoControllo(TESTO_PASSO_CONTROLLO);
+            return impostaErroreCampo(fileInput, 'Il file CSV può pesare al massimo 1 MB.');
+        }
+        scriviPassoControllo('Controllo del file in corso…');
+        const corpo = new FormData();
+        corpo.append('file', file, file.name);
+        try {
+            const risultato = await api('/api/opt/importazioni/verifica', { method: 'POST', body: corpo });
+            if (numero !== controllo) return;
+            const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
+            const { testo, daImportare } = riepilogoVerifica(righe);
+            scriviPassoControllo(testo);
+            if (righe.length) renderReport(rapportoEl, righe, ETICHETTE_PREVISTE);
+            fileVerificato = daImportare ? file : null;
+        } catch (causa) {
+            if (numero !== controllo) return;
+            scriviPassoControllo(TESTO_PASSO_CONTROLLO);
+            if (causa instanceof ErroreHttp && (causa.stato === 400 || causa.stato === 413)) {
+                impostaErroreCampo(fileInput, causa.messaggioServer || causa.message);
+            } else {
+                mostraEsito(esitoEl, causa instanceof ErroreHttp ? causa.message
+                    : 'Connessione non disponibile: il file non è stato controllato. Riprova.', { errore: true });
+            }
+        } finally {
+            if (numero === controllo) aggiornaStatoFile();
+        }
     };
     aggiornaStatoFile();
 
-    fileInput?.addEventListener('change', () => {
-        pulisciErroriForm(form);
-        mostraEsito(esitoEl, '');
-        aggiornaStatoFile();
-    });
+    fileInput?.addEventListener('change', () => void verificaFile());
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -125,6 +209,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
         mostraEsito(esitoEl, '');
 
         const file = fileInput?.files?.[0];
+        if (file && file !== fileVerificato) return;
         if (!file) {
             const msg = 'Seleziona un file CSV UTF-8 prima di avviare l’importazione.';
             mostraEsito(esitoEl, msg, { errore: true });
@@ -182,14 +267,17 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
             return;
         } finally {
             invioInCorso = false;
+            fileVerificato = null;
             if (fileInput) fileInput.disabled = false;
-            if (submitBtn) submitBtn.disabled = !fileInput?.files?.[0];
+            aggiornaStatoFile();
         }
 
         const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
         mostraEsito(esitoEl, riepilogoConteggi(righe));
         renderReport(rapportoEl, righe);
         form.reset();
+        mostraNomeFile(null);
+        scriviPassoControllo(TESTO_PASSO_CONTROLLO);
         aggiornaStatoFile();
 
         const haMutazioni = righe.some(voce => voce?.esito === 'CREATA' || voce?.esito === 'AGGIORNATA');
