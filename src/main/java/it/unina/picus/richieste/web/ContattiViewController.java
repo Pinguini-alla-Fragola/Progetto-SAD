@@ -1,8 +1,15 @@
 package it.unina.picus.richieste.web;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.time.ZoneId;
@@ -14,6 +21,7 @@ import java.util.OptionalInt;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +36,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
@@ -55,6 +64,7 @@ class ContattiViewController {
     private final AzioniConsentite azioni;
     private final DisponibilitaService disponibilita;
     private final NomiAccountApi nomi;
+    private final ProposteAppuntamentoApi proposte;
     private final Clock orologio;
     private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
@@ -68,10 +78,12 @@ class ContattiViewController {
     private static final DateTimeFormatter GIORNO = formato("d");
     private static final DateTimeFormatter MESE_ANNO = formato("MMMM uuuu");
     private static final DateTimeFormatter GIORNO_SETTIMANA_ORA = formato("EEEE', ore' HH:mm");
+    /** Attributi del modello che cambiano con l'ora della lettura e non con i dati: restano fuori dall'impronta. */
+    private static final Set<String> FUORI_IMPRONTA = Set.of("attesaInCoda");
 
     ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
             ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni, DisponibilitaService disponibilita,
-            NomiAccountApi nomi, Clock orologio) {
+            NomiAccountApi nomi, ProposteAppuntamentoApi proposte, Clock orologio) {
         this.richieste = richieste;
         this.catalogo = catalogo;
         this.utenze = utenze;
@@ -79,6 +91,7 @@ class ContattiViewController {
         this.azioni = azioni;
         this.disponibilita = disponibilita;
         this.nomi = nomi;
+        this.proposte = proposte;
         this.orologio = orologio;
     }
 
@@ -155,9 +168,10 @@ class ContattiViewController {
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
         }
         // Le proposte di appuntamento (#398) riguardano solo il Banco e l'erogatore assegnato, in programmazione.
-        modello.addAttribute("trattativa", dettaglio.richiesta().stato() == StatoRichiesta.IN_PROGRAMMAZIONE
+        boolean trattativa = dettaglio.richiesta().stato() == StatoRichiesta.IN_PROGRAMMAZIONE
                 && (identita.ruolo() == RuoloUtente.BANCO
-                        || identita.accountId().equals(dettaglio.erogatoreAssegnatoId())));
+                        || identita.accountId().equals(dettaglio.erogatoreAssegnatoId()));
+        modello.addAttribute("trattativa", trattativa);
         var consentite = azioni.per(identita, richiestaId);
         // La vista propone solo i comandi che il server accetterebbe ora da questo account.
         modello.addAttribute("azioni", consentite.stream().map(Enum::name).toList());
@@ -183,9 +197,46 @@ class ContattiViewController {
                 modello.addAttribute("titoloAnnullata",
                         titoloAnnullata(annullamento.autoreAnnullamento(identita, richiestaId).orElse(null)));
             }
-            return "richieste/dettaglio-titolare";
         }
-        return "richieste/dettaglio";
+        aggiungiImpronta(identita, richiestaId, trattativa, modello);
+        return vistaTitolare ? "richieste/dettaglio-titolare" : "richieste/dettaglio";
+    }
+
+    /**
+     * Scrive l'impronta dei dati della pagina (#441). Le proposte di appuntamento le legge il browser: ne entra la
+     * revisione, che cresce a ogni proposta e a ogni assenso.
+     */
+    private void aggiungiImpronta(IdentitaAutenticata identita, UUID richiestaId, boolean trattativa, Model modello) {
+        var dati = new HashMap<>(modello.asMap());
+        if (trattativa) {
+            dati.put("revisioneProposte", proposte.consulta(identita, richiestaId).revisione());
+        }
+        modello.addAttribute("impronta", impronta(dati));
+    }
+
+    /**
+     * Impronta dei dati che la pagina mostra, scritta in {@code data-impronta} (#441). Riassume gli attributi del
+     * modello, tranne quelli che cambiano con l'ora della lettura come «In coda da 3 giorni»: due letture degli stessi
+     * dati danno la stessa impronta, senza token, orari della lettura o altri valori di una sola risposta. Il browser
+     * la confronta con quella di una rilettura in background per riallinearsi senza ricaricare una pagina che non è
+     * cambiata. Un attributo che dipende dall'ora va aggiunto a {@link #FUORI_IMPRONTA}.
+     *
+     * @param attributi attributi del modello della pagina
+     * @return impronta esadecimale
+     */
+    static String impronta(Map<String, ?> attributi) {
+        MessageDigest sintesi;
+        try {
+            sintesi = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException assente) {
+            throw new IllegalStateException("SHA-256 non disponibile", assente);
+        }
+        new TreeMap<>(attributi).forEach((nome, valore) -> {
+            if (!FUORI_IMPRONTA.contains(nome) && !nome.startsWith(BindingResult.MODEL_KEY_PREFIX)) {
+                sintesi.update((nome + '=' + valore + '\n').getBytes(StandardCharsets.UTF_8));
+            }
+        });
+        return HexFormat.of().formatHex(sintesi.digest());
     }
 
     @GetMapping("/richieste/contatti/{contattoId}")
