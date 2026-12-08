@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.localizzazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -91,6 +92,15 @@ class GeocodificatorePhotonTest {
             "Via Toledo|-", "Via IV Novembre|-", "156|-"})
     void civicoFinale(String testo, String civico) {
         assertThat(GeocodificatorePhoton.civicoFinale(testo)).isEqualTo(civico);
+    }
+
+    @Test
+    @DisplayName("Un testo con molti spazi o tabulazioni si esamina in tempo lineare")
+    void civicoFinaleSenzaRitorniIndietro() {
+        String testo = "Via" + "\t".repeat(100_000) + "x";
+
+        assertTimeoutPreemptively(Duration.ofSeconds(2),
+                () -> assertThat(GeocodificatorePhoton.civicoFinale(testo)).isNull());
     }
 
     @Test
