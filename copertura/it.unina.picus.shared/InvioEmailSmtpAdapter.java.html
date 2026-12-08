@@ -11,11 +11,12 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
-/** Spedisce via SMTP le email con un link monouso, con i testi di {@link ModelloEmailLink}. */
+/** Spedisce via SMTP le email con un link monouso, con testi e impaginazione di {@link ModelloEmailLink}. */
 public class InvioEmailSmtpAdapter implements InvioEmail {
 
-<span class="fc" id="L18">    private static final Logger LOG = LoggerFactory.getLogger(InvioEmailSmtpAdapter.class);</span>
+<span class="fc" id="L19">    private static final Logger LOG = LoggerFactory.getLogger(InvioEmailSmtpAdapter.class);</span>
 
     private static final String PERCORSO_ATTIVAZIONE = &quot;/attiva&quot;;
     private static final String PERCORSO_RECUPERO = &quot;/recupera&quot;;
@@ -24,6 +25,7 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
     private final String baseUrl;
     private final String mittente;
     private final String nomeMittente;
+    private final Duration validitaAttivazione;
 
     /**
      * Crea l'adattatore; i valori vengono dalla configurazione ({@link ConfigurazioneInvioEmail}).
@@ -32,56 +34,58 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
      * @param baseUrl indirizzo pubblico dell'applicazione, base dei link
      * @param mittente indirizzo del mittente
      * @param nomeMittente nome mostrato del mittente
+     * @param validitaAttivazione durata del link di attivazione, scritta nell'email
      */
-<span class="fc" id="L36">    public InvioEmailSmtpAdapter(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente) {</span>
-<span class="fc" id="L37">        this.mailSender = mailSender;</span>
-<span class="fc" id="L38">        this.baseUrl = baseUrl;</span>
-<span class="fc" id="L39">        this.mittente = mittente;</span>
-<span class="fc" id="L40">        this.nomeMittente = nomeMittente;</span>
-<span class="fc" id="L41">    }</span>
+    public InvioEmailSmtpAdapter(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente,
+<span class="fc" id="L40">            Duration validitaAttivazione) {</span>
+<span class="fc" id="L41">        this.mailSender = mailSender;</span>
+<span class="fc" id="L42">        this.baseUrl = baseUrl;</span>
+<span class="fc" id="L43">        this.mittente = mittente;</span>
+<span class="fc" id="L44">        this.nomeMittente = nomeMittente;</span>
+<span class="fc" id="L45">        this.validitaAttivazione = validitaAttivazione;</span>
+<span class="fc" id="L46">    }</span>
 
     @Override
     public void inviaLinkAttivazione(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-<span class="fc" id="L45">        String link = costruisciLink(PERCORSO_ATTIVAZIONE, tokenInChiaro);</span>
-<span class="fc" id="L46">        spedisci(emailDestinatario, ModelloEmailLink.attivazione(nomeDestinatario, emailDestinatario, link),</span>
+<span class="fc" id="L50">        String link = costruisciLink(PERCORSO_ATTIVAZIONE, tokenInChiaro);</span>
+<span class="fc" id="L51">        spedisci(emailDestinatario,</span>
+<span class="fc" id="L52">                ModelloEmailLink.attivazione(nomeDestinatario, emailDestinatario, link, validitaAttivazione),</span>
                 &quot;attivazione&quot;);
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L54">    }</span>
 
     @Override
     public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-<span class="fc" id="L52">        String link = costruisciLink(PERCORSO_RECUPERO, tokenInChiaro);</span>
-<span class="fc" id="L53">        ModelloEmailLink.Contenuto contenuto = ModelloEmailLink.recuperoPassword(nomeDestinatario, link);</span>
-<span class="fc" id="L54">        spedisci(emailDestinatario, contenuto, &quot;recupero password&quot;);</span>
-<span class="fc" id="L55">    }</span>
+<span class="fc" id="L58">        String link = costruisciLink(PERCORSO_RECUPERO, tokenInChiaro);</span>
+<span class="fc" id="L59">        spedisci(emailDestinatario, ModelloEmailLink.recuperoPassword(emailDestinatario, link), &quot;recupero password&quot;);</span>
+<span class="fc" id="L60">    }</span>
 
     /** Spedisce il messaggio; in caso di errore registra solo il tipo di email e la causa, mai indirizzo o link. */
     private void spedisci(String emailDestinatario, ModelloEmailLink.Contenuto contenuto, String tipoEmail) {
         try {
-<span class="fc" id="L60">            MimeMessage messaggio = mailSender.createMimeMessage();</span>
-<span class="fc" id="L61">            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());</span>
+<span class="fc" id="L65">            MimeMessage messaggio = mailSender.createMimeMessage();</span>
+<span class="fc" id="L66">            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());</span>
 
-<span class="fc" id="L63">            helper.setFrom(mittente, nomeMittente);</span>
-<span class="fc" id="L64">            helper.setTo(emailDestinatario);</span>
-<span class="fc" id="L65">            helper.setSubject(contenuto.oggetto());</span>
-<span class="fc" id="L66">            helper.setText(contenuto.testo(), contenuto.html());</span>
+<span class="fc" id="L68">            helper.setFrom(mittente, nomeMittente);</span>
+<span class="fc" id="L69">            helper.setTo(emailDestinatario);</span>
+<span class="fc" id="L70">            ModelloEmailLink.scrivi(helper, contenuto);</span>
 
-<span class="fc" id="L68">            mailSender.send(messaggio);</span>
-<span class="fc" id="L69">            LOG.info(&quot;Email di {} inviata con successo (trasporto=SMTP)&quot;, tipoEmail);</span>
+<span class="fc" id="L72">            mailSender.send(messaggio);</span>
+<span class="fc" id="L73">            LOG.info(&quot;Email di {} inviata con successo (trasporto=SMTP)&quot;, tipoEmail);</span>
 
-<span class="fc" id="L71">        } catch (MessagingException | MailException | UnsupportedEncodingException e) {</span>
-<span class="fc" id="L72">            LOG.error(&quot;Invio email di {} fallito (trasporto=SMTP, causa={})&quot;, tipoEmail, e.getClass().getSimpleName());</span>
-<span class="fc" id="L73">            throw new IllegalStateException(&quot;Impossibile inviare l'email di &quot; + tipoEmail, e);</span>
-<span class="fc" id="L74">        }</span>
-<span class="fc" id="L75">    }</span>
+<span class="fc" id="L75">        } catch (MessagingException | MailException | UnsupportedEncodingException e) {</span>
+<span class="fc" id="L76">            LOG.error(&quot;Invio email di {} fallito (trasporto=SMTP, causa={})&quot;, tipoEmail, e.getClass().getSimpleName());</span>
+<span class="fc" id="L77">            throw new IllegalStateException(&quot;Impossibile inviare l'email di &quot; + tipoEmail, e);</span>
+<span class="fc" id="L78">        }</span>
+<span class="fc" id="L79">    }</span>
 
     /**
      * Il token va nel frammento dell'URL ({@code #token=}): il browser non lo invia al server, quindi non compare
      * nei log di accesso né nell'header Referer. Lo legge e lo verifica lo script della pagina.
      */
     private String costruisciLink(String percorso, String tokenInChiaro) {
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        String baseNormalizzata = baseUrl.endsWith(&quot;/&quot;) ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;</span>
-<span class="fc" id="L83">        String tokenEncoded = URLEncoder.encode(tokenInChiaro, StandardCharsets.UTF_8);</span>
-<span class="fc" id="L84">        return baseNormalizzata + percorso + &quot;#token=&quot; + tokenEncoded;</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        String baseNormalizzata = baseUrl.endsWith(&quot;/&quot;) ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;</span>
+<span class="fc" id="L87">        String tokenEncoded = URLEncoder.encode(tokenInChiaro, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L88">        return baseNormalizzata + percorso + &quot;#token=&quot; + tokenEncoded;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

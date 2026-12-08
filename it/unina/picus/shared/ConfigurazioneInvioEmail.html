@@ -66,7 +66,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#invioEmailSmtpAdapter(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">invioEmailSmtpAdapter(JavaMailSender, String, String, String)</a></li>
+<li><a href="#invioEmailSmtpAdapter(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String,java.time.Duration)" tabindex="0">invioEmailSmtpAdapter(JavaMailSender, String, String, String, Duration)</a></li>
 <li><a href="#invioEmailLogAdapter(java.lang.String)" tabindex="0">invioEmailLogAdapter(String)</a></li>
 </ol>
 </li>
@@ -120,10 +120,11 @@ dell'Environment e alla presenza di <code>spring.mail.host</code>.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invioEmailLogAdapter(java.lang.String)" class="member-name-link">invioEmailLogAdapter</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="InvioEmailSmtpAdapter.html" title="class in it.unina.picus.shared">InvioEmailSmtpAdapter</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invioEmailSmtpAdapter(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">invioEmailSmtpAdapter</a><wbr>(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invioEmailSmtpAdapter(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String,java.time.Duration)" class="member-name-link">invioEmailSmtpAdapter</a><wbr>(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validitaAttivazione)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
@@ -159,7 +160,7 @@ dell'Environment e alla presenza di <code>spring.mail.host</code>.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="invioEmailSmtpAdapter(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="invioEmailSmtpAdapter(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String,java.time.Duration)">
 <h3>invioEmailSmtpAdapter</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
@@ -172,7 +173,9 @@ dell'Environment e alla presenza di <code>spring.mail.host</code>.</div>
  @Value("${picus.mail.from:noreply@strawberrypenguin.it}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
  @Value("${picus.mail.from-name:Piattaforma PICUS}")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente,
+ @Value("${picus.utenze.attivazione.validita:PT72H}")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validitaAttivazione)</span></div>
 </div>
 </section>
 </li>

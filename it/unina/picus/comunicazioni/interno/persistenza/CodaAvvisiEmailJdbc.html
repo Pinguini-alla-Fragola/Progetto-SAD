@@ -159,7 +159,7 @@ per esempio perché il processo si è fermato durante l'ultimo.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;fineRiserva,
  int&nbsp;massimoTentativi)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Riserva il prossimo avviso dovuto e ne conta il tentativo.</div>
+<div class="block">La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraEsito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail,java.time.Instant)" class="member-name-link">registraEsito</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
@@ -175,14 +175,15 @@ Banco, non lo sovrascrive.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
-riusciti della comunicazione.</div>
+riusciti della comunicazione, con il loro motivo.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) int</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.time.Instant)" class="member-name-link">rimettiInCodaNonConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Rimette in coda, per il promemoria del Banco, l'avviso email dei destinatari che non hanno ancora confermato la
-lettura, se non è già in coda.</div>
+<div class="block">Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari che non hanno
+ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
+invio.</div>
 </div>
 </div>
 </div>
@@ -241,8 +242,9 @@ nella transazione che registra la comunicazione, dopo che i destinatari sono sta
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
 </span><span class="return-type">int</span>&nbsp;<span class="element-name">rimettiInCodaNonConfermati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block">Rimette in coda, per il promemoria del Banco, l'avviso email dei destinatari che non hanno ancora confermato la
-lettura, se non è già in coda. Una comunicazione inviata senza avvisi email resta senza.</div>
+<div class="block">Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari che non hanno
+ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
+invio. Una comunicazione inviata senza avvisi email resta senza.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
@@ -261,9 +263,7 @@ lettura, se non è già in coda. Una comunicazione inviata senza avvisi email re
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;</span>&nbsp;<span class="element-name">prenota</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;fineRiserva,
  int&nbsp;massimoTentativi)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html#prenota(java.time.Instant,java.time.Instant,int)">CodaAvvisiEmail</a></code></span></div>
-<div class="block">Riserva il prossimo avviso dovuto e ne conta il tentativo. Gli avvisi già riservati da un'altra istanza si
-saltano; uno riservato da un processo che si è fermato torna disponibile alla fine della riserva.</div>
+<div class="block">La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/CodaAvvisiEmail.html#prenota(java.time.Instant,java.time.Instant,int)">prenota</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>
@@ -352,7 +352,8 @@ Banco, non lo sovrascrive.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html#rimettiInCoda(java.util.UUID,java.time.Instant)">CodaAvvisiEmail</a></code></span></div>
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
-riusciti della comunicazione. Gli altri restano come sono: ripetere la richiesta non spedisce email in più.</div>
+riusciti della comunicazione, con il loro motivo. Gli altri restano come sono: ripetere la richiesta non
+spedisce email in più.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/CodaAvvisiEmail.html#rimettiInCoda(java.util.UUID,java.time.Instant)">rimettiInCoda</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>

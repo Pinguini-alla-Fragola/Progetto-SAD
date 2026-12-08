@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
@@ -74,6 +75,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#opzioni(jakarta.servlet.http.HttpServletRequest)" tabindex="0">opzioni(HttpServletRequest)</a></li>
 <li><a href="#accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">accedi(RispostaPasskeyJson, HttpServletRequest, HttpServletResponse)</a></li>
+<li><a href="#paginaInterna(java.lang.String,java.lang.String)" tabindex="0">paginaInterna(String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -99,11 +101,32 @@ loadScripts(document, 'script');</script>
 <p>La sfida resta nella sessione HTTP e si usa una volta sola (vedi <a href="SfidaInSessione.html" title="class in it.unina.picus.utenze.web"><code>SfidaInSessione</code></a>). Alla conclusione
 la sessione precedente viene chiusa e se ne apre una nuova (nuovo identificativo e nuovo token CSRF, come dopo
 il login con password): il client deve rileggere <code>/api/auth/csrf</code>. Il ruolo viene dall'account nel
-database, mai dal client.</p></div>
+database, mai dal client.</p>
+
+<p>Se l'accesso era partito da una pagina protetta, per esempio il link di un avviso email, la risposta è
+<code>200</code> con <code>{"destinazione": "/percorso?query"}</code>: la pagina che Spring Security aveva salvato nella
+sessione che si chiude, come fa il login con password. Altrimenti la risposta è <code>204</code>.</p></div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="AccessoPasskeyController.Destinazione.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Pagina da riaprire dopo l'accesso.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- =========== FIELD SUMMARY =========== -->
 <li>
 <section class="field-summary" id="field-summary">
@@ -137,13 +160,13 @@ database, mai dal client.</p></div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">accedi</a><wbr>(<a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta,
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta)</code></div>
@@ -151,6 +174,12 @@ database, mai dal client.</p></div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#opzioni(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">opzioni</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#paginaInterna(java.lang.String,java.lang.String)" class="member-name-link">paginaInterna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;percorso,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Percorso e query di una pagina di PICUS; vuoto per tutto ciò che il browser potrebbe aprire altrove.</div>
+</div>
 </div>
 </div>
 </div>
@@ -215,10 +244,20 @@ database, mai dal client.</p></div>
 <h3>accedi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/accesso")
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</span>&nbsp;<span class="element-name">accedi</span><wbr><span class="parameters">(@RequestBody
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a>&gt;</span>&nbsp;<span class="element-name">accedi</span><wbr><span class="parameters">(@RequestBody
  <a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta,
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="paginaInterna(java.lang.String,java.lang.String)">
+<h3>paginaInterna</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">paginaInterna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;percorso,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</span></div>
+<div class="block">Percorso e query di una pagina di PICUS; vuoto per tutto ciò che il browser potrebbe aprire altrove.</div>
 </div>
 </section>
 </li>

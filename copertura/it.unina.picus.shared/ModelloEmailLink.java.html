@@ -1,171 +1,362 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModelloEmailLink.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">ModelloEmailLink.java</span></div><h1>ModelloEmailLink.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.util.HtmlUtils;
 
+import jakarta.mail.MessagingException;
+
 /**
- * Testi delle email che portano un link a PICUS, monouso o no. Costruisce l'oggetto e le due versioni del corpo, in
- * testo e in HTML, a partire da pochi elementi: i dati scritti da una persona, come il nome, vengono resi sicuri per
- * l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli altri moduli lo usano con
- * {@link #componi(Testi, String, String)}, così tutte le email di PICUS hanno la stessa impaginazione.
+ * Impaginazione comune delle email di PICUS, che portano tutte un link all'applicazione. Da pochi elementi costruisce
+ * l'oggetto e il corpo in due versioni: HTML (a tabelle, stili in linea, regole per il telefono e per il tema scuro,
+ * logo allegato) e testo semplice, con le stesse frasi e senza il titolo, che ripete l'oggetto. Ciò che scrive una
+ * persona, come un nome, e il link sono resi sicuri per l'HTML. Gli altri moduli compongono le loro email con
+ * {@link #componi} e le scrivono nel messaggio con {@link #scrivi}.
  */
 public final class ModelloEmailLink {
 
     /** Oggetto e corpo dell'email nelle due versioni. */
-<span class="fc" id="L16">    public record Contenuto(String oggetto, String testo, String html) {}</span>
+<span class="fc" id="L25">    public record Contenuto(String oggetto, String testo, String html) {}</span>
 
     /**
-     * Testi fissi di un'email con link, scritti dal sistema e non da una persona.
+     * Testi fissi di un'email, scritti dal sistema e non da una persona.
      *
      * @param oggetto oggetto dell'email
-     * @param titolo titolo in testa al corpo
-     * @param introduzione paragrafo dopo il saluto
-     * @param testoPulsante testo del pulsante, ripreso nella versione in testo
-     * @param titoloNote titolo del riquadro con le note nella versione HTML
-     * @param note note elencate sotto il pulsante
+     * @param anteprima riga che i programmi di posta mostrano accanto all'oggetto, nascosta nel corpo
+     * @param titolo titolo in testa al corpo HTML
+     * @param testoPulsante testo del pulsante, ripreso nel testo semplice prima del link
+     * @param note frasi sotto il pulsante
      */
-    public record Testi(String oggetto, String titolo, String introduzione, String testoPulsante, String titoloNote,
-            List&lt;String&gt; note) {
+    public record Testi(String oggetto, String anteprima, String titolo, String testoPulsante, List&lt;String&gt; note) {
 
-<span class="fc" id="L31">        public Testi {</span>
-<span class="fc" id="L32">            note = List.copyOf(note);</span>
-<span class="fc" id="L33">        }</span>
+<span class="fc" id="L38">        public Testi {</span>
+<span class="fc" id="L39">            note = List.copyOf(note);</span>
+<span class="fc" id="L40">        }</span>
     }
 
-    private static final String NOTE_SICUREZZA = &quot;Note importanti sulla sicurezza:&quot;;
+    /**
+     * Frase d'apertura, con una parte in evidenza (per esempio il nome dell'organizzazione) che può essere vuota.
+     *
+     * @param prima testo prima della parte in evidenza
+     * @param evidenziato parte in grassetto, scritta da una persona; vuota se non c'è
+     * @param dopo testo dopo la parte in evidenza
+     */
+    public record Introduzione(String prima, String evidenziato, String dopo) {
+
+<span class="fc" id="L52">        public Introduzione {</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">            prima = prima == null ? &quot;&quot; : prima;</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">            evidenziato = evidenziato == null ? &quot;&quot; : evidenziato;</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">            dopo = dopo == null ? &quot;&quot; : dopo;</span>
+<span class="fc" id="L56">        }</span>
+
+        /** Frase senza parte in evidenza. */
+        public static Introduzione semplice(String frase) {
+<span class="fc" id="L60">            return new Introduzione(frase, &quot;&quot;, &quot;&quot;);</span>
+        }
+
+        String inTesto() {
+<span class="fc" id="L64">            return prima + evidenziato + dopo;</span>
+        }
+    }
+
+    /**
+     * Dato mostrato in un riquadro sopra il pulsante, come l'email dell'account o la data d'invio.
+     *
+     * @param etichetta nome del dato
+     * @param valore valore, anche scritto da una persona
+     */
+<span class="fc" id="L74">    public record Dato(String etichetta, String valore) {}</span>
+
+    /** Content-ID del logo allegato, richiamato dall'HTML con {@code cid:picus-logo}. */
+    static final String CONTENT_ID_LOGO = &quot;picus-logo&quot;;
+
+<span class="fc" id="L79">    private static final ClassPathResource LOGO = new ClassPathResource(&quot;email/picus-logo.png&quot;);</span>
+
+    private static final String PIEDE = &quot;Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.&quot;;
 
     /** Durata scritta nelle regole degli accessi: è la stessa con cui scade il link, che non è configurabile. */
-    private static final int VALIDITA_RECUPERO_MINUTI = 15;
+<span class="fc" id="L84">    private static final Duration VALIDITA_RECUPERO = Duration.ofMinutes(15);</span>
+
+    private static final String FONT =
+            &quot;font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;&quot;;
+
+    /** Stili in linea del tema chiaro su computer, per classe; il blocco {@code &lt;style&gt;} li adatta. */
+<span class="fc" id="L90">    private static final Map&lt;String, String&gt; STILI = Map.ofEntries(</span>
+<span class="fc" id="L91">            Map.entry(&quot;corpo&quot;, &quot;margin:0;padding:0;background-color:#f5f3ed;&quot;),</span>
+<span class="fc" id="L92">            Map.entry(&quot;esterno&quot;, &quot;background-color:#f5f3ed;&quot;),</span>
+<span class="fc" id="L93">            Map.entry(&quot;cella-esterna&quot;, &quot;padding:36px 16px 12px;&quot;),</span>
+<span class="fc" id="L94">            Map.entry(&quot;carta&quot;, &quot;width:100%;max-width:600px;background-color:#ffffff;border:1px solid #d5ddda;&quot;</span>
+                    + &quot;border-radius:14px;&quot;),
+<span class="fc" id="L96">            Map.entry(&quot;testata&quot;, &quot;padding:30px 40px 0 40px;&quot;),</span>
+<span class="fc" id="L97">            Map.entry(&quot;marchio&quot;, FONT + &quot;font-size:17px;font-weight:700;letter-spacing:.06em;color:#192c3a;&quot;</span>
+                    + &quot;padding-left:10px;&quot;),
+<span class="fc" id="L99">            Map.entry(&quot;contenuto&quot;, &quot;padding:26px 40px 36px 40px;&quot;),</span>
+<span class="fc" id="L100">            Map.entry(&quot;titolo&quot;, &quot;margin:0 0 12px 0;font-family:Georgia, 'Times New Roman', serif;font-size:28px;&quot;</span>
+                    + &quot;line-height:1.2;font-weight:400;letter-spacing:-.01em;color:#253f4c;&quot;),
+<span class="fc" id="L102">            Map.entry(&quot;paragrafo&quot;, &quot;margin:0 0 20px 0;&quot; + FONT + &quot;font-size:16px;line-height:1.6;color:#3a545e;&quot;),</span>
+<span class="fc" id="L103">            Map.entry(&quot;forte&quot;, &quot;color:#192c3a;font-weight:600;&quot;),</span>
+<span class="fc" id="L104">            Map.entry(&quot;dato&quot;, &quot;padding:12px 16px;background-color:#e6eef0;border-radius:8px;&quot; + FONT),</span>
+<span class="fc" id="L105">            Map.entry(&quot;dato-etichetta&quot;, &quot;display:block;font-size:13px;line-height:1.4;color:#536971;&quot;),</span>
+<span class="fc" id="L106">            Map.entry(&quot;dato-valore&quot;, &quot;display:block;font-size:16px;line-height:1.45;font-weight:600;color:#192c3a;&quot;</span>
+                    + &quot;word-break:break-word;&quot;),
+<span class="fc" id="L108">            Map.entry(&quot;pulsante-tab&quot;, &quot;margin:4px 0 0 0;&quot;),</span>
+<span class="fc" id="L109">            Map.entry(&quot;pulsante-td&quot;, &quot;border-radius:8px;background-color:#253f4c;&quot;),</span>
+<span class="fc" id="L110">            Map.entry(&quot;pulsante&quot;, &quot;display:inline-block;padding:14px 24px;&quot; + FONT + &quot;font-size:16px;line-height:1.25;&quot;</span>
+                    + &quot;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;&quot;),
+<span class="fc" id="L112">            Map.entry(&quot;note&quot;, &quot;padding-top:24px;margin-top:28px;border-top:1px solid #d5ddda;&quot;),</span>
+<span class="fc" id="L113">            Map.entry(&quot;nota&quot;, &quot;margin:0 0 10px 0;&quot; + FONT + &quot;font-size:14px;line-height:1.55;color:#536971;&quot;),</span>
+<span class="fc" id="L114">            Map.entry(&quot;riserva&quot;, &quot;margin:14px 0 0 0;&quot; + FONT + &quot;font-size:13px;line-height:1.5;color:#536971;&quot;</span>
+                    + &quot;word-break:break-all;&quot;),
+<span class="fc" id="L116">            Map.entry(&quot;link&quot;, &quot;color:#116782;text-decoration:underline;&quot;),</span>
+<span class="fc" id="L117">            Map.entry(&quot;piede&quot;, &quot;padding:18px 40px 36px;&quot; + FONT + &quot;font-size:13px;line-height:1.5;color:#536971;&quot;));</span>
+
+    /*
+    Regole applicate sopra gli stili in linea dai programmi che le leggono: larghezza del telefono e tema scuro (Apple
+    Mail, iOS, Outlook per Mac, Samsung, Thunderbird). Gmail non le legge e scurisce l'email da sé.
+    */
+    private static final String REGOLE = &quot;&quot;&quot;
+            &lt;style&gt;
+              :root { color-scheme: light dark; supported-color-schemes: light dark; }
+              @media only screen and (max-width: 480px) {
+                .cella-esterna { padding:12px 10px 8px !important; }
+                .testata { padding:22px 22px 0 22px !important; }
+                .contenuto { padding:20px 22px 26px 22px !important; }
+                .titolo { font-size:25px !important; }
+                .pulsante-tab { width:100% !important; }
+                .pulsante { display:block !important; text-align:center !important; }
+                .piede { padding:14px 22px 24px !important; }
+              }
+              @media (prefers-color-scheme: dark) {
+                .corpo, .esterno { background-color:#0d181f !important; }
+                .carta { background-color:#172a34 !important; border-color:#2e4855 !important; }
+                .marchio, .forte, .dato-valore { color:#e6eef0 !important; }
+                .titolo { color:#8ccbe0 !important; }
+                .paragrafo { color:#c4d2d6 !important; }
+                .dato { background-color:#203a46 !important; }
+                .dato-etichetta, .nota, .riserva, .piede { color:#a5b8be !important; }
+                .pulsante-td { background-color:#8ccbe0 !important; }
+                .pulsante { color:#172a34 !important; }
+                .note { border-color:#2e4855 !important; }
+                .link { color:#7cc8e3 !important; }
+              }
+            &lt;/style&gt;&quot;&quot;&quot;;
+
+    /*
+    Struttura dell'email. {{.classe}} diventa class e style della classe; {{nome}} un valore già reso sicuro. I
+    segnaposto si riempiono in un solo passaggio, così un valore che contiene &quot;{{...}}&quot; resta testo.
+    */
+    private static final String STRUTTURA = &quot;&quot;&quot;
+            &lt;!DOCTYPE html&gt;
+            &lt;html lang=&quot;it&quot;&gt;
+            &lt;head&gt;
+            &lt;meta charset=&quot;UTF-8&quot;&gt;
+            &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+            &lt;meta name=&quot;color-scheme&quot; content=&quot;light dark&quot;&gt;
+            &lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light dark&quot;&gt;
+            &lt;title&gt;{{oggetto}}&lt;/title&gt;
+            {{regole}}
+            &lt;/head&gt;
+            &lt;body{{.corpo}}&gt;
+            &lt;div style=&quot;display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;\
+            color:transparent;&quot;&gt;{{anteprima}}&amp;#8199;&amp;#65279;&amp;#847;&amp;#8199;&amp;#65279;&amp;#847;&amp;#8199;&amp;#65279;&amp;#847;&lt;/div&gt;
+            &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot;{{.esterno}}&gt;
+            &lt;tr&gt;&lt;td align=&quot;center&quot;{{.cella-esterna}}&gt;
+            &lt;table role=&quot;presentation&quot; width=&quot;600&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot;{{.carta}}&gt;
+            &lt;tr&gt;&lt;td{{.testata}}&gt;
+            &lt;table role=&quot;presentation&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+            &lt;td style=&quot;width:32px;height:32px;&quot;&gt;&lt;img src=&quot;cid:picus-logo&quot; width=&quot;32&quot; height=&quot;32&quot; alt=&quot;&quot; \
+            style=&quot;display:block;width:32px;height:32px;border:0;border-radius:8px;&quot;&gt;&lt;/td&gt;
+            &lt;td{{.marchio}}&gt;PICUS&lt;/td&gt;
+            &lt;/tr&gt;&lt;/table&gt;
+            &lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;td{{.contenuto}}&gt;
+            &lt;h1{{.titolo}}&gt;{{titolo}}&lt;/h1&gt;
+            &lt;p{{.paragrafo}}&gt;{{introduzione}}&lt;/p&gt;
+            {{dati}}&lt;table role=&quot;presentation&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot;{{.pulsante-tab}}&gt;&lt;tr&gt;
+            &lt;td{{.pulsante-td}}&gt;&lt;a href=&quot;{{link}}&quot; target=&quot;_blank&quot;{{.pulsante}}&gt;{{pulsante}}&lt;/a&gt;&lt;/td&gt;
+            &lt;/tr&gt;&lt;/table&gt;
+            &lt;div{{.note}}&gt;
+            {{note}}&lt;p{{.riserva}}&gt;Se il pulsante non si apre, copia questo indirizzo nel browser:&lt;br&gt;\
+            &lt;a href=&quot;{{link}}&quot;{{.link}}&gt;{{link}}&lt;/a&gt;&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;/td&gt;&lt;/tr&gt;
+            &lt;/table&gt;
+            &lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;td align=&quot;center&quot;{{.piede}}&gt;{{piede}}&lt;/td&gt;&lt;/tr&gt;
+            &lt;/table&gt;
+            &lt;/body&gt;
+            &lt;/html&gt;
+            &quot;&quot;&quot;;
+
+    private static final String TABELLA_DATI = &quot;&quot;&quot;
+            &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot; \
+            style=&quot;margin:0 0 16px 0;&quot;&gt;{{righe}}&lt;/table&gt;
+            &quot;&quot;&quot;;
+
+    private static final String RIGA_DATO = &quot;&lt;tr&gt;&lt;td{{.dato}}&gt;&lt;span{{.dato-etichetta}}&gt;{{etichetta}}&lt;/span&gt;&quot;
+            + &quot;&lt;span{{.dato-valore}}&gt;{{valore}}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;&quot;
+            + &quot;&lt;tr&gt;&lt;td style=\&quot;height:8px;line-height:8px;font-size:0;\&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;&quot;;
+
+    private static final String NOTA = &quot;&lt;p{{.nota}}&gt;{{nota}}&lt;/p&gt;\n&quot;;
+
+<span class="fc" id="L208">    private static final Pattern SEGNAPOSTO = Pattern.compile(&quot;\\{\\{(\\.?[a-z-]+)}}&quot;);</span>
 
     private ModelloEmailLink() {
     }
 
     /**
-     * Email con il link per scegliere una nuova password.
-     *
-     * @param nome nome mostrato nel saluto, se noto
-     * @param link indirizzo completo del link
-     */
-    static Contenuto recuperoPassword(String nome, String link) {
-<span class="fc" id="L51">        String introduzione = &quot;Hai chiesto di recuperare la password del tuo account sulla piattaforma PICUS.&quot;;</span>
-<span class="fc" id="L52">        List&lt;String&gt; avvisi = List.of(</span>
-                &quot;Il link è personale e monouso: dopo aver scelto la nuova password non sarà più valido.&quot;,
-                &quot;Il link vale &quot; + VALIDITA_RECUPERO_MINUTI + &quot; minuti. Se scade, chiedine uno nuovo dalla pagina di accesso.&quot;,
-                &quot;Se non hai chiesto tu il recupero, ignora questa email: la tua password non cambia.&quot;);
-<span class="fc" id="L56">        return costruisci(&quot;PICUS | Recupero della password&quot;, &quot;Recupero della password&quot;, nome, introduzione,</span>
-                &quot;Scegli una nuova password&quot;, link, avvisi);
-    }
-
-    /**
      * Email con il link per attivare l'account appena creato dal Banco e scegliere la password.
      *
-     * @param nome nome mostrato nel saluto, se noto
-     * @param email indirizzo dell'account, ricordato nel testo
+     * @param nome nome dell'organizzazione o della persona, se noto
+     * @param email indirizzo dell'account
      * @param link indirizzo completo del link
+     * @param validita durata del link, dalla configurazione degli accessi
      */
-    static Contenuto attivazione(String nome, String email, String link) {
-<span class="fc" id="L68">        String introduzione = &quot;Il Banco ha creato il tuo accesso alla piattaforma PICUS. Il tuo account (&quot; + email</span>
-                + &quot;) è in attesa di attivazione.&quot;;
-<span class="fc" id="L70">        List&lt;String&gt; avvisi = List.of(</span>
-                &quot;Il link è personale e monouso: dopo aver scelto la password non sarà più valido.&quot;,
-                &quot;Il link ha una validità limitata. Se scade, apri la pagina del link e chiedine uno nuovo indicando &quot;
-                        + &quot;questo indirizzo email.&quot;,
-                &quot;Se non riconosci questa registrazione, ignora questa email.&quot;);
-<span class="fc" id="L75">        return costruisci(&quot;PICUS | Attivazione del tuo account&quot;, &quot;Attivazione del tuo account&quot;, nome, introduzione,</span>
-                &quot;Attiva l'account e scegli la password&quot;, link, avvisi);
-    }
-
-    private static Contenuto costruisci(String oggetto, String titolo, String nome, String introduzione,
-            String testoPulsante, String link, List&lt;String&gt; avvisi) {
-<span class="fc" id="L81">        return componi(new Testi(oggetto, titolo, introduzione, testoPulsante, NOTE_SICUREZZA, avvisi), nome, link);</span>
+    static Contenuto attivazione(String nome, String email, String link, Duration validita) {
+<span class="fc" id="L222">        String durata = inParole(validita);</span>
+<span class="fc" id="L223">        String seguito = &quot; Scegli una password per entrare la prima volta.&quot;;</span>
+<span class="fc bfc" id="L224" title="All 4 branches covered.">        Introduzione introduzione = nome == null || nome.isBlank()</span>
+<span class="fc" id="L225">                ? Introduzione.semplice(&quot;Il tuo account PICUS è pronto.&quot; + seguito)</span>
+<span class="fc" id="L226">                : new Introduzione(&quot;L’account PICUS di &quot;, nome.trim(), &quot; è pronto.&quot; + seguito);</span>
+<span class="fc" id="L227">        Testi testi = new Testi(&quot;Attiva il tuo account PICUS&quot;,</span>
+                &quot;Scegli la password per entrare la prima volta. Il link vale &quot; + durata + &quot;.&quot;,
+                &quot;Attiva il tuo account&quot;, &quot;Scegli la password&quot;,
+<span class="fc" id="L230">                List.of(&quot;Il link vale &quot; + durata + &quot; e una sola volta. Se è scaduto, aprilo lo stesso: dalla pagina ne &quot;</span>
+                                + &quot;chiedi uno nuovo.&quot;,
+                        &quot;Non aspettavi questa email? Puoi ignorarla: senza password l’account non si attiva.&quot;));
+<span class="fc" id="L233">        return componi(testi, introduzione, List.of(new Dato(&quot;Email dell’account&quot;, email)), link);</span>
     }
 
     /**
-     * Compone un'email con il saluto, il pulsante verso il link e le note.
+     * Email con il link per scegliere una nuova password.
+     *
+     * @param email indirizzo dell'account
+     * @param link indirizzo completo del link
+     */
+    static Contenuto recuperoPassword(String email, String link) {
+<span class="fc" id="L243">        String durata = inParole(VALIDITA_RECUPERO);</span>
+<span class="fc" id="L244">        Testi testi = new Testi(&quot;Nuova password per PICUS&quot;, &quot;Il link vale &quot; + durata + &quot; e una sola volta.&quot;,</span>
+                &quot;Scegli una nuova password&quot;, &quot;Scegli la nuova password&quot;,
+<span class="fc" id="L246">                List.of(&quot;Il link vale &quot; + durata + &quot; e una sola volta. Se è scaduto, chiedine un altro dalla pagina di &quot;</span>
+                                + &quot;accesso.&quot;,
+                        &quot;Non l’hai chiesto tu? Ignora questa email: la password resta quella di adesso.&quot;));
+<span class="fc" id="L249">        return componi(testi, Introduzione.semplice(&quot;Hai chiesto di cambiare la password del tuo account PICUS.&quot;),</span>
+<span class="fc" id="L250">                List.of(new Dato(&quot;Email dell’account&quot;, email)), link);</span>
+    }
+
+    /**
+     * Compone un'email: titolo, frase d'apertura, dati, pulsante verso il link e note.
      *
      * @param testi testi fissi dell'email
-     * @param nome nome mostrato nel saluto, se noto
+     * @param introduzione frase d'apertura
+     * @param dati dati mostrati sopra il pulsante, anche nessuno
      * @param link indirizzo completo del link
      * @return oggetto e corpo dell'email
      */
-    public static Contenuto componi(Testi testi, String nome, String link) {
-<span class="fc bfc" id="L93" title="All 4 branches covered.">        boolean conNome = nome != null &amp;&amp; !nome.isBlank();</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        String salutoTesto = conNome ? &quot;Gentile &quot; + nome.trim() + &quot;,&quot; : &quot;Gentile Utente,&quot;;</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        String salutoHtml = conNome ? &quot;Gentile &lt;strong&gt;&quot; + HtmlUtils.htmlEscape(nome.trim()) + &quot;&lt;/strong&gt;,&quot; : &quot;Gentile Utente,&quot;;</span>
+    public static Contenuto componi(Testi testi, Introduzione introduzione, List&lt;Dato&gt; dati, String link) {
+<span class="fc" id="L263">        return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),</span>
+<span class="fc" id="L264">                html(testi, introduzione, dati, link));</span>
+    }
 
-<span class="fc" id="L97">        StringBuilder testo = new StringBuilder()</span>
-<span class="fc" id="L98">                .append(salutoTesto).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L99">                .append(testi.introduzione()).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L100">                .append(testi.testoPulsante()).append(&quot; aprendo questo link:\n&quot;)</span>
-<span class="fc" id="L101">                .append(link).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L102">                .append(&quot;Informazioni importanti:\n&quot;);</span>
-<span class="fc" id="L103">        testi.note().forEach(nota -&gt; testo.append(&quot;- &quot;).append(nota).append('\n'));</span>
-<span class="fc" id="L104">        testo.append(&quot;\nCordiali saluti,\nTeam PICUS\n&quot;)</span>
-<span class="fc" id="L105">                .append(&quot;(Questa è un'email generata automaticamente, si prega di non rispondere a questo indirizzo.)\n&quot;);</span>
+    /**
+     * Scrive oggetto, testo, HTML e logo nel messaggio. Il messaggio deve essere multipart; mittente e destinatario
+     * restano a chi spedisce.
+     *
+     * @param helper messaggio da riempire, creato in modalità multipart
+     * @param contenuto email composta con {@link #componi}
+     * @throws MessagingException se il messaggio non accetta le parti
+     */
+    public static void scrivi(MimeMessageHelper helper, Contenuto contenuto) throws MessagingException {
+<span class="fc" id="L276">        helper.setSubject(contenuto.oggetto());</span>
+<span class="fc" id="L277">        helper.setText(contenuto.testo(), contenuto.html());</span>
+        // dopo setText, perché i programmi di posta trovino il logo richiamato dall'HTML
+<span class="fc" id="L279">        helper.addInline(CONTENT_ID_LOGO, &quot;picus-logo.png&quot;, LOGO, &quot;image/png&quot;);</span>
+<span class="fc" id="L280">    }</span>
 
-<span class="fc" id="L107">        String linkSicuro = HtmlUtils.htmlEscape(link);</span>
-<span class="fc" id="L108">        StringBuilder elenco = new StringBuilder();</span>
-<span class="fc" id="L109">        testi.note().forEach(nota -&gt; elenco.append(&quot;&lt;li&gt;&quot;).append(HtmlUtils.htmlEscape(nota)).append(&quot;&lt;/li&gt;&quot;));</span>
-<span class="fc" id="L110">        String html = &quot;&quot;&quot;</span>
-                &lt;!DOCTYPE html&gt;
-                &lt;html lang=&quot;it&quot;&gt;
-                &lt;head&gt;
-                    &lt;meta charset=&quot;UTF-8&quot;&gt;
-                    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
-                    &lt;title&gt;%1$s&lt;/title&gt;
-                &lt;/head&gt;
-                &lt;body style=&quot;margin: 0; padding: 0; background-color: #f4f6f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937;&quot;&gt;
-                    &lt;table role=&quot;presentation&quot; width=&quot;100%%&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot; style=&quot;background-color: #f4f6f9; padding: 32px 16px;&quot;&gt;
-                        &lt;tr&gt;
-                            &lt;td align=&quot;center&quot;&gt;
-                                &lt;table role=&quot;presentation&quot; width=&quot;600&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width: 600px; width: 100%%; background-color: #ffffff; border-radius: 8px; border: 1px solid #e5e7eb;&quot;&gt;
-                                    &lt;tr&gt;
-                                        &lt;td style=&quot;background-color: #1e3a8a; padding: 28px 32px;&quot;&gt;
-                                            &lt;span style=&quot;font-size: 22px; font-weight: 700; color: #ffffff;&quot;&gt;PICUS&lt;/span&gt;
-                                        &lt;/td&gt;
-                                    &lt;/tr&gt;
-                                    &lt;tr&gt;
-                                        &lt;td style=&quot;padding: 32px;&quot;&gt;
-                                            &lt;h1 style=&quot;margin: 0 0 16px 0; font-size: 20px; font-weight: 600; color: #111827;&quot;&gt;%1$s&lt;/h1&gt;
-                                            &lt;p style=&quot;margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #374151;&quot;&gt;%2$s&lt;/p&gt;
-                                            &lt;p style=&quot;margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #374151;&quot;&gt;%3$s&lt;/p&gt;
-                                            &lt;table role=&quot;presentation&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot; style=&quot;margin: 0 auto 28px auto;&quot;&gt;
-                                                &lt;tr&gt;
-                                                    &lt;td align=&quot;center&quot; style=&quot;border-radius: 6px; background-color: #2563eb;&quot;&gt;
-                                                        &lt;a href=&quot;%4$s&quot; target=&quot;_blank&quot; style=&quot;display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;&quot;&gt;%5$s&lt;/a&gt;
-                                                    &lt;/td&gt;
-                                                &lt;/tr&gt;
-                                            &lt;/table&gt;
-                                            &lt;table role=&quot;presentation&quot; width=&quot;100%%&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot; style=&quot;background-color: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 4px; margin-bottom: 24px;&quot;&gt;
-                                                &lt;tr&gt;
-                                                    &lt;td style=&quot;padding: 12px 16px; font-size: 13px; line-height: 1.5; color: #92400e;&quot;&gt;
-                                                        &lt;strong&gt;%7$s&lt;/strong&gt;
-                                                        &lt;ul style=&quot;margin: 6px 0 0 0; padding-left: 18px;&quot;&gt;%6$s&lt;/ul&gt;
-                                                    &lt;/td&gt;
-                                                &lt;/tr&gt;
-                                            &lt;/table&gt;
-                                            &lt;p style=&quot;margin: 0; font-size: 12px; line-height: 1.5; color: #6b7280; word-break: break-all;&quot;&gt;
-                                                Se il pulsante non funziona, copia e incolla questo indirizzo nel browser:&lt;br/&gt;
-                                                &lt;a href=&quot;%4$s&quot; style=&quot;color: #2563eb; text-decoration: underline;&quot;&gt;%4$s&lt;/a&gt;
-                                            &lt;/p&gt;
-                                        &lt;/td&gt;
-                                    &lt;/tr&gt;
-                                    &lt;tr&gt;
-                                        &lt;td style=&quot;background-color: #f9fafb; padding: 20px 32px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; line-height: 1.5; color: #9ca3af;&quot;&gt;
-                                            Questa comunicazione è stata inviata automaticamente dal sistema &lt;strong&gt;PICUS&lt;/strong&gt;. Si prega di non rispondere a questa email.
-                                        &lt;/td&gt;
-                                    &lt;/tr&gt;
-                                &lt;/table&gt;
-                            &lt;/td&gt;
-                        &lt;/tr&gt;
-                    &lt;/table&gt;
-                &lt;/body&gt;
-                &lt;/html&gt;
-<span class="fc" id="L165">                &quot;&quot;&quot;.formatted(HtmlUtils.htmlEscape(testi.titolo()), salutoHtml,</span>
-<span class="fc" id="L166">                HtmlUtils.htmlEscape(testi.introduzione()), linkSicuro, HtmlUtils.htmlEscape(testi.testoPulsante()),</span>
-<span class="fc" id="L167">                elenco, HtmlUtils.htmlEscape(testi.titoloNote()));</span>
-<span class="fc" id="L168">        return new Contenuto(testi.oggetto(), testo.toString(), html);</span>
+    /**
+     * Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
+     * «90 minuti», «45 secondi»; sotto il secondo, che la proprietà {@code Duration} ammette, «meno di un secondo».
+     */
+    static String inParole(Duration durata) {
+<span class="fc bfc" id="L287" title="All 2 branches covered.">        if (durata.toSeconds() &lt; 1) {</span>
+<span class="fc" id="L288">            return &quot;meno di un secondo&quot;;</span>
+        }
+<span class="fc bfc" id="L290" title="All 2 branches covered.">        if (durata.toSecondsPart() != 0) {</span>
+<span class="fc" id="L291">            long secondi = durata.toSeconds();</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">            return secondi + (secondi == 1 ? &quot; secondo&quot; : &quot; secondi&quot;);</span>
+        }
+<span class="pc bpc" id="L294" title="1 of 4 branches missed.">        if (durata.toMinutesPart() == 0 &amp;&amp; durata.toHours() &gt; 0) {</span>
+<span class="fc" id="L295">            long ore = durata.toHours();</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">            return ore + (ore == 1 ? &quot; ora&quot; : &quot; ore&quot;);</span>
+        }
+<span class="fc" id="L298">        long minuti = durata.toMinutes();</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">        return minuti + (minuti == 1 ? &quot; minuto&quot; : &quot; minuti&quot;);</span>
+    }
+
+    private static String testo(Testi testi, Introduzione introduzione, List&lt;Dato&gt; dati, String link) {
+<span class="fc" id="L303">        StringBuilder testo = new StringBuilder()</span>
+<span class="fc" id="L304">                .append(introduzione.inTesto()).append(&quot;\n\n&quot;)</span>
+<span class="fc" id="L305">                .append(testi.testoPulsante()).append(&quot;:\n&quot;)</span>
+<span class="fc" id="L306">                .append(link).append(&quot;\n\n&quot;);</span>
+<span class="fc bfc" id="L307" title="All 2 branches covered.">        if (!dati.isEmpty()) {</span>
+<span class="fc" id="L308">            dati.forEach(dato -&gt; testo.append(dato.etichetta()).append(&quot;: &quot;).append(dato.valore()).append('\n'));</span>
+<span class="fc" id="L309">            testo.append('\n');</span>
+        }
+<span class="fc" id="L311">        testi.note().forEach(nota -&gt; testo.append(nota).append('\n'));</span>
+<span class="fc" id="L312">        return testo.append(&quot;\n--\n&quot;).append(PIEDE).append('\n').toString();</span>
+    }
+
+    private static String html(Testi testi, Introduzione introduzione, List&lt;Dato&gt; dati, String link) {
+<span class="fc" id="L316">        StringBuilder righe = new StringBuilder();</span>
+<span class="fc" id="L317">        dati.forEach(dato -&gt; righe.append(riempi(RIGA_DATO,</span>
+<span class="fc" id="L318">                Map.of(&quot;etichetta&quot;, sicuro(dato.etichetta()), &quot;valore&quot;, sicuro(dato.valore())))));</span>
+<span class="fc" id="L319">        StringBuilder note = new StringBuilder();</span>
+<span class="fc" id="L320">        testi.note().forEach(nota -&gt; note.append(riempi(NOTA, Map.of(&quot;nota&quot;, sicuro(nota)))));</span>
+<span class="fc" id="L321">        return riempi(STRUTTURA, Map.of(</span>
+<span class="fc" id="L322">                &quot;oggetto&quot;, sicuro(testi.oggetto()),</span>
+                &quot;regole&quot;, REGOLE,
+<span class="fc" id="L324">                &quot;anteprima&quot;, sicuro(testi.anteprima()),</span>
+<span class="fc" id="L325">                &quot;titolo&quot;, sicuro(testi.titolo()),</span>
+<span class="fc" id="L326">                &quot;introduzione&quot;, introduzioneHtml(introduzione),</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">                &quot;dati&quot;, dati.isEmpty() ? &quot;&quot; : riempi(TABELLA_DATI, Map.of(&quot;righe&quot;, righe.toString())),</span>
+<span class="fc" id="L328">                &quot;link&quot;, sicuro(link),</span>
+<span class="fc" id="L329">                &quot;pulsante&quot;, sicuro(testi.testoPulsante()),</span>
+<span class="fc" id="L330">                &quot;note&quot;, note.toString(),</span>
+<span class="fc" id="L331">                &quot;piede&quot;, sicuro(PIEDE)));</span>
+    }
+
+    private static String introduzioneHtml(Introduzione introduzione) {
+<span class="fc bfc" id="L335" title="All 2 branches covered.">        String evidenza = introduzione.evidenziato().isEmpty() ? &quot;&quot;</span>
+<span class="fc" id="L336">                : riempi(&quot;&lt;strong{{.forte}}&gt;{{nome}}&lt;/strong&gt;&quot;, Map.of(&quot;nome&quot;, sicuro(introduzione.evidenziato())));</span>
+<span class="fc" id="L337">        return sicuro(introduzione.prima()) + evidenza + sicuro(introduzione.dopo());</span>
+    }
+
+    /** Riempie i segnaposto in un solo passaggio: i valori inseriti non vengono riletti. */
+    private static String riempi(String modello, Map&lt;String, String&gt; valori) {
+<span class="fc" id="L342">        return SEGNAPOSTO.matcher(modello).replaceAll(segnaposto -&gt; {</span>
+<span class="fc" id="L343">            String chiave = segnaposto.group(1);</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">            String valore = chiave.startsWith(&quot;.&quot;) ? attributi(chiave.substring(1)) : valori.get(chiave);</span>
+<span class="pc bpc" id="L345" title="1 of 2 branches missed.">            if (valore == null) {</span>
+<span class="nc" id="L346">                throw new IllegalStateException(&quot;Segnaposto senza valore: &quot; + chiave);</span>
+            }
+<span class="fc" id="L348">            return Matcher.quoteReplacement(valore);</span>
+        });
+    }
+
+    private static String attributi(String classe) {
+<span class="fc" id="L353">        String stile = STILI.get(classe);</span>
+<span class="pc bpc" id="L354" title="1 of 2 branches missed.">        return stile == null ? null : &quot; class=\&quot;&quot; + classe + &quot;\&quot; style=\&quot;&quot; + stile + &quot;\&quot;&quot;;</span>
+    }
+
+    /** Solo i caratteri speciali dell'HTML: le lettere accentate restano com'è, il documento è UTF-8. */
+    private static String sicuro(String valore) {
+<span class="fc" id="L359">        return HtmlUtils.htmlEscape(valore, &quot;UTF-8&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

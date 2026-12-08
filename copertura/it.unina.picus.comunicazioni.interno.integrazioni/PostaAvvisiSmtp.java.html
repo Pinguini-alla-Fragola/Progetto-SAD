@@ -9,26 +9,28 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
+import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 /**
- * Spedisce via SMTP l'avviso di una nuova comunicazione, con il testo di {@link ModelloEmailAvviso}. Il link porta
- * alla sezione Comunicazioni dell'area di chi lo apre: non contiene identificativi né token, quindi non dice nulla a
- * chi non può accedere. Nei log finiscono solo il tipo di errore, mai l'indirizzo.
+ * Spedisce via SMTP l'avviso di una comunicazione, con il testo di {@link ModelloEmailAvviso}. Il link porta alla
+ * pagina della comunicazione, che chiede l'accesso e si apre solo a mittente e destinatari: l'identificativo non
+ * dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai l'indirizzo.
  */
 final class PostaAvvisiSmtp implements PostaAvvisi {
 
-<span class="nc" id="L25">    private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);</span>
+<span class="fc" id="L27">    private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);</span>
 
-    /** La pagina {@code /dashboard} apre l'area del ruolo di chi accede; l'ancora sceglie la sezione. */
-    private static final String PERCORSO_COMUNICAZIONI = &quot;/dashboard#comunicazioni&quot;;
+    /** Pagina di una comunicazione; dopo l'accesso si torna qui. */
+    private static final String PERCORSO_COMUNICAZIONI = &quot;/comunicazioni/&quot;;
 
     private final JavaMailSender mailSender;
-    private final String link;
+    private final String base;
     private final String mittente;
     private final String nomeMittente;
 
@@ -36,45 +38,45 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
      * Crea l'adattatore con i valori della configurazione ({@link ConfigurazionePostaAvvisi}).
      *
      * @param mailSender client SMTP
-     * @param baseUrl indirizzo pubblico dell'applicazione, base del link
+     * @param baseUrl indirizzo pubblico dell'applicazione, base dei link
      * @param mittente indirizzo del mittente
      * @param nomeMittente nome mostrato del mittente
      */
-<span class="nc" id="L43">    PostaAvvisiSmtp(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente) {</span>
-<span class="nc" id="L44">        this.mailSender = mailSender;</span>
-<span class="nc" id="L45">        this.link = linkComunicazioni(baseUrl);</span>
-<span class="nc" id="L46">        this.mittente = mittente;</span>
-<span class="nc" id="L47">        this.nomeMittente = nomeMittente;</span>
-<span class="nc" id="L48">    }</span>
+<span class="fc" id="L45">    PostaAvvisiSmtp(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente) {</span>
+<span class="fc" id="L46">        this.mailSender = mailSender;</span>
+<span class="fc" id="L47">        this.base = senzaBarraFinale(baseUrl);</span>
+<span class="fc" id="L48">        this.mittente = mittente;</span>
+<span class="fc" id="L49">        this.nomeMittente = nomeMittente;</span>
+<span class="fc" id="L50">    }</span>
 
     @Override
-    public EsitoSpedizione spedisci(Recapito destinatario) {
-<span class="nc" id="L52">        Contenuto contenuto = ModelloEmailAvviso.nuovaComunicazione(destinatario.nomeVisualizzato(), link);</span>
+    public EsitoSpedizione spedisci(Recapito destinatario, AvvisoPrenotato avviso) {
         try {
-<span class="nc" id="L54">            MimeMessage messaggio = mailSender.createMimeMessage();</span>
-<span class="nc" id="L55">            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());</span>
-<span class="nc" id="L56">            helper.setFrom(mittente, nomeMittente);</span>
-<span class="nc" id="L57">            helper.setTo(destinatario.email());</span>
-<span class="nc" id="L58">            helper.setSubject(contenuto.oggetto());</span>
-<span class="nc" id="L59">            helper.setText(contenuto.testo(), contenuto.html());</span>
-<span class="nc" id="L60">            mailSender.send(messaggio);</span>
-<span class="nc" id="L61">            return EsitoSpedizione.INVIATA;</span>
-<span class="nc" id="L62">        } catch (MessagingException | MailException | UnsupportedEncodingException e) {</span>
-<span class="nc" id="L63">            LOG.warn(&quot;Avviso email non spedito (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
-<span class="nc" id="L64">            return EsitoSpedizione.NON_RIUSCITA;</span>
-<span class="nc" id="L65">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L55">            Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(),</span>
+<span class="fc" id="L56">                    base + PERCORSO_COMUNICAZIONI + avviso.comunicazioneId());</span>
+<span class="fc" id="L57">            MimeMessage messaggio = mailSender.createMimeMessage();</span>
+<span class="fc" id="L58">            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());</span>
+<span class="fc" id="L59">            helper.setFrom(mittente, nomeMittente);</span>
+<span class="fc" id="L60">            helper.setTo(destinatario.email());</span>
+<span class="fc" id="L61">            ModelloEmailLink.scrivi(helper, contenuto);</span>
+<span class="fc" id="L62">            mailSender.send(messaggio);</span>
+<span class="fc" id="L63">            return EsitoSpedizione.INVIATA;</span>
+<span class="fc" id="L64">        } catch (MessagingException | MailException | UnsupportedEncodingException e) {</span>
+<span class="fc" id="L65">            LOG.warn(&quot;Avviso email non spedito (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="fc" id="L66">            return EsitoSpedizione.NON_RIUSCITA;</span>
+<span class="nc" id="L67">        } catch (RuntimeException e) {</span>
             // Errore inatteso, per esempio un difetto del modello: il messaggio può contenere l'indirizzo.
-<span class="nc" id="L67">            LOG.error(&quot;Avviso email non spedito per un errore inatteso (causa={})&quot;, e.getClass().getSimpleName());</span>
-<span class="nc" id="L68">            return EsitoSpedizione.NON_RIUSCITA;</span>
+<span class="nc" id="L69">            LOG.error(&quot;Avviso email non spedito per un errore inatteso (causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="nc" id="L70">            return EsitoSpedizione.NON_RIUSCITA;</span>
         }
     }
 
-    static String linkComunicazioni(String baseUrl) {
-<span class="nc" id="L73">        String base = baseUrl.strip();</span>
-<span class="nc bnc" id="L74" title="All 2 branches missed.">        while (base.endsWith(&quot;/&quot;)) {</span>
-<span class="nc" id="L75">            base = base.substring(0, base.length() - 1);</span>
+    private static String senzaBarraFinale(String baseUrl) {
+<span class="fc" id="L75">        String base = baseUrl.strip();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        while (base.endsWith(&quot;/&quot;)) {</span>
+<span class="fc" id="L77">            base = base.substring(0, base.length() - 1);</span>
         }
-<span class="nc" id="L77">        return base + PERCORSO_COMUNICAZIONI;</span>
+<span class="fc" id="L79">        return base;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

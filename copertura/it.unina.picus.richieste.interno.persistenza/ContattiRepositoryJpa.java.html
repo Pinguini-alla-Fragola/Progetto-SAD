@@ -49,43 +49,44 @@ public class ContattiRepositoryJpa implements ContattiRepository {
 <span class="fc" id="L49">        var richiesta = contatto.getRichiesta();</span>
 <span class="fc bfc" id="L50" title="All 2 branches covered.">        boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA</span>
 <span class="fc bfc" id="L51" title="All 2 branches covered.">                &amp;&amp; StatiPratica.di(richiesta.getStato()).consenteRispostaAiContatti();</span>
-<span class="fc" id="L52">        return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),</span>
-<span class="fc" id="L53">                richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile);</span>
+<span class="fc" id="L52">        boolean assegnato = contatto.getErogatoreId().equals(richiesta.getErogatoreId());</span>
+<span class="fc" id="L53">        return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),</span>
+<span class="fc" id="L54">                richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile, assegnato);</span>
     }
 
     @Override
     public ContattoDisponibilita registraEsito(UUID id, EsitoContatto esito) {
-<span class="fc" id="L58">        var contatto = contatti.findById(id).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L59">        contatto.aggiornaEsito(esito);</span>
-<span class="fc" id="L60">        return aDto(contatto);</span>
+<span class="fc" id="L59">        var contatto = contatti.findById(id).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L60">        contatto.aggiornaEsito(esito);</span>
+<span class="fc" id="L61">        return aDto(contatto);</span>
     }
 
     @Override
     public Optional&lt;ContattoDisponibilita&gt; cerca(UUID id) {
-<span class="fc" id="L65">        return contatti.findById(id).map(ContattiRepositoryJpa::aDto);</span>
+<span class="fc" id="L66">        return contatti.findById(id).map(ContattiRepositoryJpa::aDto);</span>
     }
 
     @Override
     public List&lt;ContattoDisponibilita&gt; storico(UUID richiestaId) {
-<span class="fc" id="L70">        return contatti.findAllByRichiesta_IdOrderByOrdineInvioAsc(richiestaId).stream()</span>
-<span class="fc" id="L71">                .map(ContattiRepositoryJpa::aDto).toList();</span>
+<span class="fc" id="L71">        return contatti.findAllByRichiesta_IdOrderByOrdineInvioAsc(richiestaId).stream()</span>
+<span class="fc" id="L72">                .map(ContattiRepositoryJpa::aDto).toList();</span>
     }
 
     @Override
     public boolean inAttesa(UUID richiestaId) {
-<span class="fc" id="L76">        return contatti.existsByRichiesta_IdAndEsito(richiestaId, EsitoContatto.IN_ATTESA.name());</span>
+<span class="fc" id="L77">        return contatti.existsByRichiesta_IdAndEsito(richiestaId, EsitoContatto.IN_ATTESA.name());</span>
     }
 
     @Override
     public ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante) {
-<span class="fc" id="L82">        var richiesta = em.getReference(RichiestaJpa.class, richiestaId);</span>
-<span class="fc" id="L83">        return aDto(contatti.saveAndFlush(ContattoDisponibilitaJpa.crea(richiesta, erogatoreId, ambito, nomeMisura, istante)));</span>
+<span class="fc" id="L83">        var richiesta = em.getReference(RichiestaJpa.class, richiestaId);</span>
+<span class="fc" id="L84">        return aDto(contatti.saveAndFlush(ContattoDisponibilitaJpa.crea(richiesta, erogatoreId, ambito, nomeMisura, istante)));</span>
     }
 
     private static ContattoDisponibilita aDto(ContattoDisponibilitaJpa contatto) {
-<span class="fc" id="L87">        return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),</span>
-<span class="fc" id="L88">                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());</span>
+<span class="fc" id="L88">        return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),</span>
+<span class="fc" id="L89">                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

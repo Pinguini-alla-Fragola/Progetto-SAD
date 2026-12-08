@@ -57,16 +57,10 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#OGGETTO" tabindex="0">OGGETTO</a></li>
-</ol>
-</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#nuovaComunicazione(java.lang.String,java.lang.String)" tabindex="0">nuovaComunicazione(String, String)</a></li>
+<li><a href="#per(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String)" tabindex="0">per(GenereComunicazione, MotivoAvvisoEmail, Instant, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -84,28 +78,13 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">ModelloEmailAvviso</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Testo dell'avviso email di una nuova comunicazione del Banco, con l'impaginazione comune delle email di PICUS.
-Contiene solo il saluto, l'avviso e il link a PICUS: niente titolo, testo o allegati della comunicazione, che
-restano riservati ai destinatari dentro PICUS.</div>
+<div class="block">Testi delle email che avvisano di una comunicazione o di un promemoria del Banco, al primo invio e nel sollecito a
+chi non ha letto, con l'impaginazione comune delle email di PICUS. Riportano solo la data d'invio e il link alla
+pagina in PICUS: niente titolo, testo o allegati, che restano riservati ai destinatari dentro PICUS.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#OGGETTO" class="member-name-link">OGGETTO</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-</div>
-</section>
-</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -118,10 +97,12 @@ restano riservati ai destinatari dentro PICUS.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../../shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nuovaComunicazione(java.lang.String,java.lang.String)" class="member-name-link">nuovaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String)" class="member-name-link">per</a><wbr>(<a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
+ <a href="../dominio/MotivoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">MotivoAvvisoEmail</a>&nbsp;motivo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Avviso di una nuova comunicazione.</div>
+<div class="block">Email di avviso.</div>
 </div>
 </div>
 </div>
@@ -135,46 +116,26 @@ restano riservati ai destinatari dentro PICUS.</div>
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="OGGETTO">
-<h3>OGGETTO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">OGGETTO</span></div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.integrazioni.ModelloEmailAvviso.OGGETTO">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="nuovaComunicazione(java.lang.String,java.lang.String)">
-<h3>nuovaComunicazione</h3>
+<section class="detail" id="per(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String)">
+<h3>per</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../../../shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">nuovaComunicazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../../../shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
+ <a href="../dominio/MotivoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">MotivoAvvisoEmail</a>&nbsp;motivo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</span></div>
-<div class="block">Avviso di una nuova comunicazione.</div>
+<div class="block">Email di avviso.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>nome</code> - nome del destinatario, se noto</dd>
-<dd><code>link</code> - indirizzo della sezione Comunicazioni di PICUS</dd>
+<dd><code>genere</code> - comunicazione o promemoria</dd>
+<dd><code>motivo</code> - primo invio o sollecito a chi non ha letto</dd>
+<dd><code>inviataIl</code> - istante in cui il Banco l'ha inviata</dd>
+<dd><code>link</code> - indirizzo della pagina della comunicazione</dd>
 <dt>Returns:</dt>
 <dd>oggetto e corpo dell'email</dd>
 </dl>

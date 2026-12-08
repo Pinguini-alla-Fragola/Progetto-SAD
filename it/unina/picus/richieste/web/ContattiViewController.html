@@ -72,6 +72,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#risposta(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">risposta(UUID, IdentitaAutenticata, Model)</a></li>
 <li><a href="#storico(java.util.UUID,org.springframework.ui.Model)" tabindex="0">storico(UUID, Model)</a></li>
 <li><a href="#richiestaNonTrovata()" tabindex="0">richiestaNonTrovata()</a></li>
+<li><a href="#titoloAnnullata(it.unina.picus.richieste.interno.dominio.AutoreAnnullamento)" tabindex="0">titoloAnnullata(AutoreAnnullamento)</a></li>
+<li><a href="#articolo(java.time.Instant)" tabindex="0">articolo(Instant)</a></li>
+<li><a href="#destinatario(it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer)" tabindex="0">destinatario(RichiesteApi.TipoDestinatario, Integer)</a></li>
 </ol>
 </li>
 </ol>
@@ -118,7 +121,7 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -128,6 +131,17 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#area(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">area</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Area dell'account, per mostrare in ogni vista il menu delle sue sezioni.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#articolo(java.time.Instant)" class="member-name-link">articolo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov».</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#destinatario(it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer)" class="member-name-link">destinatario</a><wbr>(<a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;persone)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">dettaglio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
@@ -157,6 +171,11 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#storico(java.util.UUID,org.springframework.ui.Model)" class="member-name-link">storico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  org.springframework.ui.Model&nbsp;modello)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#titoloAnnullata(it.unina.picus.richieste.interno.dominio.AutoreAnnullamento)" class="member-name-link">titoloAnnullata</a><wbr>(<a href="../interno/dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&nbsp;autore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Titolo dell'esito per la OPT titolare, secondo chi ha annullato la richiesta.</div>
+</div>
 </div>
 </div>
 </div>
@@ -261,6 +280,48 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 @ResponseStatus(NOT_FOUND)
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">richiestaNonTrovata</span>()</div>
 <div class="block">Le pagine mostrano un errore HTML; gli endpoint API conservano il proprio contratto JSON.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="titoloAnnullata(it.unina.picus.richieste.interno.dominio.AutoreAnnullamento)">
+<h3>titoloAnnullata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">titoloAnnullata</span><wbr><span class="parameters">(<a href="../interno/dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&nbsp;autore)</span></div>
+<div class="block">Titolo dell'esito per la OPT titolare, secondo chi ha annullato la richiesta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>autore</code> - autore letto dallo storico; <code>null</code> se l'annullamento precede lo storico</dd>
+<dt>Returns:</dt>
+<dd>«Hai annullato la richiesta», «Il Banco ha annullato la richiesta» e così via; senza autore resta neutro</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="articolo(java.time.Instant)">
+<h3>articolo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">articolo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block">Returns «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov».</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>«il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov»</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="destinatario(it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer)">
+<h3>destinatario</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">destinatario</span><wbr><span class="parameters">(<a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;persone)</span></div>
+<div class="block">Returns «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>«Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata</dd>
+</dl>
 </div>
 </section>
 </li>

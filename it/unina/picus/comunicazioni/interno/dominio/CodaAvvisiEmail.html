@@ -107,7 +107,7 @@ del Banco. Ogni operazione usa una transazione breve: nessuna resta aperta mentr
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="CodaAvvisiEmail.AvvisoPrenotato.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Avviso riservato per un tentativo.</div>
+<div class="block">Avviso riservato per un tentativo, con ciò che serve a scrivere l'email.</div>
 </div>
 </div>
 </section>
@@ -156,7 +156,7 @@ Banco, non lo sovrascrive.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
-riusciti della comunicazione.</div>
+riusciti della comunicazione, con il loro motivo.</div>
 </div>
 </div>
 </div>
@@ -254,7 +254,8 @@ Banco, non lo sovrascrive.</div>
 <div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">rimettiInCoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
-riusciti della comunicazione. Gli altri restano come sono: ripetere la richiesta non spedisce email in più.</div>
+riusciti della comunicazione, con il loro motivo. Gli altri restano come sono: ripetere la richiesta non
+spedisce email in più.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione</dd>

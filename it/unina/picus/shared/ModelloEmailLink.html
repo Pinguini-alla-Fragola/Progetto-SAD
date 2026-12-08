@@ -58,12 +58,20 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#CONTENT_ID_LOGO" tabindex="0">CONTENT_ID_LOGO</a></li>
+</ol>
+</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#attivazione(java.lang.String,java.lang.String,java.lang.String,java.time.Duration)" tabindex="0">attivazione(String, String, String, Duration)</a></li>
 <li><a href="#recuperoPassword(java.lang.String,java.lang.String)" tabindex="0">recuperoPassword(String, String)</a></li>
-<li><a href="#attivazione(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">attivazione(String, String, String)</a></li>
-<li><a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,java.lang.String,java.lang.String)" tabindex="0">componi(ModelloEmailLink.Testi, String, String)</a></li>
+<li><a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)" tabindex="0">componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</a></li>
+<li><a href="#scrivi(org.springframework.mail.javamail.MimeMessageHelper,it.unina.picus.shared.ModelloEmailLink.Contenuto)" tabindex="0">scrivi(MimeMessageHelper, ModelloEmailLink.Contenuto)</a></li>
+<li><a href="#inParole(java.time.Duration)" tabindex="0">inParole(Duration)</a></li>
 </ol>
 </li>
 </ol>
@@ -81,10 +89,11 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ModelloEmailLink</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Testi delle email che portano un link a PICUS, monouso o no. Costruisce l'oggetto e le due versioni del corpo, in
-testo e in HTML, a partire da pochi elementi: i dati scritti da una persona, come il nome, vengono resi sicuri per
-l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli altri moduli lo usano con
-<a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,java.lang.String,java.lang.String)"><code>componi(Testi, String, String)</code></a>, così tutte le email di PICUS hanno la stessa impaginazione.</div>
+<div class="block">Impaginazione comune delle email di PICUS, che portano tutte un link all'applicazione. Da pochi elementi costruisce
+l'oggetto e il corpo in due versioni: HTML (a tabelle, stili in linea, regole per il telefono e per il tema scuro,
+logo allegato) e testo semplice, con le stesse frasi e senza il titolo, che ripete l'oggetto. Ciò che scrive una
+persona, come un nome, e il link sono resi sicuri per l'HTML. Gli altri moduli compongono le loro email con
+<a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)"><code>componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</code></a> e le scrivono nel messaggio con <a href="#scrivi(org.springframework.mail.javamail.MimeMessageHelper,it.unina.picus.shared.ModelloEmailLink.Contenuto)"><code>scrivi(MimeMessageHelper, ModelloEmailLink.Contenuto)</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -104,9 +113,36 @@ l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli al
 <div class="block">Oggetto e corpo dell'email nelle due versioni.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ModelloEmailLink.Dato.html" class="type-name-link" title="class in it.unina.picus.shared">ModelloEmailLink.Dato</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Dato mostrato in un riquadro sopra il pulsante, come l'email dell'account o la data d'invio.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ModelloEmailLink.Introduzione.html" class="type-name-link" title="class in it.unina.picus.shared">ModelloEmailLink.Introduzione</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Frase d'apertura, con una parte in evidenza (per esempio il nome dell'organizzazione) che può essere vuota.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ModelloEmailLink.Testi.html" class="type-name-link" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Testi fissi di un'email con link, scritti dal sistema e non da una persona.</div>
+<div class="block">Testi fissi di un'email, scritti dal sistema e non da una persona.</div>
+</div>
+</div>
+</section>
+</li>
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CONTENT_ID_LOGO" class="member-name-link">CONTENT_ID_LOGO</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Content-ID del logo allegato, richiamato dall'HTML con <code>cid:picus-logo</code>.</div>
 </div>
 </div>
 </section>
@@ -123,24 +159,38 @@ l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli al
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#attivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">attivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#attivazione(java.lang.String,java.lang.String,java.lang.String,java.time.Duration)" class="member-name-link">attivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Email con il link per attivare l'account appena creato dal Banco e scegliere la password.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,java.lang.String,java.lang.String)" class="member-name-link">componi</a><wbr>(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)" class="member-name-link">componi</a><wbr>(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
+ <a href="ModelloEmailLink.Introduzione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Introduzione</a>&nbsp;introduzione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ModelloEmailLink.Dato.html" title="class in it.unina.picus.shared">ModelloEmailLink.Dato</a>&gt;&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Compone un'email con il saluto, il pulsante verso il link e le note.</div>
+<div class="block">Compone un'email: titolo, frase d'apertura, dati, pulsante verso il link e note.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recuperoPassword(java.lang.String,java.lang.String)" class="member-name-link">recuperoPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#inParole(java.time.Duration)" class="member-name-link">inParole</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durata)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
+«90 minuti», «45 secondi»; sotto il secondo, che la proprietà <code>Duration</code> ammette, «meno di un secondo».</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recuperoPassword(java.lang.String,java.lang.String)" class="member-name-link">recuperoPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Email con il link per scegliere una nuova password.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#scrivi(org.springframework.mail.javamail.MimeMessageHelper,it.unina.picus.shared.ModelloEmailLink.Contenuto)" class="member-name-link">scrivi</a><wbr>(org.springframework.mail.javamail.MimeMessageHelper&nbsp;helper,
+ <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a>&nbsp;contenuto)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Scrive oggetto, testo, HTML e logo nel messaggio.</div>
 </div>
 </div>
 </div>
@@ -154,59 +204,117 @@ l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli al
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="CONTENT_ID_LOGO">
+<h3>CONTENT_ID_LOGO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CONTENT_ID_LOGO</span></div>
+<div class="block">Content-ID del logo allegato, richiamato dall'HTML con <code>cid:picus-logo</code>.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#it.unina.picus.shared.ModelloEmailLink.CONTENT_ID_LOGO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="recuperoPassword(java.lang.String,java.lang.String)">
-<h3>recuperoPassword</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">recuperoPassword</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</span></div>
-<div class="block">Email con il link per scegliere una nuova password.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>nome</code> - nome mostrato nel saluto, se noto</dd>
-<dd><code>link</code> - indirizzo completo del link</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="attivazione(java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="attivazione(java.lang.String,java.lang.String,java.lang.String,java.time.Duration)">
 <h3>attivazione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">attivazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita)</span></div>
 <div class="block">Email con il link per attivare l'account appena creato dal Banco e scegliere la password.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>nome</code> - nome mostrato nel saluto, se noto</dd>
-<dd><code>email</code> - indirizzo dell'account, ricordato nel testo</dd>
+<dd><code>nome</code> - nome dell'organizzazione o della persona, se noto</dd>
+<dd><code>email</code> - indirizzo dell'account</dd>
+<dd><code>link</code> - indirizzo completo del link</dd>
+<dd><code>validita</code> - durata del link, dalla configurazione degli accessi</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="recuperoPassword(java.lang.String,java.lang.String)">
+<h3>recuperoPassword</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">recuperoPassword</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</span></div>
+<div class="block">Email con il link per scegliere una nuova password.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>email</code> - indirizzo dell'account</dd>
 <dd><code>link</code> - indirizzo completo del link</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="componi(it.unina.picus.shared.ModelloEmailLink.Testi,java.lang.String,java.lang.String)">
+<section class="detail" id="componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)">
 <h3>componi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">componi</span><wbr><span class="parameters">(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ <a href="ModelloEmailLink.Introduzione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Introduzione</a>&nbsp;introduzione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ModelloEmailLink.Dato.html" title="class in it.unina.picus.shared">ModelloEmailLink.Dato</a>&gt;&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</span></div>
-<div class="block">Compone un'email con il saluto, il pulsante verso il link e le note.</div>
+<div class="block">Compone un'email: titolo, frase d'apertura, dati, pulsante verso il link e note.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>testi</code> - testi fissi dell'email</dd>
-<dd><code>nome</code> - nome mostrato nel saluto, se noto</dd>
+<dd><code>introduzione</code> - frase d'apertura</dd>
+<dd><code>dati</code> - dati mostrati sopra il pulsante, anche nessuno</dd>
 <dd><code>link</code> - indirizzo completo del link</dd>
 <dt>Returns:</dt>
 <dd>oggetto e corpo dell'email</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="scrivi(org.springframework.mail.javamail.MimeMessageHelper,it.unina.picus.shared.ModelloEmailLink.Contenuto)">
+<h3>scrivi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">scrivi</span><wbr><span class="parameters">(org.springframework.mail.javamail.MimeMessageHelper&nbsp;helper,
+ <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a>&nbsp;contenuto)</span>
+                   throws <span class="exceptions">jakarta.mail.MessagingException</span></div>
+<div class="block">Scrive oggetto, testo, HTML e logo nel messaggio. Il messaggio deve essere multipart; mittente e destinatario
+restano a chi spedisce.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>helper</code> - messaggio da riempire, creato in modalità multipart</dd>
+<dd><code>contenuto</code> - email composta con <a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)"><code>componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</code></a></dd>
+<dt>Throws:</dt>
+<dd><code>jakarta.mail.MessagingException</code> - se il messaggio non accetta le parti</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inParole(java.time.Duration)">
+<h3>inParole</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">inParole</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durata)</span></div>
+<div class="block">Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
+«90 minuti», «45 secondi»; sotto il secondo, che la proprietà <code>Duration</code> ammette, «meno di un secondo».</div>
 </div>
 </section>
 </li>

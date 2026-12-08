@@ -67,8 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito)" tabindex="0">spedisci(RecapitiAccountApi.Recapito)</a></li>
-<li><a href="#linkComunicazioni(java.lang.String)" tabindex="0">linkComunicazioni(String)</a></li>
+<li><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" tabindex="0">spedisci(RecapitiAccountApi.Recapito, CodaAvvisiEmail.AvvisoPrenotato)</a></li>
 </ol>
 </li>
 </ol>
@@ -91,9 +90,9 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">PostaAvvisiSmtp</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></span></div>
-<div class="block">Spedisce via SMTP l'avviso di una nuova comunicazione, con il testo di <a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ModelloEmailAvviso</code></a>. Il link porta
-alla sezione Comunicazioni dell'area di chi lo apre: non contiene identificativi né token, quindi non dice nulla a
-chi non può accedere. Nei log finiscono solo il tipo di errore, mai l'indirizzo.</div>
+<div class="block">Spedisce via SMTP l'avviso di una comunicazione, con il testo di <a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ModelloEmailAvviso</code></a>. Il link porta alla
+pagina della comunicazione, che chiede l'accesso e si apre solo a mittente e destinatari: l'identificativo non
+dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai l'indirizzo.</div>
 </div>
 </section>
 <section class="summary">
@@ -130,18 +129,16 @@ chi non può accedere. Nei log finiscono solo il tipo di errore, mai l'indirizzo
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#linkComunicazioni(java.lang.String)" class="member-name-link">linkComunicazioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito)" class="member-name-link">spedisci</a><wbr>(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">spedisci</a><wbr>(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario,
+ <a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Spedisce l'avviso e ne restituisce l'esito.</div>
 </div>
 </div>
@@ -173,7 +170,7 @@ chi non può accedere. Nei log finiscono solo il tipo di errore, mai l'indirizzo
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>mailSender</code> - client SMTP</dd>
-<dd><code>baseUrl</code> - indirizzo pubblico dell'applicazione, base del link</dd>
+<dd><code>baseUrl</code> - indirizzo pubblico dell'applicazione, base dei link</dd>
 <dd><code>mittente</code> - indirizzo del mittente</dd>
 <dd><code>nomeMittente</code> - nome mostrato del mittente</dd>
 </dl>
@@ -189,29 +186,23 @@ chi non può accedere. Nei log finiscono solo il tipo di errore, mai l'indirizzo
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito)">
+<section class="detail" id="spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">
 <h3>spedisci</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></span>&nbsp;<span class="element-name">spedisci</span><wbr><span class="parameters">(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/PostaAvvisi.html#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito)">PostaAvvisi</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></span>&nbsp;<span class="element-name">spedisci</span><wbr><span class="parameters">(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario,
+ <a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/PostaAvvisi.html#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">PostaAvvisi</a></code></span></div>
 <div class="block">Spedisce l'avviso e ne restituisce l'esito. Non lancia errori di posta: un server che rifiuta o non risponde
 è l'esito <a href="../dominio/PostaAvvisi.EsitoSpedizione.html#NON_RIUSCITA"><code>PostaAvvisi.EsitoSpedizione.NON_RIUSCITA</code></a>, da riprovare più tardi.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/PostaAvvisi.html#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito)">spedisci</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></code></dd>
+<dd><code><a href="../dominio/PostaAvvisi.html#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">spedisci</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>destinatario</code> - indirizzo e nome dell'account da avvisare</dd>
+<dd><code>avviso</code> - avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link</dd>
 <dt>Returns:</dt>
 <dd>esito della spedizione</dd>
 </dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="linkComunicazioni(java.lang.String)">
-<h3>linkComunicazioni</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">linkComunicazioni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl)</span></div>
 </div>
 </section>
 </li>

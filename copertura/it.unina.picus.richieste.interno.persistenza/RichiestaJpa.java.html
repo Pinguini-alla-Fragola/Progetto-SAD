@@ -103,9 +103,14 @@ public class RichiestaJpa {
 <span class="fc" id="L103">        return stato;</span>
     }
 
+    /** {@return account che eroga la misura, o null finché la richiesta non è assegnata} */
+    UUID getErogatoreId() {
+<span class="fc" id="L108">        return erogatoreId;</span>
+    }
+
     /** {@return istante dell'esito attuale, se la pratica ne ha uno con data nota} */
     Instant getEsitoIl() {
-<span class="fc" id="L108">        return esitoIl;</span>
+<span class="fc" id="L113">        return esitoIl;</span>
     }
 
     /**
@@ -113,13 +118,13 @@ public class RichiestaJpa {
      * esito precedente.
      */
     void aggiorna(RichiestaDiMisura richiesta, Instant avvenutaIl) {
-<span class="fc" id="L116">        stato = richiesta.stato();</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">        esitoIl = richiesta.statoPratica().esito() ? avvenutaIl : null;</span>
-<span class="fc" id="L118">        erogatoreId = richiesta.erogatoreId();</span>
-<span class="fc" id="L119">        erogatoreAmbito = richiesta.erogatoreAmbito();</span>
-<span class="fc" id="L120">        accordo = AccordoJpa.daDto(richiesta.accordo());</span>
-<span class="fc" id="L121">        motivoAnnullamento = richiesta.motivoAnnullamento();</span>
-<span class="fc" id="L122">        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();</span>
-<span class="fc" id="L123">    }</span>
+<span class="fc" id="L121">        stato = richiesta.stato();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        esitoIl = richiesta.statoPratica().esito() ? avvenutaIl : null;</span>
+<span class="fc" id="L123">        erogatoreId = richiesta.erogatoreId();</span>
+<span class="fc" id="L124">        erogatoreAmbito = richiesta.erogatoreAmbito();</span>
+<span class="fc" id="L125">        accordo = AccordoJpa.daDto(richiesta.accordo());</span>
+<span class="fc" id="L126">        motivoAnnullamento = richiesta.motivoAnnullamento();</span>
+<span class="fc" id="L127">        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();</span>
+<span class="fc" id="L128">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
