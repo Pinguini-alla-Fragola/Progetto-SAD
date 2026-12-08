@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,16 +43,18 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
     private final DestinatariComunicazione destinatari;
     private final ArchivioComunicazioni archivio;
     private final SegnalazioniApi segnalazioni;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final TransactionTemplate scrittura;
 
     ServizioInvioComunicazioni(ValidatoreComunicazione validatore, DestinatariComunicazione destinatari,
-            ArchivioComunicazioni archivio, SegnalazioniApi segnalazioni, Clock clock,
-            PlatformTransactionManager transazioni) {
+            ArchivioComunicazioni archivio, SegnalazioniApi segnalazioni, ApplicationEventPublisher eventi,
+            Clock clock, PlatformTransactionManager transazioni) {
         this.validatore = validatore;
         this.destinatari = destinatari;
         this.archivio = archivio;
         this.segnalazioni = segnalazioni;
+        this.eventi = eventi;
         this.clock = clock;
         this.scrittura = new TransactionTemplate(transazioni);
     }
@@ -78,6 +81,7 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
         NuovaComunicazione comunicazione = new NuovaComunicazione(UUID.randomUUID(), attore.accountId(),
                 bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati, bozza.genere());
         archivio.registra(comunicazione);
+        eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));
         // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
         Destinatari riceventi = Destinatari.account(account);
         segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazione.id(),

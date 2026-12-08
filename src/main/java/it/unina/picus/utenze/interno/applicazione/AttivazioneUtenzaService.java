@@ -184,15 +184,27 @@ public class AttivazioneUtenzaService {
      */
     @Transactional(readOnly = true)
     public boolean isTokenValido(String tokenInChiaro) {
+        return emailDaAttivare(tokenInChiaro).isPresent();
+    }
+
+    /**
+     * Email dell'account che il link attiva, se il link si può ancora usare: la pagina la mostra in sola lettura sopra
+     * la scelta della password. Chi ha il link ha ricevuto l'email a quell'indirizzo.
+     *
+     * @param tokenInChiaro token del link, può essere nullo
+     * @return l'email, vuota se il link è scaduto, già usato, inventato o l'account non è più da attivare
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> emailDaAttivare(String tokenInChiaro) {
         if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            return false;
+            return Optional.empty();
         }
         Instant ora = Instant.now(clock);
         return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
                 .filter(t -> !t.isUsato() && !t.isScaduto(ora))
                 .flatMap(t -> accounts.findById(t.getAccountId()))
                 .filter(AccountJpa::isInAttesaDiAttivazione)
-                .isPresent();
+                .map(AccountJpa::getEmail);
     }
 
     /**

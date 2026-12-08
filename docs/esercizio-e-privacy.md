@@ -188,6 +188,12 @@ pagina tiene il token solo in memoria e offre "Riprova la verifica": non lo
 salva nel browser e non lo rimette nell'indirizzo. Lo scarta quando il server
 risponde che il link non è valido.
 
+Con un link di attivazione valido la verifica risponde anche con l'email
+dell'account (`{"valido": true, "email": ...}`), che la pagina mostra in sola
+lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
+quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
+`{"valido": false}`, senza dati dell'account.
+
 I link spediti prima di questo cambio portano ancora il token nella query
 string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
 dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
@@ -196,9 +202,14 @@ configurare il proxy in modo che non registri la query string di `/attiva` e
 
 ## Avvisi email delle comunicazioni
 
-Ogni comunicazione del Banco accoda un avviso email per destinatario, spedito
-dopo l'invio da un lavoro periodico (`picus.comunicazioni.avvisi-email.intervallo`,
-5 secondi). L'email porta solo il nome del destinatario e il link
+Ogni comunicazione del Banco accoda un avviso email per destinatario. La
+spedizione parte al commit dell'invio, su un thread a parte; un controllo ogni
+60 secondi (`picus.comunicazioni.avvisi-email.intervallo`) riprende i nuovi
+tentativi e quanto è rimasto in coda dopo un riavvio. Lo stesso vale per gli
+inviti delle OPT importate da CSV
+(`picus.utenze.importazione.intervallo-consegna-inviti`).
+
+L'email porta solo il nome del destinatario e il link
 `/dashboard#comunicazioni`: niente titolo, testo, allegati o token. Un errore
 del server di posta si riprova fino a 5 volte con attesa crescente; poi il
 Banco vede l'avviso non riuscito e può ripeterlo. Senza `spring.mail.host`,
