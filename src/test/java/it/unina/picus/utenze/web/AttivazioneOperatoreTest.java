@@ -109,7 +109,8 @@ class AttivazioneOperatoreTest {
 
             operatori.verificaLink(operatore.link())
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.valido").value(true));
+                    .andExpect(jsonPath("$.valido").value(true))
+                    .andExpect(jsonPath("$.email").value(email));
 
             operatori.attiva(operatore.link(), PASSWORD)
                     .andExpect(status().isOk())
@@ -265,7 +266,7 @@ class AttivazioneOperatoreTest {
                     .andExpect(content().string(containsString("id=\"riprova-verifica\" hidden")))
                     .andExpect(content().string(containsString("id=\"pulsante-riprova-verifica\"")))
                     .andExpect(content().string(containsString("name=\"email\"")))
-                    .andExpect(content().string(containsString("id=\"gruppo-password\" class=\"form-group\" hidden")))
+                    .andExpect(content().string(containsString("id=\"gruppo-password\" hidden disabled")))
                     .andExpect(content().string(not(containsString("name=\"token\""))));
         }
 

@@ -3,6 +3,7 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,18 +38,17 @@ import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 
 /**
- * #300, primo criterio, lato PICUS: il link «Stato servizi» della pagina di accesso porta alla pagina di stato
+ * #300, primo criterio, lato PICUS: il link «Stato dei servizi» della pagina di accesso porta alla pagina di stato
  * configurata con {@code PICUS_STATO_URL} (#298) e, senza un indirizzo valido, a {@code /stato/} dello stesso host,
  * che il reverse proxy instrada al servizio di stato. Si verificano i tre passaggi senza database: la configurazione,
  * il controller e il template.
  */
 @Tag("unit")
-@DisplayName("#300 · Link «Stato servizi» della pagina di accesso")
+@DisplayName("#300 · Link «Stato dei servizi» della pagina di accesso")
 class LinkStatoServiziTest {
     private static final String PAGINA_LOCALE = "/stato/";
     private static final String STATO_PUBBLICO = "https://stato.example.org/stato/";
-    private static final Pattern LINK = Pattern.compile("<a\\b[^>]*\\bhref=\"([^\"]*)\"[^>]*>(?:(?!</a>).)*Stato servizi",
-        Pattern.DOTALL);
+    private static final Pattern LINK = Pattern.compile("<a\\b[^>]*\\bhref=\"([^\"]*)\"[^>]*\\bdata-stato-servizi\\b");
 
     private static LinkStatoServizi configura(String valore) {
         return new ConfigurazioneStatoServizi().linkStatoServizi(valore);
@@ -87,6 +87,16 @@ class LinkStatoServiziTest {
     }
 
     @Test
+    @DisplayName("Con la pagina su un altro host la CSP riceve il suo indirizzo; con quella locale nessuno")
+    void connessioniPerLoStato() {
+        var configurazione = new ConfigurazioneStatoServizi();
+
+        assertThat(configurazione.connessioneStatoServizi(configura(STATO_PUBBLICO)).indirizzi())
+            .containsExactly(URI.create(STATO_PUBBLICO));
+        assertThat(configurazione.connessioneStatoServizi(configura("")).indirizzi()).isEmpty();
+    }
+
+    @Test
     @DisplayName("La pagina di accesso riceve l'indirizzo configurato come urlStatoServizi")
     void controllerPassaIlLink() {
         var controller = new AreaController(mock(UtenzeApi.class), mock(AmministrazioneUtenze.class),
@@ -103,7 +113,7 @@ class LinkStatoServiziTest {
     class Template {
 
         @Test
-        @DisplayName("Con un indirizzo configurato il link «Stato servizi» punta lì")
+        @DisplayName("Con un indirizzo configurato il link «Stato dei servizi» punta lì")
         void linkConfigurato() {
             assertThat(linkStatoServizi(Map.of("urlStatoServizi", STATO_PUBBLICO))).containsExactly(STATO_PUBBLICO);
         }
@@ -121,7 +131,7 @@ class LinkStatoServiziTest {
                 .containsExactly("https://stato.example.org/?a=1&amp;b=2");
         }
 
-        /** {@code href} dei link con il testo «Stato servizi» nella pagina di accesso resa dal template vero. */
+        /** {@code href} dei collegamenti «Stato dei servizi» nella pagina di accesso resa dal template vero. */
         private static List<String> linkStatoServizi(Map<String, Object> variabili) {
             var risolutore = new ClassLoaderTemplateResolver();
             risolutore.setPrefix("templates/");

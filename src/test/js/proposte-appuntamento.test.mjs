@@ -269,7 +269,7 @@ test('il Banco riporta nell’accordo la proposta accettata: data in ora di Roma
     assert.equal(campi.modalita.nodo.value, 'IN_PRESENZA');
     assert.equal(campi.dataOra.nodo.value, '2030-03-14T10:30');
     assert.equal(campi.luogo.nodo.value, 'Sede di via Roma 1');
-    assert.deepEqual(eventi, ['modalita', 'dataOra', 'luogo'], 'anteprima e fasce si aggiornano');
+    assert.deepEqual(eventi, ['modalita', 'dataOra', 'luogo'], 'anteprima e campi del modulo si aggiornano');
     assert.equal(globalThis.document.activeElement, campi.nomeReferente.nodo, 'resta da indicare il referente');
     assert.equal(riportaNellAccordo(proposta(2, 'EROGATORE', 'ACCETTATA'), null), false);
 });
