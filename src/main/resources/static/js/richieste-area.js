@@ -82,7 +82,7 @@ export function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
     const utente = document.body?.dataset?.utente;
     return {
         empty: vuoto, searchLabel: 'Cerca nell’elenco',
-        stateKey: utente && ['coda', 'richieste-mie', 'assegnazioni', 'avvisi-annullamento'].includes(id)
+        stateKey: utente && ['coda', 'richieste-mie', 'assegnazioni'].includes(id)
             ? 'picus.lista.' + utente + '.' + id : null,
         filters: filtri.map(key => ({ key, label: key === 'stato' ? 'Stato' : 'Area', labels: etichette })),
         ...opzioni

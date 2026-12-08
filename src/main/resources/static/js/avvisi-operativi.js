@@ -41,12 +41,6 @@ export function contattoRispondibile(dettaglio) {
 const MASSIMO_PER_LETTURA = 200;
 
 /**
- * Avvisi di annullamento più recenti di cui si legge subito il dettaglio. Gli altri compaiono nella lista con i
- * dati dell'avviso e il dettaglio si legge solo se chi consulta lo chiede.
- */
-export const ANNULLAMENTI_CON_DETTAGLIO = 40;
-
-/**
  * Legge più dettagli con una richiesta per blocco di identificativi invece di una per elemento. Un blocco che
  * fallisce non scarta quelli già letti: i suoi identificativi finiscono tra i falliti e i chiamanti li trattano
  * come temporaneamente non disponibili.
@@ -74,8 +68,6 @@ const NESSUNA_LETTURA = Object.freeze({ trovati: new Map(), falliti: new Set() }
 export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? caricaNomiComuni : creaCaricamentoComuni(leggi)) {
     const leggiAvvisi = condividi(() => leggi('/api/avvisi'));
     const contattiNoti = new Map();
-    // Una richiesta annullata non cambia più: il suo dettaglio si legge una volta sola.
-    const annullateNote = new Map();
 
     const disponibilita = condividi(async () => {
         const avvisi = await leggiAvvisi();
@@ -127,46 +119,7 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         };
     });
 
-    /** Legge i dettagli delle richieste annullate non ancora note e li conserva. */
-    const leggiAnnullate = async ids => {
-        const daLeggere = [...new Set(ids)].filter(id => !annullateNote.has(id));
-        const letti = daLeggere.length
-            ? await leggiInBlocco(leggi, '/api/richieste', daLeggere, dettaglio => dettaglio.richiesta.id)
-            : NESSUNA_LETTURA;
-        for (const [id, dettaglio] of letti.trovati) annullateNote.set(id, dettaglio);
-        return letti;
-    };
-
-    const descriviAnnullamento = (avviso, letti) => {
-        const dettaglio = annullateNote.get(avviso.richiestaId);
-        if (dettaglio) return { avviso, dettaglio };
-        return { avviso, errore: letti.falliti.has(avviso.richiestaId) ? 'temporaneo' : 'inaccessibile' };
-    };
-
-    const annullamenti = condividi(async () => {
-        const avvisi = (await leggiAvvisi()).filter(avviso => avviso.tipo === 'RICHIESTA_ANNULLATA')
-            .sort((a, b) => Date.parse(b.registratoIl) - Date.parse(a.registratoIl));
-        // Solo i più recenti aspettano il dettaglio: la lista compare subito anche con uno storico lungo.
-        const primi = new Set(avvisi.slice(0, ANNULLAMENTI_CON_DETTAGLIO).map(avviso => avviso.richiestaId));
-        const [letti, comuni] = await Promise.all([
-            leggiAnnullate([...primi]),
-            avvisi.length ? caricaComuni() : new Map()
-        ]);
-        const dettagli = avvisi.map(avviso => primi.has(avviso.richiestaId) || annullateNote.has(avviso.richiestaId)
-            ? descriviAnnullamento(avviso, letti)
-            : { avviso, differito: true });
-        return { avvisi: dettagli, comuni };
-    });
-
-    /**
-     * Dettaglio di un avviso rimasto senza, letto quando chi consulta lo chiede.
-     *
-     * @param {object} avviso avviso di annullamento
-     * @returns {Promise<{avviso: object, dettaglio?: object, errore?: string}>}
-     */
-    const dettaglioAnnullamento = async avviso => descriviAnnullamento(avviso, await leggiAnnullate([avviso.richiestaId]));
-
-    return { disponibilita, annullamenti, dettaglioAnnullamento };
+    return { disponibilita };
 }
 
 export function avviaPollingDisponibilita(aggiorna, documento = document) {
@@ -193,7 +146,7 @@ export function mostraContatoreDisponibilita(badge, stato, totale) {
 
 let letturaDashboard;
 
-/** Lettura condivisa dalle sezioni della dashboard: disponibilità e annullamenti leggono /api/avvisi una volta sola. */
+/** Lettura condivisa dalla dashboard: il polling e l'aggiornamento manuale delle disponibilità leggono /api/avvisi una volta sola. */
 export function letturaAvvisiDashboard() {
     letturaDashboard ??= creaLetturaAvvisi();
     return letturaDashboard;
