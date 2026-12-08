@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaAccesso(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#autoreAnnullamento(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">autoreAnnullamento(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">motivoObbligatorio(RichiesteApi.StatoRichiesta)</a></li>
 <li><a href="#tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">tappaRaggiunta(RichiesteApi.StatoRichiesta)</a></li>
 <li><a href="#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">annullaRichiesta(IdentitaAutenticata, UUID, String)</a></li>
@@ -155,21 +156,27 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">motivoObbligatorio</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#autoreAnnullamento(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">autoreAnnullamento</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Chi ha annullato la pratica, letto dallo storico, per l'avviso di annullamento.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">motivoObbligatorio</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">tappaRaggiunta</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">tappaRaggiunta</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indica la tappa del percorso raggiunta da uno stato, per la barra di avanzamento della vista:
 lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Controlla l'accesso prima che il controller legga il corpo del comando.</div>
 </div>
 </div>
@@ -260,6 +267,28 @@ Il comando ripete il controllo sulla richiesta bloccata prima di modificarla.</d
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata dalla sessione</dd>
 <dd><code>richiestaId</code> - identificativo della richiesta</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="autoreAnnullamento(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>autoreAnnullamento</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&gt;</span>&nbsp;<span class="element-name">autoreAnnullamento</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
+<div class="block">Chi ha annullato la pratica, letto dallo storico, per l'avviso di annullamento. Lo consultano gli stessi account
+che consultano il dettaglio.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata dalla sessione</dd>
+<dd><code>richiestaId</code> - identificativo della richiesta</dd>
+<dt>Returns:</dt>
+<dd>autore; vuoto se la pratica non è Annullata o se l'annullamento precede lo storico</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non può consultare la richiesta</dd>
+<dd><code><a href="../../api/RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la richiesta non esiste</dd>
 </dl>
 </div>
 </section>

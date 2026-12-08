@@ -72,12 +72,12 @@ public class ServizioNotifiche {
      */
     @Transactional
     public boolean segnaLetta(IdentitaAutenticata attore, UUID notificaId) {
-<span class="nc" id="L75">        UUID account = account(attore);</span>
-<span class="nc" id="L76">        boolean letta = archivio.segnaLetta(account, notificaId, clock.instant());</span>
-<span class="nc bnc" id="L77" title="All 2 branches missed.">        if (letta) {</span>
-<span class="nc" id="L78">            segnalaAlleAltreSchede(account);</span>
+<span class="fc" id="L75">        UUID account = account(attore);</span>
+<span class="fc" id="L76">        boolean letta = archivio.segnaLetta(account, notificaId, clock.instant());</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (letta) {</span>
+<span class="fc" id="L78">            segnalaAlleAltreSchede(account);</span>
         }
-<span class="nc" id="L80">        return letta;</span>
+<span class="fc" id="L80">        return letta;</span>
     }
 
     /**

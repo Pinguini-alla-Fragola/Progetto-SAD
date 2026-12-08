@@ -74,6 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#cercaPerAggiornamento(java.util.UUID)" tabindex="0">cercaPerAggiornamento(UUID)</a></li>
 <li><a href="#aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.OrigineTransizione)" tabindex="0">aggiorna(RichiesteApi.StatoRichiesta, RichiestaDiMisura, OrigineTransizione)</a></li>
 <li><a href="#entrateNegliStati(java.util.Map)" tabindex="0">entrateNegliStati(Map)</a></li>
+<li><a href="#origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">origineIngresso(UUID, RichiesteApi.StatoRichiesta)</a></li>
 <li><a href="#carichiConfermati(java.time.Instant)" tabindex="0">carichiConfermati(Instant)</a></li>
 <li><a href="#cercaPerInvio(java.util.UUID,java.util.UUID)" tabindex="0">cercaPerInvio(UUID, UUID)</a></li>
 <li><a href="#cercaPerTitolare(java.util.UUID,it.unina.picus.richieste.interno.dominio.FiltroRichieste,it.unina.picus.shared.Paginazione)" tabindex="0">cercaPerTitolare(UUID, FiltroRichieste, Paginazione)</a></li>
@@ -233,23 +234,29 @@ all'erogatore indicato, ordinate per id per prevenire deadlock.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Returns se il riferimento di invio della OPT è stato chiuso da un rifiuto certo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">origineIngresso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Legge dallo storico chi ha portato la pratica nello stato indicato, l'ultima volta che è successo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra atomicamente l'invio, con la sua prima riga nello storico, oppure restituisce
 quello già presente con la stessa chiave.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.ImprontaDescrizione)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.ImprontaDescrizione)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta,
  <a href="ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a>&nbsp;impronta)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra l'invio come <a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)"><code>registra(RichiestaDiMisura)</code></a>, con l'impronta della descrizione originale.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraRifiutoInvio(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRifiutoInvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraRifiutoInvio(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRifiutoInvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Chiude il riferimento di invio dopo un rifiuto certo; una seconda chiusura non cambia nulla.</div>
 </div>
 </div>
@@ -456,6 +463,23 @@ l'istante resta quello dello stato letto.</div>
 <dt>Returns:</dt>
 <dd>istante dell'ultima transizione verso lo stato letto; mancano le pratiche sconosciute
         e quelle il cui stato è precedente allo storico</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)">
+<h3>origineIngresso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a>&gt;</span>&nbsp;<span class="element-name">origineIngresso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</span></div>
+<div class="block">Legge dallo storico chi ha portato la pratica nello stato indicato, l'ultima volta che è successo.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>richiestaId</code> - pratica</dd>
+<dd><code>stato</code> - stato di arrivo della transizione</dd>
+<dt>Returns:</dt>
+<dd>autore e istante; vuoto se la transizione precede lo storico o non c'è</dd>
 </dl>
 </div>
 </section>

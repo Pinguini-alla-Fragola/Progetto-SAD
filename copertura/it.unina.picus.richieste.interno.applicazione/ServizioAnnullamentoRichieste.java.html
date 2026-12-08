@@ -2,13 +2,13 @@
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
-import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
@@ -19,6 +19,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import java.time.Clock;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -52,15 +53,15 @@ public class ServizioAnnullamentoRichieste {
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
                                          UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, SegnaliRichieste segnali,
-<span class="fc" id="L55">                                         ServizioRitiroContatti ritiro, Clock clock) {</span>
-<span class="fc" id="L56">        this.richieste = richieste;</span>
-<span class="fc" id="L57">        this.proiezioni = new ProiezioniRichiesta(misure);</span>
-<span class="fc" id="L58">        this.utenze = utenze;</span>
-<span class="fc" id="L59">        this.avvisi = avvisi;</span>
-<span class="fc" id="L60">        this.segnali = segnali;</span>
-<span class="fc" id="L61">        this.ritiro = ritiro;</span>
-<span class="fc" id="L62">        this.clock = clock;</span>
-<span class="fc" id="L63">    }</span>
+<span class="fc" id="L56">                                         ServizioRitiroContatti ritiro, Clock clock) {</span>
+<span class="fc" id="L57">        this.richieste = richieste;</span>
+<span class="fc" id="L58">        this.proiezioni = new ProiezioniRichiesta(misure);</span>
+<span class="fc" id="L59">        this.utenze = utenze;</span>
+<span class="fc" id="L60">        this.avvisi = avvisi;</span>
+<span class="fc" id="L61">        this.segnali = segnali;</span>
+<span class="fc" id="L62">        this.ritiro = ritiro;</span>
+<span class="fc" id="L63">        this.clock = clock;</span>
+<span class="fc" id="L64">    }</span>
 
     /**
      * Controlla l'accesso prima che il controller legga il corpo del comando.
@@ -71,9 +72,31 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional(readOnly = true)
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L74">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L75">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());</span>
-<span class="fc" id="L76">    }</span>
+<span class="fc" id="L75">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L76">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());</span>
+<span class="fc" id="L77">    }</span>
+
+    /**
+     * Chi ha annullato la pratica, letto dallo storico, per l'avviso di annullamento. Lo consultano gli stessi account
+     * che consultano il dettaglio.
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @return autore; vuoto se la pratica non è Annullata o se l'annullamento precede lo storico
+     * @throws SecurityException se l'attore non può consultare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    @Transactional(readOnly = true)
+    public Optional&lt;AutoreAnnullamento&gt; autoreAnnullamento(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L91">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="fc" id="L92">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L93">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {</span>
+<span class="nc" id="L95">            return Optional.empty();</span>
+        }
+<span class="fc" id="L97">        return richieste.origineIngresso(richiestaId, StatoRichiesta.ANNULLATA)</span>
+<span class="fc" id="L98">                .map(origine -&gt; AutoreAnnullamento.di(origine, richiesta.soggetti()));</span>
+    }
 
     /**
      * Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.
@@ -82,7 +105,7 @@ public class ServizioAnnullamentoRichieste {
      * @return {@code false} in Creata o Annullata, {@code true} negli altri stati
      */
     public boolean motivoObbligatorio(StatoRichiesta stato) {
-<span class="fc" id="L85">        return StatiPratica.di(stato).motivoAnnullamentoObbligatorio();</span>
+<span class="fc" id="L108">        return StatiPratica.di(stato).motivoAnnullamentoObbligatorio();</span>
     }
 
     /**
@@ -93,7 +116,7 @@ public class ServizioAnnullamentoRichieste {
      * @return tappa raggiunta; vuota se lo stato manca o non ha una tappa, come Rifiutata
      */
     public OptionalInt tappaRaggiunta(StatoRichiesta stato) {
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        return stato == null ? OptionalInt.empty() : StatiPratica.di(stato).tappa();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        return stato == null ? OptionalInt.empty() : StatiPratica.di(stato).tappa();</span>
     }
 
     /**
@@ -113,26 +136,26 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {
-<span class="fc" id="L116">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
-<span class="fc" id="L117">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L118">        var soggetti = richiesta.soggetti();</span>
-<span class="fc" id="L119">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);</span>
+<span class="fc" id="L139">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
+<span class="fc" id="L140">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L141">        var soggetti = richiesta.soggetti();</span>
+<span class="fc" id="L142">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);</span>
 
-<span class="fc" id="L121">        var annullata = richiesta.annulla(motivo);</span>
+<span class="fc" id="L144">        var annullata = richiesta.annulla(motivo);</span>
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
-<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (annullata.stato() != richiesta.stato()) {</span>
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">            if (!richieste.aggiorna(richiesta.stato(), annullata,</span>
-<span class="fc" id="L125">                    OrigineTransizione.comando(attore, clock.instant()))) {</span>
-<span class="nc" id="L126">                throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (annullata.stato() != richiesta.stato()) {</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">            if (!richieste.aggiorna(richiesta.stato(), annullata,</span>
+<span class="fc" id="L148">                    OrigineTransizione.comando(attore, clock.instant()))) {</span>
+<span class="nc" id="L149">                throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
             }
-<span class="fc" id="L128">            ritiro.ritiraContattiInAttesa(richiestaId);</span>
-<span class="fc" id="L129">            segnali.pratica(annullata);</span>
-<span class="fc" id="L130">            var sintesi = proiezioni.sintesi(annullata);</span>
-<span class="fc" id="L131">            avvisi.avvisaAnnullamento(new RichiestaAnnullata(</span>
-<span class="fc" id="L132">                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti, attore));</span>
-<span class="fc" id="L133">            return sintesi;</span>
+<span class="fc" id="L151">            ritiro.ritiraContattiInAttesa(richiestaId);</span>
+<span class="fc" id="L152">            segnali.pratica(annullata);</span>
+<span class="fc" id="L153">            var sintesi = proiezioni.sintesi(annullata);</span>
+<span class="fc" id="L154">            avvisi.avvisaAnnullamento(RiferimentiAnnullamento.di(annullata, sintesi.nomeMisura()),</span>
+<span class="fc" id="L155">                    destinatari(soggetti, attore));</span>
+<span class="fc" id="L156">            return sintesi;</span>
         }
-<span class="fc" id="L135">        return proiezioni.sintesi(richiesta);</span>
+<span class="fc" id="L158">        return proiezioni.sintesi(richiesta);</span>
     }
 
     /**
@@ -142,16 +165,16 @@ public class ServizioAnnullamentoRichieste {
      * @return account da avvisare
      */
     private Set&lt;UUID&gt; destinatari(Soggetti soggetti, IdentitaAutenticata attore) {
-<span class="fc" id="L145">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (attore.ruolo() != RuoloUtente.BANCO) {</span>
-<span class="fc" id="L147">            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
+<span class="fc" id="L168">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (attore.ruolo() != RuoloUtente.BANCO) {</span>
+<span class="fc" id="L170">            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
         }
-<span class="fc" id="L149">        destinatari.add(soggetti.titolareId());</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
-<span class="fc" id="L151">            destinatari.add(soggetti.erogatoreId());</span>
+<span class="fc" id="L172">        destinatari.add(soggetti.titolareId());</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
+<span class="fc" id="L174">            destinatari.add(soggetti.erogatoreId());</span>
         }
-<span class="fc" id="L153">        destinatari.remove(attore.accountId());</span>
-<span class="fc" id="L154">        return destinatari;</span>
+<span class="fc" id="L176">        destinatari.remove(attore.accountId());</span>
+<span class="fc" id="L177">        return destinatari;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

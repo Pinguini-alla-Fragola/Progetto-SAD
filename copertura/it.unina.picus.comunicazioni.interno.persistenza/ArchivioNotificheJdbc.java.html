@@ -70,15 +70,15 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
     @Override
     @Transactional
     public boolean segnaLetta(UUID destinatarioId, UUID notificaId, Instant istante) {
-<span class="nc" id="L73">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L73">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_operativi set letta_il = coalesce(letta_il, :istante)
                  where id = :notifica and destinatario_id = :destinatario and tipo in (:tipi)
                 &quot;&quot;&quot;)
-<span class="nc" id="L77">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc" id="L78">                .param(&quot;notifica&quot;, notificaId)</span>
-<span class="nc" id="L79">                .param(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="nc" id="L80">                .param(&quot;tipi&quot;, nomi(FiltroNotifiche.TUTTE))</span>
-<span class="nc bnc" id="L81" title="All 2 branches missed.">                .update() == 1;</span>
+<span class="fc" id="L77">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L78">                .param(&quot;notifica&quot;, notificaId)</span>
+<span class="fc" id="L79">                .param(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L80">                .param(&quot;tipi&quot;, nomi(FiltroNotifiche.TUTTE))</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">                .update() == 1;</span>
     }
 
     @Override

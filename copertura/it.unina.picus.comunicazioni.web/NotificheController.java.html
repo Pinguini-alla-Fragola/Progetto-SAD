@@ -93,8 +93,8 @@ public class NotificheController {
      */
     @PostMapping(&quot;/{id}/lettura&quot;)
     public ResponseEntity&lt;ErroreApi&gt; segnaLetta(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="nc bnc" id="L96" title="All 2 branches missed.">        return notifiche.segnaLetta(attore, id)</span>
-<span class="nc" id="L97">                ? ResponseEntity.noContent().build()</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        return notifiche.segnaLetta(attore, id)</span>
+<span class="fc" id="L97">                ? ResponseEntity.noContent().build()</span>
 <span class="nc" id="L98">                : ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Notifica non trovata&quot;);</span>
     }
 

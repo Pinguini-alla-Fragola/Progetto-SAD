@@ -130,7 +130,7 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
 <span class="fc" id="L130">                .param(&quot;comunicazione&quot;, avviso.comunicazioneId())</span>
 <span class="fc" id="L131">                .param(&quot;destinatario&quot;, avviso.destinatarioId())</span>
 <span class="fc" id="L132">                .param(&quot;prenotazione&quot;, avviso.prenotazioneId())</span>
-<span class="pc bpc" id="L133" title="1 of 2 branches missed.">                .update() == 1;</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     /** Il join esterno distingue una comunicazione senza avvisi da un identificativo assente, con una query sola. */

@@ -127,7 +127,7 @@ public final class Connessione {
 <span class="fc" id="L127">    }</span>
 
     private synchronized List&lt;Messaggio&gt; prossimoLotto() {
-<span class="pc bpc" id="L130" title="1 of 4 branches missed.">        if (chiusa || inAttesa.vuota()) {</span>
+<span class="fc bfc" id="L130" title="All 4 branches covered.">        if (chiusa || inAttesa.vuota()) {</span>
 <span class="fc" id="L131">            inInvio = false;</span>
 <span class="fc" id="L132">            return null;</span>
         }
