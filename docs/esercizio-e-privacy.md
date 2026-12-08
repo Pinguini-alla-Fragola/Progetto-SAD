@@ -272,7 +272,11 @@ sul codice di stato e mostrare lo stesso messaggio nei due casi.
 - `richieste`, `contatti`, `notifiche` e `comunicazioni`, con il dato
   `{"id":"…"}` quando la modifica riguarda una sola risorsa e `{}` quando ne
   riguarda più d’una;
-- `battito`, ogni 25 secondi, solo per tenere aperta la connessione.
+- `battito`, ogni 25 secondi, solo per tenere aperta la connessione;
+- `sostituito`, con id `sostituito`, quando un flusso più recente della stessa
+  sessione o dello stesso account supera il limite e prende il posto di questo.
+  Il flusso poi si chiude e la scheda non lo riapre; una riconnessione con
+  `Last-Event-ID: sostituito` riceve 204.
 
 Il proxy deve passare gli eventi appena arrivano. Verificato con Caddy 2.8.4 e
 2.11.9 e con nginx 1.30 nelle configurazioni predefinite: un segnale arriva al
@@ -314,8 +318,8 @@ rimozione di una passkey.
 | --- | --- | --- |
 | `picus.aggiornamenti.durata-flusso` | `PT30M` | Durata di un flusso, poi il browser si ricollega |
 | `picus.aggiornamenti.battito` | `PT25S` | Intervallo del battito e del controllo delle sessioni scadute |
-| `picus.aggiornamenti.massimo-per-sessione` | `5` | Flussi per sessione: oltre, si chiude il più vecchio |
-| `picus.aggiornamenti.massimo-per-account` | `10` | Flussi per account: oltre, si chiude il più vecchio |
+| `picus.aggiornamenti.massimo-per-sessione` | `5` | Flussi per sessione: oltre, il più vecchio riceve `sostituito` |
+| `picus.aggiornamenti.massimo-per-account` | `10` | Flussi per account: oltre, il più vecchio riceve `sostituito` |
 | `picus.aggiornamenti.massimo-connessioni` | `1000` | Flussi nel processo: oltre, 503 con `Retry-After: 30` |
 
 ## Sessioni dopo il cambio della password

@@ -27,11 +27,16 @@ il flusso non espone dati.
 - Un segnale va a degli account o a tutti gli account di un ruolo.
 - Ogni flusso comincia con `pronto`: il browser rilegge quello che mostra,
   perché durante la disconnessione può aver perso dei segnali. Non si usa
-  `Last-Event-ID`, così il server non conserva uno storico degli eventi.
+  `Last-Event-ID` per riprendere gli eventi, così il server non conserva uno
+  storico.
 - Un `battito` ogni 25 secondi tiene aperta la connessione attraverso i proxy.
 - Un flusso dura al massimo 30 minuti, poi il browser si ricollega.
-  Al massimo 5 flussi per sessione e 10 per account: oltre, si chiude il più
-  vecchio. Con 1000 flussi aperti il server risponde 503 con `Retry-After`.
+  Al massimo 5 flussi per sessione e 10 per account: oltre, il più vecchio
+  riceve `sostituito` e si chiude. Quella scheda non riapre il flusso e passa
+  alla rilettura di ripiego; se il browser prova comunque a ricollegarsi,
+  rimanda l’id `sostituito` e riceve 204, che ferma `EventSource`. Così, a
+  schede ferme, flussi e riletture restano stabili. Con 1000 flussi aperti il
+  server risponde 503 con `Retry-After`.
 - Il flusso e le letture con l’header `X-Lettura-Automatica` non contano come
   attività: dopo 30 minuti senza azioni dell’utente la sessione scade anche
   con la scheda aperta.

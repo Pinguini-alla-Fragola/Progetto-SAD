@@ -73,6 +73,14 @@ public final class Connessione {
         accoda(attesa -> attesa.aggiungi(argomento, risorsaId));
     }
 
+    /**
+     * Invia {@code sostituito} dopo gli eventi già in attesa, poi chiude il flusso: il browser non lo riapre, così
+     * due schede oltre il limite non si espellono a vicenda.
+     */
+    void congeda() {
+        accoda(InAttesa::aggiungiSostituito);
+    }
+
     /** Smette di inviare e chiude il flusso; le chiamate successive non hanno effetti. */
     void chiudi() {
         synchronized (this) {
@@ -109,6 +117,10 @@ public final class Connessione {
                 canale.invia(lotto);
             } catch (IOException | RuntimeException scritturaFallita) {
                 alGuasto.accept(this);
+                return;
+            }
+            if (lotto.contains(Messaggio.SOSTITUITO)) {
+                chiudi();
                 return;
             }
         }

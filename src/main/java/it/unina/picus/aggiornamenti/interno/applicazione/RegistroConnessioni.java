@@ -31,8 +31,8 @@ import jakarta.servlet.http.HttpSession;
 /**
  * Connessioni aperte in questo processo, indicizzate per account e per ruolo (ADR-001: un solo processo). Ogni
  * sessione tiene al massimo {@code picus.aggiornamenti.massimo-per-sessione} flussi e ogni account
- * {@code massimo-per-account}: oltre, si chiude il più vecchio. Oltre {@code massimo-connessioni} un nuovo flusso si
- * rifiuta.
+ * {@code massimo-per-account}: oltre, il più vecchio riceve {@code sostituito} e si chiude senza che il browser lo
+ * riapra. Oltre {@code massimo-connessioni} un nuovo flusso si rifiuta.
  *
  * <p>Gli invii partono da thread virtuali dedicati. Alla chiusura dell'applicazione i flussi si chiudono prima dello
  * spegnimento ordinato del server, che altrimenti li aspetterebbe: i browser si ricollegano al riavvio. Fermato e
@@ -87,7 +87,7 @@ public class RegistroConnessioni implements SmartLifecycle {
             perRuolo.computeIfAbsent(nuova.ruolo(), ruolo -> new LinkedHashSet<>()).add(nuova);
             aperte++;
         }
-        eccedenti.forEach(Connessione::chiudi);
+        eccedenti.forEach(Connessione::congeda);
         nuova.accodaPronto();
         return Optional.of(nuova);
     }

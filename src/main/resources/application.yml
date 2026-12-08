@@ -153,7 +153,7 @@ picus:
     durata-flusso: PT30M
     # Battito verso il browser: deve restare sotto il timeout di lettura dei proxy (nginx: 60 secondi).
     battito: PT25S
-    # Flussi aperti al massimo da una sessione e da un account: oltre, si chiude il più vecchio.
+    # Flussi per sessione e per account: oltre, il più vecchio riceve «sostituito» e si chiude.
     massimo-per-sessione: 5
     massimo-per-account: 10
     # Flussi aperti al massimo nel processo: oltre, 503 con Retry-After.

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -21,7 +22,8 @@ import jakarta.servlet.http.HttpSession;
 /**
  * Flusso degli aggiornamenti della scheda (#440). Account e ruolo vengono solo dall'identità verificata della
  * sessione: l'endpoint non accetta parametri. Il flusso dura {@code picus.aggiornamenti.durata-flusso}, poi il
- * browser si ricollega e il controllo della sessione decide di nuovo.
+ * browser si ricollega e il controllo della sessione decide di nuovo. Un flusso chiuso con {@code sostituito} non si
+ * riapre: la riconnessione automatica che ne rimanda l'id riceve 204, che per {@code EventSource} è definitivo.
  */
 @RestController
 class EventiController {
@@ -40,7 +42,11 @@ class EventiController {
     }
 
     @GetMapping(path = PERCORSO, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    ResponseEntity<SseEmitter> apri(IdentitaAutenticata identita, HttpSession sessione) {
+    ResponseEntity<SseEmitter> apri(IdentitaAutenticata identita, HttpSession sessione,
+            @RequestHeader(name = "Last-Event-ID", required = false) String ultimoEvento) {
+        if (CanaleSse.SOSTITUITO.equals(ultimoEvento)) {
+            return ResponseEntity.noContent().build();
+        }
         SseEmitter emitter = new SseEmitter(durata.toMillis());
         Optional<Connessione> aperta = registro.apri(identita, sessione, new CanaleSse(emitter));
         if (aperta.isEmpty()) {

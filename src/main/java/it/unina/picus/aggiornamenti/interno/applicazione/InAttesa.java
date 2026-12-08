@@ -19,6 +19,7 @@ final class InAttesa {
 
     private boolean pronto;
     private boolean battito;
+    private boolean sostituito;
     private final Map<Argomento, UUID> segnali = new EnumMap<>(Argomento.class);
 
     void aggiungiPronto() {
@@ -27,6 +28,10 @@ final class InAttesa {
 
     void aggiungiBattito() {
         battito = true;
+    }
+
+    void aggiungiSostituito() {
+        sostituito = true;
     }
 
     void aggiungi(Argomento argomento, UUID risorsaId) {
@@ -38,12 +43,12 @@ final class InAttesa {
     }
 
     boolean vuota() {
-        return !pronto && !battito && segnali.isEmpty();
+        return !pronto && !battito && !sostituito && segnali.isEmpty();
     }
 
     /**
-     * Toglie e restituisce gli eventi: prima {@code pronto}, poi i segnali; il battito solo se non c'è altro, perché
-     * ogni evento dice già che il flusso è vivo.
+     * Toglie e restituisce gli eventi: prima {@code pronto}, poi i segnali, per ultimo {@code sostituito}; il battito
+     * solo se non c'è altro, perché ogni evento dice già che il flusso è vivo.
      */
     List<Messaggio> estrai() {
         List<Messaggio> messaggi = new ArrayList<>(segnali.size() + 1);
@@ -51,11 +56,15 @@ final class InAttesa {
             messaggi.add(Messaggio.PRONTO);
         }
         segnali.forEach((argomento, risorsaId) -> messaggi.add(Messaggio.segnale(argomento, risorsaId)));
+        if (sostituito) {
+            messaggi.add(Messaggio.SOSTITUITO);
+        }
         if (messaggi.isEmpty() && battito) {
             messaggi.add(Messaggio.BATTITO);
         }
         pronto = false;
         battito = false;
+        sostituito = false;
         segnali.clear();
         return messaggi;
     }
