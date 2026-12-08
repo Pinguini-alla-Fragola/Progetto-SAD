@@ -1,0 +1,434 @@
+import { api, ErroreHttp } from './area-client.js';
+import { confermaOperazione } from './conferma.js';
+import { el } from './dom.js';
+import { ElencoPaginato } from './elenco-paginato.js';
+import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { ascolta, EVENTI } from './eventi-area.js';
+import { formattaDataOra } from './formato-data.js';
+import { linkScarica } from './monitoraggio-dom.js';
+import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { descriviDisponibilita } from './rettifiche-disponibilita.js';
+import {
+    CONTRATTI, GRUPPI, LIVELLI, TIPOLOGIE, campoDelModulo, chiaveTrimestre, formattaData, formattaEuro,
+    formattaNumero, leggiChiaveTrimestre, leggiDecimale, leggiIntero, mesiTrimestre, nomeTrimestre, nomeVoce,
+    opzioneTrimestre, quadrature, scriviDecimale, trimestriConclusi, verificaEta
+} from './scheda-voci.js';
+
+const SCHEDE = '/api/monitoraggio/schede';
+
+const TESTI = Object.freeze({
+    OPERATORE: {
+        titolo: 'Scheda del', invia: 'Invia la scheda', oggetto: 'la scheda inviata',
+        chiusa: 'Il Banco non ha aperto le rettifiche: la scheda inviata resta com’è.',
+        nota: 'Dopo l’invio puoi correggerla solo quando il Banco apre le rettifiche.',
+        inviata: 'Scheda inviata.', nomi: ['scheda', 'schede'],
+        vuoto: 'Non hai ancora inviato schede: dopo il primo invio le trovi qui.'
+    },
+    OPT: {
+        titolo: 'Conteggi del', invia: 'Invia i conteggi', oggetto: 'i conteggi inviati',
+        chiusa: 'Il Banco non ha aperto le rettifiche: i conteggi inviati restano come sono.',
+        nota: 'Dopo l’invio puoi correggerli solo quando il Banco apre le rettifiche.',
+        inviata: 'Conteggi inviati.', nomi: ['invio', 'invii'],
+        vuoto: 'Non hai ancora inviato conteggi: dopo il primo invio li trovi qui.'
+    }
+});
+const INQUADRAMENTO = ['luogoNascita', 'dataNascita', 'tipologia', 'contratto', 'livello', 'costoOrario'];
+const ERRORE_INTERO = 'Usa un numero intero, anche 0.';
+const ERRORE_DECIMALE = 'Usa un numero, per esempio 126,5.';
+
+function opzione(testo, valore) {
+    const nodo = el('option', testo);
+    nodo.value = valore;
+    return nodo;
+}
+
+function campoNumero(etichetta, nome) {
+    const campo = el('label', etichetta, 'campo');
+    const input = el('input', null, 'form-control');
+    Object.assign(input, { name: nome, type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 9 });
+    campo.append(input);
+    return campo;
+}
+
+function griglia({ gruppo, voci }) {
+    const box = el('div', null, 'numeri');
+    box.append(...voci.map(({ campo, etichetta }) => campoNumero(etichetta, nomeVoce(gruppo, campo))));
+    return box;
+}
+
+function sezione(legenda, ...contenuto) {
+    const box = el('fieldset', null, 'mon-sezione');
+    box.append(el('legend', legenda), ...contenuto);
+    return box;
+}
+
+/**
+ * Le voci dell'attività, come nel modello: nuclei, destinatari con le fasce d'età e la loro verifica, «di cui».
+ *
+ * @returns {{somma: HTMLElement, verifica: HTMLElement, nota: HTMLElement, fasce: HTMLElement}} i testi che cambiano
+ */
+function costruisciAttivita(contenitore) {
+    const [nuclei, destinatari, eta, diCui] = GRUPPI;
+    const somma = el('strong', '—');
+    const totale = el('p', null, 'somma');
+    totale.append(el('span', 'Destinatari finali'), somma);
+    const fasce = griglia(eta);
+    fasce.setAttribute('role', 'group');
+    fasce.setAttribute('aria-label', 'Età dei destinatari finali');
+    const verifica = el('p', null, 'verifica');
+    verifica.setAttribute('aria-live', 'polite');
+    const nota = el('p', 'Ogni numero non può superare i destinatari finali.', 'picus-meta');
+    contenitore.replaceChildren(
+        sezione(nuclei.titolo, griglia(nuclei)),
+        sezione(destinatari.titolo, griglia(destinatari), totale, fasce, verifica),
+        sezione(diCui.titolo, nota, griglia(diCui)));
+    return { somma, verifica, nota, fasce };
+}
+
+/** Il modulo della scheda di un trimestre: lettura, compilazione, invio e rettifica. */
+class ModuloScheda {
+
+    constructor(form, tipo) {
+        this.form = form;
+        this.tipo = tipo;
+        this.testi = TESTI[tipo];
+        this.modulo = null;
+        this.rettifica = false;
+        this.modificaInquadramento = false;
+        this.modificato = false;
+        this.progressivo = 0;
+        this.dopoInvio = () => {};
+        const nodo = nome => form.querySelector(`[data-${nome}]`);
+        this.nodi = {
+            titolo: nodo('scheda-titolo'), mesi: nodo('scheda-mesi'), stato: nodo('scheda-stato'),
+            esito: nodo('scheda-esito'), campi: nodo('scheda-campi'), inviata: nodo('scheda-inviata'),
+            quando: nodo('inviata-quando'), testoRettifica: nodo('inviata-rettifica'), rettifica: nodo('rettifica'),
+            scarica: nodo('scarica'), nota: nodo('invio-nota'), invia: nodo('invia'),
+            annulla: nodo('annulla-rettifica'), datiFissi: nodo('dati-fissi'), inquadramento: nodo('inquadramento'),
+            modifica: nodo('modifica-inquadramento'), invio: form.querySelector('.invio'),
+            periodo: form.elements.namedItem('periodo')
+        };
+        this.verifiche = costruisciAttivita(nodo('attivita'));
+        this.costruisciScelte();
+        this.collega();
+    }
+
+    costruisciScelte() {
+        const { periodo } = this.nodi;
+        periodo.replaceChildren(...trimestriConclusi(ultimoTrimestreConcluso())
+            .map(trimestre => opzione(opzioneTrimestre(trimestre), chiaveTrimestre(trimestre))));
+        if (this.tipo !== 'OPERATORE') return;
+        const scelte = (nome, voci, vuota) => this.form.elements.namedItem(nome)
+            .replaceChildren(opzione(vuota, ''), ...voci.map(([valore, testo]) => opzione(testo, valore)));
+        scelte('tipologia', Object.entries(TIPOLOGIE), 'Scegli');
+        scelte('contratto', Object.entries(CONTRATTI), 'Scegli');
+        scelte('livello', LIVELLI.map(livello => [livello, livello]), 'Nessuno');
+    }
+
+    collega() {
+        const { form, nodi } = this;
+        form.addEventListener('submit', evento => {
+            evento.preventDefault();
+            void this.invia();
+        });
+        form.addEventListener('input', evento => {
+            if (evento.target !== nodi.periodo) this.modificato = true;
+            this.aggiornaVerifiche();
+        });
+        nodi.periodo.addEventListener('change', () => void this.apri(leggiChiaveTrimestre(nodi.periodo.value)));
+        nodi.rettifica.addEventListener('click', () => {
+            this.rettifica = true;
+            this.aggiornaStato();
+            form.querySelector('.mon-campi input:not([type="hidden"])')?.focus();
+        });
+        nodi.annulla.addEventListener('click', () => {
+            pulisciErroriForm(form);
+            this.mostra(this.modulo);
+            nodi.rettifica.focus();
+        });
+        nodi.modifica?.addEventListener('click', () => {
+            this.modificaInquadramento = true;
+            this.aggiornaStato();
+            form.elements.namedItem('luogoNascita').focus();
+        });
+    }
+
+    /** Apre il modulo di un trimestre; se ci sono numeri scritti e non inviati chiede prima di perderli. */
+    async apri(trimestre) {
+        const attuale = this.modulo?.trimestre;
+        if (this.modificato && attuale && !await confermaOperazione({
+            titolo: 'Cambiare trimestre?', richiesta: `${this.testi.titolo} ${nomeTrimestre(attuale)}`,
+            testo: 'I dati scritti e non ancora inviati andranno persi.', azione: 'Cambia trimestre'
+        })) {
+            this.nodi.periodo.value = chiaveTrimestre(attuale);
+            return undefined;
+        }
+        return this.carica(trimestre);
+    }
+
+    /** Legge il modulo di un trimestre; senza trimestre il server propone l'ultimo concluso. */
+    async carica(trimestre = null) {
+        const richiesta = ++this.progressivo;
+        const { nodi } = this;
+        nodi.campi.disabled = true;
+        nodi.inviata.hidden = true;
+        pulisciErroriForm(this.form);
+        mostraEsito(nodi.esito, '');
+        mostraEsito(nodi.stato, 'Caricamento in corso…');
+        const query = trimestre ? `?anno=${trimestre.anno}&trimestre=${trimestre.numero}` : '';
+        try {
+            const modulo = await api(`${SCHEDE}/modulo${query}`, { condividi: false });
+            if (richiesta !== this.progressivo) return;
+            mostraEsito(nodi.stato, '');
+            this.mostra(modulo);
+        } catch (causa) {
+            if (richiesta !== this.progressivo) return;
+            mostraEsito(nodi.stato, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
+        }
+    }
+
+    mostra(modulo) {
+        const { nodi } = this;
+        this.modulo = modulo;
+        this.rettifica = false;
+        this.modificaInquadramento = false;
+        this.modificato = false;
+        const { trimestre } = modulo;
+        nodi.titolo.textContent = `${this.testi.titolo} ${nomeTrimestre(trimestre)}`;
+        nodi.mesi.textContent = mesiTrimestre(trimestre);
+        const chiave = chiaveTrimestre(trimestre);
+        if (!nodi.periodo.querySelector(`option[value="${chiave}"]`)) {
+            nodi.periodo.append(opzione(opzioneTrimestre(trimestre), chiave));
+        }
+        nodi.periodo.value = chiave;
+        this.scriviValori(modulo.inviata ?? { inquadramento: modulo.inquadramento });
+        this.aggiornaStato();
+    }
+
+    /** Modificabile, in sola lettura o in rettifica, secondo la scheda inviata e la finestra delle rettifiche. */
+    aggiornaStato() {
+        const { nodi, testi, modulo } = this;
+        const { inviata } = modulo;
+        const modificabile = !inviata || this.rettifica;
+        nodi.campi.disabled = !modificabile;
+        nodi.inviata.hidden = !inviata;
+        if (inviata) {
+            const disponibilita = descriviDisponibilita(modulo.rettifica, testi);
+            nodi.quando.textContent = `Inviata il ${formattaDataOra(inviata.inviataIl)}`
+                + (inviata.rettificataIl ? `, rettificata il ${formattaDataOra(inviata.rettificataIl)}` : '');
+            nodi.testoRettifica.textContent = this.rettifica
+                ? 'Correggi i dati e salva: la rettifica sostituisce quelli inviati.' : disponibilita.testo;
+            nodi.inviata.dataset.stato = disponibilita.stato;
+            nodi.rettifica.hidden = this.rettifica;
+            nodi.rettifica.disabled = !modulo.rettifica?.aperta;
+            nodi.scarica.href = `${SCHEDE}/${encodeURIComponent(inviata.id)}/excel`;
+        }
+        nodi.invia.textContent = this.rettifica ? 'Salva la rettifica' : testi.invia;
+        nodi.annulla.hidden = !this.rettifica;
+        nodi.nota.textContent = this.rettifica ? '' : testi.nota;
+        nodi.invio.hidden = !modificabile;
+        if (this.tipo === 'OPERATORE') this.aggiornaInquadramento(modificabile);
+    }
+
+    /** Senza un inquadramento già noto i campi sono aperti; altrimenti si aprono con «Modifica». */
+    aggiornaInquadramento(modificabile) {
+        const { nodi, modulo } = this;
+        const noto = modulo.inviata?.inquadramento ?? modulo.inquadramento;
+        const aperto = modificabile && (!noto || this.modificaInquadramento);
+        nodi.inquadramento.hidden = !aperto;
+        nodi.modifica.hidden = !modificabile || !noto || this.modificaInquadramento;
+        nodi.modifica.setAttribute('aria-expanded', String(aperto));
+        const anagrafica = modulo.inviata?.anagrafica ?? modulo.anagrafica;
+        const voci = [['Nome e cognome', [anagrafica?.nome, anagrafica?.cognome].filter(Boolean).join(' ') || '—'],
+            ['Codice fiscale', anagrafica?.codiceFiscale || null]];
+        if (noto && !aperto) {
+            voci.push(['Nato a', `${noto.luogoNascita}, ${formattaData(noto.dataNascita)}`],
+                ['Tipologia', TIPOLOGIE[noto.tipologia]], ['Contratto', CONTRATTI[noto.contratto]],
+                ['Livello', noto.livello ?? 'Nessuno'], ['Costo orario lordo', formattaEuro(noto.costoOrario)]);
+        }
+        nodi.datiFissi.replaceChildren(...voci.map(([termine, valore]) => {
+            const riga = el('div');
+            const dato = el('dd', valore ?? 'Manca: chiedi al Banco di aggiungerlo al tuo profilo.');
+            if (valore == null) dato.className = 'manca';
+            riga.append(el('dt', termine), dato);
+            return riga;
+        }));
+    }
+
+    scriviValori(dati) {
+        const campi = this.form.elements;
+        for (const { gruppo, voci } of GRUPPI) {
+            for (const { campo } of voci) {
+                campi.namedItem(nomeVoce(gruppo, campo)).value = dati?.attivita?.[gruppo]?.[campo] ?? '';
+            }
+        }
+        if (this.tipo === 'OPERATORE') {
+            const inquadramento = dati?.inquadramento ?? {};
+            for (const nome of INQUADRAMENTO) {
+                const valore = inquadramento[nome];
+                campi.namedItem(nome).value = nome === 'costoOrario' ? scriviDecimale(valore) : valore ?? '';
+            }
+            campi.namedItem('ore').value = scriviDecimale(dati?.ore);
+        }
+        this.aggiornaVerifiche();
+    }
+
+    /**
+     * I dati del modulo nella forma del server, con gli errori di formato per campo (stesse chiavi del server).
+     *
+     * @returns {{dati: object, errori: Record<string, string>}}
+     */
+    leggiValori() {
+        const campi = this.form.elements;
+        const errori = {};
+        const numero = (percorso, nome, leggi, messaggio) => {
+            const valore = leggi(campi.namedItem(nome).value);
+            if (Number.isNaN(valore)) errori[percorso] = messaggio;
+            return valore;
+        };
+        const attivita = Object.fromEntries(GRUPPI.map(({ gruppo, voci }) => [gruppo, Object.fromEntries(voci.map(
+            ({ campo }) => [campo, numero(`attivita.${gruppo}.${campo}`, nomeVoce(gruppo, campo), leggiIntero,
+                ERRORE_INTERO)]))]));
+        if (this.tipo !== 'OPERATORE') return { dati: { attivita }, errori };
+        const testo = nome => campi.namedItem(nome).value.trim() || null;
+        const inquadramento = Object.fromEntries(INQUADRAMENTO.map(nome => [nome, nome === 'costoOrario'
+            ? numero('inquadramento.costoOrario', nome, leggiDecimale, ERRORE_DECIMALE) : testo(nome)]));
+        const ore = numero('ore', 'ore', leggiDecimale, ERRORE_DECIMALE);
+        return { dati: { inquadramento, ore, attivita }, errori };
+    }
+
+    /** Somma dei destinatari, verifica delle fasce d'età e limite dei «di cui», mentre si scrive. */
+    aggiornaVerifiche() {
+        const { somma, verifica, nota } = this.verifiche;
+        const totali = quadrature(this.leggiValori().dati.attivita);
+        somma.textContent = totali.destinatari == null ? '—' : formattaNumero(totali.destinatari);
+        nota.textContent = totali.destinatari == null ? 'Ogni numero non può superare i destinatari finali.'
+            : `Ogni numero non può superare ${formattaNumero(totali.destinatari)}.`;
+        const esito = verificaEta(totali);
+        verifica.textContent = esito?.testo ?? '';
+        verifica.classList.toggle('verifica-ok', esito?.valida === true);
+        verifica.classList.toggle('verifica-no', esito?.valida === false);
+    }
+
+    /** Errori per campo, del server o del controllo di formato; la somma delle fasce va nella loro verifica. */
+    mostraErrori(campi) {
+        const { 'attivita.eta': eta, ...altri } = campi;
+        const perCampo = {};
+        for (const [percorso, testo] of Object.entries(altri)) {
+            const nome = campoDelModulo(percorso);
+            perCampo[nome] = perCampo[nome] ? `${perCampo[nome]} ${testo}` : testo;
+        }
+        if (this.tipo === 'OPERATORE' && INQUADRAMENTO.some(nome => nome in perCampo)) {
+            this.modificaInquadramento = true;
+            this.aggiornaStato();
+        }
+        if (eta) {
+            const { verifica, fasce } = this.verifiche;
+            verifica.textContent = eta;
+            verifica.classList.remove('verifica-ok');
+            verifica.classList.add('verifica-no');
+            for (const input of fasce.querySelectorAll('input')) input.setAttribute('aria-invalid', 'true');
+        }
+        mostraErroriForm(this.form, perCampo);
+        if (eta && !Object.keys(perCampo).length) this.verifiche.fasce.querySelector('input')?.focus();
+    }
+
+    async invia() {
+        const { nodi, modulo } = this;
+        if (this.inCorso || !modulo || nodi.campi.disabled) return;
+        pulisciErroriForm(this.form);
+        mostraEsito(nodi.esito, '');
+        const { dati, errori } = this.leggiValori();
+        if (Object.keys(errori).length) {
+            this.mostraErrori(errori);
+            mostraEsito(nodi.esito, 'Controlla i campi evidenziati.', { errore: true });
+            return;
+        }
+        const { trimestre, inviata } = modulo;
+        const rettifica = this.rettifica;
+        const indirizzo = rettifica
+            ? `${SCHEDE}/${encodeURIComponent(inviata.id)}?versione=${inviata.versione}`
+            : `${SCHEDE}?anno=${trimestre.anno}&trimestre=${trimestre.numero}`;
+        this.inCorso = true;
+        nodi.invia.disabled = true;
+        try {
+            const scheda = await api(indirizzo, { method: rettifica ? 'PUT' : 'POST', body: dati });
+            this.mostra({ ...modulo, inviata: scheda });
+            mostraEsito(nodi.esito, rettifica ? 'Rettifica salvata.' : this.testi.inviata);
+            nodi.esito.focus();
+            this.dopoInvio();
+        } catch (causa) {
+            if (causa instanceof ErroreHttp && Object.keys(causa.campi).length) this.mostraErrori(causa.campi);
+            mostraEsito(nodi.esito, messaggioErrore(causa, { preferisciServerSu409: true }),
+                { errore: true, mostraLogin: causa?.stato === 401 });
+            if (!(causa instanceof ErroreHttp) || !Object.keys(causa.campi).length) nodi.esito.focus();
+        } finally {
+            this.inCorso = false;
+            nodi.invia.disabled = false;
+        }
+    }
+}
+
+function rigaInviata(scheda, apri) {
+    const riga = el('article', null, 'mon-riga');
+    const testo = el('div');
+    const nome = nomeTrimestre(scheda.trimestre);
+    const titolo = el('button', nome, 'riga-apri');
+    titolo.type = 'button';
+    titolo.addEventListener('click', () => apri(scheda.trimestre));
+    const quando = scheda.rettificataIl ? `Rettificata il ${formattaDataOra(scheda.rettificataIl)}`
+        : `Inviata il ${formattaDataOra(scheda.inviataIl)}`;
+    testo.append(titolo, el('span', quando, 'picus-meta'));
+    riga.append(testo, linkScarica(`${SCHEDE}/${encodeURIComponent(scheda.id)}/excel`, `Scarica in Excel: ${nome}`));
+    return riga;
+}
+
+/**
+ * Collega modulo e schede inviate di operatori e OPT. Il modulo si legge la prima volta che la sezione si vede,
+ * l'elenco la prima volta che si apre la sua scheda; dopo un invio l'elenco già letto si aggiorna.
+ *
+ * @returns {ModuloScheda|undefined} il modulo, se la pagina lo contiene
+ */
+export function initSchedaTrimestrale(documento = document) {
+    const form = documento.getElementById('scheda-trimestrale');
+    if (!form) return undefined;
+    const tipo = form.dataset.tipo === 'OPT' ? 'OPT' : 'OPERATORE';
+    const modulo = new ModuloScheda(form, tipo);
+    const sezione = form.closest?.('.area-panel') ?? null;
+    const vistaElenco = documento.getElementById('scheda-view-inviate');
+    const contenitore = documento.getElementById('schede-inviate');
+    const utente = documento.body?.dataset?.utente;
+    const apri = trimestre => {
+        documento.getElementById('scheda-tab-compila')?.click();
+        void modulo.apri(trimestre);
+    };
+    const elenco = new ElencoPaginato(contenitore, {
+        leggi: async parametri => {
+            const pagina = await api(`${SCHEDE}/mie?${parametri}`);
+            return { ...pagina, righe: pagina.elementi.map(scheda => rigaInviata(scheda, apri)) };
+        },
+        filtri: [{ chiave: 'anno', etichetta: 'Anno', voci: [] }],
+        primaDiMostrare: ({ anni }) => elenco.vociFiltro('anno', anni.map(anno => [anno, String(anno)])),
+        nomi: TESTI[tipo].nomi,
+        vuoto: TESTI[tipo].vuoto,
+        chiaveStato: utente ? `picus.lista.${utente}.schede-inviate` : null
+    });
+    // L'elenco si filtra solo per anno: la ricerca per parole non serve.
+    elenco.ricerca.parentElement.hidden = true;
+    let moduloLetto = false;
+    let elencoLetto = false;
+    modulo.dopoInvio = () => { if (elencoLetto) void elenco.carica(); };
+    const mostraSeVisibile = () => {
+        if (!sezione || sezione.hidden) return;
+        if (!moduloLetto) {
+            moduloLetto = true;
+            void modulo.carica();
+        }
+        if (!elencoLetto && vistaElenco && !vistaElenco.hidden) {
+            elencoLetto = true;
+            void elenco.carica();
+        }
+    };
+    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(evento, mostraSeVisibile, { documento });
+    return modulo;
+}

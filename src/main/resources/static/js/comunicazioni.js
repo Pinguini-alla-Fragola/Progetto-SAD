@@ -50,12 +50,12 @@ function problemaAllegati(files) {
 
 /** Operatori attivi che non hanno ancora inviato la scheda del trimestre scelto. */
 async function operatoriSenzaScheda(form) {
-    const periodo = { anno: form.elements.anno.value, trimestre: form.elements.trimestre.value };
+    const trimestre = `${encodeURIComponent(form.elements.anno.value)}/${encodeURIComponent(form.elements.trimestre.value)}`;
     const [operatori, schede] = await Promise.all([
         api('/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'),
-        leggiTutteLePagine('/api/monitoraggio/schede-operatore/ricevute', periodo)
+        leggiTutteLePagine(`/api/monitoraggio/trimestri/${trimestre}/invii`, { tipo: 'operatori', stato: 'inviate' })
     ]);
-    const inviate = new Set(schede.map(scheda => scheda.operatoreId));
+    const inviate = new Set(schede.map(invio => invio.id));
     return operatori.filter(operatore => !inviate.has(operatore.id));
 }
 

@@ -6,15 +6,11 @@ import { EVENTO_ESITO } from './esiti-form.js';
 
 const byId = id => document.getElementById(id);
 
-/**
- * Panoramica, elenco delle organizzazioni nelle offerte e periodi condivisi del monitoraggio del Banco. La consultazione
- * automatica del monitoraggio si collega a parte, con {@link collegaRendicontazioneBanco}, legata ai suoi due moduli.
- */
+/** Panoramica ed elenco delle organizzazioni nelle offerte del Banco. */
 export function avviaAreaBanco() {
     collegaRimandiAlleSezioni();
     collegaPanoramica();
     collegaElencoOfferte();
-    collegaPeriodiCondivisi();
 }
 
 /** I collegamenti della panoramica aprono la sezione come la voce del menu. */
@@ -181,35 +177,4 @@ function collegaElencoOfferte() {
         errore.textContent = errore.hidden ? '' : esito.textContent;
     });
     costruisci();
-}
-
-/* ---------------------------------------------------------------- monitoraggio: il periodo proposto si consulta subito */
-
-/**
- * La prima volta che il monitoraggio si vede, schede e conteggi del periodo proposto si consultano da soli. Ogni modulo
- * si invia appena il suo avvio è riuscito, cioè quando ha il gestore di invio: le altre sezioni non lo fanno aspettare,
- * e un modulo che non è partito non si invia (il guasto è già nella console, con il nome della sezione).
- *
- * @param {Map<string, Promise<*>>} moduli id del modulo di consultazione e avvio della sua sezione
- */
-export function collegaRendicontazioneBanco(moduli) {
-    const unaVolta = new AbortController();
-    ascolta(EVENTI.SEZIONE_MOSTRATA, ({ pannello }) => {
-        if (pannello?.id !== 'rendicontazione') return;
-        unaVolta.abort();
-        for (const [id, avvio] of moduli) avvio.then(() => byId(id)?.requestSubmit(), () => {});
-    }, { signal: unaVolta.signal });
-}
-
-/* Elenco e totali condividono periodo ed esito: il blocco segue la scheda aperta, comunque la si raggiunga. */
-function collegaPeriodiCondivisi() {
-    for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
-        const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
-        const segui = () => {
-            const aperta = viste.find(vista => !vista.hidden);
-            if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
-        };
-        ascolta(EVENTI.SCHEDA_MOSTRATA, ({ pannello }) => { if (viste.includes(pannello)) segui(); });
-        segui();
-    }
 }
