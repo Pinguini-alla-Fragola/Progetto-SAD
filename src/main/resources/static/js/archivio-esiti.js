@@ -164,6 +164,11 @@ export class ArchivioEsiti {
     #voceMostrata = null;
     /** Azioni del piede mostrato: «Successivo» si riallinea a ogni lettura dell'elenco senza rifare il piede. */
     #piedeMostrato = null;
+    /**
+     * Ultima azione sul pannello: ogni apertura, chiusura o «Successivo» la cambia. «Successivo» che aspetta la pagina
+     * seguente apre la prima richiesta solo se nel frattempo non è arrivata un'altra azione.
+     */
+    #azione = 0;
     #documento;
 
     /**
@@ -285,6 +290,7 @@ export class ArchivioEsiti {
 
     /** Dopo un aggiornamento la riga scelta è nuova e il pannello non la conosce: la scelta si toglie qui. */
     #chiuso() {
+        this.#azione += 1;
         this.#mostrata = null;
         this.#voceMostrata = null;
         this.#piedeMostrato = null;
@@ -301,6 +307,7 @@ export class ArchivioEsiti {
      */
     apri(voce, origine) {
         const { id, nomeMisura } = voce.richiesta;
+        this.#azione += 1;
         this.#mostrata = id;
         this.#voceMostrata = voce;
         this.#firme.set(id, firmaEsito(voce));
@@ -368,15 +375,21 @@ export class ArchivioEsiti {
         return [apriRichiesta, successivo];
     }
 
-    /** Apre l'esito che segue; dall'ultima riga della pagina passa alla pagina seguente, se arriva. */
+    /**
+     * Apre l'esito che segue; dall'ultima riga della pagina passa alla pagina seguente, se arriva. Se durante l'attesa
+     * il pannello si chiude o si apre un'altra richiesta, l'elenco mostra comunque la pagina nuova ma il pannello resta
+     * com'è: vale l'ultima azione.
+     */
     async #apriSuccessivo(id) {
         const indice = this.#indice(id);
         if (indice < 0) return;
         let prossima = this.#voci[indice + 1];
         if (!prossima) {
             const pagina = this.#posizione.pagina + 1;
+            this.#azione += 1;
+            const azione = this.#azione;
             await this.#elenco.vaiA(pagina);
-            if (this.#posizione.pagina !== pagina) return;
+            if (azione !== this.#azione || this.#posizione.pagina !== pagina) return;
             prossima = this.#voci[0];
         }
         if (prossima) this.apri(prossima.voce, prossima.riga.querySelector('.riga-compatta-apri'));
