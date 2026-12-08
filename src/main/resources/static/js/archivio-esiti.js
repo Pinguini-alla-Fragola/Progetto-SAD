@@ -162,6 +162,9 @@ export class ArchivioEsiti {
     #mostrata = null;
     /** Voce da cui è stata aperta la richiesta del pannello. */
     #voceMostrata = null;
+    /** Azioni del piede mostrato: «Successivo» si riallinea a ogni lettura dell'elenco senza rifare il piede. */
+    #piedeMostrato = null;
+    #documento;
 
     /**
      * @param {HTMLElement} contenitore elenco {@code #archivio-esiti}
@@ -175,6 +178,7 @@ export class ArchivioEsiti {
         finestra = globalThis.window } = {}) {
         this.#contenitore = contenitore;
         this.#leggi = leggi;
+        this.#documento = documento;
         const utente = documento.body?.dataset?.utente;
         this.#elenco = new ElencoPaginato(contenitore, {
             leggi: parametri => this.#leggiPagina(parametri),
@@ -217,17 +221,22 @@ export class ArchivioEsiti {
     }
 
     #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }) {
-        const stessaPagina = pagina === this.#posizione.pagina;
+        const precedente = this.#posizione.pagina;
         this.#voci = voci;
         this.#posizione = { pagina, dimensione, totale };
         for (const { voce } of voci) this.#esitoLetto(voce);
-        if (stessaPagina) this.#mostrataFuoriElenco();
+        // L'elenco è cambiato sotto il pannello se si è riletta la stessa pagina o se ElencoPaginato è tornato da solo
+        // indietro perché quella mostrata non esiste più. Un passaggio di pagina scelto, anche con «Successivo», parte
+        // invece da una pagina che esiste ancora, e la richiesta mostrata non si rilegge.
+        if (pagina === precedente || precedente * dimensione >= totale) this.#mostrataFuoriElenco();
         if (conteggi) {
             const { tutti, confermate, rifiutate, annullate } = conteggi;
             this.#elenco.conteggiFiltro('esito', { '': tutti, confermata: confermate, rifiutata: rifiutate, annullata: annullate });
         }
         const scelta = this.#voci.find(({ voce }) => voce.richiesta.id === this.#mostrata);
+        if (scelta) this.#voceMostrata = scelta.voce;
         scelta?.riga.querySelector('.riga-compatta-apri')?.setAttribute('aria-current', 'true');
+        this.#riallineaSuccessivo();
     }
 
     /** Registra l'esito della riga; se è cambiato il riepilogo noto non vale più e il pannello aperto si rilegge. */
@@ -244,9 +253,10 @@ export class ArchivioEsiti {
     }
 
     /**
-     * La stessa pagina, riletta, non contiene più la richiesta del pannello aperto (per esempio è stata annullata e il
-     * filtro è «Confermate»): il pannello resta aperto e si aggiorna leggendo la richiesta per identificativo. Chi
-     * cambia pagina, anche con «Successivo», non la rilegge.
+     * L'elenco riletto non contiene più la richiesta del pannello aperto (per esempio è stata annullata e il filtro è
+     * «Confermate», anche quando era l'unica dell'ultima pagina e l'elenco è tornato a quella prima): il pannello resta
+     * aperto e si aggiorna leggendo la richiesta per identificativo. Chi cambia pagina, anche con «Successivo», non la
+     * rilegge.
      */
     #mostrataFuoriElenco() {
         const voce = this.#voceMostrata;
@@ -254,14 +264,30 @@ export class ArchivioEsiti {
         const { id } = voce.richiesta;
         this.#riepiloghi.delete(id);
         this.#firme.set(id, null);
-        this.#pannello.aggiorna({ corpo: [inAttesa()], piede: this.#piede(voce) });
+        this.#pannello.aggiorna({ corpo: [inAttesa()] });
         void this.#leggiRiepilogo(voce, null);
+    }
+
+    /**
+     * Dopo una lettura dell'elenco «Successivo» segue la posizione aggiornata della richiesta mostrata: si attiva se
+     * dopo di lei è arrivato un esito, si disattiva se quello che la seguiva è sparito. Il pulsante resta lo stesso;
+     * se aveva il fuoco e si disattiva, il fuoco passa ad «Apri la richiesta».
+     */
+    #riallineaSuccessivo() {
+        if (this.#mostrata === null || !this.#piedeMostrato) return;
+        const { apri, successivo } = this.#piedeMostrato;
+        const disattivo = !this.#haSuccessivo(this.#mostrata);
+        if (successivo.disabled === disattivo) return;
+        const conFuoco = this.#documento.activeElement === successivo;
+        successivo.disabled = disattivo;
+        if (conFuoco && disattivo) apri.focus();
     }
 
     /** Dopo un aggiornamento la riga scelta è nuova e il pannello non la conosce: la scelta si toglie qui. */
     #chiuso() {
         this.#mostrata = null;
         this.#voceMostrata = null;
+        this.#piedeMostrato = null;
         for (const riga of this.#contenitore.querySelectorAll('.riga-compatta-apri[aria-current]')) {
             riga.removeAttribute('aria-current');
         }
@@ -322,6 +348,13 @@ export class ArchivioEsiti {
         return this.#voci.findIndex(({ voce }) => voce.richiesta.id === id);
     }
 
+    /** @returns {boolean} se nell'elenco, anche nelle pagine seguenti, c'è un esito dopo quello indicato */
+    #haSuccessivo(id) {
+        const { pagina, dimensione, totale } = this.#posizione;
+        const indice = this.#indice(id);
+        return indice >= 0 && pagina * dimensione + indice + 1 < totale;
+    }
+
     #piede(voce) {
         const { id } = voce.richiesta;
         const apriRichiesta = el('a', 'Apri la richiesta', 'btn btn-primary');
@@ -329,10 +362,9 @@ export class ArchivioEsiti {
         const successivo = el('button', null, 'btn btn-secondary');
         successivo.type = 'button';
         successivo.append(el('span', 'Successivo'), icona('chevron'));
-        const { pagina, dimensione, totale } = this.#posizione;
-        const indice = this.#indice(id);
-        successivo.disabled = indice < 0 || pagina * dimensione + indice + 1 >= totale;
+        successivo.disabled = !this.#haSuccessivo(id);
         successivo.addEventListener('click', () => this.#apriSuccessivo(id));
+        this.#piedeMostrato = { apri: apriRichiesta, successivo };
         return [apriRichiesta, successivo];
     }
 
