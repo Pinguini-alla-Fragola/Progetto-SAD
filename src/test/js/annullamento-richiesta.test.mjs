@@ -9,13 +9,13 @@ const MOTIVO_SEGRETO = 'Motivo riservato di verifica 123';
 
 
 test('il dialog di annullamento usa method=post e controlli disabilitati prima del JS', () => {
-    // Il dialog è definito una volta nelle parti condivise e incluso dalla vista confermata del Banco e dal
-    // riepilogo della pratica (a sua volta una parte condivisa). La pagina della OPT titolare lo include a sua volta:
-    // vedi dettaglio-titolare.test.mjs.
+    // Il dialog è definito una volta nelle parti condivise e incluso una volta dalla pagina di chi coordina o eroga.
+    // La pagina della OPT titolare lo include a sua volta: vedi dettaglio-titolare.test.mjs.
     const html = readFileSync(TEMPLATE_PARTI_DETTAGLIO, 'utf8');
-    const inclusioni = testo => testo.match(/dettaglio-parti :: annullamento\}/g)?.length;
+    const inclusioni = testo => testo.match(/dettaglio-parti :: annullamento\}/g)?.length ?? 0;
     assert.equal(inclusioni(readFileSync(TEMPLATE_DETTAGLIO, 'utf8')), 1);
-    assert.equal(inclusioni(html), 1);
+    assert.equal(inclusioni(html), 0, 'le parti condivise definiscono il dialog senza includerlo');
+    assert.equal(html.match(/th:fragment="annullamento"/g)?.length, 1);
     const dialogo = html.match(/<dialog th:fragment="annullamento"[\s\S]*?<\/dialog>/)?.[0];
     assert.ok(dialogo, 'dialog #dialogo-annullamento presente in dettaglio-parti.html');
     assert.match(dialogo, /id="dialogo-annullamento"/);

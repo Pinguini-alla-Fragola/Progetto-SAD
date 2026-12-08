@@ -189,9 +189,9 @@ class AnnullamentoDettaglioVistaTest {
                         .doesNotContain("id=\"form-annullamento\"")
                         .doesNotContain("id=\"annulla-richiesta\"");
                 if (partenza.stato.equals("RIFIUTATA")) {
-                    assertThat(pagina).doesNotContain("Annullata qui");
+                    assertThat(pagina).doesNotContain(", interrotta qui");
                 } else {
-                    assertThat(pagina).contains("Annullata qui");
+                    assertThat(pagina).contains(", interrotta qui");
                 }
             }
         }
@@ -206,7 +206,7 @@ class AnnullamentoDettaglioVistaTest {
             assertThat(pagina(new Attore(banco, "BANCO"), id))
                     .contains("Richiesta annullata")
                     .doesNotContain("mentre era")
-                    .doesNotContain("Annullata qui")
+                    .doesNotContain(", interrotta qui")
                     .contains("Appuntamento annullato")
                     .contains("La pratica è chiusa");
         }
@@ -221,7 +221,7 @@ class AnnullamentoDettaglioVistaTest {
                     """, Timestamp.class, id).toInstant();
 
             assertThat(pagina(new Attore(banco, "BANCO"), id))
-                    .contains("<span>Annullata</span> il <time datetime=\"" + annullataIl + "\"");
+                    .contains("<span class=\"passo-nota\">Il <time datetime=\"" + annullataIl + "\"");
         }
 
         private static String etichetta(Partenza partenza) {

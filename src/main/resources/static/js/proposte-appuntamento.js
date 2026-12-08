@@ -3,8 +3,8 @@ import { el } from './dom.js';
 import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
+import { icona } from './pannello-contenuti.js';
 
-const MODALITA = Object.freeze({ IN_PRESENZA: 'In presenza', A_DISTANZA: 'A distanza' });
 const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogatore' });
 const ALL_ALTRA_PARTE = Object.freeze({ BANCO: 'all’erogatore', EROGATORE: 'al Banco' });
 const NON_DISPONIBILI = 'Proposte non disponibili. Riprova con il pulsante Aggiorna.';
@@ -23,20 +23,34 @@ export function propostaCorrente(trattativa) {
 /** Che cosa manca, visto dalla parte che guarda: l'assenso non è la conferma dell'appuntamento. */
 export function statoPerLaParte(proposta, parte) {
     if (proposta.stato === 'ACCETTATA') {
-        return parte === 'BANCO'
-            ? 'Assenso registrato. Conferma l’accordo per fissare l’appuntamento.'
-            : 'Assenso registrato. L’appuntamento è fissato solo quando il Banco conferma l’accordo.';
+        return parte === 'BANCO' ? 'conferma l’accordo per fissarlo' : 'lo fissa il Banco confermando l’accordo';
     }
-    return proposta.autore === parte
-        ? 'In attesa della risposta ' + DI_PARTE[parte === 'BANCO' ? 'EROGATORE' : 'BANCO'] + '.'
-        : 'Attende la tua risposta: dai l’assenso o proponi un’alternativa.';
+    if (proposta.autore !== parte) return 'attende la tua risposta';
+    return parte === 'BANCO' ? 'in attesa dell’assenso' : 'in attesa della risposta del Banco';
+}
+
+/** Frase del prossimo passo nella barra in alto: che cosa deve fare ora chi guarda. */
+export function passoPerLaParte(trattativa) {
+    const { parte } = trattativa;
+    const corrente = propostaCorrente(trattativa);
+    const banco = parte === 'BANCO';
+    if (!corrente) return banco ? 'Proponi data e luogo all’erogatore.' : 'Il Banco non ha ancora proposto un appuntamento.';
+    if (corrente.stato === 'ACCETTATA') {
+        return banco ? 'C’è l’assenso: conferma l’accordo per fissare l’appuntamento.'
+            : 'Assenso registrato: l’appuntamento è fissato quando il Banco conferma l’accordo.';
+    }
+    if (corrente.autore === parte) {
+        return banco ? 'Aspetta l’assenso dell’erogatore, poi conferma l’accordo.' : 'Aspetta la risposta del Banco.';
+    }
+    return banco ? 'L’erogatore propone un’alternativa: dai l’assenso o proponi un’altra data.'
+        : 'Il Banco propone un appuntamento: dai l’assenso o proponi un’alternativa.';
 }
 
 export function etichettaProponi(trattativa) {
     const corrente = propostaCorrente(trattativa);
-    if (!corrente) return 'Proponi un appuntamento';
+    if (!corrente) return 'Proponi data e luogo';
     if (corrente.stato === 'ACCETTATA') return 'Proponi un’altra data';
-    return corrente.autore === trattativa.parte ? 'Modifica la proposta' : 'Proponi un’alternativa';
+    return corrente.autore === trattativa.parte ? 'Cambia data o luogo' : 'Proponi un’alternativa';
 }
 
 /** Corpo del comando: rimanda la revisione letta; il luogo vale solo in presenza, le preferenze se scritte. */
@@ -47,28 +61,75 @@ export function corpoProposta(trattativa, { dataOra, luogo, preferenze }) {
     return corpo;
 }
 
-function voce(lista, nome, valore) {
-    const riga = el('div');
-    riga.append(el('dt', nome), el('dd', valore));
-    lista.append(riga);
-}
-
 function autore(proposta, parte) {
     return proposta.autore === parte ? 'La tua proposta' : 'Proposta ' + DI_PARTE[proposta.autore];
 }
 
-/** Scheda della proposta corrente: data e ora in evidenza, poi modalità, luogo, preferenze e stato. */
-export function descriviProposta(proposta, parte) {
-    const nodo = el('article', null, 'proposta');
+const FUSO = 'Europe/Rome';
+const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', timeZone: FUSO });
+const MESE = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: FUSO });
+const SETTIMANA = new Intl.DateTimeFormat('it-IT', { weekday: 'long', timeZone: FUSO });
+const ORA = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: FUSO });
+const GIORNO_MESE = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: FUSO });
+const CALENDARIO = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: FUSO });
+const UN_GIORNO = 86400000;
+
+/** «oggi alle 9:41», «ieri alle 18:02», «il 4 dic alle 11:15»: giorni del calendario di Roma. */
+export function quandoRelativo(iso, adesso = new Date()) {
+    const istante = new Date(iso ?? '');
+    if (Number.isNaN(istante.getTime())) return '';
+    const giorni = Math.round((Date.parse(CALENDARIO.format(adesso)) - Date.parse(CALENDARIO.format(istante))) / UN_GIORNO);
+    const ora = ORA.format(istante);
+    if (giorni === 0) return 'oggi alle ' + ora;
+    if (giorni === 1) return 'ieri alle ' + ora;
+    return 'il ' + GIORNO_MESE.format(istante) + ' alle ' + ora;
+}
+
+/** Giorno grande, mese e anno, poi giorno della settimana e ora: la testata del biglietto. */
+function dataBiglietto(iso) {
+    const blocco = el('div', null, 'biglietto-data');
+    const istante = new Date(iso ?? '');
+    if (Number.isNaN(istante.getTime())) {
+        blocco.classList.add('segnaposto');
+        blocco.append(el('strong', '—'), el('span', 'Data da proporre'));
+        return blocco;
+    }
+    const sotto = el('span');
+    sotto.append(el('b', MESE.format(istante)), el('span', SETTIMANA.format(istante) + ', ore ' + ORA.format(istante)));
+    blocco.append(el('strong', GIORNO.format(istante)), sotto);
+    return blocco;
+}
+
+/** «Sede OPT 259, via Toledo 112, Napoli»: la prima parte in evidenza, l'indirizzo sotto. */
+function luogoBiglietto(proposta) {
+    if (proposta.modalita === 'A_DISTANZA') return [el('p', 'A distanza', 'biglietto-luogo')];
+    const [nome, ...resto] = (proposta.luogo ?? '').split(', ');
+    return [el('p', nome || 'Luogo da indicare', 'biglietto-luogo'), resto.length ? el('p', resto.join(', '), 'picus-meta') : null];
+}
+
+/** Stato della proposta con icona: quando è partita o quando ha avuto l'assenso, e che cosa manca a chi guarda. */
+function statoBiglietto(proposta, parte, adesso) {
+    const accettata = proposta.stato === 'ACCETTATA';
+    const nodo = el('p', null, 'proposta-stato');
     nodo.dataset.stato = proposta.stato;
-    const quando = el('time', formattaDataOra(proposta.dataOra), 'proposta-data');
-    quando.dateTime = proposta.dataOra;
-    const dati = el('dl', null, 'proposta-dati');
-    voce(dati, 'Modalità', MODALITA[proposta.modalita] ?? proposta.modalita);
-    if (proposta.luogo) voce(dati, 'Luogo', proposta.luogo);
-    if (proposta.preferenze) voce(dati, 'Preferenze', proposta.preferenze);
-    nodo.append(el('p', autore(proposta, parte) + ' · n. ' + proposta.numero, 'proposta-autore'), quando, dati,
-        el('p', statoPerLaParte(proposta, parte), 'proposta-stato'));
+    const quando = accettata ? 'Assenso ' + quandoRelativo(proposta.accettataIl, adesso)
+        : (proposta.autore === parte ? 'Inviata ' : 'Ricevuta ') + quandoRelativo(proposta.propostaIl, adesso);
+    const testo = el('span');
+    testo.append(el('strong', quando.trim()), ' · ' + statoPerLaParte(proposta, parte));
+    nodo.append(icona(accettata ? 'check' : 'clock'), testo);
+    return nodo;
+}
+
+/** Biglietto della proposta corrente: data in evidenza, luogo, preferenze, autore e stato. */
+export function descriviProposta(proposta, parte, adesso = new Date()) {
+    const corpo = el('div', null, 'biglietto-corpo');
+    corpo.append(el('p', autore(proposta, parte) + ' · n. ' + proposta.numero, 'proposta-autore'),
+        ...luogoBiglietto(proposta).filter(Boolean));
+    if (proposta.preferenze) corpo.append(el('p', 'Preferenze: ' + proposta.preferenze, 'picus-meta'));
+    corpo.append(statoBiglietto(proposta, parte, adesso));
+    const nodo = el('div', null, 'proposta');
+    nodo.dataset.stato = proposta.stato;
+    nodo.append(dataBiglietto(proposta.dataOra), corpo);
     return nodo;
 }
 
@@ -80,53 +141,54 @@ function vocePrecedente(proposta, parte) {
 
 /**
  * Riporta data, modalità e luogo di una proposta accettata nel modulo di conferma dell'accordo del Banco, che resta
- * l'unico comando che fissa l'appuntamento. Il focus va al primo campo che la proposta non contiene.
+ * l'unico comando che fissa l'appuntamento: il Banco aggiunge solo il referente o il link.
  */
 export function riportaNellAccordo(proposta, form) {
     if (!form) return false;
     const imposta = (nome, valore) => {
         const campo = form.elements.namedItem(nome);
-        if (!campo || valore == null) return;
-        campo.value = valore;
-        for (const tipo of ['input', 'change']) campo.dispatchEvent(new Event(tipo, { bubbles: true }));
+        if (campo) campo.value = valore ?? '';
     };
     imposta('modalita', proposta.modalita);
     imposta('dataOra', daIsoAOraDiRoma(proposta.dataOra));
     imposta('luogo', proposta.luogo);
-    form.elements.namedItem(proposta.modalita === 'A_DISTANZA' ? 'link' : 'nomeReferente')?.focus();
     return true;
 }
 
-function pulsante(testo, classe, azione) {
-    const nodo = el('button', testo, 'btn btn-sm ' + classe);
+function pulsante(testo, classe, azione, nomeIcona) {
+    const nodo = el('button', testo, 'btn ' + classe);
     nodo.type = 'button';
+    if (nomeIcona) nodo.prepend(icona(nomeIcona));
     nodo.addEventListener('click', azione);
     return nodo;
 }
 
 /**
- * Sezione «Proposte di appuntamento» della pagina di una richiesta. Mostra la proposta corrente e le azioni che il
- * server consente alla parte; dopo un conflitto rilegge lo scambio, perché l'altra parte ha appena risposto.
+ * Sezione «Appuntamento» della pagina di una richiesta. Mostra la proposta corrente nel biglietto, il modulo per
+ * proporre e le azioni che il server consente alla parte; per il Banco prepara la conferma dell'accordo quando la
+ * proposta ha l'assenso. Dopo un conflitto rilegge lo scambio, perché l'altra parte ha appena risposto.
  */
 export class ScambioProposte {
 
-    constructor(sezione, richiestaId, { leggi = api, documento = document } = {}) {
+    constructor(sezione, richiestaId, { leggi = api, documento = document, adesso = () => new Date() } = {}) {
         const byId = id => documento.getElementById(id);
         this.sezione = sezione;
         this.url = percorsoProposte(richiestaId);
         this.leggi = leggi;
+        this.adesso = adesso;
         this.nodi = {
             corrente: byId('proposta-corrente'), azioni: byId('proposte-azioni'), form: byId('form-proposta'),
             legenda: byId('proposta-legenda'), modalita: byId('proposta-modalita'), luogo: byId('proposta-campo-luogo'),
-            esito: byId('esito-proposte'), precedenti: byId('proposte-precedenti'), accordo: byId('form-accordo')
+            esito: byId('esito-proposte'), precedenti: byId('proposte-precedenti'), accordo: byId('form-accordo'),
+            passo: byId('coordinamento-esito')
         };
         this.trattativa = null;
+        this.compilataPer = undefined;
         this.occupato = false;
         this.nodi.form.addEventListener('submit', evento => {
             evento.preventDefault();
             return this.invia();
         });
-        byId('proposta-chiudi')?.addEventListener('click', () => this.chiudiForm());
         byId('proposte-aggiorna')?.addEventListener('click', () => this.rileggi());
     }
 
@@ -137,8 +199,8 @@ export class ScambioProposte {
             this.mostra(await this.leggi(this.url, { condividi: false }));
             return true;
         } catch (causa) {
-            // Se la prima lettura non riesce il riquadro non resta su «Caricamento»; poi resta l'ultimo scambio.
-            if (!this.trattativa) this.nodi.corrente.replaceChildren(el('p', NON_DISPONIBILI, 'picus-meta'));
+            // Se la prima lettura non riesce il biglietto non resta su «Caricamento»; poi resta l'ultimo scambio.
+            if (!this.trattativa) this.nodi.corrente.replaceChildren(el('p', NON_DISPONIBILI, 'picus-meta biglietto-vuoto'));
             mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
             return false;
         } finally {
@@ -150,18 +212,25 @@ export class ScambioProposte {
         this.trattativa = trattativa;
         this.mostraCorrente();
         this.mostraAzioni();
+        this.mostraForm();
+        this.mostraAccordo();
         this.mostraPrecedenti();
-        if (!trattativa.aperta) this.chiudiForm();
+        if (trattativa.aperta && this.nodi.passo) this.nodi.passo.textContent = passoPerLaParte(trattativa);
     }
 
     mostraCorrente() {
         const { parte, aperta } = this.trattativa;
         const corrente = propostaCorrente(this.trattativa);
         let contenuto;
-        if (!aperta) contenuto = el('p', 'La richiesta non è più In programmazione: le proposte sono chiuse.', 'picus-meta');
-        else if (corrente) contenuto = descriviProposta(corrente, parte);
-        else contenuto = el('p', parte === 'BANCO' ? 'Nessuna proposta inviata. Proponi data e luogo all’erogatore.'
-            : 'Il Banco non ha ancora proposto un appuntamento.', 'picus-meta');
+        if (!aperta) contenuto = el('p', 'La richiesta non è più In programmazione: le proposte sono chiuse.', 'picus-meta biglietto-vuoto');
+        else if (corrente) contenuto = descriviProposta(corrente, parte, this.adesso());
+        else {
+            contenuto = el('div', null, 'proposta');
+            const corpo = el('div', null, 'biglietto-corpo');
+            corpo.append(el('p', parte === 'BANCO' ? 'Nessuna proposta inviata. Proponi data e luogo all’erogatore.'
+                : 'Il Banco non ha ancora proposto un appuntamento.', 'picus-meta'));
+            contenuto.append(dataBiglietto(null), corpo);
+        }
         this.nodi.corrente.replaceChildren(contenuto);
     }
 
@@ -170,17 +239,72 @@ export class ScambioProposte {
         const corrente = propostaCorrente(this.trattativa);
         const pulsanti = [];
         if (azioni.has('ASSENTI') && corrente) {
-            pulsanti.push(pulsante('Dai l’assenso', 'btn-primary', () => this.assenti(corrente.numero)));
-        }
-        if (azioni.has('PROPONI')) {
-            pulsanti.push(pulsante(etichettaProponi(this.trattativa), 'btn-secondary', () => this.apriForm()));
-        }
-        if (this.trattativa.parte === 'BANCO' && corrente?.stato === 'ACCETTATA' && this.nodi.accordo) {
-            pulsanti.push(pulsante('Riporta nell’accordo', 'btn-secondary',
-                () => riportaNellAccordo(corrente, this.nodi.accordo)));
+            pulsanti.push(pulsante('Dai l’assenso', 'btn-primary btn-blocco', () => this.assenti(corrente.numero), 'check'));
         }
         this.nodi.azioni.replaceChildren(...pulsanti);
         this.nodi.azioni.hidden = !pulsanti.length;
+    }
+
+    /**
+     * Il modulo resta aperto finché la parte può proporre. Si compila con la proposta corrente quando questa cambia:
+     * di solito si cambia solo un dettaglio, e quello che si sta scrivendo non si perde a ogni rilettura.
+     */
+    mostraForm() {
+        const { form, legenda, modalita, luogo } = this.nodi;
+        const puoProporre = this.trattativa.aperta && this.trattativa.azioni.includes('PROPONI');
+        form.hidden = !puoProporre;
+        this.sezione.classList?.toggle('appuntamento-solo-biglietto', !puoProporre);
+        if (!puoProporre) return;
+        const corrente = propostaCorrente(this.trattativa);
+        const inPresenza = this.trattativa.modalita === 'IN_PRESENZA';
+        legenda.textContent = etichettaProponi(this.trattativa);
+        modalita.textContent = inPresenza ? '' : 'Incontro a distanza, come prevede l’assegnazione: il luogo non serve.';
+        modalita.hidden = inPresenza;
+        luogo.hidden = !inPresenza;
+        const campoLuogo = form.elements.namedItem('luogo');
+        campoLuogo.disabled = !inPresenza;
+        campoLuogo.required = inPresenza;
+        const data = form.elements.namedItem('dataOra');
+        data.min = daIsoAOraDiRoma(this.adesso().toISOString());
+        const chiave = corrente ? corrente.numero + ':' + corrente.stato : null;
+        if (chiave === this.compilataPer) return;
+        this.compilataPer = chiave;
+        data.value = daIsoAOraDiRoma(corrente?.dataOra);
+        campoLuogo.value = corrente?.luogo ?? '';
+        form.elements.namedItem('preferenze').value = '';
+        pulisciErroriForm(form);
+    }
+
+    /** Conferma dell'accordo del Banco: attiva solo con una proposta accettata, che ne dà data, modalità e luogo. */
+    mostraAccordo() {
+        const form = this.nodi.accordo;
+        if (!form) return;
+        const corrente = propostaCorrente(this.trattativa);
+        const pronta = this.trattativa.aperta && corrente?.stato === 'ACCETTATA';
+        form.hidden = !this.trattativa.aperta;
+        const byId = id => form.querySelector('#' + id);
+        const remoto = corrente?.modalita === 'A_DISTANZA';
+        for (const [id, visibile] of [['accordo-referente', pronta && !remoto], ['accordo-link', pronta && remoto]]) {
+            const gruppo = byId(id);
+            if (!gruppo) continue;
+            gruppo.hidden = !visibile;
+            gruppo.disabled = !visibile;
+        }
+        const invia = form.querySelector('[type="submit"]');
+        const nota = byId('accordo-nota');
+        if (pronta) {
+            riportaNellAccordo(corrente, form);
+            invia?.removeAttribute('aria-disabled');
+            if (nota) nota.hidden = true;
+            return;
+        }
+        invia?.setAttribute('aria-disabled', 'true');
+        if (nota) {
+            nota.hidden = false;
+            nota.textContent = corrente && corrente.autore !== 'BANCO'
+                ? 'Dai l’assenso alla proposta dell’erogatore, poi conferma l’accordo.'
+                : 'Si conferma dopo l’assenso dell’erogatore.';
+        }
     }
 
     mostraPrecedenti() {
@@ -190,32 +314,6 @@ export class ScambioProposte {
         box.querySelector('summary').textContent = `Proposte precedenti (${precedenti.length})`;
         box.querySelector('ol').replaceChildren(...precedenti.map(p => vocePrecedente(p, this.trattativa.parte)));
         box.hidden = !precedenti.length;
-    }
-
-    apriForm() {
-        const { form, legenda, modalita, luogo } = this.nodi;
-        const corrente = propostaCorrente(this.trattativa);
-        const inPresenza = this.trattativa.modalita === 'IN_PRESENZA';
-        legenda.textContent = etichettaProponi(this.trattativa);
-        modalita.textContent = 'Modalità: ' + MODALITA[this.trattativa.modalita].toLowerCase()
-            + ', come prevede l’assegnazione.';
-        luogo.hidden = !inPresenza;
-        const campoLuogo = form.elements.namedItem('luogo');
-        campoLuogo.disabled = !inPresenza;
-        campoLuogo.required = inPresenza;
-        const data = form.elements.namedItem('dataOra');
-        data.min = daIsoAOraDiRoma(new Date().toISOString());
-        // Una controproposta parte dai valori della proposta corrente: di solito cambia solo un dettaglio.
-        data.value = daIsoAOraDiRoma(corrente?.dataOra);
-        campoLuogo.value = corrente?.luogo ?? '';
-        form.elements.namedItem('preferenze').value = '';
-        pulisciErroriForm(form);
-        form.hidden = false;
-        data.focus();
-    }
-
-    chiudiForm() {
-        this.nodi.form.hidden = true;
     }
 
     blocca(valore) {
@@ -230,7 +328,7 @@ export class ScambioProposte {
             { dataOra: valore('dataOra'), luogo: valore('luogo'), preferenze: valore('preferenze') });
         pulisciErroriForm(this.nodi.form);
         return this.esegui(() => this.leggi(this.url, { method: 'POST', body: corpo }),
-            'Proposta inviata ' + ALL_ALTRA_PARTE[this.trattativa.parte] + '.', () => this.chiudiForm());
+            'Proposta inviata ' + ALL_ALTRA_PARTE[this.trattativa.parte] + '.');
     }
 
     assenti(numero) {
@@ -240,13 +338,12 @@ export class ScambioProposte {
         return this.esegui(() => this.leggi(this.url + '/' + numero + '/assenso', { method: 'POST' }), conferma);
     }
 
-    async esegui(comando, riuscita, dopo = () => {}) {
+    async esegui(comando, riuscita) {
         if (this.occupato) return;
         this.blocca(true);
         mostraEsito(this.nodi.esito, 'Invio in corso…');
         try {
             this.mostra(await comando());
-            dopo();
             mostraEsito(this.nodi.esito, riuscita);
         } catch (causa) {
             await this.errore(causa);
@@ -263,7 +360,6 @@ export class ScambioProposte {
             return;
         }
         if (stato === 409) {
-            this.chiudiForm();
             if (await this.rileggi()) mostraEsito(this.nodi.esito, RILETTA, { errore: true });
             this.sezione.focus?.();
             return;

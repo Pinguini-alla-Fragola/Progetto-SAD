@@ -87,6 +87,15 @@ public record RichiestaDiMisura(
     }
 
     /**
+     * Verifica che gli erogatori compatibili si possano consultare: da Creata in sola lettura, da Presa in carico.
+     *
+     * @throws it.unina.picus.richieste.api.ConflittoRichiestaException se lo stato non li mostra
+     */
+    public void verificaCandidatiConsultabili() {
+        statoPratica().verificaCandidatiConsultabili(this);
+    }
+
+    /**
      * Registra insieme assegnatario, ambito e passaggio In programmazione.
      *
      * @param accountId account dell'erogatore assegnato

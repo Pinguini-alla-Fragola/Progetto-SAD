@@ -1,17 +1,20 @@
 /*
- * Proposte di appuntamento nella pagina della richiesta (#400): proposta corrente, azioni consentite alla parte,
- * modalità stabilita dall'assegnazione, controproposta che risponde alla proposta corrente, assenso che non è la
- * conferma, proposte sostituite, conflitti e errori sui campi. Il DOM è quello minimo condiviso dai test.
+ * Sezione «Appuntamento» della pagina della richiesta (#400): biglietto della proposta corrente, modulo sempre aperto
+ * finché la parte può proporre, assenso che non è la conferma, conferma dell'accordo del Banco preparata dalla
+ * proposta accettata, proposte sostituite, conflitti e errori sui campi. Il DOM è quello minimo condiviso dai test.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
-    corpoProposta, etichettaProponi, propostaCorrente, riportaNellAccordo, ScambioProposte, statoPerLaParte
+    corpoProposta, descriviProposta, etichettaProponi, passoPerLaParte, propostaCorrente, quandoRelativo,
+    riportaNellAccordo, ScambioProposte, statoPerLaParte
 } from '../../main/resources/static/js/proposte-appuntamento.js';
 
 const RICHIESTA = '7d3c2f1e-0000-4000-8000-000000000001';
+/** Il giorno dopo l'invio delle proposte di prova: «ieri» per la proposta, «oggi» per l'assenso. */
+const ADESSO = new Date('2030-03-02T10:00:00Z');
 const URL_PROPOSTE = `/api/richieste/${RICHIESTA}/proposte`;
 
 function installaDocumento(t, nodi = {}) {
@@ -19,6 +22,7 @@ function installaDocumento(t, nodi = {}) {
     const documento = {
         activeElement: null,
         createElement: tag => new NodoFinto(tag),
+        createElementNS: (_, tag) => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) }),
         getElementById: id => nodi[id] ?? null
     };
@@ -66,15 +70,15 @@ function modulo(nomi) {
 }
 
 /** Sezione completa, come la scrive il template, e un server finto che risponde in ordine. */
-function sezione(t, risposte) {
+function sezione(t, risposte, { accordo = null } = {}) {
     const { form, campi } = modulo(['dataOra', 'luogo', 'preferenze']);
     form.hidden = true;
     const nodi = {
         'proposta-corrente': new NodoFinto('div'), 'proposte-azioni': new NodoFinto('div'), 'form-proposta': form,
         'proposta-legenda': new NodoFinto('legend'), 'proposta-modalita': new NodoFinto('p'),
         'proposta-campo-luogo': new NodoFinto('label'), 'esito-proposte': new NodoFinto('p'),
-        'proposte-precedenti': new NodoFinto('details'), 'proposta-chiudi': new NodoFinto('button'),
-        'proposte-aggiorna': new NodoFinto('button')
+        'proposte-precedenti': new NodoFinto('details'), 'proposte-aggiorna': new NodoFinto('button'),
+        'coordinamento-esito': new NodoFinto('p'), 'form-accordo': accordo
     };
     nodi['proposte-precedenti'].append(new NodoFinto('summary'), new NodoFinto('ol'));
     const documento = installaDocumento(t, nodi);
@@ -85,10 +89,23 @@ function sezione(t, risposte) {
         if (risposta instanceof Error) throw risposta;
         return structuredClone(risposta);
     };
-    const scambio = new ScambioProposte(new NodoFinto('section'), RICHIESTA, { leggi, documento });
+    const sezioneNodo = new NodoFinto('section');
+    const scambio = new ScambioProposte(sezioneNodo, RICHIESTA, { leggi, documento, adesso: () => ADESSO });
     const pulsanti = () => nodi['proposte-azioni'].children.map(nodo => nodo.textContent);
     const pulsante = testo => nodi['proposte-azioni'].children.find(nodo => nodo.textContent === testo);
-    return { scambio, nodi, campi, chiamate, pulsanti, pulsante };
+    return { scambio, nodi, campi, chiamate, pulsanti, pulsante, sezioneNodo };
+}
+
+/** Modulo «Conferma l’accordo» del Banco: campi riportati dalla proposta, referente o link, invio e nota. */
+function moduloAccordo() {
+    const { form, campi } = modulo(['modalita', 'dataOra', 'luogo']);
+    const referente = Object.assign(new NodoFinto('fieldset', { id: 'accordo-referente' }), { hidden: true, disabled: true });
+    const link = Object.assign(new NodoFinto('fieldset', { id: 'accordo-link' }), { hidden: true, disabled: true });
+    const invio = Object.assign(new NodoFinto('button', { id: 'conferma-accordo' }), { type: 'submit' });
+    invio.setAttribute('aria-disabled', 'true');
+    const nota = new NodoFinto('p', { id: 'accordo-nota' });
+    form.append(referente, link, invio, nota);
+    return { form, campi, referente, link, invio, nota };
 }
 
 test('la proposta corrente è la più recente non sostituita; l’etichetta dice che cosa si propone', () => {
@@ -96,18 +113,62 @@ test('la proposta corrente è la più recente non sostituita; l’etichetta dice
     assert.equal(propostaCorrente(trattativa('BANCO', [proposta(1, 'BANCO', 'SUPERATA')])), null);
     assert.equal(propostaCorrente(trattativa('BANCO', [proposta(2, 'EROGATORE'), proposta(1, 'BANCO', 'SUPERATA')])).numero, 2);
 
-    assert.equal(etichettaProponi(trattativa('BANCO')), 'Proponi un appuntamento');
-    assert.equal(etichettaProponi(trattativa('BANCO', [proposta(1, 'BANCO')])), 'Modifica la proposta');
+    assert.equal(etichettaProponi(trattativa('BANCO')), 'Proponi data e luogo');
+    assert.equal(etichettaProponi(trattativa('BANCO', [proposta(1, 'BANCO')])), 'Cambia data o luogo');
     assert.equal(etichettaProponi(trattativa('EROGATORE', [proposta(1, 'BANCO')])), 'Proponi un’alternativa');
     assert.equal(etichettaProponi(trattativa('EROGATORE', [proposta(1, 'BANCO', 'ACCETTATA')])), 'Proponi un’altra data');
 });
 
 test('l’assenso non è presentato come conferma: per l’erogatore la conferma resta del Banco', () => {
-    assert.equal(statoPerLaParte(proposta(1, 'BANCO'), 'BANCO'), 'In attesa della risposta dell’erogatore.');
-    assert.equal(statoPerLaParte(proposta(2, 'EROGATORE'), 'EROGATORE'), 'In attesa della risposta del Banco.');
-    assert.match(statoPerLaParte(proposta(1, 'BANCO'), 'EROGATORE'), /^Attende la tua risposta/);
-    assert.match(statoPerLaParte(proposta(1, 'BANCO', 'ACCETTATA'), 'EROGATORE'), /solo quando il Banco conferma l’accordo/);
-    assert.match(statoPerLaParte(proposta(2, 'EROGATORE', 'ACCETTATA'), 'BANCO'), /Conferma l’accordo/);
+    assert.equal(statoPerLaParte(proposta(1, 'BANCO'), 'BANCO'), 'in attesa dell’assenso');
+    assert.equal(statoPerLaParte(proposta(2, 'EROGATORE'), 'EROGATORE'), 'in attesa della risposta del Banco');
+    assert.equal(statoPerLaParte(proposta(1, 'BANCO'), 'EROGATORE'), 'attende la tua risposta');
+    assert.equal(statoPerLaParte(proposta(1, 'BANCO', 'ACCETTATA'), 'EROGATORE'), 'lo fissa il Banco confermando l’accordo');
+    assert.equal(statoPerLaParte(proposta(2, 'EROGATORE', 'ACCETTATA'), 'BANCO'), 'conferma l’accordo per fissarlo');
+});
+
+test('il prossimo passo dice a chi guarda che cosa fare ora', () => {
+    assert.equal(passoPerLaParte(trattativa('BANCO')), 'Proponi data e luogo all’erogatore.');
+    assert.equal(passoPerLaParte(trattativa('EROGATORE')), 'Il Banco non ha ancora proposto un appuntamento.');
+    assert.match(passoPerLaParte(trattativa('BANCO', [proposta(1, 'BANCO')])), /^Aspetta l’assenso dell’erogatore/);
+    assert.equal(passoPerLaParte(trattativa('EROGATORE', [proposta(2, 'EROGATORE')])), 'Aspetta la risposta del Banco.');
+    assert.match(passoPerLaParte(trattativa('BANCO', [proposta(2, 'EROGATORE')])), /dai l’assenso o proponi un’altra data/);
+    assert.match(passoPerLaParte(trattativa('EROGATORE', [proposta(1, 'BANCO')])), /dai l’assenso o proponi un’alternativa/);
+    assert.match(passoPerLaParte(trattativa('BANCO', [proposta(2, 'EROGATORE', 'ACCETTATA')])), /conferma l’accordo/);
+    assert.match(passoPerLaParte(trattativa('EROGATORE', [proposta(1, 'BANCO', 'ACCETTATA')])),
+        /fissato quando il Banco conferma l’accordo/);
+});
+
+test('l’ora relativa segue i giorni del calendario di Roma', () => {
+    const adesso = new Date('2026-12-05T10:00:00Z');
+    assert.equal(quandoRelativo('2026-12-05T08:41:00Z', adesso), 'oggi alle 09:41');
+    assert.equal(quandoRelativo('2026-12-04T17:02:00Z', adesso), 'ieri alle 18:02');
+    assert.equal(quandoRelativo('2026-12-03T10:15:00Z', adesso), 'il 3 dic alle 11:15');
+    // alle 23:30 del 4 a Roma è già il 4 sera, anche se in UTC è ancora il 4: il giorno dopo, all'01:30, è «ieri»
+    assert.equal(quandoRelativo('2026-12-04T22:30:00Z', new Date('2026-12-05T00:30:00Z')), 'ieri alle 23:30');
+    assert.equal(quandoRelativo(null, adesso), '');
+    assert.equal(quandoRelativo('non è una data', adesso), '');
+});
+
+test('il biglietto mette in evidenza la data e separa il nome del luogo dall’indirizzo', t => {
+    installaDocumento(t);
+    const biglietto = descriviProposta(proposta(3, 'BANCO', 'IN_ATTESA',
+        { luogo: 'Sede OPT 259, via Toledo 112, Napoli', preferenze: 'Ingresso dal cortile' }), 'BANCO', ADESSO);
+
+    assert.equal(biglietto.dataset.stato, 'IN_ATTESA');
+    assert.equal(biglietto.querySelector('.biglietto-data strong').textContent, '14');
+    assert.match(biglietto.querySelector('.biglietto-data').textContent, /marzo 2030giovedì, ore 10:30/);
+    assert.equal(biglietto.querySelector('.proposta-autore').textContent, 'La tua proposta · n. 3');
+    assert.equal(biglietto.querySelector('.biglietto-luogo').textContent, 'Sede OPT 259');
+    assert.match(biglietto.textContent, /via Toledo 112, Napoli/);
+    assert.match(biglietto.textContent, /Preferenze: Ingresso dal cortile/);
+    assert.equal(biglietto.querySelector('.proposta-stato').textContent, 'Inviata ieri alle 09:00 · in attesa dell’assenso');
+
+    const remota = descriviProposta(proposta(4, 'EROGATORE', 'ACCETTATA', { modalita: 'A_DISTANZA', luogo: null }),
+        'BANCO', ADESSO);
+    assert.equal(remota.querySelector('.biglietto-luogo').textContent, 'A distanza');
+    assert.equal(remota.querySelector('.proposta-autore').textContent, 'Proposta dell’erogatore · n. 4');
+    assert.equal(remota.querySelector('.proposta-stato').textContent, 'Assenso oggi alle 09:00 · conferma l’accordo per fissarlo');
 });
 
 test('il comando rimanda la revisione letta, con il luogo solo in presenza e le preferenze se scritte', () => {
@@ -122,22 +183,29 @@ test('il comando rimanda la revisione letta, con il luogo solo in presenza e le 
         { revisione: 0, modalita: 'A_DISTANZA', dataOra: '2030-03-14T10:30' });
 });
 
-test('il Banco senza proposte può solo proporre; l’erogatore vede la proposta, l’assenso e l’alternativa', async t => {
+test('il Banco senza proposte trova il modulo aperto; l’erogatore vede la proposta, l’assenso e l’alternativa', async t => {
     const banco = sezione(t, [trattativa('BANCO', [], ['PROPONI'])]);
     await banco.scambio.rileggi();
-    assert.deepEqual(banco.pulsanti(), ['Proponi un appuntamento']);
+    assert.deepEqual(banco.pulsanti(), []);
+    assert.equal(banco.nodi['proposte-azioni'].hidden, true);
+    assert.equal(banco.nodi['form-proposta'].hidden, false, 'il modulo è aperto senza un pulsante che lo apra');
+    assert.equal(banco.nodi['proposta-legenda'].textContent, 'Proponi data e luogo');
     assert.match(banco.nodi['proposta-corrente'].textContent, /Nessuna proposta inviata/);
+    assert.match(banco.nodi['proposta-corrente'].textContent, /Data da proporre/);
     assert.equal(banco.nodi['proposte-precedenti'].hidden, true);
+    assert.equal(banco.nodi['coordinamento-esito'].textContent, 'Proponi data e luogo all’erogatore.');
 
     const erogatore = sezione(t, [trattativa('EROGATORE',
         [proposta(2, 'BANCO', 'IN_ATTESA', { preferenze: 'Ingresso dal cortile' }), proposta(1, 'BANCO', 'SUPERATA')],
         ['PROPONI', 'ASSENTI'])]);
     await erogatore.scambio.rileggi();
-    assert.deepEqual(erogatore.pulsanti(), ['Dai l’assenso', 'Proponi un’alternativa']);
+    assert.deepEqual(erogatore.pulsanti(), ['Dai l’assenso']);
+    assert.equal(erogatore.nodi['proposta-legenda'].textContent, 'Proponi un’alternativa');
     const corrente = erogatore.nodi['proposta-corrente'].textContent;
     assert.match(corrente, /Proposta del Banco · n\. 2/);
     assert.match(corrente, /Sede di via Roma 1/);
     assert.match(corrente, /Ingresso dal cortile/);
+    assert.match(corrente, /Ricevuta ieri alle 09:00 · attende la tua risposta/);
     assert.equal(erogatore.nodi['proposte-precedenti'].hidden, false);
     assert.equal(erogatore.nodi['proposte-precedenti'].querySelector('summary').textContent, 'Proposte precedenti (1)');
     assert.match(erogatore.nodi['proposte-precedenti'].querySelector('ol').textContent, /n\. 1 .* sostituita/);
@@ -155,41 +223,62 @@ test('l’assenso va alla proposta corrente e il messaggio ricorda che la confer
     assert.deepEqual(chiamate.at(-1), { url: URL_PROPOSTE + '/1/assenso', metodo: 'POST', corpo: undefined });
     assert.match(nodi['esito-proposte'].textContent, /quando il Banco conferma l’accordo/);
     assert.doesNotMatch(nodi['esito-proposte'].textContent, /confermato/);
-    assert.deepEqual(pulsanti(), ['Proponi un’altra data'], 'niente secondo assenso');
-    assert.match(nodi['proposta-corrente'].textContent, /Assenso registrato/);
+    assert.deepEqual(pulsanti(), [], 'niente secondo assenso');
+    assert.equal(nodi['proposta-legenda'].textContent, 'Proponi un’altra data');
+    assert.match(nodi['proposta-corrente'].textContent, /Assenso oggi alle 09:00 · lo fissa il Banco confermando l’accordo/);
+    assert.match(nodi['coordinamento-esito'].textContent, /fissato quando il Banco conferma l’accordo/);
 });
 
-test('la controproposta parte dai valori correnti, segue la modalità dell’assegnazione e chiude il modulo', async t => {
+test('la controproposta parte dai valori correnti, segue la modalità dell’assegnazione e il modulo resta aperto', async t => {
     const prima = trattativa('EROGATORE', [proposta(1, 'BANCO')], ['PROPONI', 'ASSENTI']);
-    const dopo = trattativa('EROGATORE', [proposta(2, 'EROGATORE'), proposta(1, 'BANCO', 'SUPERATA')], ['PROPONI']);
-    const { scambio, nodi, campi, chiamate, pulsante } = sezione(t, [prima, dopo]);
+    const dopo = trattativa('EROGATORE', [proposta(2, 'EROGATORE', 'IN_ATTESA', { dataOra: '2030-03-15T10:00:00Z' }),
+        proposta(1, 'BANCO', 'SUPERATA')], ['PROPONI']);
+    const { scambio, nodi, campi, chiamate } = sezione(t, [prima, dopo]);
     await scambio.rileggi();
 
-    pulsante('Proponi un’alternativa').dispatchEvent({ type: 'click' });
     assert.equal(nodi['form-proposta'].hidden, false);
-    assert.equal(nodi['proposta-legenda'].textContent, 'Proponi un’alternativa');
-    assert.match(nodi['proposta-modalita'].textContent, /in presenza, come prevede l’assegnazione/);
+    assert.equal(nodi['proposta-modalita'].hidden, true, 'in presenza la modalità non ha bisogno di una nota');
     assert.equal(campi.dataOra.nodo.value, '2030-03-14T10:30', 'data e ora in ora di Roma');
+    assert.equal(campi.dataOra.nodo.min, '2030-03-02T11:00', 'non si propone nel passato');
     assert.equal(campi.luogo.nodo.value, 'Sede di via Roma 1');
+    assert.equal(campi.luogo.nodo.required, true);
     assert.equal(nodi['proposta-campo-luogo'].hidden, false);
 
     campi.dataOra.nodo.value = '2030-03-15T11:00';
+    campi.preferenze.nodo.value = 'Di mattina';
     await nodi['form-proposta'].dispatch('submit');
 
-    assert.deepEqual(chiamate.at(-1), { url: URL_PROPOSTE, metodo: 'POST',
-        corpo: { revisione: 1, modalita: 'IN_PRESENZA', dataOra: '2030-03-15T11:00', luogo: 'Sede di via Roma 1' } });
-    assert.equal(nodi['form-proposta'].hidden, true);
+    assert.deepEqual(chiamate.at(-1), { url: URL_PROPOSTE, metodo: 'POST', corpo: { revisione: 1, modalita: 'IN_PRESENZA',
+        dataOra: '2030-03-15T11:00', luogo: 'Sede di via Roma 1', preferenze: 'Di mattina' } });
+    assert.equal(nodi['form-proposta'].hidden, false, 'si può ancora cambiare data o luogo');
+    assert.equal(nodi['proposta-legenda'].textContent, 'Cambia data o luogo');
     assert.equal(nodi['esito-proposte'].textContent, 'Proposta inviata al Banco.');
     assert.match(nodi['proposta-corrente'].textContent, /La tua proposta · n\. 2/);
+    assert.equal(campi.dataOra.nodo.value, '2030-03-15T11:00', 'il modulo riparte dalla nuova proposta');
+    assert.equal(campi.preferenze.nodo.value, '');
+});
+
+test('una rilettura con la stessa proposta non cancella quello che si sta scrivendo', async t => {
+    const vista = trattativa('BANCO', [proposta(1, 'BANCO')], ['PROPONI']);
+    const { scambio, campi } = sezione(t, [vista, vista]);
+    await scambio.rileggi();
+    campi.luogo.nodo.value = 'Sede nuova';
+    campi.preferenze.nodo.value = 'Citofono 3';
+
+    await scambio.rileggi();
+
+    assert.equal(campi.luogo.nodo.value, 'Sede nuova');
+    assert.equal(campi.preferenze.nodo.value, 'Citofono 3');
 });
 
 test('a distanza il luogo non si chiede e non si invia', async t => {
     const remota = trattativa('BANCO', [], ['PROPONI'], { modalita: 'A_DISTANZA' });
-    const { scambio, nodi, campi, chiamate, pulsante } = sezione(t, [remota, remota]);
+    const { scambio, nodi, campi, chiamate } = sezione(t, [remota, remota]);
     await scambio.rileggi();
 
-    pulsante('Proponi un appuntamento').dispatchEvent({ type: 'click' });
     assert.equal(nodi['proposta-campo-luogo'].hidden, true);
+    assert.equal(nodi['proposta-modalita'].hidden, false);
+    assert.match(nodi['proposta-modalita'].textContent, /a distanza, come prevede l’assegnazione/);
     assert.equal(campi.luogo.nodo.disabled, true);
     assert.equal(campi.luogo.nodo.required, false);
     campi.dataOra.nodo.value = '2030-03-15T11:00';
@@ -218,9 +307,8 @@ test('gli errori sui campi restano accanto ai campi e il modulo resta aperto', a
     const vista = trattativa('BANCO', [], ['PROPONI']);
     const errore = new ErroreHttp(400, { codice: 'BAD_REQUEST', messaggio: 'Controlla i campi della richiesta',
         campi: { dataOra: 'Indica una data e un orario non ancora passati' } });
-    const { scambio, nodi, campi, pulsante } = sezione(t, [vista, errore]);
+    const { scambio, nodi, campi } = sezione(t, [vista, errore]);
     await scambio.rileggi();
-    pulsante('Proponi un appuntamento').dispatchEvent({ type: 'click' });
     campi.dataOra.nodo.value = '2020-01-01T10:00';
 
     await nodi['form-proposta'].dispatch('submit');
@@ -234,11 +322,14 @@ test('gli errori sui campi restano accanto ai campi e il modulo resta aperto', a
 
 test('con la richiesta non più in programmazione lo scambio è chiuso e non offre azioni', async t => {
     const chiusa = trattativa('BANCO', [proposta(1, 'BANCO', 'ACCETTATA')], [], { aperta: false, modalita: null });
-    const { scambio, nodi, pulsanti } = sezione(t, [chiusa]);
+    const { scambio, nodi, pulsanti, sezioneNodo } = sezione(t, [chiusa]);
     await scambio.rileggi();
     assert.deepEqual(pulsanti(), []);
     assert.equal(nodi['proposte-azioni'].hidden, true);
+    assert.equal(nodi['form-proposta'].hidden, true);
+    assert.ok(sezioneNodo.classList.contains('appuntamento-solo-biglietto'));
     assert.match(nodi['proposta-corrente'].textContent, /le proposte sono chiuse/);
+    assert.equal(nodi['coordinamento-esito'].textContent, '', 'il passo resta quello della pagina');
 });
 
 test('una lettura non riuscita mostra l’errore e, a sessione scaduta, il collegamento per accedere', async t => {
@@ -258,31 +349,61 @@ test('una rilettura non riuscita lascia in vista l’ultimo scambio letto', asyn
     assert.match(nodi['proposta-corrente'].textContent, /via Roma/);
 });
 
-test('il Banco riporta nell’accordo la proposta accettata: data in ora di Roma, modalità e luogo', t => {
+test('la proposta accettata si riporta nell’accordo: data in ora di Roma, modalità e luogo, nient’altro', t => {
     installaDocumento(t);
     const { form, campi } = modulo(['modalita', 'dataOra', 'luogo', 'nomeReferente', 'link']);
-    const eventi = [];
-    for (const { nodo } of Object.values(campi)) nodo.addEventListener('change', () => eventi.push(nodo.name));
+    campi.nomeReferente.nodo.value = 'Anna';
 
     assert.equal(riportaNellAccordo(proposta(2, 'EROGATORE', 'ACCETTATA'), form), true);
 
     assert.equal(campi.modalita.nodo.value, 'IN_PRESENZA');
     assert.equal(campi.dataOra.nodo.value, '2030-03-14T10:30');
     assert.equal(campi.luogo.nodo.value, 'Sede di via Roma 1');
-    assert.deepEqual(eventi, ['modalita', 'dataOra', 'luogo'], 'anteprima e campi del modulo si aggiornano');
-    assert.equal(globalThis.document.activeElement, campi.nomeReferente.nodo, 'resta da indicare il referente');
+    assert.equal(campi.nomeReferente.nodo.value, 'Anna', 'il referente resta quello scritto dal Banco');
+    assert.equal(globalThis.document.activeElement, null, 'il fuoco non si sposta');
     assert.equal(riportaNellAccordo(proposta(2, 'EROGATORE', 'ACCETTATA'), null), false);
 });
 
-test('il pulsante «Riporta nell’accordo» compare solo al Banco con una proposta accettata', async t => {
-    const accettata = trattativa('BANCO', [proposta(2, 'EROGATORE', 'ACCETTATA')], ['PROPONI']);
-    const conAccordo = sezione(t, [accettata]);
-    conAccordo.scambio.nodi.accordo = modulo(['dataOra']).form;
-    await conAccordo.scambio.rileggi();
-    assert.deepEqual(conAccordo.pulsanti(), ['Proponi un’altra data', 'Riporta nell’accordo']);
-
-    const inAttesa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO')], ['PROPONI'])]);
-    inAttesa.scambio.nodi.accordo = modulo(['dataOra']).form;
+test('la conferma dell’accordo si attiva solo con l’assenso e chiede il referente o il link', async t => {
+    const attesa = moduloAccordo();
+    const inAttesa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO')], ['PROPONI'])], { accordo: attesa.form });
     await inAttesa.scambio.rileggi();
-    assert.deepEqual(inAttesa.pulsanti(), ['Modifica la proposta']);
+    assert.equal(attesa.form.hidden, false);
+    assert.equal(attesa.invio.getAttribute('aria-disabled'), 'true');
+    assert.equal(attesa.nota.hidden, false);
+    assert.equal(attesa.nota.textContent, 'Si conferma dopo l’assenso dell’erogatore.');
+    assert.equal(attesa.referente.hidden, true);
+    assert.equal(attesa.referente.disabled, true);
+
+    const daAssentire = moduloAccordo();
+    const ricevuta = sezione(t, [trattativa('BANCO', [proposta(2, 'EROGATORE')], ['PROPONI', 'ASSENTI'])],
+        { accordo: daAssentire.form });
+    await ricevuta.scambio.rileggi();
+    assert.equal(daAssentire.nota.textContent, 'Dai l’assenso alla proposta dell’erogatore, poi conferma l’accordo.');
+
+    const pronto = moduloAccordo();
+    const accettata = sezione(t, [trattativa('BANCO', [proposta(2, 'EROGATORE', 'ACCETTATA')], ['PROPONI'])],
+        { accordo: pronto.form });
+    await accettata.scambio.rileggi();
+    assert.equal(pronto.invio.hasAttribute('aria-disabled'), false);
+    assert.equal(pronto.nota.hidden, true);
+    assert.deepEqual([pronto.referente.hidden, pronto.referente.disabled], [false, false]);
+    assert.deepEqual([pronto.link.hidden, pronto.link.disabled], [true, true]);
+    assert.equal(pronto.campi.dataOra.nodo.value, '2030-03-14T10:30');
+    assert.equal(pronto.campi.luogo.nodo.value, 'Sede di via Roma 1');
+
+    const remoto = moduloAccordo();
+    const distanza = sezione(t, [trattativa('BANCO',
+        [proposta(2, 'EROGATORE', 'ACCETTATA', { modalita: 'A_DISTANZA', luogo: null })], ['PROPONI'],
+        { modalita: 'A_DISTANZA' })], { accordo: remoto.form });
+    await distanza.scambio.rileggi();
+    assert.deepEqual([remoto.link.hidden, remoto.referente.hidden], [false, true]);
+    assert.equal(remoto.campi.modalita.nodo.value, 'A_DISTANZA');
+    assert.equal(remoto.campi.luogo.nodo.value, '');
+
+    const chiuso = moduloAccordo();
+    const chiusa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO', 'ACCETTATA')], [], { aperta: false })],
+        { accordo: chiuso.form });
+    await chiusa.scambio.rileggi();
+    assert.equal(chiuso.form.hidden, true);
 });

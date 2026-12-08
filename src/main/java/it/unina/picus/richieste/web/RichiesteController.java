@@ -62,13 +62,24 @@ public class RichiesteController {
         return richieste.codaBanco(attore, RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));
     }
 
-    /** Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco. */
+    /** Richieste arrivate dall'ultima apertura della Coda e non prese in carico, per la voce «Richieste» del Banco. */
     @GetMapping("/coda/nuove")
     public RichiesteNuove contaRichiesteNuove(IdentitaAutenticata attore) {
         return new RichiesteNuove(richieste.contaRichiesteNuove(attore));
     }
 
-    /** @param nuove richieste nello stato Creata */
+    /**
+     * Il Banco ha aperto la Coda: da qui riparte il suo contatore delle richieste nuove.
+     *
+     * @return richieste nuove dopo l'apertura, di solito nessuna
+     */
+    @PostMapping("/coda/apertura")
+    public RichiesteNuove segnaCodaAperta(IdentitaAutenticata attore) {
+        richieste.segnaCodaAperta(attore);
+        return new RichiesteNuove(richieste.contaRichiesteNuove(attore));
+    }
+
+    /** @param nuove richieste nello stato Creata arrivate dopo l'ultima apertura della Coda dell'account */
     public record RichiesteNuove(long nuove) {}
 
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */

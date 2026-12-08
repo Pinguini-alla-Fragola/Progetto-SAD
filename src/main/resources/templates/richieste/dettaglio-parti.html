@@ -2,17 +2,6 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head><title>Parti condivise del dettaglio richiesta</title></head>
 <body>
-<!--/* Blocchi usati sia dalla vista della richiesta confermata sia da quella in lavorazione: definirli una volta
-       evita markup e identificativi duplicati nel template principale. */-->
-<dl th:fragment="datiRiepilogo" class="request-facts-grid">
-    <div th:if="${nomeOptRichiedente != null}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
-    <div><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
-    <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
-    <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
-    <div th:if="${dettaglio.personeNucleo != null}"><dt>Persone a cui serve la misura</dt><dd th:text="${dettaglio.personeNucleo}"></dd></div>
-    <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
-</dl>
-
 <!--/* Testata della pratica, uguale in ogni vista: titolo, fatti principali con icona, tappe e menu «Altre azioni».
        La vista passa i fatti e le proprie voci di menu come frammenti th:block; «Copia l’identificativo» c'è sempre.
        Le tappe usano `tappa` per le pratiche aperte o confermate, `tappaChiusura` ed `etichettaChiusura` per quelle
@@ -49,60 +38,167 @@
 <!--/* Un fatto della testata: icona dello sprite e testo. */-->
 <li th:fragment="fatto(icona, testo)"><svg class="icon" aria-hidden="true"><use th:href="${'/img/icons.svg#' + icona}"></use></svg><span th:text="${testo}"></span></li>
 
-<section th:fragment="bisogno" class="request-section" aria-labelledby="titolo-bisogno">
-    <h2 id="titolo-bisogno">Bisogno e contesto</h2>
-    <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
-    <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
-</section>
+<!--/* Fatti della richiesta nella testata di chi la coordina o la eroga: comune, OPT, destinatario, invio. */-->
+<th:block th:fragment="fattiPratica">
+    <li th:replace="~{richieste/dettaglio-parti :: fatto('pin', ${comuneConProvincia})}"></li>
+    <th:block th:if="${nomeOptRichiedente != null}"><li th:replace="~{richieste/dettaglio-parti :: fatto('building', ${nomeOptRichiedente})}"></li></th:block>
+    <li th:replace="~{richieste/dettaglio-parti :: fatto('people', ${destinatario})}"></li>
+    <li th:replace="~{richieste/dettaglio-parti :: fatto('calendar', ${'Inviata il ' + dataInvio})}"></li>
+</th:block>
 
-<section th:fragment="rifiuto(compatto)" class="pratica-rifiuto" aria-labelledby="titolo-rifiuto">
-    <div><h3 id="titolo-rifiuto">Nessuna soluzione?</h3><progress th:if="${compatto}" id="rifiuto-avanzamento" value="0" max="1" aria-labelledby="rifiuto-motivo"></progress>
-    <p id="rifiuto-motivo" th:class="${compatto ? 'sr-only' : 'picus-meta'}" th:text="${compatto ? 'Verifica delle alternative in corso…' : 'Usa il rifiuto definitivo solo quando le trattative e le alternative sono esaurite.'}"></p></div>
-    <button id="rifiuta-richiesta" type="button" class="btn btn-danger btn-sm" aria-describedby="rifiuto-motivo" th:disabled="${compatto}">Rifiuta richiesta</button>
-</section>
+<!--/* Voci del menu «Altre azioni» per chi coordina o eroga: le azioni a rischio stanno sotto la riga. La pagina
+       collega i pulsanti per identificativo; una voce che oggi non si può usare resta visibile con aria-disabled. */-->
+<th:block th:fragment="vociPratica">
+    <button id="menu-storico" type="button" role="menuitem" th:if="${banco and contatti != null and contatti.erogatori() > 0}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#history"></use></svg>Storico dei contatti</button>
+    <th:block th:if="${azioni.contains('RIFIUTA') or annullamentoDisponibile}">
+        <hr role="separator">
+        <button id="menu-rifiuta" class="rischio" type="button" role="menuitem" th:if="${azioni.contains('RIFIUTA')}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>Rifiuta la richiesta</button>
+        <th:block th:if="${annullamentoDisponibile}"><button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento}"></button></th:block>
+    </th:block>
+</th:block>
 
-<!--/* Proposte di appuntamento (#398): solo il Banco e l'erogatore assegnato, mentre la richiesta è In programmazione.
-       Lo script legge lo scambio e mostra le azioni che il server consente alla parte. */-->
-<section th:fragment="proposte" id="proposte-appuntamento" class="proposte" aria-labelledby="titolo-proposte" tabindex="-1"
-         th:attr="data-parte=${banco ? 'BANCO' : 'EROGATORE'}">
-    <header class="proposte-testata">
-        <div>
-            <h2 id="titolo-proposte">Proposte di appuntamento</h2>
-            <p class="picus-meta" th:text="${banco
-                ? 'Proponi data e luogo all’erogatore assegnato. Il suo assenso non fissa l’appuntamento: lo fissa la conferma dell’accordo.'
-                : 'Il Banco propone data e luogo. Puoi dare l’assenso o proporre un’alternativa: l’appuntamento lo conferma il Banco.'}"></p>
-        </div>
-        <button id="proposte-aggiorna" class="btn btn-ghost btn-sm btn-aggiorna" type="button" aria-label="Aggiorna le proposte" title="Aggiorna le proposte"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button>
-    </header>
-    <div id="proposta-corrente" class="proposta-corrente" aria-busy="true"><p class="picus-meta">Caricamento delle proposte…</p></div>
-    <div id="proposte-azioni" class="picus-actions" hidden></div>
-    <form id="form-proposta" class="proposte-form" novalidate hidden>
-        <fieldset class="proposte-campi">
-            <legend id="proposta-legenda">Nuova proposta</legend>
-            <p id="proposta-modalita" class="picus-meta"></p>
-            <label class="campo" for="proposta-data">Data e ora
-                <input id="proposta-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" required>
-                <span class="campo-aiuto">Ora di Roma.</span>
-            </label>
-            <label class="campo" id="proposta-campo-luogo" for="proposta-luogo">Luogo dell’incontro
-                <input id="proposta-luogo" name="luogo" class="form-control" type="text" maxlength="500" data-character-count required>
-            </label>
-            <label class="campo" for="proposta-preferenze">Preferenze organizzative (facoltative)
-                <textarea id="proposta-preferenze" name="preferenze" class="form-control" rows="2" maxlength="500" data-character-count></textarea>
-                <span class="campo-aiuto">Per esempio fasce orarie o accesso alla sede. Non scrivere dati delle persone assistite.</span>
-            </label>
-            <div class="picus-actions form-submit">
-                <button type="submit" class="btn btn-primary btn-sm">Invia la proposta</button>
-                <button id="proposta-chiudi" type="button" class="btn btn-ghost btn-sm">Annulla</button>
+<!--/* Mappa ed elenco degli erogatori compatibili del Banco: in sola lettura prima della presa in carico, con le
+       azioni di contatto dopo. */-->
+<th:block th:fragment="cercaErogatori">
+        <section id="sezione-mappa-erogatori" class="cerca"
+                 th:attr="data-sola-lettura=${!azioni.contains('INTERPELLA')},data-comune-codice=${dettaglio.comuneCodice},data-comune-istat=${comuneIstat},data-comune-nome=${comune},data-comune-territorio=${comuneTerritorio}"
+                 aria-labelledby="titolo-candidati" tabindex="-1" hidden>
+            <div class="cerca-mappa">
+                <div id="mappa-quadro" class="mappa-quadro">
+                    <svg id="mappa-campania-svg" class="mappa-svg" viewBox="0 0 960 540" role="group"
+                         aria-labelledby="titolo-mappa-erogatori mappa-descrizione-sr">
+                        <defs>
+                        <pattern id="trama-limitrofo" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                            <rect width="8" height="8" class="trama-limitrofo-fondo"></rect>
+                            <line x1="0" y1="0" x2="0" y2="8" class="trama-limitrofo-linea"></line>
+                        </pattern>
+                        <pattern id="trama-confermato" width="8" height="8" patternUnits="userSpaceOnUse">
+                            <rect width="8" height="8" class="trama-confermato-fondo"></rect>
+                            <circle cx="4" cy="4" r="1.6" class="trama-confermato-punto"></circle>
+                        </pattern>
+                        <clipPath id="ritaglio-foto-opt" clipPathUnits="objectBoundingBox">
+                            <circle cx=".5" cy=".5" r=".5"></circle>
+                        </clipPath>
+                        <clipPath id="ritaglio-comune-selezionato">
+                            <path id="mappa-percorso-ritaglio" clip-rule="evenodd"></path>
+                        </clipPath>
+                    </defs>
+                        <g id="mappa-strato-costa" aria-hidden="true"></g>
+                        <g id="mappa-strato-comuni"></g>
+                        <g id="mappa-strato-province" aria-hidden="true"></g>
+                        <g id="mappa-strato-evidenza"></g>
+                        <g id="mappa-strato-strade-vista" class="mappa-strato-strade" aria-hidden="true"></g>
+                        <g id="mappa-strato-strade" class="mappa-strato-strade" clip-path="url(#ritaglio-comune-selezionato)" aria-hidden="true"></g>
+                        <g id="mappa-strato-confine-attivo" class="mappa-strato-confine-attivo" aria-hidden="true"></g>
+                        <g id="mappa-strato-etichette" class="mappa-strato-etichette" aria-hidden="true"></g>
+                        <g id="mappa-strato-sedi" class="mappa-strato-sedi" aria-label="Sedi degli erogatori"></g>
+                        <g id="mappa-strato-segni" class="mappa-strato-segni" aria-hidden="true"></g>
+                    </svg>
+                    <h2 class="sr-only" id="titolo-mappa-erogatori">Mappa degli erogatori</h2>
+                    <p id="mappa-tooltip" class="mappa-tooltip" role="status" aria-live="polite" hidden></p>
+                    <p id="mappa-stato-strade" class="mappa-stato-strade" role="status" aria-live="polite" hidden></p>
+                    <div id="mappa-controlli" class="mappa-controlli" role="toolbar" aria-label="Vista della mappa">
+                        <div class="mappa-gruppo">
+                            <button type="button" data-mappa-azione="zoom-in" aria-label="Ingrandisci" title="Ingrandisci"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg></button>
+                            <button type="button" data-mappa-azione="zoom-out" aria-label="Riduci" title="Riduci"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#minus"></use></svg></button>
+                        </div>
+                        <div class="mappa-gruppo">
+                            <button type="button" data-mappa-azione="zona" aria-label="Centra sul comune della richiesta" title="Comune della richiesta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#target"></use></svg></button>
+                            <button type="button" data-mappa-azione="regione" aria-label="Mostra tutta la Campania" title="Tutta la Campania"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#region"></use></svg></button>
+                        </div>
+                        <div class="mappa-gruppo">
+                            <button type="button" id="mappa-toggle-schermo-intero" title="Schermo intero" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#fullscreen"></use></svg><span class="sr-only">Schermo intero</span></button>
+                        </div>
+                    </div>
+                    <ul id="mappa-legenda" class="mappa-legenda" aria-label="Legenda della mappa"></ul>
+                </div>
+                <p id="mappa-errore" class="mappa-avviso-fallback" role="status" hidden></p>
+                <p id="mappa-descrizione-sr" class="sr-only"></p>
+                <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Rete stradale e municipi: © OpenStreetMap contributors (licenza ODbL) · Proiezione locale d3-geo (ISC).</p>
             </div>
-        </fieldset>
-    </form>
+            <div class="cerca-erogatori">
+                <header>
+                    <h2 id="titolo-candidati" tabindex="-1">Erogatori compatibili</h2>
+                    <div id="elenco-territoriale-comuni" class="cerca-comuni" role="group" aria-label="Filtra per comune"></div>
+                    <p id="mappa-stato-vuoto" class="mappa-stato-vuoto" role="status" hidden></p>
+                </header>
+                <p class="nota-elenco" th:unless="${azioni.contains('INTERPELLA')}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#info"></use></svg><span>Potrai chiedere la disponibilità dopo la presa in carico.</span></p>
+                <div id="candidati" class="picus-list"></div>
+            </div>
+        </section>
+
+        <dialog id="mappa-dialogo" class="mappa-schermo-intero" aria-labelledby="titolo-mappa-erogatori"></dialog>
+</th:block>
+
+<!--/* Appuntamento (#398): solo il Banco e l'erogatore assegnato, mentre la richiesta è In programmazione. A sinistra
+       la proposta da inviare, a destra il biglietto della proposta corrente con il suo stato; per il Banco il biglietto
+       conferma l'accordo dopo l'assenso dell'erogatore. Lo script mostra le azioni che il server consente alla parte. */-->
+<section th:fragment="proposte" id="proposte-appuntamento" class="sezione-appuntamento" aria-labelledby="titolo-proposte" tabindex="-1"
+         th:attr="data-parte=${banco ? 'BANCO' : 'EROGATORE'}">
+    <div class="sezione-testa">
+        <h2 id="titolo-proposte">Appuntamento</h2>
+        <button id="proposte-aggiorna" class="btn btn-ghost btn-sm btn-aggiorna" type="button" aria-label="Aggiorna le proposte" title="Aggiorna le proposte"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button>
+    </div>
+    <div class="appuntamento">
+        <form id="form-proposta" class="appuntamento-campi" novalidate hidden>
+            <fieldset class="proposte-campi">
+                <legend id="proposta-legenda" class="etichetta-sezione">Proponi data e luogo</legend>
+                <p id="proposta-modalita" class="picus-meta" hidden></p>
+                <label class="campo" id="proposta-campo-luogo" for="proposta-luogo"><span>Luogo dell’incontro</span>
+                    <input id="proposta-luogo" name="luogo" class="form-control" type="text" maxlength="500" required>
+                </label>
+                <label class="campo" for="proposta-preferenze"><span class="campo-testa">Preferenze organizzative <span class="facoltativo">facoltative</span></span>
+                    <textarea id="proposta-preferenze" name="preferenze" class="form-control" rows="2" maxlength="500"
+                              placeholder="Per esempio fasce orarie o accesso alla sede" aria-describedby="aiuto-preferenze"></textarea>
+                    <span id="aiuto-preferenze" class="campo-aiuto">Non scrivere dati delle persone assistite.</span>
+                </label>
+                <div class="riga-proposta">
+                    <label class="campo" for="proposta-data"><span class="campo-testa">Data e ora <span class="facoltativo">ora di Roma</span></span>
+                        <input id="proposta-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" required>
+                    </label>
+                    <button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#send"></use></svg>Proponi appuntamento</button>
+                </div>
+            </fieldset>
+        </form>
+        <aside class="biglietto biglietto-proposta" aria-labelledby="titolo-biglietto">
+            <h3 id="titolo-biglietto" class="sr-only">Proposta corrente</h3>
+            <div id="proposta-corrente" aria-busy="true"><p class="picus-meta biglietto-vuoto">Caricamento delle proposte…</p></div>
+            <div id="proposte-azioni" class="biglietto-azioni" hidden></div>
+            <form id="form-accordo" class="biglietto-accordo" th:if="${banco}" novalidate>
+                <input type="hidden" name="modalita"><input type="hidden" name="dataOra"><input type="hidden" name="luogo">
+                <fieldset id="accordo-referente" class="accordo-referente" hidden disabled>
+                    <legend class="etichetta-sezione">Referente sul posto</legend>
+                    <div class="due-campi">
+                        <label class="campo" for="accordo-nome"><span>Nome</span><input id="accordo-nome" name="nomeReferente" class="form-control" type="text" maxlength="100" autocomplete="off" required aria-describedby="errore-nomeReferente"></label>
+                        <label class="campo" for="accordo-cognome"><span>Cognome</span><input id="accordo-cognome" name="cognomeReferente" class="form-control" type="text" maxlength="100" autocomplete="off" required aria-describedby="errore-cognomeReferente"></label>
+                    </div>
+                    <p id="errore-nomeReferente" class="field-error"></p><p id="errore-cognomeReferente" class="field-error"></p>
+                    <label class="campo" for="accordo-telefono"><span>Telefono</span><input id="accordo-telefono" name="telefonoReferente" class="form-control" type="tel" maxlength="30" autocomplete="off" required aria-describedby="errore-telefonoReferente"></label>
+                    <p id="errore-telefonoReferente" class="field-error"></p>
+                </fieldset>
+                <fieldset id="accordo-link" class="accordo-referente" hidden disabled>
+                    <legend class="sr-only">Incontro a distanza</legend>
+                    <label class="campo" for="accordo-link-campo"><span>Link dell’incontro</span><input id="accordo-link-campo" name="link" class="form-control" type="url" maxlength="500" autocomplete="off" required aria-describedby="errore-link"></label>
+                    <p id="errore-link" class="field-error"></p>
+                </fieldset>
+                <p id="errore-dataOra" class="field-error"></p>
+                <button id="conferma-accordo" type="submit" class="btn btn-primary btn-blocco" aria-disabled="true" aria-describedby="accordo-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Conferma l’accordo</button>
+                <p id="accordo-nota" class="nota">Si conferma dopo l’assenso dell’erogatore.</p>
+                <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
+            </form>
+        </aside>
+    </div>
     <p id="esito-proposte" class="picus-esito" role="status" tabindex="-1"></p>
     <details id="proposte-precedenti" class="proposte-precedenti" hidden>
         <summary>Proposte precedenti</summary>
         <ol class="proposte-voci"></ol>
     </details>
 </section>
+
+<!--/* Ingresso unico dell'annullamento, che apre il dialog qui sotto: voce del menu «Altre azioni» della testata, sia
+       nella vista di chi coordina o eroga sia in quella della OPT titolare. */-->
+<button th:fragment="ingressoAnnullamento" id="menu-annulla" class="rischio" type="button" role="menuitem"><svg
+        class="icon" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg>Annulla la richiesta</button>
 
 <!--/* Annullamento per il Banco, la OPT titolare e l'erogatore assegnato: la voce «Annulla la richiesta» del menu della
        testata (#menu-annulla) apre questo dialog, che è già la conferma. Il motivo è facoltativo solo in Creata, la
@@ -132,22 +228,5 @@
             </div>
         </form>
 </dialog>
-
-        <aside th:fragment="riepilogoPratica" class="pratica-riepilogo" aria-labelledby="titolo-riepilogo-pratica">
-            <h2 id="titolo-riepilogo-pratica">Riepilogo</h2>
-                <dl th:replace="~{richieste/dettaglio-parti :: datiRiepilogo}"></dl>
-            <th:block th:if="${dettaglio.titolareId != null}"><section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section></th:block>
-            <section class="request-section" id="storico-recente" th:if="${banco}" hidden aria-labelledby="titolo-storico">
-                <div class="storico-testata"><h2 id="titolo-storico">Contatti</h2><a th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId},da=${ritornoVista})}">Storico completo</a></div>
-                <ol class="storico-voci"></ol>
-            </section>
-            <details class="pratica-riferimenti">
-                <summary>Riferimenti della pratica</summary>
-                <p>Identificativo</p>
-                <code th:text="${richiesta.id}"></code>
-            </details>
-        <th:block th:if="${annullamentoDisponibile}"><button id="menu-annulla" type="button" class="btn btn-ghost btn-sm annulla-apri">Annulla la richiesta</button>
-            <dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
-        </aside>
 </body>
 </html>
