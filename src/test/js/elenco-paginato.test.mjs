@@ -433,6 +433,33 @@ test('chi si sposta su un altro controllo durante la rilettura automatica resta 
     assert.equal(document.activeElement, vista.ricerca, 'la riga è uscita, ma chi usa la pagina aveva già scelto altro');
 });
 
+test('chi passa a un’altra riga durante la rilettura automatica resta su quella riga ridisegnata', async t => {
+    let trattieni = null;
+    const { vista } = elenco(t, async parametri => {
+        await trattieni;
+        return { righe: righeConAzioni('r1', 'r2'), pagina: Number(parametri.get('pagina')), dimensione: 20, totale: 2 };
+    });
+    await vista.carica();
+    // Come nel browser: togliere le righe con il fuoco lo riporta al body.
+    document.body = new NodoFinto('body');
+    const sostituisci = vista.voci.replaceChildren.bind(vista.voci);
+    vista.voci.replaceChildren = (...nodi) => {
+        const perso = vista.voci.contains(document.activeElement);
+        sostituisci(...nodi);
+        if (perso) document.activeElement = document.body;
+    };
+    const collegamento = indice => vista.voci.children[indice].children[0];
+
+    collegamento(0).focus();
+    let rilascia;
+    trattieni = new Promise(resolve => { rilascia = resolve; });
+    const lettura = vista.aggiorna();
+    collegamento(1).focus();
+    rilascia();
+    await lettura;
+    assert.equal(document.activeElement, collegamento(1), 'il fuoco resta sulla seconda richiesta, scelta durante l’attesa');
+});
+
 test('una rilettura automatica non riuscita lascia l’elenco com’è e rilancia l’errore', async t => {
     let guasto = false;
     const { vista, testi } = elenco(t, () => {

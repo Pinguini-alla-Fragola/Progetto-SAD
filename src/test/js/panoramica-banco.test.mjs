@@ -109,3 +109,44 @@ test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tu
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: panoramica }, documento);
     assert.equal(complete, 1, 'senza segnali persi non rilegge di nuovo');
 });
+
+test('chi passa a un altro riquadro durante la rilettura automatica resta su quello ridisegnato', async t => {
+    const body = new NodoFinto('body');
+    const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista', 'pan-comunicazioni']
+        .map(id => [id, new NodoFinto('div', { id })]));
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { value: {
+        activeElement: body, body, createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }),
+        getElementById: id => parti[id] ?? null
+    }, configurable: true });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    let trattieni = null;
+    t.mock.method(globalThis, 'fetch', async () => {
+        await trattieni;
+        return Response.json({ elementi: [], perStato: { CREATA: 2, PRESA_IN_CARICO: 1, IN_PROGRAMMAZIONE: 1 } });
+    });
+    const gestori = new Map();
+    seguiPanoramica(parti.panoramica, {
+        documento: new EventTarget(),
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna)
+    });
+    await gestori.get('richieste')({ automatica: true });
+    // Come nel browser: togliere i riquadri con il fuoco lo riporta al body.
+    const stati = parti['pan-stati'];
+    const sostituisci = stati.replaceChildren.bind(stati);
+    stati.replaceChildren = (...nodi) => {
+        const perso = stati.contains(document.activeElement);
+        sostituisci(...nodi);
+        if (perso) document.activeElement = body;
+    };
+    const riquadro = indice => stati.children[indice];
+
+    riquadro(0).focus();
+    let rilascia;
+    trattieni = new Promise(resolve => { rilascia = resolve; });
+    const lettura = gestori.get('richieste')({ automatica: true });
+    riquadro(1).focus();
+    rilascia();
+    await lettura;
+    assert.equal(document.activeElement, riquadro(1), 'il fuoco resta su «Presa in carico», scelto durante l’attesa');
+});
