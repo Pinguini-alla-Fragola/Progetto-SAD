@@ -102,9 +102,9 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">enum </span><span class="element-name type-name-label">ContenutoAiuto</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html" title="class or interface in java.lang" class="external-link">Enum</a>&lt;<a href="ContenutoAiuto.html" title="enum class in it.unina.picus.utenze.web">ContenutoAiuto</a>&gt;</span></div>
 <div class="block">Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto <code>/aiuto/</code> e un
-template omonimo in <code>templates/aiuto/</code>. Un contenuto pubblicato ha versione e data, mostrate dal menu e dalla
-pagina; uno ancora da approvare non le ha: il menu lo indica «In arrivo» senza collegamento e il suo indirizzo
-risponde 404. Per pubblicare una versione nuova si aggiornano insieme il testo del template, versione e data.</div>
+template omonimo in <code>templates/aiuto/</code>. Un contenuto pubblicato ha la data dell'ultimo aggiornamento,
+mostrata dalla pagina; uno ancora da approvare non la ha: il menu lo indica «In arrivo» senza collegamento e il suo
+indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la data.</div>
 </div>
 </section>
 <section class="summary">
@@ -121,12 +121,12 @@ risponde 404. Per pubblicare una versione nuova si aggiornano insieme il testo d
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ContenutoAiuto.PaginaAiuto.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ContenutoAiuto.PaginaAiuto</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Contenuto da mostrare: titolo, template e versione.</div>
+<div class="block">Contenuto da mostrare: titolo, template e data dell'ultimo aggiornamento.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ContenutoAiuto.Pubblicazione.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ContenutoAiuto.Pubblicazione</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Versione pubblicata di un contenuto.</div>
+<div class="block">Pubblicazione di un contenuto.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ContenutoAiuto.VoceAiuto.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a></code></div>

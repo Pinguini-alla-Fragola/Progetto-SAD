@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,boolean,java.lang.String,java.lang.String)" tabindex="0">VoceAiuto(String, boolean, String, String)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,boolean,java.lang.String)" tabindex="0">VoceAiuto(String, boolean, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -73,7 +73,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#titolo()" tabindex="0">titolo()</a></li>
 <li><a href="#pubblicata()" tabindex="0">pubblicata()</a></li>
 <li><a href="#indirizzo()" tabindex="0">indirizzo()</a></li>
-<li><a href="#versione()" tabindex="0">versione()</a></li>
 </ol>
 </li>
 </ol>
@@ -94,7 +93,6 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-titolo">titolo</span></code> - nome della voce</dd>
 <dd><code><span id="param-pubblicata">pubblicata</span></code> - <code>true</code> se il contenuto ha una pagina; altrimenti il menu mostra «In arrivo»</dd>
 <dd><code><span id="param-indirizzo">indirizzo</span></code> - pagina del contenuto, vuoto se non è pubblicato</dd>
-<dd><code><span id="param-versione">versione</span></code> - versione pubblicata, vuota se non è pubblicato</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -102,7 +100,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ContenutoAiuto.VoceAiuto</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo, boolean&nbsp;pubblicata, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ContenutoAiuto.VoceAiuto</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo, boolean&nbsp;pubblicata, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Voce del menu Aiuto nella testata.</div>
 </div>
@@ -117,10 +115,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,boolean,java.lang.String,java.lang.String)" class="member-name-link">VoceAiuto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,boolean,java.lang.String)" class="member-name-link">VoceAiuto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo,
  boolean&nbsp;pubblicata,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>VoceAiuto</code> record class.</div>
 </div>
@@ -168,11 +165,6 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versione()" class="member-name-link">versione</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-versione"><code>versione</code></a> record component.</div>
-</div>
 </div>
 </div>
 </div>
@@ -191,20 +183,18 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,boolean,java.lang.String,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,boolean,java.lang.String)">
 <h3>VoceAiuto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">VoceAiuto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo,
  boolean&nbsp;pubblicata,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</span></div>
 <div class="block">Creates an instance of a <code>VoceAiuto</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>titolo</code> - the value for the <a href="#param-titolo"><code>titolo</code></a> record component</dd>
 <dd><code>pubblicata</code> - the value for the <a href="#param-pubblicata"><code>pubblicata</code></a> record component</dd>
 <dd><code>indirizzo</code> - the value for the <a href="#param-indirizzo"><code>indirizzo</code></a> record component</dd>
-<dd><code>versione</code> - the value for the <a href="#param-versione"><code>versione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -299,19 +289,6 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-indirizzo"><code>indirizzo</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="versione()">
-<h3>versione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">versione</span>()</div>
-<div class="block">Returns the value of the <a href="#param-versione"><code>versione</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-versione"><code>versione</code></a> record component</dd>
 </dl>
 </div>
 </section>

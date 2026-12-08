@@ -9,13 +9,13 @@ import java.util.Optional;
 
 /**
  * Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto {@code /aiuto/} e un
- * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha versione e data, mostrate dal menu e dalla
- * pagina; uno ancora da approvare non le ha: il menu lo indica «In arrivo» senza collegamento e il suo indirizzo
- * risponde 404. Per pubblicare una versione nuova si aggiornano insieme il testo del template, versione e data.
+ * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha la data dell'ultimo aggiornamento,
+ * mostrata dalla pagina; uno ancora da approvare non la ha: il menu lo indica «In arrivo» senza collegamento e il suo
+ * indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la data.
  */
 <span class="fc" id="L16">enum ContenutoAiuto {</span>
 
-<span class="fc" id="L18">    MANUALE(&quot;manuale&quot;, &quot;Manuale d’uso&quot;, new Pubblicazione(&quot;1.2&quot;, LocalDate.of(2026, 12, 7))),</span>
+<span class="fc" id="L18">    MANUALE(&quot;manuale&quot;, &quot;Manuale d’uso&quot;, new Pubblicazione(LocalDate.of(2026, 12, 7))),</span>
 <span class="fc" id="L19">    COOKIE_POLICY(&quot;cookie-policy&quot;, &quot;Cookie policy&quot;),</span>
 <span class="fc" id="L20">    PRIVACY_POLICY(&quot;privacy-policy&quot;, &quot;Privacy policy&quot;);</span>
 
@@ -54,34 +54,33 @@ import java.util.Optional;
 
     private VoceAiuto voce() {
 <span class="fc bfc" id="L56" title="All 2 branches covered.">        return pubblicazione == null</span>
-<span class="fc" id="L57">                ? new VoceAiuto(titolo, false, &quot;&quot;, &quot;&quot;)</span>
-<span class="fc" id="L58">                : new VoceAiuto(titolo, true, &quot;/aiuto/&quot; + nome, pubblicazione.versione());</span>
+<span class="fc" id="L57">                ? new VoceAiuto(titolo, false, &quot;&quot;)</span>
+<span class="fc" id="L58">                : new VoceAiuto(titolo, true, &quot;/aiuto/&quot; + nome);</span>
     }
 
     /**
-     * Versione pubblicata di un contenuto.
+     * Pubblicazione di un contenuto.
      *
-     * @param versione numero di versione mostrato al lettore, per esempio {@code 1.0}
-     * @param data giorno da cui vale la versione
+     * @param data giorno dell'ultimo aggiornamento del testo
      */
-<span class="fc" id="L67">    record Pubblicazione(String versione, LocalDate data) {</span>
+<span class="fc" id="L66">    record Pubblicazione(LocalDate data) {</span>
 
-<span class="fc" id="L69">        private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter.ofPattern(&quot;d MMMM yyyy&quot;, Locale.ITALIAN);</span>
+<span class="fc" id="L68">        private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter.ofPattern(&quot;d MMMM yyyy&quot;, Locale.ITALIAN);</span>
 
         /** Data per esteso, per esempio «7 dicembre 2026». */
         String dataEstesa() {
-<span class="fc" id="L73">            return DATA_ESTESA.format(data);</span>
+<span class="fc" id="L72">            return DATA_ESTESA.format(data);</span>
         }
     }
 
     /**
-     * Contenuto da mostrare: titolo, template e versione.
+     * Contenuto da mostrare: titolo, template e data dell'ultimo aggiornamento.
      *
      * @param titolo titolo della pagina
      * @param vista nome del template
-     * @param pubblicazione versione e data
+     * @param pubblicazione data dell'ultimo aggiornamento
      */
-<span class="fc" id="L84">    record PaginaAiuto(String titolo, String vista, Pubblicazione pubblicazione) {}</span>
+<span class="fc" id="L83">    record PaginaAiuto(String titolo, String vista, Pubblicazione pubblicazione) {}</span>
 
     /**
      * Voce del menu Aiuto nella testata.
@@ -89,8 +88,7 @@ import java.util.Optional;
      * @param titolo nome della voce
      * @param pubblicata {@code true} se il contenuto ha una pagina; altrimenti il menu mostra «In arrivo»
      * @param indirizzo pagina del contenuto, vuoto se non è pubblicato
-     * @param versione versione pubblicata, vuota se non è pubblicato
      */
-<span class="fc" id="L94">    record VoceAiuto(String titolo, boolean pubblicata, String indirizzo, String versione) {}</span>
+<span class="fc" id="L92">    record VoceAiuto(String titolo, boolean pubblicata, String indirizzo) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

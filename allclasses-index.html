@@ -94,7 +94,7 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
-<div class="block">Proiezione per la testata delle pagine e per il tema dell'account.</div>
+<div class="block">Proiezione per la testata delle pagine e per tema e aspetto dell'account.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.NomeAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab1">
@@ -267,6 +267,14 @@ dei tracciati di monitoraggio (#246, #172, #41).</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/aggiornamenti/api/Argomento.html" title="enum class in it.unina.picus.aggiornamenti.api">Argomento</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Cosa il browser deve rileggere dopo un segnale.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/interno/dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="block">Aspetti dell'interfaccia: superfici chiare o scure, valgono per ogni <a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio"><code>TemaInterfaccia</code></a>.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/AspettoInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AspettoInterfacciaJpa</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Salva l'aspetto con il suo codice.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/AttivazioneController.html" title="class in it.unina.picus.utenze.web">AttivazioneController</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
@@ -971,11 +979,11 @@ suoi allegati a chi ha il permesso di vederli.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/ContenutoAiuto.PaginaAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.PaginaAiuto</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Contenuto da mostrare: titolo, template e versione.</div>
+<div class="block">Contenuto da mostrare: titolo, template e data dell'ultimo aggiornamento.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/ContenutoAiuto.Pubblicazione.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.Pubblicazione</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Versione pubblicata di un contenuto.</div>
+<div class="block">Pubblicazione di un contenuto.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
@@ -1885,6 +1893,14 @@ sull'oscuramento.</div>
 registrazione e rimozione delle passkey dell'account, gestione degli account del Banco, profilo dell'OPT e sblocco
 delle impostazioni.</div>
 </div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/OpzioniInterfaccia.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Temi e aspetti come li leggono l'API e la testata delle pagine: codice e nome di ognuno, nell'ordine degli enum.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="block">Un tema o un aspetto dell'elenco.</div>
+</div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/OraDiRoma.html" title="class in it.unina.picus.shared">OraDiRoma</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Lettura delle date e ore inserite nell'interfaccia, che indica sempre l'ora di Roma.</div>
@@ -2037,7 +2053,7 @@ caso non viene rifiutata nell'altro.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.html" title="interface in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab1">
-<div class="block">Dati personali dell'account mostrati nella testata delle pagine e tema dell'interfaccia che ha scelto.</div>
+<div class="block">Dati personali dell'account mostrati nella testata delle pagine, tema e aspetto dell'interfaccia che ha scelto.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
@@ -2964,7 +2980,7 @@ elenchi e consultazioni.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Legge la testata con una sola query per pagina e salva il tema con un solo aggiornamento.</div>
+<div class="block">Legge la testata con una sola query per pagina e salva tema e aspetto con un solo aggiornamento.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
@@ -3092,36 +3108,27 @@ tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disatti
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Tema dell'interfaccia dell'account autenticato.</div>
+<div class="block">Tema e aspetto dell'interfaccia dell'account autenticato.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Corpo della modifica: un numero, un booleano o un campo in più non diventano un tema.</div>
+<div class="block">Corpo della modifica: un numero, un booleano o un campo in più non diventano un tema o un aspetto.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Tema dell'account e temi fra cui può scegliere.</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/TemaAccountController.SceltaNonDisponibileException.html" title="class in it.unina.picus.utenze.web">TemaAccountController.SceltaNonDisponibileException</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
+<div class="block">Tema o aspetto assente o fuori dal suo elenco: l'errore indica ogni campo da correggere.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/TemaAccountController.TemaNonDisponibileException.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaNonDisponibileException</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
-<div class="block">Codice assente o fuori dall'elenco dei temi.</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="block">Tema e aspetto dell'account, con i temi e gli aspetti fra cui può scegliere.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
-<div class="block">Temi dell'interfaccia che un account può scegliere.</div>
+<div class="block">Temi dell'interfaccia che un account può scegliere: i colori di PICUS.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Salva il tema con il suo codice.</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TemiDisponibili.html" title="class in it.unina.picus.utenze.web">TemiDisponibili</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Elenco dei temi come lo leggono l'API e la testata delle pagine: codice e nome di ogni tema, nell'ordine
-dell'enum.</div>
-</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Un tema dell'elenco.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/TentativiAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">TentativiAvvisoEmail</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
@@ -3129,7 +3136,8 @@ dell'enum.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema da applicare già nell'HTML.</div>
+<div class="block">Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema e aspetto da applicare già
+nell'HTML.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">

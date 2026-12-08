@@ -24,11 +24,10 @@ import it.unina.picus.utenze.web.ContenutoAiuto.PaginaAiuto;
 <span class="fc" id="L24">        PaginaAiuto pagina = ContenutoAiuto.pagina(nome)</span>
 <span class="fc" id="L25">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
 <span class="fc" id="L26">        modello.addAttribute(&quot;titolo&quot;, pagina.titolo());</span>
-<span class="fc" id="L27">        modello.addAttribute(&quot;versione&quot;, pagina.pubblicazione().versione());</span>
-<span class="fc" id="L28">        modello.addAttribute(&quot;data&quot;, pagina.pubblicazione().data());</span>
-<span class="fc" id="L29">        modello.addAttribute(&quot;dataEstesa&quot;, pagina.pubblicazione().dataEstesa());</span>
-<span class="fc" id="L30">        modello.addAttribute(&quot;area&quot;, identita.ruolo().name().toLowerCase(Locale.ROOT));</span>
-<span class="fc" id="L31">        return pagina.vista();</span>
+<span class="fc" id="L27">        modello.addAttribute(&quot;data&quot;, pagina.pubblicazione().data());</span>
+<span class="fc" id="L28">        modello.addAttribute(&quot;dataEstesa&quot;, pagina.pubblicazione().dataEstesa());</span>
+<span class="fc" id="L29">        modello.addAttribute(&quot;area&quot;, identita.ruolo().name().toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L30">        return pagina.vista();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

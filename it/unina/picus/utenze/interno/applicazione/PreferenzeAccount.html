@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#intestazione(java.util.UUID)" tabindex="0">intestazione(UUID)</a></li>
-<li><a href="#scegliTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" tabindex="0">scegliTema(UUID, TemaInterfaccia)</a></li>
+<li><a href="#scegliInterfaccia(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)" tabindex="0">scegliInterfaccia(UUID, TemaInterfaccia, AspettoInterfaccia)</a></li>
 </ol>
 </li>
 </ol>
@@ -80,7 +80,7 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">PreferenzeAccount</span></div>
-<div class="block">Dati personali dell'account mostrati nella testata delle pagine e tema dell'interfaccia che ha scelto.</div>
+<div class="block">Dati personali dell'account mostrati nella testata delle pagine, tema e aspetto dell'interfaccia che ha scelto.</div>
 </div>
 </section>
 <section class="summary">
@@ -116,13 +116,14 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#intestazione(java.util.UUID)" class="member-name-link">intestazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Legge nome, ruolo, tema e versione dell'eventuale foto dell'account.</div>
+<div class="block">Legge nome, ruolo, tema, aspetto e versione dell'eventuale foto dell'account.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#scegliTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">scegliTema</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#scegliInterfaccia(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)" class="member-name-link">scegliInterfaccia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="../dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a>&nbsp;aspetto)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Salva il tema scelto dall'account.</div>
+<div class="block">Salva tema e aspetto scelti dall'account, sempre insieme.</div>
 </div>
 </div>
 </div>
@@ -143,7 +144,7 @@ loadScripts(document, 'script');</script>
 <h3>intestazione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a>&gt;</span>&nbsp;<span class="element-name">intestazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block">Legge nome, ruolo, tema e versione dell'eventuale foto dell'account.</div>
+<div class="block">Legge nome, ruolo, tema, aspetto e versione dell'eventuale foto dell'account.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - account della sessione</dd>
@@ -154,17 +155,19 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="scegliTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)">
-<h3>scegliTema</h3>
+<section class="detail" id="scegliInterfaccia(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)">
+<h3>scegliInterfaccia</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">scegliTema</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</span></div>
-<div class="block">Salva il tema scelto dall'account. Il chiamante passa sempre l'account della sessione: nessuno sceglie il tema
-per un altro.</div>
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">scegliInterfaccia</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="../dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a>&nbsp;aspetto)</span></div>
+<div class="block">Salva tema e aspetto scelti dall'account, sempre insieme. Il chiamante passa sempre l'account della sessione:
+nessuno sceglie l'interfaccia per un altro.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - account della sessione</dd>
 <dd><code>tema</code> - tema dell'elenco</dd>
+<dd><code>aspetto</code> - aspetto dell'elenco</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a></code> - se l'account non esiste più</dd>
 </dl>

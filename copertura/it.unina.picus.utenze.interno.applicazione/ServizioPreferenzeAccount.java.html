@@ -8,33 +8,35 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
+import it.unina.picus.utenze.interno.dominio.AspettoInterfaccia;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
-/** Legge la testata con una sola query per pagina e salva il tema con un solo aggiornamento. */
+/** Legge la testata con una sola query per pagina e salva tema e aspetto con un solo aggiornamento. */
 @Service
 @Transactional(readOnly = true)
 class ServizioPreferenzeAccount implements PreferenzeAccount {
 
     private final AccountRepository account;
 
-<span class="fc" id="L21">    ServizioPreferenzeAccount(AccountRepository account) {</span>
-<span class="fc" id="L22">        this.account = account;</span>
-<span class="fc" id="L23">    }</span>
+<span class="fc" id="L22">    ServizioPreferenzeAccount(AccountRepository account) {</span>
+<span class="fc" id="L23">        this.account = account;</span>
+<span class="fc" id="L24">    }</span>
 
     @Override
     public Optional&lt;Intestazione&gt; intestazione(UUID accountId) {
-<span class="fc" id="L27">        return account.findIntestazioneById(accountId)</span>
-<span class="fc" id="L28">                .map(letta -&gt; new Intestazione(accountId, letta.getNome(), letta.getRuolo(), letta.getTema(),</span>
-<span class="fc" id="L29">                        letta.getFotoVersione()));</span>
+<span class="fc" id="L28">        return account.findIntestazioneById(accountId)</span>
+<span class="fc" id="L29">                .map(letta -&gt; new Intestazione(accountId, letta.getNome(), letta.getRuolo(), letta.getTema(),</span>
+<span class="fc" id="L30">                        letta.getAspetto(), letta.getFotoVersione()));</span>
     }
 
     @Override
     @Transactional
-    public void scegliTema(UUID accountId, TemaInterfaccia tema) {
-<span class="nc bnc" id="L35" title="All 2 branches missed.">        if (account.aggiornaTema(accountId, Objects.requireNonNull(tema, &quot;tema obbligatorio&quot;)) == 0) {</span>
-<span class="nc" id="L36">            throw new UtenzaNonTrovataException(&quot;Account non trovato.&quot;);</span>
+    public void scegliInterfaccia(UUID accountId, TemaInterfaccia tema, AspettoInterfaccia aspetto) {
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (account.aggiornaInterfaccia(accountId, Objects.requireNonNull(tema, &quot;tema obbligatorio&quot;),</span>
+<span class="fc" id="L37">                Objects.requireNonNull(aspetto, &quot;aspetto obbligatorio&quot;)) == 0) {</span>
+<span class="nc" id="L38">            throw new UtenzaNonTrovataException(&quot;Account non trovato.&quot;);</span>
         }
-<span class="nc" id="L38">    }</span>
+<span class="fc" id="L40">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

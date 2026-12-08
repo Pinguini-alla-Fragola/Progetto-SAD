@@ -62,17 +62,19 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,java.util.List)" tabindex="0">TemaAccount(String, List)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.util.List,java.util.List)" tabindex="0">TemaAccount(String, String, List, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" tabindex="0">di(TemaInterfaccia)</a></li>
+<li><a href="#di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)" tabindex="0">di(TemaInterfaccia, AspettoInterfaccia)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#tema()" tabindex="0">tema()</a></li>
+<li><a href="#aspetto()" tabindex="0">aspetto()</a></li>
 <li><a href="#temi()" tabindex="0">temi()</a></li>
+<li><a href="#aspetti()" tabindex="0">aspetti()</a></li>
 </ol>
 </li>
 </ol>
@@ -91,7 +93,9 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-tema">tema</span></code> - codice del tema scelto</dd>
+<dd><code><span id="param-aspetto">aspetto</span></code> - codice dell'aspetto scelto</dd>
 <dd><code><span id="param-temi">temi</span></code> - temi disponibili, nell'ordine in cui mostrarli</dd>
+<dd><code><span id="param-aspetti">aspetti</span></code> - aspetti disponibili, nell'ordine in cui mostrarli</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -99,9 +103,9 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">TemaAccountController.TemaAccount</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;&nbsp;temi)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">TemaAccountController.TemaAccount</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;aspetto, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;&nbsp;temi, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;&nbsp;aspetti)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Tema dell'account e temi fra cui può scegliere.</div>
+<div class="block">Tema e aspetto dell'account, con i temi e gli aspetti fra cui può scegliere.</div>
 </div>
 </section>
 <section class="summary">
@@ -114,8 +118,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.util.List)" class="member-name-link">TemaAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;&nbsp;temi)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.util.List,java.util.List)" class="member-name-link">TemaAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;aspetto,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;&nbsp;temi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;&nbsp;aspetti)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>TemaAccount</code> record class.</div>
 </div>
@@ -133,8 +139,19 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aspetti()" class="member-name-link">aspetti</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-aspetti"><code>aspetti</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aspetto()" class="member-name-link">aspetto</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-aspetto"><code>aspetto</code></a> record component.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">di</a><wbr>(<a href="../interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)" class="member-name-link">di</a><wbr>(<a href="../interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="../interno/dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a>&nbsp;aspetto)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -151,7 +168,7 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tema"><code>tema</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#temi()" class="member-name-link">temi</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-temi"><code>temi</code></a> record component.</div>
@@ -179,16 +196,20 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,java.util.List)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,java.util.List,java.util.List)">
 <h3>TemaAccount</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">TemaAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;&nbsp;temi)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;aspetto,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;&nbsp;temi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;&nbsp;aspetti)</span></div>
 <div class="block">Creates an instance of a <code>TemaAccount</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>tema</code> - the value for the <a href="#param-tema"><code>tema</code></a> record component</dd>
+<dd><code>aspetto</code> - the value for the <a href="#param-aspetto"><code>aspetto</code></a> record component</dd>
 <dd><code>temi</code> - the value for the <a href="#param-temi"><code>temi</code></a> record component</dd>
+<dd><code>aspetti</code> - the value for the <a href="#param-aspetti"><code>aspetti</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -202,10 +223,11 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia)">
+<section class="detail" id="di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)">
 <h3>di</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></span>&nbsp;<span class="element-name">di</span><wbr><span class="parameters">(<a href="../interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</span></div>
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></span>&nbsp;<span class="element-name">di</span><wbr><span class="parameters">(<a href="../interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="../interno/dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a>&nbsp;aspetto)</span></div>
 </div>
 </section>
 </li>
@@ -270,14 +292,40 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
+<section class="detail" id="aspetto()">
+<h3>aspetto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">aspetto</span>()</div>
+<div class="block">Returns the value of the <a href="#param-aspetto"><code>aspetto</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-aspetto"><code>aspetto</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="temi()">
 <h3>temi</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;</span>&nbsp;<span class="element-name">temi</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;</span>&nbsp;<span class="element-name">temi</span>()</div>
 <div class="block">Returns the value of the <a href="#param-temi"><code>temi</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-temi"><code>temi</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aspetti()">
+<h3>aspetti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OpzioniInterfaccia.Opzione.html" title="class in it.unina.picus.utenze.web">OpzioniInterfaccia.Opzione</a>&gt;</span>&nbsp;<span class="element-name">aspetti</span>()</div>
+<div class="block">Returns the value of the <a href="#param-aspetti"><code>aspetti</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-aspetti"><code>aspetti</code></a> record component</dd>
 </dl>
 </div>
 </section>

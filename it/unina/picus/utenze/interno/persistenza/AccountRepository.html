@@ -70,7 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#findByRuolo(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">findByRuolo(RuoloUtente)</a></li>
 <li><a href="#findNomiByIdIn(java.util.Set)" tabindex="0">findNomiByIdIn(Set)</a></li>
 <li><a href="#findIntestazioneById(java.util.UUID)" tabindex="0">findIntestazioneById(UUID)</a></li>
-<li><a href="#aggiornaTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" tabindex="0">aggiornaTema(UUID, TemaInterfaccia)</a></li>
+<li><a href="#aggiornaInterfaccia(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)" tabindex="0">aggiornaInterfaccia(UUID, TemaInterfaccia, AspettoInterfaccia)</a></li>
 <li><a href="#aggiornaHash(java.util.UUID,java.lang.String)" tabindex="0">aggiornaHash(UUID, String)</a></li>
 <li><a href="#incrementaVersioneCredenzialiSeInvariata(java.util.UUID,long)" tabindex="0">incrementaVersioneCredenzialiSeInvariata(UUID, long)</a></li>
 <li><a href="#aggiornaHashSeInvariato(java.util.UUID,java.lang.String,java.lang.String)" tabindex="0">aggiornaHashSeInvariato(UUID, String, String)</a></li>
@@ -113,7 +113,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Accoun
 <div class="col-first odd-row-color"><code>static interface&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="AccountRepository.IntestazioneAccount.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Proiezione per la testata delle pagine e per il tema dell'account.</div>
+<div class="block">Proiezione per la testata delle pagine e per tema e aspetto dell'account.</div>
 </div>
 <div class="col-first even-row-color"><code>static interface&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="AccountRepository.NomeAccount.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a></code></div>
@@ -146,10 +146,12 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Accoun
 <div class="block">Sostituisce l'hash solo se è ancora quello che chi aggiorna ha letto e verificato.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiornaTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">aggiornaTema</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
- <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiornaInterfaccia(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)" class="member-name-link">aggiornaInterfaccia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="../dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a>&nbsp;aspetto)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Salva il tema scelto con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima.</div>
+<div class="block">Salva tema e aspetto insieme, con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima,
+intera.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#existsByEmailIgnoreCase(java.lang.String)" class="member-name-link">existsByEmailIgnoreCase</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
@@ -329,7 +331,7 @@ la scadenza si decide poi in memoria, con la stessa regola della scheda del Banc
 <section class="detail" id="findIntestazioneById(java.util.UUID)">
 <h3>findIntestazioneById</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select a.nome as nome, a.ruolo as ruolo, a.tema as tema, p.fotoVersione as fotoVersione\nfrom AccountJpa a left join ProfiloOptJpa p on p.accountId = a.id and a.ruolo = OPT\nwhere a.id = :id\n")
+<div class="member-signature"><span class="annotations">@Query("select a.nome as nome, a.ruolo as ruolo, a.tema as tema, a.aspetto as aspetto,\n    p.fotoVersione as fotoVersione\nfrom AccountJpa a left join ProfiloOptJpa p on p.accountId = a.id and a.ruolo = OPT\nwhere a.id = :id\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AccountRepository.IntestazioneAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a>&gt;</span>&nbsp;<span class="element-name">findIntestazioneById</span><wbr><span class="parameters">(@Param("id")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
 <div class="block">Legge i dati della testata e la versione della foto dell'OPT, senza caricare l'immagine.</div>
@@ -343,17 +345,20 @@ la scadenza si decide poi in memoria, con la stessa regola della scheda del Banc
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)">
-<h3>aggiornaTema</h3>
+<section class="detail" id="aggiornaInterfaccia(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia)">
+<h3>aggiornaInterfaccia</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Modifying(flushAutomatically=true,
            clearAutomatically=true)
-@Query("update AccountJpa a set a.tema = :tema where a.id = :id")
-</span><span class="return-type">int</span>&nbsp;<span class="element-name">aggiornaTema</span><wbr><span class="parameters">(@Param("id")
+@Query("update AccountJpa a set a.tema = :tema, a.aspetto = :aspetto where a.id = :id")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">aggiornaInterfaccia</span><wbr><span class="parameters">(@Param("id")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  @Param("tema")
- <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</span></div>
-<div class="block">Salva il tema scelto con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima.</div>
+ <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ @Param("aspetto")
+ <a href="../dominio/AspettoInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">AspettoInterfaccia</a>&nbsp;aspetto)</span></div>
+<div class="block">Salva tema e aspetto insieme, con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima,
+intera.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>1 se l'account esiste, 0 altrimenti</dd>

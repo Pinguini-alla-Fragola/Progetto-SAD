@@ -4,31 +4,30 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Temi dell'interfaccia che un account può scegliere. È l'unico elenco dei temi: API e pagine lo leggono da qui e il
+ * Temi dell'interfaccia che un account può scegliere: i colori di PICUS. Ogni tema si vede chiaro, scuro o automatico
+ * secondo l'{@link AspettoInterfaccia}, scelto a parte. È l'unico elenco dei temi: API e pagine lo leggono da qui e il
  * database controlla solo la forma del codice, quindi un tema nuovo si aggiunge con una costante e con i suoi colori
  * nei fogli di stile.
  */
-<span class="fc" id="L11">public enum TemaInterfaccia {</span>
+<span class="fc" id="L12">public enum TemaInterfaccia {</span>
 
-    /** Tema predefinito, l'aspetto storico di PICUS. */
-<span class="fc" id="L14">    CHIARO(&quot;Chiaro&quot;),</span>
-    /** Superfici scure e testi chiari. */
-<span class="fc" id="L16">    SCURO(&quot;Scuro&quot;),</span>
-    /** Chiaro o scuro secondo l'impostazione del dispositivo. */
-<span class="fc" id="L18">    DISPOSITIVO(&quot;Come il dispositivo&quot;);</span>
+    /** Tema predefinito, blu e arancio: i colori storici di PICUS. */
+<span class="fc" id="L15">    PINGUINI_ALLA_FRAGOLA(&quot;Pinguini alla Fragola&quot;),</span>
+    /** Verde e arancio, i colori del Banco Alimentare della Campania, senza il suo logo. */
+<span class="fc" id="L17">    BANCO_ALIMENTARE(&quot;Banco Alimentare della Campania&quot;);</span>
 
     /** Tema di chi non ne ha scelto uno. */
-<span class="fc" id="L21">    public static final TemaInterfaccia PREDEFINITO = CHIARO;</span>
+<span class="fc" id="L20">    public static final TemaInterfaccia PREDEFINITO = PINGUINI_ALLA_FRAGOLA;</span>
 
     private final String etichetta;
 
-<span class="fc" id="L25">    TemaInterfaccia(String etichetta) {</span>
-<span class="fc" id="L26">        this.etichetta = etichetta;</span>
-<span class="fc" id="L27">    }</span>
+<span class="fc" id="L24">    TemaInterfaccia(String etichetta) {</span>
+<span class="fc" id="L25">        this.etichetta = etichetta;</span>
+<span class="fc" id="L26">    }</span>
 
     /** @return nome del tema mostrato all'utente */
     public String etichetta() {
-<span class="fc" id="L31">        return etichetta;</span>
+<span class="fc" id="L30">        return etichetta;</span>
     }
 
     /**
@@ -38,7 +37,7 @@ import java.util.Optional;
      * @return il tema, oppure vuoto se il codice non è nell'elenco
      */
     public static Optional&lt;TemaInterfaccia&gt; conCodice(String codice) {
-<span class="fc" id="L41">        return Arrays.stream(values()).filter(tema -&gt; tema.name().equals(codice)).findFirst();</span>
+<span class="fc" id="L40">        return Arrays.stream(values()).filter(tema -&gt; tema.name().equals(codice)).findFirst();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

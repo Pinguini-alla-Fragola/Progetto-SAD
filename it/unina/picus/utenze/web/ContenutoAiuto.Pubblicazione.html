@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,java.time.LocalDate)" tabindex="0">Pubblicazione(String, LocalDate)</a></li>
+<li><a href="#%3Cinit%3E(java.time.LocalDate)" tabindex="0">Pubblicazione(LocalDate)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,7 +71,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
-<li><a href="#versione()" tabindex="0">versione()</a></li>
 <li><a href="#data()" tabindex="0">data()</a></li>
 </ol>
 </li>
@@ -90,8 +89,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-versione">versione</span></code> - numero di versione mostrato al lettore, per esempio <code>1.0</code></dd>
-<dd><code><span id="param-data">data</span></code> - giorno da cui vale la versione</dd>
+<dd><code><span id="param-data">data</span></code> - giorno dell'ultimo aggiornamento del testo</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -99,9 +97,9 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ContenutoAiuto.Pubblicazione</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;data)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ContenutoAiuto.Pubblicazione</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;data)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Versione pubblicata di un contenuto.</div>
+<div class="block">Pubblicazione di un contenuto.</div>
 </div>
 </section>
 <section class="summary">
@@ -114,8 +112,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.time.LocalDate)" class="member-name-link">Pubblicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;data)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.time.LocalDate)" class="member-name-link">Pubblicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;data)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>Pubblicazione</code> record class.</div>
 </div>
@@ -158,11 +155,6 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versione()" class="member-name-link">versione</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-versione"><code>versione</code></a> record component.</div>
-</div>
 </div>
 </div>
 </div>
@@ -181,15 +173,13 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,java.time.LocalDate)">
+<section class="detail" id="&lt;init&gt;(java.time.LocalDate)">
 <h3>Pubblicazione</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">Pubblicazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;data)</span></div>
+<div class="member-signature"><span class="element-name">Pubblicazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;data)</span></div>
 <div class="block">Creates an instance of a <code>Pubblicazione</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>versione</code> - the value for the <a href="#param-versione"><code>versione</code></a> record component</dd>
 <dd><code>data</code> - the value for the <a href="#param-data"><code>data</code></a> record component</dd>
 </dl>
 </div>
@@ -255,19 +245,6 @@ loadScripts(document, 'script');</script>
 <dd><code>o</code> - the object with which to compare</dd>
 <dt>Returns:</dt>
 <dd><code>true</code> if this object is the same as the <code>o</code> argument; <code>false</code> otherwise.</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="versione()">
-<h3>versione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">versione</span>()</div>
-<div class="block">Returns the value of the <a href="#param-versione"><code>versione</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-versione"><code>versione</code></a> record component</dd>
 </dl>
 </div>
 </section>

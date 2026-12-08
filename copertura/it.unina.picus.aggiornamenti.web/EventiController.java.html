@@ -56,7 +56,7 @@ class EventiController {
 <span class="fc" id="L56">        Connessione connessione = aperta.get();</span>
 <span class="fc" id="L57">        emitter.onCompletion(() -&gt; registro.chiudi(connessione));</span>
 <span class="pc" id="L58">        emitter.onTimeout(() -&gt; registro.chiudi(connessione));</span>
-<span class="pc" id="L59">        emitter.onError(errore -&gt; registro.chiudi(connessione));</span>
+<span class="fc" id="L59">        emitter.onError(errore -&gt; registro.chiudi(connessione));</span>
         // nginx: niente buffering per questa risposta (Caddy invia subito text/event-stream da solo)
 <span class="fc" id="L61">        return ResponseEntity.ok().header(&quot;X-Accel-Buffering&quot;, &quot;no&quot;).body(emitter);</span>
     }
