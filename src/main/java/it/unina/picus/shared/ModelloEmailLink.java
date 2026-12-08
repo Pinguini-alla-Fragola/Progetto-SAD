@@ -281,9 +281,12 @@ public final class ModelloEmailLink {
 
     /**
      * Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
-     * «90 minuti», «45 secondi».
+     * «90 minuti», «45 secondi»; sotto il secondo, che la proprietà {@code Duration} ammette, «meno di un secondo».
      */
     static String inParole(Duration durata) {
+        if (durata.toSeconds() < 1) {
+            return "meno di un secondo";
+        }
         if (durata.toSecondsPart() != 0) {
             long secondi = durata.toSeconds();
             return secondi + (secondi == 1 ? " secondo" : " secondi");
