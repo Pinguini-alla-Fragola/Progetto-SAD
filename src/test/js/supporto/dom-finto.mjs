@@ -70,10 +70,30 @@ export class NodoFinto {
         for (const nodo of nodi) {
             if (nodo == null) continue;
             const figlio = typeof nodo === 'object' ? nodo : Object.assign(new NodoFinto('#text'), { _testo: String(nodo) });
+            // Come nel DOM, un nodo già inserito altrove si sposta.
+            if (figlio.parentElement && figlio.parentElement !== this) figlio.remove?.();
             figlio.parentElement = this;
             this.children.push(figlio);
         }
     }
+    /** Inserisce i nodi subito prima di questo, nello stesso genitore. */
+    before(...nodi) {
+        const genitore = this.parentElement;
+        if (!genitore) return;
+        const indice = genitore.children.indexOf(this);
+        for (const nodo of nodi) {
+            nodo.remove?.();
+            nodo.parentElement = genitore;
+        }
+        genitore.children.splice(indice, 0, ...nodi);
+    }
+    get firstElementChild() { return this._primoFiglio ?? this.children.find(figlio => figlio.tagName !== '#TEXT') ?? null; }
+    set firstElementChild(nodo) { this._primoFiglio = nodo; }
+    get lastElementChild() { return this.children.findLast(figlio => figlio.tagName !== '#TEXT') ?? null; }
+    /** Le opzioni di un select, come HTMLSelectElement.options. */
+    get options() { return this._opzioni ?? this.discendenti().filter(figlio => figlio.tagName === 'OPTION'); }
+    set options(valore) { this._opzioni = valore; }
+    select() {}
     prepend(...nodi) {
         for (const nodo of [...nodi].reverse()) {
             nodo.parentElement = this;
@@ -136,4 +156,35 @@ export class NodoFinto {
     discendenti() {
         return this.children.flatMap(figlio => [figlio, ...(figlio.discendenti?.() ?? [])]);
     }
+}
+
+
+/** Come new Option(testo, valore) del browser. */
+export class OpzioneFinta extends NodoFinto {
+    constructor(testo = '', valore = testo) {
+        super('option');
+        this.textContent = testo;
+        this.value = valore;
+    }
+}
+
+/**
+ * MutationObserver ridotto: per {@code childList} avvisa dopo ogni append o replaceChildren del nodo osservato; gli
+ * altri cambi non li segue.
+ */
+export class OsservatoreFinto {
+    constructor(avvisa) { this.avvisa = avvisa; }
+
+    observe(nodo, { childList = false } = {}) {
+        if (!childList) return;
+        for (const metodo of ['append', 'replaceChildren']) {
+            const originale = nodo[metodo].bind(nodo);
+            nodo[metodo] = (...nodi) => {
+                originale(...nodi);
+                this.avvisa([]);
+            };
+        }
+    }
+
+    disconnect() {}
 }

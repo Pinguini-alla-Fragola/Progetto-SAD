@@ -217,7 +217,7 @@ class RiscontriComunicazioneIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("AC2 - ogni voce espone solo account, nome, comune e data della conferma")
+    @DisplayName("AC2 - ogni voce espone solo account, nome, tipo, comune e data della conferma")
     void ac2_soloICampiPrevisti() throws Exception {
         UUID id = inviaAGruppo("GRUPPO_OPT", optA, optB);
         conferma(optA, id);
@@ -226,8 +226,9 @@ class RiscontriComunicazioneIntegrazioneTest {
 
         assertThat(voci).allSatisfy(voce -> {
             assertThat(voce.keySet())
-                    .containsExactlyInAnyOrder("destinatarioId", "nomeVisualizzato", "comune", "confermataIl");
-            assertThat(voce).containsEntry("comune", "Napoli");
+                    .containsExactlyInAnyOrder("destinatarioId", "nomeVisualizzato", "tipo", "comune",
+                            "confermataIl");
+            assertThat(voce).containsEntry("comune", "Napoli").containsEntry("tipo", "OPT");
         });
     }
 
