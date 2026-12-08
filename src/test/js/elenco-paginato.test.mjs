@@ -465,6 +465,32 @@ test('con un’azione di una riga in corso la rilettura automatica aspetta che f
     assert.equal(richieste.length, 2);
 });
 
+test('la rilettura automatica arriva come tale a leggi e a primaDiMostrare, anche dopo l’attesa di un’azione', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const letture = [];
+    const mostrate = [];
+    const { vista } = elenco(t, null, {
+        leggi: async (parametri, opzioni) => {
+            letture.push(opzioni);
+            return { righe: righeConAzioni('r1'), pagina: 0, dimensione: 20, totale: 1 };
+        },
+        primaDiMostrare: (pagina, opzioni) => { mostrate.push(opzioni); }
+    });
+    await vista.carica();
+    await vista.aggiorna({ chiesta: false, automatica: true });
+    await vista.aggiorna({ chiesta: true, automatica: false });
+    const azione = vista.voci.children[0].children[1];
+    azione.disabled = true;
+    await vista.aggiorna({ chiesta: false, automatica: true });
+    azione.disabled = false;
+    t.mock.timers.tick(ATTESA_AZIONE_MS);
+    await new Promise(resolve => setImmediate(resolve));
+
+    const attese = [false, true, false, true].map(automatica => ({ automatica }));
+    assert.deepEqual(letture, attese, 'la lettura iniziale e quella chiesta con «Ricarica» sono attività dell’utente');
+    assert.deepEqual(mostrate, attese);
+});
+
 test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’ordine del server', async () => {
     const indirizzi = [];
     const elementi = await leggiTutteLePagine('/api/utenze/rubrica', { ruolo: 'OPT' }, async indirizzo => {

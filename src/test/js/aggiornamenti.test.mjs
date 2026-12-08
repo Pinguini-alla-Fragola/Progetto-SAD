@@ -86,7 +86,6 @@ function pagina({ visibile = true } = {}) {
 function prepara(t, { visibile = true, sessione = async () => ({ nonLette: 0 }) } = {}) {
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     const flussi = [];
-    const automatici = [];
     const verifiche = [];
     const parti = pagina({ visibile });
     const aggiornamenti = creaAggiornamenti({
@@ -96,18 +95,14 @@ function prepara(t, { visibile = true, sessione = async () => ({ nonLette: 0 }) 
             flussi.push(flusso);
             return flusso;
         },
-        verifica: () => {
-            verifiche.push(Date.now());
+        verifica: opzioni => {
+            verifiche.push(opzioni);
             return sessione();
-        },
-        automatico: async aggiornamento => {
-            automatici.push(aggiornamento);
-            return aggiornamento();
         },
         casuale: () => 0
     });
     const ultimo = () => flussi.at(-1);
-    return { aggiornamenti, flussi, ultimo, automatici, verifiche, ...parti };
+    return { aggiornamenti, flussi, ultimo, verifiche, ...parti };
 }
 
 /** Lascia finire le letture asincrone partite dai timer. */
@@ -215,12 +210,14 @@ test('le viste di una pagina caricata in secondo piano rileggono quando il fluss
 });
 
 test('un segnale durante una lettura ne fa partire un’altra sola, subito dopo, come aggiornamento automatico', async t => {
-    const { aggiornamenti, ultimo, automatici } = prepara(t);
+    const { aggiornamenti, ultimo } = prepara(t);
     aggiornamenti.avvia();
     let rilascia;
     let letture = 0;
-    aggiornamenti.iscrivi('contatti', () => {
+    const occasioni = [];
+    aggiornamenti.iscrivi('contatti', occasione => {
         letture += 1;
+        occasioni.push(occasione);
         return letture === 1 ? new Promise(fine => { rilascia = fine; }) : undefined;
     });
     ultimo().invia('pronto');
@@ -235,7 +232,7 @@ test('un segnale durante una lettura ne fa partire un’altra sola, subito dopo,
     rilascia();
     await finisci();
     assert.equal(letture, 2, 'i segnali arrivati durante la lettura diventano una sola lettura successiva');
-    assert.equal(automatici.length, 1, 'le letture partono dentro un aggiornamento automatico');
+    assert.ok(occasioni.every(({ automatica }) => automatica), 'le letture sono aggiornamenti automatici');
 });
 
 test('un errore di una vista resta nella console e non ferma le altre', async t => {
@@ -359,7 +356,7 @@ test('un errore HTTP riprova con attesa crescente dopo aver controllato la sessi
     ultimo().errore(2);
     assert.equal(flussi.length, 1);
     await avanza(t, ATTESA_MINIMA / 2);
-    assert.equal(verifiche.length, 1);
+    assert.deepEqual(verifiche, [{ automatica: true }], 'il controllo della sessione non conta come attività');
     assert.equal(flussi.length, 2);
 
     ultimo().errore(2);
@@ -500,7 +497,7 @@ test('«Ricarica» rilegge le viste dicendo che l’ha chiesto chi usa la pagina
     await avanza(t, ACCORPAMENTO);
     ricarica.click();
     await avanza(t, ACCORPAMENTO);
-    assert.deepEqual(occasioni, [{ chiesta: false }, { chiesta: true }]);
+    assert.deepEqual(occasioni, [{ chiesta: false, automatica: true }, { chiesta: true, automatica: false }]);
 });
 
 test('una vista con novità da non mostrare da sola tiene «Non aggiornato» anche con il flusso attivo', async t => {

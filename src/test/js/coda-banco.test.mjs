@@ -206,3 +206,56 @@ test('un’apertura non registrata resta un errore nel registro, senza fermare l
     assert.equal(avvisi.mock.callCount(), 1);
     assert.equal(avvisi.mock.calls[0].arguments[0], 'Apertura della coda non registrata');
 });
+
+test('la Coda riletta da un segnale lo dice anche alla registrazione dell’apertura, che non conta come attività', async () => {
+    const d = dashboard();
+    const iscrizioni = [];
+    const riletture = [];
+    const segnate = [];
+    let primaDiMostrare;
+    await seguiCodaBanco(d.doc, {
+        ...d,
+        carica: async (area, opzioni) => { primaDiMostrare = opzioni.primaDiMostrare; },
+        segna: async (documento, opzioni) => { segnate.push(opzioni); },
+        aggiorna: async (area, occasione) => { riletture.push(occasione); },
+        segui: (argomenti, aggiorna) => iscrizioni.push(aggiorna)
+    });
+    await iscrizioni[0]({ chiesta: false, automatica: true });
+    assert.deepEqual(riletture, [{ chiesta: false, automatica: true }]);
+    primaDiMostrare({}, { automatica: true });
+    primaDiMostrare({});
+    assert.deepEqual(segnate, [{ automatica: true }, { automatica: false }]);
+
+    const chiamate = [];
+    const leggi = async (url, opzioni) => {
+        chiamate.push(opzioni);
+        return { nuove: 0 };
+    };
+    await segnaCodaAperta(d.doc, { leggi, automatica: true });
+    assert.deepEqual(chiamate, [{ method: 'POST', automatica: true }]);
+});
+
+test('il contatore riletto da un segnale non conta come attività; una lettura accodata sì, se la chiede chi usa la pagina',
+    async () => {
+        const doc = documentoFinto();
+        const voce = Object.assign(new NodoFinto('a', { href: '/banco/dashboard#richieste' }), { ownerDocument: doc });
+        doc.querySelectorAll = selettore => (selettore.includes('a[href$="#richieste"]') ? [voce] : []);
+        const letture = [];
+        const leggi = (url, opzioni) => new Promise(rispondi => {
+            letture.push({ automatica: opzioni.automatica, rispondi: () => rispondi({ nuove: 0 }) });
+        });
+
+        const aggiorna = avviaRichiesteNuove(doc, { leggi });
+        await attendi();
+        void aggiorna({ chiesta: false, automatica: true });
+        letture[0].rispondi();
+        await attendi();
+        void aggiorna({ chiesta: false, automatica: true });
+        void aggiorna(new Event('click'));
+        letture[1].rispondi();
+        await attendi();
+        letture[2].rispondi();
+        await attendi();
+        assert.deepEqual(letture.map(({ automatica }) => automatica), [false, true, false],
+            'la prima lettura è dell’avvio, la seconda segue un segnale, la terza anche un clic');
+    });
