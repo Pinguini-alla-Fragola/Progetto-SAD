@@ -3,11 +3,16 @@ package it.unina.picus.utenze.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.Timestamp;
 import java.text.Normalizer;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +32,10 @@ import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /**
  * Elenco Account del Banco su PostgreSQL: ricerca, filtri e ordine valgono su tutto l'elenco e il server restituisce
@@ -50,6 +58,7 @@ class ElencoAccountBancoPostgresTest {
     private PlatformTransactionManager transazioni;
 
     private DatiSintetici dati;
+    private UUID banco;
     private UUID mensa;
     private UUID caritas;
     private UUID anna;
@@ -59,7 +68,7 @@ class ElencoAccountBancoPostgresTest {
     void prepara() {
         svuotaDati();
         dati = new DatiSintetici(jdbc);
-        dati.banco("Banco di prova");
+        banco = dati.banco("Banco di prova");
         mensa = dati.opt("Mensa San Gennaro", "portici");
         caritas = dati.opt("caritas diocesana", "napoli");
         luca = dati.operatore("Luca Verdi", "ESTERNO_PAGATO_BANCO", "pozzuoli", false);
@@ -216,6 +225,68 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Ogni riga dice quando e da chi è nato l'account e qual è l'ultimo link di attivazione ancora da usare")
+    void creazioneEInvito() {
+        Instant creata = Instant.parse("2026-11-02T09:30:00Z");
+        jdbc.update("update utenze_account set creato_il = ?, creato_da = ? where id = ?",
+                Timestamp.from(creata), banco, mensa);
+        jdbc.update("update utenze_account set creato_il = null where id = ?", caritas);
+        dati.impostaStatoAccount(anna, "IN_ATTESA_DI_ATTIVAZIONE");
+        Instant primo = Instant.parse("2026-12-01T08:00:00Z");
+        Instant secondo = Instant.parse("2026-12-03T10:15:00Z");
+        link(anna, 1, primo, null);
+        link(anna, 2, secondo, null);
+        link(luca, 1, primo, primo.plus(Duration.ofHours(1)));
+
+        Map<UUID, AccountAmministrativo> righe = cerca("").elementi().stream()
+                .collect(Collectors.toMap(AccountAmministrativo::id, account -> account));
+
+        assertThat(righe.get(mensa).creazione()).isEqualTo(new Creazione(creata, "Banco di prova"));
+        assertThat(righe.get(caritas).creazione()).as("account nato prima che si registrasse")
+                .isEqualTo(new Creazione(null, null));
+        assertThat(righe.get(anna).invito()).as("vale solo l'ultimo link emesso")
+                .isEqualTo(new Invito(secondo, secondo.plus(Duration.ofHours(72))));
+        assertThat(righe.get(luca).invito()).as("ultimo link già usato").isNull();
+        assertThat(righe.get(mensa).invito()).as("nessun link").isNull();
+    }
+
+    @Test
+    @DisplayName("Recapiti e orari del profilo arrivano nella riga insieme a provenienza, link di attivazione e revoca")
+    void profiloCreazioneInvitoERevocaInsieme() {
+        profilo(mensa, "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it", "lun–ven 9–13");
+        profilo(caritas, "Luca", "Russo", null, null, "sab 10–12");
+        Instant creata = Instant.parse("2026-11-02T09:30:00Z");
+        jdbc.update("update utenze_account set creato_il = ?, creato_da = ? where id = ?",
+                Timestamp.from(creata), banco, mensa);
+        dati.impostaStatoAccount(mensa, "IN_ATTESA_DI_ATTIVAZIONE");
+        Instant inviato = Instant.parse("2026-12-05T08:12:00Z");
+        link(mensa, 1, inviato, null);
+        Instant revocata = Instant.now().minus(Duration.ofDays(10)).truncatedTo(ChronoUnit.SECONDS);
+        jdbc.update("update utenze_account set stato = 'REVOCATO', revocato_il = ? where id = ?",
+                Timestamp.from(revocata), caritas);
+        UUID senzaProfilo = dati.opt("Parrocchia del Carmine", "napoli");
+
+        Map<UUID, AccountAmministrativo> righe = cerca("").elementi().stream()
+                .collect(Collectors.toMap(AccountAmministrativo::id, account -> account));
+
+        AccountAmministrativo daAttivare = righe.get(mensa);
+        assertThat(daAttivare.referente())
+                .isEqualTo(new ReferenteOpt("Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"));
+        assertThat(daAttivare.orariApertura()).isEqualTo("lun–ven 9–13");
+        assertThat(daAttivare.creazione()).isEqualTo(new Creazione(creata, "Banco di prova"));
+        assertThat(daAttivare.invito()).isEqualTo(new Invito(inviato, inviato.plus(Duration.ofHours(72))));
+        assertThat(daAttivare.revoca()).isNull();
+        AccountAmministrativo revocato = righe.get(caritas);
+        assertThat(revocato.referente()).isEqualTo(new ReferenteOpt("Luca", "Russo", null, null));
+        assertThat(revocato.orariApertura()).isEqualTo("sab 10–12");
+        assertThat(revocato.revoca().il()).isEqualTo(revocata);
+        assertThat(revocato.revoca().profiloConservato()).isTrue();
+        assertThat(revocato.invito()).isNull();
+        assertThat(righe.get(senzaProfilo).referente()).isNull();
+        assertThat(righe.get(senzaProfilo).orariApertura()).isNull();
+    }
+
+    @Test
     @DisplayName("Gli altri moduli trovano gli account di un ruolo per nome, anche revocati, senza caratteri jolly")
     void ricercaPerNomeDegliAltriModuli() {
         assertThat(nomiAccount.cercaPerNome("ERDI", RuoloUtente.OPERATORE)).containsExactly(luca);
@@ -223,6 +294,25 @@ class ElencoAccountBancoPostgresTest {
         assertThat(nomiAccount.cercaPerNome("Verdi", RuoloUtente.OPT)).isEmpty();
         assertThat(nomiAccount.cercaPerNome("%", RuoloUtente.OPERATORE)).isEmpty();
         assertThat(nomiAccount.cercaPerNome("banco", RuoloUtente.BANCO)).hasSize(1);
+    }
+
+    private void profilo(UUID opt, String nome, String cognome, String telefono, String email, String orari) {
+        jdbc.update("""
+                update utenze_profili_opt
+                set referente_nome = ?, referente_cognome = ?, referente_telefono = ?, referente_email = ?,
+                    orari_apertura = ?
+                where account_id = ?
+                """, nome, cognome, telefono, email, orari, opt);
+    }
+
+    private void link(UUID account, long ordine, Instant emesso, Instant usato) {
+        jdbc.update("""
+                insert into utenze_token_attivazione
+                    (id, account_id, token_hash, scadenza, creato_il, usato_il, da_importazione_opt, ordine_emissione)
+                values (?, ?, ?, ?, ?, ?, false, ?)
+                """, UUID.randomUUID(), account, UUID.randomUUID().toString(),
+                Timestamp.from(emesso.plus(Duration.ofHours(72))), Timestamp.from(emesso),
+                usato == null ? null : Timestamp.from(usato), ordine);
     }
 
     private Pagina<AccountAmministrativo> cerca(String testo) {

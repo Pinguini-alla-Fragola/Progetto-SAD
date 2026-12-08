@@ -128,6 +128,16 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("La pagina arriva con il tema e l'aspetto scelti dall'account su <html>")
+    void paginaConTemaEAspetto() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+        come(optA).put("/api/account/tema", "{\"tema\": \"BANCO_ALIMENTARE\", \"aspetto\": \"SCURO\"}")
+                .andExpect(status().isOk());
+
+        assertThat(pagina(optA, id)).contains("data-tema=\"BANCO_ALIMENTARE\"", "data-aspetto=\"SCURO\"");
+    }
+
+    @Test
     @DisplayName("Chi non è fra i destinatari riceve il diniego, anche per una comunicazione inesistente")
     void estranei() throws Exception {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);

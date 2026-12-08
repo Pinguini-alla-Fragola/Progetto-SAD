@@ -18,6 +18,7 @@ import it.unina.picus.utenze.interno.dominio.RegistroOperatori.OperatoreRegistra
 import it.unina.picus.utenze.interno.dominio.RegolaUnicita;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.dominio.ValidatoreDatiOperatore;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
 /** Coordina i passi della creazione: permesso, pulizia dei dati, controlli, registrazione e link di attivazione. */
 @Service
@@ -28,13 +29,15 @@ class ServizioCreazioneOperatori implements CreazioneOperatori {
     private final RegistroOperatori registro;
     private final PasswordEncoder encoder;
     private final AttivazioneUtenzaService attivazione;
+    private final AccountRepository accounts;
 
     ServizioCreazioneOperatori(ValidatoreDatiOperatore validatore, RegistroOperatori registro,
-            PasswordEncoder encoder, AttivazioneUtenzaService attivazione) {
+            PasswordEncoder encoder, AttivazioneUtenzaService attivazione, AccountRepository accounts) {
         this.validatore = validatore;
         this.registro = registro;
         this.encoder = encoder;
         this.attivazione = attivazione;
+        this.accounts = accounts;
     }
 
     @Override
@@ -47,6 +50,7 @@ class ServizioCreazioneOperatori implements CreazioneOperatori {
         }
         try {
             OperatoreRegistrato registrato = registro.registra(dati, passwordInutilizzabile());
+            accounts.findById(registrato.id()).orElseThrow().registraAutore(attore.accountId());
             // Il link nasce nella stessa transazione dell'account: o esistono entrambi o nessuno dei due.
             DatiInvioAttivazione invito = attivazione.rigeneraTokenPerAccount(registrato.id(), RuoloUtente.OPERATORE);
             return new OperatoreCreato(registrato.id(), registrato.nomeVisualizzato(), registrato.email(), invito);

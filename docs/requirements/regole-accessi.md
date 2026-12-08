@@ -17,7 +17,7 @@ Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia
 | Referente dell'OPT (#402) | L'OPT legge e cambia nome e cognome del referente dal proprio profilo (`GET` e `PUT /api/opt/profilo/referente`), sempre e solo per l'organizzazione della sessione. Entrambi obbligatori, al massimo 80 caratteri, solo lettere, spazi, apostrofi, punti e trattini; spazi ripuliti. Account, email di accesso e richieste restano gli stessi. Il Banco vede il referente nell'elenco Account, nella scheda e nella rubrica |
 | Email di accesso di un'OPT (#406) | Solo il Banco (`PUT /api/opt/{id}/email`), per un'OPT attiva o in attesa; un'OPT revocata va prima riattivata. L'indirizzo deve essere libero, anche fra gli account revocati (409 sul campo `email`). Il cambio avviene sotto il lock dell'account e chiude i link di attivazione e di recupero emessi prima; un link chiesto in parallelo con il vecchio indirizzo non parte. Un'OPT attiva entra con il nuovo indirizzo e la stessa password, sessioni e passkey restano valide; un'OPT in attesa riceve subito un nuovo link al nuovo indirizzo |
 | Riattivazione (#410) | Solo il Banco (`POST /api/opt/{id}/riattiva` e `/api/operatori/{id}/riattiva`), per un account revocato del ruolo indicato, sulla stessa utenza e con la stessa email. Torna attivo se aveva già scelto una password, altrimenti in attesa con un nuovo link di attivazione. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un nuovo accesso. Una seconda riattivazione dello stesso account risponde 409 |
-| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
+| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, orari, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
 
 ## Policy proposta e link
 
@@ -58,9 +58,9 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 
 ## Dati e import CSV
 
-Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
+Campi della OPT: codice struttura, nome, comune ed email; il codice fiscale non si chiede. Per l’operatore sono nome/cognome, email, telefono facoltativo, codice fiscale (16 lettere o cifre, senza verifica del carattere di controllo), tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
 
-CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale`, `email`:
+CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `email`. Prima dell’importazione il Banco vede l’esito previsto di ogni riga, senza che nulla venga salvato:
 
 - File illeggibile o colonna mancante: nessuna riga importata.
 - Righe invalide scartate, valide importate; report con riga e motivo. Tutte le righe coinvolte in duplicati interni scartate.

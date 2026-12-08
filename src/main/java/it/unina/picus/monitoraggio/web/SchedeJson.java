@@ -1,0 +1,130 @@
+package it.unina.picus.monitoraggio.web;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import it.unina.picus.monitoraggio.interno.applicazione.ModuloScheda;
+import it.unina.picus.monitoraggio.interno.applicazione.StoricoSchede;
+import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
+import it.unina.picus.monitoraggio.interno.dominio.Attivita;
+import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
+import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+
+/** Corpi JSON delle schede trimestrali, in ingresso e in uscita. */
+final class SchedeJson {
+
+    private SchedeJson() {
+    }
+
+    /**
+     * Dati della scheda inviati da operatori e OPT. Le OPT mandano solo l'attività. Un numero mancante arriva al caso
+     * d'uso, che lo segnala sul suo campo insieme agli altri errori.
+     *
+     * @param inquadramento dati di nascita e inquadramento dell'operatore
+     * @param ore ore prestate nel trimestre dall'operatore
+     * @param attivita numeri dell'attività del trimestre
+     */
+    @JsonRigoroso(campo = "scheda", messaggio = "Usa solo i campi inquadramento, ore e attivita.")
+    record DatiJson(
+            @FormatoJson("Controlla data di nascita e inquadramento.") Inquadramento inquadramento,
+            @FormatoJson("Indica le ore con un numero, al massimo con due decimali.") BigDecimal ore,
+            @FormatoJson("Usa numeri interi, anche 0.") Attivita attivita) {
+
+        DatiScheda dati() {
+            return new DatiScheda(inquadramento, ore, attivita);
+        }
+    }
+
+    /**
+     * Scheda inviata, con i dati in vigore.
+     *
+     * @param id identificativo
+     * @param tipo scheda di un operatore o di un'OPT
+     * @param trimestre trimestre rendicontato
+     * @param inviataIl istante del primo invio
+     * @param versione numero della versione in vigore, da rimandare con una rettifica
+     * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
+     * @param anagrafica nome, cognome e codice fiscale all'invio; {@code null} per le OPT
+     * @param inquadramento dati di nascita e inquadramento; {@code null} per le OPT
+     * @param ore ore del trimestre; {@code null} per le OPT
+     * @param attivita numeri dell'attività
+     */
+    record SchedaJson(UUID id, TipoScheda tipo, Trimestre trimestre, Instant inviataIl, int versione,
+            Instant rettificataIl, Anagrafica anagrafica, Inquadramento inquadramento, BigDecimal ore,
+            Attivita attivita) {
+
+        static SchedaJson da(Scheda scheda) {
+            if (scheda == null) {
+                return null;
+            }
+            SchedaSintesi sintesi = scheda.sintesi();
+            return new SchedaJson(sintesi.id(), sintesi.tipo(), sintesi.trimestre(), sintesi.inviataIl(),
+                    sintesi.versione().numero(), sintesi.versione().rettificataIl(), scheda.anagrafica(),
+                    scheda.dati().inquadramento(), scheda.dati().ore(), scheda.dati().attivita());
+        }
+    }
+
+    /**
+     * Riga dell'elenco delle schede di un account.
+     *
+     * @param id identificativo
+     * @param trimestre trimestre rendicontato
+     * @param inviataIl istante del primo invio
+     * @param versione numero della versione in vigore
+     * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
+     */
+    record SintesiJson(UUID id, Trimestre trimestre, Instant inviataIl, int versione, Instant rettificataIl) {
+
+        static SintesiJson da(SchedaSintesi sintesi) {
+            return new SintesiJson(sintesi.id(), sintesi.trimestre(), sintesi.inviataIl(), sintesi.versione().numero(),
+                    sintesi.versione().rettificataIl());
+        }
+    }
+
+    /**
+     * Modulo della scheda di un trimestre.
+     *
+     * @param tipo scheda di un operatore o di un'OPT
+     * @param trimestre trimestre della scheda
+     * @param anagrafica nome, cognome e codice fiscale registrati dal Banco; {@code null} per le OPT
+     * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
+     * @param inviata scheda già inviata; {@code null} se manca
+     * @param rettifica se ora le schede inviate si possono rettificare
+     */
+    record ModuloJson(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,
+            SchedaJson inviata, DisponibilitaRettificaJson rettifica) {
+
+        static ModuloJson da(ModuloScheda modulo) {
+            return new ModuloJson(modulo.tipo(), modulo.trimestre(), modulo.anagrafica(), modulo.inquadramento(),
+                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()));
+        }
+    }
+
+    /**
+     * Pagina delle schede di un account.
+     *
+     * @param elementi schede della pagina, dalla più recente
+     * @param pagina numero della pagina, da zero
+     * @param dimensione righe per pagina
+     * @param totale schede che rispettano il filtro
+     * @param anni anni con almeno una scheda
+     * @param rettifica se ora le schede inviate si possono rettificare
+     */
+    record StoricoJson(List<SintesiJson> elementi, int pagina, int dimensione, long totale, List<Integer> anni,
+            DisponibilitaRettificaJson rettifica) {
+
+        static StoricoJson da(StoricoSchede storico) {
+            return new StoricoJson(storico.schede().elementi().stream().map(SintesiJson::da).toList(),
+                    storico.schede().pagina(), storico.schede().dimensione(), storico.schede().totale(), storico.anni(),
+                    DisponibilitaRettificaJson.da(storico.rettifica()));
+        }
+    }
+}

@@ -9,6 +9,7 @@
     <li><a href="#operatore-pratiche">Pratiche assegnate</a></li>
     <li><a href="#operatore-comunicazioni">Comunicazioni del Banco</a></li>
     <li><a href="#operatore-scheda">Scheda trimestrale</a></li>
+    <li><a href="#operatore-profilo">Profilo e passkey</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -31,31 +32,50 @@
 
 <section id="operatore-scheda" class="manuale-sezione" aria-labelledby="operatore-scheda-titolo">
     <h2 id="operatore-scheda-titolo">Scheda trimestrale</h2>
-    <p>Ogni trimestre invii al Banco la tua scheda personale, indipendente dalle richieste.</p>
+    <p>
+        Ogni trimestre concluso invii al Banco la tua scheda, sul modello «Scheda operatore» del committente. Nome,
+        cognome e codice fiscale sono quelli registrati dal Banco: se il codice fiscale manca, chiedigli di
+        aggiungerlo prima dell’invio.
+    </p>
     <ol class="manuale-passi">
-        <li>In <a href="/operatore/dashboard#schede">«Scheda trimestrale» › «Compila scheda»</a> scegli anno e
-            trimestre.</li>
-        <li>Compila dati personali, inquadramento (qualifica, contratto, area e livello), ore lavorate e costo
-            orario lordo.</li>
-        <li>Indica i conteggi nelle categorie che il Banco ha pubblicato per quel trimestre, se ce ne sono.</li>
-        <li>Scegli «Invia scheda».</li>
+        <li>In <a href="/operatore/dashboard#schede">«Scheda trimestrale» › «Compila»</a> scegli il trimestre: si
+            propone l’ultimo concluso.</li>
+        <li>Alla prima scheda indica luogo e data di nascita, tipologia di operatore, contratto, livello (solo per i
+            contratti da dipendente) e costo orario lordo. Dalla scheda successiva li ritrovi già scritti: scegli
+            «Modifica» solo se sono cambiati.</li>
+        <li>Scrivi le ore prestate nel trimestre e i numeri dell’attività: nuclei familiari, destinatari finali,
+            fasce d’età e «di cui». Scrivi 0 dove non hai nulla da dichiarare. Le fasce d’età devono fare donne più
+            uomini e ogni «di cui» non può superare i destinatari finali: la scheda lo controlla mentre scrivi.</li>
+        <li>Scegli «Invia la scheda».</li>
     </ol>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> 4º trimestre 2026: 120 ore lavorate a 18,50 € l’ora lordi.
+        <strong>Esempio.</strong> 3º trimestre 2026: 126,5 ore, 24 nuclei incontrati, 31 donne e 27 uomini, che nelle
+        fasce d’età fanno 12 + 9 + 29 + 8 = 58.
     </p>
     <p>
-        Per ogni trimestre si invia una sola scheda: controlla i dati prima dell’invio. «Schede inviate» elenca quelle
-        già inviate.
+        Per ogni trimestre si invia una sola scheda. «Schede inviate» elenca quelle già inviate: una riga riapre la
+        scheda, l’icona di download la scarica in Excel sul modello del committente.
     </p>
     <p>
-        Se il Banco ha aperto le rettifiche delle schede, il dettaglio di una scheda inviata mostra «Correggi invio» e
-        fino a quando puoi usarlo. Il modulo si apre con i dati in vigore e la rettifica li sostituisce tutti: un
-        conteggio lasciato vuoto non è più dichiarato. Scegli «Invia rettifica», oppure «Annulla rettifica» per lasciare
-        la scheda com’è. Il dettaglio mostra poi la versione in vigore.
+        Se il Banco ha aperto le rettifiche, una scheda inviata mostra «Rettifica» e fino a quando puoi usarla. Correggi
+        i dati e scegli «Salva la rettifica»: i nuovi dati sostituiscono quelli inviati. «Annulla» lascia la scheda
+        com’è.
     </p>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> Nella scheda del 4º trimestre 2026 hai indicato 120 ore invece di 112: scegli
-        «Correggi invio», scrivi 112 e scegli «Invia rettifica».
+        <strong>Esempio.</strong> Nella scheda del 3º trimestre 2026 hai indicato 126,5 ore invece di 112: scegli
+        «Rettifica», scrivi 112 e scegli «Salva la rettifica».
+    </p>
+</section>
+
+<section id="operatore-profilo" class="manuale-sezione" aria-labelledby="operatore-profilo-titolo">
+    <h2 id="operatore-profilo-titolo">Profilo e passkey</h2>
+    <p>
+        Apri «Profilo» dal menu dell’account. Correggi nome e cognome e scegli «Salva»: il Banco li vede subito.
+        L’email di accesso la cambia il Banco.
+    </p>
+    <p>
+        In «Passkey» trovi le tue passkey. Ognuna ha un nome, che cambi con «Rinomina». Per aggiungerne o
+        eliminarne una, conferma con la password dell’account.
     </p>
 </section>
 </th:block>

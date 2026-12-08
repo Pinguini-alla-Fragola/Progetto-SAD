@@ -4,8 +4,9 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.monitoraggio.api.ConteggiOptApi;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
+import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
+import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
@@ -41,10 +42,12 @@ public enum Capacita {
     ANNULLAMENTO_RICHIESTE(ServizioAnnullamentoRichieste.class, true),
     /** Offerta delle OPT (#47). */
     OFFERTA_OPT(GestioneOffertaOptApi.class, true),
-    /** Schede personali e conteggi OPT. */
-    MONITORAGGIO(MonitoraggioApi.class, true),
-    /** Registrazione e consultazione dei conteggi trimestrali delle OPT (#43). */
-    CONTEGGI_OPT(ConteggiOptApi.class, true);
+    /** Invio e rettifica della scheda trimestrale di operatori e OPT sul modello del committente (#363-#366). */
+    SCHEDE_TRIMESTRALI(CompilazioneSchede.class, true),
+    /** Lettura di una scheda inviata: il Banco tutte, operatori e OPT le proprie. */
+    CONSULTAZIONE_SCHEDE(ConsultazioneSchede.class, true),
+    /** Quadro di un trimestre per il Banco: totali e chi ha inviato la scheda. */
+    RIEPILOGO_TRIMESTRI(RiepilogoTrimestri.class, true);
 
     private final Class<?> contratto;
     private final boolean consegnata;

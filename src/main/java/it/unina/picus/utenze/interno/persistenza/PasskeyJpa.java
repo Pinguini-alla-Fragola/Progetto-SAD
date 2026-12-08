@@ -52,6 +52,15 @@ public class PasskeyJpa {
         this.backupAttivo = backupAttivo;
     }
 
+    /**
+     * Cambia il nome con cui l'utente riconosce la passkey.
+     *
+     * @param nuova etichetta già validata
+     */
+    public void rinomina(String nuova) {
+        this.etichetta = Objects.requireNonNull(nuova, "etichetta obbligatoria");
+    }
+
     public UUID getId() { return id; }
     public UUID getAccountId() { return accountId; }
     public String getCredentialId() { return credentialId; }

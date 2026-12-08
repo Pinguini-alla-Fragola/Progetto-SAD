@@ -31,12 +31,20 @@ public class ElencoAccountJpa {
     private static final String RIGHE = """
             select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
                    coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
-                   po.referenteNome, po.referenteCognome, a.revocatoIl
+                   po.referenteNome, po.referenteCognome, po.referenteTelefono, po.referenteEmail, po.orariApertura,
+                   a.revocatoIl, a.creatoIl, autore.nome, invito.creatoIl, invito.scadenza
             """;
     private static final String PROFILI = """
              from AccountJpa a
              left join ProfiloOptJpa po on po.accountId = a.id
              left join ProfiloOperatoreJpa pr on pr.accountId = a.id
+            """;
+    /** Chi ha creato l'account e l'ultimo link di attivazione ancora da usare, solo per le righe mostrate. */
+    private static final String DETTAGLI = """
+             left join AccountJpa autore on autore.id = a.creatoDa
+             left join TokenAttivazioneJpa invito on invito.accountId = a.id and invito.usatoIl is null
+                  and invito.ordineEmissione = (select max(t.ordineEmissione) from TokenAttivazioneJpa t
+                                                 where t.accountId = a.id)
             """;
 
     private final EntityManager entita;
@@ -54,7 +62,7 @@ public class ElencoAccountJpa {
      */
     public List<RigaAccount> cerca(FiltroAccount filtro, Paginazione pagina) {
         Condizioni condizioni = new Condizioni(filtro);
-        TypedQuery<RigaAccount> query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, " where ",
+        TypedQuery<RigaAccount> query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, DETTAGLI, " where ",
                         condizioni.clausola(),
                         " order by case when a.ruolo = :primoRuolo then 0 else 1 end, lower(a.nome), a.id"),
                 RigaAccount.class)
@@ -111,7 +119,7 @@ public class ElencoAccountJpa {
                     where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
                 """, UUID.class).setParameter("ids", ids).getResultList());
         Map<UUID, Nominativo> nominativi = new HashMap<>();
-        entita.createQuery(RIGHE + PROFILI + " where a.id in :ids", RigaAccount.class)
+        entita.createQuery(RIGHE + PROFILI + DETTAGLI + " where a.id in :ids", RigaAccount.class)
                 .setParameter("ids", ids)
                 .getResultList()
                 .forEach(riga -> nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),
@@ -197,10 +205,19 @@ public class ElencoAccountJpa {
      * @param stato stato dell'account
      * @param referenteNome nome del referente di una OPT, se indicato
      * @param referenteCognome cognome del referente di una OPT, se indicato
+     * @param referenteTelefono telefono del referente di una OPT, se indicato
+     * @param referenteEmail email per gli avvisi di una OPT, se indicata
+     * @param orariApertura orari di apertura di una OPT, se indicati
      * @param revocatoIl istante della revoca, solo per un account revocato che lo ha registrato
+     * @param creatoIl istante della creazione, se registrato
+     * @param autore nome dell'account del Banco che lo ha creato, se registrato
+     * @param invitoInviatoIl emissione dell'ultimo link di attivazione non ancora usato, se c'è
+     * @param invitoScadenza scadenza dello stesso link
      */
     public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,
-            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome, Instant revocatoIl) {}
+            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome,
+            String referenteTelefono, String referenteEmail, String orariApertura, Instant revocatoIl,
+            Instant creatoIl, String autore, Instant invitoInviatoIl, Instant invitoScadenza) {}
 
     private static final class Condizioni {
         private final StringBuilder clausola = new StringBuilder("a.ruolo in :ruoli");

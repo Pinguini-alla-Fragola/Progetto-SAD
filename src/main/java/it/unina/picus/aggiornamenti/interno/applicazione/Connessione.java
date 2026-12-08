@@ -15,7 +15,8 @@ import jakarta.servlet.http.HttpSession;
 /**
  * Un flusso aperto da una scheda del browser. Gli eventi si accodano in {@link InAttesa} e partono da un thread
  * dell'esecutore, mai da quello che li produce; ogni connessione ha al più un invio in corso, quindi un browser lento
- * non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro.
+ * non accumula memoria e non rallenta gli altri. Un errore di scrittura la toglie dal registro; se è di rete il
+ * flusso lo chiude il server, come chiede {@code ResponseBodyEmitter}, e l'applicazione non lo tocca più.
  */
 public final class Connessione {
 
@@ -24,20 +25,20 @@ public final class Connessione {
     private final RuoloUtente ruolo;
     private final HttpSession sessione;
     private final Executor invii;
-    private final Consumer<Connessione> alGuasto;
+    private final Consumer<Connessione> alTermine;
 
     private final InAttesa inAttesa = new InAttesa();
     private boolean inInvio;
     private boolean chiusa;
 
     Connessione(Canale canale, UUID accountId, RuoloUtente ruolo, HttpSession sessione, Executor invii,
-            Consumer<Connessione> alGuasto) {
+            Consumer<Connessione> alTermine) {
         this.canale = canale;
         this.accountId = accountId;
         this.ruolo = ruolo;
         this.sessione = sessione;
         this.invii = invii;
-        this.alGuasto = alGuasto;
+        this.alTermine = alTermine;
     }
 
     UUID accountId() {
@@ -106,7 +107,7 @@ public final class Connessione {
         try {
             invii.execute(this::svuota);
         } catch (RejectedExecutionException registroFermo) {
-            alGuasto.accept(this);
+            termina();
         }
     }
 
@@ -115,8 +116,11 @@ public final class Connessione {
         while ((lotto = prossimoLotto()) != null) {
             try {
                 canale.invia(lotto);
-            } catch (IOException | RuntimeException scritturaFallita) {
-                alGuasto.accept(this);
+            } catch (IOException browserScollegato) {
+                abbandona();
+                return;
+            } catch (RuntimeException scritturaFallita) {
+                termina();
                 return;
             }
             if (lotto.contains(Messaggio.SOSTITUITO)) {
@@ -124,6 +128,19 @@ public final class Connessione {
                 return;
             }
         }
+    }
+
+    /** Dopo un errore di rete smette di inviare e lascia il registro: il flusso lo chiude il server. */
+    private void abbandona() {
+        synchronized (this) {
+            chiusa = true;
+        }
+        alTermine.accept(this);
+    }
+
+    private void termina() {
+        alTermine.accept(this);
+        chiudi();
     }
 
     private synchronized List<Messaggio> prossimoLotto() {

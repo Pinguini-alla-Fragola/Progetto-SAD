@@ -38,18 +38,19 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
- * Due rettifiche simultanee della stessa scheda partite dalla stessa versione (#415, #417): ne entra una sola, l'altra
- * riceve il conflitto di versione, e il riepilogo del Banco conta soltanto i valori in vigore.
+ * Due rettifiche simultanee della stessa scheda partite dalla stessa versione (#417): ne entra una sola, l'altra riceve
+ * il conflitto di versione, e il quadro del Banco conta soltanto i valori in vigore. Due primi invii simultanei dello
+ * stesso trimestre registrano una sola scheda.
  *
  * <p>Le richieste salvano davvero, quindi la classe non usa la transazione dei test: schede, registro e regole si
  * puliscono alla fine di ogni caso.</p>
  */
 @IntegrazionePostgresql
 @Tag("issue-417")
-@DisplayName("#417 Rettifiche simultanee della stessa scheda: una sola versione in vigore")
+@DisplayName("#417 Rettifiche e invii simultanei della stessa scheda: una sola versione in vigore")
 class RettificheSchedeConcorrenzaTest {
 
-    private static final String SCHEDE = "/api/monitoraggio/schede-operatore";
+    private static final String SCHEDE = "/api/monitoraggio/schede";
 
     @Autowired
     private MockMvc mvc;
@@ -60,25 +61,20 @@ class RettificheSchedeConcorrenzaTest {
 
     private DatiSintetici dati;
     private UUID banco;
-    private UUID operatore;
+    private UUID opt;
 
     @BeforeEach
     void prepara() {
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         banco = dati.banco("Banco rettifiche simultanee");
-        operatore = dati.operatore("Operatore rettifiche simultanee", "INTERNO_BANCO", "napoli", false);
-        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = true, scadenza_correzioni = null");
+        opt = dati.opt("OPT rettifiche simultanee", "napoli");
+        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = true, scadenza_correzioni = null");
     }
 
     @AfterEach
     void pulisci() {
-        jdbc.update("""
-                delete from monitoraggio_conteggi_scheda where scheda_id in
-                    (select id from monitoraggio_schede_operatore where operatore_id = ?)
-                """, operatore);
-        jdbc.update("delete from monitoraggio_schede_operatore where operatore_id = ?", operatore);
-        jdbc.update("delete from registro_operazioni where account_id in (?, ?)", banco, operatore);
+        jdbc.update("delete from registro_operazioni where account_id in (?, ?)", banco, opt);
         dati.svuota();
     }
 
@@ -90,20 +86,37 @@ class RettificheSchedeConcorrenzaTest {
         List<Integer> stati = rettificheSimultanee(scheda, 7, 9);
 
         assertThat(stati).containsExactlyInAnyOrder(200, 409);
-        long vincitore = stati.get(0) == 200 ? 7 : 9;
-        assertThat(jdbc.queryForObject("select numero_versione from monitoraggio_schede_operatore where id = ?",
-                Integer.class, scheda)).isEqualTo(2);
-        assertThat(jdbc.queryForList("select valore from monitoraggio_conteggi_scheda where scheda_id = ?",
-                Long.class, scheda)).containsExactly(vincitore);
-        come(banco, get(SCHEDE + "/ricevute/riepilogo").param("anno", "2026").param("trimestre", "3"))
+        int vincitore = stati.get(0) == 200 ? 7 : 9;
+        assertThat(jdbc.queryForMap("select numero_versione, nuclei_incontrati from monitoraggio_schede where id = ?",
+                scheda)).containsEntry("numero_versione", 2).containsEntry("nuclei_incontrati", vincitore);
+        come(banco, get("/api/monitoraggio/trimestri/2026/2"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numeroSchede").value(1))
-                .andExpect(jsonPath("$.conteggi.MINORI").value(String.valueOf(vincitore)));
+                .andExpect(jsonPath("$.opt.ricevute").value(1))
+                .andExpect(jsonPath("$.opt.voci.NUCLEI_INCONTRATI").value(vincitore));
+    }
+
+    @Test
+    @DisplayName("Due primi invii simultanei dello stesso trimestre: uno registra la scheda, l'altro riceve 409")
+    void unSoloPrimoInvio() throws Exception {
+        try (ExecutorService esecutore = Executors.newFixedThreadPool(2)) {
+            List<Future<Integer>> esiti = new ArrayList<>();
+            for (int valore : new int[] {4, 5}) {
+                esiti.add(esecutore.submit(() -> come(opt, json(post(SCHEDE).param("anno", "2026")
+                        .param("trimestre", "2"), corpo(valore))).andReturn().getResponse().getStatus()));
+            }
+            List<Integer> stati = new ArrayList<>();
+            for (Future<Integer> esito : esiti) {
+                stati.add(esito.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(stati).containsExactlyInAnyOrder(201, 409);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from monitoraggio_schede where autore_id = ?", Integer.class,
+                opt)).isEqualTo(1);
     }
 
     private UUID invia() throws Exception {
-        String posizione = come(operatore, json(post(SCHEDE).param("anno", "2026").param("trimestre", "3"),
-                corpo(4))).andExpect(status().isCreated()).andReturn().getResponse().getHeader("Location");
+        String posizione = come(opt, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), corpo(4)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getHeader("Location");
         return UUID.fromString(posizione.substring(posizione.lastIndexOf('/') + 1));
     }
 
@@ -111,15 +124,15 @@ class RettificheSchedeConcorrenzaTest {
      * Mette in coda le rettifiche dietro un lock sulla scheda tenuto dal test, così partono insieme dalla versione 1,
      * e restituisce i loro stati HTTP nell'ordine dei valori.
      */
-    private List<Integer> rettificheSimultanee(UUID scheda, long... valori) throws Exception {
+    private List<Integer> rettificheSimultanee(UUID scheda, int... valori) throws Exception {
         try (ExecutorService esecutore = Executors.newFixedThreadPool(valori.length)) {
             List<Future<Integer>> esiti = new ArrayList<>();
             try (Connection blocco = dataSource.getConnection()) {
                 blocco.setAutoCommit(false);
                 int processo = bloccaScheda(blocco, scheda);
                 try {
-                    for (long valore : valori) {
-                        esiti.add(esecutore.submit(() -> come(operatore,
+                    for (int valore : valori) {
+                        esiti.add(esecutore.submit(() -> come(opt,
                                 json(put(SCHEDE + "/" + scheda).param("versione", "1"), corpo(valore)))
                                 .andReturn().getResponse().getStatus()));
                     }
@@ -138,7 +151,7 @@ class RettificheSchedeConcorrenzaTest {
 
     private static int bloccaScheda(Connection connessione, UUID scheda) throws Exception {
         try (PreparedStatement blocco = connessione.prepareStatement(
-                "select pg_backend_pid() from monitoraggio_schede_operatore where id = ? for update")) {
+                "select pg_backend_pid() from monitoraggio_schede where id = ? for update")) {
             blocco.setObject(1, scheda);
             try (ResultSet riga = blocco.executeQuery()) {
                 assertThat(riga.next()).as("scheda da bloccare").isTrue();
@@ -168,12 +181,17 @@ class RettificheSchedeConcorrenzaTest {
         throw new AssertionError("solo " + inCoda + " rettifiche su " + attese + " in coda: la gara non è avvenuta");
     }
 
-    private static String corpo(long minori) {
-        return "{\"nome\":\"Nome\",\"ore\":10,\"costoOrarioLordo\":20,\"conteggi\":{\"MINORI\":%d}}".formatted(minori);
+    /** Conteggi di un'OPT con i nuclei incontrati indicati; gli altri numeri rispettano le quadrature. */
+    private static String corpo(int incontrati) {
+        return """
+                {"attivita":{"nuclei":{"incontrati":%d,"serviziPubblici":1,"serviziPrivati":0},
+                "destinatari":{"donne":2,"uomini":1},"eta":{"minori":1,"da18a29":1,"da30a64":1,"da65":0},
+                "diCui":{"disabilita":0,"paesiTerzi":1,"stranieriMinoranze":0,"senzaDimora":0}}}
+                """.formatted(incontrati);
     }
 
     private ResultActions come(UUID attore, MockHttpServletRequestBuilder richiesta) throws Exception {
-        String ruolo = attore.equals(banco) ? "BANCO" : "OPERATORE";
+        String ruolo = attore.equals(banco) ? "BANCO" : "OPT";
         return mvc.perform(richiesta.with(user(attore.toString()).roles(ruolo)).with(csrf()));
     }
 

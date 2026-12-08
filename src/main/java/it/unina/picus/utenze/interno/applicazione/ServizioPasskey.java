@@ -66,6 +66,7 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasskey {
 
     static final int LUNGHEZZA_MAX_RISPOSTA = 16 * 1024;
+    /** Nome di una registrazione avviata prima che il nome fosse obbligatorio, con la sfida ancora in sessione. */
     static final String ETICHETTA_PREDEFINITA = "Passkey";
     private static final int LUNGHEZZA_USER_HANDLE = 32;
     private static final String ESITO_ACCESSO = "Accesso con passkey non riuscito";
@@ -111,10 +112,11 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
     @Override
     @Transactional
     public SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta) {
+        // Il nome si controlla prima della password: un nome dimenticato non consuma un tentativo.
+        String nome = etichetta(etichetta);
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
         long versioneCredenziali = account.getVersioneCredenziali();
-        String nome = etichetta(etichetta);
         UUID accountId = account.getId();
         if (passkey.countByAccountId(accountId) >= massimoPerAccount) {
             throw new PasskeyException(Motivo.LIMITE_RAGGIUNTO);
@@ -207,6 +209,20 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
             // Credenziale già registrata: la libreria esclude quelle note, resta solo una corsa tra due richieste.
             throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);
         }
+    }
+
+    @Override
+    @Transactional
+    public PasskeyRegistrata rinomina(IdentitaAutenticata identita, UUID passkeyId, String etichetta) {
+        String nome = etichetta(etichetta);
+        AccountJpa account = accountAttivo(identita);
+        PasskeyJpa registrata = passkeyId == null ? null
+                : passkey.findByIdAndAccountId(passkeyId, account.getId()).orElse(null);
+        if (registrata == null) {
+            throw new PasskeyException(Motivo.NON_TROVATA);
+        }
+        registrata.rinomina(nome);
+        return vista(registrata);
     }
 
     @Override
@@ -402,7 +418,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey, ConfermaPasske
 
     private static String etichetta(String valore) {
         if (valore == null || valore.isBlank()) {
-            return ETICHETTA_PREDEFINITA;
+            throw new PasskeyException(Motivo.ETICHETTA_MANCANTE);
         }
         String nome = valore.strip();
         // La colonna conta caratteri, non unità UTF-16: un emoji vale 1.

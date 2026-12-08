@@ -10,15 +10,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
-import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
-import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;
 import it.unina.picus.shared.ErroreApi;
 
 /**
@@ -36,14 +31,9 @@ class ErroriMonitoraggio {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
 
-    @ExceptionHandler(DatiConteggiNonValidiException.class)
-    ResponseEntity<ErroreApi> validazione(DatiConteggiNonValidiException ex) {
+    @ExceptionHandler(DatiSchedaNonValidiException.class)
+    ResponseEntity<ErroreApi> validazione(DatiSchedaNonValidiException ex) {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
-    }
-
-    @ExceptionHandler(DatiMonitoraggioNonValidiException.class)
-    ResponseEntity<ErroreApi> datiNonValidi(DatiMonitoraggioNonValidiException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(RisorsaMonitoraggioNonTrovataException.class)
@@ -51,9 +41,7 @@ class ErroriMonitoraggio {
         return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler({ConflittoMonitoraggioException.class, VersioneCategorieImmutabileException.class,
-            ConfigurazioneTrimestreGiaPubblicataException.class, ConfigurazioneTrimestreIncompatibileException.class,
-            ConfigurazioneTrimestreAssenteException.class, SchedaGiaInviataException.class})
+    @ExceptionHandler({ConflittoMonitoraggioException.class, SchedaGiaInviataException.class})
     ResponseEntity<ErroreApi> conflitto(IllegalStateException ex) {
         return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
     }

@@ -91,7 +91,7 @@ sono elaborate in ordine: per sapere che tutte quelle precedenti sono finite (em
 accoda una richiesta «sentinella» per un account attivo e si aspetta la sua email (attendiElaborazioni). Lo stesso
 accade dopo ogni test, così nessun invio in ritardo finisce nella posta del test successivo.
 
-Le fixture riproducono i dati della registrazione: le OPT hanno il codice fiscale e gli account in attesa di
+Le fixture riproducono i dati della registrazione: le OPT hanno il profilo e gli account in attesa di
 attivazione non hanno ancora una password.
 
 La durata di 15 minuti è scritta qui come valore della storia e non letta dal codice di produzione: se cambiasse,
@@ -687,9 +687,9 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         if ("OPT".equals(ruolo)) {
             String codiceStruttura = "R-" + id.toString().replace("-", "").substring(0, 26);
             jdbc.update("""
-                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                    values (?, ?, 'napoli', ?)
-                    """, id, codiceStruttura, codiceFiscaleDiProva());
+                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                    values (?, ?, 'napoli')
+                    """, id, codiceStruttura);
         }
         return new Account(id, email, nome);
     }

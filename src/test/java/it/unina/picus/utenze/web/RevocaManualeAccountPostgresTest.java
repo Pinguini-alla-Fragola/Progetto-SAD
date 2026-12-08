@@ -45,6 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -82,14 +83,14 @@ e questa proprietà il contesto è diverso da quello degli altri test di integra
 più, sullo stesso container.
 
 Gli attori dei dinieghi sono utenti registrati come in produzione: le OPT con RegistrazioneOptService, quindi
-con profilo e codice fiscale, e gli Operatori con la creazione del Banco. Solo il Banco nasce direttamente sul
+con il profilo, e gli Operatori con la creazione del Banco. Solo il Banco nasce direttamente sul
 database, perché non ha un flusso di registrazione.
 
 Un link "invalidato" si controlla sulla colonna usato_il e non solo con isTokenValido/isLinkValido, che
 rifiutano già qualunque account non nello stato atteso.
 
-Le schede trimestrali si inviano con l'API della #58 dalla sessione dell'Operatore e si leggono con le API
-del Banco della #57, prima e dopo la revoca.
+Le schede trimestrali si inviano dalla sessione dell'Operatore e il Banco le legge, insieme al quadro del
+trimestre, prima e dopo la revoca.
 
 Ogni test usa email e codici fiscali unici e azzera il limitatore dei login: i test non dipendono
 dall'ordine di esecuzione.
@@ -104,19 +105,23 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     private static final String PASSWORD = "Password-di-prova-30";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-30";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";
-    private static final String SCHEDE = "/api/monitoraggio/schede-operatore";
+    private static final String SCHEDE = "/api/monitoraggio/schede";
     private static final String ANNO = "2024";
     private static final String TRIMESTRE = "4";
+    private static final String QUADRO = "/api/monitoraggio/trimestri/" + ANNO + "/" + TRIMESTRE;
     private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(20);
 
-    /** Scheda TM-OP-01 sintetica: i campi obbligatori del tracciato più qualche dato facoltativo. */
+    /** Scheda trimestrale sintetica di un operatore, con inquadramento, ore e attività. */
     private static final String SCHEDA_VALIDA = """
-            {"nome":"Nome sintetico","cognome":"Cognome sintetico","qualifica":"Educatore",
-             "ore":12.5,"costoOrarioLordo":20,"conteggi":{"minori":3,"famiglie":0}}
+            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01","tipologia":"PSICOLOGO",
+             "contratto":"CO_CO_CO","livello":null,"costoOrario":20},"ore":12.5,
+             "attivita":{"nuclei":{"incontrati":3,"serviziPubblici":1,"serviziPrivati":0},
+             "destinatari":{"donne":2,"uomini":1},"eta":{"minori":1,"da18a29":0,"da30a64":2,"da65":0},
+             "diCui":{"disabilita":0,"paesiTerzi":1,"stranieriMinoranze":0,"senzaDimora":0}}}
             """;
 
-    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -147,6 +152,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     void prepara() throws Exception {
         limitatore.azzeraTutto();
         sessioneBanco = accedi(nuovoBanco().email());
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     //AC1 – revoca di un account attivo o in attesa di attivazione
@@ -361,30 +367,29 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         Operatore operatore = operatoreAttivo(tipologia);
         UUID schedaId = inviaScheda(accedi(operatore.email()));
         String dettaglioPrima = dettaglioSchedaPerIlBanco(schedaId);
-        Map<String, Object> rigaPrima = riga("select * from monitoraggio_schede_operatore where id = ?", schedaId);
-        List<Map<String, Object>> conteggiPrima = conteggiDellaScheda(schedaId);
+        Map<String, Object> rigaPrima = riga("select * from monitoraggio_schede where id = ?", schedaId);
 
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
-        // Dettaglio (#57): stessa risposta di prima della revoca.
+        // Dettaglio: stessa risposta di prima della revoca, con l'anagrafica copiata all'invio.
         assertEquals(dettaglioPrima, dettaglioSchedaPerIlBanco(schedaId));
-        assertEquals(operatore.id().toString(), JsonPath.read(dettaglioPrima, "$.sintesi.operatoreId"));
-        // Elenco e riepilogo del trimestre la includono ancora.
-        String ricevute = mvc.perform(get(SCHEDE + "/ricevute").param("anno", ANNO).param("trimestre", TRIMESTRE)
+        assertEquals("Revoca", JsonPath.read(dettaglioPrima, "$.anagrafica.cognome"));
+        // Gli invii e i totali del trimestre la includono ancora.
+        String invii = mvc.perform(get(QUADRO + "/invii").param("stato", "inviate").param("dimensione", "100")
                 .session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        List<String> idRicevute = JsonPath.read(ricevute, "$.elementi[*].id");
-        assertTrue(idRicevute.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dalle ricevute");
-        String riepilogo = mvc.perform(get(SCHEDE + "/ricevute/riepilogo").param("anno", ANNO)
-                .param("trimestre", TRIMESTRE).session(sessioneBanco))
+        List<String> schedeInviate = JsonPath.read(invii, "$.elementi[*].schedaId");
+        assertTrue(schedeInviate.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dagli invii");
+        String quadro = mvc.perform(get(QUADRO).session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        assertEquals(idRicevute.size(), (int) JsonPath.read(riepilogo, "$.numeroSchede"),
-            "scheda dell'Operatore revocato assente dal riepilogo");
-        // Database: scheda e conteggi non cambiano.
-        assertEquals(rigaPrima, riga("select * from monitoraggio_schede_operatore where id = ?", schedaId));
-        assertEquals(conteggiPrima, conteggiDellaScheda(schedaId));
+        // Le schede non si cancellano: altri test possono solo aggiungerne tra le due letture.
+        int ricevute = JsonPath.read(quadro, "$.operatori.ricevute");
+        int inviate = JsonPath.read(invii, "$.totale");
+        assertTrue(ricevute >= inviate, "scheda dell'Operatore revocato assente dai totali");
+        // Database: la scheda non cambia.
+        assertEquals(rigaPrima, riga("select * from monitoraggio_schede where id = ?", schedaId));
     }
 
     @Test
@@ -525,12 +530,12 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         return operatore;
     }
 
-    /* OPT registrata come in produzione, con profilo e codice fiscale, e attivata con password {@link #PASSWORD}. */
+    /* OPT registrata come in produzione, con il profilo, e attivata con password {@link #PASSWORD}. */
     private Account optAttiva() {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
         String email = "opt-rev30-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-            "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", codiceFiscaleDiProva(), email));
+        EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+            "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", email));
         attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD);
         assertEquals("ATTIVO", statoAccount(esito.accountId()));
         return new Account(esito.accountId(), email);
@@ -592,7 +597,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
             .contentType(MediaType.APPLICATION_JSON).content(SCHEDA_VALIDA);
     }
 
-    /* Primo invio della scheda (#58) dalla sessione dell'Operatore, con esito 201 atteso. */
+    /* Primo invio della scheda dalla sessione dell'Operatore, con esito 201 atteso. */
     private UUID inviaScheda(MockHttpSession sessioneOperatore) throws Exception {
         String corpo = mvc.perform(invioScheda().with(csrf()).session(sessioneOperatore))
             .andExpect(status().isCreated())
@@ -600,7 +605,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         return UUID.fromString(JsonPath.read(corpo, "$.id"));
     }
 
-    /* Dettaglio della scheda letto dal Banco (#57), con esito 200 atteso. */
+    /* Dettaglio della scheda letto dal Banco, con esito 200 atteso. */
     private String dettaglioSchedaPerIlBanco(UUID schedaId) throws Exception {
         return mvc.perform(get(SCHEDE + "/" + schedaId).session(sessioneBanco))
             .andExpect(status().isOk())
@@ -646,13 +651,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
     private int schedeDi(UUID operatoreId) {
         return jdbc.queryForObject(
-            "select count(*) from monitoraggio_schede_operatore where operatore_id = ?", Integer.class, operatoreId);
-    }
-
-    private List<Map<String, Object>> conteggiDellaScheda(UUID schedaId) {
-        return jdbc.queryForList(
-            "select categoria, valore from monitoraggio_conteggi_scheda where scheda_id = ? order by categoria",
-            schedaId);
+            "select count(*) from monitoraggio_schede where autore_id = ?", Integer.class, operatoreId);
     }
 
     private int linkDiAttivazioneAperti(UUID accountId) {

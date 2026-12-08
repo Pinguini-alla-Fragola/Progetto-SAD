@@ -46,7 +46,8 @@ import it.unina.picus.utenze.interno.applicazione.RiattivazioneUtenze;
 @DisplayName("Riattivazione di OPT e operatori su PostgreSQL (#410)")
 class RiattivazioneUtenzePostgresTest {
 
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Banco che crea gli account: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -76,6 +77,7 @@ class RiattivazioneUtenzePostgresTest {
         String emailBanco = AccountConAccesso.email("banco");
         account.banco(emailBanco);
         banco = account.accedi(emailBanco);
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     @Test
@@ -101,9 +103,9 @@ class RiattivazioneUtenzePostgresTest {
         assertThat(jdbc.queryForObject("select revocato_il from utenze_account where id = ?", java.sql.Timestamp.class, opt))
                 .isNull();
         assertThat(datiScadutiFinoA(opt)).isNull();
-        mvc.perform(get("/api/opt/profilo/referente").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/opt/profilo").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/opt/profilo/referente").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/opt/profilo").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Maria"));
     }
@@ -158,8 +160,8 @@ class RiattivazioneUtenzePostgresTest {
     @DisplayName("OPT revocata prima di attivarsi: torna in attesa, il vecchio link resta annullato e ne parte uno nuovo")
     void optMaiAttivata() throws Exception {
         String codice = "OPT-RI-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        EsitoRegistrazioneOpt registrata = registrazione.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                codice, "OPT in attesa", "napoli", "12345678903", AccountConAccesso.email("attesa")));
+        EsitoRegistrazioneOpt registrata = registrazione.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                codice, "OPT in attesa", "napoli", AccountConAccesso.email("attesa")));
         revoca("opt", registrata.accountId());
 
         riattiva("opt", registrata.accountId()).andExpect(status().isOk())
@@ -228,7 +230,7 @@ class RiattivazioneUtenzePostgresTest {
             List<Future<Boolean>> esiti = List.of(1, 2).stream().map(i -> esecutore.submit(() -> {
                 via.await();
                 try {
-                    riattivazione.riattiva(BANCO, opt, RuoloUtente.OPT);
+                    riattivazione.riattiva(attoreBanco, opt, RuoloUtente.OPT);
                     return true;
                 } catch (OperazioneUtenzaNonConsentitaException e) {
                     return false;

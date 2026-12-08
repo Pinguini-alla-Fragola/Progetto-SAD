@@ -1,0 +1,22 @@
+package it.unina.picus.monitoraggio.interno.applicazione;
+
+import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
+import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
+import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+
+/**
+ * Quello che serve per compilare la scheda di un trimestre.
+ *
+ * @param tipo scheda dell'operatore o dell'OPT
+ * @param trimestre trimestre della scheda
+ * @param anagrafica nome, cognome e codice fiscale dell'operatore come li registra il Banco; {@code null} per le OPT.
+ *        Il codice fiscale è {@code null} se il Banco non l'ha registrato: senza, la scheda non si invia
+ * @param inquadramento inquadramento della scheda del trimestre o, se non c'è, dell'ultima inviata, da proporre nel
+ *        modulo; {@code null} per le OPT e per il primo invio
+ * @param inviata scheda già inviata per il trimestre; {@code null} se manca
+ * @param rettifica se le schede inviate si possono rettificare ora
+ */
+public record ModuloScheda(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,
+        Scheda inviata, DisponibilitaRettifica rettifica) {}

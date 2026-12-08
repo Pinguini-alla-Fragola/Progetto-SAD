@@ -74,10 +74,11 @@ Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-
   appuntamenti in presenza e a distanza, rifiuti e annullamenti.
 - Avvisi operativi e 48 comunicazioni del Banco, con allegati e riscontri sia
   confermati sia mancanti.
-- Quattro trimestri conclusi di schede Operatore e conteggi OPT. Su `M01`,
-  la somma di `PERSONE_RAGGIUNTE` nei quattro trimestri è 230.000. I conteggi
-  rappresentano dichiarazioni delle OPT e possono comprendere persone già
-  conteggiate in altri periodi o su altre misure.
+- Quattro trimestri conclusi di schede trimestrali sul modello del committente:
+  in ogni trimestre mancano alcune schede di operatori e alcuni conteggi di OPT.
+  Nei quattro trimestri le OPT dichiarano circa 220.000 destinatari finali. I
+  conteggi rappresentano dichiarazioni delle OPT e possono comprendere persone
+  già conteggiate in altri periodi.
 
 ```console
 python scripts/demo_coordinamento.py --mailpit --dati-fittizi

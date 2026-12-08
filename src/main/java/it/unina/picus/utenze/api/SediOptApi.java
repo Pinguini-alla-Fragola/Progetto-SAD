@@ -10,7 +10,8 @@ import java.util.UUID;
 
 /**
  * Sede e foto profilo delle OPT, con cui la mappa degli erogatori mostra ogni OPT nel punto in cui si trova.
- * La sede si converte in coordinate quando l'OPT la salva; la foto si salva già ridimensionata.
+ * La sede arriva con le coordinate quando l'OPT la sceglie tra gli indirizzi suggeriti; la foto si salva già
+ * ridimensionata.
  */
 public interface SediOptApi {
 
@@ -21,17 +22,6 @@ public interface SediOptApi {
      * @return sede corrente, con campi vuoti se non è ancora indicata
      */
     SedeOpt consultaSede(IdentitaAutenticata opt);
-
-    /**
-     * Salva l'indirizzo della sede dell'OPT autenticata e ne ricava le coordinate nel suo comune.
-     *
-     * @param opt identità ricavata dal server
-     * @param indirizzo via e numero civico, senza il comune già presente nel profilo
-     * @return sede aggiornata
-     * @throws SedeOptNonValidaException se l'indirizzo non è valido o non si trova nel comune
-     * @throws LocalizzazioneNonDisponibileException se il servizio che converte gli indirizzi non risponde
-     */
-    SedeOpt aggiornaSede(IdentitaAutenticata opt, String indirizzo);
 
     /**
      * Sostituisce la foto profilo dell'OPT autenticata con l'immagine indicata, ridimensionata.

@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,10 +27,19 @@ import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.monitoraggio.api.ConteggiOptApi;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
+import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
+import it.unina.picus.monitoraggio.interno.dominio.Attivita;
+import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
+import it.unina.picus.monitoraggio.interno.dominio.DiCui;
+import it.unina.picus.monitoraggio.interno.dominio.Destinatari;
+import it.unina.picus.monitoraggio.interno.dominio.FasceEta;
+import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
+import it.unina.picus.monitoraggio.interno.dominio.Nuclei;
+import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
+import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
@@ -74,7 +84,7 @@ public final class ScenarioAccessi {
     public static final String COMUNE_LIMITROFO = "pozzuoli";
     /** Descrizione sintetica, senza identificativi di assistiti, riservata a titolare e Banco. */
     public static final String DESCRIZIONE = "Descrizione sintetica di prova #28";
-    /** Trimestre usato per schede e conteggi. */
+    /** Trimestre già concluso usato per le schede trimestrali. */
     public static final Trimestre TRIMESTRE = new Trimestre(2026, 3);
     /** Accordo in presenza con referente sintetico. */
     public static final DettagliAccordo ACCORDO = new AccordoInPresenza(
@@ -211,21 +221,30 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Contratto del modulo Monitoraggio.
+     * Invio e rettifica delle schede trimestrali.
      *
-     * @return implementazione, oppure caso sospeso
+     * @return capacità consegnata
      */
-    public MonitoraggioApi monitoraggio() {
-        return capacita(Capacita.MONITORAGGIO, MonitoraggioApi.class);
+    public CompilazioneSchede schede() {
+        return capacita(Capacita.SCHEDE_TRIMESTRALI, CompilazioneSchede.class);
     }
 
     /**
-     * Registrazione e consultazione dei conteggi trimestrali delle OPT.
+     * Lettura delle schede inviate.
      *
-     * @return implementazione consegnata
+     * @return capacità consegnata
      */
-    public ConteggiOptApi conteggiOpt() {
-        return capacita(Capacita.CONTEGGI_OPT, ConteggiOptApi.class);
+    public ConsultazioneSchede consultazioneSchede() {
+        return capacita(Capacita.CONSULTAZIONE_SCHEDE, ConsultazioneSchede.class);
+    }
+
+    /**
+     * Quadro di un trimestre per il Banco.
+     *
+     * @return capacità consegnata
+     */
+    public RiepilogoTrimestri riepilogoTrimestri() {
+        return capacita(Capacita.RIEPILOGO_TRIMESTRI, RiepilogoTrimestri.class);
     }
 
     /**
@@ -632,27 +651,51 @@ public final class ScenarioAccessi {
 
     // ------------------------------------------------------------------ monitoraggio
 
+    /** Attività sintetica che rispetta le quadrature del modello; nessun dato reale. */
+    private static final Attivita ATTIVITA = new Attivita(new Nuclei(4, 1, 0), new Destinatari(3, 2),
+            new FasceEta(1, 1, 2, 1), new DiCui(0, 1, 1, 0));
+
     /**
-     * Dati sintetici di una scheda personale; nessun dato reale.
+     * Scheda sintetica di un operatore, con un inquadramento senza livello.
      *
-     * @param nome nome sintetico
-     * @param codiceFiscale codice fiscale sintetico
      * @return dati della scheda
      */
-    public static DatiSchedaOperatore datiScheda(String nome, String codiceFiscale) {
-        return new DatiSchedaOperatore(nome, "Prova", "Napoli", LocalDate.of(1980, 1, 1), codiceFiscale,
-                "Educatore", "Collaborazione", "Livello prova", new BigDecimal("10"), new BigDecimal("20.00"),
-                Map.of());
+    public static DatiScheda datiSchedaOperatore() {
+        return new DatiScheda(new Inquadramento("Napoli", LocalDate.of(1980, 1, 1), TipologiaOperatore.PSICOLOGO,
+                TipologiaContratto.CO_CO_CO, null, new BigDecimal("20.00")), new BigDecimal("10"), ATTIVITA);
     }
 
     /**
-     * Invia la scheda dell'operatore per il trimestre di prova.
+     * Conteggi sintetici di un'OPT, solo attività.
+     *
+     * @return dati della scheda
+     */
+    public static DatiScheda datiSchedaOpt() {
+        return new DatiScheda(null, null, ATTIVITA);
+    }
+
+    /**
+     * Invia la scheda dell'operatore per il trimestre di prova, dopo avergli dato un codice fiscale sintetico, unico
+     * come vuole il profilo.
      *
      * @param operatore operatore che invia la propria scheda
      * @return identificativo della scheda
      */
     public UUID schedaInviata(Account operatore) {
-        return monitoraggio().inviaSchedaOperatore(operatore.identita(), TRIMESTRE,
-                datiScheda("Operatore", "PRVOPR80A01F839A"));
+        String codiceFiscale = "PRV"
+                + operatore.id().toString().replace("-", "").substring(0, 13).toUpperCase(Locale.ROOT);
+        jdbc().update("update utenze_profili_operatore set codice_fiscale = ? where account_id = ?",
+                codiceFiscale, operatore.id());
+        return schede().invia(operatore.identita(), TRIMESTRE, datiSchedaOperatore()).sintesi().id();
+    }
+
+    /**
+     * Invia i conteggi dell'OPT per il trimestre di prova.
+     *
+     * @param opt OPT che invia i propri conteggi
+     * @return identificativo della scheda
+     */
+    public UUID conteggiInviati(Account opt) {
+        return schede().invia(opt.identita(), TRIMESTRE, datiSchedaOpt()).sintesi().id();
     }
 }

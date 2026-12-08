@@ -1,0 +1,161 @@
+package it.unina.picus.monitoraggio.interno.dominio;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Map;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * #364 · Le regole della scheda sul modello del committente: ogni numero c'è ed è un intero da 0 a 999.999, le fasce
+ * d'età fanno donne più uomini, i «di cui» e i nuclei accompagnati non superano il loro totale. L'operatore dichiara
+ * nascita e inquadramento, l'OPT solo l'attività. Gli errori arrivano tutti insieme, con il percorso del campo.
+ */
+@Tag("unit")
+@DisplayName("Regole della scheda trimestrale")
+class RegoleSchedaTest {
+
+    private static final LocalDate OGGI = LocalDate.of(2026, 12, 8);
+    private static final Attivita ATTIVITA = new Attivita(new Nuclei(24, 9, 3), new Destinatari(31, 27),
+            new FasceEta(12, 9, 29, 8), new DiCui(4, 6, 9, 2));
+    private static final Inquadramento INQUADRAMENTO = new Inquadramento("  Napoli ", LocalDate.of(1985, 8, 1),
+            TipologiaOperatore.ASSISTENTE_SOCIALE, TipologiaContratto.PART_TIME_INDETERMINATO, Livello.D1,
+            new BigDecimal("18.4"));
+
+    private static Map<String, String> errori(TipoScheda tipo, DatiScheda dati) {
+        return catchThrowableOfType(DatiSchedaNonValidiException.class,
+                () -> RegoleScheda.verifica(tipo, dati, OGGI)).campi();
+    }
+
+    private static DatiScheda operatore(Inquadramento inquadramento, String ore) {
+        return new DatiScheda(inquadramento, ore == null ? null : new BigDecimal(ore), ATTIVITA);
+    }
+
+    @Test
+    @DisplayName("La scheda di un operatore valida torna con il luogo ripulito e ore e costo a due decimali")
+    void operatoreValido() {
+        DatiScheda dati = RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "126.5"), OGGI);
+
+        assertThat(dati.inquadramento().luogoNascita()).isEqualTo("Napoli");
+        assertThat(dati.inquadramento().costoOrario()).isEqualByComparingTo("18.40")
+                .extracting(BigDecimal::scale).isEqualTo(2);
+        assertThat(dati.ore()).isEqualTo(new BigDecimal("126.50"));
+        assertThat(dati.attivita()).isEqualTo(ATTIVITA);
+    }
+
+    @Test
+    @DisplayName("Le OPT inviano solo l'attività: inquadramento e ore sono rifiutati")
+    void opt() {
+        assertThat(RegoleScheda.verifica(TipoScheda.OPT, new DatiScheda(null, null, ATTIVITA), OGGI))
+                .isEqualTo(new DatiScheda(null, null, ATTIVITA));
+        assertThat(errori(TipoScheda.OPT, operatore(INQUADRAMENTO, "10"))).containsOnlyKeys("inquadramento", "ore");
+    }
+
+    @Test
+    @DisplayName("Una scheda vuota segnala ogni campo, e un numero mancante non diventa zero")
+    void schedaVuota() {
+        Map<String, String> operatore = errori(TipoScheda.OPERATORE, null);
+        assertThat(operatore).containsKeys("inquadramento.luogoNascita", "inquadramento.dataNascita",
+                "inquadramento.tipologia", "inquadramento.contratto", "inquadramento.costoOrario", "ore",
+                "attivita.nuclei.incontrati", "attivita.destinatari.donne", "attivita.eta.da65",
+                "attivita.diCui.senzaDimora").hasSize(19);
+        assertThat(operatore.get("attivita.eta.minori")).isEqualTo("Indica un numero, anche 0.");
+
+        Map<String, String> opt = errori(TipoScheda.OPT, new DatiScheda(null, null,
+                new Attivita(new Nuclei(1, 0, 0), null, null, null)));
+        assertThat(opt).hasSize(10).doesNotContainKey("attivita.nuclei.incontrati");
+    }
+
+    @ParameterizedTest(name = "{0} non è un numero ammesso")
+    @ValueSource(ints = {-1, 1_000_000})
+    @DisplayName("Ogni numero va da 0 a 999.999")
+    void numeriFuoriIntervallo(int valore) {
+        Attivita attivita = new Attivita(new Nuclei(valore, 0, 0), new Destinatari(1, 0), new FasceEta(1, 0, 0, 0),
+                new DiCui(0, 0, 0, 0));
+
+        assertThat(errori(TipoScheda.OPT, new DatiScheda(null, null, attivita)))
+                .containsExactly(Map.entry("attivita.nuclei.incontrati", "Usa un numero intero da 0 a 999.999."));
+    }
+
+    @Test
+    @DisplayName("Le fasce d'età fanno donne più uomini: il messaggio dice quanto fanno e quanto devono fare")
+    void fasceEta() {
+        Attivita attivita = new Attivita(new Nuclei(1, 0, 0), new Destinatari(1031, 27), new FasceEta(12, 9, 27, 8),
+                new DiCui(0, 0, 0, 0));
+
+        assertThat(errori(TipoScheda.OPT, new DatiScheda(null, null, attivita))).containsExactly(Map.entry(
+                "attivita.eta", "Le fasce d'età fanno 56: devono fare 1.058, come donne più uomini."));
+    }
+
+    @Test
+    @DisplayName("I «di cui» non superano i destinatari e i nuclei accompagnati non superano gli incontrati")
+    void quadrature() {
+        Attivita attivita = new Attivita(new Nuclei(5, 6, 5), new Destinatari(3, 2), new FasceEta(5, 0, 0, 0),
+                new DiCui(5, 6, 0, 7));
+
+        assertThat(errori(TipoScheda.OPT, new DatiScheda(null, null, attivita))).containsOnly(
+                Map.entry("attivita.nuclei.serviziPubblici", "Non può superare i nuclei incontrati (5)."),
+                Map.entry("attivita.diCui.paesiTerzi", "Non può superare i destinatari finali (5)."),
+                Map.entry("attivita.diCui.senzaDimora", "Non può superare i destinatari finali (5)."));
+    }
+
+    @Test
+    @DisplayName("Con un contratto da dipendente il livello serve; per gli altri contratti no")
+    void livello() {
+        Inquadramento senzaLivello = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1),
+                TipologiaOperatore.PSICOLOGO, TipologiaContratto.FULL_TIME_DETERMINATO, null, BigDecimal.TEN);
+        assertThat(errori(TipoScheda.OPERATORE, operatore(senzaLivello, "10")))
+                .containsOnlyKeys("inquadramento.livello");
+
+        Inquadramento collaborazione = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1),
+                TipologiaOperatore.PSICOLOGO, TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
+        assertThat(RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(collaborazione, "10"), OGGI)
+                .inquadramento().livello()).isNull();
+    }
+
+    @Test
+    @DisplayName("Ore fino a 2.208 e costo fino a 9.999,99 €, con al massimo due decimali e mai negativi")
+    void oreECosto() {
+        for (String ore : new String[] {"2208.01", "-1", "10.125"}) {
+            assertThat(errori(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, ore))).containsOnlyKeys("ore");
+        }
+        assertThat(RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "2208.000"), OGGI).ore())
+                .isEqualTo(new BigDecimal("2208.00"));
+        Inquadramento caro = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1), TipologiaOperatore.PSICOLOGO,
+                TipologiaContratto.CO_CO_CO, null, new BigDecimal("10000"));
+        assertThat(errori(TipoScheda.OPERATORE, operatore(caro, "10")))
+                .containsOnlyKeys("inquadramento.costoOrario");
+    }
+
+    @Test
+    @DisplayName("La data di nascita va dal 1900 a sedici anni fa; il luogo ha al massimo 100 caratteri leggibili")
+    void nascita() {
+        for (LocalDate data : new LocalDate[] {LocalDate.of(1899, 12, 31), OGGI.minusYears(16).plusDays(1)}) {
+            Inquadramento inquadramento = new Inquadramento("Napoli", data, TipologiaOperatore.PSICOLOGO,
+                    TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
+            assertThat(errori(TipoScheda.OPERATORE, operatore(inquadramento, "10")))
+                    .containsOnlyKeys("inquadramento.dataNascita");
+        }
+        for (String luogo : new String[] {"x".repeat(101), "Napoli\u0007", "   "}) {
+            Inquadramento inquadramento = new Inquadramento(luogo, OGGI.minusYears(16), TipologiaOperatore.PSICOLOGO,
+                    TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
+            assertThat(errori(TipoScheda.OPERATORE, operatore(inquadramento, "10")))
+                    .containsOnlyKeys("inquadramento.luogoNascita");
+        }
+    }
+
+    @Test
+    @DisplayName("Il messaggio generale invita a controllare i campi")
+    void messaggio() {
+        assertThatThrownBy(() -> RegoleScheda.verifica(TipoScheda.OPT, null, OGGI))
+                .isInstanceOf(DatiSchedaNonValidiException.class).hasMessage("Controlla i campi evidenziati.");
+    }
+}
