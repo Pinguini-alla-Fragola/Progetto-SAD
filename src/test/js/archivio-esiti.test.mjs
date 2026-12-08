@@ -371,6 +371,79 @@ test('con il filtro «Confermate», la richiesta annullata esce dall’elenco e 
     assert.equal(pannelloDi(vista).querySelector('.pannello-piede button').disabled, true, 'nessun successivo fuori elenco');
 });
 
+test('se l’annullamento svuota l’ultima pagina delle confermate, l’elenco torna indietro e il pannello si aggiorna', async t => {
+    const voci = [voce(1), voce(2), voce(3)];
+    const riepiloghi = {};
+    const { vista, contenitore, archivio, chiamate } = costruisci(t, voci, { riepiloghi });
+    const pannello = () => pannelloDi(vista);
+    const titolo = () => pannello().querySelector('.pannello-esito-titolo')?.textContent;
+    const successivo = () => pannello().querySelector('.pannello-piede button');
+    const pagine = () => chiamate.filter(chiamata => chiamata.startsWith('/api/richieste/archivio?'))
+        .map(chiamata => new URLSearchParams(chiamata.split('?')[1]));
+    await archivio.carica();
+    await pillola(contenitore, 'Confermate').dispatch('click');
+    await attendi();
+    await righe(contenitore)[0].dispatch('click');
+    await attendi();
+    await successivo().dispatch('click');
+    await attendi();
+    await successivo().dispatch('click');
+    await attendi();
+    assert.equal(pagine().at(-1).get('pagina'), '1', 'la terza confermata è sola nella seconda pagina');
+    assert.equal(pannello().querySelector('.pannello-titolo').textContent, 'Misura 3');
+    assert.match(titolo(), /^Confermata/);
+    const letture = () => chiamate.filter(chiamata => chiamata === '/api/richieste/r3/esito').length;
+    assert.equal(letture(), 1);
+
+    voci[2] = voce(3, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl: ANNULLATA_DOPO_CONFERMA.esitoIl });
+    riepiloghi.r3 = () => riepilogo(3, ANNULLATA_DOPO_CONFERMA);
+    await archivio.carica();
+    await attendi();
+    assert.deepEqual(pagine().slice(-2).map(parametri => parametri.get('pagina')), ['1', '0'],
+        'la seconda pagina è vuota e l’elenco torna da solo alla prima');
+    assert.equal(pagine().at(-1).get('esito'), 'confermata');
+    assert.deepEqual(righe(contenitore).map(riga => riga.querySelector('strong').textContent), ['Misura 1', 'Misura 2']);
+    assert.ok(pannello().open);
+    assert.equal(letture(), 2, 'il ritorno automatico non è un passaggio di pagina scelto: la richiesta si rilegge');
+    assert.match(titolo(), /^Annullata/, 'il pannello non resta sulla conferma con l’appuntamento');
+    assert.equal(pannello().querySelector('.pannello-appuntamento'), null);
+    assert.equal(successivo().disabled, true, 'nessun successivo fuori elenco');
+});
+
+test('«Successivo» segue l’elenco riletto: si attiva per un esito arrivato dopo e si spegne se quello dopo sparisce', async t => {
+    const voci = [voce(1)];
+    const { vista, contenitore, archivio } = costruisci(t, voci);
+    await archivio.carica();
+    await righe(contenitore)[0].dispatch('click');
+    await attendi();
+    const pannello = pannelloDi(vista);
+    const [apri, successivo] = pannello.querySelector('.pannello-piede').children;
+    assert.equal(successivo.disabled, true, 'l’unico esito non ha un successivo');
+
+    voci.push(voce(2));
+    await archivio.carica();
+    await attendi();
+    assert.equal(righe(contenitore).length, 2);
+    assert.equal(pannello.querySelector('.pannello-piede').children[1], successivo, 'il piede non si rifà');
+    assert.equal(successivo.disabled, false, 'l’esito arrivato dopo si raggiunge con «Successivo»');
+    assert.equal(righe(contenitore)[0].getAttribute('aria-current'), 'true');
+
+    successivo.focus();
+    voci.pop();
+    await archivio.carica();
+    await attendi();
+    assert.equal(successivo.disabled, true, 'l’esito che seguiva non c’è più');
+    assert.equal(globalThis.document.activeElement, apri, 'il fuoco non resta su un pulsante spento');
+
+    voci.push(voce(2));
+    await archivio.carica();
+    await attendi();
+    successivo.focus();
+    await successivo.dispatch('click');
+    await attendi();
+    assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
+});
+
 test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma sull’ultimo esito', async t => {
     const { vista, contenitore, archivio, chiamate } = costruisci(t, [voce(1), voce(2), voce(3)]);
     await archivio.carica();
