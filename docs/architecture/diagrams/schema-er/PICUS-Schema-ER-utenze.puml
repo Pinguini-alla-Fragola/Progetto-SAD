@@ -1,154 +1,74 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
-skinparam linetype ortho
-skinparam roundCorner 0
-skinparam nodesep 70
-skinparam ranksep 60
-skinparam shadowing false
-skinparam dpi 110
-skinparam defaultFontName Arial
-skinparam defaultFontColor #172B3A
-skinparam classFontStyle bold
-skinparam classAttributeIconSize 0
-skinparam ArrowColor #465D71
+!include PICUS-Schema-ER-style.iuml
+' Chiavi, riferimenti e cardinalità rilevati su PostgreSQL 17 dopo V65.
+top to bottom direction
+skinparam nodesep 41
+skinparam ranksep 44
+title PICUS · Schema ER · Utenze
 
-skinparam class {
-  BorderColor #60768A
-  BackgroundColor #F6FAFD
-  BackgroundColor<<Catalogo>> #EAF3FC
-  BorderColor<<Catalogo>> #5F85AB
-  BackgroundColor<<Utenze>> #EAF5F0
-  BorderColor<<Utenze>> #508873
-  BackgroundColor<<Richieste>> #FFF2E3
-  BorderColor<<Richieste>> #B07848
-  BackgroundColor<<Comunicazioni>> #F4EEFA
-  BorderColor<<Comunicazioni>> #7E63A3
-  BackgroundColor<<Registro>> #E4F2F4
-  BorderColor<<Registro>> #46838D
-  BackgroundColor<<Monitoraggio>> #FBF6E1
-  BorderColor<<Monitoraggio>> #9A8240
+entity "account" as utenze_account {
+  id  [PK]
+  email  [UK lower]
+  ruolo
+  stato
+}
+entity "foto_opt" as utenze_foto_opt {
+  account_id  [PK · FK]
+}
+entity "inviti_importazione_opt" as utenze_inviti_importazione_opt {
+  account_id  [PK · FK]
+}
+entity "operatori_misure" as utenze_operatori_misure {
+  account_id  [PK · FK]
+  misura_id  [PK · FK]
+}
+entity "passkey" as utenze_passkey {
+  id  [PK]
+  account_id  [FK]
+  credential_id  [UK]
+}
+entity "passkey_utente" as utenze_passkey_utente {
+  account_id  [PK · FK]
+  user_handle  [UK]
+}
+entity "profili_operatore" as utenze_profili_operatore {
+  account_id  [PK · FK]
+  comune_codice  [FK]
+  codice_fiscale  [UK]
+}
+entity "profili_opt" as utenze_profili_opt {
+  account_id  [PK · FK]
+  codice_struttura  [UK]
+  comune_codice  [FK]
+}
+entity "token_attivazione" as utenze_token_attivazione {
+  id  [PK]
+  account_id  [FK]
+  token_hash  [UK]
+}
+entity "token_recupero_password" as utenze_token_recupero_password {
+  id  [PK]
+  account_id  [FK]
+  token_hash  [UK]
+}
+entity "catalogo_comuni" as catalogo_comuni <<riferimento>> {
+  codice  [PK]
+}
+entity "catalogo_misure" as catalogo_misure <<riferimento>> {
+  id  [PK]
 }
 
-hide circle
-hide stereotype
-hide empty members
-
-title <size:20><b>PICUS · Schema ER · Utenze · V65</b></size>
-
-entity utenze_account <<Utenze>> {
-  id : uuid [PK]
-  --
-  email : varchar(254) [UK lower]
-  password_hash : varchar(255) [facoltativo]
-  nome : varchar(255)
-  ruolo : varchar(20)
-  stato : varchar(30)
-  versione_credenziali : bigint
-  tema : varchar(32)
-  revocato_il : timestamptz [facoltativo]
-  dati_scaduti_fino_a : timestamptz [facoltativo]
-}
-
-entity utenze_foto_opt <<Utenze>> {
-  account_id : uuid [PK, FK]
-  --
-  tipo_mime : varchar(20)
-  contenuto : bytea
-}
-
-entity utenze_inviti_importazione_opt <<Utenze>> {
-  account_id : uuid [PK, FK]
-  --
-  disponibile_dal : timestamptz [facoltativo]
-  tentativi : int
-}
-
-entity utenze_operatori_misure <<Utenze>> {
-  account_id : uuid [PK, FK]
-  misura_id : bigint [PK, FK]
-}
-
-entity utenze_passkey <<Utenze>> {
-  id : uuid [PK]
-  --
-  account_id : uuid [FK]
-  credential_id : varchar(1400) [UK]
-  chiave_pubblica : varchar(2048)
-  contatore_firme : bigint
-  etichetta : varchar(60)
-  creata_il : timestamptz
-  ultimo_uso_il : timestamptz [facoltativo]
-  backup_idoneo : boolean [facoltativo]
-  backup_attivo : boolean [facoltativo]
-}
-
-entity utenze_passkey_utente <<Utenze>> {
-  account_id : uuid [PK, FK]
-  --
-  user_handle : varchar(128) [UK]
-}
-
-entity utenze_profili_operatore <<Utenze>> {
-  account_id : uuid [PK, FK]
-  --
-  tipologia : varchar(30)
-  comune_codice : varchar(50) [FK]
-  centro_picus : boolean
-  telefono : varchar(30) [facoltativo]
-  codice_fiscale : varchar(16) [UK, facoltativo]
-}
-
-entity utenze_profili_opt <<Utenze>> {
-  account_id : uuid [PK, FK]
-  --
-  codice_struttura : varchar(30) [UK]
-  comune_codice : varchar(50) [FK]
-  codice_fiscale : varchar(16) [facoltativo]
-  sede_indirizzo : varchar(160) [facoltativo]
-  sede_latitudine : double precision [facoltativo]
-  sede_longitudine : double precision [facoltativo]
-  foto_versione : bigint [facoltativo]
-  referente_nome : varchar(80) [facoltativo]
-  referente_cognome : varchar(80) [facoltativo]
-}
-
-entity utenze_token_attivazione <<Utenze>> {
-  id : uuid [PK]
-  --
-  account_id : uuid [FK]
-  token_hash : varchar(128) [UK]
-  scadenza : timestamptz
-  creato_il : timestamptz
-  usato_il : timestamptz [facoltativo]
-  da_importazione_opt : boolean
-  ordine_emissione : bigint
-}
-
-entity utenze_token_recupero_password <<Utenze>> {
-  id : uuid [PK]
-  --
-  account_id : uuid [FK]
-  token_hash : varchar(128) [UK]
-  scadenza : timestamptz
-  creato_il : timestamptz
-  usato_il : timestamptz [facoltativo]
-}
-
-entity catalogo_comuni <<Catalogo>>
-
-entity catalogo_misure <<Catalogo>>
-
-utenze_profili_opt ||..o| utenze_foto_opt : account_id
-utenze_account ||..o| utenze_inviti_importazione_opt : account_id
-catalogo_misure ||..o{ utenze_operatori_misure : misura_id
-utenze_profili_operatore ||..o{ utenze_operatori_misure : account_id
-utenze_account ||..o{ utenze_passkey : account_id
-utenze_account ||..o| utenze_passkey_utente : account_id
-catalogo_comuni ||..o{ utenze_profili_operatore : comune_codice
-utenze_account ||..o| utenze_profili_operatore : account_id
-catalogo_comuni ||..o{ utenze_profili_opt : comune_codice
-utenze_account ||..o| utenze_profili_opt : account_id
-utenze_account ||..o{ utenze_token_attivazione : account_id
-utenze_account ||..o{ utenze_token_recupero_password : account_id
-
+utenze_profili_opt ||--o| utenze_foto_opt
+utenze_account ||-right-o| utenze_inviti_importazione_opt
+utenze_profili_operatore ||--o{ utenze_operatori_misure
+catalogo_misure ||-up-o{ utenze_operatori_misure
+utenze_account ||-up-o{ utenze_passkey
+utenze_account ||-up-o| utenze_passkey_utente
+utenze_account ||-down-o| utenze_profili_operatore
+catalogo_comuni ||-up-o{ utenze_profili_operatore
+utenze_account ||-down-o| utenze_profili_opt
+catalogo_comuni ||-up-o{ utenze_profili_opt
+utenze_account ||-up-o{ utenze_token_attivazione
+utenze_account ||-up-o{ utenze_token_recupero_password
+caption PostgreSQL 17 · V65 · Riferimenti esterni in grigio
 @enduml

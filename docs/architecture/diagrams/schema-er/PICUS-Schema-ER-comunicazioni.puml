@@ -1,109 +1,60 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
-skinparam linetype ortho
-skinparam roundCorner 0
-skinparam nodesep 70
-skinparam ranksep 60
-skinparam shadowing false
-skinparam dpi 110
-skinparam defaultFontName Arial
-skinparam defaultFontColor #172B3A
-skinparam classFontStyle bold
-skinparam classAttributeIconSize 0
-skinparam ArrowColor #465D71
+!include PICUS-Schema-ER-style.iuml
+' Chiavi, riferimenti e cardinalità rilevati su PostgreSQL 17 dopo V65.
+top to bottom direction
+skinparam nodesep 25
+skinparam ranksep 44
+title PICUS · Schema ER · Comunicazioni
 
-skinparam class {
-  BorderColor #60768A
-  BackgroundColor #F6FAFD
-  BackgroundColor<<Catalogo>> #EAF3FC
-  BorderColor<<Catalogo>> #5F85AB
-  BackgroundColor<<Utenze>> #EAF5F0
-  BorderColor<<Utenze>> #508873
-  BackgroundColor<<Richieste>> #FFF2E3
-  BorderColor<<Richieste>> #B07848
-  BackgroundColor<<Comunicazioni>> #F4EEFA
-  BorderColor<<Comunicazioni>> #7E63A3
-  BackgroundColor<<Registro>> #E4F2F4
-  BorderColor<<Registro>> #46838D
-  BackgroundColor<<Monitoraggio>> #FBF6E1
-  BorderColor<<Monitoraggio>> #9A8240
+entity "comunicazioni" as comunicazioni {
+  id  [PK]
+  mittente_id  [FK]
+}
+entity "allegati" as comunicazioni_allegati {
+  id  [PK]
+  comunicazione_id  [FK]
+}
+entity "avvisi_email" as comunicazioni_avvisi_email {
+  comunicazione_id  [PK · FK]
+  destinatario_id  [PK · FK]
+}
+entity "avvisi_operativi" as comunicazioni_avvisi_operativi {
+  id  [PK]
+  richiesta_id  [FK]
+  contatto_id  [FK]
+  destinatario_id  [FK]
+  tipo
+  comunicazione_id  [FK]
+  anno
+  trimestre
+}
+entity "destinatari" as comunicazioni_destinatari {
+  comunicazione_id  [PK · FK]
+  destinatario_id  [PK · FK]
+}
+entity "richieste" as richieste <<riferimento>> {
+  id  [PK]
+}
+entity "richieste_contatti_disponibilita" as richieste_contatti_disponibilita <<riferimento>> {
+  id  [PK]
+  richiesta_id  [FK]
+  erogatore_id  [FK]
+}
+entity "utenze_account" as utenze_account <<riferimento>> {
+  id  [PK]
 }
 
-hide circle
-hide stereotype
-hide empty members
+utenze_account ||--o{ comunicazioni
+comunicazioni ||--o{ comunicazioni_allegati
+comunicazioni_destinatari ||--o| comunicazioni_avvisi_email : comunicazione_id, destinatario_id
+richieste_contatti_disponibilita |o--o{ comunicazioni_avvisi_operativi : contatto_id, richiesta_id,\ndestinatario_id
+richieste |o--o{ comunicazioni_avvisi_operativi
+utenze_account ||--o{ comunicazioni_avvisi_operativi
+comunicazioni |o--o{ comunicazioni_avvisi_operativi
+comunicazioni ||--o{ comunicazioni_destinatari
+utenze_account ||--o{ comunicazioni_destinatari
 
-title <size:20><b>PICUS · Schema ER · Comunicazioni · V65</b></size>
-
-entity comunicazioni <<Comunicazioni>> {
-  id : uuid [PK]
-  --
-  mittente_id : uuid [FK]
-  titolo : varchar(150) [facoltativo]
-  testo : text
-  tipo_destinatari : varchar(30)
-  inviata_il : timestamptz
-  genere : varchar(20)
-}
-
-entity comunicazioni_allegati <<Comunicazioni>> {
-  id : uuid [PK]
-  --
-  comunicazione_id : uuid [FK]
-  nome_file : varchar(200)
-  tipo_mime : varchar(50)
-  dimensione_byte : bigint
-  contenuto : bytea
-}
-
-entity comunicazioni_avvisi_email <<Comunicazioni>> {
-  comunicazione_id : uuid [PK, FK]
-  destinatario_id : uuid [PK, FK]
-  --
-  stato : varchar(30)
-  tentativi : int
-  disponibile_dal : timestamptz [facoltativo]
-  prenotazione_id : uuid [facoltativo]
-  aggiornato_il : timestamptz
-}
-
-entity comunicazioni_avvisi_operativi <<Comunicazioni>> {
-  id : uuid [PK]
-  --
-  richiesta_id : uuid [FK, facoltativo]
-  contatto_id : uuid [FK, facoltativo]
-  destinatario_id : uuid [FK]
-  tipo : varchar(40)
-  registrato_il : timestamptz
-  nome_misura : varchar(255) [facoltativo]
-  comune_codice : varchar(50) [facoltativo]
-  letta_il : timestamptz [facoltativo]
-  comunicazione_id : uuid [FK, facoltativo]
-  anno : smallint [facoltativo]
-  trimestre : smallint [facoltativo]
-}
-
-entity comunicazioni_destinatari <<Comunicazioni>> {
-  comunicazione_id : uuid [PK, FK]
-  destinatario_id : uuid [PK, FK]
-  --
-  confermata_il : timestamptz [facoltativo]
-}
-
-entity richieste <<Richieste>>
-
-entity richieste_contatti_disponibilita <<Richieste>>
-
-entity utenze_account <<Utenze>>
-
-utenze_account ||..o{ comunicazioni : mittente_id
-comunicazioni ||..o{ comunicazioni_allegati : comunicazione_id
-comunicazioni_destinatari ||..o| comunicazioni_avvisi_email : comunicazione_id, destinatario_id
-comunicazioni |o..o{ comunicazioni_avvisi_operativi : comunicazione_id
-richieste |o..o{ comunicazioni_avvisi_operativi : richiesta_id
-richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi : contatto_id, richiesta_id, destinatario_id
-utenze_account ||..o{ comunicazioni_avvisi_operativi : destinatario_id
-comunicazioni ||..o{ comunicazioni_destinatari : comunicazione_id
-utenze_account ||..o{ comunicazioni_destinatari : destinatario_id
-
+' Allineamento dei riquadri.
+richieste -[hidden]right- richieste_contatti_disponibilita
+caption PostgreSQL 17 · V65 · Riferimenti esterni in grigio
 @enduml
