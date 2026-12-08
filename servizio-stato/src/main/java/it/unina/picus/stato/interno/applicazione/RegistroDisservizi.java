@@ -20,6 +20,7 @@ import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.ConfermaDisservizi.Esito;
 import it.unina.picus.stato.interno.dominio.Manutenzione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -127,7 +128,8 @@ class RegistroDisservizi {
                 && e.aggiornamenti().stream().allMatch(a -> a != null && a.pubblicatoIl() != null && a.testo() != null);
     }
 
-    void rileva(ComponenteMonitorato servizio, StatoServizio stato, Instant quando) {
+    void rileva(ComponenteMonitorato servizio, Esito esito, Instant quando) {
+        var stato = esito.stato();
         var aperto = eventi.stream().filter(e -> e.risoltoIl() == null && e.componenti().contains(servizio.id()))
                 .findFirst();
         if (stato == StatoServizio.OPERATIVO) {
@@ -140,7 +142,7 @@ class RegistroDisservizi {
                 : "La sonda ha rilevato l’indisponibilità.";
         if (aperto.isEmpty()) {
             eventi.add(new Incidente(UUID.randomUUID().toString(), "Disservizio di " + servizio.nome(), impatto,
-                    List.of(servizio.id()), quando, null, List.of(new Aggiornamento(quando, testo))));
+                    List.of(servizio.id()), esito.primoDisservizio(), null, List.of(new Aggiornamento(quando, testo))));
             modificato = true;
         } else if (aperto.get().impatto().equals("MINORE") && stato == StatoServizio.NON_DISPONIBILE) {
             aggiorna(aperto.get(), impatto, quando, false, testo);

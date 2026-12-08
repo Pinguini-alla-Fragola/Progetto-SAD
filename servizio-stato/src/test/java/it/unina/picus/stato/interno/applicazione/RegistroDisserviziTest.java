@@ -25,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.ConfermaDisservizi.Esito;
 import it.unina.picus.stato.interno.dominio.Manutenzione;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -41,6 +42,10 @@ class RegistroDisserviziTest {
         return new ProprietaStato(List.of(servizio), null, null, volume.resolve("giorni.json"));
     }
 
+    private void rilevaConfermato(RegistroDisservizi registro, StatoServizio stato, Instant quando) {
+        registro.rileva(servizio, new Esito(stato, quando), quando);
+    }
+
     @Test
     void distingueDueEpisodiNelloStessoGiornoAncheDopoUnRiavvio() throws Exception {
         var file = volume.resolve("giorni.json");
@@ -48,17 +53,17 @@ class RegistroDisserviziTest {
         var giornaliero = new ArchivioGiornaliero(proprieta(), json);
         assertEquals(2, giornaliero.registra("picus", LocalDate.parse("2026-12-06"), NON_DISPONIBILE).size());
         var registro = new RegistroDisservizi(proprieta(), json);
-        registro.rileva(servizio, DEGRADATO, inizio);
+        rilevaConfermato(registro, DEGRADATO, inizio);
         registro.pubblica(inizio);
         var aperto = registro.elenco().incidenti().getFirst();
         assertNull(aperto.risoltoIl());
 
         registro = new RegistroDisservizi(proprieta(), json);
-        registro.rileva(servizio, NON_DISPONIBILE, inizio.plusSeconds(60));
-        registro.rileva(servizio, NON_DISPONIBILE, inizio.plusSeconds(120));
-        registro.rileva(servizio, OPERATIVO, inizio.plusSeconds(180));
-        registro.rileva(servizio, NON_DISPONIBILE, inizio.plusSeconds(300));
-        registro.rileva(servizio, OPERATIVO, inizio.plusSeconds(360));
+        rilevaConfermato(registro, NON_DISPONIBILE, inizio.plusSeconds(60));
+        rilevaConfermato(registro, NON_DISPONIBILE, inizio.plusSeconds(120));
+        rilevaConfermato(registro, OPERATIVO, inizio.plusSeconds(180));
+        rilevaConfermato(registro, NON_DISPONIBILE, inizio.plusSeconds(300));
+        rilevaConfermato(registro, OPERATIVO, inizio.plusSeconds(360));
         registro.pubblica(inizio);
         var eventi = registro.elenco().incidenti();
         assertEquals(2, eventi.size());
@@ -102,7 +107,8 @@ class RegistroDisserviziTest {
                 [{"id":"finestra","titolo":"Aggiornamento","motivo":"Verifica della demo","componenti":["picus"],
                   "inizio":"%s","fine":"%s"}]
                 """.formatted(ora.minusSeconds(600), ora.minusSeconds(300)));
-        var letture = List.of(OPERATIVO, DEGRADATO, NON_DISPONIBILE, OPERATIVO).iterator();
+        var letture = List.of(OPERATIVO, NON_DISPONIBILE, OPERATIVO,
+                NON_DISPONIBILE, NON_DISPONIBILE, NON_DISPONIBILE, OPERATIVO).iterator();
         var sonda = new SondaDisponibilita() {
             @Override
             StatoServizio misura(URI indirizzo) {
@@ -120,13 +126,22 @@ class RegistroDisserviziTest {
         monitor.aggiorna();
         monitor.aggiorna();
         assertTrue(monitor.corrente().incidenti().isEmpty());
+        assertEquals(NON_DISPONIBILE, monitor.corrente().componenti().getFirst().stato());
         var oggi = monitor.corrente().ultimaRilevazione().atZone(Manutenzione.FUSO).toLocalDate();
         assertEquals(OPERATIVO, monitor.corrente().componenti().getFirst().giorni().get(oggi));
         assertEquals("CONCLUSA", monitor.corrente().manutenzioni().getFirst().stato());
         monitor.aggiorna();
+        assertTrue(monitor.corrente().incidenti().isEmpty());
+        monitor.aggiorna();
+        var primoGuasto = monitor.corrente().componenti().getFirst().rilevatoIl();
+        monitor.aggiorna();
+        assertTrue(monitor.corrente().incidenti().isEmpty());
+        monitor.aggiorna();
         assertEquals(NON_DISPONIBILE, monitor.corrente().componenti().getFirst().giorni().get(oggi));
-        assertEquals("CRITICO", monitor.corrente().incidenti().getFirst().impatto());
-        assertNull(monitor.corrente().incidenti().getFirst().risoltoIl());
+        var confermato = monitor.corrente().incidenti().getFirst();
+        assertEquals(primoGuasto, confermato.iniziatoIl());
+        assertEquals("CRITICO", confermato.impatto());
+        assertNull(confermato.risoltoIl());
         monitor.aggiorna();
         assertEquals(OPERATIVO, monitor.corrente().componenti().getFirst().stato());
         assertEquals(NON_DISPONIBILE, monitor.corrente().componenti().getFirst().giorni().get(oggi));

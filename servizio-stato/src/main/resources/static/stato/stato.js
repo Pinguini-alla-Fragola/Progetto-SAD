@@ -193,6 +193,7 @@ const piuRecenti = chiave => (a, b) => (Date.parse(b[chiave]) || 0) - (Date.pars
 
 const NUMERO_GIORNI = 90;
 const GIORNO_MS = 86_400_000;
+const SOGLIA_ROSSO_MS = 15 * 60_000;
 const giornoItaliano = new Intl.DateTimeFormat('sv-SE', {
     timeZone: FUSO_PREDEFINITO, year: 'numeric', month: '2-digit', day: '2-digit'
 });
@@ -217,7 +218,7 @@ function calendario(adesso) {
 }
 
 /** Una riga ha un solo punto di ingresso con Tab. Ogni pulsante identifica una data, anche senza campioni. */
-function andamento(componente, date) {
+function andamento(componente, date, dati, adesso) {
     const grafico = el('div', null, 'andamento');
     const barre = el('div', null, 'giorni');
     barre.setAttribute('role', 'group');
@@ -228,17 +229,20 @@ function andamento(componente, date) {
     const rilevazione = istante(componente.rilevatoIl);
     const giornoCampione = rilevazione && giornoItaliano.format(rilevazione);
     for (const giorno of date) {
-        const stato = componente.giorni == null && giorno.chiave === giornoCampione
+        const campione = componente.giorni == null && giorno.chiave === giornoCampione
             ? componente.stato : componente.giorni?.[giorno.chiave];
-        const [testo, tono] = statoDi(SERVIZIO, stato ?? 'SCONOSCIUTO');
+        const { incidenti, manutenzioni } = eventiNelGiorno(dati, componente.id, giorno, adesso);
+        const rilevante = durataRilevante(incidenti);
+        const stato = statoDelGiorno(campione, incidenti, manutenzioni, rilevante);
+        const [testo, tono] = statoDi(SERVIZIO, stato);
         const barra = el('button', null, 'giorno');
         barra.type = 'button';
         barra.tabIndex = giorno === date.at(-1) ? 0 : -1;
         barra.dataset.servizio = componente.id;
         barra.dataset.giorno = giorno.chiave;
-        barra.dataset.stato = stato ?? 'SCONOSCIUTO';
-        barra.dataset.tono = tono;
-        barra.setAttribute('aria-label', giorno.testo + ' · ' + testo);
+        barra.dataset.stato = stato;
+        barra.dataset.tono = tono === 'guasto' && rilevante < SOGLIA_ROSSO_MS ? 'attenzione' : tono;
+        barra.setAttribute('aria-label', giorno.testo + ' · ' + testo + (rilevante ? ' · ' + durata(rilevante) : ''));
         barra.setAttribute('aria-expanded', 'false');
         barra.setAttribute('aria-controls', scheda.id);
         barre.append(barra);
@@ -250,8 +254,44 @@ function andamento(componente, date) {
 }
 
 /** Intersezione di due intervalli semiaperti: una risoluzione a mezzanotte appartiene al giorno precedente. */
-function millisecondiNelGiorno(inizio, fine, giorno) {
-    return Math.max(0, Math.min(fine, giorno.fine) - Math.max(Date.parse(inizio), giorno.inizio));
+function intervalloNelGiorno(inizio, fine, giorno) {
+    const da = Math.max(Date.parse(inizio), giorno.inizio);
+    const a = Math.min(fine, giorno.fine);
+    return a > da ? { da, a } : null;
+}
+
+function eventiNelGiorno(dati, componente, giorno, adesso) {
+    const pertinente = evento => !evento.componenti?.length || evento.componenti.includes(componente);
+    const incidenti = (dati.incidenti ?? []).filter(pertinente).flatMap(incidente => {
+        const fine = incidente.risoltoIl ? Date.parse(incidente.risoltoIl) : adesso;
+        const intervallo = intervalloNelGiorno(incidente.iniziatoIl, fine, giorno);
+        return intervallo ? [{ incidente, ...intervallo }] : [];
+    });
+    const manutenzioni = (dati.manutenzioni ?? []).filter(intervento => {
+        const fine = intervento.stato === 'IN_CORSO' && !intervento.fine ? adesso : Date.parse(intervento.fine);
+        return pertinente(intervento) && intervalloNelGiorno(intervento.inizio, fine, giorno);
+    });
+    return { incidenti, manutenzioni };
+}
+
+/** Un guasto riportato dal team e dalla sonda nello stesso orario conta una volta sola. */
+function durataRilevante(incidenti) {
+    const intervalli = incidenti.filter(({ incidente }) => ['RILEVANTE', 'CRITICO'].includes(incidente.impatto))
+        .sort((a, b) => a.da - b.da);
+    let fineCoperta = -Infinity;
+    let totale = 0;
+    for (const { da, a } of intervalli) {
+        totale += Math.max(0, a - Math.max(da, fineCoperta));
+        fineCoperta = Math.max(a, fineCoperta);
+    }
+    return totale;
+}
+
+function statoDelGiorno(campione, incidenti, manutenzioni, rilevante) {
+    if (rilevante || campione === 'NON_DISPONIBILE') return 'NON_DISPONIBILE';
+    if (incidenti.length || campione === 'DEGRADATO') return 'DEGRADATO';
+    if (manutenzioni.some(m => m.stato === 'IN_CORSO' || m.stato === 'CONCLUSA')) return 'IN_MANUTENZIONE';
+    return campione ?? 'SCONOSCIUTO';
 }
 
 function durata(ms) {
@@ -270,24 +310,21 @@ function contenutoGiorno(scheda, barra, giorno, componente, dati, adesso) {
     const stato = barra.dataset.stato;
     const badge = etichetta(statoDi(SERVIZIO, stato));
     const eventi = el('ul', null, 'eventi-giorno');
-    const pertinente = evento => !evento.componenti?.length || evento.componenti.includes(componente.id);
+    const { incidenti, manutenzioni } = eventiNelGiorno(dati, componente.id, giorno, adesso);
     function aggiungi(titolo, dettaglio) {
         const voce = el('li');
         voce.append(el('span', titolo), el('small', dettaglio));
         eventi.append(voce);
     }
-    for (const incidente of (dati.incidenti ?? []).filter(pertinente)) {
-        const fine = incidente.risoltoIl ? Date.parse(incidente.risoltoIl) : adesso;
-        const ms = millisecondiNelGiorno(incidente.iniziatoIl, fine, giorno);
-        if (ms > 0) aggiungi(incidente.titolo, durata(ms));
+    for (const { incidente, da, a } of incidenti) {
+        aggiungi(incidente.titolo, durata(a - da));
     }
-    for (const intervento of (dati.manutenzioni ?? []).filter(pertinente)) {
-        const fine = intervento.stato === 'IN_CORSO' && !intervento.fine ? adesso : Date.parse(intervento.fine);
-        if (millisecondiNelGiorno(intervento.inizio, fine, giorno) > 0) {
-            aggiungi(intervento.titolo, 'Manutenzione');
-        }
+    for (const intervento of manutenzioni) {
+        aggiungi(intervento.titolo, 'Manutenzione');
     }
     scheda.replaceChildren(testata, badge);
+    const rilevante = durataRilevante(incidenti);
+    if (rilevante) scheda.append(el('p', 'Durata dei disservizi rilevanti e critici · ' + durata(rilevante)));
     if (eventi.children.length) {
         scheda.append(el('p', 'Eventi correlati', 'titolo-eventi'), eventi);
     } else if (stato === 'OPERATIVO') {
@@ -398,7 +435,7 @@ function collegaGiorni(pagina, documento) {
     });
 }
 
-function rigaServizio(componente, dati, scaduta, date) {
+function rigaServizio(componente, dati, scaduta, date, adesso) {
     const voce = el('li', null, 'servizio');
     const testata = el('div', null, 'servizio-testata');
     const nome = el('div', null, 'servizio-nome');
@@ -407,7 +444,7 @@ function rigaServizio(componente, dati, scaduta, date) {
         nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
     }
     testata.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
-    voce.append(testata, ...andamento(componente, date));
+    voce.append(testata, ...andamento(componente, date, dati, adesso));
     return voce;
 }
 
@@ -495,7 +532,7 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     const date = calendario(adesso);
     pagina.disponibilita = { dati, adesso, date };
     pagina.servizi.replaceChildren(...componenti.filter(c => !pagina.filtro || c.id === pagina.filtro)
-        .map(c => rigaServizio(c, dati, scaduta, date)));
+        .map(c => rigaServizio(c, dati, scaduta, date, adesso)));
     if (attivo?.dataset.giorno || aperto) {
         const barre = [...pagina.servizi.querySelectorAll('.giorno')];
         const ritrova = prima => barre.find(b => b.dataset.servizio === prima?.dataset.servizio

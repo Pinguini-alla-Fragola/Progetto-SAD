@@ -7,7 +7,7 @@
     <meta name="description" content="Stato dei servizi PICUS: funzionamento, incidenti e manutenzioni.">
     <link rel="icon" href="picus.svg" type="image/svg+xml">
     <link rel="stylesheet" href="stato.css?v=3">
-    <script src="stato.js?v=3" type="module"></script>
+    <script src="stato.js?v=4" type="module"></script>
 </head>
 <!-- Pagina autonoma: file e dati stanno in questa cartella, così si può pubblicare anche fuori dall'applicazione.
      data-sorgente indica il file dei dati pubblici, data-accesso la pagina di accesso a PICUS. -->
@@ -44,7 +44,7 @@
     <section class="sezione" aria-labelledby="titolo-servizi" data-con-dati hidden>
         <h2 id="titolo-servizi" class="sr-only">Disponibilità dei servizi negli ultimi 90 giorni</h2>
         <ul class="servizi" data-servizi></ul>
-        <p class="nota">Seleziona una barra per vedere lo stato del giorno e gli eventi correlati. Le barre tratteggiate indicano i giorni senza uno stato confermato.</p>
+        <p class="nota">Le barre sono rosse da 15 minuti complessivi di disservizio rilevante o critico e tratteggiate nei giorni senza dati. Seleziona un giorno per vedere gli eventi e la loro durata.</p>
     </section>
 
     <section class="sezione eventi-attivi" aria-labelledby="titolo-incidenti" data-con-dati hidden>
