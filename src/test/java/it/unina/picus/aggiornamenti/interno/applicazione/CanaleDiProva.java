@@ -8,10 +8,12 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Canale che annota gli eventi ricevuti, uno per riga nell'ordine di scrittura, e la chiusura. Può fermare la prima
- * scrittura fino a {@link #sblocca()}, per accumulare eventi mentre un invio è in corso, o fallire a ogni scrittura.
+ * Canale che annota gli eventi ricevuti, uno per riga nell'ordine di scrittura, le scritture tentate e la chiusura.
+ * Può fermare la prima scrittura fino a {@link #sblocca()}, per accumulare eventi mentre un invio è in corso, o
+ * fallire a ogni scrittura, per un errore di rete o dell'applicazione.
  */
 public final class CanaleDiProva implements Canale {
 
@@ -21,7 +23,9 @@ public final class CanaleDiProva implements Canale {
     private final CountDownLatch chiuso = new CountDownLatch(1);
     private final CountDownLatch inScrittura = new CountDownLatch(1);
     private volatile CountDownLatch blocco = new CountDownLatch(0);
+    private final AtomicInteger scritture = new AtomicInteger();
     private volatile boolean guasto;
+    private volatile boolean difettoso;
 
     /** Ferma la prossima scrittura finché il test non chiama {@link #sblocca()}. */
     public CanaleDiProva bloccato() {
@@ -32,6 +36,12 @@ public final class CanaleDiProva implements Canale {
     /** Ogni scrittura fallisce, come con un browser non più raggiungibile. */
     public CanaleDiProva guasto() {
         guasto = true;
+        return this;
+    }
+
+    /** Ogni scrittura fallisce con un errore che non è di rete, come un evento che non si sa scrivere. */
+    public CanaleDiProva difettoso() {
+        difettoso = true;
         return this;
     }
 
@@ -48,6 +58,7 @@ public final class CanaleDiProva implements Canale {
 
     @Override
     public void invia(List<Messaggio> messaggi) throws IOException {
+        scritture.incrementAndGet();
         inScrittura.countDown();
         try {
             blocco.await(ATTESA.toMillis(), TimeUnit.MILLISECONDS);
@@ -57,6 +68,9 @@ public final class CanaleDiProva implements Canale {
         }
         if (guasto) {
             throw new IOException("browser non raggiungibile");
+        }
+        if (difettoso) {
+            throw new IllegalStateException("evento non scrivibile");
         }
         ricevuti.addAll(messaggi);
     }
@@ -101,5 +115,10 @@ public final class CanaleDiProva implements Canale {
 
     public boolean apertoAncora() {
         return chiuso.getCount() == 1;
+    }
+
+    /** Scritture tentate, riuscite o no. */
+    public int scritture() {
+        return scritture.get();
     }
 }
