@@ -22,7 +22,7 @@ import it.unina.picus.shared.ErroreApi;
  * {@code shared}.
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class,
-        AvvisiEmailComunicazioniController.class})
+        AvvisiEmailComunicazioniController.class, SollecitoLetturaController.class})
 class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";

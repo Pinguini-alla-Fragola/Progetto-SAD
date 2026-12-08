@@ -128,6 +128,23 @@ public class ElencoAccountJpa {
     }
 
     /**
+     * Comune del profilo degli account indicati, in qualsiasi stato: la sede di una OPT, il territorio di un operatore.
+     *
+     * @param ids account da leggere
+     * @return codice del comune per identificativo, senza voci per gli account sconosciuti o senza comune
+     */
+    public Map<UUID, String> codiciComune(Set<UUID> ids) {
+        Map<UUID, String> comuni = new HashMap<>();
+        entita.createQuery(QueryHql.componi("select a.id, coalesce(po.comuneCodice, pr.comuneCodice)", PROFILI,
+                        " where a.id in :ids and coalesce(po.comuneCodice, pr.comuneCodice) is not null"),
+                        Object[].class)
+                .setParameter("ids", ids)
+                .getResultList()
+                .forEach(riga -> comuni.put((UUID) riga[0], (String) riga[1]));
+        return Map.copyOf(comuni);
+    }
+
+    /**
      * Identificativi degli account di un ruolo, in qualsiasi stato, il cui nome contiene la parola senza distinguere
      * maiuscole e accenti.
      *

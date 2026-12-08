@@ -116,6 +116,21 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
                 .setParameter("comunicazione", comunicazioneId).executeUpdate();
     }
 
+    /** L'indice unico su comunicazione e destinatario tiene una sola notifica a testa, anche dopo più promemoria. */
+    @Override
+    public int sollecitaComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante) {
+        return entityManager.createNativeQuery("""
+                insert into comunicazioni_avvisi_operativi
+                    (id, destinatario_id, tipo, registrato_il, comunicazione_id)
+                select gen_random_uuid(), destinatario_id, :tipo, :istante, comunicazione_id
+                  from comunicazioni_destinatari
+                 where comunicazione_id = :comunicazione and confermata_il is null
+                on conflict (comunicazione_id, destinatario_id) where comunicazione_id is not null
+                do update set letta_il = null, registrato_il = excluded.registrato_il
+                """).setParameter("tipo", tipo.name()).setParameter("istante", istante)
+                .setParameter("comunicazione", comunicazioneId).executeUpdate();
+    }
+
     @Override
     public void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante) {
         entityManager.createNativeQuery("""

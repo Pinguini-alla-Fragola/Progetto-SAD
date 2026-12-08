@@ -1,7 +1,7 @@
 import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { messaggioErrore } from './esiti-form.js';
-import { communicationCards } from './communication-view.js';
+import { communicationRows } from './communication-view.js';
 import { el } from './dom.js';
 
 const ATTESA_RICERCA_MS = 300;
@@ -11,34 +11,6 @@ const ALLEGATI = [['con', 'Con allegati'], ['senza', 'Senza allegati']];
 const RICEZIONE = [['da-confermare', 'Da confermare'], ['confermata', 'Confermata']];
 
 const formatoData = formattaDataOra;
-
-/** Usi della pagina che spostano focus o scorrimento: dopo uno di questi, la pagina non li sposta più da sola. */
-const INTERAZIONI = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
-
-/** {@return funzione che smette di ascoltare e dice se da adesso chi legge ha usato la pagina} */
-function osservaInterazioni(doc = globalThis.document) {
-    let usata = false;
-    const segna = () => { usata = true; };
-    for (const tipo of INTERAZIONI) doc?.addEventListener?.(tipo, segna, { capture: true, passive: true });
-    return () => {
-        for (const tipo of INTERAZIONI) doc?.removeEventListener?.(tipo, segna, { capture: true });
-        return usata;
-    };
-}
-
-/**
- * Al caricamento il browser porta il focus sull'àncora dell'indirizzo, la sezione #comunicazioni, nel primo
- * aggiornamento dello schermo dopo l'evento load: chi vuole il focus dentro la sezione aspetta quel momento.
- */
-function dopoIlCaricamento(doc = globalThis.document) {
-    const finestra = doc?.defaultView;
-    if (!finestra) return Promise.resolve();
-    return new Promise(fine => {
-        const dopoLoSchermo = () => finestra.requestAnimationFrame(() => finestra.setTimeout(fine));
-        if (doc.readyState === 'complete') dopoLoSchermo();
-        else finestra.addEventListener('load', dopoLoSchermo, { once: true });
-    });
-}
 
 function pulsante(testo, azione) {
     const nodo = el('button', testo, 'btn btn-secondary btn-sm');
@@ -76,18 +48,12 @@ export function ultimaRichiesta() {
  */
 export class ElencoComunicazioni {
 
-    /**
-     * Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria; con «avvisiEmail» il
-     * Banco vede anche gli avvisi email di ogni destinatario.
-     */
-    constructor(contenitore, { banco, genere = '', avvisiEmail = false }) {
+    /** Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria. */
+    constructor(contenitore, { banco, genere = '' }) {
         this.genere = genere;
-        this.avvisiEmail = avvisiEmail;
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
-        this.daAprire = null;
-        this.interazioni = null;
         this.nuovaRichiesta = ultimaRichiesta();
         this.costruisci();
     }
@@ -172,81 +138,14 @@ export class ElencoComunicazioni {
         const indirizzo = (this.banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?')
             + this.parametri();
         this.contenitore.setAttribute('aria-busy', 'true');
-        let mostrata = false;
         try {
             const risposta = await api(indirizzo);
-            if (attuale()) mostrata = this.mostra(risposta);
+            if (attuale()) this.mostra(risposta);
         } catch (causa) {
             if (attuale()) this.mostraProblema(messaggioErrore(causa));
         } finally {
             if (attuale()) this.contenitore.removeAttribute('aria-busy');
         }
-        if (mostrata && this.daAprire) await this.apriComunicazioneChiesta();
-    }
-
-    /**
-     * Al prossimo elenco mostrato apre la comunicazione o il promemoria indicato, per esempio da una notifica, e gli
-     * dà il focus. Aprirla non ne conferma la ricezione: il pulsante per confermarla resta nella scheda. Se intanto
-     * chi legge usa la pagina, per esempio scrivendo nella ricerca, la scheda si apre lo stesso ma focus e
-     * scorrimento restano dove li ha portati.
-     */
-    apriAlCaricamento(id) {
-        this.interazioni?.();
-        this.daAprire = id;
-        this.interazioni = osservaInterazioni();
-    }
-
-    /** {@return se il focus è su un controllo: quello sulla sezione che contiene l'elenco viene dall'àncora} */
-    focusSuUnControllo() {
-        const attivo = globalThis.document?.activeElement;
-        return Boolean(attivo) && attivo !== globalThis.document.body && !attivo.contains(this.contenitore);
-    }
-
-    /** Apre la scheda chiesta e, se chi legge non ha usato la pagina nel frattempo, la porta in vista con il focus. */
-    async apriComunicazioneChiesta() {
-        const id = this.daAprire;
-        const paginaUsata = this.interazioni ?? (() => false);
-        this.daAprire = null;
-        this.interazioni = null;
-        try {
-            const attuale = this.nuovaRichiesta();
-            const scheda = await this.schedaDaAprire(id, attuale);
-            if (!scheda) return;
-            const interruttore = scheda.querySelector('.riga-toggle');
-            if (interruttore.getAttribute('aria-expanded') !== 'true') interruttore.click();
-            await dopoIlCaricamento();
-            if (paginaUsata() || this.focusSuUnControllo() || !attuale()) return;
-            scheda.scrollIntoView({ block: 'start' });
-            interruttore.focus({ preventScroll: true });
-        } finally {
-            paginaUsata();
-        }
-    }
-
-    /** {@return scheda della comunicazione: quella mostrata, o letta da sola e messa in cima; null se non c'è} */
-    async schedaDaAprire(id, attuale) {
-        const mostrata = [...this.voci.children].find(voce => voce.getAttribute('data-comunicazione') === id);
-        if (mostrata) return mostrata;
-        try {
-            const comunicazione = await api('/api/comunicazioni/' + encodeURIComponent(id));
-            if (!attuale()) return null;
-            const [scheda] = communicationCards([comunicazione], this.opzioniSchede());
-            this.voci.prepend(scheda);
-            return scheda;
-        } catch (causa) {
-            if (attuale()) {
-                this.voci.prepend(el('p', 'Non è stato possibile aprire la comunicazione della notifica. '
-                    + messaggioErrore(causa), 'picus-esito picus-errore'));
-            }
-            return null;
-        }
-    }
-
-    opzioniSchede() {
-        return {
-            banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
-            conRiscontri: this.banco, conConferma: !this.banco, conAvvisiEmail: this.banco && this.avvisiEmail
-        };
     }
 
     /** {@return se la pagina è mostrata; false se ne è stata chiesta un'altra al suo posto} */
@@ -258,7 +157,7 @@ export class ElencoComunicazioni {
             return false;
         }
         this.pagina = pagina;
-        this.voci.replaceChildren(...communicationCards(elementi, this.opzioniSchede()));
+        this.voci.replaceChildren(...communicationRows(elementi, { banco: this.banco, formatDate: formatoData }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;
         const nome = this.genere === 'promemoria' ? 'promemoria' : totale === 1 ? 'comunicazione' : 'comunicazioni';

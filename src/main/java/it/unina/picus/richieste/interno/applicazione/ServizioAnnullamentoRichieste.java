@@ -35,6 +35,7 @@ public class ServizioAnnullamentoRichieste {
     private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final SegnaliRichieste segnali;
     private final ServizioRitiroContatti ritiro;
     private final Clock clock;
 
@@ -45,16 +46,18 @@ public class ServizioAnnullamentoRichieste {
      * @param misure nomi delle misure riportati nella risposta e negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param segnali segnali di aggiornamento per i browser collegati
      * @param ritiro ritiro dei contatti rimasti in attesa
      * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
-                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi,
+                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, SegnaliRichieste segnali,
                                          ServizioRitiroContatti ritiro, Clock clock) {
         this.richieste = richieste;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.segnali = segnali;
         this.ritiro = ritiro;
         this.clock = clock;
     }
@@ -123,6 +126,7 @@ public class ServizioAnnullamentoRichieste {
                 throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
             }
             ritiro.ritiraContattiInAttesa(richiestaId);
+            segnali.pratica(annullata);
             var sintesi = proiezioni.sintesi(annullata);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(
                     richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti, attore));

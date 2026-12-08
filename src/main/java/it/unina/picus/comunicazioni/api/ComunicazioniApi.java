@@ -22,9 +22,10 @@ public final class ComunicazioniApi {
      *
      * @param destinatarioId account destinatario
      * @param nomeVisualizzato nome dell'organizzazione o dell'operatore
+     * @param comune comune della sede della OPT o del territorio dell'operatore, {@code null} se non è noto
      * @param confermataIl istante della prima conferma, oppure {@code null} in assenza di riscontro
      */
-    public record Riscontro(UUID destinatarioId, String nomeVisualizzato, Instant confermataIl) {}
+    public record Riscontro(UUID destinatarioId, String nomeVisualizzato, String comune, Instant confermataIl) {}
 
     /**
      * Avviso di un evento operativo con i riferimenti da usare nel modulo Richieste.
