@@ -6,7 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Unica riga di configurazione del monitoraggio, con le regole delle rettifiche dei conteggi OPT. */
+/** Unica riga di configurazione del monitoraggio, con le regole delle rettifiche delle schede delle OPT. */
 @Entity
 @Table(name = "monitoraggio_configurazione")
 public class ConfigurazioneMonitoraggioJpa extends FinestraRettificaJpa {

@@ -5,6 +5,6 @@ public final class SchedaGiaInviataException extends IllegalStateException {
 
     /** Crea il conflitto senza esporre i dati della scheda registrata. */
     public SchedaGiaInviataException() {
-        super("Esiste già una scheda inviata per questo trimestre");
+        super("Hai già inviato la scheda di questo trimestre: aprila dall'elenco delle schede inviate.");
     }
 }

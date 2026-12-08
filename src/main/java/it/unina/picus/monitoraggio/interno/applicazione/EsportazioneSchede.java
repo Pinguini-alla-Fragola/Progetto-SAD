@@ -1,0 +1,173 @@
+package it.unina.picus.monitoraggio.interno.applicazione;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
+
+/**
+ * Download delle schede sui modelli del committente: una scheda, che scaricano il Banco e chi l'ha inviata, e per il
+ * Banco tutte le schede di un trimestre in un archivio zip e i totali del trimestre. La scheda dell'operatore riporta
+ * l'anagrafica registrata all'invio; quella dell'OPT il nome e il codice della struttura di oggi.
+ */
+@Service
+public class EsportazioneSchede {
+
+    private static final Pattern VIETATI_NEI_NOMI = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]+");
+    private static final int LUNGHEZZA_NOME = 80;
+    /** Data delle voci dell'archivio: fissa, così due archivi con le stesse schede sono identici. */
+    private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);
+
+    private final ArchivioSchede archivio;
+    private final NomiAccountApi nomi;
+    private final FileExcelMonitoraggio excel;
+
+    EsportazioneSchede(ArchivioSchede archivio, NomiAccountApi nomi, FileExcelMonitoraggio excel) {
+        this.archivio = archivio;
+        this.nomi = nomi;
+        this.excel = excel;
+    }
+
+    /**
+     * @param attore identità verificata
+     * @param schedaId scheda da scaricare
+     * @return la scheda in Excel
+     * @throws SecurityException se l'attore non è il Banco né chi ha inviato la scheda
+     * @throws RisorsaMonitoraggioNonTrovataException se il Banco cerca una scheda che non esiste
+     */
+    @Transactional(readOnly = true)
+    public FileScaricabile scheda(IdentitaAutenticata attore, UUID schedaId) {
+        Optional<Scheda> trovata = archivio.cerca(schedaId);
+        RegoleAccessoMonitoraggio.verificaConsultazione(attore,
+                trovata.map(scheda -> scheda.sintesi().autoreId()).orElse(null));
+        Scheda scheda = trovata.orElseThrow(() -> new RisorsaMonitoraggioNonTrovataException("La scheda non esiste."));
+        UUID autore = scheda.sintesi().autoreId();
+        Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);
+        String trimestre = periodo(scheda.sintesi().trimestre());
+        return new FileScaricabile(nomeFile("Scheda " + intestatario(scheda, nominativo) + " " + trimestre) + ".xlsx",
+                FileScaricabile.XLSX, excel(scheda, nominativo));
+    }
+
+    /**
+     * @param attore identità verificata del Banco
+     * @param trimestre trimestre delle schede
+     * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt»
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public FileScaricabile tutte(IdentitaAutenticata attore, Trimestre trimestre) {
+        RegoleAccessoMonitoraggio.verificaBanco(attore);
+        List<Scheda> schede = new ArrayList<>(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));
+        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));
+        Map<UUID, Nominativo> nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(
+                schede.stream().map(scheda -> scheda.sintesi().autoreId()).collect(Collectors.toSet()));
+        ByteArrayOutputStream uscita = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(uscita)) {
+            Set<String> usati = new HashSet<>();
+            for (Scheda scheda : schede) {
+                Nominativo nominativo = nominativi.get(scheda.sintesi().autoreId());
+                String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? "operatori/" : "opt/";
+                aggiungi(zip, unico(cartella + nomeFile(intestatario(scheda, nominativo)), usati),
+                        excel(scheda, nominativo));
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Archivio delle schede non scritto", ex);
+        }
+        return new FileScaricabile(nomeFile("Schede " + periodo(trimestre)) + ".zip", FileScaricabile.ZIP,
+                uscita.toByteArray());
+    }
+
+    /**
+     * @param attore identità verificata del Banco
+     * @param trimestre trimestre dei totali
+     * @return i totali del trimestre in Excel
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public FileScaricabile totali(IdentitaAutenticata attore, Trimestre trimestre) {
+        RegoleAccessoMonitoraggio.verificaBanco(attore);
+        return new FileScaricabile(nomeFile("Totali " + periodo(trimestre)) + ".xlsx", FileScaricabile.XLSX,
+                excel.totali(trimestre, archivio.totali(trimestre)));
+    }
+
+    private byte[] excel(Scheda scheda, Nominativo nominativo) {
+        if (scheda.sintesi().tipo() == TipoScheda.OPERATORE) {
+            return excel.schedaOperatore(scheda);
+        }
+        return nominativo == null ? excel.schedaOpt(scheda, null, null)
+                : excel.schedaOpt(scheda, nominativo.nome(), nominativo.riferimento());
+    }
+
+    private static String intestatario(Scheda scheda, Nominativo nominativo) {
+        Anagrafica anagrafica = scheda.anagrafica();
+        if (anagrafica != null) {
+            return (anagrafica.nome() + " " + anagrafica.cognome()).strip();
+        }
+        return nominativo == null ? "OPT" : nominativo.nome();
+    }
+
+    private static String periodo(Trimestre trimestre) {
+        return trimestre.anno() + " T" + trimestre.numero();
+    }
+
+    /** Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. */
+    private static String nomeFile(String testo) {
+        String pulito = VIETATI_NEI_NOMI.matcher(testo).replaceAll(" ").replaceAll("\\s+", " ").strip();
+        if (pulito.length() > LUNGHEZZA_NOME) {
+            pulito = pulito.substring(0, LUNGHEZZA_NOME).strip();
+        }
+        return pulito.isEmpty() || pulito.chars().allMatch(c -> c == '.') ? "Scheda" : pulito;
+    }
+
+    /** Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti. */
+    private static String unico(String nome, Set<String> usati) {
+        String candidato = nome + ".xlsx";
+        for (int copia = 2; !usati.add(candidato.toLowerCase(Locale.ROOT)); copia++) {
+            candidato = nome + " (" + copia + ").xlsx";
+        }
+        return candidato;
+    }
+
+    /** I file Excel sono già compressi: nell'archivio vanno così come sono. */
+    private static void aggiungi(ZipOutputStream zip, String nome, byte[] contenuto) throws IOException {
+        ZipEntry voce = new ZipEntry(nome);
+        CRC32 controllo = new CRC32();
+        controllo.update(contenuto);
+        voce.setMethod(ZipEntry.STORED);
+        voce.setSize(contenuto.length);
+        voce.setCompressedSize(contenuto.length);
+        voce.setCrc(controllo.getValue());
+        voce.setTimeLocal(DATA_VOCI);
+        zip.putNextEntry(voce);
+        zip.write(contenuto);
+        zip.closeEntry();
+    }
+}
