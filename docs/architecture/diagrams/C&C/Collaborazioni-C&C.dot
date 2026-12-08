@@ -1,0 +1,55 @@
+digraph CC03 {
+  graph [rankdir=LR, bgcolor="white", pad=.22, nodesep=.16, ranksep=.40,
+    pack=15, packmode="array_u3", labelloc=t, fontname="Arial", fontcolor="#152D48", fontsize=19,
+    label=<<B>PICUS · CC-03 · Collaborazioni tra moduli</B>>]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=14, margin=".12,.08",
+    color="#4976AA", fillcolor="#E8F0FB", fontcolor="#152D48"]
+  edge [fontname="Arial", fontsize=12, color="#526A83", fontcolor="#152D48",
+    arrowsize=.75, penwidth=1.2]
+
+  subgraph cluster_richieste {
+    label=""; sortv=1; style="rounded,filled"; color="#A6B6C7"; fillcolor="#F4F7FB"
+    R [label=<<B>Richieste</B>>]
+    RC [label=<Catalogo<BR/><FONT POINT-SIZE="11">Ricerca erogatori</FONT>>]; RA [label=<Comunicazioni<BR/><FONT POINT-SIZE="11">Avvisi operativi</FONT>>]; RU [label=<Utenze<BR/><FONT POINT-SIZE="11">Account e conservazione</FONT>>]
+    R -> RC
+    R -> RA
+    R -> RU
+  }
+
+  subgraph cluster_monitoraggio {
+    label=""; sortv=2; style="rounded,filled"; color="#A6B6C7"; fillcolor="#F4F7FB"
+    M [label=<<B>Monitoraggio</B>>]
+    MC [label=<Catalogo<BR/><FONT POINT-SIZE="11">Misure</FONT>>]; MA [label=<Comunicazioni<BR/><FONT POINT-SIZE="11">Avviso ultime schede</FONT>>]; MU [label=<Utenze<BR/><FONT POINT-SIZE="11">Operatori e OPT</FONT>>]
+    M -> MC
+    M -> MA
+    M -> MU
+  }
+
+  subgraph cluster_comunicazioni {
+    label=""; sortv=3; style="rounded,filled"; color="#A6B6C7"; fillcolor="#F4F7FB"
+    A [label=<<B>Comunicazioni</B>>]
+    AU [label=<Utenze<BR/><FONT POINT-SIZE="11">Destinatari e recapiti</FONT>>]; AR [label=<Richieste<BR/><FONT POINT-SIZE="11">Verifica destinatari</FONT>>]
+    A -> AU
+    A -> AR
+  }
+
+  subgraph cluster_utenze {
+    label=""; sortv=4; style="rounded,filled"; color="#A6B6C7"; fillcolor="#F4F7FB"
+    U [label=<<B>Utenze</B>>]
+    UC [label=<Catalogo<BR/><FONT POINT-SIZE="11">Verifica comuni e misure</FONT>>]; UR [label=<Richieste<BR/><FONT POINT-SIZE="11">Evento UtenzaRevocata</FONT>>]
+    U -> UC
+    U -> UR [style=dashed]
+  }
+
+  subgraph cluster_catalogo {
+    label=""; sortv=5; style="rounded,filled"; color="#A6B6C7"; fillcolor="#F4F7FB"
+    C [label=<<B>Catalogo</B>>]; CU [label=<Utenze<BR/><FONT POINT-SIZE="11">Profili erogatori</FONT>>]
+    C -> CU
+  }
+
+  subgraph cluster_registro {
+    label=""; sortv=6; style="rounded,filled"; color="#A6B6C7"; fillcolor="#F4F7FB"
+    G [label=<<B>Registro</B>>]; GU [label=<Utenze<BR/><FONT POINT-SIZE="11">Nomi account</FONT>>]
+    G -> GU
+  }
+}

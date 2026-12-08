@@ -1,24 +1,39 @@
 digraph CC02 {
-  graph [rankdir=TB, bgcolor="white", pad=.24, nodesep=.3, ranksep=.55,
-    labelloc=t, fontname="Arial", fontcolor="#172B3A", fontsize=18,
-    label=<<B>PICUS · Componenti e connettori</B><BR/><FONT POINT-SIZE="14">CC-02 · Ingresso web e accesso ai dati</FONT>>]
-  node [shape=component, style=filled, fontname="Arial", fontsize=12, margin=".18,.11",
-        color="#568573", fillcolor="#EDF5F0", fontcolor="#1A4A3C"]
-  edge [fontname="Arial", fontsize=11, color="#64748B", fontcolor="#334155", arrowsize=.7]
-  B [label="Browser web\nBanco · OPT · Operatore", color="#94A3B8", fillcolor="#F1F5F9"]
+  graph [rankdir=TB, bgcolor="white", pad=.25, nodesep=.20, ranksep=.55,
+    labelloc=t, fontname="Arial", fontcolor="#152D48", fontsize=19,
+    label=<<B>PICUS · CC-02 · Ingresso web e persistenza</B>>]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=15, margin=".17,.10",
+        color="#4976AA", fillcolor="#E8F0FB", fontcolor="#152D48"]
+  edge [fontname="Arial", fontsize=13, color="#526A83", fontcolor="#152D48",
+        arrowsize=.75, penwidth=1.2]
+
+  B [label="Browser", color="#8194A8", fillcolor="#F1F4F8"]
+
   subgraph cluster_jvm {
-    label="Webapp PICUS · Un processo JVM"; fontsize=13; labeljust=l; style=filled; color="#7C9BB9"; fillcolor="#F7FAFE"
-    W [label="Spring Security e Spring MVC\nSessione · controller · risposte HTML o JSON", color="#5480B0", fillcolor="#E9F2FC"]
+    label="Webapp PICUS · Un processo JVM"
+    labeljust=l
+    fontsize=15
+    color="#A6B6C7"
+    fillcolor="#F4F7FB"
+    style="rounded,filled"
+    margin=18
+
+    W [label="Filtri web e controller MVC"]
     {rank=same
-      U [label="Utenze\nAccessi e profili"]; C [label="Catalogo\nMisure e offerte"]
-      R [label="Richieste\nPratiche e appuntamenti"]; A [label="Comunicazioni\nMessaggi e avvisi"]
-      M [label="Monitoraggio\nSchede e conteggi"]; G [label="Registro\nOperazioni tracciate"]
+      U [label="Utenze"]
+      C [label="Catalogo"]
+      R [label="Richieste"]
+      A [label="Comunicazioni"]
+      M [label="Monitoraggio"]
+      G [label="Registro"]
     }
-    JDBC [shape=box, label="Persistenza dei moduli · JPA e JDBC", color="#3D867D", fillcolor="#E9F7F5"]
+    JPA [label="Persistenza dei moduli", color="#337E70", fillcolor="#E4F4EF"]
+
     W -> { U C R A M G }
-    { U C R A M G } -> JDBC [color="#3D867D"]
+    { U C R A M G } -> JPA
   }
-  D [shape=cylinder, label="PostgreSQL\nDatabase picus", color="#3D867D", fillcolor="#E9F7F5"]
+
+  D [shape=cylinder, label="PostgreSQL", color="#337E70", fillcolor="#E4F4EF"]
   B -> W [label="HTTP(S)"]
-  JDBC -> D [label="JDBC", color="#3D867D"]
+  JPA -> D [label="JDBC"]
 }
