@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 
 import it.unina.picus.shared.Errori;
 
-/** Controlla email e telefono. */
+/** Controlla l'email e, se indicato, il telefono. */
 <span class="fc" id="L8">public final class RegolaContatti implements RegolaDatiOperatore {</span>
 
     /** Solo cifre e spazi, con un &quot;+&quot; facoltativo all'inizio. */
@@ -15,7 +15,7 @@ import it.unina.picus.shared.Errori;
 <span class="fc bfc" id="L15" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(dati.email())) {</span>
 <span class="fc" id="L16">            errori.aggiungi(CampoOperatore.EMAIL, &quot;Inserisci un'email valida&quot;);</span>
         }
-<span class="fc bfc" id="L18" title="All 4 branches covered.">        if (dati.telefono() == null || !TELEFONO.matcher(dati.telefono()).matches()) {</span>
+<span class="fc bfc" id="L18" title="All 4 branches covered.">        if (dati.telefono() != null &amp;&amp; !TELEFONO.matcher(dati.telefono()).matches()) {</span>
 <span class="fc" id="L19">            errori.aggiungi(CampoOperatore.TELEFONO, &quot;Inserisci un numero di telefono valido&quot;);</span>
         }
 <span class="fc" id="L21">    }</span>

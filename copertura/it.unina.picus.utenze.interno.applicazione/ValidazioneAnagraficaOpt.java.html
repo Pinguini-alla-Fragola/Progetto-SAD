@@ -9,13 +9,12 @@ import jakarta.mail.internet.InternetAddress;
 
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
-import it.unina.picus.utenze.interno.dominio.CodiceFiscale;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 
 /**
  * Regole dell'anagrafica di una OPT, comuni alla registrazione manuale e all'importazione da file: campi
- * obbligatori, lunghezze massime, normalizzazione, email e codice fiscale. I campi si controllano nell'ordine del
- * modulo e il primo non valido ferma la lettura.
+ * obbligatori, lunghezze massime, normalizzazione ed email. I campi si controllano nell'ordine del modulo e il primo
+ * non valido ferma la lettura.
  */
 final class ValidazioneAnagraficaOpt {
 
@@ -25,20 +24,19 @@ final class ValidazioneAnagraficaOpt {
 
     private static final String EMAIL = &quot;email&quot;;
     private static final String EMAIL_NON_VALIDA = &quot;Inserisci un indirizzo email valido.&quot;;
-    private static final String CODICE_FISCALE = &quot;codiceFiscale&quot;;
 
-<span class="fc" id="L30">    private static final RegolaTesto CODICE_STRUTTURA = new RegolaTesto(&quot;codiceStruttura&quot;,</span>
+<span class="fc" id="L28">    private static final RegolaTesto CODICE_STRUTTURA = new RegolaTesto(&quot;codiceStruttura&quot;,</span>
             &quot;Il codice struttura è obbligatorio.&quot;, LUNGHEZZA_MAX_CODICE_STRUTTURA,
             &quot;Il codice struttura non può superare &quot; + LUNGHEZZA_MAX_CODICE_STRUTTURA + &quot; caratteri.&quot;,
-<span class="fc" id="L33">            testo -&gt; testo.toUpperCase(Locale.ROOT));</span>
-<span class="fc" id="L34">    private static final RegolaTesto NOME = new RegolaTesto(&quot;nome&quot;,</span>
+<span class="fc" id="L31">            testo -&gt; testo.toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L32">    private static final RegolaTesto NOME = new RegolaTesto(&quot;nome&quot;,</span>
             &quot;Il nome della OPT è obbligatorio.&quot;, LUNGHEZZA_MAX_NOME,
             &quot;Il nome della OPT non può superare &quot; + LUNGHEZZA_MAX_NOME + &quot; caratteri.&quot;,
-<span class="fc" id="L37">            UnaryOperator.identity());</span>
-<span class="fc" id="L38">    private static final RegolaTesto COMUNE = new RegolaTesto(&quot;comuneCodice&quot;,</span>
+<span class="fc" id="L35">            UnaryOperator.identity());</span>
+<span class="fc" id="L36">    private static final RegolaTesto COMUNE = new RegolaTesto(&quot;comuneCodice&quot;,</span>
             &quot;Il comune è obbligatorio.&quot;, LUNGHEZZA_MAX_COMUNE_CODICE,
             &quot;Il codice del comune non può superare &quot; + LUNGHEZZA_MAX_COMUNE_CODICE + &quot; caratteri.&quot;,
-<span class="fc" id="L41">            testo -&gt; testo.toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L39">            testo -&gt; testo.toLowerCase(Locale.ROOT));</span>
 
     private ValidazioneAnagraficaOpt() {
     }
@@ -51,13 +49,12 @@ final class ValidazioneAnagraficaOpt {
      * @throws DatiOptNonValidiException se un campo è invalido
      */
     static DatiOpt valida(ComandoRegistrazioneOpt comando) {
-<span class="fc" id="L54">        Objects.requireNonNull(comando, &quot;comando obbligatorio&quot;);</span>
-<span class="fc" id="L55">        String codiceStruttura = CODICE_STRUTTURA.applica(comando.codiceStruttura());</span>
-<span class="fc" id="L56">        String nome = NOME.applica(comando.nome());</span>
-<span class="fc" id="L57">        String comuneCodice = COMUNE.applica(comando.comuneCodice());</span>
-<span class="fc" id="L58">        String codiceFiscale = codiceFiscale(comando.codiceFiscale());</span>
-<span class="fc" id="L59">        String email = email(comando.email());</span>
-<span class="fc" id="L60">        return new DatiOpt(codiceStruttura, nome, comuneCodice, codiceFiscale, email);</span>
+<span class="fc" id="L52">        Objects.requireNonNull(comando, &quot;comando obbligatorio&quot;);</span>
+<span class="fc" id="L53">        String codiceStruttura = CODICE_STRUTTURA.applica(comando.codiceStruttura());</span>
+<span class="fc" id="L54">        String nome = NOME.applica(comando.nome());</span>
+<span class="fc" id="L55">        String comuneCodice = COMUNE.applica(comando.comuneCodice());</span>
+<span class="fc" id="L56">        String email = email(comando.email());</span>
+<span class="fc" id="L57">        return new DatiOpt(codiceStruttura, nome, comuneCodice, email);</span>
     }
 
     /**
@@ -68,32 +65,20 @@ final class ValidazioneAnagraficaOpt {
      * @throws DatiOptNonValidiException se l'indirizzo non è valido
      */
     static String email(String valore) {
-<span class="fc" id="L71">        String normalizzata = FormatoEmail.chiave(valore);</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(normalizzata)) {</span>
-<span class="fc" id="L73">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
+<span class="fc" id="L68">        String normalizzata = FormatoEmail.chiave(valore);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(normalizzata)) {</span>
+<span class="fc" id="L70">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
         }
         try {
-<span class="fc" id="L76">            InternetAddress indirizzo = new InternetAddress(normalizzata, true);</span>
-<span class="fc" id="L77">            indirizzo.validate();</span>
-<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            if (!normalizzata.equals(indirizzo.getAddress())) {</span>
-<span class="nc" id="L79">                throw new DatiOptNonValidiException(EMAIL, &quot;Inserisci un singolo indirizzo email valido.&quot;);</span>
+<span class="fc" id="L73">            InternetAddress indirizzo = new InternetAddress(normalizzata, true);</span>
+<span class="fc" id="L74">            indirizzo.validate();</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">            if (!normalizzata.equals(indirizzo.getAddress())) {</span>
+<span class="nc" id="L76">                throw new DatiOptNonValidiException(EMAIL, &quot;Inserisci un singolo indirizzo email valido.&quot;);</span>
             }
-<span class="fc" id="L81">        } catch (AddressException ex) {</span>
-<span class="fc" id="L82">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
-<span class="fc" id="L83">        }</span>
-<span class="fc" id="L84">        return normalizzata;</span>
-    }
-
-    private static String codiceFiscale(String valore) {
-<span class="fc bfc" id="L88" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
-<span class="fc" id="L89">            throw new DatiOptNonValidiException(CODICE_FISCALE, &quot;Il codice fiscale è obbligatorio.&quot;);</span>
-        }
-<span class="fc" id="L91">        String codice = valore.strip().toUpperCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!CodiceFiscale.validoPerOrganizzazione(codice)) {</span>
-<span class="fc" id="L93">            throw new DatiOptNonValidiException(CODICE_FISCALE,</span>
-                    &quot;Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.&quot;);
-        }
-<span class="fc" id="L96">        return codice;</span>
+<span class="fc" id="L78">        } catch (AddressException ex) {</span>
+<span class="fc" id="L79">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
+<span class="fc" id="L80">        }</span>
+<span class="fc" id="L81">        return normalizzata;</span>
     }
 
     /**
@@ -105,18 +90,18 @@ final class ValidazioneAnagraficaOpt {
      * @param troppoLungo messaggio se il testo supera il massimo
      * @param normalizza trasformazione del testo ripulito
      */
-<span class="fc" id="L108">    private record RegolaTesto(String campo, String obbligatorio, int massimo, String troppoLungo,</span>
+<span class="fc" id="L93">    private record RegolaTesto(String campo, String obbligatorio, int massimo, String troppoLungo,</span>
             UnaryOperator&lt;String&gt; normalizza) {
 
         String applica(String valore) {
-<span class="fc bfc" id="L112" title="All 4 branches covered.">            if (valore == null || valore.isBlank()) {</span>
-<span class="fc" id="L113">                throw new DatiOptNonValidiException(campo, obbligatorio);</span>
+<span class="fc bfc" id="L97" title="All 4 branches covered.">            if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L98">                throw new DatiOptNonValidiException(campo, obbligatorio);</span>
             }
-<span class="fc" id="L115">            String normalizzato = normalizza.apply(valore.strip());</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">            if (normalizzato.length() &gt; massimo) {</span>
-<span class="fc" id="L117">                throw new DatiOptNonValidiException(campo, troppoLungo);</span>
+<span class="fc" id="L100">            String normalizzato = normalizza.apply(valore.strip());</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (normalizzato.length() &gt; massimo) {</span>
+<span class="fc" id="L102">                throw new DatiOptNonValidiException(campo, troppoLungo);</span>
             }
-<span class="fc" id="L119">            return normalizzato;</span>
+<span class="fc" id="L104">            return normalizzato;</span>
         }
     }
 }

@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" tabindex="0">importa(IdentitaAutenticata, InputStream)</a></li>
+<li><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" tabindex="0">verifica(IdentitaAutenticata, InputStream)</a></li>
 </ol>
 </li>
 </ol>
@@ -140,6 +141,13 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verifica l'intero file prima di elaborare separatamente le righe valide.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" class="member-name-link">verifica</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
+la lascerebbe com'è o la scarterebbe, e perché.</div>
 </div>
 </div>
 </div>
@@ -213,6 +221,28 @@ restano registrate, l'importazione si ferma e il report lo dice riga per riga.</
 <dd><code>file</code> - contenuto CSV da leggere e chiudere</dd>
 <dt>Returns:</dt>
 <dd>report degli esiti, con tutte le righe del file</dd>
+<dt>Throws:</dt>
+<dd><code><a href="CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a></code> - se il file non può essere elaborato</dd>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)">
+<h3>verifica</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">verifica</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</span></div>
+<div class="block">Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
+la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
+i dati: nel frattempo qualcuno può aver creato la stessa OPT.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità che chiede il controllo, che deve essere il Banco</dd>
+<dd><code>file</code> - contenuto CSV da leggere e chiudere</dd>
+<dt>Returns:</dt>
+<dd>report degli esiti previsti, con tutte le righe del file</dd>
 <dt>Throws:</dt>
 <dd><code><a href="CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a></code> - se il file non può essere elaborato</dd>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>

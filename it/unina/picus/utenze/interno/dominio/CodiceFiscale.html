@@ -57,11 +57,17 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#LUNGHEZZA" tabindex="0">LUNGHEZZA</a></li>
+</ol>
+</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#valido(java.lang.String)" tabindex="0">valido(String)</a></li>
-<li><a href="#validoPerOrganizzazione(java.lang.String)" tabindex="0">validoPerOrganizzazione(String)</a></li>
+<li><a href="#errore(java.lang.String)" tabindex="0">errore(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -79,13 +85,29 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">CodiceFiscale</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Controllo del codice fiscale: forma e carattere di controllo finale. Per una persona vale anche nei casi di
-omocodia, in cui alcune cifre sono sostituite da lettere; un'organizzazione può avere anche il codice numerico
-di 11 cifre.</div>
+<div class="block">Forma del codice fiscale di un operatore: sedici lettere o cifre. Il carattere di controllo finale non si verifica,
+così un codice scritto male si corregge poi nella scheda senza bloccare la creazione dell'account.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#LUNGHEZZA" class="member-name-link">LUNGHEZZA</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Numero di caratteri di un codice fiscale di persona.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -97,16 +119,15 @@ di 11 cifre.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valido(java.lang.String)" class="member-name-link">valido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#errore(java.lang.String)" class="member-name-link">errore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Indica se il codice ha la forma giusta e il carattere di controllo corretto.</div>
+<div class="block">Spiega che cosa correggere in un codice dalla forma sbagliata: i caratteri non ammessi prima della lunghezza.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#validoPerOrganizzazione(java.lang.String)" class="member-name-link">validoPerOrganizzazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valido(java.lang.String)" class="member-name-link">valido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Indica se il codice è valido per un'organizzazione: codice di una persona oppure codice numerico di 11 cifre
-con la cifra di controllo corretta, come quello di una partita IVA.</div>
+<div class="block">Indica se il codice ha sedici caratteri, tutti lettere maiuscole o cifre.</div>
 </div>
 </div>
 </div>
@@ -120,6 +141,31 @@ con la cifra di controllo corretta, come quello di una partita IVA.</div>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="LUNGHEZZA">
+<h3>LUNGHEZZA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA</span></div>
+<div class="block">Numero di caratteri di un codice fiscale di persona.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.dominio.CodiceFiscale.LUNGHEZZA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
@@ -130,28 +176,27 @@ con la cifra di controllo corretta, come quello di una partita IVA.</div>
 <h3>valido</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">valido</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Indica se il codice ha la forma giusta e il carattere di controllo corretto.</div>
+<div class="block">Indica se il codice ha sedici caratteri, tutti lettere maiuscole o cifre.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>codice</code> - codice già in maiuscolo e senza spazi</dd>
 <dt>Returns:</dt>
-<dd>vero se il codice è valido</dd>
+<dd>vero se la forma è giusta</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="validoPerOrganizzazione(java.lang.String)">
-<h3>validoPerOrganizzazione</h3>
+<section class="detail" id="errore(java.lang.String)">
+<h3>errore</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">validoPerOrganizzazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Indica se il codice è valido per un'organizzazione: codice di una persona oppure codice numerico di 11 cifre
-con la cifra di controllo corretta, come quello di una partita IVA.</div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">errore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
+<div class="block">Spiega che cosa correggere in un codice dalla forma sbagliata: i caratteri non ammessi prima della lunghezza.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>codice</code> - codice già in maiuscolo e senza spazi</dd>
+<dd><code>codice</code> - codice già in maiuscolo e senza spazi, non valido</dd>
 <dt>Returns:</dt>
-<dd>vero se il codice è valido</dd>
+<dd>messaggio per il campo del modulo</dd>
 </dl>
 </div>
 </section>

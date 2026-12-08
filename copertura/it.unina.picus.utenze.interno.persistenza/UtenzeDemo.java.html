@@ -50,8 +50,8 @@ class UtenzeDemo implements ApplicationRunner {
 <span class="fc bfc" id="L50" title="All 2 branches covered.">        String hash = cambiata ? encoder.encode(password) : precedente;</span>
 
 <span class="fc" id="L52">        creaAccount(&quot;banco@picus.test&quot;, &quot;Banco Demo&quot;, &quot;BANCO&quot;, hash);</span>
-<span class="fc" id="L53">        creaOpt(&quot;opt-a@picus.test&quot;, &quot;OPT A&quot;, &quot;OPT-01&quot;, &quot;napoli&quot;, &quot;00000000001&quot;, hash);</span>
-<span class="fc" id="L54">        creaOpt(&quot;opt-b@picus.test&quot;, &quot;OPT B&quot;, &quot;OPT-02&quot;, &quot;pozzuoli&quot;, &quot;00000000002&quot;, hash);</span>
+<span class="fc" id="L53">        creaOpt(&quot;opt-a@picus.test&quot;, &quot;OPT A&quot;, &quot;OPT-01&quot;, &quot;napoli&quot;, hash);</span>
+<span class="fc" id="L54">        creaOpt(&quot;opt-b@picus.test&quot;, &quot;OPT B&quot;, &quot;OPT-02&quot;, &quot;pozzuoli&quot;, hash);</span>
 
 <span class="fc" id="L56">        String operatore = &quot;operatore@picus.test&quot;;</span>
 <span class="fc" id="L57">        creaAccount(operatore, &quot;Operatore Demo&quot;, &quot;OPERATORE&quot;, hash);</span>
@@ -66,14 +66,14 @@ class UtenzeDemo implements ApplicationRunner {
         }
 <span class="fc" id="L67">    }</span>
 
-    private void creaOpt(String email, String nome, String codiceStruttura, String comune, String codiceFiscale, String hash) {
+    private void creaOpt(String email, String nome, String codiceStruttura, String comune, String hash) {
 <span class="fc" id="L70">        creaAccount(email, nome, &quot;OPT&quot;, hash);</span>
 <span class="fc" id="L71">        jdbc.update(&quot;&quot;&quot;</span>
-                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                select id, ?, ?, ?
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                select id, ?, ?
                 from utenze_account where email = ? and ruolo = 'OPT'
                 on conflict (account_id) do nothing
-                &quot;&quot;&quot;, codiceStruttura, comune, codiceFiscale, email);
+                &quot;&quot;&quot;, codiceStruttura, comune, email);
 <span class="fc" id="L77">    }</span>
 
     private void creaAccount(String email, String nome, String ruolo, String hash) {

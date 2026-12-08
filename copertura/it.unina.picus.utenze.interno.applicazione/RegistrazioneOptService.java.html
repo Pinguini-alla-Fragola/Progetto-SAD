@@ -42,11 +42,10 @@ public class RegistrazioneOptService {
             String codiceStruttura,
             String nome,
             String comuneCodice,
-            String codiceFiscale,
             String email
     ) {}
 
-<span class="fc" id="L49">    public record EsitoRegistrazioneOpt(</span>
+<span class="fc" id="L48">    public record EsitoRegistrazioneOpt(</span>
             UUID accountId,
             DatiInvioAttivazione datiInvio
     ) {}
@@ -59,8 +58,9 @@ public class RegistrazioneOptService {
      * @return identificativo dell'account e dati per l'invio dopo il commit
      */
     public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
-<span class="fc" id="L62">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L63">        AccountJpa account = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)));</span>
+<span class="fc" id="L61">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L62">        AccountJpa account = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)),</span>
+<span class="fc" id="L63">                attore.accountId());</span>
 <span class="fc" id="L64">        return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));</span>
     }
 
@@ -79,44 +79,50 @@ public class RegistrazioneOptService {
 <span class="fc bfc" id="L79" title="All 2 branches covered.">                .or(() -&gt; codice.matches(&quot;[0-9]{5}&quot;) ? catalogo.codiceComuneCanonico(&quot;0&quot; + codice) : Optional.empty())</span>
 <span class="fc" id="L80">                .orElseThrow(() -&gt; new DatiOptNonValidiException(</span>
                         &quot;comuneCodice&quot;, ConflittiAnagraficaOpt.COMUNE_NON_VALIDO));
-<span class="fc" id="L82">        return new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.codiceFiscale(), dati.email());</span>
+<span class="fc" id="L82">        return new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.email());</span>
     }
 
     /**
      * Crea account e profilo nella transazione del caso d'uso chiamante.
      *
      * @param dati anagrafica già validata
+     * @param autore account del Banco che chiede la creazione
      * @return account OPT in attesa di attivazione
      */
-    AccountJpa creaAccount(DatiOpt dati) {
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (accounts.existsByEmailIgnoreCase(dati.email())) {</span>
-<span class="fc" id="L93">            throw new DatiOptNonValidiException(&quot;email&quot;, ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
-        }
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (profiliOpt.existsByCodiceStrutturaIgnoreCase(dati.codiceStruttura())) {</span>
-<span class="fc" id="L96">            throw new DatiOptNonValidiException(&quot;codiceStruttura&quot;, ConflittiAnagraficaOpt.CODICE_STRUTTURA_GIA_USATO);</span>
-        }
-
+    AccountJpa creaAccount(DatiOpt dati, UUID autore) {
+<span class="fc" id="L93">        verificaDisponibili(dati);</span>
         try {
-<span class="fc" id="L100">            AccountJpa account = AccountJpa.inAttesaDiAttivazione(dati.email(), dati.nome(), RuoloUtente.OPT);</span>
-<span class="fc" id="L101">            account = accounts.saveAndFlush(account);</span>
+<span class="fc" id="L95">            AccountJpa account = AccountJpa.inAttesaDiAttivazione(dati.email(), dati.nome(), RuoloUtente.OPT);</span>
+<span class="fc" id="L96">            account.registraAutore(autore);</span>
+<span class="fc" id="L97">            account = accounts.saveAndFlush(account);</span>
 
-<span class="fc" id="L103">            ProfiloOptJpa profilo = new ProfiloOptJpa(</span>
-<span class="fc" id="L104">                    account.getId(),</span>
-<span class="fc" id="L105">                    dati.codiceStruttura(),</span>
-<span class="fc" id="L106">                    dati.comuneCodice(),</span>
-<span class="fc" id="L107">                    dati.codiceFiscale()</span>
-            );
-<span class="fc" id="L109">            profiliOpt.saveAndFlush(profilo);</span>
+<span class="fc" id="L99">            ProfiloOptJpa profilo = new ProfiloOptJpa(account.getId(), dati.codiceStruttura(), dati.comuneCodice());</span>
+<span class="fc" id="L100">            profiliOpt.saveAndFlush(profilo);</span>
 
-<span class="fc" id="L111">            return account;</span>
+<span class="fc" id="L102">            return account;</span>
 
-<span class="nc" id="L113">        } catch (DataIntegrityViolationException ex) {</span>
-<span class="nc" id="L114">            throw ConflittiAnagraficaOpt.classifica(ex);</span>
+<span class="nc" id="L104">        } catch (DataIntegrityViolationException ex) {</span>
+<span class="nc" id="L105">            throw ConflittiAnagraficaOpt.classifica(ex);</span>
         }
     }
 
+    /**
+     * Controlla che email e codice struttura di una nuova OPT siano liberi, senza scrivere nulla.
+     *
+     * @param dati anagrafica già validata
+     * @throws DatiOptNonValidiException se uno dei due appartiene già a un account
+     */
+    void verificaDisponibili(DatiOpt dati) {
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (accounts.existsByEmailIgnoreCase(dati.email())) {</span>
+<span class="fc" id="L117">            throw new DatiOptNonValidiException(&quot;email&quot;, ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
+        }
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (profiliOpt.existsByCodiceStrutturaIgnoreCase(dati.codiceStruttura())) {</span>
+<span class="fc" id="L120">            throw new DatiOptNonValidiException(&quot;codiceStruttura&quot;, ConflittiAnagraficaOpt.CODICE_STRUTTURA_GIA_USATO);</span>
+        }
+<span class="fc" id="L122">    }</span>
+
     /** Anagrafica normalizzata secondo le regole condivise delle OPT. */
-<span class="fc" id="L119">    record DatiOpt(String codiceStruttura, String nome, String comuneCodice, String codiceFiscale, String email) {</span>
+<span class="fc" id="L125">    record DatiOpt(String codiceStruttura, String nome, String comuneCodice, String email) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

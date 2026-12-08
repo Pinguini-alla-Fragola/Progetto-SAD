@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#segnaDatiScadutiFinoA(java.time.Instant)" tabindex="0">segnaDatiScadutiFinoA(Instant)</a></li>
 <li><a href="#cambiaEmail(java.lang.String)" tabindex="0">cambiaEmail(String)</a></li>
 <li><a href="#attivaConPassword(java.lang.String)" tabindex="0">attivaConPassword(String)</a></li>
+<li><a href="#registraAutore(java.util.UUID)" tabindex="0">registraAutore(UUID)</a></li>
 <li><a href="#rinomina(java.lang.String)" tabindex="0">rinomina(String)</a></li>
 <li><a href="#getId()" tabindex="0">getId()</a></li>
 <li><a href="#getEmail()" tabindex="0">getEmail()</a></li>
@@ -83,6 +84,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#getVersioneCredenziali()" tabindex="0">getVersioneCredenziali()</a></li>
 <li><a href="#getRevocatoIl()" tabindex="0">getRevocatoIl()</a></li>
 <li><a href="#getDatiScadutiFinoA()" tabindex="0">getDatiScadutiFinoA()</a></li>
+<li><a href="#getCreatoIl()" tabindex="0">getCreatoIl()</a></li>
+<li><a href="#getCreatoDa()" tabindex="0">getCreatoDa()</a></li>
 <li><a href="#isAttivo()" tabindex="0">isAttivo()</a></li>
 <li><a href="#isInAttesaDiAttivazione()" tabindex="0">isInAttesaDiAttivazione()</a></li>
 <li><a href="#isRevocato()" tabindex="0">isRevocato()</a></li>
@@ -150,6 +153,12 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sostituisce l'indirizzo di accesso, che si salva in minuscolo come alla creazione.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCreatoDa()" class="member-name-link">getCreatoDa</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCreatoIl()" class="member-name-link">getCreatoIl</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getDatiScadutiFinoA()" class="member-name-link">getDatiScadutiFinoA</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -195,24 +204,29 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isRevocato()" class="member-name-link">isRevocato</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revoca(java.time.Instant)" class="member-name-link">revoca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraAutore(java.util.UUID)" class="member-name-link">registraAutore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ricorda quale account del Banco ha creato questo, per mostrarlo nel dettaglio.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revoca(java.time.Instant)" class="member-name-link">revoca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Revoca l'accesso e registra quando, perché da quel momento si contano gli anni di conservazione dei dati.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riattiva()" class="member-name-link">riattiva</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riattiva()" class="member-name-link">riattiva</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Riporta un account revocato allo stato che aveva prima della revoca: attivo se aveva già scelto una password,
 altrimenti in attesa di attivazione.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rinomina(java.lang.String)" class="member-name-link">rinomina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovoNome)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rinomina(java.lang.String)" class="member-name-link">rinomina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovoNome)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Cambia il nome visualizzato dell'account.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaDatiScadutiFinoA(java.time.Instant)" class="member-name-link">segnaDatiScadutiFinoA</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaDatiScadutiFinoA(java.time.Instant)" class="member-name-link">segnaDatiScadutiFinoA</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segna come scaduti per sempre i dati legati all'account fino all'istante indicato, compreso.</div>
 </div>
 </div>
@@ -335,6 +349,19 @@ operazione successiva sposta indietro il limite.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="registraAutore(java.util.UUID)">
+<h3>registraAutore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraAutore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore)</span></div>
+<div class="block">Ricorda quale account del Banco ha creato questo, per mostrarlo nel dettaglio.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>autore</code> - account che ha chiesto la creazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="rinomina(java.lang.String)">
 <h3>rinomina</h3>
 <div class="horizontal-scroll">
@@ -416,6 +443,22 @@ operazione successiva sposta indietro il limite.</div>
 <h3>getDatiScadutiFinoA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">getDatiScadutiFinoA</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getCreatoIl()">
+<h3>getCreatoIl</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">getCreatoIl</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getCreatoDa()">
+<h3>getCreatoDa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></span>&nbsp;<span class="element-name">getCreatoDa</span>()</div>
 </div>
 </section>
 </li>

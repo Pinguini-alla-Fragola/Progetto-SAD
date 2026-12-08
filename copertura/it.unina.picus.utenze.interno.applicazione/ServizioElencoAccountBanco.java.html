@@ -17,6 +17,8 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
@@ -34,12 +36,12 @@ import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.RigaAccount;
 class ServizioElencoAccountBanco implements ElencoAccountBanco {
 
     /** Gli account del Banco non compaiono nell'elenco. */
-<span class="fc" id="L37">    private static final Set&lt;RuoloUtente&gt; RUOLI_ELENCATI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L39">    private static final Set&lt;RuoloUtente&gt; RUOLI_ELENCATI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
     /** Etichette di ruolo e stato scritte nell'elenco della dashboard. */
-<span class="fc" id="L39">    private static final Map&lt;RuoloUtente, String&gt; ETICHETTE_RUOLO =</span>
-<span class="fc" id="L40">            Map.of(RuoloUtente.OPT, &quot;OPT&quot;, RuoloUtente.OPERATORE, &quot;Operatore&quot;);</span>
-<span class="fc" id="L41">    private static final Map&lt;StatoUtenza, String&gt; ETICHETTE_STATO = Map.of(StatoUtenza.ATTIVO, &quot;Attivo&quot;,</span>
-            StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, &quot;In attesa di attivazione&quot;, StatoUtenza.REVOCATO, &quot;Revocato&quot;);
+<span class="fc" id="L41">    private static final Map&lt;RuoloUtente, String&gt; ETICHETTE_RUOLO =</span>
+<span class="fc" id="L42">            Map.of(RuoloUtente.OPT, &quot;OPT&quot;, RuoloUtente.OPERATORE, &quot;Operatore&quot;);</span>
+<span class="fc" id="L43">    private static final Map&lt;StatoUtenza, String&gt; ETICHETTE_STATO = Map.of(StatoUtenza.ATTIVO, &quot;Attivo&quot;,</span>
+            StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, &quot;Da attivare&quot;, StatoUtenza.REVOCATO, &quot;Revocato&quot;);
 
     private final ElencoAccountJpa elenco;
     private final RiferimentiCatalogo catalogo;
@@ -47,48 +49,51 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     private final Clock clock;
 
     ServizioElencoAccountBanco(ElencoAccountJpa elenco, RiferimentiCatalogo catalogo, FinestraRipristino finestra,
-<span class="fc" id="L50">            Clock clock) {</span>
-<span class="fc" id="L51">        this.elenco = elenco;</span>
-<span class="fc" id="L52">        this.catalogo = catalogo;</span>
-<span class="fc" id="L53">        this.finestra = finestra;</span>
-<span class="fc" id="L54">        this.clock = clock;</span>
-<span class="fc" id="L55">    }</span>
+<span class="fc" id="L52">            Clock clock) {</span>
+<span class="fc" id="L53">        this.elenco = elenco;</span>
+<span class="fc" id="L54">        this.catalogo = catalogo;</span>
+<span class="fc" id="L55">        this.finestra = finestra;</span>
+<span class="fc" id="L56">        this.clock = clock;</span>
+<span class="fc" id="L57">    }</span>
 
     @Override
     public Pagina&lt;AccountAmministrativo&gt; cerca(RicercaAccount ricerca) {
-<span class="fc bfc" id="L59" title="All 2 branches covered.">        Set&lt;RuoloUtente&gt; ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());</span>
-<span class="fc" id="L60">        List&lt;ParolaAccount&gt; parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();</span>
-<span class="fc" id="L61">        FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole);</span>
-<span class="fc" id="L62">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L63">        return Pagina.letta(elenco.cerca(filtro, ricerca.pagina()), ricerca.pagina(), () -&gt; elenco.conta(filtro))</span>
-<span class="fc" id="L64">                .map(riga -&gt; account(riga, ora));</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        Set&lt;RuoloUtente&gt; ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());</span>
+<span class="fc" id="L62">        List&lt;ParolaAccount&gt; parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();</span>
+<span class="fc" id="L63">        FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole);</span>
+<span class="fc" id="L64">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L65">        return Pagina.letta(elenco.cerca(filtro, ricerca.pagina()), ricerca.pagina(), () -&gt; elenco.conta(filtro))</span>
+<span class="fc" id="L66">                .map(riga -&gt; account(riga, ora));</span>
     }
 
     /** Una parola trova anche il comune per nome e le etichette di ruolo e stato che l'elenco mostra. */
     private ParolaAccount parola(String parola) {
-<span class="fc" id="L69">        return new ParolaAccount(parola, catalogo.cercaComuniPerNome(parola),</span>
-<span class="fc" id="L70">                corrispondenti(ETICHETTE_RUOLO, parola), corrispondenti(ETICHETTE_STATO, parola));</span>
+<span class="fc" id="L71">        return new ParolaAccount(parola, catalogo.cercaComuniPerNome(parola),</span>
+<span class="fc" id="L72">                corrispondenti(ETICHETTE_RUOLO, parola), corrispondenti(ETICHETTE_STATO, parola));</span>
     }
 
     private static &lt;T&gt; Set&lt;T&gt; corrispondenti(Map&lt;T, String&gt; etichette, String parola) {
-<span class="fc" id="L74">        return etichette.entrySet().stream()</span>
-<span class="fc" id="L75">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
-<span class="fc" id="L76">                .map(Map.Entry::getKey)</span>
-<span class="fc" id="L77">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc" id="L76">        return etichette.entrySet().stream()</span>
+<span class="fc" id="L77">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
+<span class="fc" id="L78">                .map(Map.Entry::getKey)</span>
+<span class="fc" id="L79">                .collect(Collectors.toUnmodifiableSet());</span>
     }
 
     @Override
     public Map&lt;StatoUtenza, Long&gt; contaPerStato() {
-<span class="fc" id="L82">        return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));</span>
+<span class="fc" id="L84">        return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));</span>
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
-<span class="fc bfc" id="L86" title="All 2 branches covered.">        ReferenteOpt referente = riga.referenteNome() == null ? null</span>
-<span class="fc" id="L87">                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome());</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO</span>
-<span class="fc" id="L89">                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;</span>
-<span class="fc" id="L90">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
-<span class="fc" id="L91">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        ReferenteOpt referente = riga.referenteNome() == null ? null</span>
+<span class="fc" id="L89">                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome());</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO</span>
+<span class="fc" id="L91">                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        Invito invito = riga.invitoInviatoIl() == null ? null</span>
+<span class="fc" id="L93">                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());</span>
+<span class="fc" id="L94">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
+<span class="fc" id="L95">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,</span>
+<span class="fc" id="L96">                new Creazione(riga.creatoIl(), riga.autore()), invito);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -2,7 +2,7 @@
 
 import it.unina.picus.shared.Errori;
 
-/** Controlla nome, cognome e codice fiscale. */
+/** Controlla nome, cognome e forma del codice fiscale. */
 <span class="fc" id="L6">public final class RegolaAnagrafica implements RegolaDatiOperatore {</span>
 
     static final int LUNGHEZZA_MAX_NOME = 100;
@@ -16,7 +16,7 @@ import it.unina.picus.shared.Errori;
 <span class="fc" id="L16">            errori.aggiungi(CampoOperatore.COGNOME, &quot;Inserisci il cognome&quot;);</span>
         }
 <span class="fc bfc" id="L18" title="All 2 branches covered.">        if (!CodiceFiscale.valido(dati.codiceFiscale())) {</span>
-<span class="fc" id="L19">            errori.aggiungi(CampoOperatore.CODICE_FISCALE, &quot;Inserisci un codice fiscale valido&quot;);</span>
+<span class="fc" id="L19">            errori.aggiungi(CampoOperatore.CODICE_FISCALE, CodiceFiscale.errore(dati.codiceFiscale()));</span>
         }
 <span class="fc" id="L21">    }</span>
 

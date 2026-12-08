@@ -66,7 +66,8 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#applica(long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">applica(long, RegistrazioneOptService.DatiOpt)</a></li>
+<li><a href="#applica(java.util.UUID,long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">applica(UUID, long, RegistrazioneOptService.DatiOpt)</a></li>
+<li><a href="#prevedi(long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">prevedi(long, RegistrazioneOptService.DatiOpt)</a></li>
 </ol>
 </li>
 </ol>
@@ -119,10 +120,18 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#applica(long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">applica</a><wbr>(long&nbsp;numeroRiga,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#applica(java.util.UUID,long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">applica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore,
+ long&nbsp;numeroRiga,
  <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea una OPT o aggiorna nome e comune di quella già registrata.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prevedi(long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">prevedi</a><wbr>(long&nbsp;numeroRiga,
+ <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dice quale esito avrebbe la riga se si importasse ora, senza scrivere nulla: è il controllo che il Banco vede
+prima di confermare.</div>
 </div>
 </div>
 </div>
@@ -162,19 +171,42 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="applica(long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)">
+<section class="detail" id="applica(java.util.UUID,long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)">
 <h3>applica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=REQUIRES_NEW)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></span>&nbsp;<span class="element-name">applica</span><wbr><span class="parameters">(long&nbsp;numeroRiga,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></span>&nbsp;<span class="element-name">applica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore,
+ long&nbsp;numeroRiga,
  <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</span></div>
 <div class="block">Crea una OPT o aggiorna nome e comune di quella già registrata.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>autore</code> - account del Banco che conferma l'importazione</dd>
+<dd><code>numeroRiga</code> - prima linea fisica della riga nel CSV</dd>
+<dd><code>dati</code> - anagrafica convalidata</dd>
+<dt>Returns:</dt>
+<dd>esito della riga, con l'indicazione dell'invito accodato per le nuove OPT</dd>
+<dt>Throws:</dt>
+<dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se l'anagrafica è in conflitto con i dati persistenti</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="prevedi(long,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)">
+<h3>prevedi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></span>&nbsp;<span class="element-name">prevedi</span><wbr><span class="parameters">(long&nbsp;numeroRiga,
+ <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</span></div>
+<div class="block">Dice quale esito avrebbe la riga se si importasse ora, senza scrivere nulla: è il controllo che il Banco vede
+prima di confermare.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>numeroRiga</code> - prima linea fisica della riga nel CSV</dd>
 <dd><code>dati</code> - anagrafica convalidata</dd>
 <dt>Returns:</dt>
-<dd>esito della riga, con l'indicazione dell'invito accodato per le nuove OPT</dd>
+<dd>esito previsto della riga</dd>
 <dt>Throws:</dt>
 <dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se l'anagrafica è in conflitto con i dati persistenti</dd>
 </dl>

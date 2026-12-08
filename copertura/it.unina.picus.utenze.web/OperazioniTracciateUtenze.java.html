@@ -19,8 +19,8 @@ import it.unina.picus.shared.OperazioniTracciate;
 /**
  * Comandi di Utenze annotati nel registro delle operazioni: recupero della password e attivazione senza sessione,
  * registrazione e rimozione delle passkey dell'account, gestione degli account del Banco, profilo dell'OPT e sblocco
- * delle impostazioni. La verifica di un link e l'avvio della registrazione di una passkey non cambiano nulla e non si
- * annotano; il token dei link sta nel corpo, mai nel percorso.
+ * delle impostazioni. La verifica di un link o di un file CSV e l'avvio della registrazione di una passkey non
+ * cambiano nulla e non si annotano; il token dei link sta nel corpo, mai nel percorso.
  */
 @Component
 <span class="fc" id="L26">class OperazioniTracciateUtenze implements OperazioniTracciate {</span>
@@ -62,16 +62,18 @@ import it.unina.picus.shared.OperazioniTracciate;
 <span class="fc" id="L62">                        .conRisorsa(RISORSA, uuid()),</span>
 <span class="fc" id="L63">                comando(UTENZE, &quot;OPERATORE_RIATTIVAZIONE&quot;, &quot;Riattivazione di un operatore&quot;, POST,</span>
 <span class="fc" id="L64">                        &quot;/api/operatori/{id}/riattiva&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L65">                comando(UTENZE, &quot;OPT_SEDE&quot;, &quot;Modifica della sede dell'OPT&quot;, PUT, &quot;/api/opt/profilo/sede&quot;),</span>
-<span class="fc" id="L66">                comando(UTENZE, &quot;OPT_REFERENTE&quot;, &quot;Modifica del referente dell'OPT&quot;, PUT,</span>
+<span class="fc" id="L65">                comando(UTENZE, &quot;OPERATORE_EMAIL&quot;, &quot;Modifica dell'email di accesso di un operatore&quot;, PUT,</span>
+<span class="fc" id="L66">                        &quot;/api/operatori/{id}/email&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L67">                comando(UTENZE, &quot;OPT_SEDE&quot;, &quot;Modifica della sede dell'OPT&quot;, PUT, &quot;/api/opt/profilo/sede&quot;),</span>
+<span class="fc" id="L68">                comando(UTENZE, &quot;OPT_REFERENTE&quot;, &quot;Modifica del referente dell'OPT&quot;, PUT,</span>
                         &quot;/api/opt/profilo/referente&quot;),
-<span class="fc" id="L68">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),</span>
-<span class="fc" id="L69">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),</span>
-<span class="fc" id="L70">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO&quot;, &quot;Sblocco delle impostazioni&quot;, POST,</span>
+<span class="fc" id="L70">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),</span>
+<span class="fc" id="L71">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),</span>
+<span class="fc" id="L72">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO&quot;, &quot;Sblocco delle impostazioni&quot;, POST,</span>
                         &quot;/api/impostazioni/sblocco/password&quot;),
-<span class="fc" id="L72">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO_PASSKEY&quot;, &quot;Sblocco delle impostazioni con passkey&quot;, POST,</span>
+<span class="fc" id="L74">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO_PASSKEY&quot;, &quot;Sblocco delle impostazioni con passkey&quot;, POST,</span>
                         &quot;/api/impostazioni/sblocco/passkey&quot;),
-<span class="fc" id="L74">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_BLOCCO&quot;, &quot;Blocco delle impostazioni&quot;, DELETE,</span>
+<span class="fc" id="L76">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_BLOCCO&quot;, &quot;Blocco delle impostazioni&quot;, DELETE,</span>
                         &quot;/api/impostazioni/sblocco&quot;));
     }
 }

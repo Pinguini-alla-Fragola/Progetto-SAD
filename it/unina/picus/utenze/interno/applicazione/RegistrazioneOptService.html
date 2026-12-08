@@ -69,7 +69,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#registraOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" tabindex="0">registraOpt(IdentitaAutenticata, RegistrazioneOptService.ComandoRegistrazioneOpt)</a></li>
 <li><a href="#conComuneCanonico(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">conComuneCanonico(RegistrazioneOptService.DatiOpt)</a></li>
-<li><a href="#creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">creaAccount(RegistrazioneOptService.DatiOpt)</a></li>
+<li><a href="#creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt,java.util.UUID)" tabindex="0">creaAccount(RegistrazioneOptService.DatiOpt, UUID)</a></li>
+<li><a href="#verificaDisponibili(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">verificaDisponibili(RegistrazioneOptService.DatiOpt)</a></li>
 </ol>
 </li>
 </ol>
@@ -150,7 +151,8 @@ loadScripts(document, 'script');</script>
 catalogo non conosce è un errore sul campo, non una violazione di chiave esterna.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">creaAccount</a><wbr>(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt,java.util.UUID)" class="member-name-link">creaAccount</a><wbr>(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea account e profilo nella transazione del caso d'uso chiamante.</div>
 </div>
@@ -159,6 +161,11 @@ catalogo non conosce è un errore sul campo, non una violazione di chiave estern
  <a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra una nuova OPT in attesa di attivazione e prepara il link monouso.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaDisponibili(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">verificaDisponibili</a><wbr>(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Controlla che email e codice struttura di una nuova OPT siano liberi, senza scrivere nulla.</div>
 </div>
 </div>
 </div>
@@ -232,16 +239,33 @@ catalogo non conosce è un errore sul campo, non una violazione di chiave estern
 </section>
 </li>
 <li>
-<section class="detail" id="creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)">
+<section class="detail" id="creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt,java.util.UUID)">
 <h3>creaAccount</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></span>&nbsp;<span class="element-name">creaAccount</span><wbr><span class="parameters">(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</span></div>
+<div class="member-signature"><span class="return-type"><a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></span>&nbsp;<span class="element-name">creaAccount</span><wbr><span class="parameters">(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore)</span></div>
 <div class="block">Crea account e profilo nella transazione del caso d'uso chiamante.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>dati</code> - anagrafica già validata</dd>
+<dd><code>autore</code> - account del Banco che chiede la creazione</dd>
 <dt>Returns:</dt>
 <dd>account OPT in attesa di attivazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaDisponibili(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)">
+<h3>verificaDisponibili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">verificaDisponibili</span><wbr><span class="parameters">(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</span></div>
+<div class="block">Controlla che email e codice struttura di una nuova OPT siano liberi, senza scrivere nulla.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>dati</code> - anagrafica già validata</dd>
+<dt>Throws:</dt>
+<dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se uno dei due appartiene già a un account</dd>
 </dl>
 </div>
 </section>

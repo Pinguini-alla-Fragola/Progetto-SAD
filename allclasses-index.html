@@ -126,6 +126,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Dati di un account per le operazioni amministrative del Banco.</div>
 </div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.Creazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Creazione</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="block">Creazione di un account.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.Invito.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.Invito</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="block">Ultimo link di attivazione emesso e non ancora usato.</div>
+</div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.</div>
@@ -432,11 +440,11 @@ all'attore.</div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Comunicazione che il Banco vuole inviare, con i campi già ripuliti.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/applicazione/CambioEmailOpt.html" title="interface in it.unina.picus.utenze.interno.applicazione">CambioEmailOpt</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/applicazione/CambioEmailAccount.html" title="interface in it.unina.picus.utenze.interno.applicazione">CambioEmailAccount</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab1">
-<div class="block">Il Banco cambia l'email di accesso di un'OPT sulla stessa utenza (#406).</div>
+<div class="block">Il Banco cambia l'email di accesso di un'OPT (#406) o di un operatore sulla stessa utenza.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/CambioEmailOpt.EmailCambiata.html" title="class in it.unina.picus.utenze.interno.applicazione">CambioEmailOpt.EmailCambiata</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/CambioEmailAccount.EmailCambiata.html" title="class in it.unina.picus.utenze.interno.applicazione">CambioEmailAccount.EmailCambiata</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Esito del cambio di indirizzo.</div>
 </div>
@@ -560,7 +568,7 @@ password, nuovo link di attivazione).</div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/dominio/CodiceFiscale.html" title="class in it.unina.picus.utenze.interno.dominio">CodiceFiscale</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Controllo del codice fiscale: forma e carattere di controllo finale.</div>
+<div class="block">Forma del codice fiscale di un operatore: sedici lettere o cifre.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/catalogo/interno/dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab5">
@@ -1234,25 +1242,25 @@ consultano nella sezione Richieste.</div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Ricerca nell'elenco.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/EmailAccountController.html" title="class in it.unina.picus.utenze.web">EmailAccountController</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Legge l'indirizzo scritto da un utente non autenticato in un modulo di richiesta (recupero, nuovo link).</div>
+<div class="block">Il Banco cambia l'email di accesso di un'OPT (#406) o di un operatore dal dettaglio dell'account.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/interno/applicazione/EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
-<div class="block">Il nuovo indirizzo appartiene già a un altro account, attivo, in attesa o revocato.</div>
-</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/EmailOptController.html" title="class in it.unina.picus.utenze.web">EmailOptController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Il Banco cambia l'email di accesso di un'OPT dalla scheda Account (#406).</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/EmailOptController.CorpoEmail.html" title="class in it.unina.picus.utenze.web">EmailOptController.CorpoEmail</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/EmailAccountController.CorpoEmail.html" title="class in it.unina.picus.utenze.web">EmailAccountController.CorpoEmail</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Corpo della richiesta: il solo nuovo indirizzo, come testo.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/EmailOptController.EmailCambiataJson.html" title="class in it.unina.picus.utenze.web">EmailOptController.EmailCambiataJson</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/EmailAccountController.EmailCambiataJson.html" title="class in it.unina.picus.utenze.web">EmailAccountController.EmailCambiataJson</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Esito per la scheda Account.</div>
+<div class="block">Esito per il dettaglio dell'account.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Legge l'indirizzo scritto da un utente non autenticato in un modulo di richiesta (recupero, nuovo link).</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/interno/applicazione/EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
+<div class="block">Il nuovo indirizzo appartiene già a un altro account, attivo, in attesa o revocato.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/EnumConNomeEsatto.html" title="class in it.unina.picus.shared">EnumConNomeEsatto</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
@@ -1486,7 +1494,7 @@ l'attore è sempre quello della sessione, mai un valore inviato dal client.</div
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/ImportazioneOptController.html" title="class in it.unina.picus.utenze.web">ImportazioneOptController</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Endpoint Banco per confermare l'importazione di un file CSV di OPT.</div>
+<div class="block">Endpoint Banco per controllare e poi confermare l'importazione di un file CSV di OPT.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
@@ -2384,7 +2392,7 @@ coerente con l'estensione, e integro: un file troncato o rovinato non si può ap
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/dominio/RegolaAnagrafica.html" title="class in it.unina.picus.utenze.interno.dominio">RegolaAnagrafica</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Controlla nome, cognome e codice fiscale.</div>
+<div class="block">Controlla nome, cognome e forma del codice fiscale.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/RegolaCaratteri.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaCaratteri</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
@@ -2401,7 +2409,7 @@ l'invio fallirebbe con un errore generico invece di indicare il campo da corregg
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/dominio/RegolaContatti.html" title="class in it.unina.picus.utenze.interno.dominio">RegolaContatti</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Controlla email e telefono.</div>
+<div class="block">Controlla l'email e, se indicato, il telefono.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/RegolaContenuto.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaContenuto</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
@@ -2998,9 +3006,9 @@ al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioCambioEmailOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioCambioEmailOpt</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioCambioEmailAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioCambioEmailAccount</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Cambio dell'email di accesso di un'OPT.</div>
+<div class="block">Cambio dell'email di accesso di un'OPT o di un operatore.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
@@ -3351,7 +3359,7 @@ registrazione e mai cambiato.</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ValidazioneAnagraficaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ValidazioneAnagraficaOpt</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Regole dell'anagrafica di una OPT, comuni alla registrazione manuale e all'importazione da file: campi
-obbligatori, lunghezze massime, normalizzazione, email e codice fiscale.</div>
+obbligatori, lunghezze massime, normalizzazione ed email.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">

@@ -53,7 +53,7 @@ public class ImportazioneOptService {
 <span class="fc" id="L53">                continue;</span>
             }
             try {
-<span class="fc" id="L56">                esiti.add(elabora(riga));</span>
+<span class="fc" id="L56">                esiti.add(elabora(riga, (numero, dati) -&gt; elaborazione.applica(attore.accountId(), numero, dati)));</span>
 <span class="fc" id="L57">            } catch (RuntimeException ex) {</span>
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
 <span class="fc" id="L59">                LOG.error(&quot;Importazione OPT interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
@@ -65,17 +65,41 @@ public class ImportazioneOptService {
 <span class="fc" id="L65">        return new ReportImportazioneOpt(esiti);</span>
     }
 
-    private RisultatoRiga elabora(Riga riga) {
-<span class="fc" id="L69">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
+    /**
+     * Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
+     * la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
+     * i dati: nel frattempo qualcuno può aver creato la stessa OPT.
+     *
+     * @param attore identità che chiede il controllo, che deve essere il Banco
+     * @param file contenuto CSV da leggere e chiudere
+     * @return report degli esiti previsti, con tutte le righe del file
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+<span class="fc" id="L80">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L81">        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()</span>
+<span class="fc" id="L82">                .map(riga -&gt; elabora(riga, elaborazione::prevedi))</span>
+<span class="fc" id="L83">                .toList());</span>
+    }
+
+    private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
+<span class="fc" id="L87">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
         try {
-<span class="fc" id="L71">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
-<span class="fc" id="L73">                return elaborazione.applica(riga.numero(), dati);</span>
+<span class="fc" id="L89">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
+<span class="fc" id="L91">                return passo.esegui(riga.numero(), dati);</span>
             }
-<span class="fc" id="L75">        } catch (DatiOptNonValidiException ex) {</span>
-<span class="fc" id="L76">            motivi.add(ex.getMessage());</span>
-<span class="fc" id="L77">        }</span>
-<span class="fc" id="L78">        return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);</span>
+<span class="fc" id="L93">        } catch (DatiOptNonValidiException ex) {</span>
+<span class="fc" id="L94">            motivi.add(ex.getMessage());</span>
+<span class="fc" id="L95">        }</span>
+<span class="fc" id="L96">        return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);</span>
+    }
+
+    /** Cosa fare di una riga valida: importarla o solo prevederne l'esito. */
+    @FunctionalInterface
+    private interface PassoRiga {
+        RisultatoRiga esegui(long numeroRiga, DatiOpt dati);
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
