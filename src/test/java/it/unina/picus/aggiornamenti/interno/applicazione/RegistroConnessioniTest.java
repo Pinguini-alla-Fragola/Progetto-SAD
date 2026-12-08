@@ -126,7 +126,7 @@ class RegistroConnessioniTest {
     }
 
     @Test
-    @DisplayName("Oltre 5 flussi nella stessa sessione si chiude il più vecchio")
+    @DisplayName("Oltre 5 flussi nella stessa sessione il più vecchio riceve sostituito e si chiude")
     void limitePerSessione() throws Exception {
         HttpSession sessione = new MockHttpSession();
         List<CanaleDiProva> canali = new java.util.ArrayList<>();
@@ -136,12 +136,13 @@ class RegistroConnessioniTest {
             canali.add(canale);
         }
 
+        assertThat(canali.getFirst().prossimi(2)).containsExactly(Messaggio.PRONTO, Messaggio.SOSTITUITO);
         assertThat(canali.getFirst().chiuso()).isTrue();
         assertThat(canali.subList(1, 6)).allMatch(CanaleDiProva::apertoAncora);
     }
 
     @Test
-    @DisplayName("Oltre 10 flussi dello stesso account, in sessioni diverse, si chiude il più vecchio")
+    @DisplayName("Oltre 10 flussi dello stesso account, in sessioni diverse, il più vecchio riceve sostituito")
     void limitePerAccount() throws Exception {
         List<CanaleDiProva> canali = new java.util.ArrayList<>();
         for (int i = 0; i < 11; i++) {
@@ -150,8 +151,31 @@ class RegistroConnessioniTest {
             canali.add(canale);
         }
 
+        assertThat(canali.getFirst().prossimi(2)).containsExactly(Messaggio.PRONTO, Messaggio.SOSTITUITO);
         assertThat(canali.getFirst().chiuso()).isTrue();
         assertThat(canali.subList(1, 11)).allMatch(CanaleDiProva::apertoAncora);
+    }
+
+    @Test
+    @DisplayName("Il flusso sostituito riceve prima i segnali già in attesa, poi sostituito, e nient'altro")
+    void segnaliPrimaDiSostituito() throws Exception {
+        HttpSession sessione = new MockHttpSession();
+        CanaleDiProva vecchio = new CanaleDiProva().bloccato();
+        registro.apri(banco, sessione, vecchio);
+        vecchio.attendiScrittura();
+        UUID richiesta = UUID.randomUUID();
+        registro.consegna(List.of(segnale(Argomento.RICHIESTE, richiesta, Destinatari.account(banco.accountId()))));
+        for (int i = 0; i < 5; i++) {
+            registro.apri(banco, sessione, new CanaleDiProva());
+        }
+
+        vecchio.sblocca();
+
+        assertThat(vecchio.prossimi(3)).containsExactly(
+                Messaggio.PRONTO, new Messaggio("richieste", richiesta), Messaggio.SOSTITUITO);
+        assertThat(vecchio.chiuso()).isTrue();
+        registro.battito();
+        assertThat(vecchio.arrivatiEntro(SILENZIO)).isEmpty();
     }
 
     @Test

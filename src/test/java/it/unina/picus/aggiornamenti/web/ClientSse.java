@@ -55,9 +55,22 @@ final class ClientSse {
 
     /** Apre il flusso e restituisce la risposta appena arrivano le intestazioni. */
     Flusso apriFlusso() throws IOException, InterruptedException {
+        return apriFlusso(null);
+    }
+
+    /**
+     * Apre il flusso come la riconnessione automatica di {@code EventSource}, che rimanda l'id dell'ultimo evento.
+     *
+     * @param ultimoEvento valore di {@code Last-Event-ID}; {@code null} per non inviarlo
+     */
+    Flusso apriFlusso(String ultimoEvento) throws IOException, InterruptedException {
         var richiesta = HttpRequest.newBuilder(URI.create(base + EventiController.PERCORSO))
-                .header("Accept", "text/event-stream").header("Accept-Encoding", "gzip").GET().build();
-        HttpResponse<Stream<String>> risposta = client.send(richiesta, HttpResponse.BodyHandlers.ofLines());
+                .header("Accept", "text/event-stream").header("Accept-Encoding", "gzip");
+        if (ultimoEvento != null) {
+            richiesta.header("Last-Event-ID", ultimoEvento);
+        }
+        HttpResponse<Stream<String>> risposta = client.send(richiesta.GET().build(),
+                HttpResponse.BodyHandlers.ofLines());
         return new Flusso(risposta);
     }
 
@@ -80,13 +93,14 @@ final class ClientSse {
      * @param nome campo {@code event}
      * @param dati campo {@code data}
      * @param riconnessione campo {@code retry}, se presente
+     * @param id campo {@code id}, se presente
      */
-    record Evento(String nome, String dati, String riconnessione) {}
+    record Evento(String nome, String dati, String riconnessione, String id) {}
 
     /** Un flusso aperto: le righe arrivano in coda da un thread di lettura; la fine del flusso è un evento nullo. */
     static final class Flusso implements AutoCloseable {
 
-        private static final Evento FINE = new Evento(null, null, null);
+        private static final Evento FINE = new Evento(null, null, null, null);
 
         private final HttpResponse<Stream<String>> risposta;
         private final BlockingQueue<Evento> eventi = new LinkedBlockingQueue<>();
@@ -155,7 +169,8 @@ final class ClientSse {
                 righe.forEach(riga -> {
                     if (riga.isEmpty()) {
                         if (!campi.isEmpty()) {
-                            eventi.add(new Evento(campi.get("event"), campi.get("data"), campi.get("retry")));
+                            eventi.add(new Evento(campi.get("event"), campi.get("data"), campi.get("retry"),
+                                    campi.get("id")));
                         }
                         campi.clear();
                     } else if (!riga.startsWith(":")) {

@@ -26,8 +26,8 @@ import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
  * Il flusso {@code GET /api/eventi} su Tomcat reale (#440, #439): intestazioni per i proxy, primo evento
- * {@code pronto}, segnale dopo il commit al Banco e non a un estraneo, battito, chiusura all'uscita e alla revoca con
- * riconnessione respinta. Il battito qui è di un secondo.
+ * {@code pronto}, segnale dopo il commit al Banco e non a un estraneo, battito, flusso sostituito oltre il limite,
+ * chiusura all'uscita e alla revoca con riconnessione respinta. Il battito qui è di un secondo.
  */
 @DisplayName("#440 Flusso degli aggiornamenti su Tomcat reale")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -136,6 +136,28 @@ class FlussoEventiTomcatTest {
     }
 
     @Test
+    @DisplayName("Oltre il limite il più vecchio riceve sostituito, la sua riconnessione 204 e gli altri restano")
+    void sostituitoOltreIlLimite() throws Exception {
+        var utente = come(banco);
+        var flussi = new java.util.ArrayList<ClientSse.Flusso>();
+        for (int i = 0; i < 6; i++) {
+            var flusso = apri(utente);
+            assertThat(flusso.prossimo().nome()).isEqualTo("pronto");
+            flussi.add(flusso);
+        }
+
+        var sostituito = flussi.getFirst().prossimo("sostituito");
+        assertThat(sostituito).isNotNull();
+        assertThat(sostituito.id()).isEqualTo("sostituito");
+        assertThat(flussi.getFirst().chiusoDalServer()).isTrue();
+        // EventSource si ricollega da solo rimandando l'ultimo id: il 204 lo ferma senza togliere posto agli altri
+        assertThat(apri(utente, sostituito.id()).stato()).isEqualTo(204);
+        for (var restante : flussi.subList(1, 6)) {
+            assertThat(restante.nomiEntro(Duration.ofMillis(1500))).isNotEmpty().containsOnly("battito");
+        }
+    }
+
+    @Test
     @DisplayName("Alla revoca dell'account il flusso si chiude e la riconnessione riceve 401")
     void revoca() throws Exception {
         var opt = come(optEstranea);
@@ -155,7 +177,11 @@ class FlussoEventiTomcatTest {
     }
 
     private ClientSse.Flusso apri(ClientSse utente) throws Exception {
-        var flusso = utente.apriFlusso();
+        return apri(utente, null);
+    }
+
+    private ClientSse.Flusso apri(ClientSse utente, String ultimoEvento) throws Exception {
+        var flusso = utente.apriFlusso(ultimoEvento);
         aperti.add(flusso);
         return flusso;
     }
