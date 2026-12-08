@@ -21,22 +21,22 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
- * V66 su un database già in uso: la colonna tema di V53, che conteneva l'aspetto, diventa aspetto senza perdere le
+ * V67 su un database già in uso: la colonna tema di V53, che conteneva l'aspetto, diventa aspetto senza perdere le
  * scelte degli account (DISPOSITIVO diventa AUTOMATICO) e la nuova colonna tema parte da Pinguini alla Fragola.
  */
 @Testcontainers
-@DisplayName("Migrazione V66 di tema e aspetto su database PostgreSQL esistente")
+@DisplayName("Migrazione V67 di tema e aspetto su database PostgreSQL esistente")
 class MigrazioneTemaEAspettoTest {
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     @Test
-    @DisplayName("da V65 ogni account tiene il suo aspetto e riceve il tema Pinguini alla Fragola")
+    @DisplayName("da V66 ogni account tiene il suo aspetto e riceve il tema Pinguini alla Fragola")
     void sceltePreservate() {
         String url = databaseVuoto();
         JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "65").migrate();
+        flyway(url, "66").migrate();
         var dati = new DatiSintetici(jdbc);
         UUID chiaro = dati.banco("Banco chiaro");
         UUID scuro = dati.opt("OPT scura", "napoli");
