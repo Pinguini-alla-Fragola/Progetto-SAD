@@ -12,6 +12,10 @@ import { INTESTAZIONE_LETTURA_AUTOMATICA } from './area-client.js';
  * cambiato: la pagina si rilegge in background, con l'intestazione delle letture automatiche, e si confronta l'impronta
  * dei dati scritta dal server ({@code data-impronta} della parte principale). Con la stessa impronta pagina e flusso
  * restano come sono; con un'impronta diversa vale quello che vale per un segnale.</p>
+ *
+ * <p>Con il flusso giù, per esempio nel ripiego dopo {@code sostituito}, la pagina non si ricarica mai da sola: la
+ * ricarica è una navigazione senza l'intestazione delle letture automatiche (ADR-011) e riaprirebbe il flusso. Un
+ * cambiamento, un'impronta assente o una pagina che non si vede più mostrano «Non aggiornato» con «Ricarica».</p>
  */
 
 /** Attributo della parte principale con l'impronta dei dati che il server ha scritto nella pagina. */
@@ -130,7 +134,7 @@ export function seguiPagina(argomenti, id, {
         });
     }
     riprendi(documento, memoria, adesso);
-    return segui(argomenti, async ({ chiesta = false, segnale = false } = {}) => {
+    return segui(argomenti, async ({ chiesta = false, segnale = false, collegato = false } = {}) => {
         if (!chiesta && !segnale) {
             const mostrata = improntaDi(documento);
             // Un riallineamento: senza impronta la pagina non si verifica sul posto e lo dice l'avviso.
@@ -140,7 +144,8 @@ export function seguiPagina(argomenti, id, {
             }
             if (await rileggi() === mostrata) return;
         }
-        if (!chiesta && !ricaricabile(documento, toccata)) {
+        // Senza flusso solo «Ricarica» ricarica la pagina.
+        if (!chiesta && (!collegato || !ricaricabile(documento, toccata))) {
             indietro();
             return;
         }

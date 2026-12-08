@@ -105,7 +105,7 @@ export function creaAggiornamenti({
                 iscrizione.segnalata = false;
                 try {
                     // Solo la rilettura chiesta con «Ricarica» è attività di chi usa la pagina.
-                    await iscrizione.aggiorna({ chiesta, segnale, automatica: !chiesta });
+                    await iscrizione.aggiorna({ chiesta, segnale, automatica: !chiesta, collegato: attivo });
                 } catch (causa) {
                     registraErrore('Aggiornamento automatico non riuscito', causa);
                 }
@@ -314,12 +314,13 @@ export function creaAggiornamenti({
          * Iscrive una vista agli argomenti dei dati che mostra.
          *
          * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
-         * @param {(occasione: {chiesta: boolean, segnale: boolean, automatica: boolean}) => unknown} aggiorna
-         *     rilettura della vista; per un segnale sulla sua risorsa e a ogni riallineamento. {@code chiesta} vale
-         *     true quando l'ha chiesta chi usa la pagina con «Ricarica»; altrimenti {@code automatica} è true e la
-         *     vista la passa alle sue chiamate all'API, che così non contano come attività dell'utente.
-         *     {@code segnale} vale true se il server ha segnalato un cambiamento dei suoi dati; altrimenti è un
-         *     riallineamento e i dati possono essere gli stessi.
+         * @param {(occasione: {chiesta: boolean, segnale: boolean, automatica: boolean, collegato: boolean})
+         *     => unknown} aggiorna rilettura della vista; per un segnale sulla sua risorsa e a ogni riallineamento.
+         *     {@code chiesta} vale true quando l'ha chiesta chi usa la pagina con «Ricarica»; altrimenti
+         *     {@code automatica} è true e la vista la passa alle sue chiamate all'API, che così non contano come
+         *     attività dell'utente. {@code segnale} vale true se il server ha segnalato un cambiamento dei suoi dati;
+         *     altrimenti è un riallineamento e i dati possono essere gli stessi. {@code collegato} vale false se il
+         *     flusso è giù, per esempio nel ripiego dopo {@code sostituito}.
          * @param {{id?: string | null}} [opzioni] con {@code id} la vista segue solo quella risorsa (il dettaglio aperto)
          * @returns {() => void} funzione che toglie l'iscrizione
          */
@@ -377,9 +378,10 @@ function aggiornamentiDellaPagina() {
  * Iscrive una vista della pagina agli aggiornamenti automatici; vedi {@link creaAggiornamenti}.
  *
  * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
- * @param {(occasione: {chiesta: boolean, segnale: boolean, automatica: boolean}) => unknown} aggiorna rilettura della
- *     vista; {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica», altrimenti {@code automatica} da passare
- *     alle chiamate all'API; {@code segnale} se il server ha segnalato un cambiamento, non per un riallineamento
+ * @param {(occasione: {chiesta: boolean, segnale: boolean, automatica: boolean, collegato: boolean}) => unknown}
+ *     aggiorna rilettura della vista; {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica», altrimenti
+ *     {@code automatica} da passare alle chiamate all'API; {@code segnale} se il server ha segnalato un cambiamento,
+ *     non per un riallineamento; {@code collegato} se il flusso è attivo
  * @param {{id?: string | null}} [opzioni] la risorsa seguita, per il dettaglio aperto
  * @returns {() => void} funzione che toglie l'iscrizione
  */
