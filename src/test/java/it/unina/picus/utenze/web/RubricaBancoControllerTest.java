@@ -153,7 +153,7 @@ class RubricaBancoControllerTest {
         assertThat(html).contains("data-pagina=\"0\"", "data-dimensione=\"1\"", "data-totale=\"2\"",
                 "data-account-attivo=\"2\"", "data-account-revocato=\"1\"",
                 "data-account-in-attesa-di-attivazione=\"0\"");
-        assertThat(html.split("class=\"account-row\"", -1)).hasSize(2);
+        assertThat(html.split("<div hidden data-id=", -1)).hasSize(2);
         // I due operatori hanno lo stesso nome: nella pagina da una riga ne compare uno dei due, mai la OPT.
         assertThat(html).containsAnyOf("data-id=\"" + op1 + "\"", "data-id=\"" + op2 + "\"")
                 .doesNotContain("data-id=\"" + opt + "\"");
