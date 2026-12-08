@@ -24,6 +24,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
@@ -48,7 +49,8 @@ class TransazioneInvioComunicazioniTest {
     void crea() {
         var validatore = new ValidatoreComunicazione(List.of((bozza, errori) -> eventi.add("controlli")));
         servizio = new ServizioInvioComunicazioni(validatore, new DestinatariComunicazione(utenze), archivio,
-                Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC), new TransazioniRegistrate());
+                mock(SegnalazioniApi.class), Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC),
+                new TransazioniRegistrate());
     }
 
     @Test
