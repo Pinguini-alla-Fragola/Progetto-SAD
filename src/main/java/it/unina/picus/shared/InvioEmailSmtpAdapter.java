@@ -11,8 +11,9 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
-/** Spedisce via SMTP le email con un link monouso, con i testi di {@link ModelloEmailLink}. */
+/** Spedisce via SMTP le email con un link monouso, con testi e impaginazione di {@link ModelloEmailLink}. */
 public class InvioEmailSmtpAdapter implements InvioEmail {
 
     private static final Logger LOG = LoggerFactory.getLogger(InvioEmailSmtpAdapter.class);
@@ -24,6 +25,7 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
     private final String baseUrl;
     private final String mittente;
     private final String nomeMittente;
+    private final Duration validitaAttivazione;
 
     /**
      * Crea l'adattatore; i valori vengono dalla configurazione ({@link ConfigurazioneInvioEmail}).
@@ -32,26 +34,29 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
      * @param baseUrl indirizzo pubblico dell'applicazione, base dei link
      * @param mittente indirizzo del mittente
      * @param nomeMittente nome mostrato del mittente
+     * @param validitaAttivazione durata del link di attivazione, scritta nell'email
      */
-    public InvioEmailSmtpAdapter(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente) {
+    public InvioEmailSmtpAdapter(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente,
+            Duration validitaAttivazione) {
         this.mailSender = mailSender;
         this.baseUrl = baseUrl;
         this.mittente = mittente;
         this.nomeMittente = nomeMittente;
+        this.validitaAttivazione = validitaAttivazione;
     }
 
     @Override
     public void inviaLinkAttivazione(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
         String link = costruisciLink(PERCORSO_ATTIVAZIONE, tokenInChiaro);
-        spedisci(emailDestinatario, ModelloEmailLink.attivazione(nomeDestinatario, emailDestinatario, link),
+        spedisci(emailDestinatario,
+                ModelloEmailLink.attivazione(nomeDestinatario, emailDestinatario, link, validitaAttivazione),
                 "attivazione");
     }
 
     @Override
     public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
         String link = costruisciLink(PERCORSO_RECUPERO, tokenInChiaro);
-        ModelloEmailLink.Contenuto contenuto = ModelloEmailLink.recuperoPassword(nomeDestinatario, link);
-        spedisci(emailDestinatario, contenuto, "recupero password");
+        spedisci(emailDestinatario, ModelloEmailLink.recuperoPassword(emailDestinatario, link), "recupero password");
     }
 
     /** Spedisce il messaggio; in caso di errore registra solo il tipo di email e la causa, mai indirizzo o link. */
@@ -62,8 +67,7 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
 
             helper.setFrom(mittente, nomeMittente);
             helper.setTo(emailDestinatario);
-            helper.setSubject(contenuto.oggetto());
-            helper.setText(contenuto.testo(), contenuto.html());
+            ModelloEmailLink.scrivi(helper, contenuto);
 
             mailSender.send(messaggio);
             LOG.info("Email di {} inviata con successo (trasporto=SMTP)", tipoEmail);

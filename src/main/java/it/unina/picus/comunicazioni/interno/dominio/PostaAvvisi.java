@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 
 /**
@@ -14,9 +15,10 @@ public interface PostaAvvisi {
      * è l'esito {@link EsitoSpedizione#NON_RIUSCITA}, da riprovare più tardi.
      *
      * @param destinatario indirizzo e nome dell'account da avvisare
+     * @param avviso avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link
      * @return esito della spedizione
      */
-    EsitoSpedizione spedisci(Recapito destinatario);
+    EsitoSpedizione spedisci(Recapito destinatario, AvvisoPrenotato avviso);
 
     /** Esito di un tentativo di spedizione. */
     enum EsitoSpedizione {
