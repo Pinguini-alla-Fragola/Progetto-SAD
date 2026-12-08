@@ -50,4 +50,9 @@ class TransizioneRichiestaJpa {
         this.ruoloAttore = origine.ruolo();
         this.avvenutaIl = origine.avvenutaIl();
     }
+
+    /** {@return autore e istante del cambio, come li ha registrati il comando} */
+    OrigineTransizione origine() {
+        return new OrigineTransizione(attoreId, ruoloAttore, avvenutaIl);
+    }
 }
