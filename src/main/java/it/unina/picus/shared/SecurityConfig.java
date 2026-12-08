@@ -81,17 +81,15 @@ class SecurityConfig {
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/logout");
 
     /**
-     * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni o con
-     * una passkey ({@link SbloccoImpostazioni}). Il registro delle operazioni, con indirizzi IP e account, si legge
-     * allo stesso modo. L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo sblocco come
-     * ogni altra.
+     * Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
+     * con la password delle impostazioni o con una passkey ({@link SbloccoImpostazioni}). Il registro delle operazioni,
+     * con indirizzi IP e account, si legge allo stesso modo.
      */
     static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-opt"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-schede"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/richieste/privacy"),
-            PathPatternRequestMatcher.withDefaults().matcher("/api/registro/**"),
-            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/impostazioni/sblocco/attivita"));
+            PathPatternRequestMatcher.withDefaults().matcher("/api/registro/**"));
 
     /**
      * Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate. Una passkey
@@ -156,13 +154,13 @@ class SecurityConfig {
                 new ErroreApi(SbloccoImpostazioni.CODICE_BLOCCATE, MESSAGGIO_IMPOSTAZIONI_BLOCCATE, Map.of()));
     }
 
-    /** Solo il Banco, e solo con le impostazioni sbloccate nella sessione. */
+    /** Solo il Banco, e solo con la chiave dello sblocco delle impostazioni in corso. */
     private static AuthorizationManager<RequestAuthorizationContext> impostazioniSbloccate(SbloccoImpostazioni sblocco) {
         return (autenticazione, contesto) ->
                 new AuthorizationDecision(banco(autenticazione.get()) && sblocco.consente(contesto.getRequest()));
     }
 
-    /** Ogni account autenticato; il Banco solo con le impostazioni sbloccate nella sessione. */
+    /** Ogni account autenticato; il Banco solo con la chiave dello sblocco delle impostazioni in corso. */
     private static AuthorizationManager<RequestAuthorizationContext> passkeyAccount(SbloccoImpostazioni sblocco) {
         return AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),
                 (autenticazione, contesto) -> new AuthorizationDecision(
