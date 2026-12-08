@@ -104,7 +104,7 @@ test('la Coda sullo schermo azzera il contatore a ogni pagina mostrata; nascosta
     assert.deepEqual(visibile.letture, ['banco']);
     assert.equal(visibile.aperture.length, 1);
     visibile.mostraPagina();
-    assert.equal(visibile.aperture.length, 2, 'anche «Aggiorna» e la presa in carico rileggono e azzerano');
+    assert.equal(visibile.aperture.length, 2, 'anche gli aggiornamenti automatici e la presa in carico rileggono e azzerano');
 
     const altrove = dashboard({ sezioneVisibile: false });
     await seguiCodaBanco(altrove.doc, altrove);
@@ -142,6 +142,25 @@ test('tornare sulla Coda la rilegge e azzera; i cambi che la lasciano nascosta o
     await attendi();
     assert.equal(d.letture.length, 3, 'di nuovo sulla Coda dopo l’Archivio');
     assert.equal(d.aperture.length, 2);
+});
+
+test('un segnale sulle richieste rilegge la Coda solo se è sullo schermo', async () => {
+    const d = dashboard();
+    const iscrizioni = [];
+    const riletture = [];
+    await seguiCodaBanco(d.doc, {
+        ...d,
+        aggiorna: async area => { riletture.push(area); },
+        segui: (argomenti, aggiorna) => iscrizioni.push({ argomenti, aggiorna })
+    });
+    assert.deepEqual(iscrizioni.map(({ argomenti }) => argomenti), ['richieste']);
+    const [{ aggiorna }] = iscrizioni;
+
+    await aggiorna();
+    assert.deepEqual(riletture, ['banco']);
+    d.coda.hidden = true;
+    await aggiorna();
+    assert.deepEqual(riletture, ['banco'], 'sull’Archivio la Coda si rilegge quando torna in vista');
 });
 
 test('un’apertura non registrata resta un errore nel registro, senza fermare la Coda', async t => {

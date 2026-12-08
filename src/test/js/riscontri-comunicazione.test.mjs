@@ -312,3 +312,23 @@ test('senza posta configurata la pagina non dice che l’avviso è partito anche
     assert.equal(parti.avvisoEmail.hidden, true);
     assert.equal(parti.conferme.querySelector('.avvisi-email').hidden, true);
 });
+
+test('una conferma arrivata compare da sola, con lo stesso filtro e il fuoco sulla stessa pillola', async t => {
+    const elenco = [riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3)];
+    const parti = prepara(t, server(elenco));
+    const iscrizioni = [];
+    await avviaComunicazione(document, { segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni }) });
+    assert.deepEqual(iscrizioni.map(({ argomento, opzioni }) => [argomento, opzioni.id]), [['comunicazioni', ID]]);
+    await parti.filtro.children[2].dispatch('click');
+    parti.filtro.children[2].focus();
+
+    elenco[1] = riscontro(2, '2026-12-03T09:00:00Z');
+    await iscrizioni[0].aggiorna();
+    assert.equal(parti.numero.textContent, '2 di 3');
+    assert.deepEqual(pillole(parti), [
+        { testo: 'Tutti 3', premuto: 'false' }, { testo: 'Hanno letto 2', premuto: 'false' },
+        { testo: 'Non ancora 1', premuto: 'true' }
+    ]);
+    assert.deepEqual(righe(parti).map(({ nome }) => nome), ['OPT sintetica 3']);
+    assert.equal(document.activeElement, parti.filtro.children[2], 'il fuoco passa alla pillola ridisegnata');
+});

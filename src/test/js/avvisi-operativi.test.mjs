@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { creaLetturaAvvisi, avviaPollingDisponibilita, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
+import { creaLetturaAvvisi, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
 
 const richiedi = (contattoId, richiestaId = 'r1') => ({
     id: 'a-' + contattoId, tipo: 'RICHIESTA_DISPONIBILITA', richiestaId, contattoId, registratoIl: '2026-10-02T08:00:00Z'
@@ -139,26 +139,6 @@ test('letture sovrapposte condividono la stessa lista di avvisi e gli stessi det
     await risultati;
     assert.equal(interrogati.filter(url => url === '/api/avvisi').length, 1);
     assert.equal(interrogati.filter(url => url.startsWith('/api/contatti-disponibilita')).length, 1);
-});
-
-test('il polling sospende le letture mentre la pagina è nascosta e riparte quando torna visibile', t => {
-    t.mock.timers.enable({ apis: ['setInterval'] });
-    const doc = new EventTarget();
-    doc.visibilityState = 'visible';
-    let letture = 0;
-    avviaPollingDisponibilita(() => { letture++; }, doc);
-    assert.equal(letture, 1);
-
-    t.mock.timers.tick(60000);
-    assert.ok(letture > 1);
-    doc.visibilityState = 'hidden';
-    doc.dispatchEvent(new Event('visibilitychange'));
-    const lettureVisibili = letture;
-    t.mock.timers.tick(120000);
-    assert.equal(letture, lettureVisibili);
-    doc.visibilityState = 'visible';
-    doc.dispatchEvent(new Event('visibilitychange'));
-    assert.equal(letture, lettureVisibili + 1);
 });
 
 test('il badge ha un numero leggibile e annuncia anche il ritorno a zero', () => {

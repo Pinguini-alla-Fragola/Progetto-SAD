@@ -8,7 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { percentualeConferme, rigaConferme } from '../../main/resources/static/js/area-banco.js';
+import { percentualeConferme, rigaConferme, seguiPanoramica } from '../../main/resources/static/js/area-banco.js';
+import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
 
@@ -75,4 +76,36 @@ test('il template chiama la card «Conferme di lettura» e spiega in una riga co
     assert.match(card, /Quanti destinatari hanno confermato di aver letto le ultime comunicazioni\./);
     assert.match(card, /<div id="pan-comunicazioni"><\/div>/);
     assert.doesNotMatch(html, /Comunicazioni confermate/);
+});
+
+test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tutta quando torna in vista', () => {
+    const documento = new EventTarget();
+    const panoramica = { hidden: false };
+    const altra = { hidden: false };
+    const gestori = new Map();
+    const riletture = [];
+    let complete = 0;
+    seguiPanoramica(panoramica, {
+        documento,
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna),
+        rileggi: contenitori => riletture.push(contenitori),
+        aggiornaTutta: async () => { complete += 1; }
+    });
+
+    gestori.get('richieste')();
+    gestori.get('comunicazioni')();
+    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni']]);
+
+    panoramica.hidden = true;
+    gestori.get('richieste')();
+    gestori.get('richieste')();
+    assert.equal(riletture.length, 2, 'nascosta non legge');
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: altra }, documento);
+    assert.equal(complete, 0);
+
+    panoramica.hidden = false;
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: panoramica }, documento);
+    assert.equal(complete, 1, 'tornata in vista si rilegge una volta');
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: panoramica }, documento);
+    assert.equal(complete, 1, 'senza segnali persi non rilegge di nuovo');
 });

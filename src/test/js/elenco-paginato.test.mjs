@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
-import { DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
+import { ATTESA_AZIONE_MS, DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
     from '../../main/resources/static/js/elenco-paginato.js';
 
 /** Documento finto; {@code posti} associa un selettore al nodo che la pagina avrebbe in quel punto. */
@@ -370,6 +370,72 @@ test('un filtro a pillole si ritrova riaprendo la vista solo con un valore ancor
     memoria.set('prova.pillole', JSON.stringify({ filtri: { stato: 'SOSPESA' } }));
     const { vista: alterata } = elenco(t, pagina45, opzioni);
     assert.equal(alterata.filtri.get('stato').value, '');
+});
+
+/** Righe con un collegamento al dettaglio e un pulsante, come quelle delle richieste. */
+function righeConAzioni(...ids) {
+    return ids.map(id => {
+        const riga = new NodoFinto('article');
+        const collegamento = Object.assign(new NodoFinto('a'), { href: '/richieste/' + id, textContent: 'Richiesta ' + id });
+        const azione = Object.assign(new NodoFinto('button'), { textContent: 'Prendi in carico' });
+        riga.append(collegamento, azione);
+        return riga;
+    });
+}
+
+test('la rilettura automatica tiene filtri e pagina e riporta il fuoco sullo stesso controllo della stessa riga', async t => {
+    let ids = ['r1', 'r2', 'r3'];
+    const { vista, richieste } = elenco(t, parametri => ({
+        righe: righeConAzioni(...ids), pagina: Number(parametri.get('pagina')), dimensione: 20, totale: ids.length
+    }));
+    await vista.carica();
+    vista.filtri.get('stato').value = 'APERTA';
+    await vista.vaiA(0);
+    vista.voci.children[1].children[1].focus();
+
+    ids = ['r0', 'r1', 'r2', 'r3'];
+    await vista.aggiorna();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', stato: 'APERTA', ordine: 'recenti' });
+    const riga = vista.voci.children[2];
+    assert.equal(riga.children[0].href, '/richieste/r2', 'la riga di prima è scesa di un posto');
+    assert.equal(document.activeElement, riga.children[1], 'il fuoco resta sul pulsante della stessa richiesta');
+
+    ids = ['r0', 'r1', 'r3'];
+    await vista.aggiorna();
+    assert.equal(document.activeElement, vista.riepilogo, 'la riga è uscita: il fuoco va al riepilogo');
+    assert.equal(vista.riepilogo.tabIndex, -1);
+});
+
+test('una rilettura automatica non riuscita lascia l’elenco com’è e rilancia l’errore', async t => {
+    let guasto = false;
+    const { vista, testi } = elenco(t, () => {
+        if (guasto) throw new ErroreHttp(503, 'Servizio non disponibile');
+        return { righe: righe('Scheda 1'), pagina: 0, dimensione: 20, totale: 1 };
+    });
+    await vista.carica();
+    guasto = true;
+    await assert.rejects(vista.aggiorna(), { stato: 503 });
+    assert.deepEqual(testi(), ['Scheda 1']);
+    assert.equal(vista.problema.hidden, true, 'nessun messaggio di errore al posto dell’elenco');
+});
+
+test('con un’azione di una riga in corso la rilettura automatica aspetta che finisca', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { vista, richieste } = elenco(t, () => ({ righe: righeConAzioni('r1'), pagina: 0, dimensione: 20, totale: 1 }));
+    await vista.carica();
+    const azione = vista.voci.children[0].children[1];
+    azione.disabled = true;
+
+    await vista.aggiorna();
+    assert.equal(richieste.length, 1, 'il pulsante disattivato aspetta il server o una conferma');
+    t.mock.timers.tick(ATTESA_AZIONE_MS);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(richieste.length, 1, 'ancora in corso: si aspetta di nuovo');
+
+    azione.disabled = false;
+    t.mock.timers.tick(ATTESA_AZIONE_MS);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(richieste.length, 2);
 });
 
 test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’ordine del server', async () => {
