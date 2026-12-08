@@ -2,7 +2,6 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
-import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
@@ -82,8 +81,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
                 }
                 var soggetti = richiesta.soggetti();
                 var misura = misure.get(richiesta.misuraId());
-                var riferimento = new RichiestaAnnullata(richiesta.id(),
-                        misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());
+                var riferimento = RiferimentiAnnullamento.di(annullata, misura == null ? null : misura.dati().nome());
                 avvisi.avvisaAnnullamento(riferimento, destinatariPerPratica(destinatariBanco, soggetti));
                 segnali.pratica(annullata);
                 annullate++;
