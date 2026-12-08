@@ -3,7 +3,7 @@ import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
-import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
+import { ElencoComunicazioni } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, leggiTutteLePagine } from './elenco-paginato.js';
 
@@ -16,6 +16,7 @@ const TIPI = [
     ['OPERATORE', 'Operatori', voce => voce.tipo === 'OPERATORE']
 ];
 const NON_INVIATO = 'non-inviato';
+const NON_PRONTO = 'L’elenco dei destinatari non è ancora pronto: riprova tra un momento';
 const PROMEMORIA = {
     SCHEDE: {
         titolo: 'Promemoria scheda trimestrale',
@@ -90,7 +91,8 @@ export function aChiVa({ destinatariTipo }, scelti) {
 
 /**
  * Elenco dei destinatari da scegliere, con la barra «Seleziona tutti i N filtrati» e quanti sono scelti in tutto,
- * anche fuori dai filtri. Le scelte restano cambiando filtri e pagine.
+ * anche fuori dai filtri. Le scelte restano cambiando filtri e pagine. Ogni nuova lettura dell'elenco annulla subito
+ * le scelte, e l'elenco torna pronto solo con la risposta dell'ultima lettura: una risposta più vecchia non conta.
  */
 function creaScelta(form, { pillole, etichettaPillole, perTipo }) {
     const riquadro = form.querySelector('[data-destinatari]');
@@ -116,6 +118,8 @@ function creaScelta(form, { pillole, etichettaPillole, perTipo }) {
     });
     const selezionati = () => elenco.voci.filter(voce => scelti.has(voce.id));
     let ultimoConteggio = '';
+    let lettura = 0;
+    let pronta = false;
 
     function riga(voce) {
         const nodo = el('li', null, 'riga-semplice');
@@ -176,12 +180,31 @@ function creaScelta(form, { pillole, etichettaPillole, perTipo }) {
 
     return {
         elenco,
-        /** Nuovo elenco: restano scelti solo gli account che ci sono ancora. */
-        imposta(voci, preselezionati = null) {
+        /** {@return il numero della nuova lettura}: le scelte si annullano e finché non arriva non si può inviare. */
+        inCarica() {
+            pronta = false;
+            scelti.clear();
+            elenco.mostraCaricamento();
+            return ++lettura;
+        },
+        /** {@return vero se nessuna lettura è partita dopo quella indicata} */
+        attuale(numero) {
+            return numero === lettura;
+        },
+        /** {@return il numero dell'ultima lettura} */
+        get lettura() {
+            return lettura;
+        },
+        /** {@return vero se l'elenco mostrato è quello dell'ultima lettura, arrivato senza errori} */
+        get pronta() {
+            return pronta;
+        },
+        /** Elenco dell'ultima lettura: sono scelti i preselezionati, se ci sono. */
+        imposta(voci, preselezionati = []) {
             const presenti = new Set(voci.map(voce => voce.id));
-            for (const id of [...scelti]) if (!presenti.has(id) || preselezionati) scelti.delete(id);
-            for (const id of preselezionati ?? []) if (presenti.has(id)) scelti.add(id);
+            for (const id of preselezionati) if (presenti.has(id)) scelti.add(id);
             elenco.imposta(voci);
+            pronta = true;
         },
         selezionati,
         azzera() {
@@ -201,36 +224,34 @@ async function nonHannoInviato(form, invii) {
 /** Il modulo della comunicazione: OPT e operatori in un solo elenco, con il tipo tra le pillole. */
 function sceltaComunicazione(form) {
     const scelta = creaScelta(form, { pillole: TIPI, etichettaPillole: 'Filtra per tipo', perTipo: true });
-    const nuovaRichiesta = ultimaRichiesta();
     scelta.aggiorna = async () => {
-        const attuale = nuovaRichiesta();
+        const lettura = scelta.inCarica();
         try {
             const voci = await api(DESTINATARI);
-            if (attuale()) scelta.imposta(voci);
+            if (scelta.attuale(lettura)) scelta.imposta(voci);
         } catch (causa) {
-            if (attuale()) scelta.elenco.mostraProblema(descriviErrore(causa));
+            if (scelta.attuale(lettura)) scelta.elenco.mostraProblema(descriviErrore(causa));
         }
     };
     return scelta;
 }
 
 /**
- * Il promemoria: il tipo lo decide «Cosa ricordare», e chi non ha ancora inviato nel trimestre è già scelto. Se il
- * Banco cambia trimestre mentre una lettura è in corso conta solo l'ultima.
+ * Il promemoria: il tipo lo decide «Cosa ricordare», e chi non ha ancora inviato nel trimestre è già scelto. Cambiando
+ * dati da ricordare, anno o trimestre le scelte di prima si annullano subito e conta solo l'ultima lettura.
  */
 function sceltaPromemoria(form) {
     const scelta = creaScelta(form, { pillole: [], etichettaPillole: 'Filtra per invio', perTipo: false });
     const nota = form.querySelector('[data-promemoria-nota]');
-    const nuovaRichiesta = ultimaRichiesta();
     scelta.aggiorna = async () => {
-        const attuale = nuovaRichiesta();
+        const lettura = scelta.inCarica();
         const modello = PROMEMORIA[form.elements.datiRichiesti.value];
         nota.textContent = modello.nota;
         try {
             const periodo = /^\d{4}$/.test(form.elements.anno.value) && /^[1-4]$/.test(form.elements.trimestre.value);
             const [tutti, inviate] = await Promise.all([api(DESTINATARI),
                 periodo ? nonHannoInviato(form, modello.invii) : null]);
-            if (!attuale()) return;
+            if (!scelta.attuale(lettura)) return;
             const voci = tutti.filter(voce => voce.tipo === modello.tipo);
             const mancanti = inviate && voci.filter(voce => !inviate.has(voce.id)).map(voce => voce.id);
             const daInviare = new Set(mancanti ?? []);
@@ -238,7 +259,7 @@ function sceltaPromemoria(form) {
             scelta.imposta(voci, mancanti ?? []);
             scelta.elenco.premi(mancanti?.length ? NON_INVIATO : '');
         } catch (causa) {
-            if (attuale()) scelta.elenco.mostraProblema(descriviErrore(causa));
+            if (scelta.attuale(lettura)) scelta.elenco.mostraProblema(descriviErrore(causa));
         }
     };
     return scelta;
@@ -319,13 +340,23 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
         mostraErroriForm(form, { files: problema });
         return;
     }
+    // Mentre l'elenco si rilegge le scelte di prima non valgono più: si invia solo con l'elenco dell'ultima lettura.
+    if (!scelta.pronta) {
+        mostraErroriForm(form, { gruppo: NON_PRONTO });
+        return;
+    }
     const scelti = scelta.selezionati();
     if (!scelti.length) {
         mostraErroriForm(form, { gruppo: 'Scegli almeno un destinatario' });
         return;
     }
+    const lettura = scelta.lettura;
     const destinatari = destinatariDaInviare(scelti, scelta.elenco.voci);
     if (!await confermaInvio(messaggio, aChiVa(destinatari, scelti), Boolean(modello))) return;
+    if (!scelta.attuale(lettura)) {
+        mostraErroriForm(form, { gruppo: NON_PRONTO });
+        return;
+    }
     const corpo = datiModulo(messaggio, destinatari, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
     campi.disabled = true;
     esito.textContent = 'Invio in corso…';
@@ -361,9 +392,10 @@ function avviaModulo(form, elenco, modello) {
         void inviaComunicazione(form, parti);
     });
     if (modello) {
-        // Cambiando dati da ricordare o trimestre cambia anche chi non ha ancora inviato.
-        for (const nome of ['datiRichiesti', 'anno', 'trimestre']) {
-            form.elements[nome].addEventListener('change', () => void scelta.aggiorna());
+        // Cambiando dati da ricordare, anno o trimestre cambia anche chi non ha ancora inviato. L'anno si rilegge a
+        // ogni cifra, come il testo del promemoria: non resta mai la selezione di un altro periodo.
+        for (const [nome, evento] of [['datiRichiesti', 'change'], ['anno', 'input'], ['trimestre', 'change']]) {
+            form.elements[nome].addEventListener(evento, () => void scelta.aggiorna());
         }
     }
     void scelta.aggiorna();

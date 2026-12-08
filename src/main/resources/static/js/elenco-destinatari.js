@@ -208,8 +208,18 @@ export class ElencoDestinatari {
 
     mostraVuoto() {
         this.strumenti.hidden = true;
+        this.righe.replaceChildren();
         this.righe.hidden = true;
         this.pagine.hidden = true;
+    }
+
+    /** Toglie l'elenco mentre se ne legge uno nuovo: finché non arriva non c'è nulla da scegliere. */
+    mostraCaricamento() {
+        this.voci = [];
+        this.mostraVuoto();
+        this.esito.classList.remove('picus-errore');
+        this.esito.textContent = 'Caricamento dei destinatari…';
+        this.alDisegno();
     }
 
     /** Mostra un problema al posto dell'elenco, per esempio una lettura non riuscita. */
