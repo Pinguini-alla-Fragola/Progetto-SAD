@@ -12,7 +12,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -26,10 +25,7 @@ import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 
-/**
- * Sede e foto delle OPT. La ricerca delle coordinate passa dalla rete: avviene fuori dalla transazione, così una
- * risposta lenta del servizio non tiene aperta una connessione al database.
- */
+/** Sede e foto delle OPT. La sede si sceglie dal profilo ({@link ProfiliOpt}); qui si legge e si mostra sulla mappa. */
 @Service
 class SediOptService implements SediOptApi {
 
@@ -38,26 +34,21 @@ class SediOptService implements SediOptApi {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profili;
     private final FotoOptRepository foto;
-    private final RiferimentiCatalogo catalogo;
-    private final Geocodificatore geocodificatore;
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
     private final Clock clock;
 
     @Autowired
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            RiferimentiCatalogo catalogo, Geocodificatore geocodificatore, PlatformTransactionManager transazioni) {
-        this(accounts, profili, foto, catalogo, geocodificatore, transazioni, Clock.systemUTC());
+            PlatformTransactionManager transazioni) {
+        this(accounts, profili, foto, transazioni, Clock.systemUTC());
     }
 
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            RiferimentiCatalogo catalogo, Geocodificatore geocodificatore, PlatformTransactionManager transazioni,
-            Clock clock) {
+            PlatformTransactionManager transazioni, Clock clock) {
         this.accounts = accounts;
         this.profili = profili;
         this.foto = foto;
-        this.catalogo = catalogo;
-        this.geocodificatore = geocodificatore;
         this.scrittura = new TransactionTemplate(transazioni);
         this.lettura = new TransactionTemplate(transazioni);
         this.lettura.setReadOnly(true);
@@ -67,27 +58,6 @@ class SediOptService implements SediOptApi {
     @Override
     public SedeOpt consultaSede(IdentitaAutenticata opt) {
         return lettura.execute(stato -> sede(profiloAttivo(opt)));
-    }
-
-    @Override
-    public SedeOpt aggiornaSede(IdentitaAutenticata opt, String indirizzo) {
-        String normalizzato = IndirizzoSede.normalizza(indirizzo);
-        String comuneCodice = lettura.execute(stato -> profiloAttivo(opt).getComuneCodice());
-        var luogo = catalogo.luogoComune(comuneCodice)
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Il comune del profilo non è più nel catalogo"));
-        var punto = geocodificatore.cerca(normalizzato, luogo.nome(), luogo.provincia())
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO,
-                        "Non troviamo questo indirizzo a " + luogo.nome() + ": controlla via e numero civico"));
-        return scrittura.execute(stato -> {
-            // Lo stesso lock dell'importazione CSV: un cambio di comune concorrente non può sovrapporsi al salvataggio.
-            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
-            // Il comune può essere cambiato mentre si cercavano le coordinate: la sede deve stare nel comune attuale.
-            if (!profilo.getComuneCodice().equals(comuneCodice)) {
-                throw new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Il comune del profilo è cambiato: riprova");
-            }
-            profilo.aggiornaSede(normalizzato, punto.latitudine(), punto.longitudine());
-            return sede(profilo);
-        });
     }
 
     @Override

@@ -31,7 +31,8 @@ public class ElencoAccountJpa {
     private static final String RIGHE = """
             select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
                    coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
-                   po.referenteNome, po.referenteCognome, a.revocatoIl
+                   po.referenteNome, po.referenteCognome, po.referenteTelefono, po.referenteEmail, po.orariApertura,
+                   a.revocatoIl
             """;
     private static final String PROFILI = """
              from AccountJpa a
@@ -180,10 +181,14 @@ public class ElencoAccountJpa {
      * @param stato stato dell'account
      * @param referenteNome nome del referente di una OPT, se indicato
      * @param referenteCognome cognome del referente di una OPT, se indicato
+     * @param referenteTelefono telefono del referente di una OPT, se indicato
+     * @param referenteEmail email per gli avvisi di una OPT, se indicata
+     * @param orariApertura orari di apertura di una OPT, se indicati
      * @param revocatoIl istante della revoca, solo per un account revocato che lo ha registrato
      */
     public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,
-            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome, Instant revocatoIl) {}
+            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome,
+            String referenteTelefono, String referenteEmail, String orariApertura, Instant revocatoIl) {}
 
     private static final class Condizioni {
         private final StringBuilder clausola = new StringBuilder("a.ruolo in :ruoli");

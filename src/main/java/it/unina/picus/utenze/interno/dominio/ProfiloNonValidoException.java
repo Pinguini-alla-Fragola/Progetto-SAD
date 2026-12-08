@@ -2,8 +2,8 @@ package it.unina.picus.utenze.interno.dominio;
 
 import java.util.Map;
 
-/** Nome o cognome del referente da correggere: indica i campi e il motivo, mai il valore inserito. */
-public class ReferenteNonValidoException extends RuntimeException {
+/** Dati del profilo da correggere: indica i campi e il motivo, mai il valore inserito. */
+public class ProfiloNonValidoException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
@@ -13,8 +13,8 @@ public class ReferenteNonValidoException extends RuntimeException {
     /**
      * @param campi campi da correggere con il loro messaggio, almeno uno
      */
-    public ReferenteNonValidoException(Map<String, String> campi) {
-        super("Controlla nome e cognome del referente", null, false, false);
+    public ProfiloNonValidoException(Map<String, String> campi) {
+        super("Controlla i campi evidenziati", null, false, false);
         this.campi = Map.copyOf(campi);
     }
 

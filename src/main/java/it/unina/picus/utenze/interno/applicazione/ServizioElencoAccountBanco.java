@@ -84,10 +84,11 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
         ReferenteOpt referente = riga.referenteNome() == null ? null
-                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome());
+                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono(),
+                        riga.referenteEmail());
         RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO
                 ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;
         return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),
-                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca);
+                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, riga.orariApertura(), revoca);
     }
 }

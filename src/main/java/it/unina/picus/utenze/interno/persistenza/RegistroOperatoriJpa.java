@@ -13,6 +13,7 @@ import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
 import it.unina.picus.utenze.interno.dominio.DisponibilitaEmail;
+import it.unina.picus.utenze.interno.dominio.NomeOperatore;
 import it.unina.picus.utenze.interno.dominio.RegistrazioneInConflittoException;
 import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
 
@@ -58,7 +59,8 @@ class RegistroOperatoriJpa implements RegistroOperatori {
             AccountJpa account = accounts.saveAndFlush(new AccountJpa(dati.email(), hashPassword,
                     dati.nomeVisualizzato(), RuoloUtente.OPERATORE,
                     StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE));
-            profili.saveAndFlush(new ProfiloOperatoreJpa(account.getId(), dati.tipologia(), dati.comuneCodice(),
+            profili.saveAndFlush(new ProfiloOperatoreJpa(account.getId(),
+                    new NomeOperatore(dati.nome(), dati.cognome()), dati.tipologia(), dati.comuneCodice(),
                     dati.centroPicus(), dati.telefono(), dati.codiceFiscale()));
             misure.saveAllAndFlush(dati.misure().stream()
                     .map(misuraId -> new OperatoreMisuraJpa(account.getId(), misuraId)).toList());

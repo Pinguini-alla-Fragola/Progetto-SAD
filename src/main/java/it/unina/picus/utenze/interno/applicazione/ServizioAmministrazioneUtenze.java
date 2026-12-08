@@ -78,7 +78,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
             Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);
             return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),
                     profilo.riferimento(), profilo.comune(), account.getRuolo(),
-                    account.getStato(), null, null);
+                    account.getStato(), null, null, null);
         }).toList();
     }
 
@@ -110,7 +110,8 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
                 .flatMap(account -> profiliOpt.findById(id).map(profilo ->
                         new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
                                 profilo.getComuneCodice(), profilo.getCodiceFiscale(),
-                                profilo.referente().orElse(null))));
+                                profilo.referente().orElse(null), profilo.getSedeIndirizzo(),
+                                profilo.getOrariApertura())));
     }
 
     @Override
