@@ -28,27 +28,105 @@ di modulo.
 
 ## Diagrammi
 
-| Diagramma | Anteprima | Descrizione |
-| --- | --- | --- |
-| System Context | ![System Context](diagrams/system-context/PICUS-System-Context.svg) | Confini di PICUS e soggetti che interagiscono con il sistema. |
-| Flusso dell’architettura MVC | ![Flusso MVC](diagrams/architettura-mvc/PICUS-Architettura-MVC.svg) | Percorso di una richiesta dal browser alla pagina di risposta. |
-| Module & Package View | ![Vista di moduli e package](diagrams/module-package-view/PICUS-Module-Package-View.svg) | Organizzazione dei moduli e dei package Java. |
-| Deployment & Container View | ![Vista di deployment](diagrams/deployment-container-view/PICUS-Deployment-Container-View.svg) | Webapp, database, profilo di oscuramento e servizio di stato opzionale. |
-| CC-01 · Struttura runtime | ![Struttura runtime](diagrams/C%26C/Diagramma-C%26C.png) | Collegamenti fra browser, webapp, database, servizio di stato, oscuratore, posta e geocodifica. |
-| CC-02 · Ingresso web e accesso ai dati | ![Ingresso web e accesso ai dati](diagrams/C%26C/Monolite-C%26C.png) | Passaggio delle richieste dal web ai moduli e accesso a PostgreSQL. |
-| CC-03 · Collaborazioni tra componenti | ![Collaborazioni tra componenti](diagrams/C%26C/Collaborazioni-C%26C.png) | Collaborazioni dei moduli applicativi, inclusa la notifica al Banco al completamento delle schede trimestrali. |
-| Walking skeleton 1 · Accesso e invio | ![Accesso e invio](diagrams/walking-skeleton/01-accesso-invio/PICUS-Walking-Skeleton.png) | Accesso della OPT e invio di una richiesta. |
-| Walking skeleton 2 · Presa in carico e contatto | ![Presa in carico e contatto](diagrams/walking-skeleton/02-presa-in-carico/PICUS-Walking-Skeleton-2-Presa-in-carico.png) | Presa in carico, ricerca e contatto degli erogatori. |
-| Walking skeleton 3 · Risposta e assegnazione | ![Risposta e assegnazione](diagrams/walking-skeleton/03-assegnazione/PICUS-Walking-Skeleton-3-Assegnazione.png) | Risposta dell’erogatore e assegnazione della richiesta. |
-| Walking skeleton 4 · Conferma o rifiuto | ![Conferma o rifiuto](diagrams/walking-skeleton/04-esito/PICUS-Walking-Skeleton-4-Esito.png) | Conferma dell’appuntamento o rifiuto della richiesta. |
-| Stati della richiesta | ![Stati della richiesta](diagrams/stati-richiesta/PICUS-Stati-Richiesta.svg) | Stati della richiesta e passaggi da uno stato all’altro. |
-| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle dei sei moduli e chiavi esterne dopo le migrazioni fino a V65. |
-| Schema ER · Catalogo | ![Schema ER del catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Colonne e chiavi di comuni, adiacenze, misure e offerte delle OPT. |
-| Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, token e inviti. |
-| Schema ER · Richieste | ![Schema ER delle richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Colonne e chiavi delle richieste, dello storico dei cambi di stato, dei contatti di disponibilità e della coda degli annullamenti dopo la revoca. |
-| Schema ER · Comunicazioni | ![Schema ER delle comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Colonne e chiavi di comunicazioni, destinatari, allegati e avvisi operativi. |
-| Schema ER · Monitoraggio | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Colonne e chiavi di schede, conteggi, categorie e configurazione. |
-| Schema ER · Registro | ![Schema ER del registro](diagrams/schema-er/PICUS-Schema-ER-registro.svg) | Account, ruolo, istante ed esito del comando registrato. |
+### Viste del sistema
+
+<details>
+<summary>Contesto di sistema</summary>
+
+![Utenti, confine PICUS e servizi collegati](diagrams/system-context/PICUS-System-Context.svg)
+
+Il tratteggio indica le integrazioni opzionali o attive su configurazione.
+
+</details>
+
+<details>
+<summary>Deployment e container</summary>
+
+![Reverse proxy, container, volumi e sonde di stato](diagrams/deployment-container-view/PICUS-Deployment-Container-View.svg)
+
+Stato può girare su un host distinto. La sonda della rendicontazione usa
+l’endpoint della webapp nell’assetto predefinito. Il tratteggio indica
+i collegamenti opzionali o attivi su configurazione.
+
+</details>
+
+<details>
+<summary>Flusso di una richiesta MVC</summary>
+
+![Sequenza dal browser alla risposta HTML o JSON](diagrams/architettura-mvc/PICUS-Architettura-MVC.svg)
+
+</details>
+
+<details>
+<summary>Moduli e package Java</summary>
+
+![Sei moduli e package shared sotto it.unina.picus](diagrams/module-package-view/PICUS-Module-Package-View.svg)
+
+I package `web` contengono ingressi HTTP, `api` definisce i contratti
+pubblici e `interno` contiene implementazione e persistenza. In
+`richieste.interno` i package di applicazione, dominio e persistenza sono
+distinti. Gli import Java tra moduli passano per le API pubbliche.
+
+| Modulo che importa | API importate |
+| --- | --- |
+| Catalogo, Comunicazioni e Registro | Utenze |
+| Monitoraggio e Richieste | Catalogo, Comunicazioni e Utenze |
+
+</details>
+
+### Componenti e connettori
+
+<details>
+<summary>CC-01 · Struttura runtime</summary>
+
+![Processi, protocolli e archivi in esercizio](diagrams/C%26C/Diagramma-C%26C.svg)
+
+</details>
+
+<details>
+<summary>CC-02 · Ingresso web e persistenza</summary>
+
+![Filtri e controller, sei moduli e accesso al database comune](diagrams/C%26C/Monolite-C%26C.svg)
+
+</details>
+
+<details>
+<summary>CC-03 · Collaborazioni tra moduli</summary>
+
+![Chiamate Java ed evento di revoca](diagrams/C%26C/Collaborazioni-C%26C.svg)
+
+Comunicazioni invoca `DestinatariAvvisi`, implementata da Richieste.
+Utenze invoca `RiferimentiCatalogo`, implementata da Catalogo. Monitoraggio
+chiede di registrare l’avviso al Banco nella stessa transazione dell’ultima
+scheda prevista per il trimestre.
+
+</details>
+
+### Persistenza PostgreSQL
+
+![Dipendenze tra i moduli e conteggio delle chiavi esterne su V65](diagrams/schema-er/PICUS-Schema-ER.svg)
+
+Ogni freccia va dal modulo che contiene le FK al modulo referenziato.
+I dettagli omettono il prefisso ripetuto nelle tabelle del modulo e mostrano
+chiavi e campi utili per leggere le relazioni. La
+[matrice di proprietà dei dati](proprieta-dati.md#relazioni-tra-proprietari)
+spiega la notazione e rimanda alle migrazioni per le definizioni complete.
+
+- [Catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg)
+- [Utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg)
+- [Richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg)
+- [Comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg)
+- [Monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg)
+- [Registro](diagrams/schema-er/PICUS-Schema-ER-registro.svg)
+
+### Flussi applicativi
+
+- [Walking skeleton 1 · Accesso e invio](diagrams/walking-skeleton/01-accesso-invio/PICUS-Walking-Skeleton.png)
+- [Walking skeleton 2 · Presa in carico e contatto](diagrams/walking-skeleton/02-presa-in-carico/PICUS-Walking-Skeleton-2-Presa-in-carico.png)
+- [Walking skeleton 3 · Risposta e assegnazione](diagrams/walking-skeleton/03-assegnazione/PICUS-Walking-Skeleton-3-Assegnazione.png)
+- [Walking skeleton 4 · Conferma o rifiuto](diagrams/walking-skeleton/04-esito/PICUS-Walking-Skeleton-4-Esito.png)
+- [Stati della richiesta](#stati-della-richiesta)
+- [Sequenza del riepilogo trimestrale via gRPC proposto](../adr/ADR-011-riepilogo-trimestrale-grpc.md#sequenza-di-lettura-e-guasto)
 
 ### Aggiornare le anteprime SVG
 
@@ -67,6 +145,8 @@ di lavoro con `HEAD`. Usa `--base` per scegliere un altro commit e ometti
 `--plantuml-jar` se hai modificato solo diagrammi Mermaid o DOT.
 
 ## Stati della richiesta
+
+![Stati e transizioni della richiesta](diagrams/stati-richiesta/PICUS-Stati-Richiesta.svg)
 
 Il diagramma segue il ciclo definito in [ADR-002](../adr/ADR-002-ciclo-di-vita-richiesta.md).
 Sulle frecce, le parentesi prima del comando indicano chi può eseguirlo e

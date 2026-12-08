@@ -1,0 +1,54 @@
+---
+title: "PICUS · Proposta gRPC per il riepilogo trimestrale"
+config:
+  look: classic
+  theme: base
+  themeCSS: ".sequenceTitle { font-weight: 700; font-size: 19px; }"
+  themeVariables:
+    fontFamily: "Arial"
+    fontSize: "16px"
+    textColor: "#152D48"
+    actorBkg: "#E8F0FB"
+    actorBorder: "#4976AA"
+    actorTextColor: "#152D48"
+    actorLineColor: "#A6B6C7"
+    signalColor: "#526A83"
+    signalTextColor: "#152D48"
+    labelBoxBkgColor: "#F4F7FB"
+    labelBoxBorderColor: "#A6B6C7"
+    labelTextColor: "#152D48"
+    loopTextColor: "#152D48"
+    noteBkgColor: "#F4F7FB"
+    noteBorderColor: "#A6B6C7"
+    noteTextColor: "#152D48"
+  sequence:
+    mirrorActors: false
+    width: 138
+    height: 46
+    actorMargin: 66
+    messageMargin: 22
+    wrap: true
+---
+sequenceDiagram
+    accTitle: Lettura del riepilogo gRPC e isolamento del guasto
+    accDescr: Il Banco consulta il riepilogo dalla webapp. La webapp verifica la sessione e invoca la RPC con una deadline. Il servizio autorizza l’identità delegata. Se la RPC non risponde, il riepilogo restituisce 503 e la coda delle pratiche resta consultabile.
+
+    actor B as Banco
+    participant W as Webapp PICUS
+    participant R as Rendicontazione
+    participant P as Richieste
+
+    B->>W: Riepilogo<br/>Anno e trimestre
+    Note over W: Verifica sessione e ruolo Banco
+    W->>R: ConsultaRiepilogoTrimestre (gRPC)
+    alt RPC riuscita
+        Note over R: Verifica identità<br/>delegata e ruolo
+        R-->>W: Schede e totali<br/>per categoria
+        W-->>B: HTTP 200
+    else Servizio indisponibile o timeout
+        W-->>B: HTTP 503 · Riepilogo
+        B->>W: Apre la coda pratiche
+        W->>P: Legge le pratiche
+        P-->>W: Elenco
+        W-->>B: Elenco delle pratiche
+    end

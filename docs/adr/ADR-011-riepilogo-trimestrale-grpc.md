@@ -23,24 +23,9 @@ usa il servizio applicativo locale.
 
 ### Sequenza di lettura e guasto
 
-```mermaid
-sequenceDiagram
-    actor Banco
-    participant Web as Webapp PICUS
-    participant R as Rendicontazione
-    Banco->>Web: Apre il riepilogo per anno e trimestre
-    Web->>Web: Verifica la sessione e il ruolo Banco
-    Web->>R: ConsultaRiepilogoTrimestre su canale autenticato
-    alt Servizio disponibile
-        R->>R: Verifica identità delegata e permesso Banco
-        R-->>Web: Numero di schede e totali per categoria
-        Web-->>Banco: HTTP 200 con numeroSchede e conteggi
-    else Servizio irraggiungibile o deadline scaduta
-        Web-->>Banco: HTTP 503 sul riepilogo
-        Banco->>Web: Apre l’elenco delle pratiche
-        Web-->>Banco: Elenco dal modulo Richieste
-    end
-```
+![Sequenza della lettura gRPC e accesso alle pratiche in caso di guasto](../architecture/diagrams/riepilogo-grpc/PICUS-Riepilogo-gRPC.svg)
+
+[Sorgente della sequenza](../architecture/diagrams/riepilogo-grpc/PICUS-Riepilogo-gRPC.mmd).
 
 Il client fissa una deadline entro il budget della pagina. La consultazione
 paginata delle singole schede segue il percorso esistente. Gli esempi
