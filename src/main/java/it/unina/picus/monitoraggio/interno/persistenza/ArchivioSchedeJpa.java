@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -42,24 +41,19 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     private static final String DEL_TRIMESTRE = " where s.anno = :anno and s.trimestre = :trimestre";
     private static final String DELL_AUTORE = " where s.autoreId = :autore";
 
-    /** Attributo dell'entità di ogni voce, nell'ordine di {@link Voce}: le somme del trimestre lo seguono. */
-    private static final Map<Voce, String> ATTRIBUTI = new EnumMap<>(Map.ofEntries(
-            Map.entry(Voce.NUCLEI_INCONTRATI, "nucleiIncontrati"),
-            Map.entry(Voce.NUCLEI_SERVIZI_PUBBLICI, "nucleiServiziPubblici"),
-            Map.entry(Voce.NUCLEI_SERVIZI_PRIVATI, "nucleiServiziPrivati"),
-            Map.entry(Voce.DONNE, "donne"),
-            Map.entry(Voce.UOMINI, "uomini"),
-            Map.entry(Voce.ETA_MINORI, "etaMinori"),
-            Map.entry(Voce.ETA_18_29, "eta18a29"),
-            Map.entry(Voce.ETA_30_64, "eta30a64"),
-            Map.entry(Voce.ETA_DA_65, "etaDa65"),
-            Map.entry(Voce.DISABILITA, "disabilita"),
-            Map.entry(Voce.PAESI_TERZI, "paesiTerzi"),
-            Map.entry(Voce.STRANIERI_MINORANZE, "stranieriMinoranze"),
-            Map.entry(Voce.SENZA_DIMORA, "senzaDimora")));
-    private static final Voce[] ORDINE_VOCI = ATTRIBUTI.keySet().toArray(Voce[]::new);
-    private static final String SOMME_PER_TIPO = "select s.tipo, count(s), "
-            + ATTRIBUTI.values().stream().map(attributo -> "sum(s." + attributo + ")").collect(Collectors.joining(", "))
+    private static final String NELL_ANNO = " and s.anno = :anno";
+    private static final String PIU_RECENTI_PRIMA = " order by s.anno desc, s.trimestre desc";
+    private static final String ELENCO_DELL_AUTORE = "select s from SchedaJpa s" + DELL_AUTORE + PIU_RECENTI_PRIMA;
+    private static final String ELENCO_DELL_AUTORE_NELL_ANNO = "select s from SchedaJpa s" + DELL_AUTORE + NELL_ANNO
+            + PIU_RECENTI_PRIMA;
+    private static final String CONTEGGIO_DELL_AUTORE = "select count(s) from SchedaJpa s" + DELL_AUTORE;
+    private static final String CONTEGGIO_DELL_AUTORE_NELL_ANNO = CONTEGGIO_DELL_AUTORE + NELL_ANNO;
+
+    /** Somme del trimestre per tipo di scheda: dopo tipo e conteggio, una colonna per {@link Voce}, in ordine. */
+    private static final String SOMME_PER_TIPO = "select s.tipo, count(s), sum(s.nucleiIncontrati),"
+            + " sum(s.nucleiServiziPubblici), sum(s.nucleiServiziPrivati), sum(s.donne), sum(s.uomini),"
+            + " sum(s.etaMinori), sum(s.eta18a29), sum(s.eta30a64), sum(s.etaDa65), sum(s.disabilita),"
+            + " sum(s.paesiTerzi), sum(s.stranieriMinoranze), sum(s.senzaDimora)"
             + " from SchedaJpa s" + DEL_TRIMESTRE + " group by s.tipo";
 
     private final EntityManager entita;
@@ -106,8 +100,7 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
 
     @Override
     public Optional<Scheda> piuRecente(UUID autoreId) {
-        return entita.createQuery("select s from SchedaJpa s" + DELL_AUTORE + " order by s.anno desc, s.trimestre desc",
-                        SchedaJpa.class)
+        return entita.createQuery(ELENCO_DELL_AUTORE, SchedaJpa.class)
                 .setParameter("autore", autoreId)
                 .setMaxResults(1)
                 .getResultStream().findFirst().map(SchedaJpa::aScheda);
@@ -123,8 +116,8 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
 
     @Override
     public List<SchedaSintesi> perAutore(UUID autoreId, Integer anno, Paginazione pagina) {
-        return dellAutore("select s from SchedaJpa s", anno, " order by s.anno desc, s.trimestre desc", autoreId,
-                SchedaJpa.class)
+        String jpql = anno == null ? ELENCO_DELL_AUTORE : ELENCO_DELL_AUTORE_NELL_ANNO;
+        return dellAutore(entita.createQuery(jpql, SchedaJpa.class), autoreId, anno)
                 .setFirstResult(pagina.primo())
                 .setMaxResults(pagina.dimensione())
                 .getResultList().stream().map(SchedaJpa::aSintesi).toList();
@@ -132,13 +125,13 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
 
     @Override
     public long contaPerAutore(UUID autoreId, Integer anno) {
-        return dellAutore("select count(s) from SchedaJpa s", anno, "", autoreId, Long.class).getSingleResult();
+        String jpql = anno == null ? CONTEGGIO_DELL_AUTORE : CONTEGGIO_DELL_AUTORE_NELL_ANNO;
+        return dellAutore(entita.createQuery(jpql, Long.class), autoreId, anno).getSingleResult();
     }
 
-    /** Schede di un autore, di un anno se indicato: senza anno la condizione non c'è, invece di un parametro nullo. */
-    private <T> TypedQuery<T> dellAutore(String selezione, Integer anno, String ordine, UUID autoreId, Class<T> tipo) {
-        String condizione = anno == null ? DELL_AUTORE : DELL_AUTORE + " and s.anno = :anno";
-        TypedQuery<T> query = entita.createQuery(selezione + condizione + ordine, tipo).setParameter("autore", autoreId);
+    /** Schede di un autore, di un anno se indicato: senza anno la query non lo filtra, invece di un parametro nullo. */
+    private static <T> TypedQuery<T> dellAutore(TypedQuery<T> query, UUID autoreId, Integer anno) {
+        query.setParameter("autore", autoreId);
         return anno == null ? query : query.setParameter("anno", anno);
     }
 
@@ -166,8 +159,8 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
         }
         for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {
             Map<Voce, Long> voci = new EnumMap<>(Voce.class);
-            for (int indice = 0; indice < ORDINE_VOCI.length; indice++) {
-                voci.put(ORDINE_VOCI[indice], ((Number) riga[indice + 2]).longValue());
+            for (Voce voce : Voce.values()) {
+                voci.put(voce, ((Number) riga[voce.ordinal() + 2]).longValue());
             }
             perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));
         }

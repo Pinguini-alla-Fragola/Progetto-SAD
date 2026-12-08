@@ -27,7 +27,7 @@ import java.util.zip.ZipOutputStream;
  */
 final class ModelloXlsx {
 
-    private static final String FOGLIO = "xl/worksheets/sheet1.xml";
+    private static final String PARTE_FOGLIO = "xl/worksheets/sheet1.xml";
     private static final Pattern CELLA = Pattern.compile(
             "<c r=\"([A-Z]{1,3}[0-9]{1,7})\"([^>]*?)(?:/>|>(.*?)</c>)", Pattern.DOTALL);
     private static final Pattern STILE = Pattern.compile(" s=\"([0-9]+)\"");
@@ -40,7 +40,7 @@ final class ModelloXlsx {
 
     private ModelloXlsx(Map<String, byte[]> parti) {
         this.parti = parti;
-        this.foglio = new String(Objects.requireNonNull(parti.get(FOGLIO), "Foglio assente nel modello"),
+        this.foglio = new String(Objects.requireNonNull(parti.get(PARTE_FOGLIO), "Foglio assente nel modello"),
                 StandardCharsets.UTF_8);
     }
 
@@ -131,7 +131,7 @@ final class ModelloXlsx {
                 ZipEntry voce = new ZipEntry(parte.getKey());
                 voce.setTimeLocal(DATA_VOCI);
                 archivio.putNextEntry(voce);
-                archivio.write(FOGLIO.equals(parte.getKey()) ? foglioCompilato : parte.getValue());
+                archivio.write(PARTE_FOGLIO.equals(parte.getKey()) ? foglioCompilato : parte.getValue());
                 archivio.closeEntry();
             }
         } catch (IOException ex) {

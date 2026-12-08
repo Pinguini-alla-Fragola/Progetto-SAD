@@ -7,6 +7,8 @@ import java.util.UUID;
 public interface AnagraficheOperatoriApi {
 
     /**
+     * Anagrafica registrata dell'operatore, con il nome diviso dal cognome.
+     *
      * @param operatoreId account dell'operatore
      * @return nome, cognome e codice fiscale dell'operatore; vuoto se l'account non è un operatore
      */
