@@ -31,6 +31,7 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -38,6 +39,7 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 
 /**
  * Presenta le viste dei contatti di disponibilità. Gli endpoint di Richieste verificano
@@ -61,6 +63,11 @@ class ContattiViewController {
     private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ROMA);
+    /** Vista della OPT titolare: «5 nov 2026 alle 18:20» e le tre righe del biglietto dell'appuntamento. */
+    private static final DateTimeFormatter DATA_DISCORSIVA = formato("d MMM uuuu 'alle' HH:mm");
+    private static final DateTimeFormatter GIORNO = formato("d");
+    private static final DateTimeFormatter MESE_ANNO = formato("MMMM uuuu");
+    private static final DateTimeFormatter GIORNO_SETTIMANA_ORA = formato("EEEE', ore' HH:mm");
 
     ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
             ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni, DisponibilitaService disponibilita,
@@ -120,9 +127,10 @@ class ContattiViewController {
             modello.addAttribute("dataEsito", DATA.format(dettaglio.esitoIl()));
         }
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
-        // La OPT che ha inviato la richiesta ne segue l'andamento in una vista a colonna unica.
-        modello.addAttribute("vistaTitolare", identita.ruolo() == RuoloUtente.OPT
-                && identita.accountId().equals(dettaglio.titolareId()));
+        // La OPT che ha inviato la richiesta ne segue l'andamento in una pagina sua (dettaglio-titolare).
+        boolean vistaTitolare = identita.ruolo() == RuoloUtente.OPT
+                && identita.accountId().equals(dettaglio.titolareId());
+        modello.addAttribute("vistaTitolare", vistaTitolare);
         if (dettaglio.titolareId() != null) {
             modello.addAttribute("nomeOptRichiedente", utenze.cercaAccount(dettaglio.titolareId())
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("OPT non disponibile"));
@@ -133,6 +141,7 @@ class ContattiViewController {
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
             modello.addAttribute("tipoErogatore", erogatore.map(account -> account.ruolo() == RuoloUtente.OPERATORE
                     ? "Operatore del Banco" : "OPT").orElse(null));
+            erogatore.ifPresent(account -> modello.addAttribute("ruoloErogatore", account.ruolo().name()));
         }
         if (identita.ruolo() == RuoloUtente.BANCO) {
             aggiungiCoordinamento(identita, richiestaId, dettaglio.richiesta().stato(),
@@ -168,6 +177,14 @@ class ContattiViewController {
         modello.addAttribute("annullamentoDisponibile", consentite.contains(AzioneRichiesta.ANNULLA));
         modello.addAttribute("motivoAnnullamentoObbligatorio",
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
+        if (vistaTitolare) {
+            aggiungiDateTitolare(dettaglio.esitoIl(), dettaglio.accordo(), modello);
+            if (dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
+                modello.addAttribute("titoloAnnullata",
+                        titoloAnnullata(annullamento.autoreAnnullamento(identita, richiestaId).orElse(null)));
+            }
+            return "richieste/dettaglio-titolare";
+        }
         return "richieste/dettaglio";
     }
 
@@ -209,6 +226,52 @@ class ContattiViewController {
             modello.addAttribute("attesaInCoda", giorni <= 0 ? "In coda da oggi"
                     : giorni == 1 ? "In coda da ieri" : "In coda da " + giorni + " giorni");
         }
+    }
+
+    /** Date della pagina del titolare scritte per esteso: l'esito e il biglietto dell'appuntamento, ora di Roma. */
+    private static void aggiungiDateTitolare(Instant esitoIl, DettagliAccordo accordo, Model modello) {
+        if (esitoIl != null) {
+            modello.addAttribute("quandoEsito", DATA_DISCORSIVA.format(esitoIl));
+            modello.addAttribute("articoloEsito", articolo(esitoIl));
+        }
+        Instant appuntamento = switch (accordo) {
+            case AccordoInPresenza presenza -> presenza.dataOra();
+            case AccordoADistanza distanza -> distanza.dataOra();
+            case null -> null;
+        };
+        if (appuntamento != null) {
+            modello.addAttribute("giornoAccordo", GIORNO.format(appuntamento));
+            modello.addAttribute("meseAccordo", MESE_ANNO.format(appuntamento));
+            modello.addAttribute("orarioAccordo", GIORNO_SETTIMANA_ORA.format(appuntamento));
+            modello.addAttribute("quandoAccordo", DATA_DISCORSIVA.format(appuntamento));
+            modello.addAttribute("articoloAccordo", articolo(appuntamento));
+        }
+    }
+
+    /**
+     * Titolo dell'esito per la OPT titolare, secondo chi ha annullato la richiesta.
+     *
+     * @param autore autore letto dallo storico; {@code null} se l'annullamento precede lo storico
+     * @return «Hai annullato la richiesta», «Il Banco ha annullato la richiesta» e così via; senza autore resta neutro
+     */
+    static String titoloAnnullata(AutoreAnnullamento autore) {
+        return switch (autore) {
+            case OPT_RICHIEDENTE -> "Hai annullato la richiesta";
+            case BANCO -> "Il Banco ha annullato la richiesta";
+            case EROGATORE -> "L’erogatore ha annullato la richiesta";
+            case AUTOMATICO -> "Richiesta annullata automaticamente";
+            case null -> "Richiesta annullata";
+        };
+    }
+
+    /** {@return «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov»} */
+    static String articolo(Instant istante) {
+        int giorno = istante.atZone(ROMA).getDayOfMonth();
+        return giorno == 8 || giorno == 11 ? "l’" : "il ";
+    }
+
+    private static DateTimeFormatter formato(String schema) {
+        return DateTimeFormatter.ofPattern(schema, Locale.ITALIAN).withZone(ROMA);
     }
 
     /** {@return «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata} */

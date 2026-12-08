@@ -457,7 +457,7 @@
 .biglietto-annullato { border-style: dashed; background: var(--color-ground); }
 .biglietto-annullato .biglietto-data { background: var(--color-chrome-muted); }
 .biglietto-annullato .biglietto-data strong, .biglietto-annullato .appointment-date, .biglietto-annullato dd { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-danger) 60%, transparent); }
-.biglietto-annullato :is(#titolo-appuntamento-pratica, #titolo-appuntamento-titolare) { color: var(--color-danger); }
+.biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
 .biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
 
 /* Dialog dell'annullamento, aperto dalla voce «Annulla la richiesta»: il motivo sta tra la domanda e i pulsanti.

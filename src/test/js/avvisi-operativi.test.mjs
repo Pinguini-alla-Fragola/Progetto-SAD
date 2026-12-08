@@ -105,6 +105,24 @@ test('la risposta tardiva accompagna il contatto ritirato senza aggiungere righe
     assert.deepEqual(risultato.contatti[0].tardiva, tardiva);
 });
 
+test('un contatto disponibile si rilegge finché il Banco non lo assegna; il «Non disponibile» no', async () => {
+    let assegnato = false;
+    const letture = [];
+    const lettura = creaLetturaAvvisi(async url => {
+        if (url === '/api/avvisi') return [richiedi('c1'), richiedi('c2')];
+        if (url === '/api/catalogo/comuni') return catalogo;
+        letture.push(idsDa(url));
+        return idsDa(url).map(id => id === 'c1'
+            ? { ...dettaglioContatto(id, 'DISPONIBILE'), assegnato }
+            : { ...dettaglioContatto(id, 'NON_DISPONIBILE'), assegnato: false });
+    });
+    assert.equal((await lettura.disponibilita()).contatti[0].dettaglio.assegnato, false);
+    assegnato = true;
+    assert.equal((await lettura.disponibilita()).contatti[0].dettaglio.assegnato, true, 'assegnata dopo la risposta');
+    await lettura.disponibilita();
+    assert.deepEqual(letture, [['c1', 'c2'], ['c1']], 'l’assegnazione e il «Non disponibile» sono definitivi');
+});
+
 test('letture sovrapposte condividono la stessa lista di avvisi e gli stessi dettagli', async () => {
     let sblocca;
     const risposta = new Promise(resolve => { sblocca = resolve; });

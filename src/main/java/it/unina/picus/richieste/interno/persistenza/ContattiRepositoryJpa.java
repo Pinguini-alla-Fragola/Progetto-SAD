@@ -49,8 +49,9 @@ public class ContattiRepositoryJpa implements ContattiRepository {
         var richiesta = contatto.getRichiesta();
         boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA
                 && StatiPratica.di(richiesta.getStato()).consenteRispostaAiContatti();
+        boolean assegnato = contatto.getErogatoreId().equals(richiesta.getErogatoreId());
         return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),
-                richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile);
+                richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile, assegnato);
     }
 
     @Override

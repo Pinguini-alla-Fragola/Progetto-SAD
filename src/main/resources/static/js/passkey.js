@@ -87,8 +87,9 @@ export async function accediConPasskey() {
     const { publicKey } = await api('/api/auth/passkey/opzioni', { method: 'POST' });
     const credenziale = await navigator.credentials.get({ publicKey: opzioniAccesso(publicKey) });
     try {
-        await api('/api/auth/passkey/accesso', { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
+        const esito = await api('/api/auth/passkey/accesso', { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
         dimenticaTokenCsrf();
+        return esito?.destinazione ?? null;
     } catch (causa) {
         throw causa instanceof ErroreHttp && causa.stato === 401 ? new PasskeyNonRiconosciuta(causa.message, { cause: causa }) : causa;
     }

@@ -1,5 +1,7 @@
 package it.unina.picus.shared;
 
+import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -25,8 +27,9 @@ class ConfigurazioneInvioEmail {
             JavaMailSender mailSender,
             @Value("${picus.app.base-url:http://localhost:8080}") String baseUrl,
             @Value("${picus.mail.from:noreply@strawberrypenguin.it}") String mittente,
-            @Value("${picus.mail.from-name:Piattaforma PICUS}") String nomeMittente) {
-        return new InvioEmailSmtpAdapter(mailSender, baseUrl, mittente, nomeMittente);
+            @Value("${picus.mail.from-name:Piattaforma PICUS}") String nomeMittente,
+            @Value("${picus.utenze.attivazione.validita:PT72H}") Duration validitaAttivazione) {
+        return new InvioEmailSmtpAdapter(mailSender, baseUrl, mittente, nomeMittente, validitaAttivazione);
     }
 
     @Bean

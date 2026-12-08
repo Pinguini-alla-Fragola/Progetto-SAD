@@ -117,7 +117,7 @@ class ConsegnaAvvisiEmail {
             registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
             return true;
         }
-        EsitoSpedizione spedizione = posta.spedisci(recapito.get());
+        EsitoSpedizione spedizione = posta.spedisci(recapito.get(), avviso);
         registra(avviso, TentativiAvvisoEmail.dopo(spedizione, avviso.tentativo(), clock.instant()));
         return spedizione != EsitoSpedizione.NON_RIUSCITA;
     }

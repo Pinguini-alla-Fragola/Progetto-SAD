@@ -56,7 +56,8 @@ public interface CodaAvvisiEmail {
 
     /**
      * Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
-     * riusciti della comunicazione. Gli altri restano come sono: ripetere la richiesta non spedisce email in più.
+     * riusciti della comunicazione, con il loro motivo. Gli altri restano come sono: ripetere la richiesta non
+     * spedisce email in più.
      *
      * @param comunicazioneId comunicazione
      * @param ora istante da cui spedirli
@@ -65,14 +66,18 @@ public interface CodaAvvisiEmail {
     int rimettiInCoda(UUID comunicazioneId, Instant ora);
 
     /**
-     * Avviso riservato per un tentativo.
+     * Avviso riservato per un tentativo, con ciò che serve a scrivere l'email.
      *
      * @param prenotazioneId identificativo di questa riserva, mai riusato, neppure dopo un nuovo giro di tentativi
      * @param comunicazioneId comunicazione da segnalare
      * @param destinatarioId account da avvisare
      * @param tentativo numero di questo tentativo nel giro corrente, da 1
+     * @param genere genere della comunicazione
+     * @param inviataIl istante in cui il Banco ha inviato la comunicazione
+     * @param motivo primo invio o sollecito a chi non ha letto
      */
-    record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo) {}
+    record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo,
+            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo) {}
 
     /**
      * Stato dell'avviso di un destinatario.

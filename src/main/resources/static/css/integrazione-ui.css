@@ -86,3 +86,39 @@
 
 /* Ricerca comunale per nome con provincia / città metropolitana in Nuova richiesta (#251). */
 .request-create-municipality { grid-column: 1 / -1; }
+
+/* Richieste di disponibilità ricevute da OPT e operatori: una riga di spiegazione, poi le domande aperte con le due
+   risposte in vista e, sotto, le righe compatte di quelle già risposte. Colore solo nel punto dello stato. */
+.spiega-disponibilita { max-width: 46rem; margin: 0 0 1rem; color: var(--color-slate-600); font-size: .9375rem; line-height: 1.55; }
+.gruppo-disponibilita + .gruppo-disponibilita { margin-top: 1.5rem; }
+.gruppo-disponibilita .etichetta-sezione { margin: 0 0 .5rem; color: var(--color-slate-600); font-family: inherit; font-size: .8125rem; font-weight: 650; line-height: 1.4; letter-spacing: .02em; }
+.domande-disponibilita { margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
+.domanda-disponibilita { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem 1.5rem; padding: 1rem; border-bottom: 1px solid var(--color-line); background: var(--color-warning-bg); }
+.domanda-testo { display: grid; gap: .125rem; min-width: 0; }
+.domanda-titolo { color: var(--color-deep); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.domanda-titolo:hover { text-decoration: underline; }
+.domanda-sotto { color: var(--color-slate-700); font-size: .8125rem; }
+.domanda-azioni { display: flex; flex-wrap: wrap; gap: .5rem; }
+.domanda-azioni .icon { width: 1rem; height: 1rem; }
+.domanda-esito { grid-column: 1 / -1; margin: 0; font-size: .875rem; }
+.risposte-disponibilita { border-top: 1px solid var(--color-line); }
+.risposta-disponibilita { display: grid; grid-template-columns: .5rem minmax(0, 1.6fr) minmax(0, 1.4fr) 7.5rem; align-items: center; gap: .125rem .875rem; min-height: 3.75rem;
+    padding: .5rem .75rem .5rem .5rem; border-bottom: 1px solid var(--color-line); color: var(--color-deep); text-decoration: none; }
+a.risposta-disponibilita:hover { background: var(--color-ground); }
+.risposta-punto { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-slate-300); }
+.risposta-punto[data-punto="ok"] { background: var(--color-success); }
+.risposta-punto[data-punto="no"] { background: var(--color-danger); }
+.risposta-testo { display: grid; min-width: 0; }
+.risposta-testo strong { overflow: hidden; font-size: .9375rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.risposta-sotto { overflow: hidden; color: var(--color-slate-600); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.risposta-stato { color: var(--color-slate-700); font-size: .8125rem; font-weight: 600; }
+.risposta-quando { color: var(--color-slate-600); font-size: .8125rem; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 700px) {
+    .domanda-disponibilita { grid-template-columns: minmax(0, 1fr); }
+    .domanda-azioni .btn { flex: 1 1 auto; padding-inline: .75rem; white-space: nowrap; }
+    .risposta-disponibilita { grid-template-columns: .5rem minmax(0, 1fr) auto; row-gap: .125rem; padding-block: .625rem; }
+    .risposta-punto { grid-row: 1 / span 2; align-self: start; margin-top: .5rem; }
+    .risposta-testo { grid-column: 2 / -1; }
+    .risposta-stato { grid-column: 2; }
+}
+.spiega-disponibilita + .picus-meta:not(:empty) { margin: -.5rem 0 1rem; }
