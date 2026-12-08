@@ -463,6 +463,60 @@ test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma su
     assert.equal(successivo().disabled, true, 'dopo l’ultimo esito non c’è altro da aprire');
 });
 
+/** Server che trattiene la seconda pagina finché il test non la lascia arrivare. */
+function conSecondaPaginaInRitardo(voci) {
+    const finto = server(voci);
+    let lascia = () => {};
+    const leggi = (url, opzioni) => {
+        if (!url.startsWith('/api/richieste/archivio?') || !url.includes('pagina=1')) return finto.leggi(url, opzioni);
+        return new Promise(resolve => { lascia = () => resolve(finto.leggi(url, opzioni)); });
+    };
+    return { leggi, lasciaArrivare: async () => { lascia(); await attendi(); } };
+}
+
+test('se il pannello si chiude mentre «Successivo» aspetta la pagina dopo, l’arrivo della pagina non lo riapre', async t => {
+    const ritardo = conSecondaPaginaInRitardo([voce(1), voce(2), voce(3)]);
+    const { vista, contenitore, archivio } = costruisci(t, [], { leggi: ritardo.leggi });
+    await archivio.carica();
+    await righe(contenitore)[1].dispatch('click');
+    await attendi();
+    const pannello = pannelloDi(vista);
+    assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
+
+    // Il clic resta in attesa della pagina dopo: non si aspetta.
+    void pannello.querySelector('.pannello-piede button').dispatch('click');
+    await attendi();
+    await pannello.querySelector('.pannello-chiudi').dispatch('click');
+    assert.equal(pannello.open, false);
+    await ritardo.lasciaArrivare();
+    assert.deepEqual(righe(contenitore).map(riga => riga.querySelector('strong').textContent), ['Misura 3'],
+        'l’elenco completa il passaggio alla pagina dopo');
+    assert.equal(pannello.open, false, 'il pannello resta chiuso');
+    assert.equal(righe(contenitore)[0].getAttribute('aria-current'), null);
+});
+
+test('se durante l’attesa si apre un’altra richiesta, o si chiude e si riapre la stessa, la pagina dopo non la sostituisce', async t => {
+    for (const riga of [0, 1]) {
+        const ritardo = conSecondaPaginaInRitardo([voce(1), voce(2), voce(3)]);
+        const { vista, contenitore, archivio } = costruisci(t, [], { leggi: ritardo.leggi });
+        await archivio.carica();
+        await righe(contenitore)[1].dispatch('click');
+        await attendi();
+        const pannello = pannelloDi(vista);
+        const pulsanti = righe(contenitore);
+
+        void pannello.querySelector('.pannello-piede button').dispatch('click');
+        await attendi();
+        if (riga === 1) await pannello.querySelector('.pannello-chiudi').dispatch('click');
+        await pulsanti[riga].dispatch('click');
+        await attendi();
+        await ritardo.lasciaArrivare();
+        assert.ok(pannello.open);
+        assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura ' + (riga + 1),
+            riga === 0 ? 'resta la richiesta scelta durante l’attesa' : 'resta la richiesta riaperta');
+    }
+});
+
 test('un riepilogo negato non si riprova; uno non arrivato offre «Riprova»', async t => {
     const ostacoli = { r1: () => Object.assign(new Error('In corso'), { stato: 409 }) };
     ostacoli.r2 = () => Object.assign(new Error('Non disponibile'), { stato: 503 });
