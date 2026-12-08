@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.AspettoInterfaccia;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -37,6 +38,8 @@ public class AccountJpa {
     private Instant datiScadutiFinoA;
     @Convert(converter = TemaInterfacciaJpa.class)
     private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
+    @Convert(converter = AspettoInterfacciaJpa.class)
+    private AspettoInterfaccia aspetto = AspettoInterfaccia.PREDEFINITO;
     /** Lo scrive il database all'inserimento, così vale per ogni strada che crea un account. */
     @Column(insertable = false, updatable = false)
     private Instant creatoIl;

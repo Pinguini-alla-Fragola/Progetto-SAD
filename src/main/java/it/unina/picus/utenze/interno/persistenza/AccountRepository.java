@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.AspettoInterfaccia;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -96,13 +97,14 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
      * @return la proiezione, oppure vuoto se l'account non esiste
      */
     @Query("""
-            select a.nome as nome, a.ruolo as ruolo, a.tema as tema, p.fotoVersione as fotoVersione
+            select a.nome as nome, a.ruolo as ruolo, a.tema as tema, a.aspetto as aspetto,
+                p.fotoVersione as fotoVersione
             from AccountJpa a left join ProfiloOptJpa p on p.accountId = a.id and a.ruolo = OPT
             where a.id = :id
             """)
     Optional<IntestazioneAccount> findIntestazioneById(@Param("id") UUID id);
 
-    /** Proiezione per la testata delle pagine e per il tema dell'account. */
+    /** Proiezione per la testata delle pagine e per tema e aspetto dell'account. */
     interface IntestazioneAccount {
 
         /** @return nome visualizzato dell'account */
@@ -114,18 +116,23 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
         /** @return tema scelto, il predefinito se l'account non ne ha scelto uno */
         TemaInterfaccia getTema();
 
+        /** @return aspetto scelto, il predefinito se l'account non ne ha scelto uno */
+        AspettoInterfaccia getAspetto();
+
         /** @return versione della foto dell'OPT, oppure {@code null} per gli account senza foto */
         Long getFotoVersione();
     }
 
     /**
-     * Salva il tema scelto con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima.
+     * Salva tema e aspetto insieme, con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima,
+     * intera.
      *
      * @return 1 se l'account esiste, 0 altrimenti
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update AccountJpa a set a.tema = :tema where a.id = :id")
-    int aggiornaTema(@Param("id") UUID id, @Param("tema") TemaInterfaccia tema);
+    @Query("update AccountJpa a set a.tema = :tema, a.aspetto = :aspetto where a.id = :id")
+    int aggiornaInterfaccia(@Param("id") UUID id, @Param("tema") TemaInterfaccia tema,
+            @Param("aspetto") AspettoInterfaccia aspetto);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update AccountJpa a set a.passwordHash = :hash, a.versioneCredenziali = a.versioneCredenziali + 1 where a.id = :id")
