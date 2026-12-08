@@ -475,24 +475,37 @@ function conSecondaPaginaInRitardo(voci) {
 }
 
 test('se il pannello si chiude mentre «Successivo» aspetta la pagina dopo, l’arrivo della pagina non lo riapre', async t => {
-    const ritardo = conSecondaPaginaInRitardo([voce(1), voce(2), voce(3)]);
-    const { vista, contenitore, archivio } = costruisci(t, [], { leggi: ritardo.leggi });
-    await archivio.carica();
-    await righe(contenitore)[1].dispatch('click');
-    await attendi();
-    const pannello = pannelloDi(vista);
-    assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
+    // Nel browser close() spegne subito «open» e consegna l'evento «close» più tardi: la pagina può arrivare in mezzo.
+    for (const eventoInRitardo of [false, true]) {
+        const ritardo = conSecondaPaginaInRitardo([voce(1), voce(2), voce(3)]);
+        const { vista, contenitore, archivio } = costruisci(t, [], { leggi: ritardo.leggi });
+        await archivio.carica();
+        await righe(contenitore)[1].dispatch('click');
+        await attendi();
+        const pannello = pannelloDi(vista);
+        assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
+        let emettiChiusura = () => {};
+        if (eventoInRitardo) {
+            pannello.close = function () {
+                if (!this.open) return;
+                this.open = false;
+                emettiChiusura = () => this.dispatchEvent({ type: 'close' });
+            };
+        }
 
-    // Il clic resta in attesa della pagina dopo: non si aspetta.
-    void pannello.querySelector('.pannello-piede button').dispatch('click');
-    await attendi();
-    await pannello.querySelector('.pannello-chiudi').dispatch('click');
-    assert.equal(pannello.open, false);
-    await ritardo.lasciaArrivare();
-    assert.deepEqual(righe(contenitore).map(riga => riga.querySelector('strong').textContent), ['Misura 3'],
-        'l’elenco completa il passaggio alla pagina dopo');
-    assert.equal(pannello.open, false, 'il pannello resta chiuso');
-    assert.equal(righe(contenitore)[0].getAttribute('aria-current'), null);
+        // Il clic resta in attesa della pagina dopo: non si aspetta.
+        void pannello.querySelector('.pannello-piede button').dispatch('click');
+        await attendi();
+        await pannello.querySelector('.pannello-chiudi').dispatch('click');
+        assert.equal(pannello.open, false);
+        await ritardo.lasciaArrivare();
+        emettiChiusura();
+        await attendi();
+        assert.deepEqual(righe(contenitore).map(riga => riga.querySelector('strong').textContent), ['Misura 3'],
+            'l’elenco completa il passaggio alla pagina dopo');
+        assert.equal(pannello.open, false, eventoInRitardo ? 'resta chiuso anche prima dell’evento «close»' : 'resta chiuso');
+        assert.equal(righe(contenitore)[0].getAttribute('aria-current'), null);
+    }
 });
 
 test('se durante l’attesa si apre un’altra richiesta, o si chiude e si riapre la stessa, la pagina dopo non la sostituisce', async t => {
