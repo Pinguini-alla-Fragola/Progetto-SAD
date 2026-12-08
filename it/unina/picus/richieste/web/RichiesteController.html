@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">elencoRichiesteOpt(IdentitaAutenticata, String, String, String, String, String)</a></li>
 <li><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">codaBanco(IdentitaAutenticata, String, String, String, String, String)</a></li>
 <li><a href="#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">contaRichiesteNuove(IdentitaAutenticata)</a></li>
+<li><a href="#segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">segnaCodaAperta(IdentitaAutenticata)</a></li>
 <li><a href="#consultaRichieste(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" tabindex="0">consultaRichieste(IdentitaAutenticata, List)</a></li>
 <li><a href="#consultaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaRichiesta(IdentitaAutenticata, UUID)</a></li>
 </ol>
@@ -160,7 +161,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteController.RichiesteNuove.html" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">contaRichiesteNuove</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco.</div>
+<div class="block">Richieste arrivate dall'ultima apertura della Coda e non prese in carico, per la voce «Richieste» del Banco.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -177,6 +178,11 @@ loadScripts(document, 'script');</script>
  <a href="InvioRichiestaJson.html" title="class in it.unina.picus.richieste.web">InvioRichiestaJson</a>&nbsp;corpo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteController.RichiesteNuove.html" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">segnaCodaAperta</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Il Banco ha aperto la Coda: da qui riparte il suo contatore delle richieste nuove.</div>
+</div>
 </div>
 </div>
 </div>
@@ -271,7 +277,21 @@ comune, stato e ordine valgono su tutta la coda.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/coda/nuove")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiesteController.RichiesteNuove.html" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></span>&nbsp;<span class="element-name">contaRichiesteNuove</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco.</div>
+<div class="block">Richieste arrivate dall'ultima apertura della Coda e non prese in carico, per la voce «Richieste» del Banco.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>segnaCodaAperta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PostMapping("/coda/apertura")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiesteController.RichiesteNuove.html" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></span>&nbsp;<span class="element-name">segnaCodaAperta</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Il Banco ha aperto la Coda: da qui riparte il suo contatore delle richieste nuove.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>richieste nuove dopo l'apertura, di solito nessuna</dd>
+</dl>
 </div>
 </section>
 </li>

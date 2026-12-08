@@ -62,24 +62,35 @@ public class RichiesteController {
 <span class="fc" id="L62">        return richieste.codaBanco(attore, RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));</span>
     }
 
-    /** Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco. */
+    /** Richieste arrivate dall'ultima apertura della Coda e non prese in carico, per la voce «Richieste» del Banco. */
     @GetMapping(&quot;/coda/nuove&quot;)
     public RichiesteNuove contaRichiesteNuove(IdentitaAutenticata attore) {
-<span class="nc" id="L68">        return new RichiesteNuove(richieste.contaRichiesteNuove(attore));</span>
+<span class="fc" id="L68">        return new RichiesteNuove(richieste.contaRichiesteNuove(attore));</span>
     }
 
-    /** @param nuove richieste nello stato Creata */
-<span class="nc" id="L72">    public record RichiesteNuove(long nuove) {}</span>
+    /**
+     * Il Banco ha aperto la Coda: da qui riparte il suo contatore delle richieste nuove.
+     *
+     * @return richieste nuove dopo l'apertura, di solito nessuna
+     */
+    @PostMapping(&quot;/coda/apertura&quot;)
+    public RichiesteNuove segnaCodaAperta(IdentitaAutenticata attore) {
+<span class="fc" id="L78">        richieste.segnaCodaAperta(attore);</span>
+<span class="fc" id="L79">        return new RichiesteNuove(richieste.contaRichiesteNuove(attore));</span>
+    }
+
+    /** @param nuove richieste nello stato Creata arrivate dopo l'ultima apertura della Coda dell'account */
+<span class="fc" id="L83">    public record RichiesteNuove(long nuove) {}</span>
 
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */
     @GetMapping(params = &quot;ids&quot;)
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, @RequestParam List&lt;UUID&gt; ids) {
-<span class="fc" id="L77">        return richieste.consultaRichieste(attore, ids);</span>
+<span class="fc" id="L88">        return richieste.consultaRichieste(attore, ids);</span>
     }
 
     @GetMapping(&quot;/{id}&quot;)
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L82">        return richieste.consultaRichiesta(attore, id);</span>
+<span class="fc" id="L93">        return richieste.consultaRichiesta(attore, id);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -104,7 +104,7 @@ pratica nello stato attuale, salvata sulla pratica: filtro e ordine si applicano
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.richieste.api.ArchivioEsitiApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/ArchivioEsitiApi.html#nested-class-summary" title="interface in it.unina.picus.richieste.api">ArchivioEsitiApi</a></h3>
-<code><a href="../../api/ArchivioEsitiApi.RicercaArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a>, <a href="../../api/ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a></code></div>
+<code><a href="../../api/ArchivioEsitiApi.ConteggiArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a>, <a href="../../api/ArchivioEsitiApi.ElencoArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ElencoArchivio</a>, <a href="../../api/ArchivioEsitiApi.RicercaArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a>, <a href="../../api/ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -137,11 +137,11 @@ pratica nello stato attuale, salvata sulla pratica: filtro e ordine si applicano
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ArchivioEsitiApi.ElencoArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ElencoArchivio</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#archivio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio)" class="member-name-link">archivio</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/ArchivioEsitiApi.RicercaArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a>&nbsp;ricerca)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge una pagina dell'archivio.</div>
+<div class="block">Legge una pagina dell'archivio con i conteggi di ogni esito.</div>
 </div>
 </div>
 </div>
@@ -193,11 +193,11 @@ pratica nello stato attuale, salvata sulla pratica: filtro e ordine si applicano
 <section class="detail" id="archivio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio)">
 <h3>archivio</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../../api/ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a>&gt;</span>&nbsp;<span class="element-name">archivio</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/ArchivioEsitiApi.ElencoArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ElencoArchivio</a></span>&nbsp;<span class="element-name">archivio</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/ArchivioEsitiApi.RicercaArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a>&nbsp;ricerca)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ArchivioEsitiApi.html#archivio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio)">ArchivioEsitiApi</a></code></span></div>
-<div class="block">Legge una pagina dell'archivio. Mancano le richieste delle OPT i cui dati hanno superato il periodo di
-conservazione dopo la revoca dell'account (#42).</div>
+<div class="block">Legge una pagina dell'archivio con i conteggi di ogni esito. Mancano le richieste delle OPT i cui dati hanno
+superato il periodo di conservazione dopo la revoca dell'account (#42).</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/ArchivioEsitiApi.html#archivio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio)">archivio</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ArchivioEsitiApi.html" title="interface in it.unina.picus.richieste.api">ArchivioEsitiApi</a></code></dd>
@@ -205,7 +205,7 @@ conservazione dopo la revoca dell'account (#42).</div>
 <dd><code>attore</code> - identità verificata del Banco</dd>
 <dd><code>ricerca</code> - testo, esito, periodo, ordine e pagina</dd>
 <dt>Returns:</dt>
-<dd>pagina degli esiti, eventualmente vuota</dd>
+<dd>pagina degli esiti, eventualmente vuota, e conteggi con le stesse parole e lo stesso periodo</dd>
 </dl>
 </div>
 </section>

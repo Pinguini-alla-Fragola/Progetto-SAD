@@ -25,20 +25,26 @@ import java.util.Set;
 <span class="fc" id="L25">                pratica.accordo());</span>
     }
 
+    /** Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare. */
+    @Override
+    public void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
+        // Consultazione in sola lettura: interpello e assegnazione restano riservati alla presa in carico.
+<span class="fc" id="L32">    }</span>
+
     /** Il motivo è facoltativo: nessuno ha ancora lavorato la pratica. */
     @Override
     public boolean motivoAnnullamentoObbligatorio() {
-<span class="fc" id="L31">        return false;</span>
+<span class="fc" id="L37">        return false;</span>
     }
 
     @Override
     public boolean inCodaBanco() {
-<span class="fc" id="L36">        return true;</span>
+<span class="fc" id="L42">        return true;</span>
     }
 
     @Override
     public OptionalInt tappa() {
-<span class="fc" id="L41">        return OptionalInt.of(0);</span>
+<span class="fc" id="L47">        return OptionalInt.of(0);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

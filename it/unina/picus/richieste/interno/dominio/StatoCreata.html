@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#codice()" tabindex="0">codice()</a></li>
 <li><a href="#azioniAmmesse()" tabindex="0">azioniAmmesse()</a></li>
 <li><a href="#prendiInCarico(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">prendiInCarico(RichiestaDiMisura)</a></li>
+<li><a href="#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">verificaCandidatiConsultabili(RichiestaDiMisura)</a></li>
 <li><a href="#motivoAnnullamentoObbligatorio()" tabindex="0">motivoAnnullamentoObbligatorio()</a></li>
 <li><a href="#inCodaBanco()" tabindex="0">inCodaBanco()</a></li>
 <li><a href="#tappa()" tabindex="0">tappa()</a></li>
@@ -175,6 +176,11 @@ implements <a href="StatoPratica.html" title="interface in it.unina.picus.richie
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaCandidatiConsultabili</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare.</div>
+</div>
 </div>
 </div>
 </div>
@@ -260,6 +266,21 @@ dove la ripetizione resta idempotente ma non viene proposta.</div>
 <dd><code>pratica</code> - pratica nello stato corrente</dd>
 <dt>Returns:</dt>
 <dd>pratica Presa in carico</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
+<h3>verificaCandidatiConsultabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaCandidatiConsultabili</span><wbr><span class="parameters">(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</span></div>
+<div class="block">Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="StatoPratica.html#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">verificaCandidatiConsultabili</a></code>&nbsp;in interface&nbsp;<code><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>pratica</code> - pratica su cui si verifica la consultazione</dd>
 </dl>
 </div>
 </section>

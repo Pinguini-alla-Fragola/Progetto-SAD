@@ -54,26 +54,32 @@ public class ServizioArchivioEsiti implements ArchivioEsitiApi {
 <span class="fc" id="L54">    }</span>
 
     @Override
-    public Pagina&lt;VoceArchivio&gt; archivio(IdentitaAutenticata attore, RicercaArchivio ricerca) {
+    public ElencoArchivio archivio(IdentitaAutenticata attore, RicercaArchivio ricerca) {
 <span class="fc" id="L58">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
 <span class="fc" id="L59">        Objects.requireNonNull(ricerca, &quot;ricerca&quot;);</span>
 <span class="pc bpc" id="L60" title="1 of 4 branches missed.">        if (ricerca.esito() != null &amp;&amp; !StatiPratica.di(ricerca.esito()).esito()) {</span>
 <span class="nc" id="L61">            throw new DatiRichiestaNonValidiException(Map.of(&quot;esito&quot;, &quot;Filtro non valido&quot;));</span>
         }
-<span class="fc" id="L63">        var filtro = new FiltroArchivio(</span>
-<span class="fc" id="L64">                new FiltroRichieste(ricerca.esito(), paroleCercate.corrispondenze(ricerca.testo(), true),</span>
-<span class="fc" id="L65">                        ricerca.piuRecentiPrima()),</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">                inizio(ricerca.dal()), inizio(ricerca.al() == null ? null : ricerca.al().plusDays(1)),</span>
-<span class="fc" id="L67">                conservazione.datiScadutiFinoA(clock.instant()));</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
-<span class="fc" id="L69">            return Pagina.vuota(ricerca.pagina());</span>
+<span class="fc" id="L63">        var parole = paroleCercate.corrispondenze(ricerca.testo(), true);</span>
+<span class="fc" id="L64">        Instant dal = inizio(ricerca.dal());</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        Instant al = inizio(ricerca.al() == null ? null : ricerca.al().plusDays(1));</span>
+<span class="fc" id="L66">        var scaduti = conservazione.datiScadutiFinoA(clock.instant());</span>
+        // Le pillole contano ogni esito con le stesse parole e lo stesso periodo, qualunque sia quello scelto.
+<span class="fc" id="L68">        var ogniEsito = new FiltroArchivio(new FiltroRichieste(null, parole, ricerca.piuRecentiPrima()), dal, al,</span>
+                scaduti);
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (ogniEsito.senzaRisultati()) {</span>
+<span class="fc" id="L71">            return new ElencoArchivio(Pagina.vuota(ricerca.pagina()), ConteggiArchivio.NESSUNO);</span>
         }
-<span class="fc" id="L71">        return Pagina.letta(repository.archivioEsiti(filtro, ricerca.pagina()), ricerca.pagina(),</span>
-<span class="fc" id="L72">                () -&gt; repository.contaArchivioEsiti(filtro)).mapElenco(proiezioni::vociArchivio);</span>
+<span class="fc" id="L73">        var conteggi = ConteggiArchivio.di(repository.contaArchivioPerEsito(ogniEsito));</span>
+<span class="fc" id="L74">        var filtro = new FiltroArchivio(new FiltroRichieste(ricerca.esito(), parole, ricerca.piuRecentiPrima()),</span>
+                dal, al, scaduti);
+<span class="fc" id="L76">        var pagina = Pagina.letta(repository.archivioEsiti(filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="fc" id="L77">                () -&gt; conteggi.di(ricerca.esito())).mapElenco(proiezioni::vociArchivio);</span>
+<span class="fc" id="L78">        return new ElencoArchivio(pagina, conteggi);</span>
     }
 
     private static Instant inizio(LocalDate giorno) {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

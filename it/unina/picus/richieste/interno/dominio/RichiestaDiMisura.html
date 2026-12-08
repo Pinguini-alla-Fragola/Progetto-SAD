@@ -72,6 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#soggetti()" tabindex="0">soggetti()</a></li>
 <li><a href="#prendiInCarico()" tabindex="0">prendiInCarico()</a></li>
 <li><a href="#verificaPresaInCarico()" tabindex="0">verificaPresaInCarico()</a></li>
+<li><a href="#verificaCandidatiConsultabili()" tabindex="0">verificaCandidatiConsultabili()</a></li>
 <li><a href="#assegna(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" tabindex="0">assegna(UUID, RichiesteApi.AmbitoContatto)</a></li>
 <li><a href="#conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" tabindex="0">conferma(RichiesteApi.DettagliAccordo, Instant)</a></li>
 <li><a href="#rifiuta()" tabindex="0">rifiuta()</a></li>
@@ -356,13 +357,18 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="block">Returns se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaPresaInCarico()" class="member-name-link">verificaPresaInCarico</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaCandidatiConsultabili()" class="member-name-link">verificaCandidatiConsultabili</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Impone lo stato previsto per contatto e assegnazione.</div>
+<div class="block">Verifica che gli erogatori compatibili si possano consultare: da Creata in sola lettura, da Presa in carico.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaTrattativaAperta()" class="member-name-link">verificaTrattativaAperta</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaPresaInCarico()" class="member-name-link">verificaPresaInCarico</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Impone lo stato previsto per contatto e assegnazione.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaTrattativaAperta()" class="member-name-link">verificaTrattativaAperta</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento.</div>
 </div>
 </div>
@@ -528,6 +534,19 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica non è Presa in carico</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaCandidatiConsultabili()">
+<h3>verificaCandidatiConsultabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaCandidatiConsultabili</span>()</div>
+<div class="block">Verifica che gli erogatori compatibili si possano consultare: da Creata in sola lettura, da Presa in carico.</div>
+<dl class="notes">
+<dt>Throws:</dt>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se lo stato non li mostra</dd>
 </dl>
 </div>
 </section>

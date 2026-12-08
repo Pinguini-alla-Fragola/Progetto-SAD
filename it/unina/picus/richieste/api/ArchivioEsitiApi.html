@@ -95,6 +95,16 @@ loro esito attuale. Le richieste in lavorazione restano nella coda e non compaio
 <div class="table-header col-second">Interface</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ArchivioEsitiApi.ConteggiArchivio.html" class="type-name-link" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Esiti dell'archivio per tipo.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ArchivioEsitiApi.ElencoArchivio.html" class="type-name-link" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ElencoArchivio</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Pagina dell'archivio con i conteggi per le pillole degli esiti.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ArchivioEsitiApi.RicercaArchivio.html" class="type-name-link" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a></code></div>
 <div class="col-last even-row-color">
 <div class="block">Ricerca nell'archivio, valida su tutto l'archivio e non solo sulla pagina.</div>
@@ -118,11 +128,11 @@ loro esito attuale. Le richieste in lavorazione restano nella coda e non compaio
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ArchivioEsitiApi.ElencoArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ElencoArchivio</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#archivio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio)" class="member-name-link">archivio</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="ArchivioEsitiApi.RicercaArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a>&nbsp;ricerca)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Legge una pagina dell'archivio.</div>
+<div class="block">Legge una pagina dell'archivio con i conteggi di ogni esito.</div>
 </div>
 </div>
 </div>
@@ -142,16 +152,16 @@ loro esito attuale. Le richieste in lavorazione restano nella coda e non compaio
 <section class="detail" id="archivio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio)">
 <h3>archivio</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a>&gt;</span>&nbsp;<span class="element-name">archivio</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type"><a href="ArchivioEsitiApi.ElencoArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ElencoArchivio</a></span>&nbsp;<span class="element-name">archivio</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="ArchivioEsitiApi.RicercaArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.RicercaArchivio</a>&nbsp;ricerca)</span></div>
-<div class="block">Legge una pagina dell'archivio. Mancano le richieste delle OPT i cui dati hanno superato il periodo di
-conservazione dopo la revoca dell'account (#42).</div>
+<div class="block">Legge una pagina dell'archivio con i conteggi di ogni esito. Mancano le richieste delle OPT i cui dati hanno
+superato il periodo di conservazione dopo la revoca dell'account (#42).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco</dd>
 <dd><code>ricerca</code> - testo, esito, periodo, ordine e pagina</dd>
 <dt>Returns:</dt>
-<dd>pagina degli esiti, eventualmente vuota</dd>
+<dd>pagina degli esiti, eventualmente vuota, e conteggi con le stesse parole e lo stesso periodo</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 <dd><code><a href="DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se l'esito cercato non è Confermata, Rifiutata o Annullata</dd>

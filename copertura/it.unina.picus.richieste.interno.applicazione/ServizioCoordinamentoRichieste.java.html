@@ -97,7 +97,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     public List&lt;Candidato&gt; cercaErogatoriOrdinati(IdentitaAutenticata attore, UUID richiestaId) {
 <span class="fc" id="L98">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
 <span class="fc" id="L99">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L100">        richiesta.verificaPresaInCarico();</span>
+<span class="fc" id="L100">        richiesta.verificaCandidatiConsultabili();</span>
 <span class="fc" id="L101">        return OrdinamentoErogatori.ordina(compatibili(richiesta, contatti.storico(richiestaId)),</span>
 <span class="fc" id="L102">                richieste.carichiConfermati(clock.instant()));</span>
     }

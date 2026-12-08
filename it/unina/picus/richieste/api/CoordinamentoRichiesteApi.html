@@ -111,7 +111,8 @@ al contatto.</div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaErogatoriOrdinati(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">cercaErogatoriOrdinati</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico.</div>
+<div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico, o Creata in sola lettura: prima della presa
+in carico il Banco le consulta senza poterle interpellare.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">confermaAccordo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -207,7 +208,8 @@ al contatto.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a>&gt;</span>&nbsp;<span class="element-name">cercaErogatoriOrdinati</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
-<div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico. Ordina prima per
+<div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico, o Creata in sola lettura: prima della presa
+in carico il Banco le consulta senza poterle interpellare. Ordina prima per
 prossimità, poi a pari prossimità per precedenza degli operatori del Banco sulle OPT e
 infine per minor carico. Il Centro PICUS a distanza è l'alternativa alle opzioni locali
 quando la misura lo consente. Gli erogatori a cui il Banco ha ritirato un contatto della

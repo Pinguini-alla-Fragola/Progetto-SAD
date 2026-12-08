@@ -26,9 +26,9 @@ import it.unina.picus.shared.RegoleHttpModulo;
 <span class="fc" id="L26">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
                         &quot;/api/richieste/*/contatti&quot;, &quot;/api/contatti-disponibilita/*/assegnazione&quot;,
                         &quot;/api/richieste/*/conferma&quot;, &quot;/api/richieste/*/rifiuta&quot;,
-<span class="fc" id="L29">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L29">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;, &quot;/api/richieste/coda/apertura&quot;).hasRole(&quot;BANCO&quot;)</span>
 <span class="fc" id="L30">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/coda/nuove&quot;,</span>
-                        &quot;/api/richieste/archivio&quot;,
+                        &quot;/api/richieste/archivio&quot;, &quot;/api/richieste/*/esito&quot;,
                         &quot;/api/richieste/*/candidati&quot;, &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;)
 <span class="fc" id="L33">                        .hasRole(&quot;BANCO&quot;)</span>
 <span class="fc" id="L34">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/*/proposte&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>

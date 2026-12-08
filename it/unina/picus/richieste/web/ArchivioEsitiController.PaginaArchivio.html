@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.List,int,int,long)" tabindex="0">PaginaArchivio(List, int, int, long)</a></li>
+<li><a href="#%3Cinit%3E(java.util.List,int,int,long,it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio)" tabindex="0">PaginaArchivio(List, int, int, long, ArchivioEsitiApi.ConteggiArchivio)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -74,6 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#pagina()" tabindex="0">pagina()</a></li>
 <li><a href="#dimensione()" tabindex="0">dimensione()</a></li>
 <li><a href="#totale()" tabindex="0">totale()</a></li>
+<li><a href="#conteggi()" tabindex="0">conteggi()</a></li>
 </ol>
 </li>
 </ol>
@@ -95,6 +96,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-pagina">pagina</span></code> - numero della pagina, da zero</dd>
 <dd><code><span id="param-dimensione">dimensione</span></code> - numero massimo di righe per pagina</dd>
 <dd><code><span id="param-totale">totale</span></code> - righe che rispettano la ricerca in tutto l'archivio</dd>
+<dd><code><span id="param-conteggi">conteggi</span></code> - esiti di ogni tipo con le stesse parole e lo stesso periodo, per le pillole</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -102,7 +104,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ArchivioEsitiController.PaginaArchivio</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;&nbsp;elementi, int&nbsp;pagina, int&nbsp;dimensione, long&nbsp;totale)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ArchivioEsitiController.PaginaArchivio</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;&nbsp;elementi, int&nbsp;pagina, int&nbsp;dimensione, long&nbsp;totale, <a href="../api/ArchivioEsitiApi.ConteggiArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a>&nbsp;conteggi)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Pagina dell'archivio.</div>
 </div>
@@ -117,10 +119,11 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.List,int,int,long)" class="member-name-link">PaginaArchivio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;&nbsp;elementi,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.List,int,int,long,it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio)" class="member-name-link">PaginaArchivio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;&nbsp;elementi,
  int&nbsp;pagina,
  int&nbsp;dimensione,
- long&nbsp;totale)</code></div>
+ long&nbsp;totale,
+ <a href="../api/ArchivioEsitiApi.ConteggiArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a>&nbsp;conteggi)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>PaginaArchivio</code> record class.</div>
 </div>
@@ -138,39 +141,44 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dimensione()" class="member-name-link">dimensione</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/ArchivioEsitiApi.ConteggiArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conteggi()" class="member-name-link">conteggi</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-conteggi"><code>conteggi</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dimensione()" class="member-name-link">dimensione</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-dimensione"><code>dimensione</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elementi()" class="member-name-link">elementi</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elementi()" class="member-name-link">elementi</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-elementi"><code>elementi</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pagina()" class="member-name-link">pagina</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pagina()" class="member-name-link">pagina</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-pagina"><code>pagina</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totale()" class="member-name-link">totale</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totale()" class="member-name-link">totale</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-totale"><code>totale</code></a> record component.</div>
 </div>
 </div>
@@ -191,13 +199,14 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.List,int,int,long)">
+<section class="detail" id="&lt;init&gt;(java.util.List,int,int,long,it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio)">
 <h3>PaginaArchivio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">PaginaArchivio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioEsitiController.RigaArchivio.html" title="class in it.unina.picus.richieste.web">ArchivioEsitiController.RigaArchivio</a>&gt;&nbsp;elementi,
  int&nbsp;pagina,
  int&nbsp;dimensione,
- long&nbsp;totale)</span></div>
+ long&nbsp;totale,
+ <a href="../api/ArchivioEsitiApi.ConteggiArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a>&nbsp;conteggi)</span></div>
 <div class="block">Creates an instance of a <code>PaginaArchivio</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -205,6 +214,7 @@ loadScripts(document, 'script');</script>
 <dd><code>pagina</code> - the value for the <a href="#param-pagina"><code>pagina</code></a> record component</dd>
 <dd><code>dimensione</code> - the value for the <a href="#param-dimensione"><code>dimensione</code></a> record component</dd>
 <dd><code>totale</code> - the value for the <a href="#param-totale"><code>totale</code></a> record component</dd>
+<dd><code>conteggi</code> - the value for the <a href="#param-conteggi"><code>conteggi</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -312,6 +322,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-totale"><code>totale</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="conteggi()">
+<h3>conteggi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../api/ArchivioEsitiApi.ConteggiArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.ConteggiArchivio</a></span>&nbsp;<span class="element-name">conteggi</span>()</div>
+<div class="block">Returns the value of the <a href="#param-conteggi"><code>conteggi</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-conteggi"><code>conteggi</code></a> record component</dd>
 </dl>
 </div>
 </section>

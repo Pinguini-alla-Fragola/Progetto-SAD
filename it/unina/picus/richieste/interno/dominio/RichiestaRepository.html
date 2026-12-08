@@ -82,8 +82,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#codaBanco(it.unina.picus.richieste.interno.dominio.FiltroRichieste,it.unina.picus.shared.Paginazione)" tabindex="0">codaBanco(FiltroRichieste, Paginazione)</a></li>
 <li><a href="#contaCodaBanco(it.unina.picus.richieste.interno.dominio.FiltroRichieste)" tabindex="0">contaCodaBanco(FiltroRichieste)</a></li>
 <li><a href="#contaCodaPerStato()" tabindex="0">contaCodaPerStato()</a></li>
+<li><a href="#registraAperturaCoda(java.util.UUID,java.time.Instant)" tabindex="0">registraAperturaCoda(UUID, Instant)</a></li>
+<li><a href="#contaArriviDopoAperturaCoda(java.util.UUID)" tabindex="0">contaArriviDopoAperturaCoda(UUID)</a></li>
 <li><a href="#archivioEsiti(it.unina.picus.richieste.interno.dominio.FiltroArchivio,it.unina.picus.shared.Paginazione)" tabindex="0">archivioEsiti(FiltroArchivio, Paginazione)</a></li>
-<li><a href="#contaArchivioEsiti(it.unina.picus.richieste.interno.dominio.FiltroArchivio)" tabindex="0">contaArchivioEsiti(FiltroArchivio)</a></li>
+<li><a href="#contaArchivioPerEsito(it.unina.picus.richieste.interno.dominio.FiltroArchivio)" tabindex="0">contaArchivioPerEsito(FiltroArchivio)</a></li>
 </ol>
 </li>
 </ol>
@@ -197,60 +199,72 @@ all'erogatore indicato, ordinate per id per prevenire deadlock.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge una pagina delle sole pratiche aperte, in ordine di invio stabile.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>long</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaArchivioEsiti(it.unina.picus.richieste.interno.dominio.FiltroArchivio)" class="member-name-link">contaArchivioEsiti</a><wbr>(<a href="FiltroArchivio.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroArchivio</a>&nbsp;filtro)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaArchivioPerEsito(it.unina.picus.richieste.interno.dominio.FiltroArchivio)" class="member-name-link">contaArchivioPerEsito</a><wbr>(<a href="FiltroArchivio.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroArchivio</a>&nbsp;filtro)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine.</div>
+<div class="block">Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine, per esito: Confermata, Rifiutata e
+Annullata, anche a zero.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaCodaBanco(it.unina.picus.richieste.interno.dominio.FiltroRichieste)" class="member-name-link">contaCodaBanco</a><wbr>(<a href="FiltroRichieste.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroRichieste</a>&nbsp;filtro)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaArriviDopoAperturaCoda(java.util.UUID)" class="member-name-link">contaArriviDopoAperturaCoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Conta le richieste Creata inviate dopo l'ultima apertura della Coda dell'account, tutte se non l'ha mai aperta.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>long</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaCodaBanco(it.unina.picus.richieste.interno.dominio.FiltroRichieste)" class="member-name-link">contaCodaBanco</a><wbr>(<a href="FiltroRichieste.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroRichieste</a>&nbsp;filtro)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Conta le pratiche aperte che rispettano il filtro, in tutte le pagine.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaCodaPerStato()" class="member-name-link">contaCodaPerStato</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaCodaPerStato()" class="member-name-link">contaCodaPerStato</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Conta le pratiche aperte per stato, senza filtri; uno stato senza pratiche vale zero.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaPerTitolare(java.util.UUID,it.unina.picus.richieste.interno.dominio.FiltroRichieste)" class="member-name-link">contaPerTitolare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>long</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaPerTitolare(java.util.UUID,it.unina.picus.richieste.interno.dominio.FiltroRichieste)" class="member-name-link">contaPerTitolare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
  <a href="FiltroRichieste.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroRichieste</a>&nbsp;filtro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Conta le pratiche della OPT che rispettano il filtro, in tutte le pagine.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#entrateNegliStati(java.util.Map)" class="member-name-link">entrateNegliStati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&gt;&nbsp;statiLetti)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#entrateNegliStati(java.util.Map)" class="member-name-link">entrateNegliStati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&gt;&nbsp;statiLetti)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge dallo storico quando le pratiche indicate sono entrate nello stato letto dal chiamante.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#esiste(java.util.UUID)" class="member-name-link">esiste</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#esiste(java.util.UUID)" class="member-name-link">esiste</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Verifica l'esistenza di una pratica senza caricarne i dettagli.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#invioRifiutato(java.util.UUID,java.util.UUID)" class="member-name-link">invioRifiutato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#invioRifiutato(java.util.UUID,java.util.UUID)" class="member-name-link">invioRifiutato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Returns se il riferimento di invio della OPT è stato chiuso da un rifiuto certo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">origineIngresso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">origineIngresso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge dallo storico chi ha portato la pratica nello stato indicato, l'ultima volta che è successo.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra atomicamente l'invio, con la sua prima riga nello storico, oppure restituisce
 quello già presente con la stessa chiave.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.ImprontaDescrizione)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.ImprontaDescrizione)" class="member-name-link">registra</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta,
  <a href="ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a>&nbsp;impronta)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra l'invio come <a href="#registra(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)"><code>registra(RichiestaDiMisura)</code></a>, con l'impronta della descrizione originale.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraAperturaCoda(java.util.UUID,java.time.Instant)" class="member-name-link">registraAperturaCoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Registra che l'account del Banco ha aperto la Coda: il suo contatore delle richieste nuove riparte da qui.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraRifiutoInvio(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRifiutoInvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
@@ -568,6 +582,36 @@ l'istante resta quello dello stato letto.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="registraAperturaCoda(java.util.UUID,java.time.Instant)">
+<h3>registraAperturaCoda</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraAperturaCoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block">Registra che l'account del Banco ha aperto la Coda: il suo contatore delle richieste nuove riparte da qui.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>accountId</code> - account del Banco</dd>
+<dd><code>istante</code> - apertura</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contaArriviDopoAperturaCoda(java.util.UUID)">
+<h3>contaArriviDopoAperturaCoda</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">long</span>&nbsp;<span class="element-name">contaArriviDopoAperturaCoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block">Conta le richieste Creata inviate dopo l'ultima apertura della Coda dell'account, tutte se non l'ha mai aperta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>accountId</code> - account del Banco</dd>
+<dt>Returns:</dt>
+<dd>richieste arrivate e non ancora prese in carico</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="archivioEsiti(it.unina.picus.richieste.interno.dominio.FiltroArchivio,it.unina.picus.shared.Paginazione)">
 <h3>archivioEsiti</h3>
 <div class="horizontal-scroll">
@@ -587,11 +631,12 @@ dal più recente, prima degli altri dal meno recente; un periodo li esclude.</di
 </section>
 </li>
 <li>
-<section class="detail" id="contaArchivioEsiti(it.unina.picus.richieste.interno.dominio.FiltroArchivio)">
-<h3>contaArchivioEsiti</h3>
+<section class="detail" id="contaArchivioPerEsito(it.unina.picus.richieste.interno.dominio.FiltroArchivio)">
+<h3>contaArchivioPerEsito</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">long</span>&nbsp;<span class="element-name">contaArchivioEsiti</span><wbr><span class="parameters">(<a href="FiltroArchivio.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroArchivio</a>&nbsp;filtro)</span></div>
-<div class="block">Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine.</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</span>&nbsp;<span class="element-name">contaArchivioPerEsito</span><wbr><span class="parameters">(<a href="FiltroArchivio.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroArchivio</a>&nbsp;filtro)</span></div>
+<div class="block">Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine, per esito: Confermata, Rifiutata e
+Annullata, anche a zero.</div>
 </div>
 </section>
 </li>

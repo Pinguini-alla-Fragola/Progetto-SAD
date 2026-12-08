@@ -75,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" tabindex="0">codaBanco(IdentitaAutenticata, InvioRichiesteApi.RicercaRichieste)</a></li>
 <li><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" tabindex="0">codaBancoConRiferimenti(IdentitaAutenticata, InvioRichiesteApi.RicercaRichieste)</a></li>
 <li><a href="#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">contaRichiesteNuove(IdentitaAutenticata)</a></li>
+<li><a href="#segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">segnaCodaAperta(IdentitaAutenticata)</a></li>
 <li><a href="#consultaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaRichiesta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#consultaRichieste(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaRichieste(IdentitaAutenticata, Collection)</a></li>
 </ol>
@@ -190,8 +191,8 @@ assegnato.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">contaRichiesteNuove</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Conta le richieste inviate dalle OPT e non ancora prese in carico, per il contatore della voce «Richieste» del
-Banco: le richieste nuove non sono notifiche personali, ma lavoro comune a tutti gli account del Banco.</div>
+<div class="block">Conta le richieste arrivate dopo l'ultima apertura della Coda di questo account e non ancora prese in carico,
+per il contatore della voce «Richieste» del Banco.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -223,6 +224,11 @@ registra la richiesta.</div>
 <div class="block">Rende certo il rifiuto di un invio che non può essere registrato: sotto il blocco esclusivo del riferimento,
 se nessuna richiesta della OPT lo usa, lo chiude, così nessun tentativo con lo stesso riferimento, nemmeno uno
 già in corso, può registrare la richiesta dopo il rifiuto.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">segnaCodaAperta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra che l'account del Banco ha aperto la Coda: il contatore delle richieste nuove riparte da zero.</div>
 </div>
 </div>
 </div>
@@ -456,15 +462,34 @@ consultazione invece che con un dettaglio per riga, e i conteggi per stato di tu
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">contaRichiesteNuove</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)">InvioRichiesteApi</a></code></span></div>
-<div class="block">Conta le richieste inviate dalle OPT e non ancora prese in carico, per il contatore della voce «Richieste» del
-Banco: le richieste nuove non sono notifiche personali, ma lavoro comune a tutti gli account del Banco.</div>
+<div class="block">Conta le richieste arrivate dopo l'ultima apertura della Coda di questo account e non ancora prese in carico,
+per il contatore della voce «Richieste» del Banco. Le richieste da prendere in carico restano lavoro comune
+di tutti gli account e si vedono nella Coda; il contatore dice solo che cosa è arrivato di nuovo.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/InvioRichiesteApi.html#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)">contaRichiesteNuove</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco</dd>
 <dt>Returns:</dt>
-<dd>numero di richieste nello stato <a href="../../api/RichiesteApi.StatoRichiesta.html#CREATA"><code>RichiesteApi.StatoRichiesta.CREATA</code></a></dd>
+<dd>richieste nello stato <a href="../../api/RichiesteApi.StatoRichiesta.html#CREATA"><code>RichiesteApi.StatoRichiesta.CREATA</code></a> inviate dopo l'ultima apertura, tutte se l'account
+        non ha mai aperto la Coda</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>segnaCodaAperta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">segnaCodaAperta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)">InvioRichiesteApi</a></code></span></div>
+<div class="block">Registra che l'account del Banco ha aperto la Coda: il contatore delle richieste nuove riparte da zero.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/InvioRichiesteApi.html#segnaCodaAperta(it.unina.picus.utenze.api.IdentitaAutenticata)">segnaCodaAperta</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
 </dl>
 </div>
 </section>

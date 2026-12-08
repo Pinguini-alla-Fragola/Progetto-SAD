@@ -2,6 +2,7 @@
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,16 +19,16 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 public interface ArchivioEsitiApi {
 
     /**
-     * Legge una pagina dell'archivio. Mancano le richieste delle OPT i cui dati hanno superato il periodo di
-     * conservazione dopo la revoca dell'account (#42).
+     * Legge una pagina dell'archivio con i conteggi di ogni esito. Mancano le richieste delle OPT i cui dati hanno
+     * superato il periodo di conservazione dopo la revoca dell'account (#42).
      *
      * @param attore identità verificata del Banco
      * @param ricerca testo, esito, periodo, ordine e pagina
-     * @return pagina degli esiti, eventualmente vuota
+     * @return pagina degli esiti, eventualmente vuota, e conteggi con le stesse parole e lo stesso periodo
      * @throws SecurityException se l'attore non è il Banco
      * @throws DatiRichiestaNonValidiException se l'esito cercato non è Confermata, Rifiutata o Annullata
      */
-    Pagina&lt;VoceArchivio&gt; archivio(IdentitaAutenticata attore, RicercaArchivio ricerca);
+    ElencoArchivio archivio(IdentitaAutenticata attore, RicercaArchivio ricerca);
 
     /**
      * Ricerca nell'archivio, valida su tutto l'archivio e non solo sulla pagina. Il periodo è fatto di giorni interi
@@ -44,10 +45,10 @@ public interface ArchivioEsitiApi {
             boolean piuRecentiPrima, Paginazione pagina) {
 
         /** Toglie gli spazi iniziali e finali dal testo, che senza valore vale «nessun filtro». */
-<span class="fc" id="L47">        public RicercaArchivio {</span>
-<span class="pc bpc" id="L48" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
-<span class="fc" id="L49">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
-<span class="fc" id="L50">        }</span>
+<span class="fc" id="L48">        public RicercaArchivio {</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
+<span class="fc" id="L50">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
+<span class="fc" id="L51">        }</span>
     }
 
     /**
@@ -61,7 +62,60 @@ public interface ArchivioEsitiApi {
      * @param statoPrimaAnnullamento stato da cui la richiesta è stata annullata, se noto; per esempio
      *                               {@link StatoRichiesta#CONFERMATA} per un annullamento dopo la conferma
      */
-<span class="fc" id="L64">    record VoceArchivio(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice, Instant esitoIl,</span>
+<span class="fc" id="L65">    record VoceArchivio(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice, Instant esitoIl,</span>
             StatoRichiesta statoPrimaAnnullamento) {}
+
+    /**
+     * Pagina dell'archivio con i conteggi per le pillole degli esiti.
+     *
+     * @param pagina voci della pagina; il totale è quello dell'esito cercato
+     * @param conteggi esiti di ogni tipo che rispettano parole e periodo, qualunque sia l'esito cercato
+     */
+<span class="fc" id="L74">    record ElencoArchivio(Pagina&lt;VoceArchivio&gt; pagina, ConteggiArchivio conteggi) {}</span>
+
+    /**
+     * Esiti dell'archivio per tipo.
+     *
+     * @param tutti somma dei tre esiti
+     * @param confermate richieste Confermate
+     * @param rifiutate richieste Rifiutate
+     * @param annullate richieste Annullate
+     */
+<span class="fc" id="L84">    record ConteggiArchivio(long tutti, long confermate, long rifiutate, long annullate) {</span>
+
+        /** Nessun esito, per una ricerca che non può trovare nulla. */
+<span class="fc" id="L87">        public static final ConteggiArchivio NESSUNO = new ConteggiArchivio(0, 0, 0, 0);</span>
+
+        /**
+         * Legge i conteggi raggruppati per stato.
+         *
+         * @param perStato numero di richieste per stato concluso; uno stato assente vale zero
+         * @return conteggi dei tre esiti con il loro totale
+         */
+        public static ConteggiArchivio di(Map&lt;StatoRichiesta, Long&gt; perStato) {
+<span class="fc" id="L96">            long confermate = perStato.getOrDefault(StatoRichiesta.CONFERMATA, 0L);</span>
+<span class="fc" id="L97">            long rifiutate = perStato.getOrDefault(StatoRichiesta.RIFIUTATA, 0L);</span>
+<span class="fc" id="L98">            long annullate = perStato.getOrDefault(StatoRichiesta.ANNULLATA, 0L);</span>
+<span class="fc" id="L99">            return new ConteggiArchivio(confermate + rifiutate + annullate, confermate, rifiutate, annullate);</span>
+        }
+
+        /**
+         * Dice quante richieste hanno l'esito indicato.
+         *
+         * @param esito stato concluso da contare, oppure {@code null} per tutti gli esiti
+         * @return esiti del tipo indicato, oppure tutti se {@code esito} è {@code null}
+         */
+        public long di(StatoRichiesta esito) {
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">            if (esito == null) {</span>
+<span class="fc" id="L110">                return tutti;</span>
+            }
+<span class="nc bnc" id="L112" title="All 4 branches missed.">            return switch (esito) {</span>
+<span class="nc" id="L113">                case CONFERMATA -&gt; confermate;</span>
+<span class="nc" id="L114">                case RIFIUTATA -&gt; rifiutate;</span>
+<span class="nc" id="L115">                case ANNULLATA -&gt; annullate;</span>
+<span class="nc" id="L116">                default -&gt; 0;</span>
+            };
+        }
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
