@@ -61,7 +61,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#attesa(java.lang.Long,java.lang.String)" tabindex="0">attesa(Long, String)</a></li>
-<li><a href="#richiediInvariata(long,long)" tabindex="0">richiediInvariata(long, long)</a></li>
 </ol>
 </li>
 </ol>
@@ -103,10 +102,6 @@ altro utente riceve un conflitto invece di sovrascriverli in silenzio.</div>
 <div class="block">Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
 un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiediInvariata(long,long)" class="member-name-link">richiediInvariata</a><wbr>(long&nbsp;salvata,
- long&nbsp;attesa)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -140,23 +135,7 @@ un dato da correggere ma una vista da ricaricare, quindi la risposta è un confl
 <dd>la revisione, presente e non negativa</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../dominio/ConflittoMonitoraggioException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConflittoMonitoraggioException</a></code> - se la revisione manca</dd>
-<dd><code><a href="../../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a></code> - se la revisione è negativa</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="richiediInvariata(long,long)">
-<h3>richiediInvariata</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">richiediInvariata</span><wbr><span class="parameters">(long&nbsp;salvata,
- long&nbsp;attesa)</span></div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>salvata</code> - revisione salvata, letta con il blocco esclusivo</dd>
-<dd><code>attesa</code> - revisione da cui partono i valori del client</dd>
-<dt>Throws:</dt>
-<dd><code><a href="../dominio/ConflittoMonitoraggioException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConflittoMonitoraggioException</a></code> - se le regole sono cambiate dopo la lettura del client</dd>
+<dd><code><a href="../dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></code> - se la revisione è negativa</dd>
 </dl>
 </div>
 </section>

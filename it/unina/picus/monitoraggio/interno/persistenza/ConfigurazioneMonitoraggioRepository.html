@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#unica()" tabindex="0">unica()</a></li>
 <li><a href="#assente()" tabindex="0">assente()</a></li>
-<li><a href="#bloccaPerRegistrazione()" tabindex="0">bloccaPerRegistrazione()</a></li>
+<li><a href="#bloccaPerRettifica()" tabindex="0">bloccaPerRettifica()</a></li>
 <li><a href="#bloccaInScrittura()" tabindex="0">bloccaInScrittura()</a></li>
 </ol>
 </li>
@@ -107,13 +107,14 @@ errore tecnico, segnalato allo stesso modo da ogni metodo.</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaInScrittura()" class="member-name-link">bloccaInScrittura</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
-pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.</div>
+<div class="block">Blocca la riga in modo esclusivo per modificare le regole: attende le rettifiche in corso e serializza i
+salvataggi concorrenti del Banco.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaPerRegistrazione()" class="member-name-link">bloccaPerRegistrazione</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaPerRettifica()" class="member-name-link">bloccaPerRettifica</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Stabilizza la configurazione TM-OPT-01 mentre la transazione registra i conteggi.</div>
+<div class="block">Blocca in lettura le regole mentre una rettifica si salva: un cambio di regole concorrente attende il commit, e
+una rettifica che arriva dopo il cambio legge le regole nuove.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#unica()" class="member-name-link">unica</a>()</code></div>
@@ -179,13 +180,14 @@ pendenti, impedisce nuovi invii fino al termine e serializza le scritture concor
 </section>
 </li>
 <li>
-<section class="detail" id="bloccaPerRegistrazione()">
-<h3>bloccaPerRegistrazione</h3>
+<section class="detail" id="bloccaPerRettifica()">
+<h3>bloccaPerRettifica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Lock(PESSIMISTIC_READ)
 @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = 1")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</span>&nbsp;<span class="element-name">bloccaPerRegistrazione</span>()</div>
-<div class="block">Stabilizza la configurazione TM-OPT-01 mentre la transazione registra i conteggi.</div>
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</span>&nbsp;<span class="element-name">bloccaPerRettifica</span>()</div>
+<div class="block">Blocca in lettura le regole mentre una rettifica si salva: un cambio di regole concorrente attende il commit, e
+una rettifica che arriva dopo il cambio legge le regole nuove.</div>
 </div>
 </section>
 </li>
@@ -196,8 +198,8 @@ pendenti, impedisce nuovi invii fino al termine e serializza le scritture concor
 <div class="member-signature"><span class="annotations">@Lock(PESSIMISTIC_WRITE)
 @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = 1")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</span>&nbsp;<span class="element-name">bloccaInScrittura</span>()</div>
-<div class="block">Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
-pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.</div>
+<div class="block">Blocca la riga in modo esclusivo per modificare le regole: attende le rettifiche in corso e serializza i
+salvataggi concorrenti del Banco.</div>
 </div>
 </section>
 </li>

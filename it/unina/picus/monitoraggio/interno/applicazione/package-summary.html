@@ -85,102 +85,92 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first odd-row-color"><a href="../dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></div>
 <div class="col-last odd-row-color">
-<div class="block">Regole di accesso del monitoraggio e contratti di lettura delle schede personali.</div>
+<div class="block">Scheda trimestrale sul modello del committente: dati, regole di compilazione e di accesso, finestre delle
+rettifiche e porte verso la persistenza.</div>
 </div>
-<div class="col-first even-row-color"><a href="../persistenza/package-summary.html">it.unina.picus.monitoraggio.interno.persistenza</a></div>
+<div class="col-first even-row-color"><a href="../esportazione/package-summary.html">it.unina.picus.monitoraggio.interno.esportazione</a></div>
 <div class="col-last even-row-color">
-<div class="block">Persistenza delle schede personali e proiezioni per la consultazione e la rendicontazione.</div>
+<div class="block">File Excel del monitoraggio, compilati sui modelli del committente: la scheda dell'operatore, quella delle OPT e i
+totali del trimestre.</div>
+</div>
+<div class="col-first odd-row-color"><a href="../persistenza/package-summary.html">it.unina.picus.monitoraggio.interno.persistenza</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Persistenza delle schede trimestrali e delle regole delle rettifiche, con le somme per il riepilogo del Banco.</div>
 </div>
 </div>
 </div>
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="AvvisoSchedeComplete.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">AvvisoSchedeComplete</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Casi d'uso del Banco per la configurazione del monitoraggio (#172, #246, #41):
-gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza correzioni OPT.</div>
+<div class="block">Avvisa il Banco quando tutti gli operatori attivi hanno inviato la scheda di un trimestre.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfigurazioneOptService.PianoCategorie.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.PianoCategorie</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Associazioni pubblicate o storiche e periodi con invii per la vista Banco.</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="CompilazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">CompilazioneSchede</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Regole delle rettifiche con la revisione da rimandare al salvataggio.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ConsultazioneConteggiOpt.html" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Caso d'uso interno per consultare i conteggi OPT con precisione intera.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConsultazioneConteggiOpt.ConteggioEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.ConteggioEsatto</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Conteggio dichiarato per una voce della misura nel periodo consultato.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Conteggi di tutte le OPT nel periodo e loro totali per misura e voce, ricavati dalla stessa lettura.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConsultazioneConteggiOpt.TotaleEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.TotaleEsatto</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Totale tra tutte le OPT per una voce della misura nel periodo consultato.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConteggiTrimestrali.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConteggiTrimestrali</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ControlloCategorieScheda.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ControlloCategorieScheda</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConsultazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneSchede</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Controllo dei conteggi di una scheda contro la configurazione del suo trimestre, lo stesso per il primo invio e per
-le rettifiche: una rettifica non può dichiarare categorie che il primo invio avrebbe rifiutato.</div>
+<div class="block">Lettura delle schede inviate: il Banco le legge tutte, operatori e OPT soltanto le proprie.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DisponibilitaRettifica.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">DisponibilitaRettifica</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Stato della finestra di rettifica come lo vede chi ha inviato i dati: se può correggerli e fino a quando.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="InvioSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">InvioSchedaOperatore</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="EsportazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">EsportazioneSchede</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Invio della scheda personale: controlla periodo e categorie, registra la scheda e, quando con essa tutti gli
-operatori attivi hanno inviato la scheda del trimestre, avvisa il Banco una volta sola.</div>
+<div class="block">Download delle schede sui modelli del committente: una scheda, che scaricano il Banco e chi l'ha inviata, e per il
+Banco tutte le schede di un trimestre in un archivio zip e i totali del trimestre.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="MonitoraggioOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">MonitoraggioOptService</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RettificheConteggiOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheConteggiOptService</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Disponibilità della rettifica dei conteggi per la OPT titolare (#418, #419).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RettificheConteggiOptService.DisponibilitaConteggi.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheConteggiOptService.DisponibilitaConteggi</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="FileScaricabile.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">FileScaricabile</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Rettifica dei propri conteggi in un trimestre.</div>
+<div class="block">File da scaricare.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RettificheSchedeService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheSchedeService</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Rettifiche delle schede inviate (#414, #415): il Banco apre e chiude la finestra, l'operatore titolare corregge la
-propria scheda finché la finestra lo ammette.</div>
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="FiltroInvii.html" title="enum class in it.unina.picus.monitoraggio.interno.applicazione">FiltroInvii</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="block">Righe dell'elenco degli invii da mostrare.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RevisioneRegole.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RevisioneRegole</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="Invio.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">Invio</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Riga dell'elenco degli invii di un trimestre: un account che doveva inviare la scheda, con la scheda se l'ha inviata.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ModuloScheda.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ModuloScheda</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Quello che serve per compilare la scheda di un trimestre.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegoleRettificheService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RegoleRettificheService</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Regole con cui il Banco apre e chiude le rettifiche, una finestra per le schede degli operatori e una per quelle
+delle OPT.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RevisioneRegole.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RevisioneRegole</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Revisione che il Banco rimanda quando salva una configurazione: chi ha letto valori nel frattempo cambiati da un
 altro utente riceve un conflitto invece di sovrascriverli in silenzio.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioRiepilogoSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ServizioRiepilogoSchede</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Caso d'uso di riepilogo trimestrale delle schede personali per il Banco (#181, #57, #41).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioSchedeOperatore.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ServizioSchedeOperatore</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Coordina l'invio, la consultazione e il riepilogo delle schede personali.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ServizioSchedeOperatore.ConfigurazioneModulo.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ServizioSchedeOperatore.ConfigurazioneModulo</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Metadati della configurazione delle categorie esposti al modulo di compilazione.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoRegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StatoRegoleRettifica</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RiepilogoTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RiepilogoTrimestre</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Quadro di un trimestre per il Banco.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="RiepilogoTrimestre.Avanzamento.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RiepilogoTrimestre.Avanzamento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RiepilogoTrimestri.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RiepilogoTrimestri</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Quadro di un trimestre per il Banco: totali, schede ricevute e attese, chi ha inviato e chi no.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoRegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StatoRegoleRettifica</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Regole di una finestra di rettifica per il Banco, con la revisione da rimandare al salvataggio.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StoricoSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StoricoSchede</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Schede inviate da un account.</div>
 </div>
 </div>
 </div>

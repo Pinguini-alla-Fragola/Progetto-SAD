@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EsportazioneSchede.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.applicazione</a> &gt; <span class="el_source">EsportazioneSchede.java</span></div><h1>EsportazioneSchede.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.applicazione;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
+
+/**
+ * Download delle schede sui modelli del committente: una scheda, che scaricano il Banco e chi l'ha inviata, e per il
+ * Banco tutte le schede di un trimestre in un archivio zip e i totali del trimestre. La scheda dell'operatore riporta
+ * l'anagrafica registrata all'invio; quella dell'OPT il nome e il codice della struttura di oggi.
+ */
+@Service
+public class EsportazioneSchede {
+
+<span class="fc" id="L44">    private static final Pattern VIETATI_NEI_NOMI = Pattern.compile(&quot;[\\\\/:*?\&quot;&lt;&gt;|\\p{Cntrl}]+&quot;);</span>
+    private static final int LUNGHEZZA_NOME = 80;
+    /** Data delle voci dell'archivio: fissa, così due archivi con le stesse schede sono identici. */
+<span class="fc" id="L47">    private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);</span>
+
+    private final ArchivioSchede archivio;
+    private final NomiAccountApi nomi;
+    private final FileExcelMonitoraggio excel;
+
+<span class="fc" id="L53">    EsportazioneSchede(ArchivioSchede archivio, NomiAccountApi nomi, FileExcelMonitoraggio excel) {</span>
+<span class="fc" id="L54">        this.archivio = archivio;</span>
+<span class="fc" id="L55">        this.nomi = nomi;</span>
+<span class="fc" id="L56">        this.excel = excel;</span>
+<span class="fc" id="L57">    }</span>
+
+    /**
+     * @param attore identità verificata
+     * @param schedaId scheda da scaricare
+     * @return la scheda in Excel
+     * @throws SecurityException se l'attore non è il Banco né chi ha inviato la scheda
+     * @throws RisorsaMonitoraggioNonTrovataException se il Banco cerca una scheda che non esiste
+     */
+    @Transactional(readOnly = true)
+    public FileScaricabile scheda(IdentitaAutenticata attore, UUID schedaId) {
+<span class="fc" id="L68">        Optional&lt;Scheda&gt; trovata = archivio.cerca(schedaId);</span>
+<span class="fc" id="L69">        RegoleAccessoMonitoraggio.verificaConsultazione(attore,</span>
+<span class="fc" id="L70">                trovata.map(scheda -&gt; scheda.sintesi().autoreId()).orElse(null));</span>
+<span class="pc" id="L71">        Scheda scheda = trovata.orElseThrow(() -&gt; new RisorsaMonitoraggioNonTrovataException(&quot;La scheda non esiste.&quot;));</span>
+<span class="fc" id="L72">        UUID autore = scheda.sintesi().autoreId();</span>
+<span class="fc" id="L73">        Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);</span>
+<span class="fc" id="L74">        String trimestre = periodo(scheda.sintesi().trimestre());</span>
+<span class="fc" id="L75">        return new FileScaricabile(nomeFile(&quot;Scheda &quot; + intestatario(scheda, nominativo) + &quot; &quot; + trimestre) + &quot;.xlsx&quot;,</span>
+<span class="fc" id="L76">                FileScaricabile.XLSX, excel(scheda, nominativo));</span>
+    }
+
+    /**
+     * @param attore identità verificata del Banco
+     * @param trimestre trimestre delle schede
+     * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt»
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public FileScaricabile tutte(IdentitaAutenticata attore, Trimestre trimestre) {
+<span class="fc" id="L87">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L88">        List&lt;Scheda&gt; schede = new ArrayList&lt;&gt;(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));</span>
+<span class="fc" id="L89">        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        Map&lt;UUID, Nominativo&gt; nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(</span>
+<span class="fc" id="L91">                schede.stream().map(scheda -&gt; scheda.sintesi().autoreId()).collect(Collectors.toSet()));</span>
+<span class="fc" id="L92">        ByteArrayOutputStream uscita = new ByteArrayOutputStream();</span>
+<span class="fc" id="L93">        try (ZipOutputStream zip = new ZipOutputStream(uscita)) {</span>
+<span class="fc" id="L94">            Set&lt;String&gt; usati = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            for (Scheda scheda : schede) {</span>
+<span class="fc" id="L96">                Nominativo nominativo = nominativi.get(scheda.sintesi().autoreId());</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? &quot;operatori/&quot; : &quot;opt/&quot;;</span>
+<span class="fc" id="L98">                aggiungi(zip, unico(cartella + nomeFile(intestatario(scheda, nominativo)), usati),</span>
+<span class="fc" id="L99">                        excel(scheda, nominativo));</span>
+<span class="fc" id="L100">            }</span>
+<span class="nc" id="L101">        } catch (IOException ex) {</span>
+<span class="nc" id="L102">            throw new UncheckedIOException(&quot;Archivio delle schede non scritto&quot;, ex);</span>
+<span class="fc" id="L103">        }</span>
+<span class="fc" id="L104">        return new FileScaricabile(nomeFile(&quot;Schede &quot; + periodo(trimestre)) + &quot;.zip&quot;, FileScaricabile.ZIP,</span>
+<span class="fc" id="L105">                uscita.toByteArray());</span>
+    }
+
+    /**
+     * @param attore identità verificata del Banco
+     * @param trimestre trimestre dei totali
+     * @return i totali del trimestre in Excel
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public FileScaricabile totali(IdentitaAutenticata attore, Trimestre trimestre) {
+<span class="fc" id="L116">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L117">        return new FileScaricabile(nomeFile(&quot;Totali &quot; + periodo(trimestre)) + &quot;.xlsx&quot;, FileScaricabile.XLSX,</span>
+<span class="fc" id="L118">                excel.totali(trimestre, archivio.totali(trimestre)));</span>
+    }
+
+    private byte[] excel(Scheda scheda, Nominativo nominativo) {
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (scheda.sintesi().tipo() == TipoScheda.OPERATORE) {</span>
+<span class="fc" id="L123">            return excel.schedaOperatore(scheda);</span>
+        }
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        return nominativo == null ? excel.schedaOpt(scheda, null, null)</span>
+<span class="fc" id="L126">                : excel.schedaOpt(scheda, nominativo.nome(), nominativo.riferimento());</span>
+    }
+
+    private static String intestatario(Scheda scheda, Nominativo nominativo) {
+<span class="fc" id="L130">        Anagrafica anagrafica = scheda.anagrafica();</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (anagrafica != null) {</span>
+<span class="fc" id="L132">            return (anagrafica.nome() + &quot; &quot; + anagrafica.cognome()).strip();</span>
+        }
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        return nominativo == null ? &quot;OPT&quot; : nominativo.nome();</span>
+    }
+
+    private static String periodo(Trimestre trimestre) {
+<span class="fc" id="L138">        return trimestre.anno() + &quot; T&quot; + trimestre.numero();</span>
+    }
+
+    /** Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. */
+    private static String nomeFile(String testo) {
+<span class="fc" id="L143">        String pulito = VIETATI_NEI_NOMI.matcher(testo).replaceAll(&quot; &quot;).replaceAll(&quot;\\s+&quot;, &quot; &quot;).strip();</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">        if (pulito.length() &gt; LUNGHEZZA_NOME) {</span>
+<span class="nc" id="L145">            pulito = pulito.substring(0, LUNGHEZZA_NOME).strip();</span>
+        }
+<span class="pc bpc" id="L147" title="3 of 6 branches missed.">        return pulito.isEmpty() || pulito.chars().allMatch(c -&gt; c == '.') ? &quot;Scheda&quot; : pulito;</span>
+    }
+
+    /** Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti. */
+    private static String unico(String nome, Set&lt;String&gt; usati) {
+<span class="fc" id="L152">        String candidato = nome + &quot;.xlsx&quot;;</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        for (int copia = 2; !usati.add(candidato.toLowerCase(Locale.ROOT)); copia++) {</span>
+<span class="nc" id="L154">            candidato = nome + &quot; (&quot; + copia + &quot;).xlsx&quot;;</span>
+        }
+<span class="fc" id="L156">        return candidato;</span>
+    }
+
+    /** I file Excel sono già compressi: nell'archivio vanno così come sono. */
+    private static void aggiungi(ZipOutputStream zip, String nome, byte[] contenuto) throws IOException {
+<span class="fc" id="L161">        ZipEntry voce = new ZipEntry(nome);</span>
+<span class="fc" id="L162">        CRC32 controllo = new CRC32();</span>
+<span class="fc" id="L163">        controllo.update(contenuto);</span>
+<span class="fc" id="L164">        voce.setMethod(ZipEntry.STORED);</span>
+<span class="fc" id="L165">        voce.setSize(contenuto.length);</span>
+<span class="fc" id="L166">        voce.setCompressedSize(contenuto.length);</span>
+<span class="fc" id="L167">        voce.setCrc(controllo.getValue());</span>
+<span class="fc" id="L168">        voce.setTimeLocal(DATA_VOCI);</span>
+<span class="fc" id="L169">        zip.putNextEntry(voce);</span>
+<span class="fc" id="L170">        zip.write(contenuto);</span>
+<span class="fc" id="L171">        zip.closeEntry();</span>
+<span class="fc" id="L172">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

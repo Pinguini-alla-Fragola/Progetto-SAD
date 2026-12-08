@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="package-signature">package <span class="element-name">it.unina.picus.monitoraggio.interno.persistenza</span></div>
 <section class="package-description" id="package-description">
-<div class="block">Persistenza delle schede personali e proiezioni per la consultazione e la rendicontazione.</div>
+<div class="block">Persistenza delle schede trimestrali e delle regole delle rettifiche, con le somme per il riepilogo del Banco.</div>
 </section>
 </div>
 <section class="summary">
@@ -89,66 +89,45 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first even-row-color"><a href="../dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></div>
 <div class="col-last even-row-color">
-<div class="block">Regole di accesso del monitoraggio e contratti di lettura delle schede personali.</div>
+<div class="block">Scheda trimestrale sul modello del committente: dati, regole di compilazione e di accesso, finestre delle
+rettifiche e porte verso la persistenza.</div>
+</div>
+<div class="col-first odd-row-color"><a href="../esportazione/package-summary.html">it.unina.picus.monitoraggio.interno.esportazione</a></div>
+<div class="col-last odd-row-color">
+<div class="block">File Excel del monitoraggio, compilati sui modelli del committente: la scheda dell'operatore, quella delle OPT e i
+totali del trimestre.</div>
 </div>
 </div>
 </div>
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ArchivioSchedeJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ArchivioSchedeJpa</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Adattatore JPA delle schede personali.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ArchivioSchedeJpa.RigaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ArchivioSchedeJpa.RigaSintesi</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Proiezione delle sole colonne di sintesi, senza anagrafica e conteggi.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ArchivioVersioniCategorieJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ArchivioVersioniCategorieJpa</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Adattatore JPA per il ciclo bozze/pubblicazione delle categorie dei tracciati di monitoraggio (#246, #172, #41).</div>
+<div class="block">Adattatore JPA dell'archivio delle schede.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Unica riga di configurazione del monitoraggio, con le regole delle rettifiche dei conteggi OPT.</div>
+<div class="block">Unica riga di configurazione del monitoraggio, con le regole delle rettifiche delle schede delle OPT.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Accesso all'unica riga di configurazione del monitoraggio, inserita da V24.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneTrimestreJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneTrimestreJpa</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FinestraRettificaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">FinestraRettificaJpa</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Associazione immutabile di un trimestre a una versione pubblicata o legacy (#41, #181, #172).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneTrimestreJpa.Id.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneTrimestreJpa.Id</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Chiave primaria composta per tracciato e periodo.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioniTrimestreJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioniTrimestreJpa</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Configurazione delle categorie applicabile a un trimestre, per le schede (TM-OP-01) e i conteggi (TM-OPT-01).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ConteggioOptRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptRepository</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="DichiarazioniOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">DichiarazioniOptJpa</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Conteggi trimestrali delle OPT (TM-OPT-01) già dichiarati.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="DichiarazioniSchedeJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">DichiarazioniSchedeJpa</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Schede trimestrali degli operatori (TM-OP-01) già inviate.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FinestraRettificaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">FinestraRettificaJpa</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Regole di una finestra di rettifica salvate dal Banco: abilitazione, scadenza facoltativa e revisione, che fa
 rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FinestreRettificaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">FinestreRettificaJpa</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Le due righe di regole delle rettifiche: <code>monitoraggio_rettifiche_schede</code> per le schede degli operatori e
+<code>monitoraggio_configurazione</code> per quelle delle OPT.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegoleRettificaSchedeJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">RegoleRettificaSchedeJpa</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
@@ -158,25 +137,9 @@ rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Accesso all'unica riga delle regole sulle rettifiche delle schede; la sua assenza è un errore tecnico.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RighePeriodo.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">RighePeriodo</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="SchedaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">SchedaJpa</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Lettura del periodo dalle righe con le colonne <code>anno</code> e <code>trimestre</code>.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="SchedaOperatoreJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">SchedaOperatoreJpa</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Scheda personale inviata.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="VersioneCategorieJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">VersioneCategorieJpa</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Versione delle categorie di un tracciato di monitoraggio (#41, #181, #172).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="VoceVersioneCategorieJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">VoceVersioneCategorieJpa</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Voce configurata all'interno di una versione delle categorie (#41, #181, #172).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="VoceVersioneCategorieJpa.Id.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">VoceVersioneCategorieJpa.Id</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Chiave composta della voce per singola versione.</div>
+<div class="block">Riga di una scheda trimestrale: una colonna per ogni dato del modello.</div>
 </div>
 </div>
 </div>

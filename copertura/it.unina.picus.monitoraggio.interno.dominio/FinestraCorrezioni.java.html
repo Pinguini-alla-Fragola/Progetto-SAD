@@ -3,74 +3,50 @@
 import java.time.Instant;
 
 /**
- * Finestra in cui il Banco ammette le correzioni di dati già inviati, conteggi OPT o schede degli operatori: le
- * correzioni devono essere abilitate e, se il Banco ha fissato una scadenza, non ancora scadute.
+ * Finestra in cui il Banco ammette le rettifiche delle schede già inviate, degli operatori o delle OPT: le rettifiche
+ * devono essere abilitate e, se il Banco ha fissato una scadenza, non ancora scadute.
  *
- * @param abilitate correzioni abilitate dal Banco
+ * @param abilitate rettifiche abilitate dal Banco
  * @param scadenza ultimo istante ammesso; {@code null} se non c'è un termine
  */
 <span class="fc" id="L12">public record FinestraCorrezioni(boolean abilitate, Instant scadenza) {</span>
 
-    /** Messaggi del rifiuto per i conteggi delle OPT. */
-<span class="fc" id="L15">    public static final Rifiuti CONTEGGI = new Rifiuti(</span>
-            &quot;I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.&quot;,
-            &quot;Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.&quot;);
-
-    /** Messaggi del rifiuto per le schede degli operatori. */
-<span class="fc" id="L20">    public static final Rifiuti SCHEDE = new Rifiuti(</span>
-            &quot;Il Banco ha chiuso le rettifiche delle schede: la scheda inviata resta com'era.&quot;,
-            &quot;Il termine fissato dal Banco per rettificare le schede è scaduto: la scheda inviata resta com'era.&quot;);
-
     /** Stato della finestra in un istante. */
-<span class="fc" id="L25">    public enum Stato {</span>
-        /** Le correzioni sono ammesse. */
-<span class="fc" id="L27">        APERTA,</span>
-        /** Il Banco non ammette correzioni. */
-<span class="fc" id="L29">        CHIUSA,</span>
+<span class="fc" id="L15">    public enum Stato {</span>
+        /** Le rettifiche sono ammesse. */
+<span class="fc" id="L17">        APERTA,</span>
+        /** Il Banco non ammette rettifiche. */
+<span class="fc" id="L19">        CHIUSA,</span>
         /** Il Banco le ammetteva fino a una scadenza ormai passata. */
-<span class="fc" id="L31">        SCADUTA</span>
+<span class="fc" id="L21">        SCADUTA</span>
     }
-
-    /**
-     * Messaggi per l'utente quando la finestra non ammette la correzione.
-     *
-     * @param chiusa correzioni disattivate
-     * @param scaduta scadenza superata
-     */
-<span class="fc" id="L40">    public record Rifiuti(String chiusa, String scaduta) {}</span>
 
     /**
      * @param adesso istante da valutare
      * @return stato della finestra in quell'istante; la scadenza è ancora dentro la finestra
      */
     public Stato stato(Instant adesso) {
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!abilitate) {</span>
-<span class="fc" id="L48">            return Stato.CHIUSA;</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (!abilitate) {</span>
+<span class="fc" id="L30">            return Stato.CHIUSA;</span>
         }
-<span class="fc bfc" id="L50" title="All 4 branches covered.">        return scadenza != null &amp;&amp; adesso.isAfter(scadenza) ? Stato.SCADUTA : Stato.APERTA;</span>
+<span class="fc bfc" id="L32" title="All 4 branches covered.">        return scadenza != null &amp;&amp; adesso.isAfter(scadenza) ? Stato.SCADUTA : Stato.APERTA;</span>
     }
 
     /**
-     * Verifica la correzione di un conteggio OPT.
-     *
-     * @param adesso istante della correzione
-     * @throws ConflittoMonitoraggioException se le correzioni sono disattivate o scadute
+     * @param adesso istante della rettifica
+     * @param tipo tipo della scheda rettificata, per il messaggio
+     * @throws ConflittoMonitoraggioException se le rettifiche sono disattivate o scadute
      */
-    public void verifica(Instant adesso) {
-<span class="fc" id="L60">        verifica(adesso, CONTEGGI);</span>
-<span class="fc" id="L61">    }</span>
-
-    /**
-     * @param adesso istante della correzione
-     * @param rifiuti messaggi per il tipo di dato corretto
-     * @throws ConflittoMonitoraggioException se le correzioni sono disattivate o scadute
-     */
-    public void verifica(Instant adesso, Rifiuti rifiuti) {
-<span class="fc bfc" id="L69" title="All 3 branches covered.">        switch (stato(adesso)) {</span>
-<span class="fc" id="L70">            case CHIUSA -&gt; throw new ConflittoMonitoraggioException(rifiuti.chiusa());</span>
-<span class="fc" id="L71">            case SCADUTA -&gt; throw new ConflittoMonitoraggioException(rifiuti.scaduta());</span>
-            case APERTA -&gt; { /* correzione ammessa */ }
+    public void verifica(Instant adesso, TipoScheda tipo) {
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        String dati = tipo == TipoScheda.OPT</span>
+<span class="fc" id="L42">                ? &quot;i conteggi inviati restano com'erano&quot;</span>
+<span class="fc" id="L43">                : &quot;la scheda inviata resta com'era&quot;;</span>
+<span class="fc bfc" id="L44" title="All 3 branches covered.">        switch (stato(adesso)) {</span>
+<span class="fc" id="L45">            case CHIUSA -&gt; throw new ConflittoMonitoraggioException(&quot;Il Banco ha chiuso le rettifiche: &quot; + dati + &quot;.&quot;);</span>
+<span class="fc" id="L46">            case SCADUTA -&gt; throw new ConflittoMonitoraggioException(</span>
+                    &quot;Il termine fissato dal Banco per le rettifiche è scaduto: &quot; + dati + &quot;.&quot;);
+            case APERTA -&gt; { /* rettifica ammessa */ }
         }
-<span class="fc" id="L74">    }</span>
+<span class="fc" id="L50">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

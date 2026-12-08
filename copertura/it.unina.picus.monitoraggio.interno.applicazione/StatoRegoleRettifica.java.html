@@ -2,7 +2,7 @@
 
 import java.time.Instant;
 
-import it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleRettifica;
 
 /**
  * Regole di una finestra di rettifica per il Banco, con la revisione da rimandare al salvataggio.
@@ -13,9 +13,9 @@ import it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa;
  */
 <span class="fc" id="L14">public record StatoRegoleRettifica(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {</span>
 
-    static StatoRegoleRettifica di(FinestraRettificaJpa regole) {
-<span class="fc" id="L17">        return new StatoRegoleRettifica(regole.isCorrezioniAbilitate(), regole.getScadenzaCorrezioni(),</span>
-<span class="fc" id="L18">                regole.getVersioneRecord());</span>
+    static StatoRegoleRettifica di(RegoleRettifica regole) {
+<span class="fc" id="L17">        return new StatoRegoleRettifica(regole.finestra().abilitate(), regole.finestra().scadenza(),</span>
+<span class="fc" id="L18">                regole.revisione());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -31,13 +31,13 @@ public abstract class FinestraRettificaJpa {
      * @param correzioniAbilitate correzioni ammesse
      * @param scadenzaCorrezioni ultimo istante ammesso; {@code null} se non c'è
      */
-<span class="fc" id="L34">    protected FinestraRettificaJpa(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {</span>
-<span class="fc" id="L35">        this.correzioniAbilitate = correzioniAbilitate;</span>
-<span class="fc" id="L36">        this.scadenzaCorrezioni = scadenzaCorrezioni;</span>
-<span class="fc" id="L37">    }</span>
+<span class="nc" id="L34">    protected FinestraRettificaJpa(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {</span>
+<span class="nc" id="L35">        this.correzioniAbilitate = correzioniAbilitate;</span>
+<span class="nc" id="L36">        this.scadenzaCorrezioni = scadenzaCorrezioni;</span>
+<span class="nc" id="L37">    }</span>
 
-<span class="fc" id="L39">    public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }</span>
-<span class="fc" id="L40">    public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }</span>
+<span class="nc" id="L39">    public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }</span>
+<span class="nc" id="L40">    public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }</span>
 <span class="fc" id="L41">    public long getVersioneRecord() { return versioneRecord; }</span>
 
     /** {@return le regole come finestra del dominio} */

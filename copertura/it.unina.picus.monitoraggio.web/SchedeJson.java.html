@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SchedeJson.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.web</a> &gt; <span class="el_source">SchedeJson.java</span></div><h1>SchedeJson.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.web;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import it.unina.picus.monitoraggio.interno.applicazione.ModuloScheda;
+import it.unina.picus.monitoraggio.interno.applicazione.StoricoSchede;
+import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
+import it.unina.picus.monitoraggio.interno.dominio.Attivita;
+import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
+import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+
+/** Corpi JSON delle schede trimestrali, in ingresso e in uscita. */
+final class SchedeJson {
+
+    private SchedeJson() {
+    }
+
+    /**
+     * Dati della scheda inviati da operatori e OPT. Le OPT mandano solo l'attività. Un numero mancante arriva al caso
+     * d'uso, che lo segnala sul suo campo insieme agli altri errori.
+     *
+     * @param inquadramento dati di nascita e inquadramento dell'operatore
+     * @param ore ore prestate nel trimestre dall'operatore
+     * @param attivita numeri dell'attività del trimestre
+     */
+    @JsonRigoroso(campo = &quot;scheda&quot;, messaggio = &quot;Usa solo i campi inquadramento, ore e attivita.&quot;)
+<span class="fc" id="L36">    record DatiJson(</span>
+            @FormatoJson(&quot;Controlla data di nascita e inquadramento.&quot;) Inquadramento inquadramento,
+            @FormatoJson(&quot;Indica le ore con un numero, al massimo con due decimali.&quot;) BigDecimal ore,
+            @FormatoJson(&quot;Usa numeri interi, anche 0.&quot;) Attivita attivita) {
+
+        DatiScheda dati() {
+<span class="fc" id="L42">            return new DatiScheda(inquadramento, ore, attivita);</span>
+        }
+    }
+
+    /**
+     * Scheda inviata, con i dati in vigore.
+     *
+     * @param id identificativo
+     * @param tipo scheda di un operatore o di un'OPT
+     * @param trimestre trimestre rendicontato
+     * @param inviataIl istante del primo invio
+     * @param versione numero della versione in vigore, da rimandare con una rettifica
+     * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
+     * @param anagrafica nome, cognome e codice fiscale all'invio; {@code null} per le OPT
+     * @param inquadramento dati di nascita e inquadramento; {@code null} per le OPT
+     * @param ore ore del trimestre; {@code null} per le OPT
+     * @param attivita numeri dell'attività
+     */
+<span class="fc" id="L60">    record SchedaJson(UUID id, TipoScheda tipo, Trimestre trimestre, Instant inviataIl, int versione,</span>
+            Instant rettificataIl, Anagrafica anagrafica, Inquadramento inquadramento, BigDecimal ore,
+            Attivita attivita) {
+
+        static SchedaJson da(Scheda scheda) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">            if (scheda == null) {</span>
+<span class="fc" id="L66">                return null;</span>
+            }
+<span class="fc" id="L68">            SchedaSintesi sintesi = scheda.sintesi();</span>
+<span class="fc" id="L69">            return new SchedaJson(sintesi.id(), sintesi.tipo(), sintesi.trimestre(), sintesi.inviataIl(),</span>
+<span class="fc" id="L70">                    sintesi.versione().numero(), sintesi.versione().rettificataIl(), scheda.anagrafica(),</span>
+<span class="fc" id="L71">                    scheda.dati().inquadramento(), scheda.dati().ore(), scheda.dati().attivita());</span>
+        }
+    }
+
+    /**
+     * Riga dell'elenco delle schede di un account.
+     *
+     * @param id identificativo
+     * @param trimestre trimestre rendicontato
+     * @param inviataIl istante del primo invio
+     * @param versione numero della versione in vigore
+     * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
+     */
+<span class="fc" id="L84">    record SintesiJson(UUID id, Trimestre trimestre, Instant inviataIl, int versione, Instant rettificataIl) {</span>
+
+        static SintesiJson da(SchedaSintesi sintesi) {
+<span class="fc" id="L87">            return new SintesiJson(sintesi.id(), sintesi.trimestre(), sintesi.inviataIl(), sintesi.versione().numero(),</span>
+<span class="fc" id="L88">                    sintesi.versione().rettificataIl());</span>
+        }
+    }
+
+    /**
+     * Modulo della scheda di un trimestre.
+     *
+     * @param tipo scheda di un operatore o di un'OPT
+     * @param trimestre trimestre della scheda
+     * @param anagrafica nome, cognome e codice fiscale registrati dal Banco; {@code null} per le OPT
+     * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
+     * @param inviata scheda già inviata; {@code null} se manca
+     * @param rettifica se ora le schede inviate si possono rettificare
+     */
+<span class="fc" id="L102">    record ModuloJson(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,</span>
+            SchedaJson inviata, DisponibilitaRettificaJson rettifica) {
+
+        static ModuloJson da(ModuloScheda modulo) {
+<span class="fc" id="L106">            return new ModuloJson(modulo.tipo(), modulo.trimestre(), modulo.anagrafica(), modulo.inquadramento(),</span>
+<span class="fc" id="L107">                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()));</span>
+        }
+    }
+
+    /**
+     * Pagina delle schede di un account.
+     *
+     * @param elementi schede della pagina, dalla più recente
+     * @param pagina numero della pagina, da zero
+     * @param dimensione righe per pagina
+     * @param totale schede che rispettano il filtro
+     * @param anni anni con almeno una scheda
+     * @param rettifica se ora le schede inviate si possono rettificare
+     */
+<span class="fc" id="L121">    record StoricoJson(List&lt;SintesiJson&gt; elementi, int pagina, int dimensione, long totale, List&lt;Integer&gt; anni,</span>
+            DisponibilitaRettificaJson rettifica) {
+
+        static StoricoJson da(StoricoSchede storico) {
+<span class="fc" id="L125">            return new StoricoJson(storico.schede().elementi().stream().map(SintesiJson::da).toList(),</span>
+<span class="fc" id="L126">                    storico.schede().pagina(), storico.schede().dimensione(), storico.schede().totale(), storico.anni(),</span>
+<span class="fc" id="L127">                    DisponibilitaRettificaJson.da(storico.rettifica()));</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

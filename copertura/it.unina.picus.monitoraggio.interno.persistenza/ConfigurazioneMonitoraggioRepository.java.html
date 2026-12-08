@@ -21,17 +21,20 @@ public interface ConfigurazioneMonitoraggioRepository extends JpaRepository&lt;C
 
     /** {@return l'errore tecnico per la riga unica mancante} */
     static IllegalStateException assente() {
-<span class="fc" id="L24">        return new IllegalStateException(&quot;Configurazione del monitoraggio assente.&quot;);</span>
+<span class="nc" id="L24">        return new IllegalStateException(&quot;Configurazione del monitoraggio assente.&quot;);</span>
     }
 
-    /** Stabilizza la configurazione TM-OPT-01 mentre la transazione registra i conteggi. */
+    /**
+     * Blocca in lettura le regole mentre una rettifica si salva: un cambio di regole concorrente attende il commit, e
+     * una rettifica che arriva dopo il cambio legge le regole nuove.
+     */
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query(&quot;select c from ConfigurazioneMonitoraggioJpa c where c.id = &quot; + ConfigurazioneMonitoraggioJpa.ID_UNICO)
-    Optional&lt;ConfigurazioneMonitoraggioJpa&gt; bloccaPerRegistrazione();
+    Optional&lt;ConfigurazioneMonitoraggioJpa&gt; bloccaPerRettifica();
 
     /**
-     * Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
-     * pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.
+     * Blocca la riga in modo esclusivo per modificare le regole: attende le rettifiche in corso e serializza i
+     * salvataggi concorrenti del Banco.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query(&quot;select c from ConfigurazioneMonitoraggioJpa c where c.id = &quot; + ConfigurazioneMonitoraggioJpa.ID_UNICO)

@@ -100,7 +100,8 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-correzioniAbilitate">correzioniAbilitate</span></code> - correzioni ammesse</dd>
-<dd><code><span id="param-scadenzaCorrezioni">scadenzaCorrezioni</span></code> - data e ora ISO-8601 (senza fuso, ora di Roma) oltre cui non si corregge; <code>null</code> se non c'è</dd>
+<dd><code><span id="param-scadenzaCorrezioni">scadenzaCorrezioni</span></code> - data e ora ISO-8601 (senza fuso, ora di Roma) oltre cui non si corregge; <code>null</code>
+       se non c'è</dd>
 <dd><code><span id="param-versioneRecord">versioneRecord</span></code> - revisione da cui partono i valori; se manca la rifiuta il caso d'uso</dd>
 </dl>
 <dl class="notes">
@@ -113,8 +114,8 @@ loadScripts(document, 'script');</script>
               <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Usa solo i campi correzioniAbilitate, scadenzaCorrezioni e versioneRecord.")
 </span><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Campo booleano obbligatorio.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;correzioniAbilitate, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Usa un timestamp ISO-8601 valido oppure null.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;scadenzaCorrezioni, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica una revisione non negativa.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneRecord)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Regole di una finestra di rettifica, per i conteggi OPT o per le schede. La revisione è un intero: un numero con
-decimali o un testo danno 400 invece di essere convertiti in un'altra revisione.</div>
+<div class="block">Regole di una finestra di rettifica, per le schede delle OPT o degli operatori. La revisione è un intero: un
+numero con decimali o un testo danno 400 invece di essere convertiti in un'altra revisione.</div>
 </div>
 </section>
 <section class="summary">
@@ -292,7 +293,7 @@ decimali o un testo danno 400 invece di essere convertiti in un'altra revisione.
 <dt>Returns:</dt>
 <dd>se le correzioni sono abilitate</dd>
 <dt>Throws:</dt>
-<dd><code><a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a></code> - se il campo manca</dd>
+<dd><code><a href="../interno/dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></code> - se il campo manca</dd>
 </dl>
 </div>
 </section>
@@ -306,7 +307,7 @@ decimali o un testo danno 400 invece di essere convertiti in un'altra revisione.
 <dt>Returns:</dt>
 <dd>la scadenza facoltativa: assente oppure data e ora ISO-8601, senza fuso in ora di Roma</dd>
 <dt>Throws:</dt>
-<dd><code><a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a></code> - se il testo è vuoto o non indica un istante esistente</dd>
+<dd><code><a href="../interno/dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></code> - se il testo è vuoto o non indica un istante esistente</dd>
 </dl>
 </div>
 </section>

@@ -2,8 +2,8 @@
 
 import java.util.Map;
 
-import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 
 /**
  * Revisione che il Banco rimanda quando salva una configurazione: chi ha letto valori nel frattempo cambiati da un
@@ -23,7 +23,7 @@ final class RevisioneRegole {
      * @param messaggioNegativa messaggio per una revisione negativa
      * @return la revisione, presente e non negativa
      * @throws ConflittoMonitoraggioException se la revisione manca
-     * @throws DatiConteggiNonValidiException se la revisione è negativa
+     * @throws DatiSchedaNonValidiException se la revisione è negativa
      */
     static long attesa(Long attesa, String messaggioNegativa) {
 <span class="fc bfc" id="L29" title="All 2 branches covered.">        if (attesa == null) {</span>
@@ -31,20 +31,9 @@ final class RevisioneRegole {
                     &quot;La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.&quot;);
         }
 <span class="fc bfc" id="L33" title="All 2 branches covered.">        if (attesa &lt; 0) {</span>
-<span class="fc" id="L34">            throw new DatiConteggiNonValidiException(messaggioNegativa, Map.of(&quot;versioneRecord&quot;, REVISIONE_NON_NEGATIVA));</span>
+<span class="fc" id="L34">            throw new DatiSchedaNonValidiException(messaggioNegativa, Map.of(&quot;versioneRecord&quot;, REVISIONE_NON_NEGATIVA));</span>
         }
 <span class="fc" id="L36">        return attesa;</span>
     }
-
-    /**
-     * @param salvata revisione salvata, letta con il blocco esclusivo
-     * @param attesa revisione da cui partono i valori del client
-     * @throws ConflittoMonitoraggioException se le regole sono cambiate dopo la lettura del client
-     */
-    static void richiediInvariata(long salvata, long attesa) {
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (salvata != attesa) {</span>
-<span class="fc" id="L46">            throw new ConflittoMonitoraggioException(&quot;Le regole sono cambiate. Ricaricale prima di salvarle.&quot;);</span>
-        }
-<span class="fc" id="L48">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

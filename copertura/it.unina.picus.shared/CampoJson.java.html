@@ -57,8 +57,8 @@ import tools.jackson.core.JacksonException.Reference;
         }
 
         private Optional&lt;Nodo&gt; componente(String nome) {
-<span class="pc bpc" id="L60" title="1 of 4 branches missed.">            if (!(tipo instanceof Class&lt;?&gt; classe) || !classe.isRecord()) {</span>
-<span class="fc" id="L61">                return Optional.of(this);</span>
+<span class="pc bpc" id="L60" title="2 of 4 branches missed.">            if (!(tipo instanceof Class&lt;?&gt; classe) || !classe.isRecord()) {</span>
+<span class="nc" id="L61">                return Optional.of(this);</span>
             }
 <span class="fc" id="L63">            return Arrays.stream(classe.getRecordComponents())</span>
 <span class="fc" id="L64">                    .filter(componente -&gt; componente.getName().equals(nome))</span>
@@ -97,7 +97,7 @@ import tools.jackson.core.JacksonException.Reference;
 
         private String messaggioDi(Class&lt;?&gt; classe) {
 <span class="fc" id="L99">            JsonRigoroso regole = classe.getAnnotation(JsonRigoroso.class);</span>
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            return regole == null ? messaggio : regole.messaggio();</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">            return regole == null ? messaggio : regole.messaggio();</span>
         }
     }
 }

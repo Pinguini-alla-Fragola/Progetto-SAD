@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioAnagraficheOperatori.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ServizioAnagraficheOperatori.java</span></div><h1>ServizioAnagraficheOperatori.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.utenze.api.AnagraficheOperatoriApi;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.dominio.NomeCognome;
+
+/**
+ * Legge l'anagrafica di un operatore con una sola query: nome e cognome del profilo, oppure, per gli operatori senza
+ * campi separati, il nome dell'account diviso con {@link NomeCognome}.
+ */
+@Service
+class ServizioAnagraficheOperatori implements AnagraficheOperatoriApi {
+
+    private final JdbcClient jdbc;
+
+<span class="fc" id="L23">    ServizioAnagraficheOperatori(JdbcClient jdbc) {</span>
+<span class="fc" id="L24">        this.jdbc = jdbc;</span>
+<span class="fc" id="L25">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional&lt;AnagraficaOperatore&gt; anagrafica(UUID operatoreId) {
+<span class="fc" id="L30">        return jdbc.sql(&quot;&quot;&quot;</span>
+                        select a.nome as nome_account, p.nome, p.cognome, p.codice_fiscale from utenze_account a
+                        join utenze_profili_operatore p on p.account_id = a.id
+                        where a.id = :id and a.ruolo = :ruolo
+                        &quot;&quot;&quot;)
+<span class="fc" id="L35">                .param(&quot;id&quot;, operatoreId)</span>
+<span class="fc" id="L36">                .param(&quot;ruolo&quot;, RuoloUtente.OPERATORE.name())</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">                .query((riga, numero) -&gt; riga.getString(&quot;nome&quot;) == null</span>
+<span class="fc" id="L38">                        ? dividi(riga.getString(&quot;nome_account&quot;), riga.getString(&quot;codice_fiscale&quot;))</span>
+<span class="fc" id="L39">                        : new AnagraficaOperatore(riga.getString(&quot;nome&quot;), riga.getString(&quot;cognome&quot;),</span>
+<span class="fc" id="L40">                                riga.getString(&quot;codice_fiscale&quot;)))</span>
+<span class="fc" id="L41">                .optional();</span>
+    }
+
+    private static AnagraficaOperatore dividi(String nomeCompleto, String codiceFiscale) {
+<span class="fc" id="L45">        NomeCognome nome = NomeCognome.dividi(nomeCompleto, codiceFiscale);</span>
+<span class="fc" id="L46">        return new AnagraficaOperatore(nome.nome(), nome.cognome(), codiceFiscale);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

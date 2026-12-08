@@ -57,8 +57,8 @@ public interface FormaRisorsa {
      * @return forma dei codici ammessi
      */
     static FormaRisorsa codice(Collection&lt;String&gt; ammessi) {
-<span class="fc" id="L60">        Set&lt;String&gt; codici = Set.copyOf(ammessi);</span>
-<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        return valore -&gt; valore != null &amp;&amp; codici.contains(valore) ? valore : null;</span>
+<span class="nc" id="L60">        Set&lt;String&gt; codici = Set.copyOf(ammessi);</span>
+<span class="nc bnc" id="L61" title="All 4 branches missed.">        return valore -&gt; valore != null &amp;&amp; codici.contains(valore) ? valore : null;</span>
     }
 
     /** Conversione dei convertitori predefiniti di Spring, gli stessi che legano i parametri del percorso. */

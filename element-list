@@ -16,10 +16,10 @@ it.unina.picus.comunicazioni.interno.dominio
 it.unina.picus.comunicazioni.interno.integrazioni
 it.unina.picus.comunicazioni.interno.persistenza
 it.unina.picus.comunicazioni.web
-it.unina.picus.monitoraggio.api
 it.unina.picus.monitoraggio.interno
 it.unina.picus.monitoraggio.interno.applicazione
 it.unina.picus.monitoraggio.interno.dominio
+it.unina.picus.monitoraggio.interno.esportazione
 it.unina.picus.monitoraggio.interno.persistenza
 it.unina.picus.monitoraggio.web
 it.unina.picus.registro

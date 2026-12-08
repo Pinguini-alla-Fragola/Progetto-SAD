@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FinestreRettificaJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.persistenza</a> &gt; <span class="el_source">FinestreRettificaJpa.java</span></div><h1>FinestreRettificaJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.persistenza;
+
+import org.springframework.stereotype.Repository;
+
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
+import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleRettifica;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+
+/**
+ * Le due righe di regole delle rettifiche: {@code monitoraggio_rettifiche_schede} per le schede degli operatori e
+ * {@code monitoraggio_configurazione} per quelle delle OPT.
+ */
+@Repository
+class FinestreRettificaJpa implements FinestreRettifica {
+
+    private final RegoleRettificaSchedeRepository operatori;
+    private final ConfigurazioneMonitoraggioRepository opt;
+
+<span class="fc" id="L21">    FinestreRettificaJpa(RegoleRettificaSchedeRepository operatori, ConfigurazioneMonitoraggioRepository opt) {</span>
+<span class="fc" id="L22">        this.operatori = operatori;</span>
+<span class="fc" id="L23">        this.opt = opt;</span>
+<span class="fc" id="L24">    }</span>
+
+    @Override
+    public RegoleRettifica regole(TipoScheda tipo) {
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        return regole(tipo == TipoScheda.OPERATORE ? operatori.unica() : opt.unica());</span>
+    }
+
+    @Override
+    public FinestraCorrezioni bloccaPerRettifica(TipoScheda tipo) {
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        return (tipo == TipoScheda.OPERATORE</span>
+<span class="fc" id="L34">                ? operatori.bloccaPerRettifica().orElseThrow(RegoleRettificaSchedeRepository::assente)</span>
+<span class="fc" id="L35">                : opt.bloccaPerRettifica().orElseThrow(ConfigurazioneMonitoraggioRepository::assente)).finestra();</span>
+    }
+
+    @Override
+    public RegoleRettifica aggiorna(TipoScheda tipo, long revisioneAttesa, FinestraCorrezioni finestra) {
+        // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        FinestraRettificaJpa salvate = tipo == TipoScheda.OPERATORE</span>
+<span class="fc" id="L42">                ? operatori.bloccaInScrittura().orElseThrow(RegoleRettificaSchedeRepository::assente)</span>
+<span class="fc" id="L43">                : opt.bloccaInScrittura().orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (salvate.getVersioneRecord() != revisioneAttesa) {</span>
+<span class="fc" id="L45">            throw new ConflittoMonitoraggioException(&quot;Le regole sono cambiate. Ricaricale prima di salvarle.&quot;);</span>
+        }
+<span class="fc" id="L47">        salvate.aggiornaCorrezioni(finestra.abilitate(), finestra.scadenza());</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
+<span class="fc" id="L49">            operatori.flush();</span>
+        } else {
+<span class="fc" id="L51">            opt.flush();</span>
+        }
+<span class="fc" id="L53">        return regole(salvate);</span>
+    }
+
+    private static RegoleRettifica regole(FinestraRettificaJpa salvate) {
+<span class="fc" id="L57">        return new RegoleRettifica(salvate.finestra(), salvate.getVersioneRecord());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

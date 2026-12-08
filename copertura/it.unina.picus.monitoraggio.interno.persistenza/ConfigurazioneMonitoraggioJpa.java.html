@@ -6,7 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Unica riga di configurazione del monitoraggio, con le regole delle rettifiche dei conteggi OPT. */
+/** Unica riga di configurazione del monitoraggio, con le regole delle rettifiche delle schede delle OPT. */
 @Entity
 @Table(name = &quot;monitoraggio_configurazione&quot;)
 public class ConfigurazioneMonitoraggioJpa extends FinestraRettificaJpa {
@@ -21,8 +21,8 @@ public class ConfigurazioneMonitoraggioJpa extends FinestraRettificaJpa {
 <span class="fc" id="L21">    protected ConfigurazioneMonitoraggioJpa() {}</span>
 
     public ConfigurazioneMonitoraggioJpa(Short id, boolean correzioniAbilitate, Instant scadenzaCorrezioni) {
-<span class="fc" id="L24">        super(correzioniAbilitate, scadenzaCorrezioni);</span>
-<span class="fc" id="L25">        this.id = id;</span>
-<span class="fc" id="L26">    }</span>
+<span class="nc" id="L24">        super(correzioniAbilitate, scadenzaCorrezioni);</span>
+<span class="nc" id="L25">        this.id = id;</span>
+<span class="nc" id="L26">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

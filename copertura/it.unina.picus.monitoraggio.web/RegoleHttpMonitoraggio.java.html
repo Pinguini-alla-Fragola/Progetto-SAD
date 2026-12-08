@@ -7,31 +7,27 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli richiesti dai percorsi di monitoraggio: conteggi delle OPT, configurazione e schede degli operatori. */
+/**
+ * Ruoli richiesti dai percorsi del monitoraggio. Operatori e OPT compilano e rettificano la propria scheda; il Banco
+ * legge e scarica le schede, riepiloga i trimestri e decide le regole delle rettifiche. Che una scheda sia di chi la
+ * chiede lo controllano i casi d'uso.
+ */
 @Component
-<span class="fc" id="L12">class RegoleHttpMonitoraggio implements RegoleHttpModulo {</span>
+<span class="fc" id="L16">class RegoleHttpMonitoraggio implements RegoleHttpModulo {</span>
+
+    private static final String SCHEDE = SchedeController.PERCORSO;
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
-        // Conteggi trimestrali OPT (#43)
-<span class="fc" id="L18">        regole.requestMatchers(HttpMethod.POST, &quot;/api/monitoraggio/conteggi-opt&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L19">                .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/conteggi-opt&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L20">                .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/conteggi-opt/rettifica&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L21">                .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/categorie&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L22">                .requestMatchers(&quot;/api/monitoraggio/schede-operatore&quot;,</span>
-                        &quot;/api/monitoraggio/schede-operatore/modulo&quot;,
-<span class="fc" id="L24">                        &quot;/api/monitoraggio/schede-operatore/mie&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L25">                .requestMatchers(&quot;/api/monitoraggio/configurazione-opt&quot;,</span>
-<span class="fc" id="L26">                        &quot;/api/monitoraggio/configurazione-schede&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(&quot;/api/monitoraggio/tracciati/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-                // Prima della regola con il carattere jolly, che darebbe le ricevute anche agli operatori.
-<span class="fc" id="L29">                .requestMatchers(&quot;/api/monitoraggio/schede-operatore/ricevute&quot;,</span>
-<span class="fc" id="L30">                        &quot;/api/monitoraggio/schede-operatore/ricevute/riepilogo&quot;).hasRole(&quot;BANCO&quot;)</span>
-                // Rettifiche (#415): solo il titolare, il Banco consulta la scheda ma non la cambia.
-<span class="fc" id="L32">                .requestMatchers(&quot;/api/monitoraggio/schede-operatore/rettifica&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L33">                .requestMatchers(HttpMethod.PUT, &quot;/api/monitoraggio/schede-operatore/*&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L34">                .requestMatchers(&quot;/api/monitoraggio/schede-operatore/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L23">        regole.requestMatchers(&quot;/api/monitoraggio/configurazione-opt&quot;,</span>
+                        &quot;/api/monitoraggio/configurazione-schede&quot;,
+<span class="fc" id="L25">                        &quot;/api/monitoraggio/trimestri/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L26">                .requestMatchers(HttpMethod.POST, SCHEDE).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
+<span class="fc" id="L27">                .requestMatchers(HttpMethod.PUT, SCHEDE + &quot;/*&quot;).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
+<span class="fc" id="L28">                .requestMatchers(HttpMethod.GET, SCHEDE + &quot;/modulo&quot;, SCHEDE + &quot;/mie&quot;).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
+<span class="fc" id="L29">                .requestMatchers(HttpMethod.GET, SCHEDE + &quot;/*&quot;, SCHEDE + &quot;/*/excel&quot;)</span>
+<span class="fc" id="L30">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPERATORE&quot;, &quot;OPT&quot;);</span>
+<span class="fc" id="L31">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

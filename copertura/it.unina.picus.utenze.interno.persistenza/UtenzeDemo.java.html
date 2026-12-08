@@ -55,60 +55,62 @@ class UtenzeDemo implements ApplicationRunner {
 
 <span class="fc" id="L56">        String operatore = &quot;operatore@picus.test&quot;;</span>
 <span class="fc" id="L57">        creaAccount(operatore, &quot;Operatore Demo&quot;, &quot;OPERATORE&quot;, hash);</span>
-<span class="fc" id="L58">        jdbc.update(&quot;&quot;&quot;</span>
-                insert into utenze_profili_operatore (account_id, tipologia, comune_codice)
-                select id, 'INTERNO_BANCO', 'napoli'
+        // Con il codice fiscale l'operatore della demo può inviare la scheda trimestrale; un codice già registrato resta.
+<span class="fc" id="L59">        jdbc.update(&quot;&quot;&quot;</span>
+                insert into utenze_profili_operatore (account_id, tipologia, comune_codice, codice_fiscale)
+                select id, 'INTERNO_BANCO', 'napoli', 'DMOPTR80A01F839O'
                 from utenze_account where email = ? and ruolo = 'OPERATORE'
-                on conflict (account_id) do nothing
+                on conflict (account_id) do update set codice_fiscale = coalesce(
+                    utenze_profili_operatore.codice_fiscale, excluded.codice_fiscale)
                 &quot;&quot;&quot;, operatore);
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (cambiata) {</span>
-<span class="fc" id="L65">            allineaPassword(hash);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (cambiata) {</span>
+<span class="fc" id="L67">            allineaPassword(hash);</span>
         }
-<span class="fc" id="L67">    }</span>
+<span class="fc" id="L69">    }</span>
 
     private void creaOpt(String email, String nome, String codiceStruttura, String comune, String hash) {
-<span class="fc" id="L70">        creaAccount(email, nome, &quot;OPT&quot;, hash);</span>
-<span class="fc" id="L71">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L72">        creaAccount(email, nome, &quot;OPT&quot;, hash);</span>
+<span class="fc" id="L73">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
                 select id, ?, ?
                 from utenze_account where email = ? and ruolo = 'OPT'
                 on conflict (account_id) do nothing
                 &quot;&quot;&quot;, codiceStruttura, comune, email);
-<span class="fc" id="L77">    }</span>
+<span class="fc" id="L79">    }</span>
 
     private void creaAccount(String email, String nome, String ruolo, String hash) {
-<span class="fc" id="L80">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L82">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
                 values (?, ?, ?, ?, ?, 'ATTIVO')
                 on conflict ((lower(email))) do nothing
-<span class="fc" id="L84">                &quot;&quot;&quot;, UUID.randomUUID(), email, hash, nome, ruolo);</span>
-<span class="fc" id="L85">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L86">                &quot;&quot;&quot;, UUID.randomUUID(), email, hash, nome, ruolo);</span>
+<span class="fc" id="L87">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into picus_demo.account_di_prova (account_id)
                 select id from utenze_account where email = ? and ruolo = ?
                 on conflict do nothing
                 &quot;&quot;&quot;, email, ruolo);
-<span class="fc" id="L90">    }</span>
+<span class="fc" id="L92">    }</span>
 
     private void allineaPassword(String nuovoHash) {
-<span class="fc" id="L93">        var accountDemo = jdbc.query(&quot;&quot;&quot;</span>
+<span class="fc" id="L95">        var accountDemo = jdbc.query(&quot;&quot;&quot;</span>
                 select a.id, a.password_hash from picus_demo.account_di_prova d
                 join utenze_account a on a.id = d.account_id
                 where a.password_hash is not null or a.stato = 'ATTIVO'
                 order by a.id for update of a
-<span class="fc" id="L98">                &quot;&quot;&quot;, (rs, i) -&gt; new Credenziali(rs.getObject(&quot;id&quot;, UUID.class), rs.getString(&quot;password_hash&quot;)));</span>
-<span class="fc" id="L99">        Instant ora = Instant.now();</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        for (Credenziali account : accountDemo) {</span>
-<span class="pc bpc" id="L101" title="2 of 6 branches missed.">            if (account.hash() == null || (!nuovoHash.equals(account.hash()) &amp;&amp; !encoder.matches(password, account.hash()))) {</span>
-<span class="fc" id="L102">                accounts.aggiornaHash(account.id(), nuovoHash);</span>
-<span class="fc" id="L103">                recuperi.invalidaTokenAttiviPerAccount(account.id(), ora);</span>
+<span class="fc" id="L100">                &quot;&quot;&quot;, (rs, i) -&gt; new Credenziali(rs.getObject(&quot;id&quot;, UUID.class), rs.getString(&quot;password_hash&quot;)));</span>
+<span class="fc" id="L101">        Instant ora = Instant.now();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        for (Credenziali account : accountDemo) {</span>
+<span class="pc bpc" id="L103" title="2 of 6 branches missed.">            if (account.hash() == null || (!nuovoHash.equals(account.hash()) &amp;&amp; !encoder.matches(password, account.hash()))) {</span>
+<span class="fc" id="L104">                accounts.aggiornaHash(account.id(), nuovoHash);</span>
+<span class="fc" id="L105">                recuperi.invalidaTokenAttiviPerAccount(account.id(), ora);</span>
             }
-<span class="fc" id="L105">        }</span>
-<span class="fc" id="L106">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L107">        }</span>
+<span class="fc" id="L108">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into picus_demo.credenziali (singleton, password_hash) values (true, ?)
                 on conflict (singleton) do update set password_hash = excluded.password_hash
                 &quot;&quot;&quot;, nuovoHash);
-<span class="fc" id="L110">    }</span>
+<span class="fc" id="L112">    }</span>
 
-<span class="fc" id="L112">    private record Credenziali(UUID id, String hash) {}</span>
+<span class="fc" id="L114">    private record Credenziali(UUID id, String hash) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

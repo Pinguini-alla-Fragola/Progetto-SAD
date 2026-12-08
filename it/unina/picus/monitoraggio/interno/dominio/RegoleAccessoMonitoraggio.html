@@ -57,20 +57,13 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#SOLO_BANCO" tabindex="0">SOLO_BANCO</a></li>
-<li><a href="#E_BANCO" tabindex="0">E_BANCO</a></li>
-</ol>
-</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#verificaGestioneConfigurazione(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaGestioneConfigurazione(IdentitaAutenticata)</a></li>
-<li><a href="#titolare(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">titolare(RuoloUtente)</a></li>
-<li><a href="#richiediRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set,java.lang.String)" tabindex="0">richiediRuolo(IdentitaAutenticata, Set, String)</a></li>
-<li><a href="#richiediRelazione(java.util.function.BiPredicate,it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">richiediRelazione(BiPredicate, IdentitaAutenticata, UUID, String)</a></li>
+<li><a href="#verificaCompilatore(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaCompilatore(IdentitaAutenticata)</a></li>
+<li><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaBanco(IdentitaAutenticata)</a></li>
+<li><a href="#verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaConsultazione(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#verificaRettifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaRettifica(IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -88,36 +81,16 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">RegoleAccessoMonitoraggio</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Controlli comuni alle regole di accesso del monitoraggio: identità completa, ruolo ammesso e relazione
-con la risorsa richiesta. <a href="RegoleAccessoScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>RegoleAccessoScheda</code></a> e <a href="RegoleAccessoConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>RegoleAccessoConteggi</code></a> li compongono.
+<div class="block">Regole di accesso alle schede trimestrali. La scheda di un operatore contiene dati personali, contrattuali ed
+economici: la invia e la rettifica solo il titolare, la consultano il titolare e il Banco. Lo stesso vale per i
+conteggi di una OPT. L'identità arriva dalla sessione e il titolare dai dati salvati, mai da parametri del client.
 
-<p>La classe resta nel modulo, e non in <code>shared</code>, perché usa i ruoli di <code>utenze.api</code>.
-Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. Un accesso non consentito
-lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link"><code>SecurityException</code></a>, che il livello web traduce in <code>403</code> senza restituire dati.</div>
+<p>Ciò che non è espressamente consentito è negato e un'identità incompleta non ha mai accesso. Un accesso non
+consentito lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link"><code>SecurityException</code></a>, che il livello web traduce in <code>403</code> senza restituire dati.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BiPredicate.html" title="class or interface in java.util.function" class="external-link">BiPredicate</a><wbr>&lt;<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second even-row-color"><code><a href="#E_BANCO" class="member-name-link">E_BANCO</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Il Banco, qualunque sia la risorsa richiesta.</div>
-</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</code></div>
-<div class="col-second odd-row-color"><code><a href="#SOLO_BANCO" class="member-name-link">SOLO_BANCO</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
-</div>
-</section>
-</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -129,29 +102,27 @@ lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/jav
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiediRelazione(java.util.function.BiPredicate,it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">richiediRelazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BiPredicate.html" title="class or interface in java.util.function" class="external-link">BiPredicate</a>&lt;<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;politica,
- <a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Valuta la relazione con la risorsa solo su un'identità completa.</div>
+<div class="block">Riepilogo del trimestre, file scaricabili e regole delle rettifiche: riservati al Banco.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiediRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set,java.lang.String)" class="member-name-link">richiediRuolo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;&nbsp;ammessi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BiPredicate.html" title="class or interface in java.util.function" class="external-link">BiPredicate</a><wbr>&lt;<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#titolare(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">titolare</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaCompilatore(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaCompilatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Compilazione, invio, rettifica ed elenco delle proprie schede: operatori e OPT, ciascuno per sé.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Il titolare della risorsa: stesso ruolo e stesso account.</div>
+<div class="block">Consultazione di una scheda: il Banco oppure il titolare, e nessun altro.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaGestioneConfigurazione(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaGestioneConfigurazione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRettifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaRettifica</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Riserva al Banco la gestione della configurazione del monitoraggio: le versioni delle categorie di
-entrambi i tracciati e le regole di correzione dei conteggi.</div>
+<div class="block">Rettifica di una scheda: solo il titolare.</div>
 </div>
 </div>
 </div>
@@ -165,43 +136,34 @@ entrambi i tracciati e le regole di correzione dei conteggi.</div>
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="SOLO_BANCO">
-<h3>SOLO_BANCO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</span>&nbsp;<span class="element-name">SOLO_BANCO</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="E_BANCO">
-<h3>E_BANCO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BiPredicate.html" title="class or interface in java.util.function" class="external-link">BiPredicate</a>&lt;<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">E_BANCO</span></div>
-<div class="block">Il Banco, qualunque sia la risorsa richiesta. Il secondo argomento è il titolare della risorsa.</div>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="verificaGestioneConfigurazione(it.unina.picus.utenze.api.IdentitaAutenticata)">
-<h3>verificaGestioneConfigurazione</h3>
+<section class="detail" id="verificaCompilatore(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>verificaCompilatore</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaGestioneConfigurazione</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Riserva al Banco la gestione della configurazione del monitoraggio: le versioni delle categorie di
-entrambi i tracciati e le regole di correzione dei conteggi.</div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></span>&nbsp;<span class="element-name">verificaCompilatore</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Compilazione, invio, rettifica ed elenco delle proprie schede: operatori e OPT, ciascuno per sé.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dt>Returns:</dt>
+<dd>il tipo di scheda che l'attore compila</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore è il Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>verificaBanco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Riepilogo del trimestre, file scaricabili e regole delle rettifiche: riservati al Banco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
@@ -212,34 +174,37 @@ entrambi i tracciati e le regole di correzione dei conteggi.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="titolare(it.unina.picus.utenze.api.RuoloUtente)">
-<h3>titolare</h3>
+<section class="detail" id="verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>verificaConsultazione</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BiPredicate.html" title="class or interface in java.util.function" class="external-link">BiPredicate</a>&lt;<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">titolare</span><wbr><span class="parameters">(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
-<div class="block">Il titolare della risorsa: stesso ruolo e stesso account. Con titolare <code>null</code>, per esempio
-«tutte le OPT» o una scheda assente, il risultato è <code>false</code>, mai <code>true</code>.</div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaConsultazione</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</span></div>
+<div class="block">Consultazione di una scheda: il Banco oppure il titolare, e nessun altro.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>autoreId</code> - account titolare della scheda, oppure <code>null</code> se la scheda non esiste</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco né il titolare</dd>
+</dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="richiediRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set,java.lang.String)">
-<h3>richiediRuolo</h3>
+<section class="detail" id="verificaRettifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>verificaRettifica</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">richiediRuolo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;&nbsp;ammessi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="richiediRelazione(java.util.function.BiPredicate,it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">
-<h3>richiediRelazione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">richiediRelazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BiPredicate.html" title="class or interface in java.util.function" class="external-link">BiPredicate</a>&lt;<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;politica,
- <a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</span></div>
-<div class="block">Valuta la relazione con la risorsa solo su un'identità completa.</div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaRettifica</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</span></div>
+<div class="block">Rettifica di una scheda: solo il titolare. Chi non lo è riceve lo stesso rifiuto per la scheda di un altro e per
+una scheda che non esiste.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>autoreId</code> - account titolare della scheda, oppure <code>null</code> se la scheda non esiste</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il titolare</dd>
+</dl>
 </div>
 </section>
 </li>

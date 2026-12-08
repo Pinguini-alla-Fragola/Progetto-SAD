@@ -1,64 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RegoleAccessoMonitoraggio.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.dominio</a> &gt; <span class="el_source">RegoleAccessoMonitoraggio.java</span></div><h1>RegoleAccessoMonitoraggio.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.dominio;
 
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiPredicate;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
-import static it.unina.picus.shared.ControlloAccesso.richiedi;
-
 /**
- * Controlli comuni alle regole di accesso del monitoraggio: identità completa, ruolo ammesso e relazione
- * con la risorsa richiesta. {@link RegoleAccessoScheda} e {@link RegoleAccessoConteggi} li compongono.
+ * Regole di accesso alle schede trimestrali. La scheda di un operatore contiene dati personali, contrattuali ed
+ * economici: la invia e la rettifica solo il titolare, la consultano il titolare e il Banco. Lo stesso vale per i
+ * conteggi di una OPT. L'identità arriva dalla sessione e il titolare dai dati salvati, mai da parametri del client.
  *
- * &lt;p&gt;La classe resta nel modulo, e non in {@code shared}, perché usa i ruoli di {@code utenze.api}.
- * Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. Un accesso non consentito
- * lancia {@link SecurityException}, che il livello web traduce in {@code 403} senza restituire dati.
+ * &lt;p&gt;Ciò che non è espressamente consentito è negato e un'identità incompleta non ha mai accesso. Un accesso non
+ * consentito lancia {@link SecurityException}, che il livello web traduce in {@code 403} senza restituire dati.
  */
 public final class RegoleAccessoMonitoraggio {
-
-<span class="fc" id="L22">    static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
-
-    /** Il Banco, qualunque sia la risorsa richiesta. Il secondo argomento è il titolare della risorsa. */
-<span class="fc" id="L25">    static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; E_BANCO =</span>
-<span class="fc bfc" id="L26" title="All 2 branches covered.">            (attore, titolareId) -&gt; attore.ruolo() == RuoloUtente.BANCO;</span>
 
     private RegoleAccessoMonitoraggio() {
     }
 
     /**
-     * Riserva al Banco la gestione della configurazione del monitoraggio: le versioni delle categorie di
-     * entrambi i tracciati e le regole di correzione dei conteggi.
+     * Compilazione, invio, rettifica ed elenco delle proprie schede: operatori e OPT, ciascuno per sé.
+     *
+     * @param attore identità verificata della sessione
+     * @return il tipo di scheda che l'attore compila
+     * @throws SecurityException se l'identità è incompleta o l'attore è il Banco
+     */
+    public static TipoScheda verificaCompilatore(IdentitaAutenticata attore) {
+<span class="fc" id="L29">        richiedi(completa(attore), &quot;Operazione riservata a operatori e OPT&quot;);</span>
+<span class="fc" id="L30">        return TipoScheda.di(attore.ruolo())</span>
+<span class="fc" id="L31">                .orElseThrow(() -&gt; new SecurityException(&quot;Operazione riservata a operatori e OPT&quot;));</span>
+    }
+
+    /**
+     * Riepilogo del trimestre, file scaricabili e regole delle rettifiche: riservati al Banco.
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
      */
-    public static void verificaGestioneConfigurazione(IdentitaAutenticata attore) {
-<span class="fc" id="L39">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L40">    }</span>
+    public static void verificaBanco(IdentitaAutenticata attore) {
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        richiedi(completa(attore) &amp;&amp; attore.ruolo() == RuoloUtente.BANCO, &quot;Operazione riservata al Banco&quot;);</span>
+<span class="fc" id="L42">    }</span>
 
     /**
-     * Il titolare della risorsa: stesso ruolo e stesso account. Con titolare {@code null}, per esempio
-     * «tutte le OPT» o una scheda assente, il risultato è {@code false}, mai {@code true}.
+     * Consultazione di una scheda: il Banco oppure il titolare, e nessun altro.
+     *
+     * @param attore identità verificata della sessione
+     * @param autoreId account titolare della scheda, oppure {@code null} se la scheda non esiste
+     * @throws SecurityException se l'attore non è il Banco né il titolare
      */
-    static BiPredicate&lt;IdentitaAutenticata, UUID&gt; titolare(RuoloUtente ruolo) {
-<span class="fc bfc" id="L47" title="All 4 branches covered.">        return (attore, titolareId) -&gt; attore.ruolo() == ruolo &amp;&amp; attore.accountId().equals(titolareId);</span>
+    public static void verificaConsultazione(IdentitaAutenticata attore, UUID autoreId) {
+<span class="fc bfc" id="L52" title="All 6 branches covered.">        richiedi(completa(attore) &amp;&amp; (attore.ruolo() == RuoloUtente.BANCO || titolare(attore, autoreId)),</span>
+                &quot;Accesso negato alla scheda&quot;);
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * Rettifica di una scheda: solo il titolare. Chi non lo è riceve lo stesso rifiuto per la scheda di un altro e per
+     * una scheda che non esiste.
+     *
+     * @param attore identità verificata della sessione
+     * @param autoreId account titolare della scheda, oppure {@code null} se la scheda non esiste
+     * @throws SecurityException se l'attore non è il titolare
+     */
+    public static void verificaRettifica(IdentitaAutenticata attore, UUID autoreId) {
+<span class="fc bfc" id="L65" title="All 4 branches covered.">        richiedi(completa(attore) &amp;&amp; titolare(attore, autoreId), &quot;Solo chi ha inviato la scheda può rettificarla&quot;);</span>
+<span class="fc" id="L66">    }</span>
+
+    private static boolean titolare(IdentitaAutenticata attore, UUID autoreId) {
+<span class="fc bfc" id="L69" title="All 4 branches covered.">        return attore.ruolo() != RuoloUtente.BANCO &amp;&amp; attore.accountId().equals(autoreId);</span>
     }
 
-    static void richiediRuolo(IdentitaAutenticata attore, Set&lt;RuoloUtente&gt; ammessi, String messaggio) {
-<span class="fc bfc" id="L51" title="All 4 branches covered.">        richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
-<span class="fc" id="L52">    }</span>
-
-    /** Valuta la relazione con la risorsa solo su un'identità completa. */
-    static void richiediRelazione(BiPredicate&lt;IdentitaAutenticata, UUID&gt; politica, IdentitaAutenticata attore,
-                                  UUID titolareId, String messaggio) {
-<span class="fc bfc" id="L57" title="All 4 branches covered.">        richiedi(identitaCompleta(attore) &amp;&amp; politica.test(attore, titolareId), messaggio);</span>
-<span class="fc" id="L58">    }</span>
-
-    private static boolean identitaCompleta(IdentitaAutenticata attore) {
-<span class="fc bfc" id="L61" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
+    private static boolean completa(IdentitaAutenticata attore) {
+<span class="fc bfc" id="L73" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
     }
+
+    private static void richiedi(boolean consentito, String messaggio) {
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (!consentito) {</span>
+<span class="fc" id="L78">            throw new SecurityException(messaggio);</span>
+        }
+<span class="fc" id="L80">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

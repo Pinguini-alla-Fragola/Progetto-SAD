@@ -68,7 +68,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="package-signature">package <span class="element-name">it.unina.picus.monitoraggio.interno.dominio</span></div>
 <section class="package-description" id="package-description">
-<div class="block">Regole di accesso del monitoraggio e contratti di lettura delle schede personali.</div>
+<div class="block">Scheda trimestrale sul modello del committente: dati, regole di compilazione e di accesso, finestre delle
+rettifiche e porte verso la persistenza.</div>
 </section>
 </div>
 <section class="summary">
@@ -87,9 +88,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color">
 <div class="block">Casi d'uso del modulo Monitoraggio.</div>
 </div>
-<div class="col-first even-row-color"><a href="../persistenza/package-summary.html">it.unina.picus.monitoraggio.interno.persistenza</a></div>
+<div class="col-first even-row-color"><a href="../esportazione/package-summary.html">it.unina.picus.monitoraggio.interno.esportazione</a></div>
 <div class="col-last even-row-color">
-<div class="block">Persistenza delle schede personali e proiezioni per la consultazione e la rendicontazione.</div>
+<div class="block">File Excel del monitoraggio, compilati sui modelli del committente: la scheda dell'operatore, quella delle OPT e i
+totali del trimestre.</div>
+</div>
+<div class="col-first odd-row-color"><a href="../persistenza/package-summary.html">it.unina.picus.monitoraggio.interno.persistenza</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Persistenza delle schede trimestrali e delle regole delle rettifiche, con le somme per il riepilogo del Banco.</div>
 </div>
 </div>
 </div>
@@ -101,189 +107,133 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Porta di persistenza e consultazione delle schede personali già inviate.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ArchivioSchedeOperatore.SchedaBloccata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore.SchedaBloccata</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Scheda bloccata per una rettifica.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ArchivioSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Porta di lettura delle schede registrate dal caso d'uso di invio (#58).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ArchivioSchedeRendicontabili.VersioneInviata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili.VersioneInviata</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Dati di un invio accettato, proiettati per il riepilogo.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Porta applicativa per il ciclo di vita delle versioni di categorie (bozze e pubblicazione per trimestre)
-dei tracciati di monitoraggio (#246, #172, #41).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ArchivioVersioniCategorie.Assegnazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie.Assegnazione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Metadati della versione assegnata a un trimestre.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="BozzaCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">BozzaCategorie</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Regole di una bozza di categorie, in un solo punto: controllo delle voci richieste dal Banco, valori predefiniti
-(definizione uguale alla descrizione, ordine di inserimento, codici generati) e controllo della versione.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="BozzaCategorie.VoceRichiesta.html" title="class in it.unina.picus.monitoraggio.interno.dominio">BozzaCategorie.VoceRichiesta</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Voce di categoria come la indica il Banco: i campi facoltativi assumono i valori predefiniti.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="CategorieOptRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieOptRendicontabili</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Porta di lettura per trimestre delle configurazioni di categoria rendicontabili
-dei conteggi trimestrali TM-OPT-01 (#172, #41).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Porta di lettura per trimestre delle configurazioni di categoria rendicontabili
-della scheda personale TM-OP-01 (#181, #41).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="CodiceMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.dominio">CodiceMonitoraggio</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Formato dei codici del monitoraggio: codici di versione e codici delle voci di entrambi i tracciati.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Configurazione delle categorie risolta per un singolo trimestre e tracciato (#181, #41).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConfigurazioneTrimestre.LegacyProvvisoria.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre.LegacyProvvisoria</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="Anagrafica.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Anagrafica</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Configurazione storica associata al tracciato provvisorio <code>v0.1</code> per i soli
-periodi già rendicontati prima della migrazione.</div>
+<div class="block">Dati dell'operatore che la scheda copia dall'account al momento dell'invio: il client non li manda e una modifica
+successiva del profilo non cambia le schede già inviate.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfigurazioneTrimestre.NonConfigurata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre.NonConfigurata</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Trimestre privo di associazione nella tabella delle configurazioni.</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Schede inviate: una per account e trimestre, con i dati della versione in vigore.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConfigurazioneTrimestre.Pubblicata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre.Pubblicata</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="Attivita.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Configurazione pubblicata e immutabile assegnata al trimestre.</div>
+<div class="block">Numeri dell'attività del trimestre, uguali per operatori e OPT, raggruppati come nel modello del committente.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="ConflittoMonitoraggioException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConflittoMonitoraggioException</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab5">
-<div class="block">Segnala l'assenza di una configurazione pubblicata per un trimestre che la richiede.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="ConfigurazioneTrimestreGiaPubblicataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreGiaPubblicataException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
-<div class="block">Segnala che il trimestre ha già una versione assegnata per il tracciato (#246).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="ConfigurazioneTrimestreIncompatibileException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreIncompatibileException</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab5">
-<div class="block">Segnala che la versione da assegnare non include tutte le voci già dichiarate nel trimestre.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="ConflittoMonitoraggioException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConflittoMonitoraggioException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">Comando in conflitto con i dati registrati, per esempio una revisione superata o una correzione non più
 ammessa.</div>
 </div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Dati che chi compila la scheda invia al primo invio e a ogni rettifica.</div>
+</div>
 <div class="col-first odd-row-color class-summary class-summary-tab5"><a href="DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab5">
-<div class="block">Errori di validazione della scheda, indicizzati per nome del campo.</div>
+<div class="block">Dati da correggere, indicizzati per percorso del campo nel corpo JSON.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="DichiarazioniTracciato.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">DichiarazioniTracciato</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Dichiarazioni già registrate con un tracciato: i periodi rendicontati e i codici di categoria usati.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="FinestraCorrezioni.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Finestra in cui il Banco ammette le correzioni di dati già inviati, conteggi OPT o schede degli operatori: le
-correzioni devono essere abilitate e, se il Banco ha fissato una scadenza, non ancora scadute.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="FinestraCorrezioni.Rifiuti.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni.Rifiuti</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="Destinatari.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Destinatari</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Messaggi per l'utente quando la finestra non ammette la correzione.</div>
+<div class="block">Destinatari finali del trimestre per sesso: il loro totale è il numero dei destinatari finali.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DiCui.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DiCui</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Destinatari finali con caratteristiche che possono sovrapporsi: ciascun numero conta persone già incluse nel totale.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ErroriCampi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ErroriCampi</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Raccoglie gli errori di una scheda per campo, il primo per ciascun campo, e li segnala tutti insieme.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="FasceEta.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FasceEta</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Destinatari finali per fascia d'età.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="FinestraCorrezioni.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Finestra in cui il Banco ammette le rettifiche delle schede già inviate, degli operatori o delle OPT: le rettifiche
+devono essere abilitate e, se il Banco ha fissato una scadenza, non ancora scadute.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab3"><a href="FinestraCorrezioni.Stato.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni.Stato</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab3">
 <div class="block">Stato della finestra in un istante.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LimitiCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">LimitiCategorie</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Limiti delle versioni di categorie e delle loro voci, gli stessi dei vincoli dello schema (V26).</div>
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="FinestreRettifica.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">FinestreRettifica</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="block">Regole delle rettifiche salvate dal Banco: una finestra per le schede degli operatori e una per quelle delle OPT.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LimitiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">LimitiScheda</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Limiti dei campi della scheda personale, gli stessi delle colonne di <code>monitoraggio_schede_operatore</code> (V23).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PeriodoRendicontazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">PeriodoRendicontazione</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">L'unica regola del periodo di rendicontazione, uguale per schede, conteggi e configurazione delle categorie:
-anno tra <a href="PeriodoRendicontazione.html#ANNO_MINIMO">2000</a> e <a href="PeriodoRendicontazione.html#ANNO_MASSIMO">2100</a> e trimestre tra 1 e 4.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegolaVociConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegolaVociConteggi</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Controlla le voci di un invio di conteggi trimestrali prima di salvarle: misura esistente, voce ammessa nel
-trimestre, valore non negativo e nessuna voce ripetuta per la stessa misura.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleAccessoConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleAccessoConteggi</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Regole di accesso ai conteggi trimestrali delle OPT (#28, criterio 5).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegoleAccessoMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleAccessoMonitoraggio</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Controlli comuni alle regole di accesso del monitoraggio: identità completa, ruolo ammesso e relazione
-con la risorsa richiesta.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleAccessoScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleAccessoScheda</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Regole di accesso alle schede personali degli operatori (#28, criteri 4 e 5).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="Inquadramento.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Inquadramento</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Ricerca negli elenchi delle schede personali, applicata dal database a tutto l'elenco e non solo alla pagina
-mostrata.</div>
+<div class="block">Dati che l'operatore dichiara una volta e che la scheda successiva propone di nuovo.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="RicercaSchede.ParolaScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede.ParolaScheda</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Una parola cercata nell'identificativo e nel periodo della scheda e, se l'elenco li mostra, nel titolare.</div>
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="Livello.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Livello</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="block">Area e livello di inquadramento previsti dal modello del committente.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="Nuclei.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Nuclei</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Nuclei familiari del trimestre.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleAccessoMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleAccessoMonitoraggio</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Regole di accesso alle schede trimestrali.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleRettifica</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Regole di una finestra di rettifica come le salva il Banco, con la revisione che fa rifiutare il salvataggio di chi
+ha letto regole nel frattempo cambiate.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleScheda</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Regole della scheda, uguali al primo invio e nelle rettifiche.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab5"><a href="RisorsaMonitoraggioNonTrovataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RisorsaMonitoraggioNonTrovataException</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Versione, organizzazione o dato richiesto inesistente.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="SchedaGiaInviataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Scheda inviata, con i dati della versione in vigore.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="SchedaGiaInviataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Esito del primo invio se l'account ha già registrato una scheda nello stesso periodo.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="StatoVersioneCategorie.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">StatoVersioneCategorie</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Riferimenti di una scheda, senza i dati: bastano agli elenchi.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab3">
-<div class="block">Stato del ciclo di vita di una versione di categorie per il monitoraggio.</div>
+<div class="block">Le sette tipologie contrattuali del modello del committente, nello stesso ordine.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab3"><a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab3">
-<div class="block">Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41, #172).</div>
+<div class="block">Le tre figure professionali del modello del committente.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TracciatoSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TracciatoSchedaOperatore</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Tracciato provvisorio di primo invio TM-OP-01.</div>
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab3">
+<div class="block">Chi compila la scheda: l'operatore la invia completa, la OPT solo con i numeri dell'attività.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TracciatoSchedaOperatore.Campo.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TracciatoSchedaOperatore.Campo</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Campo del modulo compilabile.</div>
+<div class="block">Somme delle schede in vigore in un trimestre: per una scheda rettificata conta solo l'ultima versione.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TotaliTrimestre.OreTipologia.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.OreTipologia</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TotaliTrimestre.Somme.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.Somme</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Versione delle categorie di un tracciato di monitoraggio (#41, #181).</div>
+<div class="block">Trimestre di rendicontazione: anno tra <a href="Trimestre.html#ANNO_MINIMO">2000</a> e <a href="Trimestre.html#ANNO_MASSIMO">2100</a>, numero da 1 a 4.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="VersioneCategorieImmutabileException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorieImmutabileException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
-<div class="block">Segnala il tentativo di modificare o ripubblicare una versione di categorie non più in bozza (#246).</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Versione <code>LEGACY v0.1</code> di ogni tracciato, creata dalle migrazioni: le sue voci valgono nel regime
-transitorio, finché il Banco non pubblica la prima versione del tracciato (#43, #181).</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Singola voce di una versione di categorie del monitoraggio (#41, #181).</div>
+<div class="block">Versione in vigore di una scheda: 1 al primo invio, poi una in più per ogni rettifica accettata.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab3">
+<div class="block">I numeri dell'attività nell'ordine del modello del committente: le righe dei totali e dei file scaricati.</div>
 </div>
 </div>
 </div>

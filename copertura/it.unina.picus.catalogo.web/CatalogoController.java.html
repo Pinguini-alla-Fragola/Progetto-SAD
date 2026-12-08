@@ -92,8 +92,8 @@ public class CatalogoController {
      */
     @GetMapping(value = &quot;/misure&quot;, params = &quot;ids&quot;)
     public List&lt;Misura&gt; consultaMisure(IdentitaAutenticata attore, @RequestParam List&lt;Long&gt; ids) {
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (ids.size() &gt; MASSIMO_MISURE_IN_BLOCCO) {</span>
-<span class="fc" id="L96">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Troppe misure in una sola consultazione&quot;);</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (ids.size() &gt; MASSIMO_MISURE_IN_BLOCCO) {</span>
+<span class="nc" id="L96">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Troppe misure in una sola consultazione&quot;);</span>
         }
 <span class="fc" id="L98">        var trovate = catalogo.cercaMisure(ids);</span>
 <span class="fc" id="L99">        return ids.stream().distinct().map(trovate::get).filter(Objects::nonNull).toList();</span>
