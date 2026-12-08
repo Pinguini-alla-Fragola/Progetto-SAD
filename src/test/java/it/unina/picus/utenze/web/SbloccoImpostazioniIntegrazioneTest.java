@@ -1,9 +1,7 @@
 package it.unina.picus.utenze.web;
 
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -36,10 +34,11 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SbloccoImpostazioni;
 
 @IntegrazionePostgresql
 @TestPropertySource(properties = "picus.utenze.impostazioni-banco.password=" + SbloccoImpostazioniIntegrazioneTest.PASSWORD)
-@DisplayName("Sblocco delle impostazioni del Banco con la password delle impostazioni")
+@DisplayName("Sblocco delle impostazioni del Banco a ogni apertura, con la password delle impostazioni")
 class SbloccoImpostazioniIntegrazioneTest {
 
     static final String PASSWORD = "impostazioni-di-prova-42";
@@ -48,6 +47,8 @@ class SbloccoImpostazioniIntegrazioneTest {
     private static final String CONFIGURAZIONE = "/api/monitoraggio/configurazione-opt";
     private static final String REGOLE_SCHEDE = "/api/monitoraggio/configurazione-schede";
     private static final String PRIVACY = "/api/richieste/privacy";
+    private static final String REGISTRO = "/api/registro/operazioni";
+    private static final String PASSKEY = "/api/utenze/passkey";
 
     @Autowired
     private MockMvc mvc;
@@ -81,31 +82,47 @@ class SbloccoImpostazioniIntegrazioneTest {
         sessione.esegui(get(SBLOCCO)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.protezioneAttiva").value(true))
                 .andExpect(jsonPath("$.sbloccate").value(false))
+                .andExpect(jsonPath("$.passkey").value(false))
                 .andExpect(jsonPath("$.scadenza").doesNotExist())
-                .andExpect(jsonPath("$.secondiRimanenti").value(0))
-                .andExpect(jsonPath("$.minutiInattivita").value(15));
+                .andExpect(jsonPath("$.secondiRimanenti").doesNotExist());
         bloccata(sessione.esegui(get(CONFIGURAZIONE)));
         bloccata(sessione.esegui(get(REGOLE_SCHEDE)));
         bloccata(sessione.esegui(get(PRIVACY)));
+        bloccata(sessione.esegui(get(REGISTRO)));
+        bloccata(sessione.esegui(get(PASSKEY)));
         bloccata(sessione.modifica(put(CONFIGURAZIONE), "{\"correzioniAbilitate\": true, \"versioneRecord\": 0}"));
         bloccata(sessione.modifica(put(PRIVACY), "{\"oscuramentoAttivo\": false, \"versioneRecord\": 0}"));
     }
 
     @Test
-    @DisplayName("La password giusta sblocca, cambia l'identificativo di sessione e apre le impostazioni")
+    @DisplayName("La password giusta dà la chiave dell'apertura e cambia l'identificativo di sessione")
     void passwordGiustaSblocca() throws Exception {
         Sessione sessione = accedi(banco);
         String primaId = sessione.id();
-        sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"" + PASSWORD + "\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sbloccate").value(true))
-                .andExpect(jsonPath("$.scadenza").isString())
-                .andExpect(jsonPath("$.secondiRimanenti").value(allOf(greaterThan(890), lessThanOrEqualTo(900))));
+        String chiave = sblocca(sessione);
+        assertEquals(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE, chiave.length());
         assertNotEquals(primaId, sessione.id());
+
+        sessione.usaChiave(chiave);
         sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
         sessione.esegui(get(REGOLE_SCHEDE)).andExpect(status().isOk());
         sessione.esegui(get(PRIVACY)).andExpect(status().isOk());
+        sessione.esegui(get(REGISTRO)).andExpect(status().isOk());
+        sessione.esegui(get(PASSKEY)).andExpect(status().isOk());
         sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(true));
+    }
+
+    @Test
+    @DisplayName("Senza la chiave la stessa sessione resta bloccata: ricaricare la pagina chiede un nuovo sblocco")
+    void senzaChiaveBloccata() throws Exception {
+        Sessione sessione = accedi(banco);
+        String chiave = sblocca(sessione);
+        bloccata(sessione.esegui(get(CONFIGURAZIONE)));
+        sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(false));
+        sessione.usaChiave("A".repeat(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE));
+        bloccata(sessione.esegui(get(CONFIGURAZIONE)));
+        sessione.usaChiave(chiave + chiave);
+        bloccata(sessione.esegui(get(CONFIGURAZIONE)));
     }
 
     @Test
@@ -114,7 +131,8 @@ class SbloccoImpostazioniIntegrazioneTest {
         Sessione sessione = accedi(banco);
         sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"non-e-questa-123\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.password").value(SbloccoImpostazioniController.MESSAGGIO_ERRATA));
+                .andExpect(jsonPath("$.campi.password").value(SbloccoImpostazioniController.MESSAGGIO_ERRATA))
+                .andExpect(jsonPath("$.chiave").doesNotExist());
         sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"  \"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.password").value("Scrivi la password delle impostazioni."));
@@ -140,22 +158,34 @@ class SbloccoImpostazioniIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("«Blocca» richiude subito le impostazioni e lo stato lo conferma; ripeterlo non è un errore")
+    @DisplayName("Uscendo la pagina annulla la sua chiave: le impostazioni si richiudono; ripeterlo non è un errore")
     void bloccaRichiude() throws Exception {
         Sessione sessione = accedi(banco);
-        sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"" + PASSWORD + "\"}").andExpect(status().isOk());
+        sessione.usaChiave(sblocca(sessione));
         sessione.modifica(delete(SBLOCCO), null).andExpect(status().isNoContent());
         bloccata(sessione.esegui(get(CONFIGURAZIONE)));
-        sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(false))
-                .andExpect(jsonPath("$.secondiRimanenti").value(0));
+        sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(false));
         sessione.modifica(delete(SBLOCCO), null).andExpect(status().isNoContent());
     }
 
     @Test
-    @DisplayName("«Blocca» senza token CSRF, da un'OPT o senza sessione non risponde come un blocco riuscito")
+    @DisplayName("Un nuovo sblocco, per esempio da un'altra scheda, sostituisce la chiave; l'uscita della vecchia non lo chiude")
+    void nuovoSbloccoSostituisce() throws Exception {
+        Sessione sessione = accedi(banco);
+        String prima = sblocca(sessione);
+        String seconda = sblocca(sessione);
+        sessione.usaChiave(prima);
+        bloccata(sessione.esegui(get(CONFIGURAZIONE)));
+        sessione.modifica(delete(SBLOCCO), null).andExpect(status().isNoContent());
+        sessione.usaChiave(seconda);
+        sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("L'annullamento senza token CSRF, da un'OPT o senza sessione non risponde come un blocco riuscito")
     void bloccaNonRiuscito() throws Exception {
         Sessione sessione = accedi(banco);
-        sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"" + PASSWORD + "\"}").andExpect(status().isOk());
+        sessione.usaChiave(sblocca(sessione));
         assertEquals(403, sessione.esegui(delete(SBLOCCO)).andReturn().getResponse().getStatus());
         sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
         diniegoSenzaCorpo(accedi(opt).modifica(delete(SBLOCCO), null));
@@ -165,39 +195,29 @@ class SbloccoImpostazioniIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Senza JavaScript il modulo di sblocco non si può inviare e non andrebbe mai in GET")
+    @DisplayName("La pagina arriva sempre bloccata, anche dopo uno sblocco; senza JavaScript il modulo non parte")
     void moduloSenzaJavaScript() throws Exception {
         Sessione sessione = accedi(banco);
+        sblocca(sessione);
         TestSecurityContextHolder.clearContext();
         String pagina = mvc.perform(get("/banco/dashboard").session(sessione.http).accept(MediaType.TEXT_HTML))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String modulo = trova(pagina, "<form[^>]*data-sblocco-form[^>]*>");
         assertTrue(modulo.contains("method=\"post\""), modulo);
         assertTrue(trova(pagina, "<input[^>]*id=\"sblocco-password\"[^>]*>").matches("(?s).*\\sdisabled[\\s>=].*"));
-        assertTrue(trova(pagina, "<button class=\"btn btn-primary\" type=\"submit\"[^>]*>Sblocca").contains("disabled"));
+        assertTrue(trova(pagina, "<button class=\"btn btn-primary btn-block\" type=\"submit\"[^>]*>Apri le impostazioni")
+                .contains("disabled"));
         assertTrue(trova(pagina, "<div[^>]*data-impostazioni-contenuto[^>]*>").contains("hidden"));
+        assertFalse(trova(pagina, "<section[^>]*data-sblocco-impostazioni[^>]*>").contains("hidden"));
+        assertFalse(pagina.contains("Blocca ora"));
     }
 
     @Test
-    @DisplayName("Il segnale di attività rinnova uno sblocco valido e non apre impostazioni bloccate né ad altri ruoli")
-    void attivita() throws Exception {
-        Sessione sessione = accedi(banco);
-        bloccata(sessione.modifica(post(SBLOCCO + "/attivita"), null));
-        sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"" + PASSWORD + "\"}").andExpect(status().isOk());
-        sessione.modifica(post(SBLOCCO + "/attivita"), null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.sbloccate").value(true))
-                .andExpect(jsonPath("$.scadenza").isString());
-        sessione.modifica(delete(SBLOCCO), null).andExpect(status().isNoContent());
-        bloccata(sessione.modifica(post(SBLOCCO + "/attivita"), null));
-        diniegoSenzaCorpo(accedi(opt).modifica(post(SBLOCCO + "/attivita"), null));
-    }
-
-    @Test
-    @DisplayName("Lo sblocco di una sessione non vale per un'altra sessione dello stesso Banco")
+    @DisplayName("La chiave di una sessione non apre un'altra sessione dello stesso Banco")
     void sbloccoPerSessione() throws Exception {
         Sessione prima = accedi(banco);
         Sessione seconda = accedi(banco);
-        prima.modifica(post(SBLOCCO + "/password"), "{\"password\": \"" + PASSWORD + "\"}").andExpect(status().isOk());
+        seconda.usaChiave(sblocca(prima));
         bloccata(seconda.esegui(get(CONFIGURAZIONE)));
     }
 
@@ -248,6 +268,15 @@ class SbloccoImpostazioniIntegrazioneTest {
         assertTrue(risposta.getContentAsString().isEmpty(), risposta.getContentAsString());
     }
 
+    /** Sblocca con la password delle impostazioni e restituisce la chiave dell'apertura. */
+    private static String sblocca(Sessione sessione) throws Exception {
+        String corpo = sessione.modifica(post(SBLOCCO + "/password"), "{\"password\": \"" + PASSWORD + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sbloccate").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(corpo, "$.chiave");
+    }
+
     private Sessione accedi(UUID account) throws Exception {
         String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, account);
         Sessione sessione = new Sessione();
@@ -263,13 +292,22 @@ class SbloccoImpostazioniIntegrazioneTest {
         private final MockHttpSession http = new MockHttpSession();
         private String intestazione;
         private String token;
+        private String chiave;
 
         String id() {
             return http.getId();
         }
 
+        /** La chiave che la pagina manda con le richieste seguenti, come fa dopo uno sblocco. */
+        void usaChiave(String nuova) {
+            chiave = nuova;
+        }
+
         ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
             TestSecurityContextHolder.clearContext();
+            if (chiave != null) {
+                richiesta.header(SbloccoImpostazioni.INTESTAZIONE, chiave);
+            }
             return mvc.perform(richiesta.session(http).accept(MediaType.APPLICATION_JSON));
         }
 
