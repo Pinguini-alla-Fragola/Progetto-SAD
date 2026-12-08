@@ -1,8 +1,14 @@
 package it.unina.picus.shared;
 
 import java.io.IOException;
+import java.net.URI;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -51,8 +57,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi e non ne conosce gli URL:
- * il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo e i ruoli richiesti dai
- * percorsi di ogni modulo arrivano dalle sue {@link RegoleHttpModulo}.
+ * il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo, i ruoli richiesti dai
+ * percorsi di ogni modulo arrivano dalle sue {@link RegoleHttpModulo} e gli host esterni letti dalle pagine dalle sue
+ * {@link ConnessioniEsterne}.
  */
 @Configuration
 @EnableWebSecurity
@@ -65,6 +72,8 @@ class SecurityConfig {
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'");
+
+    private static final Set<String> SCHEMI_WEB = Set.of("http", "https");
 
     /** Funzioni del browser non usate da PICUS: resta solo lo schermo intero, per la mappa degli erogatori. */
     private static final String PERMISSIONS_POLICY = String.join(", ",
@@ -193,7 +202,10 @@ class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
                                             RegistrazioneOperazioni registrazioneOperazioni,
                                             SbloccoImpostazioni sbloccoImpostazioni, JsonMapper json,
-                                            ObjectProvider<RegoleHttpModulo> moduli) throws Exception {
+                                            ObjectProvider<RegoleHttpModulo> moduli,
+                                            ObjectProvider<ConnessioniEsterne> connessioni) throws Exception {
+        String politicaContenuti = politicaContenuti(connessioni.orderedStream()
+                .flatMap(connessione -> connessione.indirizzi().stream()).toList());
         http
                 // subito dopo il caricamento della sessione e nell'ordine di inserimento: il registro avvolge il
                 // controllo della sessione, CSRF, login e permessi, così annota anche le richieste che respingono
@@ -240,12 +252,36 @@ class SecurityConfig {
                 // HSTS resta il predefinito di Spring Security: solo sulle richieste HTTPS, anche dietro il proxy
                 // quando PICUS_FORWARD_HEADERS=native.
                 .headers(headers -> headers
-                        .contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(politicaContenuti))
                         .referrerPolicy(ref -> ref.policy(ReferrerPolicy.NO_REFERRER))
                         .permissionsPolicyHeader(permessi -> permessi.policy(PERMISSIONS_POLICY))
                         .crossOriginOpenerPolicy(coop -> coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)));
         // CSRF attivo di default, session fixation: la sessione viene rigenerata dopo il login.
         return http.build();
+    }
+
+    /**
+     * Content Security Policy delle risposte: senza indirizzi esterni le connessioni restano sullo stesso host
+     * ({@code default-src 'self'}); con indirizzi esterni {@code connect-src} aggiunge solo la loro origine.
+     *
+     * @param esterni indirizzi letti dalle pagine con {@code fetch} ({@link ConnessioniEsterne})
+     * @return le direttive della politica
+     */
+    static String politicaContenuti(List<URI> esterni) {
+        String origini = esterni.stream().map(SecurityConfig::origineWeb).flatMap(Optional::stream).distinct()
+                .collect(Collectors.joining(" "));
+        return origini.isEmpty() ? CSP : CSP + "; connect-src 'self' " + origini;
+    }
+
+    /** Schema, host e porta di un indirizzo http o https; il percorso e la query non entrano nella politica. */
+    private static Optional<String> origineWeb(URI indirizzo) {
+        String schema = indirizzo.getScheme();
+        String host = indirizzo.getHost();
+        if (schema == null || host == null || !SCHEMI_WEB.contains(schema.toLowerCase(Locale.ROOT))) {
+            return Optional.empty();
+        }
+        String porta = indirizzo.getPort() < 0 ? "" : ":" + indirizzo.getPort();
+        return Optional.of(schema.toLowerCase(Locale.ROOT) + "://" + host.toLowerCase(Locale.ROOT) + porta);
     }
 
     /** Login, risorse statiche e stato di salute: percorsi tecnici che non appartengono a nessun modulo. */

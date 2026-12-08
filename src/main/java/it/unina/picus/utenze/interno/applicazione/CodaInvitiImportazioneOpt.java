@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -25,17 +26,22 @@ class CodaInvitiImportazioneOpt {
     private final JdbcClient jdbc;
     private final AccountRepository accounts;
     private final AttivazioneUtenzaService attivazione;
+    private final ApplicationEventPublisher eventi;
 
-    CodaInvitiImportazioneOpt(JdbcClient jdbc, AccountRepository accounts, AttivazioneUtenzaService attivazione) {
+    CodaInvitiImportazioneOpt(JdbcClient jdbc, AccountRepository accounts, AttivazioneUtenzaService attivazione,
+            ApplicationEventPublisher eventi) {
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.attivazione = attivazione;
+        this.eventi = eventi;
     }
 
+    /** Al commit l'invito parte subito ({@link InvitoOptAccodato}). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void accoda(UUID accountId) {
         jdbc.sql("insert into utenze_inviti_importazione_opt (account_id) values (?)")
                 .param(accountId).update();
+        eventi.publishEvent(new InvitoOptAccodato(accountId));
     }
 
     /** Dopo il commit il link è valido e, se la consegna si interrompe, la riga torna disponibile. */

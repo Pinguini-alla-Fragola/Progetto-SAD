@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V66.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V71.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70

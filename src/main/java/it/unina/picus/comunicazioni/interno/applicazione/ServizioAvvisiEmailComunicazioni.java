@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,11 +35,14 @@ class ServizioAvvisiEmailComunicazioni implements AvvisiEmailComunicazioni {
 
     private final CodaAvvisiEmail coda;
     private final NomiAccountApi nomiAccount;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    ServizioAvvisiEmailComunicazioni(CodaAvvisiEmail coda, NomiAccountApi nomiAccount, Clock clock) {
+    ServizioAvvisiEmailComunicazioni(CodaAvvisiEmail coda, NomiAccountApi nomiAccount,
+            ApplicationEventPublisher eventi, Clock clock) {
         this.coda = coda;
         this.nomiAccount = nomiAccount;
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -55,6 +59,9 @@ class ServizioAvvisiEmailComunicazioni implements AvvisiEmailComunicazioni {
     public RipetizioneAvvisiEmail ripeti(IdentitaAutenticata attore, UUID comunicazioneId) {
         RegoleAccessoComunicazione.verificaBanco(attore);
         int rimessi = coda.rimettiInCoda(comunicazioneId, clock.instant());
+        if (rimessi > 0) {
+            eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));
+        }
         return new RipetizioneAvvisiEmail(rimessi, avvisiConNomi(comunicazioneId));
     }
 

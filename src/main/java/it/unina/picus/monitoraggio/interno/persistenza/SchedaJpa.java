@@ -31,7 +31,7 @@ import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
 
 /**
  * Riga di una scheda trimestrale: una colonna per ogni dato del modello. Le colonne dell'operatore restano vuote
- * nelle schede delle OPT, come impone il vincolo {@code ck_monitoraggio_schede_tipo} di V66.
+ * nelle schede delle OPT, come impone il vincolo {@code ck_monitoraggio_schede_tipo} di V71.
  */
 @Entity
 @Table(name = "monitoraggio_schede")

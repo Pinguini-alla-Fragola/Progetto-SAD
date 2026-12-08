@@ -36,7 +36,6 @@ La rinuncia dell’erogatore già assegnato porta ad Annullata. Il rifiuto final
 | Archivio degli esiti | Banco autorizzato | Sola consultazione, senza dati degli assistiti |
 | Annullamento | Account della matrice di annullamento | Qualsiasi stato. Motivo facoltativo in Creata, obbligatorio negli altri stati. |
 | Scheda trimestrale dell’operatore | Interno o esterno pagato dal Banco titolare della scheda e Banco autorizzato | Invio e rettifica del solo titolare. Accesso negato all’account OPT e agli altri operatori. Il Banco legge e scarica, non compila. |
-| Fasce di disponibilità dell’offerta | OPT titolare e Banco autorizzato | Pubblicazione, modifica e rimozione della sola OPT titolare, per misure attive con offerta corrente. Il Banco consulta le fasce di ogni OPT e quelle dell’erogatore assegnato per l’accordo. |
 | Conteggi trimestrali della OPT | OPT titolare e Banco autorizzato | Invio e rettifica della sola OPT titolare. Il Banco legge, somma e scarica; nessun accesso alle altre OPT. |
 | Comunicazione e riscontro | Destinatario e Banco autorizzato | Ogni destinatario conferma soltanto per sé |
 | Registro delle operazioni | Banco autorizzato, con le impostazioni sbloccate | Sola consultazione: nessuno modifica o elimina le voci, che scadono da sole dopo il periodo di conservazione |
@@ -58,9 +57,7 @@ Il motivo è facoltativo da Creata e obbligatorio negli altri stati. PICUS avvis
 
 ## Offerta e disponibilità
 
-Nel percorso base l’offerta dichiara le misure e la disponibilità concreta si verifica sulla singola richiesta. Il calendario per misura resta facoltativo (#73). Il dato temporale minimo richiesto nella seconda tornata resta da decidere in Q-03.
-
-Per ogni misura offerta la OPT può pubblicare fino a 20 fasce di disponibilità indicative (#264): orario di inizio e fine nell’ora di Roma, periodo di validità e cadenza giornaliera, settimanale nei giorni scelti, mensile o trimestrale. Le cadenze mensile e trimestrale ripetono il giorno del primo giorno di validità, o l’ultimo giorno dei mesi più corti. Nel passaggio all’ora legale gli orari dell’ora saltata valgono come le 03:00 e la fascia che resta senza durata quel giorno non compare; nel ritorno all’ora solare un orario ripetuto vale al primo passaggio. Le OPT pubblicano soltanto fasce in presenza: la modalità a distanza resta riservata al Centro PICUS finché il team non estende la regola. Per registrare l’accordo di una pratica In programmazione il Banco consulta le occorrenze future dell’erogatore assegnato, filtrate sulla modalità ammessa. L’accordo confermato conserva i propri dati: modificare o rimuovere la fascia non lo altera. Il ritiro dell’offerta rimuove le sue fasce.
+Nel percorso base l’offerta dichiara le misure e la disponibilità concreta si verifica sulla singola richiesta. Le OPT non pubblicano calendari né fasce di disponibilità per misura (#73 li rendeva facoltativi): data e ora si concordano con le proposte di appuntamento. Il dato temporale minimo richiesto nella seconda tornata resta da decidere in Q-03.
 
 Il ritiro dell’offerta o la disattivazione di una misura non cancellano riferimenti già usati. Continuazione delle pratiche in corso e registrazione di attività pregresse da precisare in Q-20.
 
@@ -68,7 +65,7 @@ Il ritiro dell’offerta o la disattivazione di una misura non cancellano riferi
 
 Le comunicazioni possono raggiungere tutte le OPT o un loro gruppo tramite account organizzativi, oppure tutti gli operatori del Banco (interni ed esterni pagati dal Banco) o un loro gruppo tramite account personali. «Confermo la ricezione» registra la prima data e ora per account e comunicazione. Per la OPT il riscontro è dell’organizzazione. La sola apertura lascia il riscontro in sospeso.
 
-Monitoraggio trimestrale sul modello «Scheda operatore» del committente (#363-#366, migrazione V66). Ogni operatore (interno o esterno pagato dal Banco) e ogni OPT invia una sola scheda per trimestre concluso, cioè dal primo giorno del trimestre successivo in ora di Roma; i trimestri vanno dal 2000 al 2100. Le schede e i conteggi registrati prima di V66 erano dati di prova e sono stati cancellati; le categorie configurabili dal Banco non esistono più.
+Monitoraggio trimestrale sul modello «Scheda operatore» del committente (#363-#366, migrazione V71). Ogni operatore (interno o esterno pagato dal Banco) e ogni OPT invia una sola scheda per trimestre concluso, cioè dal primo giorno del trimestre successivo in ora di Roma; i trimestri vanno dal 2000 al 2100. Le schede e i conteggi registrati prima di V71 erano dati di prova e sono stati cancellati; le categorie configurabili dal Banco non esistono più.
 
 - Scheda dell’operatore: nome, cognome e codice fiscale vengono dal profilo registrato dal Banco e si copiano nella scheda all’invio; senza codice fiscale l’invio è rifiutato con l’invito a chiedere al Banco di aggiungerlo (del codice si controlla solo il formato). L’operatore dichiara luogo e data di nascita (dal 1900 a sedici anni prima del giorno dell’invio), tipologia di operatore, tipologia di contratto, livello (obbligatorio solo per i contratti da dipendente), costo orario lordo fino a 9.999,99 € e ore del trimestre fino a 2.208, con al massimo due decimali. Il modulo di un nuovo trimestre propone l’inquadramento dell’ultima scheda inviata.
 - Conteggi della OPT: gli stessi numeri dell’attività, senza dati personali, inquadramento, ore e costo.

@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49; il monitoraggio fino a V66.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49; il monitoraggio fino a V71.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -37,7 +37,6 @@ title <size:20><b>PICUS · Schema ER PostgreSQL · tabelle per modulo</b></size>
 package "Catalogo" <<Rectangle>> {
   entity catalogo_adiacenze <<Catalogo>>
   entity catalogo_comuni <<Catalogo>>
-  entity catalogo_fasce_offerta <<Catalogo>>
   entity catalogo_misure <<Catalogo>>
   entity catalogo_offerte_opt <<Catalogo>>
 }
@@ -77,7 +76,6 @@ catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
 catalogo_comuni ||..o{ catalogo_adiacenze : comune_b
 catalogo_misure ||..o{ catalogo_offerte_opt : misura_id
 utenze_profili_opt ||..o{ catalogo_offerte_opt : opt_id
-catalogo_offerte_opt ||..o{ catalogo_fasce_offerta : opt_id, misura_id
 utenze_account ||..o{ comunicazioni : mittente_id
 comunicazioni ||..o{ comunicazioni_allegati : comunicazione_id
 richieste ||..o{ comunicazioni_avvisi_operativi : richiesta_id
