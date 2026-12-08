@@ -172,9 +172,12 @@ function server(voci, { errori = {}, riepiloghi = {} } = {}) {
     const leggi = async url => {
         chiamate.push(url);
         if (url.startsWith('/api/richieste/archivio?')) {
-            const pagina = Number(new URLSearchParams(url.split('?')[1]).get('pagina'));
+            const parametri = new URLSearchParams(url.split('?')[1]);
+            const pagina = Number(parametri.get('pagina'));
+            const esito = parametri.get('esito');
+            const trovate = esito ? voci.filter(({ richiesta }) => richiesta.stato.toLowerCase() === esito) : voci;
             return {
-                elementi: voci.slice(pagina * 2, pagina * 2 + 2), pagina, dimensione: 2, totale: voci.length,
+                elementi: trovate.slice(pagina * 2, pagina * 2 + 2), pagina, dimensione: 2, totale: trovate.length,
                 conteggi: { tutti: 4864, confermate: 3920, rifiutate: 611, annullate: 333 }
             };
         }
@@ -189,13 +192,13 @@ function server(voci, { errori = {}, riepiloghi = {} } = {}) {
     return { leggi, chiamate };
 }
 
-function costruisci(t, voci, opzioni) {
+function costruisci(t, voci, opzioni = {}) {
     const { documento } = installaDocumento(t);
     const vista = new NodoFinto('div', { id: 'richieste-view-archivio' });
     const contenitore = new NodoFinto('div', { id: 'archivio-esiti' });
     vista.append(contenitore);
     documento.body.append(vista);
-    const finto = server(voci, opzioni);
+    const finto = opzioni.leggi ? { leggi: opzioni.leggi, chiamate: [] } : server(voci, opzioni);
     const finestra = { matchMedia: () => ({ matches: true, addEventListener() {} }) };
     const archivio = new ArchivioEsiti(contenitore, { ospite: vista, leggi: finto.leggi, documento, finestra });
     return { vista, contenitore, archivio, ...finto };
@@ -289,6 +292,83 @@ test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto;
     await attendi();
     assert.match(titolo(), /^Annullata/);
     assert.deepEqual([letture('r1'), letture('r2')], [2, 2]);
+});
+
+const ANNULLATA_DOPO_CONFERMA = {
+    stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA',
+    esitoIl: '2026-12-05T10:00:00Z', appuntamento: null
+};
+
+test('la rilettura per l’esito cambiato non condivide la lettura in volo, che arrivando dopo non la sovrascrive', async t => {
+    const voci = [voce(1)];
+    const rete = [];
+    const inVolo = new Map();
+    // Come api() di area-client.js: una GET uguale a una in corso ne riceve il risultato, salvo condividi: false.
+    const leggi = (url, { condividi = true } = {}) => {
+        if (url.startsWith('/api/richieste/archivio?')) {
+            return Promise.resolve({
+                elementi: voci.slice(), pagina: 0, dimensione: 2, totale: voci.length,
+                conteggi: { tutti: 1, confermate: 0, rifiutate: 0, annullate: 1 }
+            });
+        }
+        if (condividi && inVolo.has(url)) return inVolo.get(url).promessa;
+        const lettura = {};
+        lettura.promessa = new Promise(risolvi => {
+            lettura.rispondi = dati => {
+                if (inVolo.get(url) === lettura) inVolo.delete(url);
+                risolvi(dati);
+            };
+        });
+        if (condividi) inVolo.set(url, lettura);
+        rete.push(lettura);
+        return lettura.promessa;
+    };
+    const { vista, contenitore, archivio } = costruisci(t, voci, { leggi });
+    const titolo = () => pannelloDi(vista).querySelector('.pannello-esito-titolo')?.textContent;
+    await archivio.carica();
+    await righe(contenitore)[0].dispatch('click');
+    assert.equal(rete.length, 1, 'la lettura della conferma è in volo');
+
+    voci[0] = voce(1, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl: ANNULLATA_DOPO_CONFERMA.esitoIl });
+    await archivio.carica();
+    assert.equal(rete.length, 2, 'la rilettura va al server invece di aspettare la lettura in volo');
+
+    rete[1].rispondi(riepilogo(1, ANNULLATA_DOPO_CONFERMA));
+    await attendi();
+    assert.match(titolo(), /^Annullata/);
+    rete[0].rispondi(riepilogo(1));
+    await attendi();
+    assert.match(titolo(), /^Annullata/, 'la conferma arrivata dopo non sovrascrive l’annullamento');
+
+    pannelloDi(vista).close();
+    await righe(contenitore)[0].dispatch('click');
+    assert.match(titolo(), /^Annullata/, 'in memoria resta l’annullamento');
+    assert.equal(rete.length, 2);
+});
+
+test('con il filtro «Confermate», la richiesta annullata esce dall’elenco e il pannello aperto si aggiorna', async t => {
+    const voci = [voce(1)];
+    const riepiloghi = {};
+    const { vista, contenitore, archivio, chiamate } = costruisci(t, voci, { riepiloghi });
+    const titolo = () => pannelloDi(vista).querySelector('.pannello-esito-titolo')?.textContent;
+    await archivio.carica();
+    await pillola(contenitore, 'Confermate').dispatch('click');
+    await attendi();
+    await righe(contenitore)[0].dispatch('click');
+    await attendi();
+    assert.match(titolo(), /^Confermata/);
+
+    voci[0] = voce(1, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl: ANNULLATA_DOPO_CONFERMA.esitoIl });
+    riepiloghi.r1 = () => riepilogo(1, ANNULLATA_DOPO_CONFERMA);
+    await archivio.carica();
+    await attendi();
+    const ultimaPagina = chiamate.filter(chiamata => chiamata.startsWith('/api/richieste/archivio?')).at(-1);
+    assert.equal(new URLSearchParams(ultimaPagina.split('?')[1]).get('esito'), 'confermata', 'il filtro è ancora attivo');
+    assert.equal(righe(contenitore).length, 0, 'la richiesta annullata non è più fra le confermate');
+    assert.ok(pannelloDi(vista).open);
+    assert.match(titolo(), /^Annullata/, 'il pannello non resta sulla conferma con l’appuntamento');
+    assert.equal(chiamate.filter(chiamata => chiamata === '/api/richieste/r1/esito').length, 2);
+    assert.equal(pannelloDi(vista).querySelector('.pannello-piede button').disabled, true, 'nessun successivo fuori elenco');
 });
 
 test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma sull’ultimo esito', async t => {
