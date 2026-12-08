@@ -34,6 +34,7 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 
 /**
  * #300, primo criterio, lato PICUS: il link «Stato servizi» della pagina di accesso porta alla pagina di stato
@@ -90,7 +91,7 @@ class LinkStatoServiziTest {
     void controllerPassaIlLink() {
         var controller = new AreaController(mock(UtenzeApi.class), mock(AmministrazioneUtenze.class),
             mock(ElencoAccountBanco.class), mock(RiferimentiCatalogo.class), new MockEnvironment(),
-            mock(SbloccoImpostazioniBanco.class), new LinkStatoServizi(STATO_PUBBLICO));
+            mock(SbloccoImpostazioniBanco.class), new LinkStatoServizi(STATO_PUBBLICO), mock(ProfiliOperatore.class));
         var modello = new ExtendedModelMap();
 
         assertThat(controller.login(null, modello)).isEqualTo("login");

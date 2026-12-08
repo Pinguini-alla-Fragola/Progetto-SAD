@@ -1,0 +1,94 @@
+package it.unina.picus.utenze.interno.persistenza;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Map;
+import java.util.UUID;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.PostgresqlDiProva;
+
+/**
+ * Aggiornamento a V66 di un database già in uso: gli operatori esistenti ricevono nome e cognome dal nome
+ * dell'account, diviso al primo spazio; telefono ed email del referente di un'OPT richiedono il suo nome.
+ */
+@Testcontainers
+@DisplayName("V66 · nome e cognome degli operatori, recapiti del referente")
+class MigrazioneProfiliV66Test {
+
+    @Container
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
+
+    private String url;
+    private JdbcTemplate jdbc;
+    private DatiSintetici dati;
+
+    @BeforeEach
+    void portaAV65() {
+        String database = "verifica_v66_" + UUID.randomUUID().toString().replace("-", "");
+        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + database);
+        url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + database;
+        jdbc = new JdbcTemplate(sorgente(url));
+        dati = new DatiSintetici(jdbc);
+        flyway("65").migrate();
+    }
+
+    @Test
+    @DisplayName("Il nome dell'account si divide al primo spazio; un nome di una parola resta senza cognome")
+    void divideIlNomeDegliOperatori() {
+        UUID composto = dati.operatore("Salvatore Di Costanzo", "INTERNO_BANCO", "napoli", false);
+        UUID semplice = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false);
+
+        flyway("66").migrate();
+
+        assertThat(nome(composto)).containsEntry("nome", "Salvatore").containsEntry("cognome", "Di Costanzo");
+        assertThat(nome(semplice)).containsEntry("nome", null).containsEntry("cognome", null);
+    }
+
+    @Test
+    @DisplayName("Telefono o email del referente senza il suo nome sono rifiutati dal database")
+    void recapitiSoloConReferente() {
+        UUID opt = dati.opt("OPT senza referente", "napoli");
+        flyway("66").migrate();
+
+        assertThatThrownBy(() -> jdbc.update(
+                "update utenze_profili_opt set referente_telefono = '081 555 0123' where account_id = ?", opt))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "update utenze_profili_opt set orari_apertura = ' lun ' where account_id = ?", opt))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("""
+                update utenze_profili_opt set referente_nome = 'Anna', referente_cognome = 'Russo',
+                    referente_telefono = '081 555 0123', referente_email = 'anna@esempio.it'
+                where account_id = ?
+                """, opt);
+    }
+
+    private Map<String, Object> nome(UUID operatore) {
+        return jdbc.queryForMap("select nome, cognome from utenze_profili_operatore where account_id = ?", operatore);
+    }
+
+    private Flyway flyway(String versioneObiettivo) {
+        return Flyway.configure()
+                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
+                .locations("classpath:db/migration", "classpath:db/postgresql")
+                .target(versioneObiettivo)
+                .load();
+    }
+
+    private DriverManagerDataSource sorgente(String jdbcUrl) {
+        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
+    }
+}

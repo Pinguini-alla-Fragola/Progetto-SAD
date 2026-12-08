@@ -44,7 +44,7 @@ class ProfiloOrganizzazioneTest {
         when(profili.findById(id)).thenReturn(Optional.of(
                 new ProfiloOptJpa(id, "OPT-DEMO", "napoli", "00000000000")));
 
-        assertEquals(new ProfiloOrganizzazione("ente@picus.test", "OPT-DEMO", "napoli", "00000000000", null),
+        assertEquals(new ProfiloOrganizzazione("ente@picus.test", "OPT-DEMO", "napoli", "00000000000", null, null, null),
                 servizio.consultaPropriaOpt(new IdentitaAutenticata(id, RuoloUtente.OPT)).orElseThrow());
     }
 

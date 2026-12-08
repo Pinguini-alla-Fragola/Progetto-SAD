@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -39,6 +40,7 @@ final class ClientPasskey {
     static final String OPZIONI_REGISTRAZIONE = "/api/utenze/passkey/registrazione/opzioni";
     static final String CONFERMA_REGISTRAZIONE = "/api/utenze/passkey/registrazione/conferma";
     static final String RIMOZIONE = "/api/utenze/passkey/{id}/rimozione";
+    static final String NOME = "/api/utenze/passkey/{id}/etichetta";
 
     /** Password sintetica degli account di prova. */
     static final String PASSWORD = "Password-di-prova-1";
@@ -50,6 +52,7 @@ final class ClientPasskey {
     static final String MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA = "La passkey non è stata registrata. Riprova.";
     static final String MESSAGGIO_SFIDA_NON_VALIDA = "La verifica è scaduta oppure non è valida. Ricomincia da capo.";
     static final String MESSAGGIO_NON_TROVATA = "Passkey non trovata.";
+    static final String MESSAGGIO_NOME_MANCANTE = "Dai un nome alla passkey, così la riconosci dopo.";
     static final String MESSAGGIO_TROPPO_GRANDE = "La richiesta è troppo grande.";
     /** Errori di formato della richiesta, prima di qualsiasi verifica della passkey. */
     static final String MESSAGGIO_FORMATO_NON_VALIDO = "Formato dei dati non valido";
@@ -208,6 +211,13 @@ final class ClientPasskey {
     MvcResult rimuovi(MockHttpSession sessione, String id, String password) throws Exception {
         return mvc.perform(post(RIMOZIONE, id).session(sessione).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("password", password)))).andReturn();
+    }
+
+    MvcResult rinomina(MockHttpSession sessione, String id, String etichetta) throws Exception {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("etichetta", etichetta);
+        return mvc.perform(put(NOME, id).session(sessione).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(json(corpo))).andReturn();
     }
 
     /** Stato HTTP di una GET con la sessione indicata. */

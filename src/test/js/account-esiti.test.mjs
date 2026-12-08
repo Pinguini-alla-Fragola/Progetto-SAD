@@ -117,13 +117,16 @@ function setupBancoAccount(t, fetchHandler, { righe = [{}], ...opzioni } = {}) {
         await dettaglio.dispatch('close', {});
     };
     const profilo = Object.fromEntries(['nome', 'ruolo', 'riferimento', 'riferimento-label', 'referente', 'email', 'comune',
-        'stato', 'esito', 'modifica-email', 'riattiva', 'conservazione', 'azioni'].map(campo => {
+        'telefono-referente', 'email-avvisi', 'orari', 'stato', 'esito', 'modifica-email', 'riattiva', 'conservazione',
+        'azioni'].map(campo => {
         const nodo = new FakeNode();
         nodo.setAttribute('data-account-' + campo, '');
         dettaglio.append(nodo);
         return [campo, nodo];
     }));
-    profilo.referente.setAttribute('data-account-referente-voce', '');
+    for (const campo of ['referente', 'telefono-referente', 'email-avvisi', 'orari']) {
+        profilo[campo].setAttribute('data-account-voce-opt', '');
+    }
     const riattivaScheda = new FakeNode('button');
     riattivaScheda.setAttribute('data-riattiva', '');
     profilo.riattiva.append(riattivaScheda);
@@ -417,7 +420,8 @@ test('riattivazione rifiutata: errore del server sulla riga, che resta revocata 
 
 test('scheda: referente solo per le OPT, cambio email per le OPT non revocate, Riattiva con la conservazione per le revocate', async t => {
     const ui = await setupBancoAccount(t, async () => { throw new Error('nessuna richiesta'); }, {
-        righe: [{ referente: 'Maria Rossi', stato: 'ATTIVO' },
+        righe: [{ referente: 'Maria Rossi', referenteTelefono: '081 555 0123', referenteEmail: 'maria@opt.test',
+            orari: 'lun–ven 9–13', stato: 'ATTIVO' },
             { id: 'opt-2', nome: 'OPT Beta', stato: 'REVOCATO', profiloConservato: 'false' },
             { id: 'op-1', nome: 'Mario Bianchi', ruolo: 'OPERATORE', stato: 'ATTIVO' }]
     });
@@ -428,19 +432,27 @@ test('scheda: referente solo per le OPT, cambio email per le OPT non revocate, R
     await apri('opt-1');
     assert.equal(ui.profilo.referente.textContent, 'Maria Rossi');
     assert.equal(ui.profilo.referente.hidden, false);
+    assert.equal(ui.profilo['telefono-referente'].textContent, '081 555 0123');
+    assert.equal(ui.profilo['email-avvisi'].textContent, 'maria@opt.test');
+    assert.equal(ui.profilo.orari.textContent, 'lun–ven 9–13');
     assert.equal(ui.profilo['modifica-email'].hidden, false);
     assert.equal(ui.profilo.riattiva.hidden, true);
     await ui.dettaglio.close();
 
     await apri('opt-2');
     assert.equal(ui.profilo.referente.textContent, 'Non indicato');
+    assert.equal(ui.profilo['telefono-referente'].textContent, 'Non indicato');
+    assert.equal(ui.profilo['email-avvisi'].textContent, 'Quella di accesso',
+        'senza email del referente gli avvisi vanno a quella di accesso');
+    assert.equal(ui.profilo.orari.textContent, 'Non indicati');
     assert.equal(ui.profilo['modifica-email'].hidden, true, 'l’email di un’OPT revocata non si cambia');
     assert.equal(ui.profilo.riattiva.hidden, false);
-    assert.match(ui.profilo.conservazione.textContent, /sede, foto e referente vuoti/);
+    assert.match(ui.profilo.conservazione.textContent, /sede, orari, foto e referente vuoti/);
     await ui.dettaglio.close();
 
     await apri('op-1');
-    assert.equal(ui.profilo.referente.hidden, true);
+    assert.deepEqual(['referente', 'telefono-referente', 'email-avvisi', 'orari'].map(campo => ui.profilo[campo].hidden),
+        [true, true, true, true]);
     assert.equal(ui.profilo.azioni.hidden, true, 'un operatore attivo non ha azioni nella scheda');
 });
 

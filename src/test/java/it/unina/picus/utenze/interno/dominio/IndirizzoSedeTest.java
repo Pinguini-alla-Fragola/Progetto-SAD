@@ -39,4 +39,19 @@ class IndirizzoSedeTest {
         assertThatThrownBy(() -> IndirizzoSede.normalizza("Via " + "a".repeat(160) + " 1"))
                 .hasMessageContaining("160");
     }
+
+    @Test
+    @DisplayName("Il testo da cercare si ripulisce come l'indirizzo, anche senza civico")
+    void testoDiRicerca() {
+        assertThat(IndirizzoSede.testoDiRicerca("  via\n Tol ")).contains("via Tol");
+        assertThat(IndirizzoSede.testoDiRicerca("Via Toledo")).contains("Via Toledo");
+    }
+
+    @ParameterizedTest(name = "\"{0}\" non si cerca")
+    @ValueSource(strings = {"", "vi", "  v  ", "Via <b>", "Via Roma; drop"})
+    void testoDiRicercaNonAmmesso(String testo) {
+        assertThat(IndirizzoSede.testoDiRicerca(testo)).isEmpty();
+        assertThat(IndirizzoSede.testoDiRicerca(null)).isEmpty();
+        assertThat(IndirizzoSede.testoDiRicerca("Via " + "a".repeat(160))).isEmpty();
+    }
 }
