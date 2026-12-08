@@ -91,7 +91,7 @@ class PercorsiTracciati {
      * @return operazione; vuota per un codice che nessun modulo dichiara più
      */
     Optional&lt;OperazioneTracciata&gt; operazione(String codice) {
-<span class="nc" id="L94">        return Optional.ofNullable(perCodice.get(codice));</span>
+<span class="fc" id="L94">        return Optional.ofNullable(perCodice.get(codice));</span>
     }
 
     /** @return una operazione per codice, divise per gruppo nell'ordine dei gruppi e ordinate per nome */
@@ -116,7 +116,7 @@ class PercorsiTracciati {
 
     /** @return codici di tutte le operazioni dichiarate */
     Set&lt;String&gt; codici() {
-<span class="nc" id="L119">        return Set.copyOf(perCodice.keySet());</span>
+<span class="fc" id="L119">        return Set.copyOf(perCodice.keySet());</span>
     }
 
 <span class="fc" id="L122">    private record Percorso(OperazioneTracciata operazione, PathPatternRequestMatcher confronto) {</span>

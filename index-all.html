@@ -1359,10 +1359,6 @@ l'impostazione iniziale della password (Task #147).</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/web/SchedeJson.SchedaJson.html#param-attivita"><code>attivita</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#attivita(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">attivita(IdentitaAutenticata, HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
-<dd>
-<div class="block">Segnala che il Banco sta lavorando nelle impostazioni senza chiamarne le API, per esempio mentre scrive.</div>
-</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/Attivita.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a> - Record Class in <a href="it/unina/picus/monitoraggio/interno/dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></dt>
 <dd>
 <div class="block">Numeri dell'attività del trimestre, uguali per operatori e OPT, raggruppati come nel modello del committente.</div>
@@ -1390,7 +1386,7 @@ l'identificativo dell'account, l'autorità è <code>ROLE_</code> seguito dal ruo
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#ATTRIBUTO" class="member-name-link">ATTRIBUTO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>
-<div class="block">Attributo di sessione con account e scadenza dello sblocco.</div>
+<div class="block">Attributo di sessione con account e impronta della chiave dello sblocco.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html#ATTRIBUTO" class="member-name-link">ATTRIBUTO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></dt>
 <dd>
@@ -1781,7 +1777,7 @@ massima), così il browser si ricollega e riceve 401; agli altri accoda <code>ba
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#blocca(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">blocca(IdentitaAutenticata, HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>
-<div class="block">Richiude subito le impostazioni, per esempio prima di lasciare il computer.</div>
+<div class="block">Richiude le impostazioni aperte con la chiave della richiesta: la pagina lo chiede quando si esce dalla sezione.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/LetturaConLock.html#blocca(jakarta.persistence.EntityManager,java.lang.Class,java.lang.Object,jakarta.persistence.LockModeType)" class="member-name-link">blocca(EntityManager, Class, Object, LockModeType)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/LetturaConLock.html" title="class in it.unina.picus.shared">LetturaConLock</a></dt>
 <dd>
@@ -1789,7 +1785,7 @@ massima), così il browser si ricollega e riceve 401; agli altri accoda <code>ba
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#blocca(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">blocca(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>
-<div class="block">Richiude subito le impostazioni della sessione.</div>
+<div class="block">Richiude le impostazioni aperte con la chiave della richiesta.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/RicercaErogatoriApi.html#bloccaAbilitazioneADistanza(long)" class="member-name-link">bloccaAbilitazioneADistanza(long)</a> - Method in interface it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a></dt>
 <dd>
@@ -2438,6 +2434,10 @@ distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che regis
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/LimitatoreRichieste.Ammissione.html#param-chiave"><code>chiave</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html#chiave()" class="member-name-link">chiave()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html#param-chiave"><code>chiave</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/FormatoEmail.html#chiave(java.lang.String)" class="member-name-link">chiave(String)</a> - Static method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/FormatoEmail.html" title="class in it.unina.picus.utenze.interno.dominio">FormatoEmail</a></dt>
 <dd>
 <div class="block">Forma con cui si cerca un account per email: senza spazi ai lati e in minuscolo.</div>
@@ -2455,6 +2455,10 @@ distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che regis
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/DestinatarioComunicazioneJpa.Chiave.html#%3Cinit%3E(java.util.UUID,java.util.UUID)" class="member-name-link">Chiave(UUID, UUID)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/DestinatarioComunicazioneJpa.Chiave.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">DestinatarioComunicazioneJpa.Chiave</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Chiave</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html#%3Cinit%3E(java.lang.String)" class="member-name-link">ChiaveSblocco(String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ChiaveSblocco</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/RichiestaApi.html#chiedeJson(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">chiedeJson(HttpServletRequest)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/RichiestaApi.html" title="class in it.unina.picus.shared">RichiestaApi</a></dt>
 <dd>&nbsp;</dd>
@@ -3710,8 +3714,7 @@ di chi accoda (<a href="it/unina/picus/utenze/interno/applicazione/InvitoOptAcco
 </dd>
 <dt><a href="it/unina/picus/shared/SbloccoImpostazioni.html#consente(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">consente(HttpServletRequest)</a> - Method in interface it.unina.picus.shared.<a href="it/unina/picus/shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></dt>
 <dd>
-<div class="block">Dice se la richiesta può usare le impostazioni del Banco e, se può, rinnova lo sblocco: le impostazioni si
-richiudono solo dopo un periodo senza richieste.</div>
+<div class="block">Dice se la richiesta può usare le impostazioni del Banco.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#consente(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">consente(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>&nbsp;</dd>
@@ -6943,6 +6946,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -9263,6 +9270,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -9541,8 +9552,8 @@ ogni altro corpo illeggibile, la risposta ha solo il messaggio comune.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/SecurityConfig.html#IMPOSTAZIONI_BANCO" class="member-name-link">IMPOSTAZIONI_BANCO</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></dt>
 <dd>
-<div class="block">Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni o con
-una passkey (<a href="it/unina/picus/shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>).</div>
+<div class="block">Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
+con la password delle impostazioni o con una passkey (<a href="it/unina/picus/shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>).</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacy.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacy</a> - Record Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
 <dd>
@@ -9571,6 +9582,10 @@ una passkey (<a href="it/unina/picus/shared/SbloccoImpostazioni.html" title="int
 <dt><a href="it/unina/picus/richieste/interno/applicazione/DescrizioneScritta.html#impronta()" class="member-name-link">impronta()</a> - Method in record class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/DescrizioneScritta.html" title="class in it.unina.picus.richieste.interno.applicazione">DescrizioneScritta</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/applicazione/DescrizioneScritta.html#param-impronta"><code>impronta</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#impronta()" class="member-name-link">impronta()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
+<dd>
+<div class="block">Returns the value of the <code>impronta</code> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/TokenMonouso.html#impronta(java.lang.String)" class="member-name-link">impronta(String)</a> - Static method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/TokenMonouso.html" title="class in it.unina.picus.utenze.interno.applicazione">TokenMonouso</a></dt>
 <dd>&nbsp;</dd>
@@ -9630,8 +9645,6 @@ stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/InAttesa.html#%3Cinit%3E()" class="member-name-link">InAttesa()</a> - Constructor for class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/InAttesa.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">InAttesa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#inAttesaDiAttivazione(java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">inAttesaDiAttivazione(String, String, RuoloUtente)</a> - Static method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#inattivita()" class="member-name-link">inattivita()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/Geocodificatore.Coordinate.html#inCampania()" class="member-name-link">inCampania()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/Geocodificatore.Coordinate.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.Coordinate</a></dt>
 <dd>
@@ -9846,6 +9859,10 @@ aperte con la versione precedente vengono chiuse alla richiesta successiva (come
 <dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,it.unina.picus.utenze.interno.dominio.AspettoInterfaccia,java.lang.Long)" class="member-name-link">Intestazione(UUID, String, RuoloUtente, TemaInterfaccia, AspettoInterfaccia, Long)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Intestazione</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/shared/SbloccoImpostazioni.html#INTESTAZIONE" class="member-name-link">INTESTAZIONE</a> - Static variable in interface it.unina.picus.shared.<a href="it/unina/picus/shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></dt>
+<dd>
+<div class="block">Intestazione HTTP con la chiave dello sblocco in corso.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/ModelloEmailLink.Introduzione.html#inTesto()" class="member-name-link">inTesto()</a> - Method in record class it.unina.picus.shared.<a href="it/unina/picus/shared/ModelloEmailLink.Introduzione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Introduzione</a></dt>
 <dd>&nbsp;</dd>
@@ -10771,6 +10788,10 @@ JSON.</div>
 <dd>
 <div class="block">Numero di caratteri di un codice fiscale di persona.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#LUNGHEZZA_CHIAVE" class="member-name-link">LUNGHEZZA_CHIAVE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
+<dd>
+<div class="block">Una chiave è di 32 byte casuali in Base64 URL: 43 caratteri.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegoleScheda.html#LUNGHEZZA_LUOGO" class="member-name-link">LUNGHEZZA_LUOGO</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/RegoleScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleScheda</a></dt>
 <dd>
 <div class="block">Caratteri del luogo di nascita.</div>
@@ -11156,10 +11177,6 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FasceEta.html#minori()" class="member-name-link">minori()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/FasceEta.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FasceEta</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/interno/dominio/FasceEta.html#param-minori"><code>minori</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#minutiInattivita()" class="member-name-link">minutiInattivita()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#param-minutiInattivita"><code>minutiInattivita</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.Misura.html#%3Cinit%3E(long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" class="member-name-link">Misura(long, CatalogoApi.DatiMisura, boolean)</a> - Constructor for record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></dt>
 <dd>
@@ -15569,28 +15586,34 @@ oppure vuoto se il codice è già usato da un'altra misura, anche con maiuscole 
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#param-sbloccate"><code>sbloccate</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#%3Cinit%3E(java.lang.String,java.time.Instant)" class="member-name-link">Sblocco(String, Instant)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#%3Cinit%3E(java.lang.String,java.lang.String)" class="member-name-link">Sblocco(String, String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Sblocco</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/SbloccoImpostazioni.html" class="type-name-link" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a> - Interface in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
-<div class="block">Conferma d'identità in più per le impostazioni del Banco: la sessione le sblocca con la password delle impostazioni
-e restano aperte finché vengono usate.</div>
+<div class="block">Conferma d'identità in più per le impostazioni del Banco, chiesta a ogni apertura: lo sblocco con la password delle
+impostazioni dà una chiave che vale solo per quell'apertura, e la pagina la manda con ogni richiesta nell'intestazione
+<a href="it/unina/picus/shared/SbloccoImpostazioni.html#INTESTAZIONE">"X-Sblocco-Impostazioni"</a>.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
-<div class="block">Sblocco delle impostazioni del Banco conservato nella sessione HTTP.</div>
+<div class="block">Sblocco delle impostazioni del Banco, una volta per ogni apertura.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco(PasswordImpostazioni, ConfermaPasskey, Clock, Duration)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco(PasswordImpostazioni, Clock, Duration)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni)" class="member-name-link">SbloccoImpostazioniBanco(PasswordImpostazioni)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>
 <div class="block">Sblocco con la sola password delle impostazioni: nessun account ha passkey.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey)" class="member-name-link">SbloccoImpostazioniBanco(PasswordImpostazioni, ConfermaPasskey)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Chiave di uno sblocco riuscito: la pagina la manda con le richieste alle impostazioni finché resta in quella
+sezione.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
-<div class="block">Account e istante oltre il quale lo sblocco non vale più.</div>
+<div class="block">Account e impronta SHA-256 della chiave dello sblocco, in Base64.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
@@ -15598,7 +15621,8 @@ e restano aperte finché vengono usate.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
-<div class="block">Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account.</div>
+<div class="block">Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account, a ogni
+apertura.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,it.unina.picus.utenze.web.LimitatoreAccessi)" class="member-name-link">SbloccoImpostazioniController(SbloccoImpostazioniBanco, PasswordImpostazioni, ConfermaPasskey, LimitatoreAccessi)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>&nbsp;</dd>
@@ -15635,18 +15659,6 @@ e restano aperte finché vengono usate.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-scadenza"><code>scadenza</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
-<dd>
-<div class="block">Returns the value of the <code>scadenza</code> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#param-scadenza"><code>scadenza</code></a> record component.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#scadenza(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">scadenza(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
-<dd>
-<div class="block">Scadenza dello sblocco della sessione, senza rinnovarlo.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/FinestraRipristino.html#scadenza(java.time.Instant)" class="member-name-link">scadenza(Instant)</a> - Method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a></dt>
 <dd>
@@ -15880,10 +15892,6 @@ delle proprie schede, lettura e download in Excel.</div>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/AvvisoSchedeComplete.html#seCompleto(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">seCompleto(Trimestre)</a> - Method in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/AvvisoSchedeComplete.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">AvvisoSchedeComplete</a></dt>
 <dd>
 <div class="block">Va chiamato nella transazione che registra la scheda di un operatore.</div>
-</dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#secondiRimanenti()" class="member-name-link">secondiRimanenti()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></dt>
-<dd>
-<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#param-secondiRimanenti"><code>secondiRimanenti</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/SecurityConfig.html" class="type-name-link" title="class in it.unina.picus.shared">SecurityConfig</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
@@ -16681,11 +16689,11 @@ che non ne ha ancora confermato la lettura; se la notifica manca, la registra.</
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#stato(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">stato(IdentitaAutenticata, HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>
-<div class="block">Stato dello sblocco per la sessione corrente, senza rinnovarlo.</div>
+<div class="block">Stato dello sblocco per la richiesta: sbloccate solo con la chiave dell'apertura in corso.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#stato(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">stato(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>
-<div class="block">Stato dello sblocco della sessione, senza rinnovarlo.</div>
+<div class="block">Stato dello sblocco per la richiesta.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html#stato(java.time.Instant)" class="member-name-link">stato(Instant)</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni</a></dt>
 <dd>&nbsp;</dd>
@@ -16783,7 +16791,7 @@ che non ne ha ancora confermato la lettura; se la notifica manca, la registra.</
 <dd>
 <div class="block">Creates an instance of a <code>StatoRifiutata</code> record class.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#%3Cinit%3E(boolean,boolean,java.time.Instant,long,long,boolean)" class="member-name-link">StatoSblocco(boolean, boolean, Instant, long, long, boolean)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></dt>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#%3Cinit%3E(boolean,boolean,boolean)" class="member-name-link">StatoSblocco(boolean, boolean, boolean)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>StatoSblocco</code> record class.</div>
 </dd>
@@ -18555,6 +18563,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/RubricaBancoController.VoceRubricaJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>

@@ -20,17 +20,17 @@ public record FiltroRegistro(Instant dal, Instant al, Set&lt;String&gt; operazio
         RuoloUtente ruolo, UUID accountId) {
 
     /** Nessun filtro: tutto il registro. */
-<span class="nc" id="L23">    public static final FiltroRegistro TUTTO = new FiltroRegistro(null, null, null, null, null, null);</span>
+<span class="fc" id="L23">    public static final FiltroRegistro TUTTO = new FiltroRegistro(null, null, null, null, null, null);</span>
 
-<span class="nc" id="L25">    public FiltroRegistro {</span>
-<span class="nc bnc" id="L26" title="All 2 branches missed.">        operazioni = operazioni == null ? null : Set.copyOf(operazioni);</span>
-<span class="nc bnc" id="L27" title="All 2 branches missed.">        esiti = esiti == null ? null : Set.copyOf(esiti);</span>
-<span class="nc" id="L28">    }</span>
+<span class="fc" id="L25">    public FiltroRegistro {</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">        operazioni = operazioni == null ? null : Set.copyOf(operazioni);</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">        esiti = esiti == null ? null : Set.copyOf(esiti);</span>
+<span class="fc" id="L28">    }</span>
 
     /** @return {@code true} se nessuna voce può rispettare i criteri */
     public boolean impossibile() {
-<span class="nc bnc" id="L32" title="All 6 branches missed.">        boolean periodoVuoto = dal != null &amp;&amp; al != null &amp;&amp; !dal.isBefore(al);</span>
-<span class="nc bnc" id="L33" title="All 10 branches missed.">        return periodoVuoto || (operazioni != null &amp;&amp; operazioni.isEmpty()) || (esiti != null &amp;&amp; esiti.isEmpty());</span>
+<span class="pc bpc" id="L32" title="5 of 6 branches missed.">        boolean periodoVuoto = dal != null &amp;&amp; al != null &amp;&amp; !dal.isBefore(al);</span>
+<span class="pc bpc" id="L33" title="7 of 10 branches missed.">        return periodoVuoto || (operazioni != null &amp;&amp; operazioni.isEmpty()) || (esiti != null &amp;&amp; esiti.isEmpty());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -27,9 +27,9 @@ final class CriteriRegistro {
     /** Valore del filtro sull'esito che raccoglie tutte le operazioni non riuscite. */
     static final String NON_RIUSCITE = &quot;NON_RIUSCITE&quot;;
 
-<span class="nc" id="L30">    private static final Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; ESITI = esiti();</span>
-<span class="nc" id="L31">    private static final Map&lt;String, RuoloUtente&gt; RUOLI = perNome(RuoloUtente.values(), Enum::name);</span>
-<span class="nc" id="L32">    private static final Map&lt;String, GruppoOperazioni&gt; GRUPPI = perNome(GruppoOperazioni.values(), Enum::name);</span>
+<span class="fc" id="L30">    private static final Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; ESITI = esiti();</span>
+<span class="fc" id="L31">    private static final Map&lt;String, RuoloUtente&gt; RUOLI = perNome(RuoloUtente.values(), Enum::name);</span>
+<span class="fc" id="L32">    private static final Map&lt;String, GruppoOperazioni&gt; GRUPPI = perNome(GruppoOperazioni.values(), Enum::name);</span>
 
     private CriteriRegistro() {
     }
@@ -43,28 +43,28 @@ final class CriteriRegistro {
      * @return criteri letti
      */
     static FiltroRegistro leggi(ParametriElenco parametri, PercorsiTracciati percorsi, Richiesta richiesta) {
-<span class="nc" id="L46">        LocalDate dal = parametri.data(&quot;dal&quot;, richiesta.dal());</span>
-<span class="nc" id="L47">        LocalDate al = parametri.data(&quot;al&quot;, richiesta.al());</span>
-<span class="nc bnc" id="L48" title="All 6 branches missed.">        if (dal != null &amp;&amp; al != null &amp;&amp; al.isBefore(dal)) {</span>
+<span class="fc" id="L46">        LocalDate dal = parametri.data(&quot;dal&quot;, richiesta.dal());</span>
+<span class="fc" id="L47">        LocalDate al = parametri.data(&quot;al&quot;, richiesta.al());</span>
+<span class="pc bpc" id="L48" title="5 of 6 branches missed.">        if (dal != null &amp;&amp; al != null &amp;&amp; al.isBefore(dal)) {</span>
 <span class="nc" id="L49">            parametri.segnala(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
         }
-<span class="nc" id="L51">        GruppoOperazioni gruppo = parametri.scelta(&quot;gruppo&quot;, richiesta.gruppo(), GRUPPI);</span>
-<span class="nc" id="L52">        String operazione = parametri.scelta(&quot;operazione&quot;, richiesta.operazione(),</span>
-<span class="nc" id="L53">                perNome(percorsi.codici().toArray(String[]::new), Function.identity()));</span>
-<span class="nc" id="L54">        Set&lt;EsitoOperazione&gt; esiti = parametri.scelta(&quot;esito&quot;, richiesta.esito(), ESITI);</span>
-<span class="nc" id="L55">        RuoloUtente ruolo = parametri.scelta(&quot;ruolo&quot;, richiesta.ruolo(), RUOLI);</span>
-<span class="nc" id="L56">        UUID account = parametri.identificativo(&quot;account&quot;, richiesta.account());</span>
-<span class="nc bnc" id="L57" title="All 2 branches missed.">        return new FiltroRegistro(inizio(dal), inizio(al == null ? null : al.plusDays(1)),</span>
-<span class="nc" id="L58">                operazioni(percorsi, gruppo, operazione), esiti, ruolo, account);</span>
+<span class="fc" id="L51">        GruppoOperazioni gruppo = parametri.scelta(&quot;gruppo&quot;, richiesta.gruppo(), GRUPPI);</span>
+<span class="fc" id="L52">        String operazione = parametri.scelta(&quot;operazione&quot;, richiesta.operazione(),</span>
+<span class="fc" id="L53">                perNome(percorsi.codici().toArray(String[]::new), Function.identity()));</span>
+<span class="fc" id="L54">        Set&lt;EsitoOperazione&gt; esiti = parametri.scelta(&quot;esito&quot;, richiesta.esito(), ESITI);</span>
+<span class="fc" id="L55">        RuoloUtente ruolo = parametri.scelta(&quot;ruolo&quot;, richiesta.ruolo(), RUOLI);</span>
+<span class="fc" id="L56">        UUID account = parametri.identificativo(&quot;account&quot;, richiesta.account());</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        return new FiltroRegistro(inizio(dal), inizio(al == null ? null : al.plusDays(1)),</span>
+<span class="fc" id="L58">                operazioni(percorsi, gruppo, operazione), esiti, ruolo, account);</span>
     }
 
     private static Instant inizio(LocalDate giorno) {
-<span class="nc bnc" id="L62" title="All 2 branches missed.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
     }
 
     private static Set&lt;String&gt; operazioni(PercorsiTracciati percorsi, GruppoOperazioni gruppo, String operazione) {
-<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (gruppo == null) {</span>
-<span class="nc bnc" id="L67" title="All 2 branches missed.">            return operazione == null ? null : Set.of(operazione);</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (gruppo == null) {</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">            return operazione == null ? null : Set.of(operazione);</span>
         }
 <span class="nc" id="L69">        Set&lt;String&gt; delGruppo = percorsi.codici(gruppo);</span>
 <span class="nc bnc" id="L70" title="All 2 branches missed.">        if (operazione == null) {</span>
@@ -74,16 +74,16 @@ final class CriteriRegistro {
     }
 
     private static Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; esiti() {
-<span class="nc" id="L77">        Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; esiti = Arrays.stream(EsitoOperazione.values())</span>
-<span class="nc" id="L78">                .collect(Collectors.toMap(esito -&gt; esito.name().toLowerCase(Locale.ROOT), EnumSet::of));</span>
-<span class="nc" id="L79">        esiti.put(NON_RIUSCITE.toLowerCase(Locale.ROOT), EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)));</span>
-<span class="nc" id="L80">        return Map.copyOf(esiti);</span>
+<span class="fc" id="L77">        Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; esiti = Arrays.stream(EsitoOperazione.values())</span>
+<span class="fc" id="L78">                .collect(Collectors.toMap(esito -&gt; esito.name().toLowerCase(Locale.ROOT), EnumSet::of));</span>
+<span class="fc" id="L79">        esiti.put(NON_RIUSCITE.toLowerCase(Locale.ROOT), EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)));</span>
+<span class="fc" id="L80">        return Map.copyOf(esiti);</span>
     }
 
     private static &lt;T&gt; Map&lt;String, T&gt; perNome(T[] valori, Function&lt;T, String&gt; nome) {
-<span class="nc" id="L84">        return Arrays.stream(valori)</span>
-<span class="nc" id="L85">                .collect(Collectors.toUnmodifiableMap(valore -&gt; nome.apply(valore).toLowerCase(Locale.ROOT),</span>
-<span class="nc" id="L86">                        Function.identity()));</span>
+<span class="fc" id="L84">        return Arrays.stream(valori)</span>
+<span class="fc" id="L85">                .collect(Collectors.toUnmodifiableMap(valore -&gt; nome.apply(valore).toLowerCase(Locale.ROOT),</span>
+<span class="fc" id="L86">                        Function.identity()));</span>
     }
 
     /**
@@ -97,7 +97,7 @@ final class CriteriRegistro {
      * @param ruolo ruolo dell'account
      * @param account identificativo dell'account
      */
-<span class="nc" id="L100">    record Richiesta(String dal, String al, String gruppo, String operazione, String esito, String ruolo,</span>
+<span class="fc" id="L100">    record Richiesta(String dal, String al, String gruppo, String operazione, String esito, String ruolo,</span>
             String account) {
     }
 }

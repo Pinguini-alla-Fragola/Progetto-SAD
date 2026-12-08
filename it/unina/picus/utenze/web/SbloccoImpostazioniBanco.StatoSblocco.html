@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(boolean,boolean,java.time.Instant,long,long,boolean)" tabindex="0">StatoSblocco(boolean, boolean, Instant, long, long, boolean)</a></li>
+<li><a href="#%3Cinit%3E(boolean,boolean,boolean)" tabindex="0">StatoSblocco(boolean, boolean, boolean)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,9 +72,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#protezioneAttiva()" tabindex="0">protezioneAttiva()</a></li>
 <li><a href="#sbloccate()" tabindex="0">sbloccate()</a></li>
-<li><a href="#scadenza()" tabindex="0">scadenza()</a></li>
-<li><a href="#secondiRimanenti()" tabindex="0">secondiRimanenti()</a></li>
-<li><a href="#minutiInattivita()" tabindex="0">minutiInattivita()</a></li>
 <li><a href="#passkey()" tabindex="0">passkey()</a></li>
 </ol>
 </li>
@@ -94,11 +91,7 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-protezioneAttiva">protezioneAttiva</span></code> - se le impostazioni chiedono la conferma d'identità</dd>
-<dd><code><span id="param-sbloccate">sbloccate</span></code> - se la sessione può usare le impostazioni adesso</dd>
-<dd><code><span id="param-scadenza">scadenza</span></code> - istante in cui lo sblocco scade senza altre richieste, <code>null</code> se bloccate o senza protezione</dd>
-<dd><code><span id="param-secondiRimanenti">secondiRimanenti</span></code> - secondi alla scadenza secondo l'orologio del server, 0 se bloccate o senza protezione:
-                        l'interfaccia richiude la vista allo scadere senza dipendere dall'orologio del dispositivo</dd>
-<dd><code><span id="param-minutiInattivita">minutiInattivita</span></code> - minuti senza richieste dopo cui le impostazioni si richiudono</dd>
+<dd><code><span id="param-sbloccate">sbloccate</span></code> - se la richiesta può usare le impostazioni adesso</dd>
 <dd><code><span id="param-passkey">passkey</span></code> - se l'account della sessione può sbloccare anche con una sua passkey</dd>
 </dl>
 <dl class="notes">
@@ -107,7 +100,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">SbloccoImpostazioniBanco.StatoSblocco</span>(boolean&nbsp;protezioneAttiva, boolean&nbsp;sbloccate, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza, long&nbsp;secondiRimanenti, long&nbsp;minutiInattivita, boolean&nbsp;passkey)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">SbloccoImpostazioniBanco.StatoSblocco</span>(boolean&nbsp;protezioneAttiva, boolean&nbsp;sbloccate, boolean&nbsp;passkey)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Stato dello sblocco per l'interfaccia.</div>
 </div>
@@ -122,11 +115,8 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(boolean,boolean,java.time.Instant,long,long,boolean)" class="member-name-link">StatoSblocco</a><wbr>(boolean&nbsp;protezioneAttiva,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(boolean,boolean,boolean)" class="member-name-link">StatoSblocco</a><wbr>(boolean&nbsp;protezioneAttiva,
  boolean&nbsp;sbloccate,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza,
- long&nbsp;secondiRimanenti,
- long&nbsp;minutiInattivita,
  boolean&nbsp;passkey)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>StatoSblocco</code> record class.</div>
@@ -155,39 +145,24 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#minutiInattivita()" class="member-name-link">minutiInattivita</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passkey()" class="member-name-link">passkey</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-minutiInattivita"><code>minutiInattivita</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passkey()" class="member-name-link">passkey</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-passkey"><code>passkey</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#protezioneAttiva()" class="member-name-link">protezioneAttiva</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#protezioneAttiva()" class="member-name-link">protezioneAttiva</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-protezioneAttiva"><code>protezioneAttiva</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sbloccate()" class="member-name-link">sbloccate</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sbloccate()" class="member-name-link">sbloccate</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-sbloccate"><code>sbloccate</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scadenza()" class="member-name-link">scadenza</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-scadenza"><code>scadenza</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#secondiRimanenti()" class="member-name-link">secondiRimanenti</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-secondiRimanenti"><code>secondiRimanenti</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -208,23 +183,17 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(boolean,boolean,java.time.Instant,long,long,boolean)">
+<section class="detail" id="&lt;init&gt;(boolean,boolean,boolean)">
 <h3>StatoSblocco</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">StatoSblocco</span><wbr><span class="parameters">(boolean&nbsp;protezioneAttiva,
  boolean&nbsp;sbloccate,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza,
- long&nbsp;secondiRimanenti,
- long&nbsp;minutiInattivita,
  boolean&nbsp;passkey)</span></div>
 <div class="block">Creates an instance of a <code>StatoSblocco</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>protezioneAttiva</code> - the value for the <a href="#param-protezioneAttiva"><code>protezioneAttiva</code></a> record component</dd>
 <dd><code>sbloccate</code> - the value for the <a href="#param-sbloccate"><code>sbloccate</code></a> record component</dd>
-<dd><code>scadenza</code> - the value for the <a href="#param-scadenza"><code>scadenza</code></a> record component</dd>
-<dd><code>secondiRimanenti</code> - the value for the <a href="#param-secondiRimanenti"><code>secondiRimanenti</code></a> record component</dd>
-<dd><code>minutiInattivita</code> - the value for the <a href="#param-minutiInattivita"><code>minutiInattivita</code></a> record component</dd>
 <dd><code>passkey</code> - the value for the <a href="#param-passkey"><code>passkey</code></a> record component</dd>
 </dl>
 </div>
@@ -273,7 +242,7 @@ loadScripts(document, 'script');</script>
 <h3>equals</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">equals</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</span></div>
-<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. Reference components are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>; primitive components are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
+<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. All components in this record class are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a></code>&nbsp;in class&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></code></dd>
@@ -307,45 +276,6 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-sbloccate"><code>sbloccate</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="scadenza()">
-<h3>scadenza</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">scadenza</span>()</div>
-<div class="block">Returns the value of the <a href="#param-scadenza"><code>scadenza</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-scadenza"><code>scadenza</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="secondiRimanenti()">
-<h3>secondiRimanenti</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">secondiRimanenti</span>()</div>
-<div class="block">Returns the value of the <a href="#param-secondiRimanenti"><code>secondiRimanenti</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-secondiRimanenti"><code>secondiRimanenti</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="minutiInattivita()">
-<h3>minutiInattivita</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">minutiInattivita</span>()</div>
-<div class="block">Returns the value of the <a href="#param-minutiInattivita"><code>minutiInattivita</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-minutiInattivita"><code>minutiInattivita</code></a> record component</dd>
 </dl>
 </div>
 </section>

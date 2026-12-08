@@ -137,8 +137,8 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return identificativo indicato, oppure {@code null} se il parametro manca o non è un identificativo
      */
     public UUID identificativo(String campo, String valore) {
-<span class="nc bnc" id="L140" title="All 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
-<span class="nc" id="L141">            return null;</span>
+<span class="pc bpc" id="L140" title="3 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L141">            return null;</span>
         }
 <span class="nc" id="L143">        String testo = valore.strip();</span>
 <span class="nc bnc" id="L144" title="All 2 branches missed.">        if (!IDENTIFICATIVO.matcher(testo).matches()) {</span>

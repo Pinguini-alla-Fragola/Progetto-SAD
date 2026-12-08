@@ -64,21 +64,20 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#ATTRIBUTO" tabindex="0">ATTRIBUTO</a></li>
+<li><a href="#LUNGHEZZA_CHIAVE" tabindex="0">LUNGHEZZA_CHIAVE</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)" tabindex="0">SbloccoImpostazioniBanco(PasswordImpostazioni, ConfermaPasskey, Clock, Duration)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)" tabindex="0">SbloccoImpostazioniBanco(PasswordImpostazioni, Clock, Duration)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey)" tabindex="0">SbloccoImpostazioniBanco(PasswordImpostazioni, ConfermaPasskey)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni)" tabindex="0">SbloccoImpostazioniBanco(PasswordImpostazioni)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#protezioneAttiva()" tabindex="0">protezioneAttiva()</a></li>
-<li><a href="#inattivita()" tabindex="0">inattivita()</a></li>
 <li><a href="#consente(jakarta.servlet.http.HttpServletRequest)" tabindex="0">consente(HttpServletRequest)</a></li>
 <li><a href="#stato(jakarta.servlet.http.HttpServletRequest)" tabindex="0">stato(HttpServletRequest)</a></li>
-<li><a href="#scadenza(jakarta.servlet.http.HttpServletRequest)" tabindex="0">scadenza(HttpServletRequest)</a></li>
 <li><a href="#sblocca(jakarta.servlet.http.HttpServletRequest)" tabindex="0">sblocca(HttpServletRequest)</a></li>
 <li><a href="#blocca(jakarta.servlet.http.HttpServletRequest)" tabindex="0">blocca(HttpServletRequest)</a></li>
 </ol>
@@ -104,16 +103,16 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SbloccoImpostazioniBanco</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../../shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></span></div>
-<div class="block">Sblocco delle impostazioni del Banco conservato nella sessione HTTP.
+<div class="block">Sblocco delle impostazioni del Banco, una volta per ogni apertura.
 
 <p>La protezione è attiva solo con la password delle impostazioni configurata (<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web"><code>PasswordImpostazioni</code></a>).
-Si sblocca con quella password o con una passkey dell'account (<a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione"><code>ConfermaPasskey</code></a>).
-Lo sblocco vale per l'account che l'ha ottenuto e si richiude dopo <code>picus.utenze.impostazioni-banco.inattivita</code>
-senza richieste alle impostazioni, con il pulsante «Blocca» o con la fine della sessione. Ogni sblocco cambia
-l'identificativo della sessione, come l'accesso.</p>
-
-<p>Controllo e rinnovo, sblocco e blocco della stessa sessione avvengono sotto il mutex della sessione: un rinnovo
-già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il server ha risposto.</p></div>
+Si sblocca con quella password o con una passkey dell'account (<a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione"><code>ConfermaPasskey</code></a>). Ogni sblocco crea una chiave
+casuale che vale per l'account che l'ha ottenuta e per una sola apertura: la pagina la tiene in memoria e la manda
+nell'intestazione <a href="../../shared/SbloccoImpostazioni.html#INTESTAZIONE">"X-Sblocco-Impostazioni"</a>. La sessione ne conserva solo l'impronta. Uscendo dalle
+impostazioni la pagina la dimentica e chiede di annullarla; ricaricando la pagina, o da un'altra scheda, la chiave
+non c'è e serve un nuovo sblocco. Un nuovo sblocco sostituisce la chiave precedente. Ogni sblocco cambia
+l'identificativo della sessione, come l'accesso. Sblocco e chiusura passano dal mutex della sessione, come la sfida
+delle passkey (<a href="SfidaInSessione.html" title="class in it.unina.picus.utenze.web"><code>SfidaInSessione</code></a>): una chiusura con la chiave vecchia non toglie lo sblocco che la sostituisce.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -128,13 +127,19 @@ già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il 
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="SbloccoImpostazioniBanco.Sblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></code></div>
+<div class="col-second even-row-color"><code><a href="SbloccoImpostazioniBanco.ChiaveSblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Account e istante oltre il quale lo sblocco non vale più.</div>
+<div class="block">Chiave di uno sblocco riuscito: la pagina la manda con le richieste alle impostazioni finché resta in quella
+sezione.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="SbloccoImpostazioniBanco.StatoSblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
+<div class="col-second odd-row-color"><code><a href="SbloccoImpostazioniBanco.Sblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Account e impronta SHA-256 della chiave dello sblocco, in Base64.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="SbloccoImpostazioniBanco.StatoSblocco.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Stato dello sblocco per l'interfaccia.</div>
 </div>
 </div>
@@ -152,12 +157,17 @@ già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il 
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#ATTRIBUTO" class="member-name-link">ATTRIBUTO</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Attributo di sessione con account e scadenza dello sblocco.</div>
+<div class="block">Attributo di sessione con account e impronta della chiave dello sblocco.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final int</code></div>
+<div class="col-second odd-row-color"><code><a href="#LUNGHEZZA_CHIAVE" class="member-name-link">LUNGHEZZA_CHIAVE</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Una chiave è di 32 byte casuali in Base64 URL: 43 caratteri.</div>
 </div>
 </div>
 <div class="inherited-list">
 <h3 id="fields-inherited-from-class-it.unina.picus.shared.SbloccoImpostazioni">Fields inherited from interface&nbsp;<a href="../../shared/SbloccoImpostazioni.html#field-summary" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></h3>
-<code><a href="../../shared/SbloccoImpostazioni.html#CODICE_BLOCCATE">CODICE_BLOCCATE</a></code></div>
+<code><a href="../../shared/SbloccoImpostazioni.html#CODICE_BLOCCATE">CODICE_BLOCCATE</a>, <a href="../../shared/SbloccoImpostazioni.html#INTESTAZIONE">INTESTAZIONE</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -168,17 +178,13 @@ già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il 
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
- <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</code></div>
-<div class="col-last odd-row-color">
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password)</code></div>
+<div class="col-last even-row-color">
 <div class="block">Sblocco con la sola password delle impostazioni: nessun account ha passkey.</div>
 </div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey)</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -196,34 +202,25 @@ già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il 
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#blocca(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">blocca</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Richiude subito le impostazioni della sessione.</div>
+<div class="block">Richiude le impostazioni aperte con la chiave della richiesta.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consente(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">consente</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dice se la richiesta può usare le impostazioni del Banco e, se può, rinnova lo sblocco: le impostazioni si
-richiudono solo dopo un periodo senza richieste.</div>
+<div class="block">Dice se la richiesta può usare le impostazioni del Banco.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inattivita()" class="member-name-link">inattivita</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#protezioneAttiva()" class="member-name-link">protezioneAttiva</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#protezioneAttiva()" class="member-name-link">protezioneAttiva</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sblocca(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">sblocca</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Sblocca le impostazioni per l'account della sessione dopo una conferma d'identità riuscita.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scadenza(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">scadenza</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sblocca(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">sblocca</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Scadenza dello sblocco della sessione, senza rinnovarlo.</div>
+<div class="block">Sblocca le impostazioni per l'account della sessione dopo una conferma d'identità riuscita.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">stato</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Stato dello sblocco della sessione, senza rinnovarlo.</div>
+<div class="block">Stato dello sblocco per la richiesta.</div>
 </div>
 </div>
 </div>
@@ -247,7 +244,24 @@ richiudono solo dopo un periodo senza richieste.</div>
 <h3>ATTRIBUTO</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ATTRIBUTO</span></div>
-<div class="block">Attributo di sessione con account e scadenza dello sblocco.</div>
+<div class="block">Attributo di sessione con account e impronta della chiave dello sblocco.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="LUNGHEZZA_CHIAVE">
+<h3>LUNGHEZZA_CHIAVE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA_CHIAVE</span></div>
+<div class="block">Una chiave è di 32 byte casuali in Base64 URL: 43 caratteri. Intestazioni più lunghe non sono chiavi.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -260,25 +274,20 @@ richiudono solo dopo un periodo senza richieste.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey)">
 <h3>SbloccoImpostazioniBanco</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Autowired
 </span><span class="element-name">SbloccoImpostazioniBanco</span><wbr><span class="parameters">(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
- <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- @Value("${picus.utenze.impostazioni-banco.inattivita}")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</span></div>
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.PasswordImpostazioni)">
 <h3>SbloccoImpostazioniBanco</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">SbloccoImpostazioniBanco</span><wbr><span class="parameters">(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</span></div>
+<div class="member-signature"><span class="element-name">SbloccoImpostazioniBanco</span><wbr><span class="parameters">(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password)</span></div>
 <div class="block">Sblocco con la sola password delle impostazioni: nessun account ha passkey.</div>
 </div>
 </section>
@@ -300,28 +309,19 @@ richiudono solo dopo un periodo senza richieste.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="inattivita()">
-<h3>inattivita</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">inattivita</span>()</div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="consente(jakarta.servlet.http.HttpServletRequest)">
 <h3>consente</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">consente</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../shared/SbloccoImpostazioni.html#consente(jakarta.servlet.http.HttpServletRequest)">SbloccoImpostazioni</a></code></span></div>
-<div class="block">Dice se la richiesta può usare le impostazioni del Banco e, se può, rinnova lo sblocco: le impostazioni si
-richiudono solo dopo un periodo senza richieste.</div>
+<div class="block">Dice se la richiesta può usare le impostazioni del Banco.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../shared/SbloccoImpostazioni.html#consente(jakarta.servlet.http.HttpServletRequest)">consente</a></code>&nbsp;in interface&nbsp;<code><a href="../../shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>richiesta</code> - richiesta di un account Banco autenticato</dd>
 <dt>Returns:</dt>
-<dd><code>true</code> se la protezione non è attiva o la sessione ha sbloccato le impostazioni</dd>
+<dd><code>true</code> se la protezione non è attiva o la richiesta porta la chiave dello sblocco della sessione</dd>
 </dl>
 </div>
 </section>
@@ -331,27 +331,12 @@ richiudono solo dopo un periodo senza richieste.</div>
 <h3>stato</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></span>&nbsp;<span class="element-name">stato</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
-<div class="block">Stato dello sblocco della sessione, senza rinnovarlo.</div>
+<div class="block">Stato dello sblocco per la richiesta.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richiesta</code> - richiesta dell'account Banco</dd>
 <dt>Returns:</dt>
-<dd>protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="scadenza(jakarta.servlet.http.HttpServletRequest)">
-<h3>scadenza</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</span>&nbsp;<span class="element-name">scadenza</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
-<div class="block">Scadenza dello sblocco della sessione, senza rinnovarlo.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>richiesta</code> - richiesta dell'account Banco</dd>
-<dt>Returns:</dt>
-<dd>istante di scadenza, vuoto se le impostazioni sono bloccate</dd>
+<dd>protezione, sblocco della richiesta e disponibilità della passkey</dd>
 </dl>
 </div>
 </section>
@@ -360,13 +345,13 @@ richiudono solo dopo un periodo senza richieste.</div>
 <section class="detail" id="sblocca(jakarta.servlet.http.HttpServletRequest)">
 <h3>sblocca</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">sblocca</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
+<div class="member-signature"><span class="return-type"><a href="SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></span>&nbsp;<span class="element-name">sblocca</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
 <div class="block">Sblocca le impostazioni per l'account della sessione dopo una conferma d'identità riuscita.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richiesta</code> - richiesta dell'account Banco appena verificato</dd>
 <dt>Returns:</dt>
-<dd>scadenza del nuovo sblocco</dd>
+<dd>la chiave del nuovo sblocco, che sostituisce quella precedente</dd>
 </dl>
 </div>
 </section>
@@ -376,7 +361,9 @@ richiudono solo dopo un periodo senza richieste.</div>
 <h3>blocca</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">blocca</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
-<div class="block">Richiude subito le impostazioni della sessione.</div>
+<div class="block">Richiude le impostazioni aperte con la chiave della richiesta. Una chiave già sostituita da un altro sblocco, per
+esempio da un'altra scheda, non tocca lo sblocco in corso: confronto e rimozione avvengono sotto lo stesso mutex
+della sostituzione, così uno sblocco non arriva tra i due.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richiesta</code> - richiesta dell'account Banco</dd>

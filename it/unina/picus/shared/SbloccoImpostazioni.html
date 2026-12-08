@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#CODICE_BLOCCATE" tabindex="0">CODICE_BLOCCATE</a></li>
+<li><a href="#INTESTAZIONE" tabindex="0">INTESTAZIONE</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -84,9 +85,10 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">SbloccoImpostazioni</span></div>
-<div class="block">Conferma d'identità in più per le impostazioni del Banco: la sessione le sblocca con la password delle impostazioni
-e restano aperte finché vengono usate. Il modulo Utenze la implementa; <a href="SecurityConfig.html" title="class in it.unina.picus.shared"><code>SecurityConfig</code></a>
-la chiede per i percorsi delle impostazioni. Non importa nulla dai moduli applicativi.</div>
+<div class="block">Conferma d'identità in più per le impostazioni del Banco, chiesta a ogni apertura: lo sblocco con la password delle
+impostazioni dà una chiave che vale solo per quell'apertura, e la pagina la manda con ogni richiesta nell'intestazione
+<a href="#INTESTAZIONE">"X-Sblocco-Impostazioni"</a>. Il modulo Utenze la implementa; <a href="SecurityConfig.html" title="class in it.unina.picus.shared"><code>SecurityConfig</code></a> la chiede per i percorsi delle
+impostazioni. Non importa nulla dai moduli applicativi.</div>
 </div>
 </section>
 <section class="summary">
@@ -105,6 +107,11 @@ la chiede per i percorsi delle impostazioni. Non importa nulla dai moduli applic
 <div class="col-last even-row-color">
 <div class="block">Codice dell'errore di una richiesta alle impostazioni bloccate, letto dall'interfaccia per chiedere lo sblocco.</div>
 </div>
+<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#INTESTAZIONE" class="member-name-link">INTESTAZIONE</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Intestazione HTTP con la chiave dello sblocco in corso.</div>
+</div>
 </div>
 </section>
 </li>
@@ -122,8 +129,7 @@ la chiede per i percorsi delle impostazioni. Non importa nulla dai moduli applic
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consente(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">consente</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Dice se la richiesta può usare le impostazioni del Banco e, se può, rinnova lo sblocco: le impostazioni si
-richiudono solo dopo un periodo senza richieste.</div>
+<div class="block">Dice se la richiesta può usare le impostazioni del Banco.</div>
 </div>
 </div>
 </div>
@@ -156,6 +162,23 @@ richiudono solo dopo un periodo senza richieste.</div>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="INTESTAZIONE">
+<h3>INTESTAZIONE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">INTESTAZIONE</span></div>
+<div class="block">Intestazione HTTP con la chiave dello sblocco in corso.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#it.unina.picus.shared.SbloccoImpostazioni.INTESTAZIONE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -169,13 +192,12 @@ richiudono solo dopo un periodo senza richieste.</div>
 <h3>consente</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">consente</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
-<div class="block">Dice se la richiesta può usare le impostazioni del Banco e, se può, rinnova lo sblocco: le impostazioni si
-richiudono solo dopo un periodo senza richieste.</div>
+<div class="block">Dice se la richiesta può usare le impostazioni del Banco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richiesta</code> - richiesta di un account Banco autenticato</dd>
 <dt>Returns:</dt>
-<dd><code>true</code> se la protezione non è attiva o la sessione ha sbloccato le impostazioni</dd>
+<dd><code>true</code> se la protezione non è attiva o la richiesta porta la chiave dello sblocco della sessione</dd>
 </dl>
 </div>
 </section>

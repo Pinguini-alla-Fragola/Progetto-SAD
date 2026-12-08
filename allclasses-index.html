@@ -2713,610 +2713,617 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/shared/SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab1">
-<div class="block">Conferma d'identità in più per le impostazioni del Banco: la sessione le sblocca con la password delle impostazioni
-e restano aperte finché vengono usate.</div>
+<div class="block">Conferma d'identità in più per le impostazioni del Banco, chiesta a ogni apertura: lo sblocco con la password delle
+impostazioni dà una chiave che vale solo per quell'apertura, e la pagina la manda con ogni richiesta nell'intestazione
+<a href="it/unina/picus/shared/SbloccoImpostazioni.html#INTESTAZIONE">"X-Sblocco-Impostazioni"</a>.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Sblocco delle impostazioni del Banco conservato nella sessione HTTP.</div>
+<div class="block">Sblocco delle impostazioni del Banco, una volta per ogni apertura.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.ChiaveSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.ChiaveSblocco</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab4">
-<div class="block">Account e istante oltre il quale lo sblocco non vale più.</div>
+<div class="block">Chiave di uno sblocco riuscito: la pagina la manda con le richieste alle impostazioni finché resta in quella
+sezione.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="block">Account e impronta SHA-256 della chiave dello sblocco, in Base64.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Stato dello sblocco per l'interfaccia.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account.</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account, a ogni
+apertura.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Password vuota o sbagliata, passkey non riconosciuta o troppi tentativi: il messaggio va sul campo usato.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.CorpoPassword</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.CorpoPassword</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Corpo della richiesta di sblocco: un numero o un booleano non diventano una password.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.ProtezioneSpentaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ProtezioneSpentaException</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.ProtezioneSpentaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ProtezioneSpentaException</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Sblocco chiesto senza password configurata: le impostazioni sono già aperte.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/SceltaIndirizzi.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/SceltaIndirizzi.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Firma gli indirizzi suggeriti all'OPT, così il salvataggio accetta solo un indirizzo scelto dall'elenco: via,
 civico e coordinate vengono dal servizio di localizzazione, mai dal browser.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/SceltaIndirizzi.SedeScelta.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi.SedeScelta</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/SceltaIndirizzi.SedeScelta.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi.SedeScelta</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Indirizzo scelto dall'elenco, con la sua posizione.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Scheda inviata, con i dati della versione in vigore.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/monitoraggio/interno/dominio/SchedaGiaInviataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/monitoraggio/interno/dominio/SchedaGiaInviataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Esito del primo invio se l'account ha già registrato una scheda nello stesso periodo.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/interno/persistenza/SchedaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">SchedaJpa</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/interno/persistenza/SchedaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">SchedaJpa</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Riga di una scheda trimestrale: una colonna per ogni dato del modello.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Riferimenti di una scheda, senza i dati: bastano agli elenchi.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/web/SchedeController.html" title="class in it.unina.picus.monitoraggio.web">SchedeController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/web/SchedeController.html" title="class in it.unina.picus.monitoraggio.web">SchedeController</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Scheda trimestrale di operatori e OPT sul modello del committente (#363-#366): modulo, invio, rettifica, elenco
 delle proprie schede, lettura e download in Excel.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/web/SchedeJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/web/SchedeJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Corpi JSON delle schede trimestrali, in ingresso e in uscita.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.DatiJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.DatiJson</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.DatiJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.DatiJson</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Dati della scheda inviati da operatori e OPT.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.ModuloJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.ModuloJson</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.ModuloJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.ModuloJson</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Modulo della scheda di un trimestre.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.SchedaJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SchedaJson</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.SchedaJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SchedaJson</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Scheda inviata, con i dati in vigore.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.SintesiJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SintesiJson</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.SintesiJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SintesiJson</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Riga dell'elenco delle schede di un account.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.StoricoJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.StoricoJson</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/SchedeJson.StoricoJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.StoricoJson</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Pagina delle schede di un account.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Configurazione tecnica della sicurezza web.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Sede e foto profilo dell'OPT autenticata: la sede si legge qui e si sceglie dal profilo, la foto si cambia qui.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Caricamenti della foto oltre il limite per account.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Sede o foto dell'OPT da correggere: indica il campo e il motivo, mai il valore inserito.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Sede e foto profilo delle OPT, con cui la mappa degli erogatori mostra ogni OPT nel punto in cui si trova.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Foto profilo già ridimensionata.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Posizione di un'OPT sulla mappa.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Sede di un'OPT.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/SediOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptService</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/SediOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptService</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Sede e foto delle OPT.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/aggiornamenti/interno/applicazione/Segnalazione.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Segnalazione</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/aggiornamenti/interno/applicazione/Segnalazione.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Segnalazione</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Un segnale con i suoi destinatari, in attesa del commit o già pronto per l'instradamento.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Segnala ai browser collegati che una risorsa è cambiata, perché la rileggano con le API che già la mostrano.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Chi rilegge cosa dopo un comando sulle richieste (#440).</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/SegniDiacritici.html" title="class in it.unina.picus.shared">SegniDiacritici</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/SegniDiacritici.html" title="class in it.unina.picus.shared">SegniDiacritici</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Segni tolti dalla ricerca libera: i caratteri con la proprietà Unicode <code>Diacritic</code> (Unicode 17.0), gli stessi
 che i filtri delle pagine tolgono con <code>\p{Diacritic}</code>.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Verifica transazionale della selezionabilità di una misura per una nuova richiesta o offerta.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Elenco e revoca degli account per il Banco, e anagrafica della propria organizzazione per le OPT.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioAnagraficheOperatori.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAnagraficheOperatori</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioAnagraficheOperatori.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAnagraficheOperatori</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Legge l'anagrafica di un operatore con una sola query: nome e cognome del profilo, oppure, per gli operatori senza
 campi separati, il nome dell'account diviso con <a href="it/unina/picus/utenze/interno/dominio/NomeCognome.html" title="class in it.unina.picus.utenze.interno.dominio"><code>NomeCognome</code></a>.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Implementazione pubblica della porta di annullamento automatico delle pratiche
 al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioArchivioEsiti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioArchivioEsiti</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioArchivioEsiti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioArchivioEsiti</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Archivio degli esiti del Banco (#394, #395).</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioAutenticazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAutenticazioneUtenze</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioAutenticazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAutenticazioneUtenze</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Accesso con email e password e verifica dell'account a ogni richiesta di una sessione aperta.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioAvvisiEmailComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiEmailComunicazioni</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioAvvisiEmailComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiEmailComunicazioni</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Mostra al Banco gli avvisi email di una comunicazione e rimette in coda quelli non riusciti.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioAvvisiOperativi.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiOperativi</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioAvvisiOperativi.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiOperativi</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioCambioEmailAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioCambioEmailAccount</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioCambioEmailAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioCambioEmailAccount</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Cambio dell'email di accesso di un'OPT o di un operatore.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Registra il riscontro esplicito di un destinatario sulla comunicazione del Banco.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConsultazioneComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConsultazioneComunicazioni</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConsultazioneComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConsultazioneComunicazioni</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Restituisce le comunicazioni a chi può vederle.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioCreazioneOperatori.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioCreazioneOperatori</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioCreazioneOperatori.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioCreazioneOperatori</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Coordina i passi della creazione: permesso, pulizia dei dati, controlli, registrazione e link di attivazione.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioElencoAccountBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioElencoAccountBanco</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioElencoAccountBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioElencoAccountBanco</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Legge l'elenco degli account del Banco una pagina alla volta.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioElencoAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioElencoAnnullamenti</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioElencoAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioElencoAnnullamenti</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Elenco degli avvisi di annullamento dell'account: conteggi e pagina in due letture, qualunque sia la pagina.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioGestioneCatalogo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioGestioneCatalogo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Gestisce l'elenco amministrativo, la creazione, la modifica e la disattivazione delle misure (#163).</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioInvioComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioInvioComunicazioni</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioInvioComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioInvioComunicazioni</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Coordina i passi dell'invio: permesso, pulizia dei dati, controlli, scelta dei destinatari e registrazione.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
 elenchi e consultazioni.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioNotifiche.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioNotifiche</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioNotifiche.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioNotifiche</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Centro notifiche dell'account autenticato (#383): elenco filtrabile, conteggio delle non lette e lettura.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioNotificheComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioNotificheComunicazioni</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioNotificheComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioNotificheComunicazioni</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Conta per l'avviso in app le comunicazioni che aspettano la conferma del destinatario.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Coordina le operazioni sull'offerta delle OPT e delimita le relative transazioni.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Registrazione, accesso e rimozione delle passkey.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Legge la testata con una sola query per pagina e salva tema e aspetto con un solo aggiornamento.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Privacy delle descrizioni delle richieste (#257): il Banco attiva o disattiva l'oscuramento dei dati personali, e la
 OPT sa prima di compilare il modulo se può scrivere una descrizione.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.StatoPrivacy.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni.StatoPrivacy</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.StatoPrivacy.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni.StatoPrivacy</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Stato della privacy delle descrizioni per il Banco.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOperatore</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOperatore</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Profilo dell'operatore.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOpt</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOpt</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Profilo dell'OPT.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioProposteAppuntamento.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioProposteAppuntamento</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioProposteAppuntamento.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioProposteAppuntamento</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Scambio di proposte di appuntamento (#398, #399).</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioRecapitiAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRecapitiAccount</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioRecapitiAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRecapitiAccount</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Legge il recapito di un account attivo con una sola query sulle colonne che servono, senza caricare l'account
 nel contesto di persistenza: la chiamano i lavori periodici degli altri moduli, uno per avviso.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/registro/interno/applicazione/ServizioRegistroOperazioni.html" title="class in it.unina.picus.registro.interno.applicazione">ServizioRegistroOperazioni</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/registro/interno/applicazione/ServizioRegistroOperazioni.html" title="class in it.unina.picus.registro.interno.applicazione">ServizioRegistroOperazioni</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Scrive il registro e lo mostra al Banco, con i nomi degli account letti in blocco per ogni pagina.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRiattivazioneUtenze</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRiattivazioneUtenze</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Riattivazione degli account revocati.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioRicercaErogatori.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioRicercaErogatori</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioRicercaErogatori.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioRicercaErogatori</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Combina offerta OPT e profili personali attraverso i confini pubblici dei moduli.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Service Layer del ritiro dei contatti (Q-19): il Banco chiude un contatto in attesa e l'annullamento
 chiude quelli rimasti aperti.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioSelezioneMisure.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioSelezioneMisure</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/ServizioSelezioneMisure.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioSelezioneMisure</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Implementazione applicativa della verifica transazionale di selezionabilità delle misure
 tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disattivazione.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioSollecitoLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioSollecitoLettura</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioSollecitoLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioSollecitoLettura</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Notifica e avviso email del promemoria si registrano insieme: o arrivano entrambi, o nessuno dei due.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SfidaInSessione.html" title="class in it.unina.picus.utenze.web">SfidaInSessione</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/SfidaInSessione.html" title="class in it.unina.picus.utenze.web">SfidaInSessione</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Conserva e preleva la sfida WebAuthn nella sessione HTTP.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Sfida WebAuthn in corso.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/comunicazioni/interno/applicazione/SollecitoLettura.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/comunicazioni/interno/applicazione/SollecitoLettura.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Caso d'uso: il Banco ricorda una comunicazione a chi non ne ha ancora confermato la lettura.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/web/SollecitoLetturaController.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/web/SollecitoLetturaController.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Promemoria del Banco a chi non ha ancora confermato la lettura di una comunicazione.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/comunicazioni/web/SollecitoLetturaController.SollecitoJson.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJson</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/comunicazioni/web/SollecitoLetturaController.SollecitoJson.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJson</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Esito del promemoria.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/StatiPratica.html" title="class in it.unina.picus.richieste.interno.dominio">StatiPratica</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/StatiPratica.html" title="class in it.unina.picus.richieste.interno.dominio">StatiPratica</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Associa a ogni valore persistito il suo stato concreto.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoAnnullata</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoAnnullata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Stato terminale: ogni comando è in conflitto, tranne la ripetizione dell'annullamento.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/comunicazioni/interno/dominio/StatoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">StatoAvvisoEmail</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/comunicazioni/interno/dominio/StatoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">StatoAvvisoEmail</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Stato dell'avviso email che segnala a un destinatario l'arrivo di una comunicazione del Banco (#261).</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoConfermata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoConfermata</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoConfermata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoConfermata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Accordo confermato dal Banco: resta ammesso solo l'annullamento.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoCreata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoCreata</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoCreata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoCreata</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Pratica ricevuta e in attesa della presa in carico del Banco.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoInProgrammazione.html" title="class in it.unina.picus.richieste.interno.dominio">StatoInProgrammazione</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoInProgrammazione.html" title="class in it.unina.picus.richieste.interno.dominio">StatoInProgrammazione</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Erogatore assegnato e accordo in via di definizione.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/richieste/interno/dominio/StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/richieste/interno/dominio/StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Comportamento della pratica nello stato persistito (pattern <em>State</em>).</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Pratica in lavorazione: il Banco cerca, interpella e assegna un erogatore.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/applicazione/StatoRegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StatoRegoleRettifica</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/applicazione/StatoRegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StatoRegoleRettifica</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Regole di una finestra di rettifica per il Banco, con la revisione da rimandare al salvataggio.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoRifiutata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoRifiutata</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/richieste/interno/dominio/StatoRifiutata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoRifiutata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Ricerca chiusa dal Banco per assenza di soluzioni praticabili.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/applicazione/StoricoSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StoricoSchede</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/applicazione/StoricoSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StoricoSchede</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Schede inviate da un account.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Tema e aspetto dell'interfaccia dell'account autenticato.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Corpo della modifica: un numero, un booleano o un campo in più non diventano un tema o un aspetto.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/TemaAccountController.SceltaNonDisponibileException.html" title="class in it.unina.picus.utenze.web">TemaAccountController.SceltaNonDisponibileException</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/web/TemaAccountController.SceltaNonDisponibileException.html" title="class in it.unina.picus.utenze.web">TemaAccountController.SceltaNonDisponibileException</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Tema o aspetto assente o fuori dal suo elenco: l'errore indica ogni campo da correggere.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Tema e aspetto dell'account, con i temi e gli aspetti fra cui può scegliere.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Temi dell'interfaccia che un account può scegliere: i colori di PICUS.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Salva il tema con il suo codice.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/TentativiAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">TentativiAvvisoEmail</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/TentativiAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">TentativiAvvisoEmail</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Quante volte e quando si riprova un avviso email non riuscito.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema e aspetto da applicare già
 nell'HTML.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Sezione personale della dashboard del ruolo, raggiunta dal menu dell'account.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Aggiunge a ogni pagina HTML di un account autenticato i dati del menu dell'account, compreso il tema: la pagina
 arriva già con i colori scelti, senza mostrare prima quelli predefiniti.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/Testo.html" title="class in it.unina.picus.shared">Testo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/shared/Testo.html" title="class in it.unina.picus.shared">Testo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Controllo dei caratteri di controllo nei testi inseriti dagli utenti, con una sola politica per tutti i moduli.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/shared/Testo.Impaginazione.html" title="enum class in it.unina.picus.shared">Testo.Impaginazione</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/shared/Testo.Impaginazione.html" title="enum class in it.unina.picus.shared">Testo.Impaginazione</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Dice se un campo ammette i caratteri che servono a impaginare il testo: a capo e tabulazioni.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/comunicazioni/interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/comunicazioni/interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Le sette tipologie contrattuali del modello del committente, nello stesso ordine.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Le tre figure professionali del modello del committente.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Le due tipologie di Operatore che il Banco può creare.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Chi compila la scheda: l'operatore la invia completa, la OPT solo con i numeri dell'attività.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Link monouso di attivazione: oltre alla parte comune ricorda se nasce da un'importazione di OPT e l'ordine di
 emissione, che distingue il link più recente.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/interno/applicazione/TokenAttivazioneNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">TokenAttivazioneNonValidoException</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab5">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TokenCsrfController.html" title="class in it.unina.picus.utenze.web">TokenCsrfController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/interno/applicazione/TokenAttivazioneNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">TokenAttivazioneNonValidoException</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/TokenCsrfController.html" title="class in it.unina.picus.utenze.web">TokenCsrfController</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Fornisce al client il token CSRF associato alla sessione per le operazioni mutative.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/TokenMonouso.html" title="class in it.unina.picus.utenze.interno.applicazione">TokenMonouso</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/TokenMonouso.html" title="class in it.unina.picus.utenze.interno.applicazione">TokenMonouso</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Token monouso inviati per email, di attivazione e di recupero password: generazione casuale e impronta
 da salvare.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Parte comune dei link monouso inviati per email, di attivazione e di recupero della password: si conserva solo
 l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TokenRecuperoPasswordJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordJpa</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/TokenRecuperoPasswordJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordJpa</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Link monouso di recupero password: si conserva solo l'impronta del token, valida fino alla scadenza.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Somme delle schede in vigore in un trimestre: per una scheda rettificata conta solo l'ultima versione.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.OreTipologia.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.OreTipologia</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.Somme.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.Somme</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.OreTipologia.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.OreTipologia</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/TraduzioneCatalogo.html" title="class in it.unina.picus.richieste.interno.applicazione">TraduzioneCatalogo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.Somme.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.Somme</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/applicazione/TraduzioneCatalogo.html" title="class in it.unina.picus.richieste.interno.applicazione">TraduzioneCatalogo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Confine con il Catalogo: traduce le opzioni compatibili nei tipi delle richieste e viceversa.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/persistenza/TransizioneRichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">TransizioneRichiestaJpa</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/persistenza/TransizioneRichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">TransizioneRichiestaJpa</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Riga dello storico dei cambi di stato di una pratica.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/TrattativaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">TrattativaAppuntamento</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/TrattativaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">TrattativaAppuntamento</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Regole dello scambio di proposte di una richiesta (#398, decisione su #38): la prima proposta spetta al Banco, poi
 ogni parte può sostituire la proposta corrente con una nuova; l'assenso spetta alla parte che non l'ha inviata.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Trimestre di rendicontazione: anno tra <a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html#ANNO_MINIMO">2000</a> e <a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html#ANNO_MASSIMO">2100</a>, numero da 1 a 4.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/web/TrimestriController.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/web/TrimestriController.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Monitoraggio di un trimestre per il Banco: totali di operatori e OPT, ore e costo per figura professionale, chi ha
 inviato la scheda e chi no, e i download in Excel dei totali e di tutte le schede.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.InvioJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.InvioJson</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.InvioJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.InvioJson</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Riga dell'elenco degli invii.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.RiepilogoJson</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.RiepilogoJson</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Quadro del trimestre.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Totali e avanzamento di un tipo di scheda.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/web/TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Ore e costo di una figura professionale.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Identificativo opaco dell'utente per WebAuthn (user handle): uno per account, assegnato alla prima
 registrazione e mai cambiato.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyRepository</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab5">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyRepository</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab5"><a href="it/unina/picus/utenze/api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab5">
 <div class="block">Segnala che l'account richiesto non esiste.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/UtenzaRevocata.html" title="class in it.unina.picus.utenze.api">UtenzaRevocata</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/UtenzaRevocata.html" title="class in it.unina.picus.utenze.api">UtenzaRevocata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Evento pubblicato nella transazione che revoca un account OPT od operatore.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Informazioni minime sugli account che servono agli altri moduli PICUS.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/utenze/api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Dati di profilo utilizzati dal Catalogo per individuare gli erogatori compatibili.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Stati di abilitazione dell'account, allineati alla persistenza di Utenze.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/utenze/api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">Tipologie di erogatore rilevanti per la ricerca del Banco.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/UtenzeDemo.html" title="class in it.unina.picus.utenze.interno.persistenza">UtenzeDemo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/UtenzeService.html" title="class in it.unina.picus.utenze.interno.applicazione">UtenzeService</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/persistenza/UtenzeDemo.html" title="class in it.unina.picus.utenze.interno.persistenza">UtenzeDemo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/UtenzeService.html" title="class in it.unina.picus.utenze.interno.applicazione">UtenzeService</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Consultazione degli account e dei profili per gli altri moduli.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/ValidatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ValidatoreComunicazione</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Applica in ordine tutte le regole e restituisce gli errori trovati.</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/dominio/ValidatoreDatiOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ValidatoreDatiOperatore</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/dominio/ValidatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ValidatoreComunicazione</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Applica in ordine tutte le regole e restituisce gli errori trovati.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneAccordo.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneAccordo</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/dominio/ValidatoreDatiOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ValidatoreDatiOperatore</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Applica in ordine tutte le regole e restituisce gli errori trovati.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneAccordo.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneAccordo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Verifica i campi della variante di accordo e produce i valori ammessi in persistenza.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ValidazioneAnagraficaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ValidazioneAnagraficaOpt</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/interno/applicazione/ValidazioneAnagraficaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ValidazioneAnagraficaOpt</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Regole dell'anagrafica di una OPT, comuni alla registrazione manuale e all'importazione da file: campi
 obbligatori, lunghezze massime, normalizzazione ed email.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi, più il numero
 facoltativo di persone di un nucleo (#256).</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneProposta.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneProposta</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/richieste/interno/dominio/ValidazioneProposta.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneProposta</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Verifica i campi di una proposta di appuntamento con le stesse regole della conferma dell'accordo e produce i
 valori da registrare.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/VerificaRiferimentiCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">VerificaRiferimentiCatalogo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/catalogo/interno/applicazione/VerificaRiferimentiCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">VerificaRiferimentiCatalogo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Fornisce a Utenze la verifica di comuni e misure e i comuni da mostrare nelle sue pagine.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
 dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
 come in <a href="it/unina/picus/shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>).</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/comunicazioni/interno/dominio/VerificaStrutturaAllegato.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">VerificaStrutturaAllegato</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="it/unina/picus/comunicazioni/interno/dominio/VerificaStrutturaAllegato.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">VerificaStrutturaAllegato</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Controlla che un allegato binario già riconosciuto sia completo e si possa aprire, non solo che inizi con i byte
 del suo formato: un file troncato o rovinato viene rifiutato all'invio invece di arrivare ai destinatari.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/integrazioni/VerificaStrutturaPdfBox.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">VerificaStrutturaPdfBox</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/comunicazioni/interno/integrazioni/VerificaStrutturaPdfBox.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">VerificaStrutturaPdfBox</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Controlla con Apache PDFBox e <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/imageio/ImageIO.html" title="class or interface in javax.imageio" class="external-link"><code>ImageIO</code></a> che un PDF o un'immagine siano completi e si possano aprire, non
 solo che inizino con i byte del loro formato.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/monitoraggio/interno/dominio/VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Versione in vigore di una scheda: 1 al primo invio, poi una in più per ogni rettifica accettata.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="it/unina/picus/monitoraggio/interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">I numeri dell'attività nell'ordine del modello del committente: le righe dei totali e dei file scaricati.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/registro/interno/applicazione/VoceConsultata.html" title="class in it.unina.picus.registro.interno.applicazione">VoceConsultata</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/registro/interno/applicazione/VoceConsultata.html" title="class in it.unina.picus.registro.interno.applicazione">VoceConsultata</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Voce del registro come la vede il Banco.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/registro/interno/dominio/VoceRegistro.html" title="class in it.unina.picus.registro.interno.dominio">VoceRegistro</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="it/unina/picus/registro/interno/dominio/VoceRegistro.html" title="class in it.unina.picus.registro.interno.dominio">VoceRegistro</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">Una voce del registro delle operazioni.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/interno/esportazione/XmlSicuro.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">XmlSicuro</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="it/unina/picus/monitoraggio/interno/esportazione/XmlSicuro.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">XmlSicuro</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Testo da scrivere in un elemento XML: i caratteri speciali diventano entità, quelli che l'XML vieta si tolgono.</div>
 </div>
 </div>

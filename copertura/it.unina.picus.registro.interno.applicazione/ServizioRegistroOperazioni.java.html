@@ -49,13 +49,13 @@ class ServizioRegistroOperazioni implements RegistroOperazioni, ConsultazioneReg
     @Override
     @Transactional(readOnly = true)
     public Pagina&lt;VoceConsultata&gt; consulta(IdentitaAutenticata attore, FiltroRegistro filtro, Paginazione pagina) {
-<span class="nc bnc" id="L52" title="All 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
+<span class="pc bpc" id="L52" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
                 &quot;Registro delle operazioni riservato al Banco&quot;);
-<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (filtro.impossibile()) {</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        if (filtro.impossibile()) {</span>
 <span class="nc" id="L55">            return Pagina.vuota(pagina);</span>
         }
-<span class="nc" id="L57">        return Pagina.letta(archivio.cerca(filtro, pagina), pagina, () -&gt; archivio.conta(filtro))</span>
-<span class="nc" id="L58">                .mapElenco(this::conNomi);</span>
+<span class="fc" id="L57">        return Pagina.letta(archivio.cerca(filtro, pagina), pagina, () -&gt; archivio.conta(filtro))</span>
+<span class="fc" id="L58">                .mapElenco(this::conNomi);</span>
     }
 
     @Override
@@ -64,18 +64,18 @@ class ServizioRegistroOperazioni implements RegistroOperazioni, ConsultazioneReg
     }
 
     private List&lt;VoceConsultata&gt; conNomi(List&lt;VoceArchiviata&gt; voci) {
-<span class="nc" id="L67">        Set&lt;UUID&gt; account = voci.stream().map(archiviata -&gt; archiviata.voce().accountId())</span>
-<span class="nc" id="L68">                .filter(Objects::nonNull)</span>
-<span class="nc" id="L69">                .collect(Collectors.toUnmodifiableSet());</span>
-<span class="nc bnc" id="L70" title="All 2 branches missed.">        Map&lt;UUID, String&gt; nomiAccount = account.isEmpty() ? Map.of() : nomi.nomiVisualizzati(account);</span>
-<span class="nc" id="L71">        return voci.stream().map(archiviata -&gt; consultata(archiviata, nomiAccount)).toList();</span>
+<span class="fc" id="L67">        Set&lt;UUID&gt; account = voci.stream().map(archiviata -&gt; archiviata.voce().accountId())</span>
+<span class="fc" id="L68">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L69">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        Map&lt;UUID, String&gt; nomiAccount = account.isEmpty() ? Map.of() : nomi.nomiVisualizzati(account);</span>
+<span class="fc" id="L71">        return voci.stream().map(archiviata -&gt; consultata(archiviata, nomiAccount)).toList();</span>
     }
 
     private static VoceConsultata consultata(VoceArchiviata archiviata, Map&lt;UUID, String&gt; nomiAccount) {
-<span class="nc" id="L75">        VoceRegistro voce = archiviata.voce();</span>
-<span class="nc bnc" id="L76" title="All 2 branches missed.">        String nome = voce.accountId() == null ? null : nomiAccount.get(voce.accountId());</span>
-<span class="nc" id="L77">        return new VoceConsultata(archiviata.id(), voce.istante(), voce.operazione(), voce.esito(), voce.accountId(),</span>
-<span class="nc" id="L78">                nome, voce.ruolo(), voce.indirizzoIp(), voce.risorsa());</span>
+<span class="fc" id="L75">        VoceRegistro voce = archiviata.voce();</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        String nome = voce.accountId() == null ? null : nomiAccount.get(voce.accountId());</span>
+<span class="fc" id="L77">        return new VoceConsultata(archiviata.id(), voce.istante(), voce.operazione(), voce.esito(), voce.accountId(),</span>
+<span class="fc" id="L78">                nome, voce.ruolo(), voce.indirizzoIp(), voce.risorsa());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

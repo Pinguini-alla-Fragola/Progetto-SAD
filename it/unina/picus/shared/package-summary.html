@@ -326,8 +326,9 @@ nel modo giusto: le pagine HTML rimandano al login (302), le API ricevono <code>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab1"><a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Conferma d'identità in più per le impostazioni del Banco: la sessione le sblocca con la password delle impostazioni
-e restano aperte finché vengono usate.</div>
+<div class="block">Conferma d'identità in più per le impostazioni del Banco, chiesta a ogni apertura: lo sblocco con la password delle
+impostazioni dà una chiave che vale solo per quell'apertura, e la pagina la manda con ogni richiesta nell'intestazione
+<a href="SbloccoImpostazioni.html#INTESTAZIONE">"X-Sblocco-Impostazioni"</a>.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">

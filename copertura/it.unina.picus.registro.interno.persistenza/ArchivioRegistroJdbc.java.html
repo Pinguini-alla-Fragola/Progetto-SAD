@@ -70,16 +70,16 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 
     @Override
     public List&lt;VoceArchiviata&gt; cerca(FiltroRegistro filtro, Paginazione pagina) {
-<span class="nc" id="L73">        return criteri(jdbc.sql(CERCA), filtro)</span>
-<span class="nc" id="L74">                .param(&quot;primo&quot;, pagina.primo())</span>
-<span class="nc" id="L75">                .param(&quot;dimensione&quot;, pagina.dimensione())</span>
-<span class="nc" id="L76">                .query(ArchivioRegistroJdbc::voce)</span>
-<span class="nc" id="L77">                .list();</span>
+<span class="fc" id="L73">        return criteri(jdbc.sql(CERCA), filtro)</span>
+<span class="fc" id="L74">                .param(&quot;primo&quot;, pagina.primo())</span>
+<span class="fc" id="L75">                .param(&quot;dimensione&quot;, pagina.dimensione())</span>
+<span class="fc" id="L76">                .query(ArchivioRegistroJdbc::voce)</span>
+<span class="fc" id="L77">                .list();</span>
     }
 
     @Override
     public long conta(FiltroRegistro filtro) {
-<span class="nc" id="L82">        return criteri(jdbc.sql(CONTA), filtro).query(Long.class).single();</span>
+<span class="fc" id="L82">        return criteri(jdbc.sql(CONTA), filtro).query(Long.class).single();</span>
     }
 
     @Override
@@ -97,15 +97,15 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
     }
 
     private static VoceArchiviata voce(ResultSet riga, int numero) throws SQLException {
-<span class="nc" id="L100">        String ruolo = riga.getString(&quot;ruolo&quot;);</span>
-<span class="nc" id="L101">        return new VoceArchiviata(riga.getLong(&quot;id&quot;), new VoceRegistro(</span>
-<span class="nc" id="L102">                riga.getObject(&quot;istante&quot;, OffsetDateTime.class).toInstant(),</span>
-<span class="nc" id="L103">                riga.getString(&quot;operazione&quot;),</span>
-<span class="nc" id="L104">                EsitoOperazione.valueOf(riga.getString(&quot;esito&quot;)),</span>
-<span class="nc" id="L105">                riga.getObject(&quot;account_id&quot;, UUID.class),</span>
-<span class="nc bnc" id="L106" title="All 2 branches missed.">                ruolo == null ? null : RuoloUtente.valueOf(ruolo),</span>
-<span class="nc" id="L107">                riga.getString(&quot;indirizzo_ip&quot;),</span>
-<span class="nc" id="L108">                riga.getString(&quot;risorsa&quot;)));</span>
+<span class="fc" id="L100">        String ruolo = riga.getString(&quot;ruolo&quot;);</span>
+<span class="fc" id="L101">        return new VoceArchiviata(riga.getLong(&quot;id&quot;), new VoceRegistro(</span>
+<span class="fc" id="L102">                riga.getObject(&quot;istante&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="fc" id="L103">                riga.getString(&quot;operazione&quot;),</span>
+<span class="fc" id="L104">                EsitoOperazione.valueOf(riga.getString(&quot;esito&quot;)),</span>
+<span class="fc" id="L105">                riga.getObject(&quot;account_id&quot;, UUID.class),</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                ruolo == null ? null : RuoloUtente.valueOf(ruolo),</span>
+<span class="fc" id="L107">                riga.getString(&quot;indirizzo_ip&quot;),</span>
+<span class="fc" id="L108">                riga.getString(&quot;risorsa&quot;)));</span>
     }
 
     private static OffsetDateTime istante(Instant istante) {
@@ -114,17 +114,17 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 
     /** I criteri come parametri, ciascuno con il proprio tipo anche quando vale {@code null}. */
     private static JdbcClient.StatementSpec criteri(JdbcClient.StatementSpec istruzione, FiltroRegistro filtro) {
-<span class="nc" id="L117">        return istruzione</span>
-<span class="nc bnc" id="L118" title="All 2 branches missed.">                .param(&quot;dal&quot;, filtro.dal() == null ? null : istante(filtro.dal()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc bnc" id="L119" title="All 2 branches missed.">                .param(&quot;al&quot;, filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc" id="L120">                .param(&quot;operazioni&quot;, testi(filtro.operazioni(), Function.identity()), Types.ARRAY)</span>
-<span class="nc" id="L121">                .param(&quot;esiti&quot;, testi(filtro.esiti(), EsitoOperazione::name), Types.ARRAY)</span>
-<span class="nc bnc" id="L122" title="All 2 branches missed.">                .param(&quot;ruolo&quot;, filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)</span>
-<span class="nc" id="L123">                .param(&quot;account&quot;, filtro.accountId(), Types.OTHER);</span>
+<span class="fc" id="L117">        return istruzione</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">                .param(&quot;dal&quot;, filtro.dal() == null ? null : istante(filtro.dal()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">                .param(&quot;al&quot;, filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L120">                .param(&quot;operazioni&quot;, testi(filtro.operazioni(), Function.identity()), Types.ARRAY)</span>
+<span class="fc" id="L121">                .param(&quot;esiti&quot;, testi(filtro.esiti(), EsitoOperazione::name), Types.ARRAY)</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">                .param(&quot;ruolo&quot;, filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)</span>
+<span class="fc" id="L123">                .param(&quot;account&quot;, filtro.accountId(), Types.OTHER);</span>
     }
 
     private static &lt;T&gt; String[] testi(Set&lt;T&gt; valori, Function&lt;T, String&gt; testo) {
-<span class="nc bnc" id="L127" title="All 2 branches missed.">        return valori == null ? null : valori.stream().map(testo).sorted().toArray(String[]::new);</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        return valori == null ? null : valori.stream().map(testo).sorted().toArray(String[]::new);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

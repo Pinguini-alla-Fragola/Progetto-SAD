@@ -67,12 +67,12 @@ class RegistroOperazioniController {
             @RequestParam(required = false) String operazione, @RequestParam(required = false) String esito,
             @RequestParam(required = false) String ruolo, @RequestParam(required = false) String account,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="nc" id="L70">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="nc" id="L71">        FiltroRegistro filtro = CriteriRegistro.leggi(parametri, percorsi,</span>
+<span class="fc" id="L70">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L71">        FiltroRegistro filtro = CriteriRegistro.leggi(parametri, percorsi,</span>
                 new CriteriRegistro.Richiesta(dal, al, gruppo, operazione, esito, ruolo, account));
-<span class="nc" id="L73">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="nc" id="L74">        parametri.verifica();</span>
-<span class="nc" id="L75">        return registro.consulta(attore, filtro, paginazione).map(this::voce);</span>
+<span class="fc" id="L73">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L74">        parametri.verifica();</span>
+<span class="fc" id="L75">        return registro.consulta(attore, filtro, paginazione).map(this::voce);</span>
     }
 
     /**
@@ -96,12 +96,12 @@ class RegistroOperazioniController {
     }
 
     private VoceJson voce(VoceConsultata voce) {
-<span class="nc" id="L99">        String etichetta = percorsi.operazione(voce.operazione()).map(OperazioneTracciata::etichetta)</span>
-<span class="nc" id="L100">                .orElse(OPERAZIONE_RITIRATA);</span>
-<span class="nc bnc" id="L101" title="All 2 branches missed.">        AccountJson account = voce.accountId() == null ? null : new AccountJson(voce.accountId(), voce.nomeAccount());</span>
-<span class="nc" id="L102">        return new VoceJson(voce.id(), voce.istante(), voce.operazione(), etichetta, voce.esito().name(),</span>
-<span class="nc bnc" id="L103" title="All 2 branches missed.">                voce.esito().etichetta(), account, voce.ruolo() == null ? null : voce.ruolo().name(),</span>
-<span class="nc bnc" id="L104" title="All 2 branches missed.">                voce.ruolo() == null ? null : RUOLI.get(voce.ruolo()), voce.indirizzoIp(), voce.risorsa());</span>
+<span class="fc" id="L99">        String etichetta = percorsi.operazione(voce.operazione()).map(OperazioneTracciata::etichetta)</span>
+<span class="fc" id="L100">                .orElse(OPERAZIONE_RITIRATA);</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        AccountJson account = voce.accountId() == null ? null : new AccountJson(voce.accountId(), voce.nomeAccount());</span>
+<span class="fc" id="L102">        return new VoceJson(voce.id(), voce.istante(), voce.operazione(), etichetta, voce.esito().name(),</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                voce.esito().etichetta(), account, voce.ruolo() == null ? null : voce.ruolo().name(),</span>
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">                voce.ruolo() == null ? null : RUOLI.get(voce.ruolo()), voce.indirizzoIp(), voce.risorsa());</span>
     }
 
     /**
@@ -119,7 +119,7 @@ class RegistroOperazioniController {
      * @param indirizzoIp indirizzo IP del client; {@code null} se non disponibile
      * @param risorsa identificativo della risorsa coinvolta; {@code null} se non indicato
      */
-<span class="nc" id="L122">    record VoceJson(long id, Instant istante, String operazione, String etichettaOperazione, String esito,</span>
+<span class="fc" id="L122">    record VoceJson(long id, Instant istante, String operazione, String etichettaOperazione, String esito,</span>
             String etichettaEsito, AccountJson account, String ruolo, String etichettaRuolo, String indirizzoIp,
             String risorsa) {
     }
@@ -130,7 +130,7 @@ class RegistroOperazioniController {
      * @param id identificativo dell'account
      * @param nome nome visualizzato; {@code null} se l'account non esiste più
      */
-<span class="nc" id="L133">    record AccountJson(UUID id, String nome) {</span>
+<span class="fc" id="L133">    record AccountJson(UUID id, String nome) {</span>
     }
 
     /**

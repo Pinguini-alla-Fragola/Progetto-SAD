@@ -117,8 +117,8 @@ percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title
 <div class="col-first even-row-color"><code>(package private) static final org.springframework.security.web.util.matcher.RequestMatcher</code></div>
 <div class="col-second even-row-color"><code><a href="#IMPOSTAZIONI_BANCO" class="member-name-link">IMPOSTAZIONI_BANCO</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni o con
-una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>).</div>
+<div class="block">Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
+con la password delle impostazioni o con una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>).</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final org.springframework.security.web.util.matcher.RequestMatcher</code></div>
 <div class="col-second odd-row-color"><code><a href="#PASSKEY_ACCOUNT" class="member-name-link">PASSKEY_ACCOUNT</a></code></div>
@@ -202,10 +202,9 @@ una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.pic
 <h3>IMPOSTAZIONI_BANCO</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">org.springframework.security.web.util.matcher.RequestMatcher</span>&nbsp;<span class="element-name">IMPOSTAZIONI_BANCO</span></div>
-<div class="block">Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni o con
-una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>). Il registro delle operazioni, con indirizzi IP e account, si legge
-allo stesso modo. L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo sblocco come
-ogni altra.</div>
+<div class="block">Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
+con la password delle impostazioni o con una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>). Il registro delle operazioni,
+con indirizzi IP e account, si legge allo stesso modo.</div>
 </div>
 </section>
 </li>
