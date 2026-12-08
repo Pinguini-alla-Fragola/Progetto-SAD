@@ -86,7 +86,12 @@ public interface ArchivioEsitiApi {
         /** Nessun esito, per una ricerca che non può trovare nulla. */
         public static final ConteggiArchivio NESSUNO = new ConteggiArchivio(0, 0, 0, 0);
 
-        /** {@return conteggi letti per stato; uno stato assente vale zero} */
+        /**
+         * Legge i conteggi raggruppati per stato.
+         *
+         * @param perStato numero di richieste per stato concluso; uno stato assente vale zero
+         * @return conteggi dei tre esiti con il loro totale
+         */
         public static ConteggiArchivio di(Map<StatoRichiesta, Long> perStato) {
             long confermate = perStato.getOrDefault(StatoRichiesta.CONFERMATA, 0L);
             long rifiutate = perStato.getOrDefault(StatoRichiesta.RIFIUTATA, 0L);
@@ -94,7 +99,12 @@ public interface ArchivioEsitiApi {
             return new ConteggiArchivio(confermate + rifiutate + annullate, confermate, rifiutate, annullate);
         }
 
-        /** {@return esiti del tipo indicato, oppure tutti se {@code esito} è {@code null}} */
+        /**
+         * Dice quante richieste hanno l'esito indicato.
+         *
+         * @param esito stato concluso da contare, oppure {@code null} per tutti gli esiti
+         * @return esiti del tipo indicato, oppure tutti se {@code esito} è {@code null}
+         */
         public long di(StatoRichiesta esito) {
             if (esito == null) {
                 return tutti;
