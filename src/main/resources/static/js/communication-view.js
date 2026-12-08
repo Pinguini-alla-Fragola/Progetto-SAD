@@ -2,7 +2,8 @@ import { indirizzoComunicazione } from './apertura-comunicazione.js';
 import { el } from './dom.js';
 
 const audiences = { TUTTE_LE_OPT: 'Tutte le OPT', GRUPPO_OPT: 'Gruppo di OPT',
-    TUTTI_GLI_OPERATORI: 'Tutti gli operatori', GRUPPO_OPERATORI: 'Gruppo di operatori', TUTTI: 'Tutti' };
+    TUTTI_GLI_OPERATORI: 'Tutti gli operatori', GRUPPO_OPERATORI: 'Gruppo di operatori',
+    GRUPPO_OPT_E_OPERATORI: 'OPT e operatori', TUTTI: 'Tutti' };
 
 /**
  * Righe degli elenchi delle comunicazioni. Il titolo apre la pagina della comunicazione e copre tutta la riga; testo,

@@ -490,7 +490,6 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .message-entry .message-heading h3 { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 .message-date { color: var(--color-slate-600); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .communication-template .picus-testo { max-width: 72ch; overflow-wrap: anywhere; }
-#comunicazioni .campo-scelte { margin-top: .875rem; }
 .communication-template { margin-bottom: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
 .communication-template h3 { margin: 0 0 .75rem; }
 .communication-template-subject { margin-bottom: .5rem; font-weight: 650; }

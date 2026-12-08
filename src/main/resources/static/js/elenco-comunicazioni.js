@@ -6,7 +6,8 @@ import { el } from './dom.js';
 
 const ATTESA_RICERCA_MS = 300;
 const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Gruppo di OPT'],
-    ['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'], ['GRUPPO_OPERATORI', 'Gruppo di operatori']];
+    ['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'], ['GRUPPO_OPERATORI', 'Gruppo di operatori'],
+    ['GRUPPO_OPT_E_OPERATORI', 'OPT e operatori']];
 const ALLEGATI = [['con', 'Con allegati'], ['senza', 'Senza allegati']];
 const RICEZIONE = [['da-confermare', 'Da confermare'], ['confermata', 'Confermata']];
 

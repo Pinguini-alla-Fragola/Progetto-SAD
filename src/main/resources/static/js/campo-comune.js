@@ -23,7 +23,13 @@ function leggiOpzioni(select) {
     });
 }
 
-export function collegaCampoComune(select) {
+/**
+ * Collega il campo con ricerca a un <select> di comuni.
+ *
+ * @param {HTMLSelectElement} select scelta d'origine, che resta nel documento
+ * @param {{segnaposto?: string}} [opzioni] testo mostrato nel campo vuoto
+ */
+export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune' } = {}) {
     if (select.dataset.campoComuneAttivo) return;
     select.dataset.campoComuneAttivo = 'true';
     const id = select.id || 'comune-' + ++progressivo;
@@ -35,7 +41,7 @@ export function collegaCampoComune(select) {
     input.type = 'text';
     input.id = id + '-testo';
     input.className = 'form-control';
-    input.placeholder = 'Scrivi o scegli il comune';
+    input.placeholder = segnaposto;
     input.autocomplete = 'off';
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');

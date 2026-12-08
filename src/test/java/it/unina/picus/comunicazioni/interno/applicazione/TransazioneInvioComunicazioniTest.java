@@ -31,6 +31,7 @@ import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
@@ -50,7 +51,7 @@ class TransazioneInvioComunicazioniTest {
     void crea() {
         var validatore = new ValidatoreComunicazione(List.of((bozza, errori) -> eventi.add("controlli")));
         ApplicationEventPublisher pubblicazioni = evento -> eventi.add("avvisi accodati");
-        servizio = new ServizioInvioComunicazioni(validatore, new DestinatariComunicazione(utenze), archivio,
+        servizio = new ServizioInvioComunicazioni(validatore, new DestinatariComunicazione(utenze, mock(NomiAccountApi.class)), archivio,
                 mock(SegnalazioniApi.class), pubblicazioni,
                 Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC),
                 new TransazioniRegistrate());

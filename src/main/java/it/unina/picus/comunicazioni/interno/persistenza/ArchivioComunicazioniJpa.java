@@ -29,6 +29,7 @@ import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -42,6 +43,23 @@ import jakarta.persistence.criteria.Root;
 @Repository
 @Transactional
 class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
+
+    /** Righe ancora da confermare di tutti i destinatari, in ordine di account. */
+    private static final String BLOCCO_NON_CONFERMATI = """
+            select destinatario_id from comunicazioni_destinatari
+             where comunicazione_id = :comunicazione and confermata_il is null
+             order by destinatario_id
+               for no key update
+            """;
+
+    /** Righe ancora da confermare dei soli account scelti, nello stesso ordine. */
+    private static final String BLOCCO_SCELTI = """
+            select destinatario_id from comunicazioni_destinatari
+             where comunicazione_id = :comunicazione and confermata_il is null
+               and destinatario_id in (:destinatari)
+             order by destinatario_id
+               for no key update
+            """;
 
     private final EntityManager entityManager;
     private final CodaAvvisiEmailJdbc avvisiEmail;
@@ -109,14 +127,33 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante) {
+        return sollecita(comunicazioneId, null, istante);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+        return sollecita(comunicazioneId, Set.copyOf(destinatari), istante);
+    }
+
+    /**
+     * Il promemoria va a chi resta da confermare dopo il blocco, tra gli account scelti se il Banco li indica:
+     * notifica e avviso email si rimettono per quegli account e solo per loro.
+     *
+     * @param soloTra account scelti dal Banco, {@code null} per tutti i destinatari
+     */
+    private OptionalInt sollecita(UUID comunicazioneId, Set<UUID> soloTra, Instant istante) {
         ComunicazioneJpa comunicazione = entityManager.find(ComunicazioneJpa.class, comunicazioneId);
         if (comunicazione == null) {
             return OptionalInt.empty();
         }
-        bloccaChiNonHaConfermato(comunicazioneId);
-        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, tipoNotifica(comunicazione.getGenere()),
-                istante);
-        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, istante);
+        Set<UUID> daSollecitare = Set.copyOf(bloccaChiNonHaConfermato(comunicazioneId, soloTra));
+        if (daSollecitare.isEmpty()) {
+            return OptionalInt.of(0);
+        }
+        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, daSollecitare,
+                tipoNotifica(comunicazione.getGenere()), istante);
+        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, daSollecitare, istante);
         return OptionalInt.of(sollecitati);
     }
 
@@ -124,15 +161,24 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
      * Blocca, in ordine di account, le righe dei destinatari che non hanno ancora confermato, con lo stesso lock che
      * prende la conferma sulla propria riga. Una conferma in corso finisce prima e il suo destinatario esce dal
      * promemoria; una conferma che arriva dopo aspetta il promemoria e segna letta la notifica appena riattivata. A
-     * {@code READ COMMITTED} le istruzioni successive rileggono la condizione con i lock già presi.
+     * {@code READ COMMITTED} le istruzioni successive rileggono la condizione con i lock già presi. Con gli account
+     * scelti dal Banco si bloccano solo le loro righe: un promemoria a pochi non aspetta le conferme degli altri e non
+     * le trattiene; senza account scelti non si blocca nulla.
+     *
+     * @param soloTra account scelti dal Banco, {@code null} per tutti i destinatari
+     * @return i destinatari bloccati, che non hanno ancora confermato
      */
-    private void bloccaChiNonHaConfermato(UUID comunicazioneId) {
-        entityManager.createNativeQuery("""
-                select destinatario_id from comunicazioni_destinatari
-                 where comunicazione_id = :comunicazione and confermata_il is null
-                 order by destinatario_id
-                   for no key update
-                """).setParameter("comunicazione", comunicazioneId).getResultList();
+    private List<UUID> bloccaChiNonHaConfermato(UUID comunicazioneId, Set<UUID> soloTra) {
+        if (soloTra != null && soloTra.isEmpty()) {
+            return List.of();
+        }
+        Query blocco = entityManager.createNativeQuery(soloTra == null ? BLOCCO_NON_CONFERMATI : BLOCCO_SCELTI)
+                .setParameter("comunicazione", comunicazioneId);
+        if (soloTra != null) {
+            blocco.setParameter("destinatari", soloTra);
+        }
+        List<?> righe = blocco.getResultList();
+        return righe.stream().map(UUID.class::cast).toList();
     }
 
     private static TipoAvviso tipoNotifica(GenereComunicazione genere) {

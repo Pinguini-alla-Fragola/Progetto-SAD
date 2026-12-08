@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.RuoloUtente;
+
 /**
  * Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi, che il centro notifiche mostra
  * come notifiche. Non è un servizio: i casi d'uso del modulo sono esposti dalle rotte HTTP di
@@ -22,10 +24,12 @@ public final class ComunicazioniApi {
      *
      * @param destinatarioId account destinatario
      * @param nomeVisualizzato nome dell'organizzazione o dell'operatore
+     * @param tipo {@link RuoloUtente#OPT} o {@link RuoloUtente#OPERATORE}, {@code null} se l'account non è più noto
      * @param comune comune della sede della OPT o del territorio dell'operatore, {@code null} se non è noto
      * @param confermataIl istante della prima conferma, oppure {@code null} in assenza di riscontro
      */
-    public record Riscontro(UUID destinatarioId, String nomeVisualizzato, String comune, Instant confermataIl) {}
+    public record Riscontro(UUID destinatarioId, String nomeVisualizzato, RuoloUtente tipo, String comune,
+            Instant confermataIl) {}
 
     /**
      * Avviso di un evento operativo con i riferimenti da usare nel modulo Richieste.
@@ -50,7 +54,9 @@ public final class ComunicazioniApi {
         /** Tutti gli account personali degli operatori attivi. */
         TUTTI_GLI_OPERATORI,
         /** Account personali degli operatori selezionati dal Banco. */
-        GRUPPO_OPERATORI
+        GRUPPO_OPERATORI,
+        /** OPT e operatori selezionati dal Banco nello stesso elenco. */
+        GRUPPO_OPT_E_OPERATORI
     }
 
     /**

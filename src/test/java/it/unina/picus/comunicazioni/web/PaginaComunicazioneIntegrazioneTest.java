@@ -231,6 +231,78 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Con gli account scelti il promemoria va solo a loro: notifica ed email degli altri restano com'erano")
+    void sollecitoAgliScelti() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        await().atMost(ENTRO).untilAsserted(() -> assertThat(avvisiEmail(id).values())
+                .extracting(riga -> riga.get("stato")).hasSize(2).containsOnly("SIMULATO"));
+        jdbc.update("""
+                update comunicazioni_avvisi_operativi set letta_il = ?, registrato_il = ? where comunicazione_id = ?
+                """, OffsetDateTime.parse("2026-01-02T08:00:00Z"), OffsetDateTime.parse("2026-01-01T08:00:00Z"), id);
+        jdbc.update("""
+                update comunicazioni_avvisi_email set stato = 'NON_RIUSCITO', tentativi = 3, disponibile_dal = null,
+                       aggiornato_il = ? where comunicazione_id = ?
+                """, OffsetDateTime.parse("2026-01-01T08:00:00Z"), id);
+
+        come(banco).post(SOLLECITO, "{\"destinatari\": [\"" + optB + "\"]}", id)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sollecitati").value(1));
+
+        Map<UUID, Notifica> notifiche = notifiche(id);
+        assertThat(notifiche.get(optB).lettaIl()).isNull();
+        assertThat(notifiche.get(optA).lettaIl()).isNotNull();
+        assertThat(notifiche.get(optA).registrataIl()).isEqualTo(PRIMA);
+        await().atMost(ENTRO).untilAsserted(() -> assertThat(avvisiEmail(id).get(optB).get("stato"))
+                .isEqualTo("SIMULATO"));
+        assertThat(avvisiEmail(id).get(optB).get("motivo")).isEqualTo("SOLLECITO");
+        assertThat(avvisiEmail(id).get(optA).get("stato")).isEqualTo("NON_RIUSCITO");
+        assertThat(registrati(id)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Tra gli scelti, chi ha confermato e chi non è destinatario non riceve nulla")
+    void sceltiGiaConfermatiOEstranei() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+
+        come(banco).post(SOLLECITO, "{\"destinatari\": [\"" + optA + "\", \"" + optEstranea + "\"]}", id)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sollecitati").value(0));
+
+        assertThat(notifiche(id)).containsOnlyKeys(optA, optB);
+        come(banco).post(SOLLECITO, "{\"destinatari\": []}", id)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sollecitati").value(0));
+    }
+
+    @Test
+    @DisplayName("Un account non riconosciuto tra gli scelti: 400 sul campo destinatari e nessun promemoria")
+    void sceltiIlleggibili() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+
+        come(banco).post(SOLLECITO, "{\"destinatari\": [\"non-un-id\"]}", id)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.destinatari").isString());
+        come(banco).post(SOLLECITO, "{\"destinatari\": \"" + optA + "\"}", id)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.destinatari").isString());
+        come(banco).post(SOLLECITO, "{\"altro\": []}", id).andExpect(status().isBadRequest());
+        assertThat(registrati(id)).isZero();
+    }
+
+    @Test
+    @DisplayName("Una comunicazione a OPT e operatori dice la platea mista e i riscontri il tipo di ognuno")
+    void plateaMista() throws Exception {
+        String json = """
+                {"titolo": "Raccolta", "contenuto": "Testo", "destinatariTipo": "GRUPPO_OPT_E_OPERATORI",
+                 "gruppo": ["%s", "%s"]}
+                """.formatted(optA, operatore);
+        String corpo = come(banco).post("/api/comunicazioni", json).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(corpo, "$.id"));
+
+        assertThat(pagina(banco, id)).contains("OPT e operatori · 2 destinatari");
+        come(banco).get("/api/comunicazioni/{id}/riscontri", id).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.destinatarioId == '" + optA + "')].tipo").value("OPT"))
+                .andExpect(jsonPath("$[?(@.destinatarioId == '" + operatore + "')].tipo").value("OPERATORE"));
+    }
+
+    @Test
     @DisplayName("Solo il Banco sollecita; una comunicazione inesistente dà 404")
     void accessiAlSollecito() throws Exception {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);

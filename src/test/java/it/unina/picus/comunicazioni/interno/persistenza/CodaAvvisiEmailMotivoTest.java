@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -155,7 +156,7 @@ class CodaAvvisiEmailMotivoTest {
 
     private int sollecita(UUID id) {
         Integer rimessi = new TransactionTemplate(transazioni)
-                .execute(stato -> coda.rimettiInCodaNonConfermati(id, FUTURO));
+                .execute(stato -> coda.rimettiInCodaNonConfermati(id, Set.of(opt), FUTURO));
         return rimessi == null ? 0 : rimessi;
     }
 }

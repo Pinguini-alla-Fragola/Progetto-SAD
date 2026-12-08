@@ -1,28 +1,36 @@
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
+import { el } from './dom.js';
+import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
-import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
+import { ElencoComunicazioni } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, leggiTutteLePagine } from './elenco-paginato.js';
 
 const MASSIMO_ALLEGATI = 5;
 const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
-/** Scelta della pagina: all’invio diventa un normale gruppo di operatori. */
-const SENZA_SCHEDA = 'SENZA_SCHEDA';
-const TIPI_GRUPPO = new Set(['GRUPPO_OPT', 'GRUPPO_OPERATORI', SENZA_SCHEDA]);
+const DESTINATARI = '/api/comunicazioni/destinatari';
+/** Pillole del modulo della comunicazione: il tipo di destinatario. */
+const TIPI = [
+    ['OPT', 'OPT', voce => voce.tipo === 'OPT'],
+    ['OPERATORE', 'Operatori', voce => voce.tipo === 'OPERATORE']
+];
+const NON_INVIATO = 'non-inviato';
+const NON_PRONTO = 'L’elenco dei destinatari non è ancora pronto: riprova tra un momento';
 const PROMEMORIA = {
     SCHEDE: {
         titolo: 'Promemoria scheda trimestrale',
         azione: periodo => `compilare e inviare la scheda del ${periodo}`,
-        destinatari: [['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'], [SENZA_SCHEDA, 'Chi non ha inviato la scheda'],
-            ['GRUPPO_OPERATORI', 'Un gruppo di operatori']],
-        scelta: 'Scegli gli operatori'
+        tipo: 'OPERATORE',
+        invii: 'operatori',
+        nota: 'Il promemoria delle schede va agli operatori. All’apertura sono già scelti quelli che non l’hanno inviata.'
     },
     CONTEGGI: {
         titolo: 'Promemoria conteggi trimestrali',
         azione: periodo => `registrare i conteggi del ${periodo}`,
-        destinatari: [['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Un gruppo di OPT']],
-        scelta: 'Scegli le OPT'
+        tipo: 'OPT',
+        invii: 'opt',
+        nota: 'Il promemoria dei conteggi va alle OPT. All’apertura sono già scelte quelle che non li hanno inviati.'
     }
 };
 const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' });
@@ -30,13 +38,6 @@ const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', t
 /** Una lettura a pagine rimasta incompleta ha un messaggio proprio; il resto passa dal messaggio condiviso. */
 function descriviErrore(causa) {
     return causa instanceof ElencoIncompleto ? causa.message : messaggioErrore(causa);
-}
-
-function mostraProblema(contenitore, testo) {
-    const paragrafo = document.createElement('p');
-    paragrafo.className = 'picus-esito picus-errore';
-    paragrafo.textContent = testo;
-    contenitore.replaceChildren(paragrafo);
 }
 
 /* ---------------------------------------------------------------- modulo di invio del Banco */
@@ -48,63 +49,220 @@ function problemaAllegati(files) {
     return null;
 }
 
-/** Operatori attivi che non hanno ancora inviato la scheda del trimestre scelto. */
-async function operatoriSenzaScheda(form) {
-    const trimestre = `${encodeURIComponent(form.elements.anno.value)}/${encodeURIComponent(form.elements.trimestre.value)}`;
-    const [operatori, schede] = await Promise.all([
-        api('/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'),
-        leggiTutteLePagine(`/api/monitoraggio/trimestri/${trimestre}/invii`, { tipo: 'operatori', stato: 'inviate' })
-    ]);
-    const inviate = new Set(schede.map(invio => invio.id));
-    return operatori.filter(operatore => !inviate.has(operatore.id));
+/** {@return «3 OPT e 1 operatore»: quanti sono per tipo, solo i tipi presenti} */
+export function quantiPerTipo(voci) {
+    const opt = voci.filter(voce => voce.tipo === 'OPT').length;
+    const operatori = voci.filter(voce => voce.tipo === 'OPERATORE').length;
+    return [opt ? `${opt} OPT` : null, operatori ? `${operatori} ${operatori === 1 ? 'operatore' : 'operatori'}` : null]
+        .filter(Boolean).join(' e ');
+}
+
+/** {@return il testo della casella che sceglie tutti quelli dei filtri} */
+export function testoSelezionaTutti(numero, filtrato) {
+    if (numero === 1) return filtrato ? 'Seleziona l’unico filtrato' : 'Seleziona l’unico destinatario';
+    return `Seleziona tutti i ${numero}${filtrato ? ' filtrati' : ''}`;
 }
 
 /**
- * Mostra gli account da scegliere per il gruppo selezionato. Se il Banco cambia gruppo mentre una lettura è in
- * corso, conta solo l'ultima: le risposte precedenti, anche di errore, vengono scartate e non toccano le scelte.
+ * Tipo di destinatari e gruppo da inviare per gli account scelti. Tutte le OPT, o tutti gli operatori, valgono come
+ * invio a tutti: la pagina della comunicazione lo dirà così. OPT e operatori insieme sono un gruppo misto.
+ *
+ * @param {{id: string, tipo: string}[]} scelti account scelti
+ * @param {{tipo: string}[]} voci tutti gli account dell'elenco
  */
-function creaScelteGruppo(form) {
-    const gruppo = form.querySelector('[data-destinatari]');
-    const scelte = gruppo.querySelector('.picus-choices');
-    const nuovaRichiesta = ultimaRichiesta();
+export function destinatariDaInviare(scelti, voci) {
+    const quanti = tipo => scelti.filter(voce => voce.tipo === tipo).length;
+    const presenti = tipo => voci.filter(voce => voce.tipo === tipo).length;
+    const gruppo = scelti.map(voce => voce.id);
+    const [opt, operatori] = [quanti('OPT'), quanti('OPERATORE')];
+    if (opt && operatori) return { destinatariTipo: 'GRUPPO_OPT_E_OPERATORI', gruppo };
+    if (opt) return opt === presenti('OPT') ? { destinatariTipo: 'TUTTE_LE_OPT', gruppo: null }
+        : { destinatariTipo: 'GRUPPO_OPT', gruppo };
+    return operatori === presenti('OPERATORE') ? { destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null }
+        : { destinatariTipo: 'GRUPPO_OPERATORI', gruppo };
+}
 
-    return async function aggiorna() {
-        const attuale = nuovaRichiesta();
-        const tipo = form.elements.destinatariTipo.value;
-        scelte.replaceChildren();
-        const perGruppo = TIPI_GRUPPO.has(tipo);
-        gruppo.hidden = !perGruppo;
-        gruppo.disabled = !perGruppo;
-        if (!perGruppo) {
-            gruppo.removeAttribute('aria-busy');
-            return;
+/** {@return a chi va il messaggio, come lo dice la conferma: «a tutte le OPT», «a 3 OPT e 1 operatore»} */
+export function aChiVa({ destinatariTipo }, scelti) {
+    if (destinatariTipo === 'TUTTE_LE_OPT') return 'a tutte le OPT';
+    if (destinatariTipo === 'TUTTI_GLI_OPERATORI') return 'a tutti gli operatori';
+    return 'a ' + quantiPerTipo(scelti);
+}
+
+/**
+ * Elenco dei destinatari da scegliere, con la barra «Seleziona tutti i N filtrati» e quanti sono scelti in tutto,
+ * anche fuori dai filtri. Le scelte restano cambiando filtri e pagine. Ogni nuova lettura dell'elenco annulla subito
+ * le scelte, e l'elenco torna pronto solo con la risposta dell'ultima lettura: una risposta più vecchia non conta.
+ */
+function creaScelta(form, { pillole, etichettaPillole, perTipo }) {
+    const riquadro = form.querySelector('[data-destinatari]');
+    riquadro.querySelector('[data-destinatari-carico]')?.remove();
+    const scelti = new Set();
+    const tutti = el('input');
+    tutti.type = 'checkbox';
+    const testoTutti = el('span');
+    const etichettaTutti = el('label', null, 'picus-check');
+    etichettaTutti.append(tutti, ' ', testoTutti);
+    const conteggio = el('p', null, 'scelta-conteggio');
+    conteggio.setAttribute('role', 'status');
+    const quanti = el('span');
+    const togli = el('button', 'Togli tutti', 'btn btn-secondary btn-sm btn-quiet');
+    togli.type = 'button';
+    conteggio.append(quanti, togli);
+    const barra = el('div', null, 'scelta-barra');
+    barra.append(etichettaTutti, conteggio);
+
+    const elenco = new ElencoDestinatari(riquadro, {
+        pillole, etichettaPillole, barra, classeRighe: 'righe-scelta', riga, alDisegno: aggiornaBarra,
+        vuoto: 'Non ci sono account attivi a cui scrivere.'
+    });
+    const selezionati = () => elenco.voci.filter(voce => scelti.has(voce.id));
+    let ultimoConteggio = '';
+    let lettura = 0;
+    let pronta = false;
+
+    function riga(voce) {
+        const nodo = el('li', null, 'riga-semplice');
+        const etichetta = el('label', null, 'riga-scelta');
+        const casella = el('input');
+        casella.type = 'checkbox';
+        casella.checked = scelti.has(voce.id);
+        casella.addEventListener('change', () => {
+            if (casella.checked) scelti.add(voce.id);
+            else scelti.delete(voce.id);
+            aggiornaBarra();
+        });
+        const testo = el('span');
+        testo.append(el('strong', voce.nome));
+        const sotto = descriviDestinatario(voce);
+        if (sotto) testo.append(el('span', sotto, 'sotto'));
+        etichetta.append(casella, testo);
+        nodo.append(etichetta);
+        return nodo;
+    }
+
+    function aggiornaBarra() {
+        const filtrate = elenco.filtrate;
+        const tra = filtrate.filter(voce => scelti.has(voce.id)).length;
+        barra.hidden = !elenco.voci.length;
+        tutti.checked = filtrate.length > 0 && tra === filtrate.length;
+        tutti.indeterminate = tra > 0 && tra < filtrate.length;
+        tutti.disabled = !filtrate.length;
+        testoTutti.textContent = testoSelezionaTutti(filtrate.length, elenco.filtrato);
+        const scelte = selezionati();
+        const testo = scelte.length ? `${scelte.length} ${scelte.length === 1 ? 'selezionato' : 'selezionati'}`
+            : 'Nessuno selezionato';
+        const dettaglio = perTipo && scelte.length ? quantiPerTipo(scelte) : '';
+        // Il conteggio è uno stato letto ad alta voce: si riscrive solo quando cambia.
+        if (testo + dettaglio !== ultimoConteggio) {
+            ultimoConteggio = testo + dettaglio;
+            const [numero, ...resto] = testo.split(' ');
+            quanti.replaceChildren(...(scelte.length ? [el('strong', numero), ' ' + resto.join(' ')] : [testo]),
+                ...(dettaglio ? [' ', el('span', dettaglio, 'scelta-dettaglio')] : []));
         }
-        gruppo.setAttribute('aria-busy', 'true');
-        try {
-            const account = tipo === SENZA_SCHEDA ? await operatoriSenzaScheda(form)
-                : await api('/api/comunicazioni/destinatari?tipo=' + encodeURIComponent(tipo));
-            if (!attuale()) return;
-            scelte.replaceChildren(...account.map(voce => {
-                const etichetta = document.createElement('label');
-                etichetta.className = 'picus-check';
-                const scelta = document.createElement('input');
-                scelta.type = 'checkbox';
-                scelta.name = 'gruppo';
-                scelta.value = voce.id;
-                scelta.checked = tipo === SENZA_SCHEDA;
-                etichetta.append(scelta, ' ' + voce.nome);
-                return etichetta;
-            }));
-            if (!account.length) {
-                mostraProblema(scelte, tipo === SENZA_SCHEDA
-                    ? 'Tutti gli operatori attivi hanno inviato la scheda.' : 'Non ci sono account attivi da scegliere.');
-            }
-        } catch (causa) {
-            if (attuale()) mostraProblema(scelte, descriviErrore(causa));
-        } finally {
-            if (attuale()) gruppo.removeAttribute('aria-busy');
+        togli.hidden = !scelte.length;
+    }
+
+    tutti.addEventListener('change', () => {
+        const filtrate = elenco.filtrate;
+        const tuttiScelti = filtrate.every(voce => scelti.has(voce.id));
+        for (const voce of filtrate) {
+            if (tuttiScelti) scelti.delete(voce.id);
+            else scelti.add(voce.id);
+        }
+        elenco.disegna();
+    });
+    togli.addEventListener('click', () => {
+        scelti.clear();
+        elenco.disegna();
+        tutti.focus();
+    });
+
+    return {
+        elenco,
+        /** {@return il numero della nuova lettura}: le scelte si annullano e finché non arriva non si può inviare. */
+        inCarica() {
+            pronta = false;
+            scelti.clear();
+            elenco.mostraCaricamento();
+            return ++lettura;
+        },
+        /** {@return vero se nessuna lettura è partita dopo quella indicata} */
+        attuale(numero) {
+            return numero === lettura;
+        },
+        /** {@return il numero dell'ultima lettura} */
+        get lettura() {
+            return lettura;
+        },
+        /** {@return vero se l'elenco mostrato è quello dell'ultima lettura, arrivato senza errori} */
+        get pronta() {
+            return pronta;
+        },
+        /** Elenco dell'ultima lettura: sono scelti i preselezionati, se ci sono. */
+        imposta(voci, preselezionati = []) {
+            const presenti = new Set(voci.map(voce => voce.id));
+            for (const id of preselezionati) if (presenti.has(id)) scelti.add(id);
+            elenco.imposta(voci);
+            pronta = true;
+        },
+        selezionati,
+        azzera() {
+            scelti.clear();
+            elenco.cancellaFiltri({ fuoco: false });
         }
     };
+}
+
+/** Account attivi che non hanno ancora inviato la scheda o i conteggi del trimestre scelto. */
+async function nonHannoInviato(form, invii) {
+    const trimestre = `${encodeURIComponent(form.elements.anno.value)}/${encodeURIComponent(form.elements.trimestre.value)}`;
+    const inviate = await leggiTutteLePagine(`/api/monitoraggio/trimestri/${trimestre}/invii`, { tipo: invii, stato: 'inviate' });
+    return new Set(inviate.map(invio => invio.id));
+}
+
+/** Il modulo della comunicazione: OPT e operatori in un solo elenco, con il tipo tra le pillole. */
+function sceltaComunicazione(form) {
+    const scelta = creaScelta(form, { pillole: TIPI, etichettaPillole: 'Filtra per tipo', perTipo: true });
+    scelta.aggiorna = async () => {
+        const lettura = scelta.inCarica();
+        try {
+            const voci = await api(DESTINATARI);
+            if (scelta.attuale(lettura)) scelta.imposta(voci);
+        } catch (causa) {
+            if (scelta.attuale(lettura)) scelta.elenco.mostraProblema(descriviErrore(causa));
+        }
+    };
+    return scelta;
+}
+
+/**
+ * Il promemoria: il tipo lo decide «Cosa ricordare», e chi non ha ancora inviato nel trimestre è già scelto. Cambiando
+ * dati da ricordare, anno o trimestre le scelte di prima si annullano subito e conta solo l'ultima lettura.
+ */
+function sceltaPromemoria(form) {
+    const scelta = creaScelta(form, { pillole: [], etichettaPillole: 'Filtra per invio', perTipo: false });
+    const nota = form.querySelector('[data-promemoria-nota]');
+    scelta.aggiorna = async () => {
+        const lettura = scelta.inCarica();
+        const modello = PROMEMORIA[form.elements.datiRichiesti.value];
+        nota.textContent = modello.nota;
+        try {
+            const periodo = /^\d{4}$/.test(form.elements.anno.value) && /^[1-4]$/.test(form.elements.trimestre.value);
+            const [tutti, inviate] = await Promise.all([api(DESTINATARI),
+                periodo ? nonHannoInviato(form, modello.invii) : null]);
+            if (!scelta.attuale(lettura)) return;
+            const voci = tutti.filter(voce => voce.tipo === modello.tipo);
+            const mancanti = inviate && voci.filter(voce => !inviate.has(voce.id)).map(voce => voce.id);
+            const daInviare = new Set(mancanti ?? []);
+            scelta.elenco.vociPillole(mancanti ? [[NON_INVIATO, 'Non hanno inviato', voce => daInviare.has(voce.id)]] : []);
+            scelta.imposta(voci, mancanti ?? []);
+            scelta.elenco.premi(mancanti?.length ? NON_INVIATO : '');
+        } catch (causa) {
+            if (scelta.attuale(lettura)) scelta.elenco.mostraProblema(descriviErrore(causa));
+        }
+    };
+    return scelta;
 }
 
 function avviaModelloPromemoria(form) {
@@ -141,31 +299,10 @@ function avviaModelloPromemoria(form) {
         aggiornaMessaggio();
     }
 
-    /** I destinatari dipendono dai dati da ricordare: operatori per le schede, OPT per i conteggi. */
-    function aggiornaDestinatari() {
-        const { destinatari, scelta } = PROMEMORIA[datiRichiesti.value];
-        const tipo = form.elements.destinatariTipo;
-        tipo.replaceChildren(...destinatari.map(([valore, nome]) => new Option(nome, valore)));
-        tipo.value = destinatari[0][0];
-        form.querySelector('[data-gruppo-titolo]').textContent = scelta;
-        tipo.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
     for (const campo of [anno, trimestre, scadenza]) campo.addEventListener('input', aggiornaMessaggio);
-    datiRichiesti.addEventListener('change', () => {
-        aggiornaDestinatari();
-        aggiornaMessaggio();
-    });
-    // Cambiando trimestre cambia anche chi non ha ancora inviato la scheda.
-    for (const campo of [anno, trimestre]) {
-        campo.addEventListener('change', () => {
-            if (form.elements.destinatariTipo.value === SENZA_SCHEDA) {
-                form.elements.destinatariTipo.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-        });
-    }
+    datiRichiesti.addEventListener('change', aggiornaMessaggio);
     ripristinaPeriodo();
-    return { aggiornaMessaggio, ripristinaPeriodo, aggiornaDestinatari };
+    return { aggiornaMessaggio, ripristinaPeriodo };
 }
 
 /**
@@ -173,49 +310,24 @@ function avviaModelloPromemoria(form) {
  * gruppo di 1000 account resta una parte sola. Ogni file è una parte «files». Il genere dice al server in quale
  * elenco degli inviati mostrarla, senza dedurlo dall'oggetto.
  */
-function datiModulo(form, messaggio, files, genere) {
-    const destinatariTipo = form.elements.destinatariTipo.value;
-    const dati = {
-        ...messaggio,
-        genere,
-        destinatariTipo: destinatariTipo === SENZA_SCHEDA ? 'GRUPPO_OPERATORI' : destinatariTipo,
-        gruppo: TIPI_GRUPPO.has(destinatariTipo)
-            ? [...form.querySelectorAll('[data-destinatari] input[name="gruppo"]:checked')].map(scelta => scelta.value)
-            : null
-    };
+function datiModulo(messaggio, destinatari, files, genere) {
     const corpo = new FormData();
-    corpo.append('dati', new Blob([JSON.stringify(dati)], { type: 'application/json' }));
+    corpo.append('dati', new Blob([JSON.stringify({ ...messaggio, genere, ...destinatari })], { type: 'application/json' }));
     for (const file of files) corpo.append('files', file, file.name);
     return corpo;
 }
 
-/** {@return a chi va il messaggio, come lo dice la conferma: «a tutte le OPT», «a 3 operatori»; null se nessuno} */
-function destinatariScelti(form) {
-    const tipo = form.elements.destinatariTipo.value;
-    if (tipo === 'TUTTE_LE_OPT') return 'a tutte le OPT';
-    if (tipo === 'TUTTI_GLI_OPERATORI') return 'a tutti gli operatori';
-    const scelti = form.querySelectorAll('[data-destinatari] input[name="gruppo"]:checked').length;
-    if (!scelti) return null;
-    if (tipo === 'GRUPPO_OPT') return `a ${scelti} OPT`;
-    return scelti === 1 ? 'a 1 operatore' : `a ${scelti} operatori`;
-}
-
-/**
- * Una comunicazione inviata non si modifica più: prima di inviarla si chiede conferma. Un gruppo senza nessuno
- * scelto va subito al server, che spiega cosa manca.
- */
-function confermaInvio(form, messaggio, promemoria) {
-    const destinatari = destinatariScelti(form);
-    if (!destinatari) return Promise.resolve(true);
+/** Una comunicazione inviata non si modifica più: prima di inviarla si chiede conferma. */
+function confermaInvio(messaggio, aChi, promemoria) {
     return confermaOperazione({
-        titolo: `Inviare ${promemoria ? 'il promemoria' : 'la comunicazione'} ${destinatari}?`,
+        titolo: `Inviare ${promemoria ? 'il promemoria' : 'la comunicazione'} ${aChi}?`,
         richiesta: messaggio.titolo,
         testo: 'Dopo l’invio non si può modificare.',
         azione: 'Invia'
     });
 }
 
-async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo, elenco }) {
+async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco }) {
     if (campi.disabled) return;
     pulisciErroriForm(form);
     esito.textContent = '';
@@ -228,23 +340,40 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
         mostraErroriForm(form, { files: problema });
         return;
     }
-    if (!await confermaInvio(form, messaggio, Boolean(modello))) return;
-    const corpo = datiModulo(form, messaggio, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
+    // Mentre l'elenco si rilegge le scelte di prima non valgono più: si invia solo con l'elenco dell'ultima lettura.
+    if (!scelta.pronta) {
+        mostraErroriForm(form, { gruppo: NON_PRONTO });
+        return;
+    }
+    const scelti = scelta.selezionati();
+    if (!scelti.length) {
+        mostraErroriForm(form, { gruppo: 'Scegli almeno un destinatario' });
+        return;
+    }
+    const lettura = scelta.lettura;
+    const destinatari = destinatariDaInviare(scelti, scelta.elenco.voci);
+    if (!await confermaInvio(messaggio, aChiVa(destinatari, scelti), Boolean(modello))) return;
+    if (!scelta.attuale(lettura)) {
+        mostraErroriForm(form, { gruppo: NON_PRONTO });
+        return;
+    }
+    const corpo = datiModulo(messaggio, destinatari, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
     campi.disabled = true;
     esito.textContent = 'Invio in corso…';
     try {
         const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
         form.reset();
         modello?.ripristinaPeriodo();
-        modello?.aggiornaDestinatari();
-        await aggiornaGruppo();
+        scelta.azzera();
+        await scelta.aggiorna();
         esito.textContent = dati.destinatari === 1
             ? 'Comunicazione inviata a 1 destinatario.'
             : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.';
         elenco.vaiA(0);
     } catch (causa) {
         esito.textContent = descriviErrore(causa);
-        mostraErroriForm(form, causa.campi);
+        // Tipo e gruppo li sceglie l'elenco: i loro errori vanno sui destinatari.
+        mostraErroriForm(form, causa.campi, { destinatariTipo: 'gruppo' });
     } finally {
         campi.disabled = false;
     }
@@ -256,19 +385,20 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
  */
 function avviaModulo(form, elenco, modello) {
     const campi = form.querySelector('fieldset.campi-form');
-    const parti = {
-        esito: form.querySelector('.form-submit .picus-esito'),
-        campi,
-        modello,
-        aggiornaGruppo: creaScelteGruppo(form),
-        elenco
-    };
+    const scelta = modello ? sceltaPromemoria(form) : sceltaComunicazione(form);
+    const parti = { esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco };
     form.addEventListener('submit', evento => {
         evento.preventDefault();
         void inviaComunicazione(form, parti);
     });
-    form.elements.destinatariTipo.addEventListener('change', parti.aggiornaGruppo);
-    void parti.aggiornaGruppo();
+    if (modello) {
+        // Cambiando dati da ricordare, anno o trimestre cambia anche chi non ha ancora inviato. L'anno si rilegge a
+        // ogni cifra, come il testo del promemoria: non resta mai la selezione di un altro periodo.
+        for (const [nome, evento] of [['datiRichiesti', 'change'], ['anno', 'input'], ['trimestre', 'change']]) {
+            form.elements[nome].addEventListener(evento, () => void scelta.aggiorna());
+        }
+    }
+    void scelta.aggiorna();
     campi.disabled = false;
     parti.esito.textContent = '';
 }
