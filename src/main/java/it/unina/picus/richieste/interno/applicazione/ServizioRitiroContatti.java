@@ -27,17 +27,20 @@ public class ServizioRitiroContatti implements RitiroContattiApi {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final AvvisiOperativiApi avvisi;
+    private final SegnaliRichieste segnali;
 
     /**
      * @param richieste lock della pratica
      * @param contatti esiti dei contatti
      * @param avvisi avviso di ritiro all'erogatore
+     * @param segnali segnali di aggiornamento per i browser collegati
      */
     public ServizioRitiroContatti(RichiestaRepository richieste, ContattiRepository contatti,
-            AvvisiOperativiApi avvisi) {
+            AvvisiOperativiApi avvisi, SegnaliRichieste segnali) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.avvisi = avvisi;
+        this.segnali = segnali;
     }
 
     @Override
@@ -74,6 +77,7 @@ public class ServizioRitiroContatti implements RitiroContattiApi {
     private ContattoDisponibilita ritira(ContattoDisponibilita contatto) {
         var ritirato = contatti.registraEsito(contatto.id(), EsitoContatto.RITIRATO);
         avvisi.avvisaRitiro(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());
+        segnali.contatto(ritirato);
         return ritirato;
     }
 }

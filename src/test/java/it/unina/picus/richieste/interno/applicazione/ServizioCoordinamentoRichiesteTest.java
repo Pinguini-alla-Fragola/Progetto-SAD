@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -96,7 +97,8 @@ class ServizioCoordinamentoRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, misure, avvisi, utenze,
+        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, misure, avvisi,
+                mock(SegnaliRichieste.class), utenze,
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 

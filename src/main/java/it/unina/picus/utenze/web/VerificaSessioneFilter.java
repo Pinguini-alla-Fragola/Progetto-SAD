@@ -5,6 +5,8 @@ import java.time.Clock;
 import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -34,6 +36,11 @@ import jakarta.servlet.http.HttpSession;
  * cioè dall'accesso, anche se resta sempre attiva: oltre, si chiude come una sessione revocata. L'accesso stesso
  * cambia l'identificativo della sessione (Spring Security, per il login da modulo e per quello JSON).</p>
  *
+ * <p>Si chiude anche dopo il timeout di inattività della sessione ({@code server.servlet.session.timeout}) senza
+ * richieste dell'utente. Il flusso degli aggiornamenti ({@code Accept: text/event-stream}) e le riletture che il
+ * browser fa da solo dopo un segnale ({@value #LETTURA_AUTOMATICA}) tengono viva la sessione nel contenitore ma non
+ * contano come attività: una pagina lasciata aperta non allunga la sessione (ADR-011).</p>
+ *
  * <p>Gli asset statici sono pubblici e non mostrano dati dell'account: per loro la verifica, che legge l'account
  * dal database, non si esegue.</p>
  */
@@ -50,6 +57,12 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
 
     /** Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata. */
     static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + ".inizio";
+
+    /** Attributo di sessione con l'istante, in millisecondi, dell'ultima richiesta che conta come attività. */
+    static final String ULTIMA_ATTIVITA = VerificaSessioneFilter.class.getName() + ".ultimaAttivita";
+
+    /** Intestazione delle riletture automatiche del browser, che non contano come attività dell'utente. */
+    static final String LETTURA_AUTOMATICA = "X-Lettura-Automatica";
 
     private final AutenticazioneUtenze utenze;
     private final Clock clock;
@@ -77,7 +90,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         }
 
         HttpSession sessione = request.getSession(false);
-        if (sessione != null && oltreLaDurataMassima(sessione)) {
+        if (sessione != null && scaduta(sessione)) {
             chiudiSessione(request, response, sessione);
             return;
         }
@@ -91,17 +104,54 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
         var aggiornata = PrincipalePicus.autenticazione(identita, principale.versioneCredenziali(), auth.getDetails());
         SecurityContextHolder.getContext().setAuthentication(aggiornata);
+        if (sessione != null) {
+            annotaRichiesta(sessione, request);
+        }
         chain.doFilter(request, response);
     }
 
-    /** La durata si conta dalla prima richiesta autenticata della sessione, che segue subito l'accesso. */
-    private boolean oltreLaDurataMassima(HttpSession sessione) {
+    /**
+     * {@inheritDoc}
+     *
+     * <p>La durata massima si conta dalla prima richiesta autenticata, che segue subito l'accesso; l'inattività
+     * dall'ultima richiesta dell'utente. Senza questi istanti, cioè prima della prima richiesta, la sessione è
+     * valida.</p>
+     */
+    @Override
+    public boolean scaduta(HttpSession sessione) {
         long ora = clock.millis();
-        if (!(sessione.getAttribute(INIZIO_SESSIONE) instanceof Long inizio)) {
-            sessione.setAttribute(INIZIO_SESSIONE, ora);
-            return false;
+        try {
+            return oltre(sessione, INIZIO_SESSIONE, ora, durataMassima.toMillis())
+                    || oltre(sessione, ULTIMA_ATTIVITA, ora, inattivitaMassima(sessione));
+        } catch (IllegalStateException invalidata) {
+            return true;
         }
-        return ora - inizio > durataMassima.toMillis();
+    }
+
+    private static boolean oltre(HttpSession sessione, String attributo, long ora, long limite) {
+        return limite > 0 && sessione.getAttribute(attributo) instanceof Long istante && ora - istante > limite;
+    }
+
+    /** Il timeout del contenitore, in millisecondi; zero o meno vuol dire senza limite. */
+    private static long inattivitaMassima(HttpSession sessione) {
+        return sessione.getMaxInactiveInterval() * 1000L;
+    }
+
+    /** Fissa l'inizio alla prima richiesta e l'ultima attività a ogni richiesta dell'utente. */
+    private void annotaRichiesta(HttpSession sessione, HttpServletRequest request) {
+        long ora = clock.millis();
+        if (sessione.getAttribute(INIZIO_SESSIONE) == null) {
+            sessione.setAttribute(INIZIO_SESSIONE, ora);
+        }
+        if (attivitaDellUtente(request) || sessione.getAttribute(ULTIMA_ATTIVITA) == null) {
+            sessione.setAttribute(ULTIMA_ATTIVITA, ora);
+        }
+    }
+
+    private static boolean attivitaDellUtente(HttpServletRequest request) {
+        String accetta = request.getHeader(HttpHeaders.ACCEPT);
+        return request.getHeader(LETTURA_AUTOMATICA) == null
+                && (accetta == null || !accetta.contains(MediaType.TEXT_EVENT_STREAM_VALUE));
     }
 
     private static void chiudiSessione(HttpServletRequest request, HttpServletResponse response, HttpSession sessione)

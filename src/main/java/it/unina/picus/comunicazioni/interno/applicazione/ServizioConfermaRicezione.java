@@ -1,9 +1,13 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,16 +21,19 @@ import java.util.UUID;
 public class ServizioConfermaRicezione {
 
     private final ArchivioComunicazioni archivio;
+    private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
     /**
      * Collega il caso d'uso all'archivio dei destinatari e all'orologio dell'applicazione.
      *
      * @param archivio archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri
+     * @param segnalazioni segnali di aggiornamento per i browser collegati
      * @param clock orologio usato per datare il primo riscontro
      */
-    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, Clock clock) {
+    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
+        this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
 
@@ -46,7 +53,13 @@ public class ServizioConfermaRicezione {
         RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);
         Objects.requireNonNull(comunicazioneId, "comunicazioneId");
 
-        return archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())
+        Instant confermata = archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())
                 .orElseThrow(() -> new AccessoNegatoException("Conferma riservata ai destinatari"));
+        // Il Banco vede il riscontro; le altre schede del destinatario vedono la conferma e la notifica letta.
+        Destinatari destinatario = Destinatari.account(attore.accountId());
+        segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazioneId,
+                destinatario.e(Destinatari.ruolo(RuoloUtente.BANCO)));
+        segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatario);
+        return confermata;
     }
 }
