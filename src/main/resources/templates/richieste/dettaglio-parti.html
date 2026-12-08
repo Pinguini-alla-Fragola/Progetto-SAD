@@ -70,7 +70,7 @@
     <th:block th:if="${azioni.contains('RIFIUTA') or annullamentoDisponibile}">
         <hr role="separator">
         <button id="menu-rifiuta" class="rischio" type="button" role="menuitem" th:if="${azioni.contains('RIFIUTA')}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>Rifiuta la richiesta</button>
-        <button id="menu-annulla" class="rischio" type="button" role="menuitem" th:if="${annullamentoDisponibile}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg>Annulla la richiesta</button>
+        <th:block th:if="${annullamentoDisponibile}"><button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento(true)}"></button></th:block>
     </th:block>
 </th:block>
 
@@ -212,6 +212,12 @@
     </details>
 </section>
 
+<!--/* Ingresso unico dell'annullamento, che apre il dialog qui sotto: voce del menu «Altre azioni» oppure pulsante del
+       riepilogo. Una pagina ne mostra uno solo. */-->
+<button th:fragment="ingressoAnnullamento(voceMenu)" id="menu-annulla"
+        th:class="${voceMenu ? 'rischio' : 'btn btn-ghost btn-sm annulla-apri'}" type="button" th:attr="role=${voceMenu ? 'menuitem' : null}"><svg
+        class="icon" aria-hidden="true" th:if="${voceMenu}"><use href="/img/icons.svg#undo"></use></svg>Annulla la richiesta</button>
+
 <!--/* Annullamento per il Banco, la OPT titolare e l'erogatore assegnato: la voce «Annulla la richiesta» del menu della
        testata (#menu-annulla) apre questo dialog, che è già la conferma. Il motivo è facoltativo solo in Creata, la
        stessa regola che applica il comando. */-->
@@ -254,7 +260,7 @@
                 <p>Identificativo</p>
                 <code th:text="${richiesta.id}"></code>
             </details>
-        <th:block th:if="${annullamentoDisponibile}"><button id="menu-annulla" type="button" class="btn btn-ghost btn-sm annulla-apri">Annulla la richiesta</button>
+        <th:block th:if="${annullamentoDisponibile}"><button th:replace="~{richieste/dettaglio-parti :: ingressoAnnullamento(false)}"></button>
             <dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
         </aside>
 </body>
