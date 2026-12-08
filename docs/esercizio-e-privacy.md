@@ -196,9 +196,14 @@ configurare il proxy in modo che non registri la query string di `/attiva` e
 
 ## Avvisi email delle comunicazioni
 
-Ogni comunicazione del Banco accoda un avviso email per destinatario, spedito
-dopo l'invio da un lavoro periodico (`picus.comunicazioni.avvisi-email.intervallo`,
-5 secondi). L'email porta solo il nome del destinatario e il link
+Ogni comunicazione del Banco accoda un avviso email per destinatario. La
+spedizione parte al commit dell'invio, su un thread a parte; un controllo ogni
+60 secondi (`picus.comunicazioni.avvisi-email.intervallo`) riprende i nuovi
+tentativi e quanto è rimasto in coda dopo un riavvio. Lo stesso vale per gli
+inviti delle OPT importate da CSV
+(`picus.utenze.importazione.intervallo-consegna-inviti`).
+
+L'email porta solo il nome del destinatario e il link
 `/dashboard#comunicazioni`: niente titolo, testo, allegati o token. Un errore
 del server di posta si riprova fino a 5 volte con attesa crescente; poi il
 Banco vede l'avviso non riuscito e può ripeterlo. Senza `spring.mail.host`,
