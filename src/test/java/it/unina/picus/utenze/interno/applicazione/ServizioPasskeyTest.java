@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -35,6 +36,7 @@ import com.yubico.webauthn.data.ByteArray;
 import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
 
 import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
@@ -57,7 +59,8 @@ class ServizioPasskeyTest {
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles, encoder,
+    private final ApplicationEventPublisher eventi = mock(ApplicationEventPublisher.class);
+    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles, encoder, eventi,
             Clock.fixed(ORA, ZoneOffset.UTC), Duration.ofMinutes(5), 2);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.OPT);
 
@@ -148,6 +151,7 @@ class ServizioPasskeyTest {
                 Motivo.CONFERMA_IDENTITA);
         verify(passkey, never()).rimuoviDellAccount(any(), any());
         verify(accounts, never()).incrementaVersioneCredenzialiSeInvariata(any(), anyLong());
+        verifyNoInteractions(eventi);
     }
 
     @Test
@@ -171,6 +175,7 @@ class ServizioPasskeyTest {
         assertThat(versione).isEqualTo(VERSIONE_SESSIONE + 1);
         verify(passkey).rimuoviDellAccount(propria, ACCOUNT);
         verify(accounts).incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE);
+        verify(eventi).publishEvent(new CredenzialiAggiornate(ACCOUNT));
     }
 
     @Test
