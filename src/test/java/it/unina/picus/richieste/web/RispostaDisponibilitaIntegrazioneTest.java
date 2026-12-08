@@ -439,8 +439,13 @@ class RispostaDisponibilitaIntegrazioneTest {
     @DisplayName("#92 - dopo l'assegnazione una nuova risposta riceve 409 e l'esito non cambia")
     void rispostaDopoLAssegnazione() throws Exception {
         rispondi(come(destinatario), contattoId, true).andExpect(status().isOk());
+        come(destinatario).get("/api/contatti-disponibilita/{id}", contattoId)
+                .andExpect(jsonPath("$.assegnato").value(false));
         come(banco).post("/api/contatti-disponibilita/{id}/assegnazione", null, contattoId)
                 .andExpect(status().isOk());
+        come(destinatario).get("/api/contatti-disponibilita/{id}", contattoId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assegnato").value(true));
 
         assertConflittoSenzaDatiDellaPratica(rispondi(come(destinatario), contattoId, false));
 
@@ -674,7 +679,8 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(jsonPath("$.tipoDestinatario").value("PERSONA"))
                 .andExpect(jsonPath("$.comuneCodice").value("napoli"))
                 .andExpect(jsonPath("$.rispondibile").isBoolean())
-                .andExpect(jsonPath("$.*", hasSize(6)))
+                .andExpect(jsonPath("$.assegnato").value(false))
+                .andExpect(jsonPath("$.*", hasSize(7)))
                 .andExpect(jsonPath("$.contatto.*", hasSize(6)))
                 .andExpect(content().string(not(containsString(DESCRIZIONE_RISERVATA))))
                 .andExpect(content().string(not(containsString(titolare.toString()))));

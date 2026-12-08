@@ -65,6 +65,16 @@ async function leggiInBlocco(leggi, percorso, ids, chiave) {
 
 const NESSUNA_LETTURA = Object.freeze({ trovati: new Map(), falliti: new Set() });
 
+/**
+ * Un contatto si rilegge finché può ancora cambiare: senza risposta, oppure «Disponibile» e non ancora assegnato,
+ * perché il Banco può assegnare la pratica dopo la risposta. «Non disponibile», il ritiro e l'assegnazione sono
+ * definitivi: l'erogatore assegnato a una pratica non cambia più.
+ */
+function daRileggere(dettaglio) {
+    const esito = dettaglio?.contatto.esito;
+    return !dettaglio || esito === 'IN_ATTESA' || (esito === 'DISPONIBILE' && !dettaglio.assegnato);
+}
+
 export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? caricaNomiComuni : creaCaricamentoComuni(leggi)) {
     const leggiAvvisi = condividi(() => leggi('/api/avvisi'));
     const contattiNoti = new Map();
@@ -84,8 +94,7 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         for (const id of contattiNoti.keys()) {
             if (!unici.has(id)) contattiNoti.delete(id);
         }
-        // Una risposta registrata è definitiva. Il polling rilegge i soli contatti ancora senza risposta.
-        const daLeggere = [...unici.keys()].filter(id => contattiNoti.get(id)?.contatto.esito === 'IN_ATTESA' || !contattiNoti.has(id));
+        const daLeggere = [...unici.keys()].filter(id => daRileggere(contattiNoti.get(id)));
         const [letti, comuni] = await Promise.all([
             daLeggere.length
                 ? leggiInBlocco(leggi, '/api/contatti-disponibilita', daLeggere, dettaglio => dettaglio.contatto.id)

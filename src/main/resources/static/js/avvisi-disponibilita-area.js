@@ -1,15 +1,30 @@
-import { etichetta, link, mostraErroreLista, opzioniLista, riga, titoloApribile } from './richieste-area.js';
+import { mostraErroreLista, opzioniLista } from './richieste-area.js';
 import { el as elemento } from './dom.js';
 import { renderList, listRow } from './list-view.js';
+import { api } from './area-client.js';
 import {
-    avviaPollingDisponibilita, contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita,
-    nomeComune, oraAvviso
+    avviaPollingDisponibilita, contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
-import { formattaDataOra as data } from './formato-data.js';
+import { formattaDataOra } from './formato-data.js';
 
-/** Richieste di disponibilità ricevute da OPT e operatori, con aggiornamento periodico e contatore. */
+/**
+ * Richieste di disponibilità ricevute da OPT e operatori: sopra quelle a cui rispondere, con i due pulsanti nella
+ * riga; sotto quelle già risposte o chiuse, una riga compatta che apre la pratica assegnata o il contatto.
+ */
 let aggiornamentoDisponibilita;
 let firmaDisponibilita;
+/** Risposte inviate dalla pagina: una lettura partita prima dell'ultima non ridisegna l'elenco. */
+let risposteInviate = 0;
+
+const DESTINATARI = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
+const FUSO = 'Europe/Rome';
+const GIORNO = new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, year: 'numeric', month: 'numeric', day: 'numeric' });
+const ORA = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' });
+const GIORNO_MESE = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, day: 'numeric', month: 'short' });
+const DATA_BREVE = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, day: 'numeric', month: 'short', year: 'numeric' });
+const UN_GIORNO = 86400000;
+const AVVERTIMENTO = 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna».';
+const ERRORE_AGGIORNAMENTO = 'Impossibile aggiornare i contatti. Puoi riprovare con «Aggiorna».';
 
 export function caricaAvvisi() {
     const box = document.getElementById('assegnazioni');
@@ -19,78 +34,230 @@ export function caricaAvvisi() {
     return aggiornamentoDisponibilita;
 }
 
+/**
+ * Dopo una risposta l'elenco si rilegge con una lettura partita dopo il salvataggio. Quella del polling eventualmente
+ * in corso è partita prima: si aspetta senza mostrarla, poi ne parte una nuova.
+ */
+async function ricaricaDopoRisposta() {
+    risposteInviate += 1;
+    if (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
+    await caricaAvvisi();
+}
+
 export function avviaAggiornamentoDisponibilita() {
     avviaPollingDisponibilita(caricaAvvisi);
 }
 
-function rigaDisponibilita({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
-    if (!dettaglio) {
-        return riga('Contatto non disponibile',
-            errore === 'temporaneo' ? 'Aggiorna i contatti per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.', []);
-    }
+function giornoDiRoma(data) {
+    const parti = Object.fromEntries(GIORNO.formatToParts(data).map(({ type, value }) => [type, Number(value)]));
+    return Date.UTC(parti.year, parti.month - 1, parti.day);
+}
+
+/** «chiesta oggi alle 9:41», «chiesta ieri alle 18:05», «chiesta il 3 dic alle 10:00»: giorni del calendario di Roma. */
+export function quandoChiesta(iso, adesso = new Date()) {
+    const data = new Date(iso ?? '');
+    if (Number.isNaN(data.getTime())) return '';
+    const giorni = Math.round((giornoDiRoma(adesso) - giornoDiRoma(data)) / UN_GIORNO);
+    const giorno = giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : `${articolo(data)}${GIORNO_MESE.format(data)}`;
+    return `chiesta ${giorno} alle ${ORA.format(data)}`;
+}
+
+/** «il 3 dic», ma «l’8 dic» e «l’11 dic». */
+function articolo(data) {
+    const giorno = Number(GIORNO.formatToParts(data).find(({ type }) => type === 'day')?.value);
+    return giorno === 8 || giorno === 11 ? 'l’' : 'il ';
+}
+
+function icona(nome) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    uso.setAttribute('href', '/img/icons.svg#' + nome);
+    svg.append(uso);
+    return svg;
+}
+
+function dove(dettaglio, comuni) {
+    return [
+        nomeComune(dettaglio.comuneCodice, comuni),
+        DESTINATARI[dettaglio.tipoDestinatario],
+        dettaglio.contatto.ambito === 'CENTRO_PICUS_A_DISTANZA' ? 'a distanza' : null
+    ].filter(Boolean).join(' · ');
+}
+
+const linkContatto = id => '/richieste/contatti/' + encodeURIComponent(id) + '?da=assegnazioni';
+const linkPratica = id => '/richieste/' + encodeURIComponent(id) + '?da=assegnazioni';
+
+/** Riga di una domanda ancora aperta: misura, dove, quando, e le due risposte. */
+function rigaDomanda({ avviso, dettaglio }, comuni) {
     const contatto = dettaglio.contatto;
-    const rispondibile = contattoRispondibile(dettaglio);
-    const esito = contatto.esito;
     const titolo = dettaglio.nomeMisura || 'Nome della misura non disponibile';
-    const comune = nomeComune(dettaglio.comuneCodice, comuni);
-    const nodo = elemento('article', null, 'picus-list-row availability-row');
-    const riepilogo = elemento('div');
-    const intestazione = elemento('div', null, 'availability-heading');
-    const stato = elemento('span', etichetta(esito), 'badge-stato');
-    stato.dataset.esito = esito;
-    const href = '/richieste/contatti/' + encodeURIComponent(contatto.id) + '?da=assegnazioni';
-    // Tutta la riga apre il contatto; resta in vista solo «Rispondi», quando c'è ancora da rispondere.
-    intestazione.append(titoloApribile(titolo, href), stato);
-    riepilogo.append(intestazione, elemento('p', [comune, etichetta(contatto.ambito)].filter(Boolean).join(' · '), 'picus-meta'),
-        oraAvviso(avviso));
-    if (esito === 'RITIRATO' && ritiro) {
-        const nota = elemento('p', 'Ritirato il ', 'picus-meta');
-        nota.append(oraAvviso(ritiro));
-        riepilogo.append(nota);
+    const nodo = elemento('li', null, 'domanda-disponibilita');
+    nodo.dataset.contatto = contatto.id;
+    const testo = elemento('div', null, 'domanda-testo');
+    const apri = elemento('a', titolo, 'domanda-titolo');
+    apri.href = linkContatto(contatto.id);
+    const quando = quandoChiesta(contatto.inviatoIl ?? avviso.registratoIl);
+    testo.append(apri, elemento('span', [dove(dettaglio, comuni), quando].filter(Boolean).join(' · '), 'domanda-sotto'));
+
+    const azioni = elemento('div', null, 'domanda-azioni');
+    const si = elemento('button', null, 'btn btn-primary btn-sm');
+    si.type = 'button';
+    si.dataset.disponibile = 'true';
+    si.append(icona('check'), 'Sono disponibile');
+    const no = elemento('button', 'Non disponibile', 'btn btn-secondary btn-sm');
+    no.type = 'button';
+    no.dataset.disponibile = 'false';
+    azioni.append(si, no);
+    const esito = elemento('p', null, 'domanda-esito picus-errore');
+    esito.setAttribute('role', 'alert');
+    esito.hidden = true;
+    for (const pulsante of [si, no]) {
+        pulsante.setAttribute('aria-describedby', 'spiega-disponibilita');
+        pulsante.addEventListener('click', () => rispondi(contatto.id, pulsante, [si, no], esito));
     }
-    if (esito === 'RITIRATO' && tardiva) {
-        const nota = elemento('p', 'Risposta arrivata dopo il ritiro, non registrata: ', 'picus-meta');
-        nota.append(oraAvviso(tardiva));
-        riepilogo.append(nota);
+    nodo.append(testo, azioni, esito);
+    return nodo;
+}
+
+/** Stato di una domanda chiusa: il punto colorato e la frase della riga. */
+function statoChiusa(dettaglio, ritiro, tardiva) {
+    const esito = dettaglio?.contatto.esito;
+    if (!dettaglio) return { punto: 'spento', testo: 'Contatto non disponibile' };
+    if (esito === 'DISPONIBILE') {
+        return { punto: 'ok', testo: dettaglio.assegnato ? 'Disponibile · assegnata a te' : 'Disponibile' };
     }
-    nodo.append(riepilogo);
-    if (rispondibile) {
-        const azioni = elemento('div', null, 'picus-actions');
-        azioni.append(link('Rispondi', href));
-        nodo.append(azioni);
+    if (esito === 'NON_DISPONIBILE') return { punto: 'no', testo: 'Non disponibile' };
+    if (esito === 'RITIRATO') {
+        const nota = tardiva ? 'Hai risposto dopo il ritiro: la risposta non è stata registrata.' : '';
+        return { punto: 'spento', testo: 'Ritirata dal Banco', nota, quando: ritiro?.registratoIl };
+    }
+    return { punto: 'spento', testo: 'Non serve più una risposta' };
+}
+
+/** Riga compatta di una domanda già risposta, ritirata o chiusa. */
+function rigaRisposta({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
+    const stato = statoChiusa(dettaglio, ritiro, tardiva);
+    const quando = stato.quando ?? dettaglio?.contatto.inviatoIl ?? avviso.registratoIl;
+    const titolo = dettaglio ? dettaglio.nomeMisura || 'Nome della misura non disponibile' : 'Contatto non disponibile';
+    const sotto = dettaglio
+        ? dove(dettaglio, comuni)
+        : errore === 'temporaneo' ? 'Aggiorna i contatti per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.';
+    const nodo = elemento(dettaglio ? 'a' : 'div', null, 'risposta-disponibilita');
+    if (dettaglio) {
+        nodo.href = dettaglio.assegnato ? linkPratica(dettaglio.contatto.richiestaId) : linkContatto(dettaglio.contatto.id);
+    }
+    const punto = elemento('span', null, 'risposta-punto');
+    punto.dataset.punto = stato.punto;
+    const testo = elemento('span', null, 'risposta-testo');
+    testo.append(elemento('strong', titolo), elemento('span', sotto, 'risposta-sotto'));
+    if (stato.nota) testo.append(elemento('span', stato.nota, 'risposta-sotto'));
+    nodo.append(punto, testo, elemento('span', stato.testo, 'risposta-stato'));
+    if (quando && !Number.isNaN(Date.parse(quando))) {
+        const ora = elemento('time', DATA_BREVE.format(new Date(quando)), 'risposta-quando');
+        ora.dateTime = quando;
+        ora.title = formattaDataOra(quando);
+        nodo.append(ora);
     }
     return listRow(nodo, {
-        text: [titolo, comune, dettaglio.comuneCodice, etichetta(esito), etichetta(contatto.ambito), data(avviso.registratoIl), contatto.richiestaId].join(' '),
-        filters: { stato: esito, ambito: contatto.ambito }
+        text: [titolo, sotto, stato.testo, dettaglio?.comuneCodice, dettaglio?.contatto.richiestaId].filter(Boolean).join(' ')
     });
+}
+
+async function rispondi(contattoId, pulsante, pulsanti, esito) {
+    if (pulsante.disabled) return;
+    const disponibile = pulsante.dataset.disponibile === 'true';
+    pulsanti.forEach(azione => { azione.disabled = true; });
+    esito.hidden = true;
+    const stato = document.getElementById('stato-disponibilita');
+    try {
+        await api('/api/contatti-disponibilita/' + encodeURIComponent(contattoId) + '/risposta', {
+            method: 'POST', body: { disponibile }
+        });
+        if (stato) stato.textContent = disponibile ? 'Hai comunicato la tua disponibilità.' : 'Hai comunicato che non sei disponibile.';
+    } catch (causa) {
+        pulsanti.forEach(azione => { azione.disabled = false; });
+        const messaggi = {
+            401: 'La sessione è terminata. Accedi di nuovo.',
+            409: 'Non serve più una risposta: il Banco ha ritirato la domanda o la richiesta è andata avanti.'
+        };
+        esito.textContent = messaggi[causa?.stato] ?? (causa?.stato ? causa.message : 'Risposta non inviata: connessione interrotta. Riprova.');
+        esito.hidden = false;
+        if (causa?.stato !== 409) return;
+    }
+    // La domanda passa tra le risposte (o sparisce se chiusa): il fuoco va al titolo della sezione.
+    await ricaricaDopoRisposta();
+    document.getElementById('titolo-risposte')?.focus({ preventScroll: false });
+}
+
+function sezione(id, titolo, ...contenuto) {
+    const nodo = elemento('section', null, 'gruppo-disponibilita');
+    nodo.setAttribute('aria-labelledby', id);
+    const intestazione = elemento('h3', titolo, 'etichetta-sezione');
+    intestazione.id = id;
+    intestazione.tabIndex = -1;
+    nodo.append(intestazione, ...contenuto);
+    return nodo;
+}
+
+function mostraContatti(box, contatti, comuni) {
+    const conteggio = document.querySelector('[data-conteggio="assegnazioni"]');
+    if (conteggio) conteggio.textContent = contatti.length ? String(contatti.length) : '';
+    if (!contatti.length) {
+        box.replaceChildren(elemento('p', 'Nessuna richiesta di disponibilità ricevuta.', 'picus-empty'));
+        return;
+    }
+    // Le domande aperte dalla più vecchia, che aspetta da più tempo; le risposte dalla più recente.
+    const istante = ({ avviso, dettaglio }) => Date.parse(dettaglio?.contatto.inviatoIl ?? avviso.registratoIl) || 0;
+    const aperte = contatti.filter(({ dettaglio }) => contattoRispondibile(dettaglio))
+        .sort((a, b) => istante(a) - istante(b));
+    const chiuse = contatti.filter(({ dettaglio }) => !contattoRispondibile(dettaglio))
+        .sort((a, b) => istante(b) - istante(a));
+    const sezioni = [];
+    if (aperte.length) {
+        const elenco = elemento('ul', null, 'domande-disponibilita');
+        elenco.append(...aperte.map(dato => rigaDomanda(dato, comuni)));
+        sezioni.push(sezione('titolo-da-rispondere', 'Da rispondere', elenco));
+    }
+    // L'elenco delle risposte resta lo stesso nodo tra un aggiornamento e l'altro: ricerca e pagina non si perdono.
+    const elenco = box.querySelector('#assegnazioni-risposte') ?? elemento('div', null, 'picus-list risposte-disponibilita');
+    elenco.id = 'assegnazioni-risposte';
+    if (chiuse.length) sezioni.push(sezione('titolo-risposte', 'Già risposte', elenco));
+    box.replaceChildren(...sezioni);
+    if (chiuse.length) {
+        renderList(elenco, chiuse.map(dato => rigaRisposta(dato, comuni)),
+            opzioniLista('assegnazioni-risposte', 'Nessuna risposta.'));
+    }
 }
 
 async function aggiornaDisponibilita(box) {
     const stato = document.getElementById('stato-disponibilita');
     const primaLettura = firmaDisponibilita == null;
+    const risposte = risposteInviate;
     if (primaLettura) {
         box.setAttribute('aria-busy', 'true');
         stato.textContent = 'Caricamento dei contatti…';
     }
     try {
         const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita();
+        // Partita prima di una risposta inviata nel frattempo: mostrerebbe ancora la domanda aperta.
+        if (risposte !== risposteInviate) return;
         const badge = document.getElementById('contatore-disponibilita');
         if (badge) mostraContatoreDisponibilita(badge, document.getElementById('attesa-disponibilita'), inAttesa);
-        const avvertimento = incompleta ? 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna».' : '';
-        if (stato.textContent !== avvertimento) stato.textContent = avvertimento;
+        // L'esito di una risposta appena inviata resta; gli avvisi della lettura precedente si tolgono.
+        if (incompleta) stato.textContent = AVVERTIMENTO;
+        else if (primaLettura || [AVVERTIMENTO, ERRORE_AGGIORNAMENTO].includes(stato.textContent)) stato.textContent = '';
         const firma = JSON.stringify(contatti.map(dato => [dato, comuni.get(dato.dettaglio?.comuneCodice)]));
         if (firmaDisponibilita === firma) return;
-        const collegamento = document.activeElement?.closest('.availability-row a');
-        const lista = renderList(box, contatti.map(dato => rigaDisponibilita(dato, comuni)),
-            opzioniLista('assegnazioni', 'Nessuna richiesta di disponibilità ricevuta.', ['stato', 'ambito']));
-        if (collegamento && !collegamento.isConnected) {
-            const sostituto = [...box.querySelectorAll('.availability-row:not([hidden]) a')]
-                .find(azione => azione.href === collegamento.href);
-            (sostituto ?? lista.search).focus({ preventScroll: true });
-        }
+        // Un pulsante con il fuoco sparisce col nuovo elenco: il fuoco passa alla stessa riga ridisegnata.
+        const rigaAttiva = document.activeElement?.closest?.('.domanda-disponibilita')?.dataset.contatto;
+        mostraContatti(box, contatti, comuni);
+        if (rigaAttiva) box.querySelector(`[data-contatto="${rigaAttiva}"] .domanda-titolo`)?.focus({ preventScroll: true });
         firmaDisponibilita = firma;
     } catch (causa) {
-        const errore = primaLettura ? '' : 'Impossibile aggiornare i contatti. Puoi riprovare con «Aggiorna».';
+        if (risposte !== risposteInviate) return;
+        const errore = primaLettura ? '' : ERRORE_AGGIORNAMENTO;
         if (stato.textContent !== errore) stato.textContent = errore;
         if (primaLettura) mostraErroreLista(box, causa, caricaAvvisi);
     } finally {

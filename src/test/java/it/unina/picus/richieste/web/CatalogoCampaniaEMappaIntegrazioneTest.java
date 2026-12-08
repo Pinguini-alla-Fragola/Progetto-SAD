@@ -98,8 +98,7 @@ class CatalogoCampaniaEMappaIntegrazioneTest {
 
         mvc.perform(get("/richieste/{id}", richiestaId).with(user(opt.toString()).roles("OPT")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Aversa")))
-                .andExpect(content().string(containsString("Provincia di Caserta (CE)")))
+                .andExpect(content().string(containsString("Aversa (CE)")))
                 .andExpect(content().string(not(containsString("id=\"sezione-mappa-erogatori\""))));
 
         mvc.perform(post("/api/richieste/{id}/presa-in-carico", richiestaId)

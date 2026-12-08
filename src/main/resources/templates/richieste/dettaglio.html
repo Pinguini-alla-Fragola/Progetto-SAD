@@ -18,9 +18,9 @@
 <body class="flow-page request-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Area di lavoro')}"></header>
-<main id="contenuto" class="request-detail" th:classappend="${vistaTitolare ? 'pratica pratica-titolare' : (richiesta.stato.name() != 'CONFERMATA' ? 'pratica' : null)}" tabindex="-1"
+<main id="contenuto" class="request-detail" th:classappend="${richiesta.stato.name() != 'CONFERMATA' ? 'pratica' : null}" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${richiesta.stato.name()},data-azioni=${#strings.listJoin(azioni, ' ')},data-banco=${banco},data-misura=${richiesta.nomeMisura},data-opt=${nomeOptRichiedente}">
-    <th:block th:if="${!vistaTitolare and richiesta.stato.name() == 'CONFERMATA'}">
+    <th:block th:if="${richiesta.stato.name() == 'CONFERMATA'}">
     <header class="request-heading">
         <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
         <span class="badge-stato" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
@@ -63,16 +63,16 @@
             <h2 id="titolo-riferimenti">Riferimenti della pratica</h2>
             <p><span>Identificativo</span><code id="dettaglio-id" th:text="${richiesta.id}"></code></p>
         </section>
-        <th:block th:if="${annullamentoDisponibile}"><details th:replace="~{richieste/dettaglio-parti :: annullamento(3)}"></details></th:block>
+        <th:block th:if="${annullamentoDisponibile}"><button id="menu-annulla" type="button" class="btn btn-ghost btn-sm annulla-apri">Annulla la richiesta</button>
+            <dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
     </div>
     <a th:href="${dashboard}" class="btn btn-secondary request-back">Torna all’area di lavoro</a>
     </th:block>
-    <th:block th:if="${vistaTitolare or richiesta.stato.name() != 'CONFERMATA'}">
+    <th:block th:if="${richiesta.stato.name() != 'CONFERMATA'}">
     <header class="pratica-testata">
         <div class="pratica-titolo">
             <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
-            <p th:if="${vistaTitolare}">Inviata il <time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time> · <span th:text="${comune}"></span></p>
-            <p th:unless="${vistaTitolare}" th:text="${nomeOptRichiedente != null ? nomeOptRichiedente + ', ' + comune : comune}"></p>
+            <p th:text="${nomeOptRichiedente != null ? nomeOptRichiedente + ', ' + comune : comune}"></p>
             <p th:if="${dataEsito != null}"><span th:text="${etichettaEsito}">Annullata</span> il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></p>
         </div>
         <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa != null}">
@@ -91,34 +91,12 @@
     </header>
 
     <div class="pratica-corpo">
-        <th:block th:unless="${vistaTitolare}"><aside th:replace="~{richieste/dettaglio-parti :: riepilogoPratica}"></aside></th:block>
+        <aside th:replace="~{richieste/dettaglio-parti :: riepilogoPratica}"></aside>
 
         <div class="pratica-lavoro">
-            <div class="pratica-passo" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'pratica-passo-annullata' : (vistaTitolare ? 'pratica-passo-titolare' : null)}">
+            <div class="pratica-passo" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'pratica-passo-annullata' : null}">
                 <div>
                     <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${azioni.contains('PRENDI_IN_CARICO') or azioni.contains('INTERPELLA') or azioni.contains('CONFERMA')}"></p>
-                    <div class="stato-titolare" th:if="${vistaTitolare and richiesta.stato.name() != 'ANNULLATA'}"
-                         th:with="s=${richiesta.stato.name()}" th:attr="data-stato-titolare=${s}">
-                        <span class="stato-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (s == 'CREATA' ? 'clock' : s == 'PRESA_IN_CARICO' ? 'target' : s == 'IN_PROGRAMMAZIONE' ? 'calendar' : s == 'CONFERMATA' ? 'check' : 'close')}"></use></svg></span>
-                        <div>
-                            <p class="stato-titolo" th:switch="${s}">
-                                <th:block th:case="'CREATA'">Richiesta inviata al Banco</th:block>
-                                <th:block th:case="'PRESA_IN_CARICO'">Il Banco sta cercando un erogatore</th:block>
-                                <th:block th:case="'IN_PROGRAMMAZIONE'">Erogatore trovato</th:block>
-                                <th:block th:case="'CONFERMATA'">Tutto pronto per l’appuntamento</th:block>
-                                <th:block th:case="'RIFIUTATA'">Nessun erogatore disponibile</th:block>
-                            </p>
-                            <p class="stato-testo" th:switch="${s}">
-                                <th:block th:case="'CREATA'">È in attesa della presa in carico: il prossimo passo è la ricerca di chi può erogare la misura.</th:block>
-                                <th:block th:case="'PRESA_IN_CARICO'">Sta verificando chi può erogare la misura a <span th:text="${comune}"></span> e nei comuni vicini.</th:block>
-                                <th:block th:case="'IN_PROGRAMMAZIONE'"><strong th:text="${nomeErogatore}">Erogatore</strong> seguirà la richiesta. Il Banco sta concordando l’appuntamento.</th:block>
-                                <th:block th:case="'CONFERMATA'">Il Banco ha confermato l’incontro: data e dettagli sono qui sotto.</th:block>
-                                <th:block th:case="'RIFIUTATA'">Il Banco non ha trovato chi possa erogare la misura per questa richiesta. La pratica è chiusa.</th:block>
-                            </p>
-                        </div>
-                        <a th:if="${s == 'RIFIUTATA'}" class="btn btn-secondary btn-sm" href="/richieste/nuova">Invia una nuova richiesta</a>
-                    </div>
-                    <th:block th:unless="${vistaTitolare and richiesta.stato.name() != 'ANNULLATA'}">
                     <th:block th:switch="${richiesta.stato.name()}">
                         <p th:case="'CREATA'" th:text="${banco ? 'Prendi in carico la richiesta per cercare un erogatore.' : 'In attesa della presa in carico del Banco.'}"></p>
                         <p th:case="'PRESA_IN_CARICO'" th:unless="${banco}">Il Banco sta cercando un erogatore.</p>
@@ -131,7 +109,6 @@
                             <p class="pratica-annullata-motivo" th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: <span th:text="${motivoAnnullamento}"></span></p>
                             <p class="pratica-annullata-nota">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
                         </th:block>
-                    </th:block>
                     </th:block>
                 </div>
                 <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
@@ -294,7 +271,6 @@
                     th:if="${azioni.contains('INTERPELLA')}"></dialog>
             <th:block th:if="${azioni.contains('CONFERMA') and azioni.contains('RIFIUTA')}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(false)}"></section></th:block>
         </div>
-        <th:block th:if="${vistaTitolare}"><aside th:replace="~{richieste/dettaglio-parti :: riepilogoPratica}"></aside></th:block>
     </div>
     </th:block>
 </main>

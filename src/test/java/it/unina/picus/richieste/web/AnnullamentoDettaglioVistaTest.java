@@ -50,8 +50,9 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  *       facoltativo un comando senza motivo riesce, dove è obbligatorio riceve {@code 400}.</li>
  * </ul>
  *
- * <p>Il comportamento nel browser (conferma modale, blocco del motivo mancante, corpo inviato,
- * errori mostrati) è verificato in {@code src/test/js/annullamento-dettaglio.test.mjs}.</p>
+ * <p>Il form sta nel dialog {@code #dialogo-annullamento}, aperto dalla voce {@code #menu-annulla}. Il comportamento
+ * nel browser (apertura del dialog, blocco del motivo mancante, corpo inviato, errori mostrati) è verificato in
+ * {@code src/test/js/annullamento-dettaglio.test.mjs}.</p>
  */
 @IntegrazionePostgresql
 @DisplayName("#171 Criterio 4: annullamento dalla schermata di dettaglio (US #54, vista #170)")
@@ -173,16 +174,18 @@ class AnnullamentoDettaglioVistaTest {
             String corpo = partenza.motivoObbligatorio ? "{\"motivo\":\"Motivo sintetico\"}" : null;
             annulla(new Attore(banco, "BANCO"), id, corpo).andExpect(status().isOk());
 
+            // La OPT titolare ha la sua pagina, verificata in DettaglioTitolareVistaTest.
             var lettori = partenza.assegnata
-                    ? Stream.of(new Attore(banco, "BANCO"), opt(titolare), opt(optErogatrice))
-                    : Stream.of(new Attore(banco, "BANCO"), opt(titolare));
+                    ? Stream.of(new Attore(banco, "BANCO"), opt(optErogatrice))
+                    : Stream.of(new Attore(banco, "BANCO"));
             for (Attore lettore : lettori.toList()) {
                 String pagina = pagina(lettore, id);
                 assertThat(pagina).contains("data-stato=\"ANNULLATA\"")
                         .contains("Richiesta annullata")
                         .contains("mentre era «" + etichetta(partenza) + "»")
                         .contains("La pratica è chiusa")
-                        .doesNotContain("id=\"sezione-annullamento\"")
+                        .doesNotContain("id=\"dialogo-annullamento\"")
+                        .doesNotContain("id=\"menu-annulla\"")
                         .doesNotContain("id=\"form-annullamento\"")
                         .doesNotContain("id=\"annulla-richiesta\"");
                 if (partenza.stato.equals("RIFIUTATA")) {
@@ -217,7 +220,7 @@ class AnnullamentoDettaglioVistaTest {
                     select avvenuta_il from richieste_transizioni where richiesta_id = ? and stato_a = 'ANNULLATA'
                     """, Timestamp.class, id).toInstant();
 
-            assertThat(pagina(opt(titolare), id))
+            assertThat(pagina(new Attore(banco, "BANCO"), id))
                     .contains("<span>Annullata</span> il <time datetime=\"" + annullataIl + "\"");
         }
 
@@ -261,7 +264,9 @@ class AnnullamentoDettaglioVistaTest {
             String main = unico(MAIN, pagina);
             assertThat(unico(APERTURA_MAIN, main)).contains("data-richiesta-id=\"" + id + "\"")
                     .contains("data-stato=\"" + partenza.stato + "\"");
-            assertThat(main).as("il form sta dentro main#contenuto").contains("id=\"form-annullamento\"");
+            assertThat(main).as("il dialog e la voce che lo apre stanno dentro main#contenuto")
+                    .contains("id=\"dialogo-annullamento\"").contains("id=\"form-annullamento\"")
+                    .contains("id=\"menu-annulla\"");
         }
 
         @Test
@@ -399,13 +404,19 @@ class AnnullamentoDettaglioVistaTest {
     }
 
     /**
-     * Un solo form nella pagina, inviato con POST e con i controlli disabilitati finché il JavaScript
-     * non aggancia il gestore; il motivo è dichiarato obbligatorio o facoltativo in tre modi coerenti.
+     * Un solo dialog nella pagina, aperto da una sola voce, con il form inviato con POST e i controlli disabilitati
+     * finché il JavaScript non aggancia il gestore; il motivo è dichiarato obbligatorio o facoltativo in tre modi
+     * coerenti.
      */
     private static void assertFormDiAnnullamento(String pagina, boolean motivoObbligatorio) {
-        assertThat(conta(pagina, "id=\"sezione-annullamento\"")).as("una sola sezione di annullamento").isEqualTo(1);
+        assertThat(conta(pagina, "id=\"dialogo-annullamento\"")).as("un solo dialog di annullamento").isEqualTo(1);
         assertThat(conta(pagina, "id=\"form-annullamento\"")).as("un solo form di annullamento").isEqualTo(1);
+        assertThat(tagDiApertura(pagina, "button", "menu-annulla")).as("la voce che apre il dialog")
+                .contains("type=\"button\"");
         String sezione = sezione(pagina);
+        assertThat(tagDiApertura(sezione, "dialog", "dialogo-annullamento"))
+                .contains("aria-labelledby=\"titolo-annullamento\"");
+        assertThat(sezione).contains("Annullare la richiesta?");
 
         String form = tagDiApertura(sezione, "form", "form-annullamento");
         assertThat(form).contains("method=\"post\"")
@@ -434,11 +445,11 @@ class AnnullamentoDettaglioVistaTest {
     }
 
     private static String sezione(String pagina) {
-        String apertura = tagDiApertura(pagina, "details", "sezione-annullamento");
+        String apertura = tagDiApertura(pagina, "dialog", "dialogo-annullamento");
         int inizio = pagina.indexOf(apertura);
-        int fine = pagina.indexOf("</details>", inizio);
-        assertThat(fine).as("sezione di annullamento chiusa").isPositive();
-        return pagina.substring(inizio, fine + "</details>".length());
+        int fine = pagina.indexOf("</dialog>", inizio);
+        assertThat(fine).as("dialog di annullamento chiuso").isPositive();
+        return pagina.substring(inizio, fine + "</dialog>".length());
     }
 
     /**
