@@ -126,6 +126,12 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(1))
                 .andExpect(jsonPath("$.elementi[0].id").value(id.toString()))
                 .andExpect(jsonPath("$.anni[0]").value(2026));
+        come(marco, get(SCHEDE + "/mie").param("anno", "2026"))
+                .andExpect(jsonPath("$.totale").value(1))
+                .andExpect(jsonPath("$.elementi[0].id").value(id.toString()));
+        come(marco, get(SCHEDE + "/mie").param("anno", "2025"))
+                .andExpect(jsonPath("$.totale").value(0))
+                .andExpect(jsonPath("$.elementi").isEmpty());
 
         come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "3"))
                 .andExpect(jsonPath("$.inviata").value(nullValue()))
