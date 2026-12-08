@@ -166,7 +166,7 @@ function rigaElenco(r, area) {
             await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
             await caricaRichieste(area);
             document.getElementById('area-esito').textContent = 'Richiesta presa in carico.';
-        }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.nomeMisura, r.optRichiedente)));
+        }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.optRichiedente)));
     }
     return rigaRichiesta(r, azioni, area === 'banco', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'));
 }

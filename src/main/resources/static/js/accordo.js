@@ -98,7 +98,7 @@ export function avviaEsitoRichiesta(pagina) {
         if (occupato || rifiuta.getAttribute('aria-disabled') === 'true') return;
         blocca(true);
         const confermata = await confermaOperazione({
-            titolo: 'Rifiutare la richiesta?', annulla: 'Indietro', azione: 'Rifiuta', pericolo: true,
+            titolo: 'Rifiutare la richiesta?', azione: 'Rifiuta', pericolo: true,
             testo: 'L’OPT riceve un avviso. Non potrai più cercare erogatori per questa richiesta.'
         });
         if (!confermata) {
@@ -127,7 +127,7 @@ export function avviaEsitoRichiesta(pagina) {
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
         const confermata = await confermaOperazione({
-            titolo: 'Confermare l’accordo?', annulla: 'Indietro', azione: 'Conferma',
+            titolo: 'Confermare l’accordo?', azione: 'Conferma',
             testo: riassuntoAccordo(corpo) + ' OPT ed erogatore ricevono un avviso.'
         });
         if (!confermata) { blocca(false); invia.focus(); return; }

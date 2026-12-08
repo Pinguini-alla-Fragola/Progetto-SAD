@@ -140,7 +140,6 @@
 </div>
 
 <div th:fragment="profiloOpt(utente, profilo, comune)" class="profilo-pagina">
-    <header class="vista-testata"><h2>Profilo</h2></header>
     <!--/* La foto è l'icona dell'organizzazione sulla mappa del Banco: si cambia appena scelta, fuori dal modulo. */-->
     <form id="modulo-foto-opt" class="profilo-foto" novalidate th:if="${utente != null and profilo != null}"
           th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
@@ -182,13 +181,8 @@
                 </div>
                 <span class="campo-aiuto" id="profilo-indirizzo-aiuto">Scrivi la via e scegli dall’elenco: la sede finisce nel punto giusto della mappa.</span>
             </div>
-            <label class="campo">Comune
+            <label class="campo campo-esteso">Comune
                 <input class="form-control" type="text" readonly th:value="${comune}">
-            </label>
-            <label class="campo">
-                <span>Orari di apertura <span class="campo-facoltativo">facoltativi</span></span>
-                <input class="form-control" type="text" name="orariApertura" maxlength="120" autocomplete="off"
-                       placeholder="Per esempio: lun–ven 9:00–13:00" th:value="${profilo.orariApertura}">
             </label>
         </fieldset>
         <fieldset class="gruppo-campi">

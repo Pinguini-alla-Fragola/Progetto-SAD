@@ -93,7 +93,7 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
         Invito invito = riga.invitoInviatoIl() == null ? null
                 : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());
         return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),
-                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, riga.orariApertura(), revoca,
+                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,
                 new Creazione(riga.creatoIl(), riga.autore()), invito);
     }
 }

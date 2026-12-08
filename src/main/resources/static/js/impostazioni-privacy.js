@@ -27,7 +27,7 @@ export function descriviPrivacy({ oscuramentoAttivo, servizioDisponibile, aggior
 }
 
 const confermaDisattivazione = () => confermaOperazione({
-    titolo: 'Disattivare l’oscuramento?', richiesta: 'Privacy dei dati',
+    titolo: 'Disattivare l’oscuramento?',
     testo: 'Le nuove richieste verranno salvate con nomi e recapiti in chiaro. Quelle già salvate restano oscurate.',
     azione: 'Disattiva', pericolo: true
 });

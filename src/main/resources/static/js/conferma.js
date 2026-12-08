@@ -1,9 +1,19 @@
-/** Dialog nativo: tastiera, Escape e focus restano gestiti dal browser. */
-export function confermaPresaInCarico(misura, opt) {
+/**
+ * Dialog di conferma dell'app, con uno schema solo: titolo a domanda, una riga sulle conseguenze, «Indietro» e
+ * l'azione col suo nome. Il rosso è solo per ciò che toglie qualcosa. Le azioni che si annullano da sole (salvare,
+ * filtrare, chiedere disponibilità) non chiedono conferma. Dialog nativo: tastiera, Escape e focus restano gestiti
+ * dal browser; sul telefono il dialog sale dal basso.
+ */
+
+/** Progressivo dei dialog aperti, per identificativi diversi anche se due conferme si sovrappongono. */
+let progressivo = 0;
+
+/** Conferma della presa in carico, dalla Coda e dal dettaglio della richiesta. */
+export function confermaPresaInCarico(opt) {
     return confermaOperazione({
-        titolo: 'Prendere in carico questa richiesta?', richiesta: [misura, opt].filter(Boolean).join(' · '),
-        testo: 'La richiesta passerà da Creata a Presa in carico. Potrai quindi cercare un erogatore e chiedere la sua disponibilità.',
-        azione: 'Conferma presa in carico'
+        titolo: 'Prendere in carico la richiesta?',
+        testo: (opt ? `La richiesta di ${opt}` : 'La richiesta') + ' passa a Presa in carico: potrai chiedere la disponibilità agli erogatori.',
+        azione: 'Prendi in carico'
     });
 }
 
@@ -11,46 +21,40 @@ export function confermaPresaInCarico(misura, opt) {
  * Chiede conferma di un'operazione in un dialog nativo e risolve {@code true} solo se si sceglie l'azione.
  *
  * @param {object} conferma
- * @param {string} conferma.titolo domanda del dialog
- * @param {string} [conferma.richiesta] riga di riepilogo sotto il titolo; senza, la riga non compare
- * @param {string} conferma.testo conseguenze dell'operazione
- * @param {string} conferma.azione testo del pulsante che conferma
- * @param {Node} [conferma.dettagli] contenuto in più prima dei pulsanti
+ * @param {string} conferma.titolo domanda del dialog, con il nome di ciò che cambia quando serve
+ * @param {string} conferma.testo una riga sulle conseguenze
+ * @param {string} conferma.azione verbo del pulsante che conferma, per esempio «Revoca»
  * @param {boolean} [conferma.pericolo] pulsante rosso, per ciò che toglie qualcosa
  * @param {string} [conferma.annulla] testo del pulsante che rinuncia
  * @returns {Promise<boolean>}
  */
-export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo, testo: descrizione, azione, dettagli,
-    pericolo = false, annulla = 'Annulla' }) {
+export function confermaOperazione({ titolo: domanda, testo: conseguenze, azione, pericolo = false, annulla = 'Indietro' }) {
+    const id = 'conferma-' + ++progressivo;
     const dialog = document.createElement('dialog');
     dialog.className = 'picus-dialog confirmation-dialog';
-    dialog.setAttribute('aria-labelledby', 'titolo-conferma-presa');
-    dialog.setAttribute('aria-describedby', 'testo-conferma-presa');
+    dialog.setAttribute('aria-labelledby', id + '-titolo');
+    dialog.setAttribute('aria-describedby', id + '-testo');
     const titolo = document.createElement('h2');
-    titolo.id = 'titolo-conferma-presa';
-    titolo.textContent = intestazione;
-    const richiesta = document.createElement('p');
-    richiesta.className = 'confirmation-request';
-    richiesta.textContent = riepilogo;
+    titolo.id = id + '-titolo';
+    titolo.textContent = domanda;
     const testo = document.createElement('p');
-    testo.id = 'testo-conferma-presa';
-    testo.textContent = descrizione;
-    const form = document.createElement('form');
-    form.method = 'dialog';
-    form.className = 'picus-actions';
-    for (const [testo, valore, classe] of [[annulla, 'annulla', 'secondary'], [azione, 'conferma', pericolo ? 'danger' : 'primary']]) {
+    testo.id = id + '-testo';
+    testo.textContent = conseguenze;
+    const azioni = document.createElement('div');
+    azioni.className = 'picus-actions';
+    for (const [etichetta, valore, classe] of [[annulla, 'annulla', 'secondary'], [azione, 'conferma', pericolo ? 'danger' : 'primary']]) {
         const button = document.createElement('button');
         button.type = 'submit';
         button.value = valore;
         button.className = 'btn btn-' + classe;
-        button.textContent = testo;
+        button.textContent = etichetta;
         if (valore === 'annulla') button.autofocus = true;
-        form.append(button);
+        azioni.append(button);
     }
-    dialog.append(titolo);
-    if (riepilogo) dialog.append(richiesta);
-    dialog.append(testo);
-    if (dettagli) dialog.append(dettagli);
+    // Come gli altri dialog di conferma (annullamento, passkey): un modulo con domanda, conseguenze e pulsanti.
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    form.append(titolo, testo, azioni);
     dialog.append(form);
     document.body.append(dialog);
     return new Promise(resolve => {

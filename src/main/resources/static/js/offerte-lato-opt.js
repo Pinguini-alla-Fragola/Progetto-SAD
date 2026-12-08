@@ -102,10 +102,9 @@ class OffertaOpt {
             if (riga.occupata) return;
             riga.occupa(true);
             const confermata = await confermaOperazione({
-                titolo: 'Ritirare questa misura dall’offerta?',
-                richiesta: info.titolo,
-                testo: 'La misura non risulterà più nell’offerta corrente per le nuove ricerche, conservando lo storico delle pratiche.',
-                azione: 'Ritira misura',
+                titolo: `Ritirare «${info.titolo}» dall’offerta?`,
+                testo: 'Non comparirà più nelle nuove ricerche. Lo storico delle pratiche resta.',
+                azione: 'Ritira',
                 pericolo: true
             });
             if (!confermata) {

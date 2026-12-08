@@ -1,5 +1,5 @@
 /**
- * Profilo dell'OPT: sede, orari e referente si salvano insieme. La via si sceglie da un elenco di indirizzi di
+ * Profilo dell'OPT: sede e referente si salvano insieme. La via si sceglie da un elenco di indirizzi di
  * OpenStreetMap, suggeriti mentre si scrive: il testo libero non si salva, così la sede finisce nel punto giusto della
  * mappa del Banco. La foto si carica appena scelta e diventa l'icona dell'OPT sulla mappa.
  */
@@ -19,7 +19,7 @@ export const SCEGLI_DALL_ELENCO = 'Scegli l’indirizzo dall’elenco.';
 const AGGIUNGI_CIVICO = 'Aggiungi il numero civico e scegli di nuovo.';
 const NESSUN_INDIRIZZO = 'Nessun indirizzo trovato nel tuo comune: controlla la via.';
 const RICERCA_IN_CORSO = 'Ricerca degli indirizzi…';
-const CAMPI_PROFILO = ['orariApertura', 'nome', 'cognome', 'telefono', 'email'];
+const CAMPI_PROFILO = ['nome', 'cognome', 'telefono', 'email'];
 
 /**
  * Elenco dei suggerimenti sotto il campo della sede, come combobox: frecce per muoversi, Invio per scegliere, Esc per

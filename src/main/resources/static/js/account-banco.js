@@ -158,7 +158,7 @@ export function collegaElencoAccountBanco(
                 ['mail', dati.email]]),
             riquadroStato(dati, adesso()),
             dati.ruolo === 'OPT' ? datiPannello([['Referente', dati.referente], ['Telefono del referente', dati.referenteTelefono],
-                ['Email del referente', dati.referenteEmail], ['Orari di apertura', dati.orari]]) : null,
+                ['Email del referente', dati.referenteEmail]]) : null,
             datiPannello([['Creato da', dati.creatoDa], ['Creato il', data(dati.creatoIl) && GIORNO_ANNO.format(data(dati.creatoIl))]])
         ];
         if (!revocato) {
@@ -318,7 +318,7 @@ export function collegaElencoAccountBanco(
         const dati = datiAttuali(id);
         if (!dati || inCorso(id) || revocheConfermate.has(id)) return;
         if (!await conferma({ titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
-            azione: 'Invia', annulla: 'Indietro' })) return;
+            azione: 'Invia' })) return;
         if (inCorso(id)) return;
         reinviiInCorso.add(id);
         avviaAzione(id, 'Invio del nuovo link di attivazione in corso…');
@@ -338,8 +338,8 @@ export function collegaElencoAccountBanco(
         const dati = datiAttuali(id);
         if (!dati || inCorso(id) || revocheConfermate.has(id)) return;
         if (!await conferma({ titolo: `Revocare l’accesso di ${dati.nome}?`,
-            testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.', azione: 'Revoca', annulla: 'Indietro',
-            pericolo: true })) return;
+            testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.', azione: 'Revoca', pericolo: true
+        })) return;
         if (inCorso(id) || revocheConfermate.has(id)) return;
         revocheInCorso.add(id);
         avviaAzione(id, 'Revoca dell’accesso in corso…');

@@ -31,7 +31,7 @@ public class ElencoAccountJpa {
     private static final String RIGHE = """
             select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
                    coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
-                   po.referenteNome, po.referenteCognome, po.referenteTelefono, po.referenteEmail, po.orariApertura,
+                   po.referenteNome, po.referenteCognome, po.referenteTelefono, po.referenteEmail,
                    a.revocatoIl, a.creatoIl, autore.nome, invito.creatoIl, invito.scadenza
             """;
     private static final String PROFILI = """
@@ -207,7 +207,6 @@ public class ElencoAccountJpa {
      * @param referenteCognome cognome del referente di una OPT, se indicato
      * @param referenteTelefono telefono del referente di una OPT, se indicato
      * @param referenteEmail email per gli avvisi di una OPT, se indicata
-     * @param orariApertura orari di apertura di una OPT, se indicati
      * @param revocatoIl istante della revoca, solo per un account revocato che lo ha registrato
      * @param creatoIl istante della creazione, se registrato
      * @param autore nome dell'account del Banco che lo ha creato, se registrato
@@ -216,7 +215,7 @@ public class ElencoAccountJpa {
      */
     public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,
             RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome,
-            String referenteTelefono, String referenteEmail, String orariApertura, Instant revocatoIl,
+            String referenteTelefono, String referenteEmail, Instant revocatoIl,
             Instant creatoIl, String autore, Instant invitoInviatoIl, Instant invitoScadenza) {}
 
     private static final class Condizioni {

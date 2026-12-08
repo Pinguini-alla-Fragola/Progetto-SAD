@@ -28,7 +28,8 @@
 .numeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1rem 1.25rem; }
 .numeri-larghi { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .numeri .form-control { font-variant-numeric: tabular-nums; }
-.numeri .campo { font-size: .875rem; }
+/* Un'etichetta su due righe non abbassa la sua casella: le caselle di una riga restano allineate in basso. */
+.numeri .campo { align-content: end; font-size: .875rem; }
 .con-unita { position: relative; display: block; }
 .con-unita .form-control { width: 100%; padding-right: 3rem; }
 .con-unita > span { position: absolute; top: 50%; right: .75rem; translate: 0 -50%; color: var(--color-slate-600); font-size: .875rem; pointer-events: none; }

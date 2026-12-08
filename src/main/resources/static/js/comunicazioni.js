@@ -319,10 +319,9 @@ function datiModulo(messaggio, destinatari, files, genere) {
 }
 
 /** Una comunicazione inviata non si modifica più: prima di inviarla si chiede conferma. */
-function confermaInvio(messaggio, aChi, promemoria) {
+function confermaInvio(aChi, promemoria) {
     return confermaOperazione({
         titolo: `Inviare ${promemoria ? 'il promemoria' : 'la comunicazione'} ${aChi}?`,
-        richiesta: messaggio.titolo,
         testo: 'Dopo l’invio non si può modificare.',
         azione: 'Invia'
     });
@@ -353,7 +352,7 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
     }
     const lettura = scelta.lettura;
     const destinatari = destinatariDaInviare(scelti, scelta.elenco.voci);
-    if (!await confermaInvio(messaggio, aChiVa(destinatari, scelti), Boolean(modello))) return;
+    if (!await confermaInvio(aChiVa(destinatari, scelti), Boolean(modello))) return;
     if (!scelta.attuale(lettura)) {
         mostraErroriForm(form, { gruppo: NON_PRONTO });
         return;

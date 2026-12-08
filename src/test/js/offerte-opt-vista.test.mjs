@@ -190,8 +190,8 @@ async function premiNelDialog(dialog, valore) {
     assert.equal(moduli[0].method, 'dialog', 'solo un form method="dialog" chiude il dialog nativo con il valore premuto');
     const pulsanti = moduli[0].querySelectorAll('button');
     assert.deepEqual(pulsanti.map(p => [p.type, p.value, p.textContent]), [
-        ['submit', 'annulla', 'Annulla'],
-        ['submit', 'conferma', 'Ritira misura']
+        ['submit', 'annulla', 'Indietro'],
+        ['submit', 'conferma', 'Ritira']
     ]);
     const premuto = pulsanti.find(p => p.value === valore);
     assert.ok(premuto, `pulsante con valore ${valore}`);
@@ -339,8 +339,8 @@ test('lato OPT: annullando la conferma il ritiro non parte e la misura resta nel
 
     const testo = await ui.ritira(1, 'annulla');
 
-    assert.match(testo, /Ritirare questa misura dall’offerta\?/);
-    assert.match(testo, /M01 · Accoglienza e ascolto/);
+    assert.match(testo, /Ritirare «M01 · Accoglienza e ascolto» dall’offerta\?/);
+    assert.match(testo, /Non comparirà più nelle nuove ricerche\. Lo storico delle pratiche resta\./);
     assert.deepEqual(server.comandi(), [], 'senza conferma non parte la DELETE');
     assert.deepEqual(ui.ordineRighe(), ['1', '3']);
     assert.equal(ui.pulsante(1, 'Ritira').disabled, false, 'i pulsanti della riga tornano utilizzabili');

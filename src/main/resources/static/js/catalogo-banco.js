@@ -50,8 +50,7 @@ function creaCheckbox(etichetta, nome, checked) {
 /** Il dialog delle altre conferme: annullare o chiudere lascia la misura attiva. */
 function confermaDisattivazione(codice) {
     return confermaOperazione({
-        titolo: 'Disattivare la misura?',
-        richiesta: codice,
+        titolo: `Disattivare la misura ${codice}?`,
         testo: 'Non sarà più selezionabile per nuove richieste o nuovi operatori.',
         azione: 'Disattiva',
         pericolo: true

@@ -30,7 +30,7 @@ import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /**
- * Profilo dell'OPT autenticata: sede, orari e referente si salvano insieme, con un solo pulsante. La sede si sceglie
+ * Profilo dell'OPT autenticata: sede e referente si salvano insieme, con un solo pulsante. La sede si sceglie
  * tra gli indirizzi suggeriti mentre si scrive; il percorso non ha identificativi, quindi nessuno può leggere o
  * cambiare il profilo di un'altra organizzazione.
  */
@@ -42,6 +42,9 @@ class ProfiloOptController {
             "Hai cercato troppi indirizzi di seguito. Riprova tra qualche minuto";
     static final String MESSAGGIO_NON_DISPONIBILE =
             "Non riusciamo a cercare gli indirizzi in questo momento: riprova tra qualche minuto";
+    static final String CAMPO_ORARI = "orariApertura";
+    static final String MESSAGGIO_ORARI_TOLTI =
+            "Gli orari di apertura non fanno più parte del profilo: ricarica la pagina e salva di nuovo";
 
     private final ProfiliOpt profili;
     private final LimitatoreRichieste limitatoreIndirizzi;
@@ -75,13 +78,24 @@ class ProfiloOptController {
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ProfiloJson aggiorna(IdentitaAutenticata opt, @RequestBody CorpoProfilo corpo) {
-        return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.orariApertura(),
-                corpo.nome(), corpo.cognome(), corpo.telefono(), corpo.email())));
+        // Una pagina aperta prima della V75 manda ancora gli orari: vuoti non contano e il resto si salva, scritti
+        // non hanno più dove andare e la pagina va ricaricata.
+        if (corpo.orariApertura() != null && !corpo.orariApertura().isBlank()) {
+            throw new OrariToltiException();
+        }
+        return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.nome(),
+                corpo.cognome(), corpo.telefono(), corpo.email())));
     }
 
     @ExceptionHandler(ProfiloNonValidoException.class)
     ResponseEntity<ErroreApi> nonValido(ProfiloNonValidoException ex) {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
+    }
+
+    @ExceptionHandler(OrariToltiException.class)
+    ResponseEntity<ErroreApi> orariTolti() {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_ORARI_TOLTI,
+                Map.of(CAMPO_ORARI, MESSAGGIO_ORARI_TOLTI));
     }
 
     @ExceptionHandler(SedeOptNonValidaException.class)
@@ -106,20 +120,20 @@ class ProfiloOptController {
      * per lasciarla com'è.
      *
      * @param sede scelta firmata dell'indirizzo
-     * @param orariApertura orari di apertura
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente
      * @param email email per gli avvisi
+     * @param orariApertura campo delle pagine aperte prima della V75: vuoto si ignora, scritto dà 400
      */
     @JsonRigoroso(campo = "profilo", messaggio = CorpoProfilo.SOLO_TESTO)
     record CorpoProfilo(
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String sede,
-            @FormatoJson(CorpoProfilo.SOLO_TESTO) String orariApertura,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String nome,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String cognome,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String telefono,
-            @FormatoJson(CorpoProfilo.SOLO_TESTO) String email) {
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String email,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String orariApertura) {
 
         static final String SOLO_TESTO = "Indica i dati del profilo come testo";
     }
@@ -128,21 +142,28 @@ class ProfiloOptController {
      * Profilo come lo legge la pagina: i campi non indicati valgono {@code null}.
      *
      * @param sede via e numero civico della sede
-     * @param orariApertura orari di apertura
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente
      * @param email email per gli avvisi
      */
-    record ProfiloJson(String sede, String orariApertura, String nome, String cognome, String telefono,
-            String email) {
+    record ProfiloJson(String sede, String nome, String cognome, String telefono, String email) {
 
         static ProfiloJson di(ProfiloOpt profilo) {
             ReferenteOpt referente = profilo.referente();
             return referente == null
-                    ? new ProfiloJson(profilo.sede(), profilo.orariApertura(), null, null, null, null)
-                    : new ProfiloJson(profilo.sede(), profilo.orariApertura(), referente.nome(), referente.cognome(),
-                            referente.telefono(), referente.email());
+                    ? new ProfiloJson(profilo.sede(), null, null, null, null)
+                    : new ProfiloJson(profilo.sede(), referente.nome(), referente.cognome(), referente.telefono(),
+                            referente.email());
+        }
+    }
+
+    /** Orari di apertura scritti da una pagina aperta prima che il profilo li perdesse. */
+    static final class OrariToltiException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        OrariToltiException() {
+            super(MESSAGGIO_ORARI_TOLTI, null, false, false);
         }
     }
 

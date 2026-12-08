@@ -13,7 +13,7 @@ public interface RiattivazioneUtenze {
     /**
      * Riporta l'account allo stato che aveva prima della revoca: attivo se aveva già scelto una password, in attesa
      * di attivazione altrimenti. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un
-     * nuovo accesso. Un'OPT riattivata entro la conservazione ritrova il profilo; dopo, sede, orari, foto e referente
+     * nuovo accesso. Un'OPT riattivata entro la conservazione ritrova il profilo; dopo, sede, foto e referente
      * sono scaduti e il profilo riparte vuoto. Chi torna in attesa riceve subito un nuovo link di attivazione.
      *
      * @param attore identità che chiede la riattivazione, che deve essere il Banco
@@ -31,7 +31,7 @@ public interface RiattivazioneUtenze {
     enum Profilo {
         /** Il profilo è quello di prima della revoca. */
         CONSERVATO,
-        /** La conservazione era finita: sede, orari, foto e referente dell'OPT sono stati svuotati. */
+        /** La conservazione era finita: sede, foto e referente dell'OPT sono stati svuotati. */
         SVUOTATO
     }
 

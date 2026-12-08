@@ -1,7 +1,7 @@
 /**
  * Passkey dell'account, la stessa sezione per OPT, operatore e Banco: descrizione delle righe, nome obbligatorio
- * all'aggiunta (nel modulo del Banco o nella finestra dei profili) e nuovo nome senza password, con browser e server
- * simulati.
+ * all'aggiunta (nel modulo del Banco o nella finestra dei profili), nuovo nome senza password e finestre con lo schema
+ * dei dialoghi di conferma, con browser e server simulati.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,14 +98,13 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
 
     const dialogo = parte('dialog', 'conferma');
     const titolo = new NodoFinto('h2');
-    const descrizione = parte('p', 'nome');
-    const avviso = parte('p', 'avviso-rimozione');
+    const testo = parte('p', 'testo');
     const annulla = new NodoFinto('button');
     annulla.setAttribute('data-annulla', '');
     const conferma = pulsanteInvio('Conferma');
     const campiDialogo = { etichetta: campo('etichetta'), password: campo('password', { tipo: 'password' }) };
     const formDialogo = modulo(campiDialogo, annulla, conferma);
-    dialogo.append(titolo, descrizione, avviso, formDialogo);
+    dialogo.append(titolo, testo, formDialogo);
     dialogo.close = () => dialogo.dispatch('close');
     sezione.append(form, lista, vuoto, esito, dialogo);
 
@@ -118,7 +117,7 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
         await dialogo.dispatch('close');
         return true;
     };
-    return { sezione, form, lista, esito, dialogo, titolo, descrizione, campiDialogo, confermaDialogo, chiamate,
+    return { sezione, form, lista, esito, dialogo, titolo, testo, campiDialogo, conferma, confermaDialogo, chiamate,
         nomeInLinea };
 }
 
@@ -157,7 +156,10 @@ test('profilo: «Aggiungi passkey» chiede il nome nella finestra e non prosegue
     const invio = p.form.dispatch('submit');
     await attendi();
     assert.equal(p.dialogo.open, true);
-    assert.equal(p.titolo.textContent, 'Aggiungi passkey');
+    assert.equal(p.titolo.textContent, 'Aggiungere una passkey?');
+    assert.equal(p.testo.textContent, 'Dopo la password la confermi con impronta, volto o PIN del dispositivo.');
+    assert.equal(p.testo.hidden, false);
+    assert.deepEqual([p.conferma.textContent, p.conferma.classList.contains('btn-primary')], ['Continua', true]);
     assert.equal(p.campiDialogo.etichetta.etichetta.hidden, false);
     assert.equal(p.campiDialogo.password.input.disabled, false);
 
@@ -178,7 +180,8 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
 
     rinomina.dispatchEvent({ type: 'click' });
     await attendi();
-    assert.equal(p.titolo.textContent, 'Rinomina passkey');
+    assert.equal(p.titolo.textContent, 'Rinomina la passkey');
+    assert.equal(p.testo.hidden, true, 'cambiare nome non ha conseguenze da spiegare');
     assert.equal(p.campiDialogo.etichetta.input.value, 'Portatile');
     assert.equal(p.campiDialogo.password.input.disabled, true, 'cambiare nome non chiede la password');
 
@@ -190,4 +193,42 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
         [{ metodo: 'PUT', url: '/api/utenze/passkey/p1/etichetta', corpo: { etichetta: 'Portatile dell’ufficio' } }]);
     assert.equal(p.lista.children[0].querySelector('strong').textContent, 'Portatile dell’ufficio');
     assert.equal(p.esito.textContent, 'Nome salvato.');
+});
+
+test('impostazioni del Banco: la finestra chiede solo la password e nel titolo c’è il nome scritto sopra l’elenco', async t => {
+    const p = pagina(t, { inLinea: true });
+    await collegaPasskeyAccount(p.sezione);
+    p.nomeInLinea.input.value = ' Telefono di Anna ';
+
+    const invio = p.form.dispatch('submit');
+    await attendi();
+    assert.equal(p.dialogo.open, true);
+    assert.equal(p.titolo.textContent, 'Aggiungere la passkey «Telefono di Anna»?');
+    assert.equal(p.campiDialogo.etichetta.etichetta.hidden, true, 'il nome è già nel modulo');
+    assert.equal(p.campiDialogo.password.input.disabled, false);
+
+    await p.dialogo.close();
+    await invio;
+    assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0, '«Indietro» non registra nulla');
+});
+
+test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante rosso; «Indietro» non elimina', async t => {
+    const p = pagina(t, { passkey: [PORTATILE] });
+    await collegaPasskeyAccount(p.sezione);
+    const [, elimina] = p.lista.children[0].querySelectorAll('button');
+
+    elimina.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(p.titolo.textContent, 'Eliminare la passkey «Portatile»?');
+    assert.equal(p.testo.textContent,
+        'Questa passkey non potrà più essere usata per accedere. Le altre sessioni del tuo account verranno chiuse.');
+    assert.equal(p.campiDialogo.etichetta.etichetta.hidden, true);
+    assert.equal(p.campiDialogo.password.input.disabled, false);
+    assert.deepEqual([p.conferma.textContent, p.conferma.classList.contains('btn-danger'),
+        p.conferma.classList.contains('btn-primary')], ['Elimina', true, false]);
+
+    assert.equal(await p.confermaDialogo(), false, 'senza password la finestra resta aperta');
+    await p.dialogo.close();
+    await attendiTutto();
+    assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
 });

@@ -65,8 +65,9 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 ## Referente delle OPT e conservazione dopo la revoca
 
 Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
-Banco contatta (migrazione V57), e con la migrazione V70 anche il suo telefono,
-un'email per gli avvisi e gli orari di apertura della sede. Telefono ed email
+Banco contatta (migrazione V57), e con la migrazione V70 anche il suo telefono
+e un'email per gli avvisi (gli orari di apertura della sede, aggiunti dalla
+V70, sono stati tolti con la V75). Telefono ed email
 richiedono nome e cognome. Il Banco vede il nome nell'elenco Account e nella
 rubrica, e tutti i dati nella scheda dell'account; gli altri moduli non li
 ricevono. Se l'email per gli avvisi c'è, gli avvisi destinati all'OPT
@@ -77,7 +78,7 @@ La revoca di un account ne registra la data (migrazione V58; gli account già
 revocati prendono la data della migrazione). Per 5 anni l'account si può
 riattivare con i dati di prima, fino alla scadenza esclusa (data di revoca
 più il periodo, in UTC: una revoca del 29 febbraio scade il 28 febbraio).
-Dopo, la riattivazione di un'OPT svuota sede, orari, foto e referente, e l'account
+Dopo, la riattivazione di un'OPT svuota sede, foto e referente, e l'account
 segna per sempre come scaduti i dati legati a lui fino a quel momento
 (colonna `dati_scaduti_fino_a`, che nessuna operazione azzera). Il periodo si
 cambia con `picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per

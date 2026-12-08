@@ -1,6 +1,6 @@
 /**
  * Profilo dell'OPT: l'indirizzo della sede si sceglie dai suggerimenti (combobox con tastiera, ricerche superate
- * ignorate, via senza civico), poi sede, orari e referente si salvano insieme con un solo PUT.
+ * ignorate, via senza civico), poi sede e referente si salvano insieme con un solo PUT.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -216,7 +216,7 @@ function moduloProfilo(t, valori = {}) {
     const modulo = new NodoFinto('form', { id: 'modulo-profilo-opt' });
     const campi = { indirizzo: c.campo };
     const etichette = [];
-    for (const nome of ['orariApertura', 'nome', 'cognome', 'telefono', 'email']) {
+    for (const nome of ['nome', 'cognome', 'telefono', 'email']) {
         const etichetta = new NodoFinto('label', { classe: 'campo' });
         const input = Object.assign(new NodoFinto('input'), { name: nome, value: valori[nome] ?? '' });
         input.closest = selettore => (selettore === 'label' ? etichetta : null);
@@ -236,24 +236,23 @@ function moduloProfilo(t, valori = {}) {
     return { ...c, doc, modulo, campi, invio, esito };
 }
 
-test('salvataggio: senza nuova scelta la sede resta, e orari e referente vanno insieme nello stesso PUT', async t => {
-    const p = moduloProfilo(t, { orariApertura: ' lun–ven 9–13 ', nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+test('salvataggio: senza nuova scelta la sede resta e il referente va nello stesso PUT', async t => {
+    const p = moduloProfilo(t, { nome: ' Anna ', cognome: 'Russo', telefono: '081 555 0123' });
     const chiamate = [];
     collegaProfiloOpt(p.doc, {
         ...p.orologio,
         api: async (url, opzioni) => {
             chiamate.push([url, opzioni]);
             assert.equal(p.invio.disabled, true, 'niente doppio invio durante il salvataggio');
-            return { sede: 'Via Roma 1', orariApertura: 'lun–ven 9–13', nome: 'Anna', cognome: 'Russo',
-                telefono: '081 555 0123', email: null };
+            return { sede: 'Via Roma 1', nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123', email: null };
         }
     });
 
     await p.modulo.dispatch('submit');
 
-    assert.deepEqual(chiamate, [['/api/opt/profilo', { method: 'PUT', body: { sede: null, orariApertura: 'lun–ven 9–13',
-        nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123', email: '' } }]]);
-    assert.equal(p.campi.orariApertura.value, 'lun–ven 9–13');
+    assert.deepEqual(chiamate, [['/api/opt/profilo', { method: 'PUT', body: { sede: null, nome: 'Anna', cognome: 'Russo',
+        telefono: '081 555 0123', email: '' } }]]);
+    assert.equal(p.campi.nome.value, 'Anna');
     assert.equal(p.campi.email.value, '');
     assert.equal(p.esito.textContent, 'Profilo salvato.');
     assert.equal(p.invio.disabled, false);
@@ -309,7 +308,7 @@ test('durante il salvataggio i campi non si modificano; dopo un errore restano i
             if (url.startsWith('/api/opt/profilo/indirizzi')) return [CON_CIVICO];
             corpi.push(opzioni.body);
             assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => true),
-                'sede, orari e referente bloccati finché il server non risponde');
+                'sede e referente bloccati finché il server non risponde');
             assert.equal(p.modulo.getAttribute('aria-busy'), 'true');
             assert.equal(p.riquadro.hidden, true, 'l’elenco dei suggerimenti si chiude');
             return esito();
@@ -328,7 +327,7 @@ test('durante il salvataggio i campi non si modificano; dopo un errore restano i
     assert.equal(p.campo.value, 'Via Toledo 156');
     assert.equal(p.campi.telefono.value, '081 555 9999');
 
-    esito = async () => ({ sede: 'Via Toledo 156', orariApertura: null, nome: 'Anna', cognome: 'Russo',
+    esito = async () => ({ sede: 'Via Toledo 156', nome: 'Anna', cognome: 'Russo',
         telefono: '081 555 9999', email: null });
     await p.modulo.dispatch('submit');
 
