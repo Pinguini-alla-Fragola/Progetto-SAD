@@ -14,8 +14,9 @@ import it.unina.picus.utenze.web.ContenutoAiuto.Pubblicazione;
 import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 
 /**
- * #425: le voci del menu Aiuto e le pagine che aprono. Il manuale è pubblicato con versione e data; le informative,
- * in attesa di approvazione, restano «In arrivo» senza indirizzo e senza pagina.
+ * #425: le voci del menu Aiuto e le pagine che aprono. Il manuale è pubblicato con la data dell'ultimo aggiornamento,
+ * senza numero di versione; le informative, in attesa di approvazione, restano «In arrivo» senza indirizzo e senza
+ * pagina.
  */
 @Tag("unit")
 @DisplayName("#425 · Contenuti del menu Aiuto")
@@ -29,27 +30,27 @@ class ContenutoAiutoTest {
     }
 
     @Test
-    @DisplayName("Il manuale è un collegamento stabile con la sua versione")
+    @DisplayName("Il manuale è un collegamento stabile, senza numero di versione")
     void manualePubblicato() {
         assertThat(ContenutoAiuto.VOCI.getFirst())
-            .isEqualTo(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale", "1.2"));
+            .isEqualTo(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale"));
     }
 
     @Test
-    @DisplayName("Le informative in attesa di approvazione non hanno indirizzo né versione")
+    @DisplayName("Le informative in attesa di approvazione non hanno indirizzo")
     void informativeInArrivo() {
         assertThat(ContenutoAiuto.VOCI.subList(1, 3)).containsExactly(
-            new VoceAiuto("Cookie policy", false, "", ""),
-            new VoceAiuto("Privacy policy", false, "", ""));
+            new VoceAiuto("Cookie policy", false, ""),
+            new VoceAiuto("Privacy policy", false, ""));
     }
 
     @Test
-    @DisplayName("La pagina del manuale ha titolo, template, versione e data")
+    @DisplayName("La pagina del manuale ha titolo, template e data dell'ultimo aggiornamento")
     void paginaDelManuale() {
         assertThat(ContenutoAiuto.pagina("manuale")).hasValueSatisfying(pagina -> {
             assertThat(pagina.titolo()).isEqualTo("Manuale d’uso");
             assertThat(pagina.vista()).isEqualTo("aiuto/manuale");
-            assertThat(pagina.pubblicazione()).isEqualTo(new Pubblicazione("1.2", LocalDate.of(2026, 12, 7)));
+            assertThat(pagina.pubblicazione()).isEqualTo(new Pubblicazione(LocalDate.of(2026, 12, 7)));
             assertThat(pagina.pubblicazione().dataEstesa()).isEqualTo("7 dicembre 2026");
         });
     }
@@ -70,7 +71,6 @@ class ContenutoAiutoTest {
             String nome = voce.indirizzo().substring("/aiuto/".length());
             assertThat(ContenutoAiuto.pagina(nome)).hasValueSatisfying(pagina -> {
                 assertThat(pagina.titolo()).isEqualTo(voce.titolo());
-                assertThat(pagina.pubblicazione().versione()).isEqualTo(voce.versione());
                 assertThat(getClass().getResource("/templates/" + pagina.vista() + ".html")).isNotNull();
             });
         });
@@ -79,6 +79,6 @@ class ContenutoAiutoTest {
     @Test
     @DisplayName("La data per esteso è in italiano, senza zeri davanti al giorno")
     void dataEstesa() {
-        assertThat(new Pubblicazione("1.1", LocalDate.of(2027, 3, 1)).dataEstesa()).isEqualTo("1 marzo 2027");
+        assertThat(new Pubblicazione(LocalDate.of(2027, 3, 1)).dataEstesa()).isEqualTo("1 marzo 2027");
     }
 }

@@ -62,19 +62,20 @@ class AiutoIntegrazioneTest {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(RuoloUtente.class)
-    @DisplayName("Il menu della dashboard collega il manuale con la versione e lascia «In arrivo» le informative")
+    @DisplayName("Il menu della dashboard collega il manuale senza versione e lascia «In arrivo» le informative")
     void menuDellaDashboard(RuoloUtente ruolo) throws Exception {
         accedi(ruolo).get("/" + area(ruolo) + "/dashboard")
             .andExpect(status().isOk())
             .andExpect(content().string(allOf(containsString("href=\"/aiuto/manuale\""),
-                containsString("versione 1.2"), containsString("Cookie policy"), containsString("Privacy policy"),
+                not(containsString("menu-account-versione")), containsString("Cookie policy"),
+                containsString("Privacy policy"),
                 containsString("In arrivo"), not(containsString("href=\"/aiuto/cookie-policy\"")),
                 not(containsString("href=\"/aiuto/privacy-policy\"")))));
     }
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(RuoloUtente.class)
-    @DisplayName("Il manuale si apre per ogni ruolo con titolo, versione e il solo capitolo del ruolo")
+    @DisplayName("Il manuale si apre per ogni ruolo con titolo, data di aggiornamento e il solo capitolo del ruolo")
     void manualeDelRuolo(RuoloUtente ruolo) throws Exception {
         String area = area(ruolo);
 
@@ -82,7 +83,8 @@ class AiutoIntegrazioneTest {
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(content().string(allOf(containsString("<h1>Manuale d’uso</h1>"),
-                containsString("datetime=\"2026-12-07\""), containsString("id=\"" + area + "-"))));
+                containsString("datetime=\"2026-12-07\""), not(containsString("manuale-versione")),
+                containsString("id=\"" + area + "-"))));
         for (String altra : AREE) {
             if (!altra.equals(area)) {
                 manuale.andExpect(content().string(not(containsString("id=\"" + altra + "-"))));
