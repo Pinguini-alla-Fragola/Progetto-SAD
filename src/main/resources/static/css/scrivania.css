@@ -114,23 +114,38 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .menu-account-chi strong + span { color: var(--color-slate-600); font-size: .8125rem; }
 .menu-account-voce { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.75rem; padding: .5rem .625rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-deep); font: 500 .9375rem/1.3 var(--font-ui); text-align: left; text-decoration: none; cursor: pointer; transition: background-color .16s ease-out; }
 .menu-account-voce .icon { color: var(--color-slate-600); }
-:is(.menu-account-voce, .menu-account-tema):hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
-:is(.menu-account-voce, .menu-account-tema):focus-visible, .menu-account-tema:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.menu-account-voce:hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+.menu-account-voce:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
 .menu-account-voce:disabled { color: var(--color-slate-600); cursor: progress; }
 
-/* Tema: tre righe con il campione a destra. La legenda galleggia perché il bordo superiore del gruppo passi sopra
-   di lei e non a metà altezza, come farebbe di norma. */
-.menu-account-temi { margin: .375rem 0; padding: .5rem 0; border: 0; border-block: 1px solid var(--color-line); }
-.menu-account-temi legend { float: left; width: 100%; margin: 0 0 .25rem; padding: .125rem .625rem; color: var(--color-slate-600); font: 650 .8125rem/1.3 var(--font-ui); }
-.menu-account-tema { clear: both; display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .375rem .625rem; border-radius: var(--radius-sm); font-size: .9375rem; cursor: pointer; transition: background-color .16s ease-out; }
-.menu-account-tema input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0 .0625rem; }
-.menu-account-tema input:focus-visible { outline: 0; }
-.menu-account-tema > span:first-of-type { flex: 1; }
-.menu-account-tema:has(:checked) { font-weight: 650; }
-.tema-campione { flex: none; width: 1.75rem; height: 1.125rem; border-radius: .25rem; box-shadow: inset 0 0 0 1px var(--color-slate-300); }
-.tema-campione[data-campione="CHIARO"] { background: var(--color-on-chrome); }
-.tema-campione[data-campione="SCURO"] { background: var(--color-chrome); }
-.tema-campione[data-campione="DISPOSITIVO"] { background: linear-gradient(135deg, var(--color-on-chrome) 50%, var(--color-chrome) 50%); }
+/* Il menu dell'account è un po' più largo degli altri pannelli, perché i due temi stiano affiancati. */
+.menu-account { --larghezza: min(21rem, calc(100vw - 1rem)); right: clamp(.5rem, var(--pannello-destra, .5rem), calc(100vw - var(--larghezza) - .5rem)); width: var(--larghezza); }
+
+/* Tema e aspetto: due schede affiancate con i campioni dei colori, poi tre segmenti per chiaro, scuro e automatico.
+   Le legende galleggiano perché il gruppo non disegni il bordo a metà della loro altezza, come farebbe di norma. */
+.menu-account-interfaccia { display: grid; gap: .5rem; margin: .375rem 0; padding: .5rem 0; border-block: 1px solid var(--color-line); }
+:is(.menu-account-temi, .menu-account-aspetti) { min-width: 0; margin: 0; padding: 0 .625rem; border: 0; }
+:is(.menu-account-temi, .menu-account-aspetti) legend { float: left; width: 100%; margin: 0 0 .375rem; padding: .125rem 0; color: var(--color-slate-600); font: 650 .8125rem/1.3 var(--font-ui); }
+.menu-account-temi { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.menu-account-temi legend { grid-column: 1 / -1; }
+.menu-account-tema { position: relative; display: grid; align-content: start; gap: .5rem; min-height: 2.75rem; padding: .625rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-raised); font-size: .8125rem; font-weight: 650; line-height: 1.25; cursor: pointer; transition: border-color .16s ease-out, box-shadow .16s ease-out, background-color .16s ease-out; }
+.menu-account-tema:has(:checked) { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.tema-campioni { display: flex; gap: .25rem; }
+.tema-campioni i { width: 1.125rem; height: 1.125rem; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-deep) 20%, transparent); }
+.tema-campioni[data-campioni="PINGUINI_ALLA_FRAGOLA"] i:nth-child(1) { background: var(--campione-pinguini-marchio); }
+.tema-campioni[data-campioni="PINGUINI_ALLA_FRAGOLA"] i:nth-child(2) { background: var(--campione-pinguini-accento); }
+.tema-campioni[data-campioni="PINGUINI_ALLA_FRAGOLA"] i:nth-child(3) { background: var(--campione-pinguini-carta); }
+.tema-campioni[data-campioni="BANCO_ALIMENTARE"] i:nth-child(1) { background: var(--campione-banco-marchio); }
+.tema-campioni[data-campioni="BANCO_ALIMENTARE"] i:nth-child(2) { background: var(--campione-banco-accento); }
+.tema-campioni[data-campioni="BANCO_ALIMENTARE"] i:nth-child(3) { background: var(--campione-banco-carta); }
+.menu-account-segmenti { clear: both; display: grid; grid-template-columns: repeat(3, 1fr); padding: .1875rem; border-radius: var(--radius-sm); background: var(--color-slate-100); }
+.menu-account-aspetto { position: relative; display: flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .25rem .5rem; border-radius: calc(var(--radius-sm) - .1875rem); color: var(--color-slate-700); font-size: .875rem; font-weight: 600; cursor: pointer; transition: background-color .16s ease-out, color .16s ease-out; }
+.menu-account-aspetto:has(:checked) { background: var(--color-raised); color: var(--color-deep); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+/* Il radio resta nel flusso della tastiera e dei lettori di schermo; si vede la sua etichetta, con il fuoco. */
+:is(.menu-account-tema, .menu-account-aspetto) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.menu-account-tema:hover { background: color-mix(in srgb, var(--color-primary) 6%, var(--color-raised)); }
+.menu-account-aspetto:hover:not(:has(:checked)) { color: var(--color-deep); }
+:is(.menu-account-tema, .menu-account-aspetto):has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 
 .menu-account-aiuto > summary { list-style: none; }
 .menu-account-aiuto > summary::-webkit-details-marker { display: none; }
@@ -139,11 +154,10 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .menu-account-aiuto ul { margin: 0 0 .375rem; padding: 0 .625rem 0 2.625rem; list-style: none; }
 .menu-account-aiuto li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.25rem; color: var(--color-slate-700); font-size: .875rem; }
 .menu-account-aiuto .badge-anteprima { margin: 0; }
-/* Contenuto pubblicato: tutta la riga è il collegamento, alta abbastanza per il tocco, con la versione a destra. */
+/* Contenuto pubblicato: tutta la riga è il collegamento, alta abbastanza per il tocco. */
 .menu-account-aiuto-voce { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-sm); color: var(--color-deep); font-weight: 500; text-decoration: none; transition: background-color .16s ease-out; }
 .menu-account-aiuto-voce:hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
 .menu-account-aiuto-voce:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
-.menu-account-versione { flex: none; color: var(--color-slate-600); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .menu-account-esito { margin: .25rem .625rem .375rem; color: var(--color-danger); font-size: .875rem; }
 .menu-account-esito:empty { display: none; }
 
