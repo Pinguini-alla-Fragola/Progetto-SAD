@@ -494,8 +494,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .gruppo-campi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .gruppo-campi > legend { float: left; grid-column: 1 / -1; width: 100%; margin-bottom: .25rem; padding: 0; font: 400 1.25rem/1.3 var(--font-display); }
 .gruppo-campi :is(.campo-esteso, .scelte-misure) { grid-column: 1 / -1; }
-.campo-titolo { display: flex; justify-content: space-between; gap: .5rem; }
-.campo-facoltativo { color: var(--color-slate-600); font-weight: 400; }
+/* «facoltativo» resta sulla riga dell'etichetta: la casella non scende e la riga resta allineata. */
+.campo-titolo { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.campo-facoltativo { flex: none; color: var(--color-slate-600); font-size: .875rem; font-weight: 400; white-space: nowrap; }
 .campo-spunta { padding: 0 .875rem; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
 .nuova-opt { display: grid; gap: 1.25rem; }
 .nuova-opt > .campo { justify-self: start; }
@@ -936,12 +937,10 @@ textarea.testo-messaggio { max-height: 24rem; }
     .tab-gruppo-separato { display: block; flex: none; align-self: center; width: 1px; height: 1.5rem; padding: 0; background: var(--color-slate-300); overflow: hidden; color: transparent; font-size: 0; }
 }
 
-/* Profilo di OPT e operatore: gruppi di campi in due colonne, foto e passkey nella stessa colonna. */
+/* Profilo di OPT e operatore: gruppi di campi in due colonne (una sul telefono), foto e passkey nella stessa colonna. */
 .profilo-pagina { max-width: 52rem; }
 .modulo-profilo { display: grid; gap: 1.75rem; }
-.gruppo-campi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .gruppo-campi > legend { margin-bottom: 1rem; padding: 0; font: 400 1.25rem/1.3 var(--font-display); }
-.campo-facoltativo { color: var(--color-slate-600); font-size: .875rem; font-weight: 400; }
 .modulo-profilo .form-control[readonly] { border-bottom-style: dotted; color: var(--color-slate-700); }
 .modulo-profilo .form-control[readonly]:hover { border-color: var(--color-slate-300); }
 .modulo-profilo > .form-submit { margin: 0; padding: 0; border: 0; }
