@@ -218,7 +218,8 @@ inviti delle OPT importate da CSV
 L'email dice solo se è una comunicazione o un promemoria, quando il Banco l'ha
 inviata (ora di Roma) e porta il link `/comunicazioni/{id}`, che chiede
 l'accesso e si apre solo a mittente e destinatari: niente nome, titolo, testo,
-allegati o token. Il «Promemoria a chi non ha letto» rimette in coda l'avviso
+allegati o token. Dopo l'accesso, con la password o con una passkey, si apre
+proprio quella pagina. Il «Promemoria a chi non ha letto» rimette in coda l'avviso
 di chi non ha confermato la lettura con il motivo `SOLLECITO` (colonna `motivo`
 di `comunicazioni_avvisi_email`): l'email ha un oggetto diverso, con il giorno
 dell'invio. Un errore del server di posta si riprova fino a 5 volte con attesa
