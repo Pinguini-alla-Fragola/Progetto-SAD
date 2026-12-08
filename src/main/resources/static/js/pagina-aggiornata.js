@@ -134,7 +134,7 @@ export function seguiPagina(argomenti, id, {
         });
     }
     riprendi(documento, memoria, adesso);
-    return segui(argomenti, async ({ chiesta = false, segnale = false, collegato = false } = {}) => {
+    return segui(argomenti, async ({ chiesta = false, segnale = false, collegato = () => false } = {}) => {
         if (!chiesta && !segnale) {
             const mostrata = improntaDi(documento);
             // Un riallineamento: senza impronta la pagina non si verifica sul posto e lo dice l'avviso.
@@ -144,8 +144,9 @@ export function seguiPagina(argomenti, id, {
             }
             if (await rileggi() === mostrata) return;
         }
-        // Senza flusso solo «Ricarica» ricarica la pagina.
-        if (!chiesta && (!collegato || !ricaricabile(documento, toccata))) {
+        // Senza flusso solo «Ricarica» ricarica la pagina; lo stato si legge adesso, dopo la rilettura, perché il
+        // flusso può essere caduto mentre era in corso.
+        if (!chiesta && (!collegato() || !ricaricabile(documento, toccata))) {
             indietro();
             return;
         }
