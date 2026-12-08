@@ -113,10 +113,26 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         if (comunicazione == null) {
             return OptionalInt.empty();
         }
+        bloccaChiNonHaConfermato(comunicazioneId);
         int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, tipoNotifica(comunicazione.getGenere()),
                 istante);
         avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, istante);
         return OptionalInt.of(sollecitati);
+    }
+
+    /**
+     * Blocca, in ordine di account, le righe dei destinatari che non hanno ancora confermato, con lo stesso lock che
+     * prende la conferma sulla propria riga. Una conferma in corso finisce prima e il suo destinatario esce dal
+     * promemoria; una conferma che arriva dopo aspetta il promemoria e segna letta la notifica appena riattivata. A
+     * {@code READ COMMITTED} le istruzioni successive rileggono la condizione con i lock già presi.
+     */
+    private void bloccaChiNonHaConfermato(UUID comunicazioneId) {
+        entityManager.createNativeQuery("""
+                select destinatario_id from comunicazioni_destinatari
+                 where comunicazione_id = :comunicazione and confermata_il is null
+                 order by destinatario_id
+                   for no key update
+                """).setParameter("comunicazione", comunicazioneId).getResultList();
     }
 
     private static TipoAvviso tipoNotifica(GenereComunicazione genere) {

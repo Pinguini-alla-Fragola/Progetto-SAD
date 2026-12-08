@@ -90,7 +90,8 @@ public interface ArchivioAvvisi {
 
     /**
      * Rimette da leggere, con l'istante del promemoria del Banco, la notifica della comunicazione per ogni destinatario
-     * che non ne ha ancora confermato la lettura; se la notifica manca, la registra.
+     * che non ne ha ancora confermato la lettura; se la notifica manca, la registra. Il chiamante ha già bloccato le
+     * righe di quei destinatari, così una conferma concorrente non ritrova la notifica da leggere.
      *
      * @param comunicazioneId comunicazione da ricordare
      * @param tipo {@link TipoAvviso#COMUNICAZIONE_RICEVUTA} o {@link TipoAvviso#PROMEMORIA_RICEVUTO}
