@@ -96,6 +96,7 @@ class ModuloScheda {
         this.rettifica = false;
         this.modificaInquadramento = false;
         this.modificato = false;
+        this.inCorso = false;
         this.progressivo = 0;
         this.dopoInvio = () => {};
         const nodo = nome => form.querySelector(`[data-${nome}]`);
@@ -153,9 +154,16 @@ class ModuloScheda {
         });
     }
 
-    /** Apre il modulo di un trimestre; se ci sono numeri scritti e non inviati chiede prima di perderli. */
+    /**
+     * Apre il modulo di un trimestre; se ci sono numeri scritti e non inviati chiede prima di perderli. Durante un
+     * salvataggio il trimestre non cambia, da nessun percorso: l'esito resta di quello inviato.
+     */
     async apri(trimestre) {
         const attuale = this.modulo?.trimestre;
+        if (this.inCorso) {
+            if (attuale) this.nodi.periodo.value = chiaveTrimestre(attuale);
+            return undefined;
+        }
         if (this.modificato && attuale && !await confermaOperazione({
             titolo: 'Cambiare trimestre?', richiesta: `${this.testi.titolo} ${nomeTrimestre(attuale)}`,
             testo: 'I dati scritti e non ancora inviati andranno persi.', azione: 'Cambia trimestre'
@@ -349,23 +357,37 @@ class ModuloScheda {
         const indirizzo = rettifica
             ? `${SCHEDE}/${encodeURIComponent(inviata.id)}?versione=${inviata.versione}`
             : `${SCHEDE}?anno=${trimestre.anno}&trimestre=${trimestre.numero}`;
-        this.inCorso = true;
-        nodi.invia.disabled = true;
+        const richiesta = this.progressivo;
+        this.salvataggio(true);
         try {
             const scheda = await api(indirizzo, { method: rettifica ? 'PUT' : 'POST', body: dati });
+            this.dopoInvio();
+            if (richiesta !== this.progressivo) return;
             this.mostra({ ...modulo, inviata: scheda });
             mostraEsito(nodi.esito, rettifica ? 'Rettifica salvata.' : this.testi.inviata);
             nodi.esito.focus();
-            this.dopoInvio();
         } catch (causa) {
+            if (richiesta !== this.progressivo) return;
+            nodi.campi.disabled = false;
             if (causa instanceof ErroreHttp && Object.keys(causa.campi).length) this.mostraErrori(causa.campi);
             mostraEsito(nodi.esito, messaggioErrore(causa, { preferisciServerSu409: true }),
                 { errore: true, mostraLogin: causa?.stato === 401 });
             if (!(causa instanceof ErroreHttp) || !Object.keys(causa.campi).length) nodi.esito.focus();
         } finally {
-            this.inCorso = false;
-            nodi.invia.disabled = false;
+            this.salvataggio(false);
         }
+    }
+
+    /**
+     * Durante il salvataggio i campi e il trimestre non si cambiano. L'esito vale solo per il modulo letto da
+     * {@link carica} nella stessa generazione: se nel frattempo se n'è letto un altro, l'esito non lo tocca.
+     */
+    salvataggio(inCorso) {
+        const { nodi } = this;
+        this.inCorso = inCorso;
+        nodi.invia.disabled = inCorso;
+        nodi.periodo.disabled = inCorso;
+        if (inCorso) nodi.campi.disabled = true;
     }
 }
 
