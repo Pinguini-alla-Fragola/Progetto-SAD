@@ -1,6 +1,11 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.time.Clock;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -8,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
@@ -17,6 +23,10 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 class ServizioSollecitoLettura implements SollecitoLettura {
+
+    static final String MESSAGGIO_TROPPI = "Il promemoria può andare al massimo a " + RegolaDestinatari.MASSIMO_GRUPPO
+            + " account";
+    static final String MESSAGGIO_ILLEGGIBILE = "Il promemoria contiene un account non riconosciuto";
 
     private final ArchivioComunicazioni archivio;
     private final ApplicationEventPublisher eventi;
@@ -30,13 +40,38 @@ class ServizioSollecitoLettura implements SollecitoLettura {
 
     @Override
     @Transactional
-    public int sollecita(IdentitaAutenticata attore, UUID comunicazioneId) {
+    public int sollecita(IdentitaAutenticata attore, UUID comunicazioneId, List<String> destinatari) {
         RegoleAccessoComunicazione.verificaBanco(attore);
-        int sollecitati = archivio.sollecitaChiNonHaLetto(comunicazioneId, clock.instant())
-                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);
+        OptionalInt esito = destinatari == null
+                ? archivio.sollecitaChiNonHaLetto(comunicazioneId, clock.instant())
+                : archivio.sollecitaChiNonHaLetto(comunicazioneId, leggi(destinatari), clock.instant());
+        int sollecitati = esito.orElseThrow(RisorsaComunicazioniNonTrovataException::new);
         if (sollecitati > 0) {
             eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));
         }
         return sollecitati;
+    }
+
+    /** Gli elementi si contano prima di convertirli: oltre il limite non se ne converte nessuno. */
+    private static Set<UUID> leggi(List<String> valori) {
+        if (valori.size() > RegolaDestinatari.MASSIMO_GRUPPO) {
+            throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_TROPPI));
+        }
+        Set<UUID> account = new HashSet<>();
+        for (String valore : valori) {
+            account.add(identificativo(valore));
+        }
+        return Set.copyOf(account);
+    }
+
+    private static UUID identificativo(String valore) {
+        try {
+            if (valore != null) {
+                return UUID.fromString(valore.strip());
+            }
+        } catch (IllegalArgumentException e) {
+            // Stesso messaggio di un valore mancante: l'errore non ripete ciò che è arrivato.
+        }
+        throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_ILLEGGIBILE));
     }
 }

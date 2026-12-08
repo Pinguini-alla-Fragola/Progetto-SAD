@@ -33,10 +33,8 @@
     <section th:if="${banco}" class="ricezione" aria-label="Conferme di lettura" data-conferme aria-busy="true">
         <div class="ricezione-numeri">
             <p><strong data-conferme-numero></strong> <span data-conferme-testo>Caricamento delle conferme…</span></p>
-            <button class="btn btn-secondary btn-sm" type="button" data-sollecito hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#send"></use></svg>Promemoria a chi non ha letto</button>
         </div>
         <div class="traccia" role="img" aria-label="Conferme di lettura in caricamento" data-traccia><i></i></div>
-        <p class="picus-esito" role="status" tabindex="-1" data-sollecito-esito></p>
     </section>
     <section th:unless="${banco}" class="ricezione" aria-label="Conferma di lettura" data-conferma>
         <div class="ricezione-numeri" th:if="${confermataIl == null}" data-da-confermare>
@@ -58,17 +56,15 @@
         </a></li>
     </ul>
 
+    <!--/* Ricerca, comune, tipo, filtro per lettura e pagine li aggiunge lo script; il promemoria segue i filtri. */-->
     <section th:if="${banco}" class="destinatari" aria-labelledby="titolo-destinatari" data-destinatari>
         <h2 id="titolo-destinatari">Destinatari</h2>
-        <div class="list-pills" role="group" aria-label="Filtra per lettura" data-filtro-lettura hidden></div>
-        <ul class="destinatari-righe" data-righe></ul>
-        <p class="picus-esito" role="status" data-destinatari-esito></p>
-        <div class="list-pagination" data-pagine hidden>
-            <span data-pagine-testo></span>
-            <span class="pagine">
-                <button class="btn btn-secondary btn-sm" type="button" data-precedenti>Precedenti</button>
-                <button class="btn btn-secondary btn-sm" type="button" data-successivi>Successivi</button>
-            </span>
+        <div class="sollecito" data-sollecito-zona>
+            <div class="scelta-barra barra-sollecito" data-sollecito-barra hidden>
+                <p class="scelta-conteggio" data-sollecito-testo></p>
+                <button class="btn btn-secondary btn-sm" type="button" data-sollecito><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#send"></use></svg><span data-sollecito-azione>Promemoria a chi non ha letto</span></button>
+            </div>
+            <p class="picus-esito" role="status" tabindex="-1" data-sollecito-esito></p>
         </div>
     </section>
 </main>

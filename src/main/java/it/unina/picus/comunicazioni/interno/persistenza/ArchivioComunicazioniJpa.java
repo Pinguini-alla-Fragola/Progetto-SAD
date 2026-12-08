@@ -109,14 +109,33 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante) {
+        return sollecita(comunicazioneId, null, istante);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+        return sollecita(comunicazioneId, Set.copyOf(destinatari), istante);
+    }
+
+    /**
+     * Il promemoria va a chi resta da confermare dopo il blocco, tra gli account scelti se il Banco li indica:
+     * notifica e avviso email si rimettono per quegli account e solo per loro.
+     */
+    private OptionalInt sollecita(UUID comunicazioneId, Set<UUID> soloTra, Instant istante) {
         ComunicazioneJpa comunicazione = entityManager.find(ComunicazioneJpa.class, comunicazioneId);
         if (comunicazione == null) {
             return OptionalInt.empty();
         }
-        bloccaChiNonHaConfermato(comunicazioneId);
-        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, tipoNotifica(comunicazione.getGenere()),
-                istante);
-        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, istante);
+        Set<UUID> daSollecitare = bloccaChiNonHaConfermato(comunicazioneId).stream()
+                .filter(destinatario -> soloTra == null || soloTra.contains(destinatario))
+                .collect(Collectors.toUnmodifiableSet());
+        if (daSollecitare.isEmpty()) {
+            return OptionalInt.of(0);
+        }
+        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, daSollecitare,
+                tipoNotifica(comunicazione.getGenere()), istante);
+        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, daSollecitare, istante);
         return OptionalInt.of(sollecitati);
     }
 
@@ -125,14 +144,17 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
      * prende la conferma sulla propria riga. Una conferma in corso finisce prima e il suo destinatario esce dal
      * promemoria; una conferma che arriva dopo aspetta il promemoria e segna letta la notifica appena riattivata. A
      * {@code READ COMMITTED} le istruzioni successive rileggono la condizione con i lock già presi.
+     *
+     * @return i destinatari bloccati, che non hanno ancora confermato
      */
-    private void bloccaChiNonHaConfermato(UUID comunicazioneId) {
-        entityManager.createNativeQuery("""
+    private List<UUID> bloccaChiNonHaConfermato(UUID comunicazioneId) {
+        List<?> righe = entityManager.createNativeQuery("""
                 select destinatario_id from comunicazioni_destinatari
                  where comunicazione_id = :comunicazione and confermata_il is null
                  order by destinatario_id
                    for no key update
                 """).setParameter("comunicazione", comunicazioneId).getResultList();
+        return righe.stream().map(UUID.class::cast).toList();
     }
 
     private static TipoAvviso tipoNotifica(GenereComunicazione genere) {

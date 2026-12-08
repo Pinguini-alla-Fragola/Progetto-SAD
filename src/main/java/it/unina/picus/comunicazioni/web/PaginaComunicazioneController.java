@@ -40,7 +40,8 @@ class PaginaComunicazioneController {
     private static final Map<TipoDestinatari, String> PLATEE = Map.of(
             TipoDestinatari.TUTTE_LE_OPT, "Tutte le OPT", TipoDestinatari.GRUPPO_OPT, "Gruppo di OPT",
             TipoDestinatari.TUTTI_GLI_OPERATORI, "Tutti gli operatori",
-            TipoDestinatari.GRUPPO_OPERATORI, "Gruppo di operatori");
+            TipoDestinatari.GRUPPO_OPERATORI, "Gruppo di operatori",
+            TipoDestinatari.GRUPPO_OPT_E_OPERATORI, "OPT e operatori");
     private static final Pattern PARAGRAFI = Pattern.compile("\\R\\h*+\\R");
     private static final long KB = 1024;
     private static final long MB = KB * KB;
@@ -100,12 +101,15 @@ class PaginaComunicazioneController {
 
     /** {@return a chi è andata e quanti l'hanno ricevuta, per esempio «Gruppo di operatori · 20 persone»} */
     static String platea(ComunicazioneSalvata comunicazione) {
-        int numero = comunicazione.destinatari();
-        boolean operatori = comunicazione.tipo() == TipoDestinatari.TUTTI_GLI_OPERATORI
-                || comunicazione.tipo() == TipoDestinatari.GRUPPO_OPERATORI;
-        String quanti = operatori ? (numero == 1 ? "1 persona" : numero + " persone")
-                : (numero == 1 ? "1 organizzazione" : numero + " organizzazioni");
-        return PLATEE.get(comunicazione.tipo()) + " · " + quanti;
+        return PLATEE.get(comunicazione.tipo()) + " · " + quanti(comunicazione.tipo(), comunicazione.destinatari());
+    }
+
+    private static String quanti(TipoDestinatari tipo, int numero) {
+        return switch (tipo) {
+            case TUTTI_GLI_OPERATORI, GRUPPO_OPERATORI -> numero == 1 ? "1 persona" : numero + " persone";
+            case TUTTE_LE_OPT, GRUPPO_OPT -> numero == 1 ? "1 organizzazione" : numero + " organizzazioni";
+            case GRUPPO_OPT_E_OPERATORI -> numero == 1 ? "1 destinatario" : numero + " destinatari";
+        };
     }
 
     /** {@return testo diviso nei paragrafi separati da righe vuote; gli a capo singoli restano nel paragrafo} */

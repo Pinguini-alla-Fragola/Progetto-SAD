@@ -47,6 +47,17 @@ public interface ArchivioComunicazioni {
     OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante);
 
     /**
+     * Come {@link #sollecitaChiNonHaLetto(UUID, Instant)}, ma solo per gli account indicati: gli altri destinatari, chi
+     * ha già confermato e gli account che non sono destinatari non ricevono nulla.
+     *
+     * @param comunicazioneId comunicazione da ricordare
+     * @param destinatari account scelti dal Banco, eventualmente nessuno
+     * @param istante istante del promemoria
+     * @return quanti tra gli account indicati non hanno ancora confermato; vuoto se la comunicazione non esiste
+     */
+    OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Set<UUID> destinatari, Instant istante);
+
+    /**
      * Conta le comunicazioni ricevute da un account e non ancora confermate.
      *
      * @param destinatarioId account destinatario
