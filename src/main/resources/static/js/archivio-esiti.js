@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { corpoAnnullamento } from './avvisi-annullamento-area.js';
 import { el } from './dom.js';
@@ -188,6 +189,7 @@ export class ArchivioEsiti {
         this.#elenco = new ElencoPaginato(contenitore, {
             leggi: parametri => this.#leggiPagina(parametri),
             primaDiMostrare: pagina => this.#paginaMostrata(pagina),
+            chiave: riga => riga.dataset.richiestaId,
             cercaEtichetta: 'Cerca nell’archivio',
             segnaposto: 'Misura, comune o OPT',
             filtri: [{
@@ -216,6 +218,11 @@ export class ArchivioEsiti {
         return this.#elenco.carica();
     }
 
+    /** Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge. */
+    aggiorna() {
+        return this.#elenco.aggiorna();
+    }
+
     async #leggiPagina(parametri) {
         const dati = await this.#leggi('/api/richieste/archivio?' + parametri);
         const voci = dati.elementi.map(voce => {
@@ -240,7 +247,10 @@ export class ArchivioEsiti {
         }
         const scelta = this.#voci.find(({ voce }) => voce.richiesta.id === this.#mostrata);
         if (scelta) this.#voceMostrata = scelta.voce;
-        scelta?.riga.querySelector('.riga-compatta-apri')?.setAttribute('aria-current', 'true');
+        const rigaScelta = scelta?.riga.querySelector('.riga-compatta-apri');
+        rigaScelta?.setAttribute('aria-current', 'true');
+        // Con il pannello aperto la riga ridisegnata riprende il fuoco alla chiusura, al posto di quella tolta.
+        if (rigaScelta && this.#pannello?.aperto) this.#pannello.riprendiDa(rigaScelta);
         this.#riallineaSuccessivo();
     }
 
@@ -398,32 +408,35 @@ export class ArchivioEsiti {
 }
 
 /**
- * Collega la scheda «Archivio» del Banco: la prima lettura parte quando la scheda diventa visibile, le successive
- * con il pulsante di aggiornamento. Ricerca, esito, periodo, ordine e pagina restano nella sessione, così il ritorno
- * dal dettaglio ritrova la stessa vista.
+ * Collega la scheda «Archivio» del Banco: la prima lettura parte quando la scheda diventa visibile. Un esito nuovo o
+ * cambiato (#441) rilegge l'archivio sullo schermo; nascosto, lo rilegge quando torna visibile. Ricerca, esito,
+ * periodo, ordine e pagina restano nella sessione, così il ritorno dal dettaglio ritrova la stessa vista.
  *
- * @param {{documento?: Document, leggi?: (url: string) => Promise<any>, finestra?: Window}} [opzioni] documento,
- *     lettura delle pagine e finestra del pannello
+ * @param {{documento?: Document, leggi?: (url: string) => Promise<any>, finestra?: Window,
+ *     segui?: typeof iscrivi}} [opzioni] documento, lettura delle pagine, finestra del pannello e iscrizione agli
+ *     aggiornamenti automatici
  * @returns {Promise<void> | undefined} la prima lettura, se la scheda è già visibile
  */
-export function initArchivioEsiti({ documento = document, leggi = api, finestra = globalThis.window } = {}) {
+export function initArchivioEsiti({
+    documento = document, leggi = api, finestra = globalThis.window, segui = iscrivi
+} = {}) {
     const box = documento.getElementById('archivio-esiti');
     const vista = documento.getElementById('richieste-view-archivio');
     const sezione = documento.getElementById('richieste');
     if (!box || !vista) return undefined;
     const archivio = new ArchivioEsiti(box, { ospite: vista, leggi, documento, finestra });
     let letto = false;
+    const visibile = () => !vista.hidden && !sezione?.hidden;
     const caricaSeVisibile = () => {
-        if (letto || vista.hidden || sezione?.hidden) return undefined;
+        if (letto || !visibile()) return undefined;
         letto = true;
         return archivio.carica();
     };
-    const aggiorna = documento.getElementById('archivio-aggiorna');
-    aggiorna?.addEventListener('click', async () => {
-        aggiorna.disabled = true;
-        letto = true;
-        try { await archivio.carica(); }
-        finally { aggiorna.disabled = false; }
+    segui('richieste', () => {
+        if (!letto) return undefined;
+        if (visibile()) return archivio.aggiorna();
+        letto = false;
+        return undefined;
     });
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, caricaSeVisibile, { documento });
     return caricaSeVisibile();

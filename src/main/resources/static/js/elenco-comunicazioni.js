@@ -3,6 +3,7 @@ import { api } from './area-client.js';
 import { messaggioErrore } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { el } from './dom.js';
+import { focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 const ATTESA_RICERCA_MS = 300;
 const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Gruppo di OPT'],
@@ -133,7 +134,8 @@ export class ElencoComunicazioni {
     }
 
     /** Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. */
-    async carica() {
+    /** Legge la pagina mostrata; una lettura automatica non riuscita lascia l'elenco com'è e rilancia l'errore. */
+    async carica({ automatica = false } = {}) {
         const attuale = this.nuovaRichiesta();
         const indirizzo = (this.banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?')
             + this.parametri();
@@ -142,10 +144,25 @@ export class ElencoComunicazioni {
             const risposta = await api(indirizzo);
             if (attuale()) this.mostra(risposta);
         } catch (causa) {
+            if (automatica) throw causa;
             if (attuale()) this.mostraProblema(messaggioErrore(causa));
         } finally {
             if (attuale()) this.contenitore.removeAttribute('aria-busy');
         }
+    }
+
+    /**
+     * Rilettura automatica della pagina mostrata, con gli stessi filtri (#441): una comunicazione nuova o una conferma
+     * di lettura compaiono senza spostare chi legge. Il focus su una riga torna sulla stessa riga; se non c'è più va
+     * al riepilogo.
+     */
+    async aggiorna() {
+        const focus = focusNelleRighe(this.voci);
+        await this.carica({ automatica: true });
+        if (ripristinaFocusRighe(this.voci, focus)) return;
+        const riepilogo = this.riepilogo.textContent ? this.riepilogo : this.vuoto;
+        riepilogo.tabIndex = -1;
+        riepilogo.focus({ preventScroll: true });
     }
 
     /** {@return se la pagina è mostrata; false se ne è stata chiesta un'altra al suo posto} */

@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { mostraContatoreVoce } from './contatori.js';
 import { el } from './dom.js';
@@ -199,6 +200,7 @@ export class AvvisiAnnullamento {
         this.#elenco = new ElencoPaginato(contenitore, {
             leggi: parametri => this.#leggiPagina(parametri),
             primaDiMostrare: pagina => this.#mostrata(pagina),
+            chiave: riga => riga.dataset.avviso,
             cercaEtichetta: 'Cerca negli avvisi',
             segnaposto: banco ? 'Misura, comune o OPT' : 'Misura o comune',
             filtri: [{
@@ -235,6 +237,11 @@ export class AvvisiAnnullamento {
         return this.#elenco.carica();
     }
 
+    /** Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge. */
+    aggiorna() {
+        return this.#elenco.aggiorna();
+    }
+
     async #leggiPagina(parametri) {
         const dati = await this.#leggi(API_ANNULLAMENTI + '?' + parametri);
         const adesso = new Date();
@@ -251,8 +258,10 @@ export class AvvisiAnnullamento {
         this.#mostraConteggi();
         // Con una ricerca i conteggi valgono solo per i risultati: la scheda conserva quelli di tutto l'elenco.
         if (!testo) this.#mostraContatoreScheda(conteggi.daLeggere);
-        const scelto = this.#mostrato && this.#righe.get(this.#mostrato.id);
-        scelto?.querySelector('.riga-compatta-apri')?.setAttribute('aria-current', 'true');
+        const scelto = this.#mostrato && this.#righe.get(this.#mostrato.id)?.querySelector('.riga-compatta-apri');
+        scelto?.setAttribute('aria-current', 'true');
+        // Con il pannello aperto la riga ridisegnata riprende il fuoco alla chiusura, al posto di quella tolta.
+        if (scelto && this.#pannello?.aperto) this.#pannello.riprendiDa(scelto);
     }
 
     #mostraConteggi() {
@@ -377,7 +386,8 @@ export class AvvisiAnnullamento {
 let avvisi;
 
 /**
- * Avvia la vista «Avvisi» della dashboard, o rilegge la pagina mostrata se è già avviata (pulsante «Aggiorna»).
+ * Avvia la vista «Avvisi» della dashboard, o rilegge la pagina mostrata se è già avviata. Un avviso nuovo o letto
+ * altrove la rilegge da sola (#441).
  *
  * @returns {Promise<void> | undefined} la lettura della pagina
  */
@@ -385,11 +395,13 @@ export function caricaAvvisiAnnullamento(documento = globalThis.document) {
     if (!avvisi) {
         const contenitore = documento.getElementById('avvisi-annullamento');
         if (!contenitore) return undefined;
-        avvisi = new AvvisiAnnullamento(contenitore, {
+        const vista = new AvvisiAnnullamento(contenitore, {
             ospite: documento.getElementById('richieste-view-avvisi'),
             scheda: documento.getElementById('richieste-tab-avvisi'),
             documento
         });
+        avvisi = vista;
+        iscrivi('notifiche', () => vista.aggiorna());
     }
     return avvisi.carica();
 }

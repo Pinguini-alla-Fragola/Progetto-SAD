@@ -131,18 +131,6 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
     return { disponibilita };
 }
 
-export function avviaPollingDisponibilita(aggiorna, documento = document) {
-    const quandoVisibile = () => {
-        if (documento.visibilityState === 'visible') aggiorna();
-    };
-    documento.addEventListener('visibilitychange', quandoVisibile);
-    documento.defaultView?.addEventListener('pageshow', evento => {
-        if (evento.persisted) quandoVisibile();
-    });
-    setInterval(quandoVisibile, 30000);
-    quandoVisibile();
-}
-
 export function mostraContatoreDisponibilita(badge, stato, totale) {
     const numero = totale ? String(totale) : '';
     const testo = totale === 1 ? '1 richiesta di disponibilità in attesa'
@@ -155,7 +143,7 @@ export function mostraContatoreDisponibilita(badge, stato, totale) {
 
 let letturaDashboard;
 
-/** Lettura condivisa dalla dashboard: il polling e l'aggiornamento manuale delle disponibilità leggono /api/avvisi una volta sola. */
+/** Lettura condivisa dalla dashboard: le letture delle disponibilità che si sovrappongono leggono /api/avvisi una volta sola. */
 export function letturaAvvisiDashboard() {
     letturaDashboard ??= creaLetturaAvvisi();
     return letturaDashboard;

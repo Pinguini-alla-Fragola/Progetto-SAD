@@ -1,6 +1,7 @@
 import { setupWorkspace } from './workspace.js';
 import { renderList } from './list-view.js';
-import { caricaRichieste } from './richieste-area.js';
+import { iscrivi } from './aggiornamenti.js';
+import { aggiornaRichieste, caricaRichieste } from './richieste-area.js';
 import { seguiCodaBanco } from './coda-banco.js';
 import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
 import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
@@ -75,10 +76,11 @@ export function avviaDashboard() {
     }
     else {
         lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
+        avviaAggiornamentoDisponibilita();
         if (area === 'opt') {
+            iscrivi('richieste', () => aggiornaRichieste(area));
             lavori.push(['richieste', () => caricaRichieste(area)],
                 ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
-            avviaAggiornamentoDisponibilita();
         }
         lavori.push(['scheda trimestrale', () => import('./scheda-trimestrale.js')
             .then(({ initSchedaTrimestrale }) => initSchedaTrimestrale())]);
@@ -91,16 +93,5 @@ export function avviaDashboard() {
         lavori.push(['comuni', collegaCampiComune], ['ricerca nelle scelte', collegaRicercheScelte], ['panoramica', avviaAreaBanco]);
     }
     lavori.push(['campi di testo', collegaCampiTesto]);
-    const avvio = avviaSezioni(lavori, byId('area-esito'));
-    for (const button of document.querySelectorAll('[data-aggiorna]')) {
-        button.addEventListener('click', async () => {
-            button.disabled = true;
-            try {
-                if (button.dataset.aggiorna === 'avvisi') await caricaAvvisi();
-                else if (button.dataset.aggiorna === 'annullamenti') await caricaAvvisiAnnullamento();
-                else await caricaRichieste(area);
-            } finally { button.disabled = false; }
-        });
-    }
-    return avvio;
+    return avviaSezioni(lavori, byId('area-esito'));
 }

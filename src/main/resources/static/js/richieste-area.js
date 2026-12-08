@@ -43,7 +43,7 @@ export function pulsante(testo, azione, esito, conferma) {
             esito.classList.remove('picus-errore');
             await azione();
         } catch (causa) {
-            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Aggiorna la vista per verificare l’esito.';
+            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica la pagina per verificare l’esito.';
             esito.classList.add('picus-errore');
         } finally {
             nodo.disabled = false;
@@ -144,6 +144,17 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
         elenchiRichieste.set(box, elenco);
     }
     return elenco.carica();
+}
+
+/**
+ * Rilettura automatica dell'elenco delle richieste già mostrato (#441), con gli stessi filtri e senza spostare chi
+ * legge; prima della prima lettura non fa nulla.
+ *
+ * @param {'banco' | 'opt'} area area dell'account
+ */
+export function aggiornaRichieste(area) {
+    const box = document.getElementById(area === 'banco' ? 'coda' : 'richieste-mie');
+    return box ? elenchiRichieste.get(box)?.aggiorna() : undefined;
 }
 
 function rigaElenco(r, area) {

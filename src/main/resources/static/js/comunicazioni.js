@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
@@ -292,6 +293,8 @@ export function avviaComunicazioni(contenitore = document.getElementById('messag
     document.querySelector('.area-nav a[href="#comunicazioni"]')?.addEventListener('click', () => {
         for (const voce of elenchi) void voce.carica();
     });
+    // Una comunicazione nuova, una conferma di lettura o un ritiro (#441): gli elenchi si rileggono da soli.
+    iscrivi('comunicazioni', () => Promise.all(elenchi.map(voce => voce.aggiorna())));
     if (banco) {
         const form = document.getElementById('comunicazione');
         const promemoria = document.getElementById('comunicazione-promemoria');

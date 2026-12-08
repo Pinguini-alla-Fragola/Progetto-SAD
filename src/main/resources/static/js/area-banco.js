@@ -1,8 +1,10 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
+import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 const byId = id => document.getElementById(id);
 
@@ -142,9 +144,52 @@ async function aggiornaPanoramica() {
     }
 }
 
+/** I riquadri della panoramica si riconoscono dallo stato o dal collegamento della richiesta. */
+const chiavePanoramica = voce => voce.dataset.stato ?? chiaveRiga(voce);
+
+/**
+ * Rilettura automatica di una parte della panoramica (#441): chi la usa con la tastiera resta sullo stesso riquadro
+ * o sulla stessa richiesta; se non c'è più, il focus va alla sezione. Se la lettura non riesce resta
+ * quello che c'era.
+ */
+async function rileggiPanoramica(contenitori, mostra) {
+    const posizioni = contenitori.map(id => [byId(id), focusNelleRighe(byId(id), chiavePanoramica)]);
+    await mostra();
+    for (const [contenitore, focus] of posizioni) {
+        if (!ripristinaFocusRighe(contenitore, focus, chiavePanoramica)) byId('panoramica').focus({ preventScroll: true });
+    }
+}
+
+/**
+ * Segue i segnali del server per la panoramica (#441). Sullo schermo rilegge subito la parte cambiata; nascosta non
+ * legge nulla e si rilegge tutta quando torna in vista, anche con «Indietro» del browser.
+ *
+ * @param {HTMLElement} panoramica sezione della panoramica
+ * @param {{segui?: typeof iscrivi, rileggi?: typeof rileggiPanoramica, aggiornaTutta?: () => Promise<void>,
+ *     documento?: Document}} [dipendenze] iscrizione ai segnali, riletture e pagina, sostituibili nei test
+ */
+export function seguiPanoramica(panoramica, {
+    segui = iscrivi, rileggi = rileggiPanoramica, aggiornaTutta = aggiornaPanoramica, documento = document
+} = {}) {
+    let indietro = false;
+    const seInVista = (contenitori, mostra) => () => {
+        if (!panoramica.hidden) return rileggi(contenitori, mostra);
+        indietro = true;
+        return undefined;
+    };
+    segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
+    segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
+    ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
+        if (dettaglio?.pannello !== panoramica || !indietro) return;
+        indietro = false;
+        void aggiornaTutta();
+    }, { documento });
+}
+
 function collegaPanoramica() {
     if (!byId('panoramica')) return;
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
+    seguiPanoramica(byId('panoramica'));
     void aggiornaPanoramica();
 }
 

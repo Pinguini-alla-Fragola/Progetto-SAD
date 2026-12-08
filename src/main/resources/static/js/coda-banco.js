@@ -1,6 +1,7 @@
+import { iscrivi } from './aggiornamenti.js';
 import { registraErrore } from './registro-errori.js';
 import { ascolta, EVENTI } from './eventi-area.js';
-import { caricaRichieste } from './richieste-area.js';
+import { aggiornaRichieste, caricaRichieste } from './richieste-area.js';
 import { segnaCodaAperta } from './richieste-nuove.js';
 
 /** La Coda del Banco è sullo schermo: la sua sezione e la sua scheda sono visibili. */
@@ -12,14 +13,18 @@ function codaInVista(documento) {
 /**
  * Collega la Coda del Banco al contatore delle richieste nuove. Quando la Coda torna sullo schermo si rilegge, così
  * mostra quello che è arrivato; ogni pagina della Coda mostrata sullo schermo azzera il contatore dell'account.
- * Restare su un'altra sezione o scheda non lo azzera.
+ * Restare su un'altra sezione o scheda non lo azzera. Con le richieste cambiate (#441) la Coda sullo schermo si
+ * rilegge da sola; nascosta, si rilegge quando torna in vista.
  *
  * @param {Document} [documento] pagina della dashboard
- * @param {{segna?: (documento: Document) => Promise<void>, carica?: typeof caricaRichieste}} [dipendenze]
- *     registrazione dell'apertura e lettura della Coda, sostituibili nei test
+ * @param {{segna?: (documento: Document) => Promise<void>, carica?: typeof caricaRichieste,
+ *     aggiorna?: typeof aggiornaRichieste, segui?: typeof iscrivi}} [dipendenze] registrazione dell'apertura, prima
+ *     lettura, rilettura automatica della Coda e iscrizione agli aggiornamenti, sostituibili nei test
  * @returns {Promise<void>} la prima lettura della Coda
  */
-export function seguiCodaBanco(documento = document, { segna = segnaCodaAperta, carica = caricaRichieste } = {}) {
+export function seguiCodaBanco(documento = document, {
+    segna = segnaCodaAperta, carica = caricaRichieste, aggiorna = aggiornaRichieste, segui = iscrivi
+} = {}) {
     const primaDiMostrare = () => {
         if (!codaInVista(documento)) return;
         segna(documento).catch(causa => registraErrore('Apertura della coda non registrata', causa));
@@ -32,5 +37,6 @@ export function seguiCodaBanco(documento = document, { segna = segnaCodaAperta, 
         if (appenaAperta) void carica('banco', { primaDiMostrare });
     };
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, controlla, { documento });
+    segui('richieste', () => (codaInVista(documento) ? aggiorna('banco') : undefined));
     return carica('banco', { primaDiMostrare });
 }
