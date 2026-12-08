@@ -452,12 +452,10 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .account-esito[data-esito="errore"] { background: var(--color-danger-bg); color: var(--color-danger); }
 .account-identity .picus-meta { margin-top: .125rem; font-size: .8125rem; }
 .account-detail .panel-heading { margin-bottom: 1.25rem; }
-.account-detail .picus-card-title, .offer-availability .picus-card-title { overflow-wrap: anywhere; }
+.account-detail .picus-card-title { overflow-wrap: anywhere; }
 .account-detail-actions { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
 #offerta-opt .record-heading { align-items: center; }
 #offerta-opt .record-heading .picus-actions { margin: 0; }
-.offer-availability > .btn { margin-bottom: 1.25rem; }
-.offer-availability .picus-card-title { width: fit-content; max-width: 100%; }
 .cell-label { display: block; color: var(--color-slate-600); font-size: .8125rem; }
 .account-cell .cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Lo stato si legge sempre come etichetta, con lo stesso codice colore in tutte le liste. */
@@ -643,7 +641,7 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 .auth-content .form-group { margin-bottom: .875rem; }
 .auth-password { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: .5rem; }
 .auth-password .form-label { grid-area: 1 / 1; }
-.auth-password input { grid-area: 2 / 1 / 3 / -1; }
+.auth-password .campo-occhio { grid-area: 2 / 1 / 3 / -1; }
 .auth-password a { grid-area: 1 / 2; display: inline-flex; align-items: center; min-height: 1.75rem; font-size: .875rem; }
 .auth-help { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .45rem; margin-top: .5rem; color: var(--color-slate-600); font-size: .875rem; }
 .auth-help a { display: inline-flex; align-items: center; min-height: 2.25rem; font-weight: 650; }
