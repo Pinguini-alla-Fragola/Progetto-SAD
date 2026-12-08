@@ -27,10 +27,16 @@ const UN_GIORNO = 86400000;
 const AVVERTIMENTO = 'Alcuni contatti non sono aggiornati. Ricarica la pagina per riprovare.';
 const ERRORE_AGGIORNAMENTO = 'Impossibile aggiornare i contatti. Ricarica la pagina per riprovare.';
 
-export function caricaAvvisi() {
+/**
+ * Legge le richieste di disponibilità, o si unisce alla lettura in corso.
+ *
+ * @param {{automatica?: boolean}} [occasione] con {@code automatica} la lettura è una di quelle che la pagina fa da
+ *     sola (#441); un evento del DOM vale come richiesta di chi usa la pagina
+ */
+export function caricaAvvisi({ automatica = false } = {}) {
     const box = document.getElementById('assegnazioni');
     if (!box) return;
-    aggiornamentoDisponibilita ??= aggiornaDisponibilita(box)
+    aggiornamentoDisponibilita ??= aggiornaDisponibilita(box, { automatica: automatica === true })
         .finally(() => { aggiornamentoDisponibilita = null; });
     return aggiornamentoDisponibilita;
 }
@@ -49,9 +55,9 @@ async function ricaricaDopoRisposta() {
  * Rilettura automatica (#441): una lettura in corso può essere partita prima del cambiamento, quindi si aspetta che
  * finisca e se ne fa una nuova.
  */
-async function rileggiAvvisi() {
+async function rileggiAvvisi({ automatica = false } = {}) {
     while (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
-    await caricaAvvisi();
+    await caricaAvvisi({ automatica });
 }
 
 /** Le richieste di disponibilità si rileggono quando cambia un contatto o arriva un avviso (#441). */
@@ -242,7 +248,7 @@ function mostraContatti(box, contatti, comuni) {
     }
 }
 
-async function aggiornaDisponibilita(box) {
+async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     const stato = document.getElementById('stato-disponibilita');
     const primaLettura = firmaDisponibilita == null;
     const risposte = risposteInviate;
@@ -251,7 +257,7 @@ async function aggiornaDisponibilita(box) {
         stato.textContent = 'Caricamento dei contatti…';
     }
     try {
-        const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita();
+        const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita({ automatica });
         // Partita prima di una risposta inviata nel frattempo: mostrerebbe ancora la domanda aperta.
         if (risposte !== risposteInviate) return;
         const badge = document.getElementById('contatore-disponibilita');

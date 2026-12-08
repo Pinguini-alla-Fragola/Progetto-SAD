@@ -168,9 +168,9 @@ function avviaComunicazioneInviata(pagina, id, segui) {
      * Rilettura automatica (#441): le conferme di lettura arrivate compaiono senza cambiare filtro e pagina. Il fuoco
      * su un filtro resta sullo stesso filtro, ridisegnato con il nuovo conteggio.
      */
-    async function aggiornaRiscontri() {
+    async function aggiornaRiscontri({ automatica = false } = {}) {
         const conFuoco = [...pulsantiFiltro].find(([, pulsante]) => pulsante === globalThis.document?.activeElement);
-        stato.riscontri = await api(percorso(id, '/riscontri'));
+        stato.riscontri = await api(percorso(id, '/riscontri'), { automatica });
         mostraConferme();
         disegnaFiltri();
         disegna();

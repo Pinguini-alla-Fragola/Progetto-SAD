@@ -187,8 +187,8 @@ export class ArchivioEsiti {
         this.#documento = documento;
         const utente = documento.body?.dataset?.utente;
         this.#elenco = new ElencoPaginato(contenitore, {
-            leggi: parametri => this.#leggiPagina(parametri),
-            primaDiMostrare: pagina => this.#paginaMostrata(pagina),
+            leggi: (parametri, opzioni) => this.#leggiPagina(parametri, opzioni),
+            primaDiMostrare: (pagina, opzioni) => this.#paginaMostrata(pagina, opzioni),
             chiave: riga => riga.dataset.richiestaId,
             cercaEtichetta: 'Cerca nell’archivio',
             segnaposto: 'Misura, comune o OPT',
@@ -218,13 +218,17 @@ export class ArchivioEsiti {
         return this.#elenco.carica();
     }
 
-    /** Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge. */
-    aggiorna() {
-        return this.#elenco.aggiorna();
+    /**
+     * Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+     */
+    aggiorna(occasione) {
+        return this.#elenco.aggiorna(occasione);
     }
 
-    async #leggiPagina(parametri) {
-        const dati = await this.#leggi('/api/richieste/archivio?' + parametri);
+    async #leggiPagina(parametri, { automatica = false } = {}) {
+        const dati = await this.#leggi('/api/richieste/archivio?' + parametri, { automatica });
         const voci = dati.elementi.map(voce => {
             const riga = rigaArchivio(voce, pulsante => this.apri(voce, pulsante));
             return { voce, riga };
@@ -232,15 +236,15 @@ export class ArchivioEsiti {
         return { ...dati, righe: voci.map(({ riga }) => riga), voci };
     }
 
-    #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }) {
+    #paginaMostrata({ voci, conteggi, pagina, dimensione, totale }, { automatica = false } = {}) {
         const precedente = this.#posizione.pagina;
         this.#voci = voci;
         this.#posizione = { pagina, dimensione, totale };
-        for (const { voce } of voci) this.#esitoLetto(voce);
+        for (const { voce } of voci) this.#esitoLetto(voce, { automatica });
         // L'elenco è cambiato sotto il pannello se si è riletta la stessa pagina o se ElencoPaginato è tornato da solo
         // indietro perché quella mostrata non esiste più. Un passaggio di pagina scelto, anche con «Successivo», parte
         // invece da una pagina che esiste ancora, e la richiesta mostrata non si rilegge.
-        if (pagina === precedente || precedente * dimensione >= totale) this.#mostrataFuoriElenco();
+        if (pagina === precedente || precedente * dimensione >= totale) this.#mostrataFuoriElenco({ automatica });
         if (conteggi) {
             const { tutti, confermate, rifiutate, annullate } = conteggi;
             this.#elenco.conteggiFiltro('esito', { '': tutti, confermata: confermate, rifiutata: rifiutate, annullata: annullate });
@@ -255,7 +259,7 @@ export class ArchivioEsiti {
     }
 
     /** Registra l'esito della riga; se è cambiato il riepilogo noto non vale più e il pannello aperto si rilegge. */
-    #esitoLetto(voce) {
+    #esitoLetto(voce, opzioni) {
         const { id } = voce.richiesta;
         const firma = firmaEsito(voce);
         const precedente = this.#firme.get(id);
@@ -264,7 +268,7 @@ export class ArchivioEsiti {
         this.#riepiloghi.delete(id);
         if (this.#mostrata !== id) return;
         this.#pannello.aggiorna({ corpo: [inAttesa()] });
-        void this.#leggiRiepilogo(voce);
+        void this.#leggiRiepilogo(voce, firma, opzioni);
     }
 
     /**
@@ -273,14 +277,14 @@ export class ArchivioEsiti {
      * aperto e si aggiorna leggendo la richiesta per identificativo. Chi cambia pagina, anche con «Successivo», non la
      * rilegge.
      */
-    #mostrataFuoriElenco() {
+    #mostrataFuoriElenco(opzioni) {
         const voce = this.#voceMostrata;
         if (!voce || !this.#pannello?.aperto || this.#indice(voce.richiesta.id) >= 0) return;
         const { id } = voce.richiesta;
         this.#riepiloghi.delete(id);
         this.#firme.set(id, null);
         this.#pannello.aggiorna({ corpo: [inAttesa()] });
-        void this.#leggiRiepilogo(voce, null);
+        void this.#leggiRiepilogo(voce, null, opzioni);
     }
 
     /**
@@ -342,12 +346,14 @@ export class ArchivioEsiti {
      *
      * @param {object} voce voce della richiesta
      * @param {string | null} firma esito atteso, null per una richiesta che non è più nell'elenco
+     * @param {{automatica?: boolean}} [opzioni] con {@code automatica} la lettura segue una rilettura automatica
      */
-    async #leggiRiepilogo(voce, firma = firmaEsito(voce)) {
+    async #leggiRiepilogo(voce, firma = firmaEsito(voce), { automatica = false } = {}) {
         const { id } = voce.richiesta;
         const attuale = () => this.#firme.get(id) === firma;
         try {
-            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito', { condividi: false });
+            const riepilogo = await this.#leggi('/api/richieste/' + encodeURIComponent(id) + '/esito',
+                { condividi: false, automatica });
             if (!attuale()) return;
             if (firma !== null) this.#riepiloghi.set(id, { firma, riepilogo });
             if (this.#mostrata === id) this.#pannello.aggiorna({ corpo: corpoEsito(riepilogo) });
@@ -432,9 +438,9 @@ export function initArchivioEsiti({
         letto = true;
         return archivio.carica();
     };
-    segui('richieste', () => {
+    segui('richieste', occasione => {
         if (!letto) return undefined;
-        if (visibile()) return archivio.aggiorna();
+        if (visibile()) return archivio.aggiorna(occasione);
         letto = false;
         return undefined;
     });

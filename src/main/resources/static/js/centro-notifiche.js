@@ -1,6 +1,6 @@
 import { indirizzoComunicazione } from './apertura-comunicazione.js';
 import { iscrivi } from './aggiornamenti.js';
-import { api, comeAggiornamentoAutomatico } from './area-client.js';
+import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
 import { inSerie, numeroMostrato } from './contatori.js';
 import { el, elSvg } from './dom.js';
@@ -169,8 +169,11 @@ class CentroNotifiche {
     letturaElenco = 0;
     /** Ultima lettura dell'elenco arrivata in fondo; diversa da letturaElenco mentre una lettura è in corso. */
     letturaConclusa = 0;
-    /** Una rilettura automatica arrivata durante un'altra lettura dell'elenco, da fare appena finisce. */
-    rileggiDopo = false;
+    /**
+     * Una rilettura arrivata durante un'altra lettura dell'elenco, da fare appena finisce; automatica solo se lo
+     * erano tutte quelle rimandate. Null se non ce n'è.
+     */
+    rileggiDopo = null;
     aperto = false;
     nomiComuni = null;
     /** Filtro e notifica più recente dell'elenco mostrato; manca mentre si legge un altro elenco e dopo un errore. */
@@ -197,8 +200,8 @@ class CentroNotifiche {
             elenco: pannello.querySelector('[data-elenco-notifiche]'),
             altre: pannello.querySelector('[data-altre-notifiche]')
         };
-        this.aggiornaContatore = inSerie(async () => {
-            const { nonLette } = await leggi(API_NOTIFICHE + '/non-lette');
+        this.aggiornaContatore = inSerie(async ({ automatica }) => {
+            const { nonLette } = await leggi(API_NOTIFICHE + '/non-lette', { automatica });
             this.mostraContatore(nonLette);
         }, 'Contatore delle notifiche non disponibile');
         this.azioniRiga = {
@@ -231,7 +234,9 @@ class CentroNotifiche {
         // Un avviso letto fuori dalla campanella, per esempio aprendolo nella vista «Avvisi».
         this.doc.addEventListener('notifiche:lette', this.aggiornaContatore);
         // Una notifica nuova, letta altrove o tolta: contatore e, a pannello aperto, l'elenco mostrato (#441).
-        this.segui('notifiche', () => Promise.all([this.aggiornaContatore(), this.rileggiAperto()]));
+        this.segui('notifiche', occasione => Promise.all([
+            this.aggiornaContatore(occasione), this.rileggiAperto(occasione)
+        ]));
         void this.aggiornaContatore();
     }
 
@@ -309,20 +314,28 @@ class CentroNotifiche {
         if (lettura !== this.letturaElenco) return;
         this.letturaConclusa = lettura;
         if (!this.rileggiDopo) return;
-        this.rileggiDopo = false;
-        void comeAggiornamentoAutomatico(() => this.rileggiAperto()).catch(causa =>
+        const occasione = this.rileggiDopo;
+        this.rileggiDopo = null;
+        void this.rileggiAperto(occasione).catch(causa =>
             registraErrore('Aggiornamento automatico delle notifiche non riuscito', causa));
+    }
+
+    /** Rimanda la rilettura a quando finisce la lettura in corso. */
+    rimandaRilettura(automatica) {
+        this.rileggiDopo = { automatica: (this.rileggiDopo?.automatica ?? true) && automatica };
     }
 
     /**
      * Rilettura automatica del pannello aperto: tornano le pagine già mostrate, senza indicatori di attesa e senza
      * spostare chi legge. Il focus su una notifica resta su quella notifica, o va al titolo del pannello se non c'è
      * più. Una lettura dell'elenco in corso ha la precedenza: la rilettura riparte quando finisce.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
      */
-    async rileggiAperto() {
+    async rileggiAperto({ automatica = false } = {}) {
         if (!this.aperto) return;
         if (this.letturaConclusa !== this.letturaElenco) {
-            this.rileggiDopo = true;
+            this.rimandaRilettura(automatica);
             return;
         }
         const lettura = ++this.letturaElenco;
@@ -331,10 +344,10 @@ class CentroNotifiche {
         const ultima = vista ? this.pagina : 0;
         const focus = this.focusNelPannello();
         try {
-            const pagine = await this.leggiPagine(filtro, ultima);
+            const pagine = await this.leggiPagine(filtro, ultima, { automatica });
             const comuni = await this.leggiComuni(pagine.elementi);
             if (lettura !== this.letturaElenco) {
-                this.rileggiDopo = true;
+                this.rimandaRilettura(automatica);
                 return;
             }
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: ultima, aggiungi: false });
@@ -396,9 +409,10 @@ class CentroNotifiche {
     }
 
     /** {@return pagine dalla prima a quella indicata, lette insieme e unite in un solo elenco} */
-    async leggiPagine(filtro, ultima) {
+    async leggiPagine(filtro, ultima, { automatica = false } = {}) {
+        const opzioni = automatica ? { ...LETTURA_ELENCO, automatica } : LETTURA_ELENCO;
         const pagine = await Promise.all(Array.from({ length: ultima + 1 },
-            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), LETTURA_ELENCO)));
+            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), opzioni)));
         return { elementi: pagine.flatMap(pagina => pagina.elementi), totale: pagine.at(-1).totale, pagina: ultima };
     }
 

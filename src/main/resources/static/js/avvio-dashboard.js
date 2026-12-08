@@ -78,7 +78,7 @@ export function avviaDashboard() {
         lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
         avviaAggiornamentoDisponibilita();
         if (area === 'opt') {
-            iscrivi('richieste', () => aggiornaRichieste(area));
+            iscrivi('richieste', occasione => aggiornaRichieste(area, occasione));
             lavori.push(['richieste', () => caricaRichieste(area)],
                 ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
         }

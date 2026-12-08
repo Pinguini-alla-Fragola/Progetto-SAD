@@ -48,9 +48,10 @@ function apriCoda(stato) {
     filtro.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function mostraRichieste() {
+async function mostraRichieste({ automatica = false } = {}) {
     // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
-    const { elementi: prime, perStato = {} } = await api('/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI);
+    const { elementi: prime, perStato = {} } = await api(
+        '/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI, { automatica });
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
         const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
@@ -126,8 +127,8 @@ export function rigaConferme({ titolo: oggetto, destinatari, confermate }) {
     return riga;
 }
 
-async function mostraRicezioni() {
-    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0');
+async function mostraRicezioni({ automatica = false } = {}) {
+    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0', { automatica });
     const lista = el('ul', null, 'pan-barre');
     // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
     lista.append(...elementi.slice(0, MASSIMO_VOCI).map(rigaConferme));
@@ -152,9 +153,9 @@ const chiavePanoramica = voce => voce.dataset.stato ?? chiaveRiga(voce);
  * o sulla stessa richiesta; se non c'è più, il focus va alla sezione. Se la lettura non riesce resta
  * quello che c'era.
  */
-async function rileggiPanoramica(contenitori, mostra) {
+async function rileggiPanoramica(contenitori, mostra, occasione) {
     const posizioni = contenitori.map(id => [byId(id), focusNelleRighe(byId(id), chiavePanoramica)]);
-    await mostra();
+    await mostra(occasione);
     for (const [contenitore, focus] of posizioni) {
         if (!ripristinaFocusRighe(contenitore, focus, chiavePanoramica)) byId('panoramica').focus({ preventScroll: true });
     }
@@ -172,8 +173,8 @@ export function seguiPanoramica(panoramica, {
     segui = iscrivi, rileggi = rileggiPanoramica, aggiornaTutta = aggiornaPanoramica, documento = document
 } = {}) {
     let indietro = false;
-    const seInVista = (contenitori, mostra) => () => {
-        if (!panoramica.hidden) return rileggi(contenitori, mostra);
+    const seInVista = (contenitori, mostra) => occasione => {
+        if (!panoramica.hidden) return rileggi(contenitori, mostra, occasione);
         indietro = true;
         return undefined;
     };

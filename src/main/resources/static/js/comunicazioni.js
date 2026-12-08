@@ -294,7 +294,7 @@ export function avviaComunicazioni(contenitore = document.getElementById('messag
         for (const voce of elenchi) void voce.carica();
     });
     // Una comunicazione nuova, una conferma di lettura o un ritiro (#441): gli elenchi si rileggono da soli.
-    iscrivi('comunicazioni', () => Promise.all(elenchi.map(voce => voce.aggiorna())));
+    iscrivi('comunicazioni', occasione => Promise.all(elenchi.map(voce => voce.aggiorna(occasione))));
     if (banco) {
         const form = document.getElementById('comunicazione');
         const promemoria = document.getElementById('comunicazione-promemoria');

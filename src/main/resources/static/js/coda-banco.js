@@ -19,17 +19,18 @@ function codaInVista(documento) {
  * scheda del browser, si rilegge e azzera quando torna in vista.
  *
  * @param {Document} [documento] pagina della dashboard
- * @param {{segna?: (documento: Document) => Promise<void>, carica?: typeof caricaRichieste,
- *     aggiorna?: typeof aggiornaRichieste, segui?: typeof iscrivi}} [dipendenze] registrazione dell'apertura, prima
- *     lettura, rilettura automatica della Coda e iscrizione agli aggiornamenti, sostituibili nei test
+ * @param {{segna?: (documento: Document, opzioni: {automatica: boolean}) => Promise<void>,
+ *     carica?: typeof caricaRichieste, aggiorna?: typeof aggiornaRichieste, segui?: typeof iscrivi}} [dipendenze]
+ *     registrazione dell'apertura, prima lettura, rilettura automatica della Coda e iscrizione agli aggiornamenti,
+ *     sostituibili nei test
  * @returns {Promise<void>} la prima lettura della Coda
  */
 export function seguiCodaBanco(documento = document, {
     segna = segnaCodaAperta, carica = caricaRichieste, aggiorna = aggiornaRichieste, segui = iscrivi
 } = {}) {
-    const primaDiMostrare = () => {
+    const primaDiMostrare = (pagina, { automatica = false } = {}) => {
         if (!codaInVista(documento)) return;
-        segna(documento).catch(causa => registraErrore('Apertura della coda non registrata', causa));
+        segna(documento, { automatica }).catch(causa => registraErrore('Apertura della coda non registrata', causa));
     };
     let inVista = codaInVista(documento);
     const controlla = () => {
@@ -40,6 +41,6 @@ export function seguiCodaBanco(documento = document, {
     };
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, controlla, { documento });
     documento.addEventListener('visibilitychange', controlla);
-    segui('richieste', () => (codaInVista(documento) ? aggiorna('banco') : undefined));
+    segui('richieste', occasione => (codaInVista(documento) ? aggiorna('banco', occasione) : undefined));
     return carica('banco', { primaDiMostrare });
 }

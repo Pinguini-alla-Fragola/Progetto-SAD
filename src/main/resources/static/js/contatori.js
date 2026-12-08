@@ -17,28 +17,35 @@ export function numeroMostrato(numero) {
  * un'altra da fare subito dopo, perché la lettura in corso potrebbe essere partita prima della novità. Un contatore
  * è solo un aiuto: se la lettura non riesce, la pagina resta usabile e la causa resta nella console.
  *
- * @param {() => Promise<void>} aggiornamento lettura e presentazione del contatore
+ * <p>L'aggiornamento riceve {@code { automatica }} dall'occasione (#441), da passare alle chiamate all'API. Quello
+ * accodato è automatico solo se lo erano tutte le richieste che l'hanno chiesto. Un evento del DOM come occasione
+ * vale come richiesta di chi usa la pagina.</p>
+ *
+ * @param {(opzioni: {automatica: boolean}) => Promise<void>} aggiornamento lettura e presentazione del contatore
  * @param {string} contesto che cosa non è riuscito, come apparirà nella console
- * @returns {() => Promise<void>} aggiornamento da chiamare a ogni occasione
+ * @returns {(occasione?: {automatica?: boolean}) => Promise<void>} aggiornamento da chiamare a ogni occasione
  */
 export function inSerie(aggiornamento, contesto) {
     let inCorso = false;
-    let daRipetere = false;
-    return async function aggiorna() {
+    /** Aggiornamento da ripetere dopo quello in corso, null se nessuno l'ha chiesto. */
+    let daRipetere = null;
+    return async function aggiorna(occasione) {
+        const automatica = occasione?.automatica === true;
         if (inCorso) {
-            daRipetere = true;
+            daRipetere = { automatica: (daRipetere?.automatica ?? true) && automatica };
             return;
         }
         inCorso = true;
         try {
-            await aggiornamento();
+            await aggiornamento({ automatica });
         } catch (causa) {
             registraErrore(contesto, causa);
         } finally {
             inCorso = false;
             if (daRipetere) {
-                daRipetere = false;
-                void aggiorna();
+                const ripetizione = daRipetere;
+                daRipetere = null;
+                void aggiorna(ripetizione);
             }
         }
     };

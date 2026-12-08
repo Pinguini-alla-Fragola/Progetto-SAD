@@ -1,4 +1,4 @@
-import { api, comeAggiornamentoAutomatico } from './area-client.js';
+import { api } from './area-client.js';
 import { registraErrore } from './registro-errori.js';
 
 /**
@@ -50,15 +50,14 @@ function risorsa(evento) {
  * @param {object} [dipendenze]
  * @param {Document} [dipendenze.documento] pagina di cui seguire la visibilità e dove sta l'avviso
  * @param {(percorso: string) => EventSource} [dipendenze.apri] apertura del flusso
- * @param {() => Promise<unknown>} [dipendenze.verifica] lettura leggera che dice se la sessione c'è ancora
- * @param {<T>(aggiornamento: () => Promise<T>) => Promise<T>} [dipendenze.automatico] marca le letture automatiche
+ * @param {(opzioni: {automatica: boolean}) => Promise<unknown>} [dipendenze.verifica] lettura leggera che dice se la
+ *     sessione c'è ancora
  * @param {() => number} [dipendenze.casuale] parte casuale dell'attesa tra due tentativi
  */
 export function creaAggiornamenti({
     documento = globalThis.document,
     apri: creaFlusso = percorso => new EventSource(percorso),
-    verifica = () => api('/api/notifiche/non-lette'),
-    automatico = comeAggiornamentoAutomatico,
+    verifica = opzioni => api('/api/notifiche/non-lette', opzioni),
     casuale = Math.random
 } = {}) {
     const iscrizioni = new Set();
@@ -97,18 +96,19 @@ export function creaAggiornamenti({
             iscrizione.daRipetere = true;
             return iscrizione.inCorso;
         }
-        iscrizione.inCorso = automatico(async () => {
+        iscrizione.inCorso = (async () => {
             do {
                 iscrizione.daRipetere = false;
                 const chiesta = iscrizione.chiesta;
                 iscrizione.chiesta = false;
                 try {
-                    await iscrizione.aggiorna({ chiesta });
+                    // Solo la rilettura chiesta con «Ricarica» è attività di chi usa la pagina.
+                    await iscrizione.aggiorna({ chiesta, automatica: !chiesta });
                 } catch (causa) {
                     registraErrore('Aggiornamento automatico non riuscito', causa);
                 }
             } while (iscrizione.daRipetere && iscrizioni.has(iscrizione));
-        }).finally(() => { iscrizione.inCorso = null; });
+        })().finally(() => { iscrizione.inCorso = null; });
         return iscrizione.inCorso;
     }
 
@@ -234,7 +234,7 @@ export function creaAggiornamenti({
         timer.tentativo = null;
         if (terminato || flusso || !visibile()) return;
         try {
-            await automatico(verifica);
+            await verifica({ automatica: true });
         } catch (causa) {
             if (causa?.stato === 401) termina();
             else pianificaTentativo();
@@ -313,9 +313,10 @@ export function creaAggiornamenti({
          * Iscrive una vista agli argomenti dei dati che mostra.
          *
          * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
-         * @param {(occasione: {chiesta: boolean}) => unknown} aggiorna rilettura della vista; per un segnale sulla sua
-         *     risorsa e a ogni riallineamento. {@code chiesta} vale true quando l'ha chiesta chi usa la pagina con
-         *     «Ricarica».
+         * @param {(occasione: {chiesta: boolean, automatica: boolean}) => unknown} aggiorna rilettura della vista;
+         *     per un segnale sulla sua risorsa e a ogni riallineamento. {@code chiesta} vale true quando l'ha chiesta
+         *     chi usa la pagina con «Ricarica»; altrimenti {@code automatica} è true e la vista la passa alle sue
+         *     chiamate all'API, che così non contano come attività dell'utente.
          * @param {{id?: string | null}} [opzioni] con {@code id} la vista segue solo quella risorsa (il dettaglio aperto)
          * @returns {() => void} funzione che toglie l'iscrizione
          */
@@ -377,8 +378,9 @@ function aggiornamentiDellaPagina() {
  * Iscrive una vista della pagina agli aggiornamenti automatici; vedi {@link creaAggiornamenti}.
  *
  * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
- * @param {(occasione: {chiesta: boolean}) => unknown} aggiorna rilettura della vista; {@code chiesta} se l'ha chiesta
- *     chi usa la pagina con «Ricarica»
+ * @param {(occasione: {chiesta: boolean, automatica: boolean}) => unknown} aggiorna rilettura della vista;
+ *     {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica», altrimenti {@code automatica} da passare alle
+ *     chiamate all'API
  * @param {{id?: string | null}} [opzioni] la risorsa seguita, per il dettaglio aperto
  * @returns {() => void} funzione che toglie l'iscrizione
  */

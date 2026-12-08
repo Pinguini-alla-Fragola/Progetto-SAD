@@ -60,11 +60,11 @@ function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto
     if (spostaFocus) perId('titolo-esito').focus();
 }
 
-async function mostraAssegnazione(contatto) {
+async function mostraAssegnazione(contatto, { automatica = false } = {}) {
     if (contatto.esito !== 'DISPONIBILE') return;
     perId('attesa-assegnazione').hidden = false;
     try {
-        const dettaglio = await api('/api/richieste/' + encodeURIComponent(contatto.richiestaId));
+        const dettaglio = await api('/api/richieste/' + encodeURIComponent(contatto.richiestaId), { automatica });
         if (dettaglio.erogatoreAssegnatoId !== contatto.erogatoreId) return;
         perId('link-pratica-assegnata').href = '/richieste/' + encodeURIComponent(contatto.richiestaId) + '?da=assegnazioni';
         perId('assegnazione-contatto').hidden = false;
@@ -84,12 +84,12 @@ async function mostraAssegnazione(contatto) {
  * risposta in invio la mostra chi l'ha inviata. Se le azioni avevano il fuoco e spariscono, il fuoco va all'avviso.
  */
 function aggiornamentoContatto(percorso, azioni, pulsanti) {
-    return async () => {
+    return async ({ automatica = false } = {}) => {
         if (pulsanti.some(pulsante => pulsante.disabled)) return;
         const conFuoco = azioni.contains(document.activeElement);
-        const dettaglio = await api(percorso);
+        const dettaglio = await api(percorso, { automatica });
         mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio) });
-        await mostraAssegnazione(dettaglio.contatto);
+        await mostraAssegnazione(dettaglio.contatto, { automatica });
         if (!conFuoco || !azioni.hidden) return;
         const avviso = perId('avviso-contatto-chiuso');
         const destinazione = avviso.hidden ? perId('titolo-esito') : avviso;
@@ -152,12 +152,15 @@ async function collegaRisposta(contattoId, segui) {
     }
 }
 
-/** Storico dei contatti della richiesta; una lettura automatica non riuscita lascia quello mostrato e rilancia l'errore. */
-async function caricaStorico(richiestaId, { automatica = false } = {}) {
+/**
+ * Storico dei contatti della richiesta; una rilettura non riuscita lascia quello mostrato e rilancia l'errore.
+ * {@code automatica} marca la lettura come una di quelle che la pagina fa da sola (#441).
+ */
+async function caricaStorico(richiestaId, { rilettura = false, automatica = false } = {}) {
     const elenco = perId('storico-contatti');
     const modello = perId('modello-contatto');
     try {
-        const contatti = await api('/api/richieste/' + encodeURIComponent(richiestaId) + '/contatti');
+        const contatti = await api('/api/richieste/' + encodeURIComponent(richiestaId) + '/contatti', { automatica });
         elenco.replaceChildren(...contatti.map(contatto => {
             const riga = modello.content.cloneNode(true);
             riga.querySelector('[data-campo=erogatore]').textContent = contatto.erogatoreId;
@@ -167,7 +170,7 @@ async function caricaStorico(richiestaId, { automatica = false } = {}) {
         }));
         perId('nessun-contatto').hidden = contatti.length !== 0;
     } catch (causa) {
-        if (automatica) throw causa;
+        if (rilettura) throw causa;
         mostraErrore(causa, 'Lo storico dei contatti non è disponibile.');
     } finally {
         perId('caricamento').hidden = true;
@@ -186,6 +189,7 @@ export function avviaDisponibilita(pagina = perId('contenuto'), { segui = iscriv
     if (pagina.dataset.contattoId) return collegaRisposta(pagina.dataset.contattoId, segui);
     const { richiestaId } = pagina.dataset;
     // Ogni contatto cambiato arriva al Banco come cambiamento della sua richiesta.
-    segui('richieste', () => caricaStorico(richiestaId, { automatica: true }), { id: richiestaId });
+    segui('richieste', ({ automatica } = {}) => caricaStorico(richiestaId, { rilettura: true, automatica }),
+        { id: richiestaId });
     return caricaStorico(richiestaId);
 }

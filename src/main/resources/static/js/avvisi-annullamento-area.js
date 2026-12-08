@@ -198,7 +198,7 @@ export class AvvisiAnnullamento {
         // Solo il Banco cerca anche per nome della OPT richiedente: per gli altri il nome non è tra i dati dell'avviso.
         const banco = documento.body?.dataset?.area === 'banco';
         this.#elenco = new ElencoPaginato(contenitore, {
-            leggi: parametri => this.#leggiPagina(parametri),
+            leggi: (parametri, opzioni) => this.#leggiPagina(parametri, opzioni),
             primaDiMostrare: pagina => this.#mostrata(pagina),
             chiave: riga => riga.dataset.avviso,
             cercaEtichetta: 'Cerca negli avvisi',
@@ -237,13 +237,17 @@ export class AvvisiAnnullamento {
         return this.#elenco.carica();
     }
 
-    /** Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge. */
-    aggiorna() {
-        return this.#elenco.aggiorna();
+    /**
+     * Rilettura automatica (#441): la pagina mostrata torna dal server senza spostare chi legge.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+     */
+    aggiorna(occasione) {
+        return this.#elenco.aggiorna(occasione);
     }
 
-    async #leggiPagina(parametri) {
-        const dati = await this.#leggi(API_ANNULLAMENTI + '?' + parametri);
+    async #leggiPagina(parametri, { automatica = false } = {}) {
+        const dati = await this.#leggi(API_ANNULLAMENTI + '?' + parametri, { automatica });
         const adesso = new Date();
         const righe = dati.elementi.map(avviso => rigaAvviso(avviso, pulsante => this.apri(avviso, pulsante), adesso));
         return { ...dati, righe, avvisi: dati.elementi, testo: parametri.get('testo') };
@@ -401,7 +405,7 @@ export function caricaAvvisiAnnullamento(documento = globalThis.document) {
             documento
         });
         avvisi = vista;
-        iscrivi('notifiche', () => vista.aggiorna());
+        iscrivi('notifiche', occasione => vista.aggiorna(occasione));
     }
     return avvisi.carica();
 }

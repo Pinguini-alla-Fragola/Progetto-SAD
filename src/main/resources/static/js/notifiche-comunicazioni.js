@@ -13,8 +13,8 @@ function testoAccessibile(numero) {
  * comunicazioni (#441), così una comunicazione arrivata nel frattempo compare senza ricaricare la pagina.
  */
 function avvia(voce) {
-    const aggiorna = inSerie(async () => {
-        const { daConfermare } = await api('/api/comunicazioni/da-confermare');
+    const aggiorna = inSerie(async ({ automatica }) => {
+        const { daConfermare } = await api('/api/comunicazioni/da-confermare', { automatica });
         mostraContatoreVoce(voce, daConfermare, testoAccessibile(daConfermare));
     }, 'Contatore delle comunicazioni non disponibile');
     voce.addEventListener('click', aggiorna);
