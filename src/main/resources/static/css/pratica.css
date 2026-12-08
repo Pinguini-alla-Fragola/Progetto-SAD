@@ -5,16 +5,40 @@
 .pratica { width: auto; margin: 0; padding: 1rem 1.5rem; }
 .pratica h2 { margin: 0; font: 400 1.25rem/1.3 var(--font-display); }
 
-/* Testata: titolo e tappe sulla stessa riga */
-.pratica-testata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2.5rem; margin-bottom: 1rem; }
+/* Testata: titolo e fatti a sinistra, tappe e menu «Altre azioni» a destra */
+.pratica-testata { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2.5rem; margin-bottom: 1rem; }
 .pratica-titolo { min-width: 0; }
 .pratica-titolo h1 { font: 400 1.875rem/1.15 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .pratica-titolo p { margin-top: .125rem; color: var(--color-slate-600); }
-.tappe { display: flex; flex: 0 1 42rem; gap: .25rem; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.fatti-testa { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .375rem 0 0; padding: 0; color: var(--color-slate-700); font-size: .9375rem; list-style: none; }
+.fatti-testa li { display: inline-flex; align-items: center; gap: .375rem; min-width: 0; }
+.fatti-testa .icon { flex: none; width: 1rem; height: 1rem; color: var(--color-slate-600); }
+.testa-dx { display: flex; align-items: flex-end; justify-content: flex-end; gap: 1rem; flex: 1 1 28rem; max-width: 46rem; min-width: 0; margin-left: auto; }
+.tappe { display: flex; flex: 1; gap: .25rem; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .tappe li { flex: 1 1 auto; min-width: 0; padding-top: .5rem; border-top: .4375rem solid var(--color-line); color: var(--color-slate-600); font-size: .875rem; line-height: 1.3; }
 .tappe li[data-fatta] { border-top-color: var(--color-primary); color: var(--color-deep); }
 .tappe li[aria-current] { border-top-color: var(--color-accent); color: var(--color-deep); font-weight: 700; }
 .tappe li[aria-current][data-fatta] { border-top-color: var(--color-success); }
+.tappe li.fatta { border-top-color: var(--color-primary); color: var(--color-deep); }
+.tappe li.ora { border-top-color: var(--color-accent); color: var(--color-deep); font-weight: 700; }
+.tappe li.persa { border-top-color: var(--color-slate-300); }
+.tappe li.chiusa { border-top-color: var(--color-danger); color: var(--color-danger); font-weight: 700; }
+
+/* Menu «Altre azioni»: le voci a rischio sono rosse e separate dalle altre */
+.menu-altro { position: relative; flex: none; }
+.menu-altro > .btn-icona { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; }
+.menu-altro-voci { position: absolute; top: calc(100% + .375rem); right: 0; z-index: 20; display: grid; min-width: 15rem; padding: .375rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+.menu-altro-voci[hidden] { display: none; }
+.menu-altro-voci [role="menuitem"] { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .5rem .75rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-deep); font: inherit; font-size: .9375rem; font-weight: 600; text-align: left; cursor: pointer; }
+.menu-altro-voci [role="menuitem"]:is(:hover, :focus-visible) { background: var(--color-mist); }
+.menu-altro-voci [role="menuitem"]:focus-visible { outline-offset: -2px; }
+.menu-altro-voci [role="menuitem"] .icon { flex: none; width: 1.125rem; height: 1.125rem; }
+.menu-altro-voci [role="menuitem"].rischio { color: var(--color-danger); }
+.menu-altro-voci [role="menuitem"][aria-disabled="true"] { color: var(--color-slate-600); cursor: default; }
+.menu-altro-voci [role="menuitem"] small { display: block; color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
+.menu-altro-voci hr { margin: .25rem .5rem; border: 0; border-top: 1px solid var(--color-line); }
+.menu-altro-esito { position: absolute; top: calc(100% + .375rem); right: 0; z-index: 20; margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-deep); color: var(--color-white); font-size: .875rem; white-space: nowrap; }
+.menu-altro-esito[hidden] { display: none; }
 
 .pratica-corpo { display: grid; grid-template-columns: 22rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .pratica-lavoro { display: grid; gap: 1rem; min-width: 0; }
@@ -221,6 +245,7 @@
     .pratica-lavoro { order: -1; }
     .pratica-riepilogo .request-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tappe { flex: 1 1 100%; }
+    .testa-dx { flex-basis: 100%; max-width: none; }
 }
 @media (max-width: 800px) {
     .cerca { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
@@ -237,7 +262,8 @@
     .pratica { padding: .75rem 1rem 1.5rem; }
     .request-page:has(.pratica) :is(.nav-inner, .footer-inner) { margin-inline: 1rem; }
     .pratica-titolo h1 { font-size: 1.625rem; }
-    .tappe li { font-size: .75rem; }
+    .fatti-testa { display: grid; gap: .25rem; font-size: .875rem; }
+    .tappe li { font-size: .6875rem; }
     .mappa-gruppo button { width: 2.75rem; height: 2.75rem; }
     .cerca .mappa-legenda { right: .5rem; bottom: 1.25rem; left: .5rem; width: fit-content; padding: .375rem .625rem; font-size: .75rem; }
     .cerca .mappa-attribuzione { right: auto; left: .5rem; max-width: calc(100% - 1rem); }
@@ -390,42 +416,19 @@
 .biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
 .biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
 
-/* Vista della OPT che ha inviato la richiesta: una colonna centrale che racconta lo stato, poi la richiesta. */
-.request-page:has(.pratica-titolare) { background: var(--color-ground); }
-.pratica-titolare { --colonna-titolare: 54rem; padding-block: 2rem 3rem; }
-.pratica-titolare .pratica-testata { flex-direction: column; align-items: stretch; gap: 1.5rem; max-width: var(--colonna-titolare); margin: 0 auto 1.5rem; }
-.pratica-titolare .pratica-titolo h1 { font-size: 2.25rem; }
-.pratica-titolare .tappe { flex-basis: auto; }
-.pratica-titolare .badge-stato { align-self: flex-start; }
-.pratica-titolare .pratica-corpo { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: var(--colonna-titolare); margin-inline: auto; }
-.pratica-titolare .pratica-lavoro { gap: 1.25rem; }
-.pratica-passo-titolare { display: block; min-height: 0; padding: 0; background: none; color: var(--color-deep); }
-.stato-titolare { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.25rem; padding: 1.25rem 1.5rem; border: 1px solid var(--color-line); border-left: .375rem solid var(--stato-colore, var(--color-primary)); border-radius: var(--radius-panel); background: var(--color-white); }
-.stato-titolare[data-stato-titolare="CREATA"] { --stato-colore: var(--color-slate-600); --stato-sfondo: var(--color-slate-100); }
-.stato-titolare[data-stato-titolare="PRESA_IN_CARICO"] { --stato-colore: var(--color-primary); --stato-sfondo: var(--color-mist); }
-.stato-titolare[data-stato-titolare="IN_PROGRAMMAZIONE"] { --stato-colore: var(--color-warning); --stato-sfondo: var(--color-warning-bg); }
-.stato-titolare[data-stato-titolare="CONFERMATA"] { --stato-colore: var(--color-success); --stato-sfondo: var(--color-success-bg); }
-.stato-titolare[data-stato-titolare="RIFIUTATA"] { --stato-colore: var(--color-danger); --stato-sfondo: var(--color-danger-bg); }
-.stato-segno { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--stato-sfondo, var(--color-mist)); color: var(--stato-colore, var(--color-primary)); }
-.stato-segno .icon { width: 1.5rem; height: 1.5rem; }
-.pratica-passo-titolare .stato-titolo { margin: 0; color: var(--color-deep); font: 400 1.375rem/1.25 var(--font-display); }
-.pratica-passo-titolare .stato-testo { margin: .25rem 0 0; color: var(--color-slate-700); font-size: .9375rem; font-weight: 400; line-height: 1.55; }
-.pratica-passo-titolare .stato-testo strong { color: var(--color-deep); font-weight: 650; }
-.pratica-passo-titolare .btn { min-height: 2.5rem; }
-.pratica-titolare .biglietto-confermato { max-width: none; }
-.pratica-titolare .anteprima { margin: 0; }
-.pratica-titolare .pratica-riepilogo { padding: 1.5rem; border: 1px solid var(--color-line); background: var(--color-white); }
-.pratica-titolare .pratica-riepilogo .request-facts-grid { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem 1.5rem; margin-top: 1rem; }
-.pratica-titolare .pratica-riepilogo .request-facts-grid dt { color: var(--color-slate-600); }
-.pratica-titolare .pratica-riepilogo .request-facts-grid dd { font-weight: 600; }
-.pratica-titolare .pratica-riepilogo .request-section { margin-top: 1.25rem; padding: 1rem 1.25rem; border: 0; border-radius: .5rem; background: var(--color-ground); }
-.pratica-titolare .pratica-riepilogo .request-section h2 { font-size: 1.0625rem; }
-@media (max-width: 660px) {
-    .pratica-titolare { padding-block: 1.25rem 2rem; }
-    .pratica-titolare .pratica-titolo h1 { font-size: 1.75rem; }
-    .stato-titolare { grid-template-columns: auto minmax(0, 1fr); padding: 1rem; }
-    .stato-titolare > .btn { grid-column: 1 / -1; justify-self: start; }
-    .stato-segno { width: 2.5rem; height: 2.5rem; }
-    .pratica-titolare .pratica-riepilogo { padding: 1.125rem; }
+/* Dialog dell'annullamento, aperto dalla voce «Annulla la richiesta»: il motivo sta tra la domanda e i pulsanti.
+   Sul telefono sale dal fondo come un foglio. */
+.dialogo-annullamento { max-width: 28rem; padding: 1.5rem; background: var(--color-white); }
+.dialogo-annullamento form { display: grid; gap: 1rem; }
+.dialogo-annullamento h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); }
+.dialogo-annullamento form > p { margin: 0; color: var(--color-slate-700); font-size: .9375rem; line-height: 1.55; }
+.dialogo-annullamento .campi-form { margin: 0; padding: 0; border: 0; }
+.dialogo-annullamento .campo { display: grid; gap: .375rem; }
+.dialogo-annullamento .field-error:empty, .dialogo-annullamento .picus-esito:empty { display: none; }
+.dialogo-annullamento .picus-actions { flex-wrap: wrap; margin: 0; }
+.dialogo-annullamento #annullamento-rileggi { justify-self: start; }
+.dialogo-annullamento #annullamento-rileggi[hidden] { display: none; }
+@media (max-width: 600px) {
+    .dialogo-annullamento { width: 100%; max-width: none; margin: auto 0 0; padding: 1.25rem 1rem 1.5rem; border-radius: 1rem 1rem 0 0; }
+    .dialogo-annullamento .picus-actions { flex-direction: column-reverse; }
 }
-.pratica-titolare .funzione-panel.anteprima { padding: 1.25rem 1.5rem; border: 1px dashed var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
