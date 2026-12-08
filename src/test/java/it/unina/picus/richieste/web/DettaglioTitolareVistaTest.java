@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -109,7 +110,7 @@ class DettaglioTitolareVistaTest {
         String pagina = pagina(id);
 
         assertThat(pagina).contains("data-stato=\"ANNULLATA\"")
-                .contains("Richiesta annullata")
+                .contains("<span>Il Banco ha annullato la richiesta</span>")
                 .contains("href=\"/richieste/nuova\"").contains("Invia nuova richiesta")
                 .doesNotContain("Cosa succede adesso")
                 .doesNotContain("id=\"dialogo-annullamento\"")
@@ -120,6 +121,35 @@ class DettaglioTitolareVistaTest {
         assertThat(pagina.contains("<span>Confermata</span>")).isEqualTo("CONFERMATA".equals(partenza));
         assertThat(pagina.contains("L’appuntamento fissato per il 15 gen 2027 alle 11:00 non vale più."))
                 .isEqualTo("CONFERMATA".equals(partenza));
+    }
+
+    @Test
+    @DisplayName("Annullata dalla OPT stessa: il titolo dice «Hai annullato la richiesta» e riporta il motivo")
+    void annullataDallaOpt() throws Exception {
+        UUID id = richiesta("CREATA");
+        mvc.perform(post("/api/richieste/{id}/annullamento", id)
+                        .with(user(titolare.toString()).roles("OPT")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Motivo sintetico\"}".getBytes(StandardCharsets.UTF_8)))
+                .andExpect(status().isOk());
+
+        assertThat(pagina(id)).contains("<span>Hai annullato la richiesta</span>")
+                .contains("motivo: «Motivo sintetico»")
+                .contains("Invia nuova richiesta");
+    }
+
+    @Test
+    @DisplayName("Il titolo dell'esito dice chi ha annullato; senza autore nello storico resta neutro")
+    void titoloSecondoChiHaAnnullato() {
+        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.OPT_RICHIEDENTE))
+                .isEqualTo("Hai annullato la richiesta");
+        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.BANCO))
+                .isEqualTo("Il Banco ha annullato la richiesta");
+        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.EROGATORE))
+                .isEqualTo("L’erogatore ha annullato la richiesta");
+        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.AUTOMATICO))
+                .isEqualTo("Richiesta annullata automaticamente");
+        assertThat(ContattiViewController.titoloAnnullata(null)).isEqualTo("Richiesta annullata");
     }
 
     @Test
