@@ -1,5 +1,5 @@
-import { comunicazioneDaAprire } from './apertura-comunicazione.js';
 import { api } from './area-client.js';
+import { confermaOperazione } from './conferma.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
@@ -189,6 +189,32 @@ function datiModulo(form, messaggio, files, genere) {
     return corpo;
 }
 
+/** {@return a chi va il messaggio, come lo dice la conferma: «a tutte le OPT», «a 3 operatori»; null se nessuno} */
+function destinatariScelti(form) {
+    const tipo = form.elements.destinatariTipo.value;
+    if (tipo === 'TUTTE_LE_OPT') return 'a tutte le OPT';
+    if (tipo === 'TUTTI_GLI_OPERATORI') return 'a tutti gli operatori';
+    const scelti = form.querySelectorAll('[data-destinatari] input[name="gruppo"]:checked').length;
+    if (!scelti) return null;
+    if (tipo === 'GRUPPO_OPT') return `a ${scelti} OPT`;
+    return scelti === 1 ? 'a 1 operatore' : `a ${scelti} operatori`;
+}
+
+/**
+ * Una comunicazione inviata non si modifica più: prima di inviarla si chiede conferma. Un gruppo senza nessuno
+ * scelto va subito al server, che spiega cosa manca.
+ */
+function confermaInvio(form, messaggio, promemoria) {
+    const destinatari = destinatariScelti(form);
+    if (!destinatari) return Promise.resolve(true);
+    return confermaOperazione({
+        titolo: `Inviare ${promemoria ? 'il promemoria' : 'la comunicazione'} ${destinatari}?`,
+        richiesta: messaggio.titolo,
+        testo: 'Dopo l’invio non si può modificare.',
+        azione: 'Invia'
+    });
+}
+
 async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo, elenco }) {
     if (campi.disabled) return;
     pulisciErroriForm(form);
@@ -202,6 +228,7 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
         mostraErroriForm(form, { files: problema });
         return;
     }
+    if (!await confermaInvio(form, messaggio, Boolean(modello))) return;
     const corpo = datiModulo(form, messaggio, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
     campi.disabled = true;
     esito.textContent = 'Invio in corso…';
@@ -249,18 +276,16 @@ function avviaModulo(form, elenco, modello) {
 /* ---------------------------------------------------------------- avvio */
 
 /**
- * Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. Chi riceve apre
- * la comunicazione indicata dall'indirizzo, come quella di una notifica.
+ * Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. Ogni riga apre la
+ * pagina della comunicazione.
  */
 export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
     if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
-    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '', avvisiEmail: banco });
-    const daAprire = banco ? null : comunicazioneDaAprire();
-    if (daAprire) elenco.apriAlCaricamento(daAprire);
+    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
     const contenitorePromemoria = document.getElementById('promemoria-inviati');
     const elencoPromemoria = contenitorePromemoria
-        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria', avvisiEmail: banco });
+        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
     const elenchi = [elenco, elencoPromemoria].filter(Boolean);
     for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.

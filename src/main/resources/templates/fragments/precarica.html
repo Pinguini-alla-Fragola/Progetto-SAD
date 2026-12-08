@@ -16,7 +16,6 @@
     <link rel="modulepreload" th:href="@{/js/avvio-dashboard.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-annullamento-area.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-disponibilita-area.js}">
-    <link rel="modulepreload" th:href="@{/js/avvisi-email.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-operativi.js}">
     <link rel="modulepreload" th:href="@{/js/azioni-account-banco.js}">
     <link rel="modulepreload" th:href="@{/js/campi-testo.js}">
@@ -84,9 +83,9 @@
 <!--/* Pagina di una richiesta: entry pagina-richiesta.js. La mappa arriva con un import dinamico, solo se serve. */-->
 <th:block th:fragment="richiesta">
     <link rel="modulepreload" th:href="@{/js/accordo.js}">
+    <link rel="modulepreload" th:href="@{/js/apertura-comunicazione.js}">
     <link rel="modulepreload" th:href="@{/js/area-client.js}">
     <link rel="modulepreload" th:href="@{/js/attesa-contatto.js}">
-    <link rel="modulepreload" th:href="@{/js/avvisi-email.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-operativi.js}">
     <link rel="modulepreload" th:href="@{/js/campi-testo.js}">
     <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
@@ -113,9 +112,21 @@
     <link rel="modulepreload" th:href="@{/js/pratica.js}">
     <link rel="modulepreload" th:href="@{/js/registro-errori.js}">
     <link rel="modulepreload" th:href="@{/js/richieste-area.js}">
-    <link rel="modulepreload" th:href="@{/js/riga-espandibile.js}">
     <link rel="modulepreload" th:href="@{/js/rubrica-banco.js}">
     <link rel="modulepreload" th:href="@{/js/scelte.js}">
+</th:block>
+
+<!--/* Pagina di una comunicazione: entry pagina-comunicazione.js. */-->
+<th:block th:fragment="comunicazione">
+    <link rel="modulepreload" th:href="@{/js/area-client.js}">
+    <link rel="modulepreload" th:href="@{/js/avvisi-email.js}">
+    <link rel="modulepreload" th:href="@{/js/campi-testo.js}">
+    <link rel="modulepreload" th:href="@{/js/dettaglio-comunicazione.js}">
+    <link rel="modulepreload" th:href="@{/js/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/eventi-area.js}">
+    <link rel="modulepreload" th:href="@{/js/formato-data.js}">
+    <link rel="modulepreload" th:href="@{/js/menu-laterale.js}">
+    <link rel="modulepreload" th:href="@{/js/pagina.js}">
 </th:block>
 </body>
 </html>

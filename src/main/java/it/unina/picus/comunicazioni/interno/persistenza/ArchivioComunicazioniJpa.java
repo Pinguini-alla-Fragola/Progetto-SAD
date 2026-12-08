@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -66,8 +67,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         }
         // Notifiche e avvisi email leggono dal database i destinatari appena registrati: vanno scritti prima.
         entityManager.flush();
-        notifiche.registraComunicazione(comunicazione.id(), comunicazione.genere() == GenereComunicazione.PROMEMORIA
-                ? TipoAvviso.PROMEMORIA_RICEVUTO : TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione.inviataIl());
+        notifiche.registraComunicazione(comunicazione.id(), tipoNotifica(comunicazione.genere()),
+                comunicazione.inviataIl());
         avvisiEmail.accoda(comunicazione.id(), comunicazione.inviataIl());
     }
 
@@ -103,6 +104,24 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             notifiche.segnaLettaComunicazione(comunicazioneId, destinatarioId, istante);
         }
         return confermata;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante) {
+        ComunicazioneJpa comunicazione = entityManager.find(ComunicazioneJpa.class, comunicazioneId);
+        if (comunicazione == null) {
+            return OptionalInt.empty();
+        }
+        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, tipoNotifica(comunicazione.getGenere()),
+                istante);
+        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, istante);
+        return OptionalInt.of(sollecitati);
+    }
+
+    private static TipoAvviso tipoNotifica(GenereComunicazione genere) {
+        return genere == GenereComunicazione.PROMEMORIA ? TipoAvviso.PROMEMORIA_RICEVUTO
+                : TipoAvviso.COMUNICAZIONE_RICEVUTA;
     }
 
     /** L'aggiornamento non passa dal contesto di persistenza: un destinatario già caricato va riletto. */
@@ -255,8 +274,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         return comunicazioni.stream().map(c -> {
             Ricezioni ricezione = ricezioni.getOrDefault(c.getId(), Ricezioni.NESSUNA);
             return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getTipoDestinatari(),
-                    c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()), ricezione.destinatari(),
-                    conferme.get(c.getId()), perMittente ? ricezione.confermate() : null);
+                    c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
+                    ricezione.destinatari(), conferme.get(c.getId()), perMittente ? ricezione.confermate() : null);
         }).toList();
     }
 

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
@@ -45,16 +46,18 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     private final EntityManager em;
     private final ElencoAccountJpa elenco;
     private final FinestraRipristino finestra;
+    private final RiferimentiCatalogo catalogo;
 
     UtenzeService(AccountRepository accounts, ProfiloOptRepository profiliOpt,
                   ProfiloOperatoreRepository profiliOperatore, EntityManager em, ElencoAccountJpa elenco,
-                  FinestraRipristino finestra) {
+                  FinestraRipristino finestra, RiferimentiCatalogo catalogo) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
         this.em = em;
         this.elenco = elenco;
         this.finestra = finestra;
+        this.catalogo = catalogo;
     }
 
     /** {@inheritDoc} */
@@ -71,6 +74,24 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     @Override
     public Map<UUID, Nominativo> nominativi(Set<UUID> accountIds) {
         return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Map<UUID, String> comuni(Set<UUID> accountIds) {
+        Map<UUID, String> codici = accountIds.isEmpty() ? Map.of() : elenco.codiciComune(accountIds);
+        if (codici.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> nomi = catalogo.nomiComuni(Set.copyOf(codici.values()));
+        Map<UUID, String> comuni = new HashMap<>();
+        codici.forEach((account, codice) -> {
+            String nome = nomi.get(codice);
+            if (nome != null) {
+                comuni.put(account, nome);
+            }
+        });
+        return Map.copyOf(comuni);
     }
 
     @Override

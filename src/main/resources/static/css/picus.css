@@ -469,23 +469,7 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .message-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .375rem 1.25rem; }
 .message-entry .message-heading h3 { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 .message-date { color: var(--color-slate-600); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.message-heading .btn { min-width: 4.5rem; }
-.message-details { margin-top: 1rem; padding-block: 1rem .25rem; border-top: 1px solid var(--color-line); }
-.message-body, .communication-template .picus-testo { max-width: 72ch; overflow-wrap: anywhere; }
-.message-attachments, .message-email { margin-top: 1.25rem; }
-.message-attachments h4, .message-email h4, .receipt-heading h4 { margin: 0; font-size: .875rem; font-weight: 650; }
-.attachment-list { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .375rem 0 0; padding: 0; list-style: none; }
-.attachment-list li { min-width: 0; max-width: 100%; }
-.attachment-link { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: .375rem .75rem; min-height: 2.75rem; padding-block: .5rem; }
-.attachment-link strong { overflow-wrap: anywhere; font-size: .9375rem; font-weight: 600; }
-.attachment-link .picus-meta { margin: 0; }
-.message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
-.receipt-panel { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
-.receipt-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
-.receipt-heading p { margin: 0; }
-.receipt-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .375rem 1rem; padding-block: .875rem; border-bottom: 1px solid var(--color-line); font-size: .9375rem; }
-.receipt-row > div { min-width: 0; overflow-wrap: anywhere; }
-.receipt-row .picus-meta { margin: 0; }
+.communication-template .picus-testo { max-width: 72ch; overflow-wrap: anywhere; }
 #comunicazioni .campo-scelte { margin-top: .875rem; }
 .communication-template { margin-bottom: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
 .communication-template h3 { margin: 0 0 .75rem; }
@@ -541,7 +525,6 @@ body[data-area] .picus-footer { background: var(--color-white); }
     .selection-tools > strong { width: 100%; }
     .message-heading { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; }
     .message-date { grid-column: 1; }
-    .message-heading .btn { grid-column: 2; grid-row: 1 / span 2; }
     .report-metrics { gap: .75rem 1rem; width: 100%; }
     .report-heading { gap: .875rem; }
     .record-details .list-columns { display: none; }
@@ -744,6 +727,7 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 .confirmation-dialog { max-width: 32rem; padding: 2rem; background: var(--color-paper); }
 .confirmation-dialog h2 { font: 400 2rem/1.15 var(--font-display); letter-spacing: -.025em; }
 .confirmation-request { margin-block: 1rem; font-weight: 650; }
+.confirmation-request:empty { display: none; }
 .confirmation-dialog > p { line-height: 1.6; }
 .confirmation-dialog .picus-actions { display: flex; justify-content: end; gap: .75rem; margin-top: 1.75rem; }
 
