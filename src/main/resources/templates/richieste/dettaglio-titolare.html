@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -98,8 +99,8 @@
             </div>
         </aside>
 
-        <aside class="riquadro-opt" th:if="${chiusa}" aria-labelledby="titolo-bisogno">
-            <h2 id="titolo-bisogno">Bisogno e contesto</h2>
+        <aside class="riquadro-opt" th:if="${chiusa}" aria-labelledby="titolo-bisogno-chiusa">
+            <h2 id="titolo-bisogno-chiusa">Bisogno e contesto</h2>
             <p class="bisogno-opt" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
             <p class="bisogno-opt bisogno-vuoto" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
         </aside>
