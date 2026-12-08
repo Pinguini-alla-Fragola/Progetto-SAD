@@ -1,10 +1,15 @@
 package it.unina.picus.richieste.web;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
@@ -20,14 +25,18 @@ import org.springframework.http.HttpStatus;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
+import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 
 /**
@@ -42,20 +51,28 @@ class ContattiViewController {
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
     private final AzioniConsentite azioni;
+    private final DisponibilitaService disponibilita;
+    private final NomiAccountApi nomi;
+    private final Clock orologio;
     private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
             StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
             StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
+    private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
-            .withZone(ZoneId.of("Europe/Rome"));
+            .withZone(ROMA);
 
     ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
-            ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni) {
+            ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni, DisponibilitaService disponibilita,
+            NomiAccountApi nomi, Clock orologio) {
         this.richieste = richieste;
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.annullamento = annullamento;
         this.azioni = azioni;
+        this.disponibilita = disponibilita;
+        this.nomi = nomi;
+        this.orologio = orologio;
     }
 
     /** Area dell'account, per mostrare in ogni vista il menu delle sue sezioni. */
@@ -92,6 +109,10 @@ class ContattiViewController {
                 .map(c -> c.descrizioneTerritoriale()).orElse(""));
         modello.addAttribute("comuneIstat", comuneCatalogo
                 .map(c -> c.codiceIstat() != null ? c.codiceIstat() : "").orElse(""));
+        modello.addAttribute("comuneConProvincia", comuneCatalogo
+                .map(c -> c.siglaProvincia() != null ? c.nome() + " (" + c.siglaProvincia() + ")" : c.nome())
+                .orElse(dettaglio.comuneCodice()));
+        modello.addAttribute("destinatario", destinatario(dettaglio.tipoDestinatario(), dettaglio.personeNucleo()));
         modello.addAttribute("dataInvio", DATA.format(dettaglio.richiesta().inviataIl()));
         if (dettaglio.esitoIl() != null) {
             // Confermata, rifiutata o annullata: l'istante viene dallo storico dei cambi di stato.
@@ -107,8 +128,15 @@ class ContattiViewController {
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("OPT non disponibile"));
         }
         if (dettaglio.erogatoreAssegnatoId() != null) {
-            modello.addAttribute("nomeErogatore", utenze.cercaAccount(dettaglio.erogatoreAssegnatoId())
+            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());
+            modello.addAttribute("nomeErogatore", erogatore
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
+            modello.addAttribute("tipoErogatore", erogatore.map(account -> account.ruolo() == RuoloUtente.OPERATORE
+                    ? "Operatore del Banco" : "OPT").orElse(null));
+        }
+        if (identita.ruolo() == RuoloUtente.BANCO) {
+            aggiungiCoordinamento(identita, richiestaId, dettaglio.richiesta().stato(),
+                    dettaglio.richiesta().inviataIl(), modello);
         }
         if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {
             modello.addAttribute("accordoPresenza", accordo);
@@ -132,6 +160,10 @@ class ContattiViewController {
         if (prima != null) {
             modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
         }
+        tappaChiusura(dettaglio.richiesta().stato(), prima, dettaglio.erogatoreAssegnatoId()).ifPresent(tappa -> {
+            modello.addAttribute("tappaChiusura", tappa);
+            modello.addAttribute("etichettaChiusura", ETICHETTE_STATO.get(dettaglio.richiesta().stato()));
+        });
         modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
         modello.addAttribute("annullamentoDisponibile", consentite.contains(AzioneRichiesta.ANNULLA));
         modello.addAttribute("motivoAnnullamentoObbligatorio",
@@ -160,6 +192,46 @@ class ContattiViewController {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String richiestaNonTrovata() {
         return "error/404";
+    }
+
+    /**
+     * Contatti della pratica e attesa in coda, che il Banco vede nel riepilogo e nel prossimo passo.
+     */
+    private void aggiungiCoordinamento(IdentitaAutenticata banco, UUID richiestaId, StatoRichiesta stato,
+            Instant inviataIl, Model modello) {
+        var contatti = disponibilita.elencoContatti(banco, richiestaId);
+        var erogatori = contatti.stream().map(ContattoDisponibilita::erogatoreId).collect(Collectors.toSet());
+        modello.addAttribute("contatti", StoricoContattiVista.di(contatti,
+                erogatori.isEmpty() ? Map.of() : nomi.nomiVisualizzati(erogatori)));
+        if (stato == StatoRichiesta.CREATA) {
+            long giorni = ChronoUnit.DAYS.between(inviataIl.atZone(ROMA).toLocalDate(),
+                    orologio.instant().atZone(ROMA).toLocalDate());
+            modello.addAttribute("attesaInCoda", giorni <= 0 ? "In coda da oggi"
+                    : giorni == 1 ? "In coda da ieri" : "In coda da " + giorni + " giorni");
+        }
+    }
+
+    /** {@return «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata} */
+    static String destinatario(TipoDestinatario tipo, Integer persone) {
+        if (tipo != TipoDestinatario.NUCLEO) {
+            return "Persona";
+        }
+        if (persone == null) {
+            return "Nucleo familiare";
+        }
+        return "Nucleo familiare · " + persone + (persone == 1 ? " persona" : " persone");
+    }
+
+    /**
+     * Tappa in cui si è fermata una pratica chiusa senza appuntamento: per l'annullata quella raggiunta prima
+     * dell'annullamento, per la rifiutata la ricerca o la programmazione, secondo che l'erogatore fosse già assegnato.
+     */
+    private OptionalInt tappaChiusura(StatoRichiesta stato, StatoRichiesta prima, UUID erogatoreAssegnato) {
+        return switch (stato) {
+            case ANNULLATA -> annullamento.tappaRaggiunta(prima);
+            case RIFIUTATA -> OptionalInt.of(erogatoreAssegnato != null ? 2 : 1);
+            default -> OptionalInt.empty();
+        };
     }
 
     private static void impostaRitorno(RuoloUtente ruolo, String provenienza, Model modello) {
