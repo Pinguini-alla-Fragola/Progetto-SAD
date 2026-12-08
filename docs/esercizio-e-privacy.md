@@ -65,7 +65,7 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 ## Referente delle OPT e conservazione dopo la revoca
 
 Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
-Banco contatta (migrazione V57), e con la migrazione V66 anche il suo telefono,
+Banco contatta (migrazione V57), e con la migrazione V70 anche il suo telefono,
 un'email per gli avvisi e gli orari di apertura della sede. Telefono ed email
 richiedono nome e cognome. Il Banco vede il nome nell'elenco Account e nella
 rubrica, e tutti i dati nella scheda dell'account; gli altri moduli non li
