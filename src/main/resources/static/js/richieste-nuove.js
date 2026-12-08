@@ -41,11 +41,18 @@ export function avviaRichiesteNuove(doc = document, { leggi = api } = {}) {
     const mostra = nuove => {
         for (const voce of voci) mostraContatoreVoce(voce, nuove, testoAccessibile(nuove));
     };
+    // Una lettura partita prima dell'ultima apertura confermata conta richieste che la Coda ha già mostrato: il suo
+    // numero si scarta. Le letture partite dopo portano gli arrivi successivi e restano.
+    let aperture = 0;
     const aggiorna = inSerie(async () => {
+        const partitaDopo = aperture;
         const { nuove } = await leggi(API_RICHIESTE_NUOVE);
-        mostra(nuove);
+        if (partitaDopo === aperture) mostra(nuove);
     }, 'Contatore delle richieste nuove non disponibile');
-    doc.addEventListener(CODA_APERTA, evento => mostra(evento.detail.nuove));
+    doc.addEventListener(CODA_APERTA, evento => {
+        aperture += 1;
+        mostra(evento.detail.nuove);
+    });
     quandoTornaVisibile(aggiorna, doc);
     void aggiorna();
     return aggiorna;
