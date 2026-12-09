@@ -27,6 +27,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -79,9 +80,12 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  * <p>Il server di posta è sostituito da {@link PostaDiProvaAvvisi} attraverso il bean pubblico
  * {@code JavaMailSender}; {@code spring.mail.host} valorizzato e nessun profilo {@code dev}/{@code test} attivo fanno
  * scegliere a PICUS la spedizione SMTP reale, che costruisce le email come in esercizio. Il controllo periodico
- * della coda è ridotto a un secondo con {@code picus.comunicazioni.avvisi-email.intervallo}; le attese fra i
- * tentativi automatici (1, 2, 4 e 8 minuti) sono costanti senza proprietà e non si accorciano. Il contesto si chiude a
- * fine classe, così il suo lavoro periodico non tratta gli avvisi delle suite eseguite dopo.</p>
+ * della coda è ridotto a un secondo con {@code picus.comunicazioni.avvisi-email.intervallo}. Le attese fra i
+ * tentativi automatici (1, 2, 4 e 8 minuti) restano quelle del servizio: il test le attraversa facendo avanzare
+ * {@link OrologioDiProva}, che sostituisce il bean pubblico {@code Clock} nel solo contesto della suite. L'orologio
+ * parte avanti rispetto a quello di sistema, così gli avvisi della suite non sono ancora dovuti per il lavoro
+ * periodico degli altri contesti sullo stesso database. Il contesto si chiude a fine classe, così il suo lavoro
+ * periodico non tratta gli avvisi delle suite eseguite dopo.</p>
  *
  * <h2>Approccio</h2>
  * <ul>
@@ -100,9 +104,12 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  *       no, OPT e operatori, Banco).</li>
  *   <li><b>Matrice ruolo × risorsa</b> per il link dell'email e per le rotte degli avvisi: destinatario OPT,
  *       destinatario operatore, non destinatario, Banco, non autenticato.</li>
- *   <li><b>Transizioni di stato</b> dell'avviso e del riscontro: in coda, inviato o in coda dopo un errore;
- *       riscontro vuoto dopo email e apertura, valorizzato solo dopo la conferma esplicita.</li>
- *   <li><b>Idempotenza</b>: la ripetizione chiesta due volte lascia invariati i conteggi degli effetti.</li>
+ *   <li><b>Transizioni di stato</b> dell'avviso e del riscontro: in coda, inviato o in coda dopo un errore, ogni
+ *       tentativo fino a non riuscito, di nuovo in coda con la ripetizione e inviato; riscontro vuoto dopo email e
+ *       apertura, valorizzato solo dopo la conferma esplicita.</li>
+ *   <li><b>Valori limite</b> sui tentativi: il quarto errore lascia l'avviso in coda, il quinto lo chiude.</li>
+ *   <li><b>Idempotenza</b>: la ripetizione chiesta due volte recupera un avviso la prima volta e nessuno la seconda,
+ *       con i conteggi degli effetti confrontati prima e dopo.</li>
  *   <li><b>Controlli negativi accanto ai positivi</b>: un sistema che non spedisce a nessuno o che nega tutto non
  *       supera la suite.</li>
  * </ul>
@@ -112,7 +119,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  */
 @Tag("US-261")
 @DisplayName("#261 · Avvisi email delle comunicazioni del Banco")
-@Import(PostaDiProvaAvvisi.Configurazione.class)
+@Import({PostaDiProvaAvvisi.Configurazione.class, OrologioDiProva.Configurazione.class})
 @TestPropertySource(properties = {
         "spring.mail.host=posta.picus.test",
         "picus.comunicazioni.avvisi-email.intervallo=PT1S"})
@@ -125,10 +132,16 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     private static final Duration PASSO = Duration.ofMillis(100);
     /** Finestra in cui gli effetti di una ripetizione devono restare invariati: tre cicli del lavoro periodico. */
     private static final Duration FINESTRA_STABILE = Duration.ofSeconds(3);
+    /** Tentativi automatici di un giro, dal contratto della #261. */
+    private static final int TENTATIVI_MASSIMI = 5;
+    /** Avanzamento dell'orologio di prova: supera l'attesa più lunga fra due tentativi (8 minuti). */
+    private static final Duration OLTRE_L_ATTESA_PIU_LUNGA = Duration.ofMinutes(8).plusSeconds(5);
+    /** Dopo un avanzamento senza progressi l'orologio avanza di nuovo: più di un ciclo del lavoro periodico. */
+    private static final Duration RIAVANZA_DOPO = Duration.ofSeconds(3);
 
     private static final String INVIO = "/api/comunicazioni";
     private static final String CONSULTA = "/api/comunicazioni/{id}";
-    private static final String INVIATE = "/api/comunicazioni/inviate";
+    private static final String RICEVUTE = "/api/comunicazioni/ricevute";
     private static final String RISCONTRI = "/api/comunicazioni/{id}/riscontri";
     private static final String CONFERMA = "/api/comunicazioni/{id}/ricezione";
     private static final String AVVISI = "/api/comunicazioni/{id}/avvisi-email";
@@ -154,6 +167,9 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     @Autowired
     private PostaDiProvaAvvisi posta;
 
+    @Autowired
+    private OrologioDiProva orologio;
+
     @Value("${picus.app.base-url}")
     private String baseUrl;
 
@@ -166,6 +182,12 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         http = new ClientHttp(web);
         sessioni.clear();
         token.clear();
+    }
+
+    /** Gli avvisi rimasti in coda di un test finito vengono consegnati, senza fermare i cicli dei test successivi. */
+    @AfterEach
+    void ripristinaPosta() {
+        posta.ripristinaTutti();
     }
 
     // ================================================================== CA-01
@@ -205,8 +227,10 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
             assertEquals(destinatario.nome(), avviso.get("nomeVisualizzato"));
             List<Email> ricevute = posta.per(destinatario.email());
             assertEquals(1, ricevute.size(), () -> destinatario.ruolo() + ": una sola email al recapito dell'account");
-            assertEquals(List.of(destinatario.email()), ricevute.get(0).destinatari(),
-                    "l'email va solo al recapito del destinatario");
+            assertEquals(List.of(destinatario.email()), ricevute.get(0).to(),
+                    "il campo To è il recapito del destinatario");
+            assertEquals(List.of(destinatario.email()), ricevute.get(0).consegna(),
+                    "nessuna copia in Cc o Ccn: l'email raggiunge solo il destinatario");
             assertEquals(1, notificheDi(destinatario, id), () -> destinatario.ruolo() + ": una notifica in app");
             assertEquals(nonLettePrima.get(destinatario.id()) + 1, nonLette(destinatario),
                     "la notifica in app è tra le non lette");
@@ -361,8 +385,68 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("CA-03 · la ripetizione degli avvisi, chiesta due volte, non crea una seconda comunicazione né duplica "
-            + "notifiche in app o email già riuscite")
+    @DisplayName("CA-03 · avviso arrivato a NON_RIUSCITO: la prima ripetizione lo rimette in coda e lo consegna, la "
+            + "seconda non recupera nulla; una sola comunicazione, una notifica per destinatario e nessuna email nuova "
+            + "a chi l'aveva già ricevuta")
+    void reinvioDiUnAvvisoNonRiuscito() throws Exception {
+        avvisiEmail();
+        Account banco = scenario.banco();
+        Account guasto = scenario.optRichiedente();
+        Account riuscito = scenario.operatore(TipoErogatore.ESTERNO_PAGATO_BANCO);
+        posta.guastoPer(guasto.email());
+        String marcatore = marcatore();
+        UUID id = invia(banco, "GRUPPO_OPT_E_OPERATORI", List.of(guasto, riuscito), marcatore);
+
+        List<Map<String, Object>> esauriti = esaurisciTentativi(banco, id, guasto, riuscito);
+
+        // Il Banco vede l'email non partita, distinta dall'invio in app che resta a entrambi.
+        assertEquals("NON_RIUSCITO", statoDi(esauriti, guasto));
+        assertEquals(TENTATIVI_MASSIMI, tentativiDi(esauriti, guasto));
+        assertEquals("INVIATO", statoDi(esauriti, riuscito));
+        assertEquals(TENTATIVI_MASSIMI, posta.rifiutatePer(guasto.email()), "un rifiuto del server per tentativo");
+        assertEquals(List.of(), posta.per(guasto.email()));
+        assertEquals("Titolo " + marcatore, json(api(guasto, get(CONSULTA, id)), 200).get("titolo"),
+                "la comunicazione resta consultabile dal destinatario non raggiunto via email");
+        assertEquals(2, ((Number) json(api(banco, get(CONSULTA, id)), 200).get("destinatari")).intValue());
+        assertEquals(ids(List.of(guasto, riuscito)), riscontri(banco, id).stream()
+                .map(riscontro -> riscontro.get("destinatarioId")).collect(Collectors.toSet()));
+
+        posta.ripristinaPer(guasto.email());
+        Effetti prima = effetti(guasto, riuscito);
+        assertEquals(Map.of(guasto.id(), 1L, riuscito.id(), 1L), prima.ricevute(),
+                "una sola comunicazione ricevuta da ciascun destinatario riservato");
+        assertEquals(Map.of(guasto.id(), 1L, riuscito.id(), 1L), prima.notifiche(), "una notifica per destinatario");
+        assertEquals(Map.of(guasto.id(), 0, riuscito.id(), 1), prima.email());
+
+        Map<String, Object> primaRipetizione = json(api(banco, post(RIPETIZIONE, id)), 200);
+        assertEquals(1, ((Number) primaRipetizione.get("rimessiInCoda")).intValue(), "l'avviso non riuscito torna in coda");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> rimessi = (List<Map<String, Object>>) primaRipetizione.get("avvisi");
+        assertEquals("IN_CODA", statoDi(rimessi, guasto));
+        assertEquals(0, tentativiDi(rimessi, guasto), "un nuovo giro di tentativi");
+        assertEquals("INVIATO", statoDi(rimessi, riuscito), "l'avviso già riuscito resta com'è");
+
+        List<Map<String, Object>> consegnati = attendiAvvisi(banco, id,
+                elenco -> "INVIATO".equals(statoDi(elenco, guasto)));
+        assertEquals(1, tentativiDi(consegnati, guasto));
+        List<Email> ricevute = posta.per(guasto.email());
+        assertEquals(1, ricevute.size(), "una email al destinatario prima non raggiunto");
+        assertEquals(List.of(guasto.email()), ricevute.get(0).to());
+        assertEquals(List.of(guasto.email()), ricevute.get(0).consegna());
+
+        Map<String, Object> secondaRipetizione = json(api(banco, post(RIPETIZIONE, id)), 200);
+        assertEquals(0, ((Number) secondaRipetizione.get("rimessiInCoda")).intValue(), "nulla da recuperare");
+
+        Map<UUID, Integer> emailAttese = new LinkedHashMap<>(prima.email());
+        emailAttese.put(guasto.id(), 1);
+        restaUguale(() -> effetti(guasto, riuscito),
+                new Effetti(prima.ricevute(), prima.notifiche(), emailAttese, prima.rifiutate()),
+                "una sola comunicazione, una notifica per destinatario e una sola email per ciascuno");
+    }
+
+    @Test
+    @DisplayName("CA-03 · senza avvisi falliti la ripetizione, chiesta due volte, non recupera nulla e non crea una "
+            + "seconda comunicazione né duplica notifiche in app o email già riuscite")
     void ripetizioneDueVolteSenzaDuplicati() throws Exception {
         avvisiEmail();
         Account banco = scenario.banco();
@@ -372,7 +456,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         UUID id = invia(banco, "GRUPPO_OPT_E_OPERATORI", List.of(guasto, riuscito), marcatore());
         attendiAvvisi(banco, id, elenco -> elenco.size() == 2 && "INVIATO".equals(statoDi(elenco, riuscito))
                 && tentativiDi(elenco, guasto) >= 1);
-        Effetti prima = effetti(banco, id, guasto, riuscito);
+        Effetti prima = effetti(guasto, riuscito);
 
         for (int volta = 1; volta <= 2; volta++) {
             Map<String, Object> ripetizione = json(api(banco, post(RIPETIZIONE, id)), 200);
@@ -384,7 +468,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
             assertEquals("INVIATO", statoDi(avvisi, riuscito), "l'avviso già riuscito resta com'è");
         }
 
-        restaUguale(() -> effetti(banco, id, guasto, riuscito), prima,
+        restaUguale(() -> effetti(guasto, riuscito), prima,
                 "comunicazioni, notifiche ed email invariate dopo due ripetizioni");
     }
 
@@ -401,7 +485,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         UUID id = invia(banco, "GRUPPO_OPT_E_OPERATORI", List.of(opt, operatore), marcatore());
         attendiAvvisi(banco, id, elenco -> elenco.size() == 2 && "INVIATO".equals(statoDi(elenco, operatore))
                 && tentativiDi(elenco, opt) >= 1);
-        Effetti prima = effetti(banco, id, opt, operatore);
+        Effetti prima = effetti(opt, operatore);
         http.richiediEndpointConsegnato(get(AVVISI, id).accept(MediaType.APPLICATION_JSON));
         http.richiediEndpointConsegnato(post(RIPETIZIONE, id).accept(MediaType.APPLICATION_JSON));
 
@@ -427,7 +511,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
                 assertDiniegoSenzaCorpo(api(chi, post(RIPETIZIONE, id)));
             }
         }
-        assertEquals(prima, effetti(banco, id, opt, operatore), "nessun effetto su comunicazioni, notifiche ed email");
+        assertEquals(prima, effetti(opt, operatore), "nessun effetto su comunicazioni, notifiche ed email");
     }
 
     @Test
@@ -440,14 +524,14 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         Account estraneo = scenario.optRichiedente();
         UUID id = invia(banco, "GRUPPO_OPT_E_OPERATORI", List.of(opt, operatore), marcatore());
         attendiAvvisi(banco, id, tuttiTrattati());
-        Effetti prima = effetti(banco, id, opt, operatore);
+        Effetti prima = effetti(opt, operatore);
 
         for (Account chi : List.of(opt, operatore, estraneo)) {
             assertNegato(() -> avvisi.elenco(chi.identita(), id));
             assertNegato(() -> avvisi.ripeti(chi.identita(), id));
         }
         assertEquals(2, avvisi.elenco(banco.identita(), id).size(), "controllo positivo: il Banco legge gli avvisi");
-        assertEquals(prima, effetti(banco, id, opt, operatore), "nessun effetto dai tentativi negati");
+        assertEquals(prima, effetti(opt, operatore), "nessun effetto dai tentativi negati");
     }
 
     @Test
@@ -608,6 +692,53 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         return ultimi;
     }
 
+    /**
+     * Porta l'avviso del destinatario guasto fino a {@code NON_RIUSCITO}: dopo ogni tentativo registrato fa avanzare
+     * l'orologio oltre l'attesa e aspetta il tentativo successivo, controllando che ognuno sia registrato. Un solo
+     * avanzamento rende dovuto al più un tentativo, perché l'esito registrato fissa il successivo dopo una nuova attesa.
+     */
+    private List<Map<String, Object>> esaurisciTentativi(Account banco, UUID id, Account guasto, Account riuscito)
+            throws Exception {
+        List<Map<String, Object>> avvisi = attendiAvvisi(banco, id, elenco -> elenco.size() == 2
+                && "INVIATO".equals(statoDi(elenco, riuscito)) && tentativoRegistrato(elenco, guasto, 1));
+        for (int tentativo = 2; tentativo <= TENTATIVI_MASSIMI; tentativo++) {
+            int atteso = tentativo;
+            avvisi = attendiAvanzando(banco, id, elenco -> tentativoRegistrato(elenco, guasto, atteso));
+            assertEquals(tentativo, posta.rifiutatePer(guasto.email()), "tentativo " + tentativo + " rifiutato");
+        }
+        return avvisi;
+    }
+
+    /** Il tentativo n-esimo è stato fatto e il suo esito è visibile al Banco: in coda, o non riuscito all'ultimo. */
+    private boolean tentativoRegistrato(List<Map<String, Object>> avvisi, Account guasto, int tentativo) {
+        String stato = tentativo == TENTATIVI_MASSIMI ? "NON_RIUSCITO" : "IN_CODA";
+        return tentativiDi(avvisi, guasto) == tentativo && stato.equals(statoDi(avvisi, guasto))
+                && posta.rifiutatePer(guasto.email()) == tentativo;
+    }
+
+    /**
+     * Fa avanzare l'orologio oltre l'attesa più lunga e aspetta la condizione. Se nel frattempo l'esito del tentativo
+     * precedente è stato registrato dopo l'avanzamento, l'avviso non è ancora dovuto: l'orologio avanza di nuovo.
+     */
+    private List<Map<String, Object>> attendiAvanzando(Account banco, UUID id,
+            Predicate<List<Map<String, Object>>> condizione) throws Exception {
+        long fine = System.nanoTime() + ENTRO.toNanos();
+        long prossimoAvanzamento = 0;
+        List<Map<String, Object>> ultimi = avvisi(banco, id);
+        while (!condizione.test(ultimi)) {
+            if (System.nanoTime() > fine) {
+                fail("tentativo non registrato entro " + ENTRO + ": " + ultimi);
+            }
+            if (System.nanoTime() >= prossimoAvanzamento) {
+                orologio.avanza(OLTRE_L_ATTESA_PIU_LUNGA);
+                prossimoAvanzamento = System.nanoTime() + RIAVANZA_DOPO.toNanos();
+            }
+            Thread.sleep(PASSO.toMillis());
+            ultimi = avvisi(banco, id);
+        }
+        return ultimi;
+    }
+
     private static Map<String, Object> avvisoDi(List<Map<String, Object>> avvisi, Account account) {
         return avvisi.stream().filter(avviso -> account.id().toString().equals(avviso.get("destinatarioId")))
                 .findFirst().orElseThrow(() -> new AssertionError("nessun avviso email per " + account.ruolo()));
@@ -650,32 +781,44 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         return ((Number) json(api(account, get(NON_LETTE)), 200).get("nonLette")).longValue();
     }
 
-    /** Comunicazioni inviate dal Banco del test: l'account è nuovo, quindi il totale è solo suo. */
-    private long comunicazioniInviate(Account banco) throws Exception {
-        return ((Number) json(api(banco, get(INVIATE)), 200).get("totale")).longValue();
+    /**
+     * Comunicazioni ricevute dall'account. Gli account della suite sono nuovi e solo suoi: ricevono soltanto le
+     * comunicazioni del test, quindi il totale è un dato riservato, e una comunicazione in più (anche con un id nuovo)
+     * lo fa crescere.
+     */
+    private long comunicazioniRicevute(Account destinatario) throws Exception {
+        return ((Number) json(api(destinatario, get(RICEVUTE)), 200).get("totale")).longValue();
+    }
+
+    /** Notifiche in app delle comunicazioni dell'account riservato al test, qualunque sia la comunicazione. */
+    private long notificheComunicazioni(Account destinatario) throws Exception {
+        return ((Number) json(api(destinatario, get(NOTIFICHE).param("categoria", "comunicazioni")), 200)
+                .get("totale")).longValue();
     }
 
     /**
-     * Conteggi degli effetti osservabili di una comunicazione del test.
+     * Conteggi degli effetti osservabili per i destinatari riservati di una comunicazione del test.
      *
-     * @param inviate comunicazioni inviate dal Banco del test
-     * @param notifiche notifiche in app della comunicazione, per destinatario
+     * @param ricevute comunicazioni ricevute, per destinatario
+     * @param notifiche notifiche in app delle comunicazioni, per destinatario
      * @param email email accettate dal server di posta, per destinatario
      * @param rifiutate email rifiutate dal server di posta, per destinatario
      */
-    private record Effetti(long inviate, Map<UUID, Long> notifiche, Map<UUID, Integer> email,
+    private record Effetti(Map<UUID, Long> ricevute, Map<UUID, Long> notifiche, Map<UUID, Integer> email,
             Map<UUID, Integer> rifiutate) {}
 
-    private Effetti effetti(Account banco, UUID id, Account... destinatari) throws Exception {
+    private Effetti effetti(Account... destinatari) throws Exception {
+        Map<UUID, Long> ricevute = new LinkedHashMap<>();
         Map<UUID, Long> notifiche = new LinkedHashMap<>();
         Map<UUID, Integer> email = new LinkedHashMap<>();
         Map<UUID, Integer> rifiutate = new LinkedHashMap<>();
         for (Account destinatario : destinatari) {
-            notifiche.put(destinatario.id(), notificheDi(destinatario, id));
+            ricevute.put(destinatario.id(), comunicazioniRicevute(destinatario));
+            notifiche.put(destinatario.id(), notificheComunicazioni(destinatario));
             email.put(destinatario.id(), posta.per(destinatario.email()).size());
             rifiutate.put(destinatario.id(), posta.rifiutatePer(destinatario.email()));
         }
-        return new Effetti(comunicazioniInviate(banco), notifiche, email, rifiutate);
+        return new Effetti(ricevute, notifiche, email, rifiutate);
     }
 
     @FunctionalInterface

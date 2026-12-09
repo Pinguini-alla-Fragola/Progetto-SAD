@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Predicate;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -30,23 +29,25 @@ import jakarta.mail.internet.MimeMessage;
  * {@link JavaMailSender}, che l'autoconfigurazione di Spring Boot non crea quando ne esiste già uno. Il codice di
  * PICUS costruisce e spedisce i messaggi come in esercizio; qui arrivano invece di partire.
  *
- * <p>Registra ogni email accettata (destinatari, oggetto, parti di testo decodificate e numero di allegati) e
- * rifiuta con {@link MailSendException}, come un server SMTP guasto, quelle dirette a un indirizzo dichiarato
- * {@linkplain #guastoPer(String) guasto}. Conta anche i tentativi rifiutati, per verificare che una ripetizione non
- * provochi spedizioni in più. Ogni test usa indirizzi propri, quindi legge solo le email filtrate per indirizzo.</p>
+ * <p>Registra ogni email accettata: il campo {@code To}, la consegna completa ({@code To}, {@code Cc} e
+ * {@code Ccn}, come la vede il trasporto), l'oggetto, le parti di testo decodificate e le parti non testuali. Rifiuta
+ * con {@link MailSendException}, come un server SMTP guasto, le email che raggiungerebbero un indirizzo dichiarato
+ * {@linkplain #guastoPer(String) guasto}, finché non viene {@linkplain #ripristinaPer(String) ripristinato}, e conta i
+ * tentativi rifiutati. Ogni test usa indirizzi propri, quindi legge solo le email filtrate per indirizzo.</p>
  */
 final class PostaDiProvaAvvisi extends JavaMailSenderImpl {
 
     /**
      * Email accettata dal server di prova.
      *
-     * @param destinatari indirizzi {@code To}
+     * @param to indirizzi del campo {@code To}
+     * @param consegna tutti gli indirizzi che la ricevono: {@code To}, {@code Cc} e {@code Ccn}
      * @param oggetto oggetto dell'email
      * @param testi contenuto decodificato delle parti {@code text/*} (testo semplice e HTML)
      * @param file nomi di tutte le parti non testuali, allegate o in linea (per esempio il logo dell'impaginazione)
      * @param allegati nomi delle sole parti con disposizione {@code attachment}
      */
-    record Email(List<String> destinatari, String oggetto, List<String> testi, List<String> file,
+    record Email(List<String> to, List<String> consegna, String oggetto, List<String> testi, List<String> file,
             List<String> allegati) {
 
         /** {@return tutto il testo leggibile dell'email: oggetto e parti di testo} */
@@ -79,14 +80,29 @@ final class PostaDiProvaAvvisi extends JavaMailSenderImpl {
     }
 
     /**
-     * Email accettate per un indirizzo.
+     * Da qui in poi il server accetta di nuovo le email dirette all'indirizzo.
      *
      * @param indirizzo indirizzo sintetico del test
-     * @return email accettate, nell'ordine di arrivo
+     */
+    void ripristinaPer(String indirizzo) {
+        guasti.remove(indirizzo.toLowerCase());
+    }
+
+    /** Il server torna ad accettare tutti gli indirizzi, così un test non lascia guasti a quelli dopo. */
+    void ripristinaTutti() {
+        guasti.clear();
+    }
+
+    /**
+     * Email accettate che raggiungono l'indirizzo, in {@code To}, {@code Cc} o {@code Ccn}.
+     *
+     * @param indirizzo indirizzo sintetico del test
+     * @return email consegnate all'indirizzo, nell'ordine di arrivo
      */
     List<Email> per(String indirizzo) {
-        Predicate<Email> diretta = email -> email.destinatari().stream().anyMatch(indirizzo::equalsIgnoreCase);
-        return accettate.stream().filter(diretta).toList();
+        return accettate.stream()
+                .filter(email -> email.consegna().stream().anyMatch(indirizzo::equalsIgnoreCase))
+                .toList();
     }
 
     /**
@@ -103,7 +119,7 @@ final class PostaDiProvaAvvisi extends JavaMailSenderImpl {
     protected void doSend(MimeMessage[] messaggi, Object[] originali) throws MailException {
         for (MimeMessage messaggio : messaggi) {
             Email email = leggi(messaggio);
-            List<String> guastiColpiti = email.destinatari().stream().map(String::toLowerCase)
+            List<String> guastiColpiti = email.consegna().stream().map(String::toLowerCase)
                     .filter(guasti::contains).toList();
             if (!guastiColpiti.isEmpty()) {
                 guastiColpiti.forEach(indirizzo -> rifiutate.merge(indirizzo, 1, Integer::sum));
@@ -116,22 +132,28 @@ final class PostaDiProvaAvvisi extends JavaMailSenderImpl {
     private static Email leggi(MimeMessage messaggio) {
         try {
             messaggio.saveChanges();
-            List<String> destinatari = new ArrayList<>();
-            Address[] to = messaggio.getRecipients(Message.RecipientType.TO);
-            if (to != null) {
-                for (Address indirizzo : to) {
-                    destinatari.add(((InternetAddress) indirizzo).getAddress());
-                }
-            }
+            List<String> to = indirizzi(messaggio.getRecipients(Message.RecipientType.TO));
+            // Come il trasporto SMTP: To, Cc e Ccn sono tutti destinatari della consegna.
+            List<String> consegna = indirizzi(messaggio.getAllRecipients());
             List<String> testi = new ArrayList<>();
             List<String> file = new ArrayList<>();
             List<String> allegati = new ArrayList<>();
             visita(messaggio, testi, file, allegati);
-            return new Email(List.copyOf(destinatari), messaggio.getSubject(), List.copyOf(testi), List.copyOf(file),
+            return new Email(to, consegna, messaggio.getSubject(), List.copyOf(testi), List.copyOf(file),
                     List.copyOf(allegati));
         } catch (MessagingException | IOException e) {
             throw new MailParseException("email di avviso non leggibile", e);
         }
+    }
+
+    private static List<String> indirizzi(Address[] elenco) {
+        List<String> indirizzi = new ArrayList<>();
+        if (elenco != null) {
+            for (Address indirizzo : elenco) {
+                indirizzi.add(indirizzo instanceof InternetAddress internet ? internet.getAddress() : indirizzo.toString());
+            }
+        }
+        return List.copyOf(indirizzi);
     }
 
     private static void visita(Part parte, List<String> testi, List<String> file, List<String> allegati)

@@ -2,17 +2,21 @@
  * #261 · CA-03, parte del Banco nell'interfaccia: la pagina della comunicazione inviata (/comunicazioni/{id}) mostra
  * l'esito delle email separato dall'invio in app e il pulsante che chiede di nuovo gli avvisi non riusciti.
  *
- * Catena verificata: template renderizzato dal server → modulo pagina-comunicazione.js → dettaglio-comunicazione.js
- * → avvisi-email.js → POST /api/comunicazioni/{id}/avvisi-email/ripetizione. La pagina finta ha gli stessi agganci
- * data-* del template reale, letti dal primo caso. I test Java della suite US-261 verificano via HTTP che la pagina
- * renderizzata carichi il modulo e che le rotte rispondano.
+ * Catena verificata: template renderizzato dal server → modulo d'ingresso pagina-comunicazione.js, eseguito davvero
+ * → dettaglio-comunicazione.js → avvisi-email.js → POST /api/comunicazioni/{id}/avvisi-email/ripetizione. La pagina
+ * finta ha gli stessi agganci data-* del template reale, letti dal primo caso. I test Java della suite US-261
+ * verificano via HTTP che la pagina renderizzata carichi il modulo, che le rotte rispondano e che due richieste di
+ * ripetizione non producano effetti in più.
  *
- * Tecniche: classi di equivalenza sugli stati dell’avviso (NON_RIUSCITO, INVIATO) e idempotenza della
- * ripetizione chiesta due volte. Solo dati sintetici; fetch è simulato.
+ * Tecniche: classi di equivalenza sugli stati dell'avviso (NON_RIUSCITO, INVIATO); transizioni di stato del pulsante
+ * «Invia di nuovo» (visibile → disabilitato con la richiesta in corso → nascosto dopo il successo); un'attivazione
+ * dell'utente è simulata solo su un pulsante visibile e abilitato, come nel browser. Solo dati sintetici; fetch è
+ * simulato.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { setImmediate as prossimoGiro } from 'node:timers/promises';
 import { NodoFinto, OpzioneFinta, OsservatoreFinto } from './supporto/dom-finto.mjs';
 import { avviaComunicazione } from '../../main/resources/static/js/dettaglio-comunicazione.js';
 
@@ -72,20 +76,37 @@ function paginaBanco() {
     };
 }
 
-/** Prepara document, Option, MutationObserver e fetch; le risposte le decide il test per metodo e indirizzo. */
+/** Osservatore delle dimensioni dei campi di testo, che l'avvio della pagina collega. */
+class OsservatoreMisureFinto {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
+/**
+ * Prepara document, window, Option, gli osservatori e fetch; le risposte le decide il test per metodo e indirizzo.
+ * Registra anche gli errori in console, dove l'avvio della pagina scrive le sezioni che non sono partite.
+ */
 function prepara(t, rispondi) {
     const chiamate = [];
+    const errori = [];
     const parti = paginaBanco();
+    const corpo = new NodoFinto('body');
+    corpo.append(parti.pagina);
     const documento = Object.assign(new EventTarget(), {
         activeElement: null,
+        body: corpo,
         createElement: tag => new NodoFinto(tag),
         getElementById: id => (id === 'contenuto' ? parti.pagina : null),
-        querySelector: () => null
+        querySelector: selettore => corpo.querySelector(selettore),
+        querySelectorAll: selettore => corpo.querySelectorAll(selettore)
     });
     for (const [nome, valore] of Object.entries({
         document: documento,
+        window: new EventTarget(),
         Option: OpzioneFinta,
         MutationObserver: OsservatoreFinto,
+        ResizeObserver: OsservatoreMisureFinto,
         fetch: async (url, opzioni = {}) => {
             const metodo = opzioni.method ?? 'GET';
             chiamate.push({ url, metodo, headers: opzioni.headers ?? {} });
@@ -97,14 +118,45 @@ function prepara(t, rispondi) {
         Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
         t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
     }
+    const erroreOriginale = console.error;
+    console.error = (...argomenti) => errori.push(argomenti.map(String).join(' '));
+    t.after(() => { console.error = erroreOriginale; });
     // I timer di rilettura degli avvisi in coda non devono restare attivi a fine test.
     t.after(() => { parti.pagina.isConnected = false; });
-    return Object.assign(parti, { chiamate });
+    return Object.assign(parti, { chiamate, errori });
+}
+
+/** Avvisi della comunicazione con un'email non partita, letti all'apertura della pagina. */
+function serverConEmailNonPartita(altro = () => undefined) {
+    return (url, metodo) => {
+        if (metodo === 'GET' && url === RISCONTRI) return Response.json([OPT, OPERATORE]);
+        if (metodo === 'GET' && url === AVVISI) return Response.json([avviso(OPT, 'NON_RIUSCITO', 5), avviso(OPERATORE, 'INVIATO', 1)]);
+        const risposta = altro(url, metodo);
+        if (risposta) return risposta;
+        throw new Error('richiesta non prevista: ' + metodo + ' ' + url);
+    };
+}
+
+/** Attende, a giri di event loop e con un limite esplicito, che la condizione diventi vera. */
+async function attendi(condizione, descrizione, giri = 500) {
+    for (let giro = 0; giro < giri; giro++) {
+        if (condizione()) return;
+        await prossimoGiro();
+    }
+    assert.fail('condizione non raggiunta: ' + descrizione);
+}
+
+/** Clic dell'utente: nel browser un pulsante nascosto o disabilitato non riceve il clic. */
+function attivaComeUtente(pulsante) {
+    if (pulsante.hidden || pulsante.disabled) return false;
+    pulsante.dispatchEvent({ type: 'click' });
+    return true;
 }
 
 const senzaAggiornamenti = { segui: () => {} };
 const comandi = parti => parti.chiamate.filter(({ metodo }) => metodo !== 'GET');
-const righe = parti => parti.righe.children.map(riga => ({
+const letture = (parti, url) => parti.chiamate.filter(chiamata => chiamata.metodo === 'GET' && chiamata.url === url);
+const righe = parti => (parti.righe?.children ?? []).map(riga => ({
     nome: riga.children[0].children[0].textContent,
     sotto: riga.children[0].children.slice(1).map(figlio => figlio.textContent)
 }));
@@ -112,25 +164,34 @@ const rigaDi = (parti, riscontro) => righe(parti).find(({ nome }) => nome === ri
 const pulsanteRipeti = parti => parti.sezioneEmail.children[1];
 const esitoRipeti = parti => parti.sezioneEmail.children[2];
 
-test('il template renderizzato per il Banco carica il modulo della pagina e ha gli agganci degli esiti email', () => {
+test('il modulo d’ingresso della pagina, eseguito, legge gli avvisi email e mostra l’esito accanto alle conferme', async t => {
     const html = readFileSync(TEMPLATE, 'utf8');
-    assert.match(html, /<script th:src="@\{\/js\/pagina-comunicazione\.js\}" type="module"><\/script>/);
+    assert.match(html, /<script th:src="@\{\/js\/pagina-comunicazione\.js\}" type="module"><\/script>/,
+        'il template renderizzato carica il modulo d’ingresso');
     for (const aggancio of AGGANCI_BANCO) {
         assert.match(html, new RegExp(`\\s${aggancio}[\\s>=]`), `aggancio ${aggancio} nel template`);
     }
     assert.match(html, /<li th:if="\$\{banco\}" data-avviso-email hidden>/, '«Avviso anche via email» solo al Banco');
     assert.match(html, /<section th:if="\$\{banco\}"[^>]*data-conferme/, 'conferme ed esiti email solo al Banco');
-    const modulo = readFileSync(MODULO_PAGINA, 'utf8');
-    assert.match(modulo, /import \{ avviaComunicazione \} from '\.\/dettaglio-comunicazione\.js';/);
-    assert.match(modulo, /avviaPagina\([^)]*avviaComunicazione\)/, 'il modulo avvia il dettaglio della comunicazione');
+    const parti = prepara(t, serverConEmailNonPartita());
+
+    // Una nuova istanza del modulo d'ingresso: il suo codice di primo livello avvia la pagina come nel browser.
+    await import(`${MODULO_PAGINA.href}?avvio=${Date.now()}-${Math.random()}`);
+
+    await attendi(() => letture(parti, AVVISI).length === 1, 'richiesta degli avvisi email');
+    await attendi(() => parti.numero.textContent === '0 di 2' && rigaDi(parti, OPT)?.sotto.length === 2,
+        'conferme e destinatari mostrati');
+    assert.equal(letture(parti, RISCONTRI).length, 1, 'riscontri letti all’avvio');
+    assert.deepEqual(rigaDi(parti, OPT).sotto, ['OPT · Comune sintetico', 'Email di avviso non inviata']);
+    assert.equal(parti.sezioneEmail.hidden, false);
+    assert.equal(parti.sezioneEmail.children[0].textContent, '1 email di avviso non è partita.');
+    assert.equal(pulsanteRipeti(parti).hidden, false);
+    assert.deepEqual(comandi(parti), [], 'aprire la pagina non spedisce nulla');
+    assert.deepEqual(parti.errori.filter(riga => riga.includes('Avvio non riuscito')), [], 'tutte le sezioni partite');
 });
 
 test('email non partita: l’invio in app resta a tutti i destinatari e l’esito email è mostrato a parte', async t => {
-    const parti = prepara(t, (url, metodo) => {
-        if (metodo === 'GET' && url === RISCONTRI) return Response.json([OPT, OPERATORE]);
-        if (metodo === 'GET' && url === AVVISI) return Response.json([avviso(OPT, 'NON_RIUSCITO', 5), avviso(OPERATORE, 'INVIATO', 1)]);
-        throw new Error('richiesta non prevista: ' + metodo + ' ' + url);
-    });
+    const parti = prepara(t, serverConEmailNonPartita());
 
     await avviaComunicazione(undefined, senzaAggiornamenti);
 
@@ -146,36 +207,34 @@ test('email non partita: l’invio in app resta a tutti i destinatari e l’esit
     assert.deepEqual(comandi(parti), [], 'aprire la pagina non spedisce nulla');
 });
 
-test('«Invia di nuovo» produce la POST di ripetizione con CSRF; chiesto due volte non invia altre comunicazioni', async t => {
-    let ripetizioni = 0;
-    const parti = prepara(t, (url, metodo) => {
-        if (metodo === 'GET' && url === RISCONTRI) return Response.json([OPT, OPERATORE]);
-        if (metodo === 'GET' && url === AVVISI) return Response.json([avviso(OPT, 'NON_RIUSCITO', 5), avviso(OPERATORE, 'INVIATO', 1)]);
-        if (metodo === 'POST' && url === RIPETIZIONE) {
-            ripetizioni++;
-            return Response.json({
-                rimessiInCoda: ripetizioni === 1 ? 1 : 0,
-                avvisi: [avviso(OPT, ripetizioni === 1 ? 'IN_CODA' : 'INVIATO', ripetizioni === 1 ? 0 : 1), avviso(OPERATORE, 'INVIATO', 1)]
-            });
-        }
-        throw new Error('richiesta non prevista: ' + metodo + ' ' + url);
-    });
+test('«Invia di nuovo»: una POST con CSRF, pulsante disabilitato finché risponde, poi esito e pulsante nascosto', async t => {
+    const sospese = [];
+    const parti = prepara(t, serverConEmailNonPartita((url, metodo) => {
+        if (metodo !== 'POST' || url !== RIPETIZIONE) return undefined;
+        return new Promise(rilascia => sospese.push(() => rilascia(Response.json({
+            rimessiInCoda: 1, avvisi: [avviso(OPT, 'IN_CODA', 0), avviso(OPERATORE, 'INVIATO', 1)]
+        }))));
+    }));
     await avviaComunicazione(undefined, senzaAggiornamenti);
+    const pulsante = pulsanteRipeti(parti);
 
-    await pulsanteRipeti(parti).dispatch('click');
+    assert.equal(attivaComeUtente(pulsante), true, 'il pulsante visibile e abilitato riceve il clic');
+    await attendi(() => sospese.length === 1, 'POST di ripetizione partita');
 
-    assert.deepEqual(comandi(parti).map(({ metodo, url }) => `${metodo} ${url}`), [`POST ${RIPETIZIONE}`]);
+    assert.equal(pulsante.disabled, true, 'pulsante disabilitato mentre la richiesta è in corso');
+    assert.equal(esitoRipeti(parti).textContent, 'Nuovo invio in corso…');
+    attivaComeUtente(pulsante);
+    for (let giro = 0; giro < 20; giro++) await prossimoGiro();
+    assert.deepEqual(comandi(parti).map(({ metodo, url }) => `${metodo} ${url}`), [`POST ${RIPETIZIONE}`],
+        'una seconda attivazione durante la richiesta non ne genera un’altra');
     assert.equal(comandi(parti)[0].headers['X-CSRF-TOKEN'], 'csrf-sintetico');
-    assert.equal(esitoRipeti(parti).textContent, '1 email rimessa in coda.');
-    assert.equal(pulsanteRipeti(parti).hidden, true, 'nessun avviso da ripetere dopo la richiesta');
+
+    sospese[0]();
+    await attendi(() => esitoRipeti(parti).textContent === '1 email rimessa in coda.', 'esito della ripetizione');
+
+    assert.equal(pulsante.hidden, true, 'nessun avviso da ripetere dopo la richiesta');
+    assert.equal(pulsante.disabled, false);
     assert.deepEqual(rigaDi(parti, OPT).sotto, ['OPT · Comune sintetico'], 'l’errore sparisce con l’avviso in coda');
     assert.equal(parti.numero.textContent, '0 di 2', 'la ripetizione non tocca invio in app e conferme');
-
-    await pulsanteRipeti(parti).dispatch('click');
-
-    assert.deepEqual(comandi(parti).map(({ metodo, url }) => `${metodo} ${url}`), [`POST ${RIPETIZIONE}`, `POST ${RIPETIZIONE}`],
-        'solo la ripetizione: nessun nuovo invio di comunicazione');
-    assert.equal(esitoRipeti(parti).textContent, 'Nessuna email da inviare di nuovo.');
-    assert.equal(parti.numero.textContent, '0 di 2');
-    assert.equal(rigaDi(parti, OPERATORE).sotto.includes('Email di avviso non inviata'), false);
+    assert.equal(comandi(parti).length, 1, 'solo la ripetizione: nessun nuovo invio di comunicazione');
 });
