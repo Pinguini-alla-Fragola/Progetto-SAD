@@ -183,6 +183,15 @@ class BurndownForecastTests(unittest.TestCase):
                 self.assertIn(previsione, svg)
 
 
+PROJECT = "PVT_picus"
+
+
+def eventi_stato(eventi):
+    """Eventi di stato come li restituisce GitHub: (istante, prima, dopo) nel Project letto, oppure con il Project."""
+    return [{"createdAt": e[0], "previousStatus": e[1], "status": e[2],
+             "project": {"id": e[3] if len(e) > 3 else PROJECT}} for e in eventi]
+
+
 class BurndownStoricoTests(unittest.TestCase):
     """Stato di completamento personalizzato (#499) e data di completamento dallo storico (#500)."""
 
@@ -191,16 +200,19 @@ class BurndownStoricoTests(unittest.TestCase):
         n = node("Task", points=8)
         n["fieldValues"]["nodes"][1]["name"] = stato_ora
         n["content"]["closedAt"] = chiusa
-        n["content"]["timelineItems"] = {"nodes": [
-            {"createdAt": istante, "previousStatus": prima, "status": dopo} for istante, prima, dopo in eventi]}
+        n["content"]["timelineItems"] = {"nodes": eventi_stato(eventi)}
         return n
 
-    def residui(self, nodo, cfg, giorni):
-        risposta = {"data": {"organization": {"projectV2": {"items": {
-            "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [nodo]}}}}}
+    @staticmethod
+    def risposta_project(nodo):
+        return io.BytesIO(json.dumps({"data": {"organization": {"projectV2": {"id": PROJECT, "items": {
+            "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [nodo]}}}}}).encode())
+
+    def residui(self, nodo, cfg, giorni, altre_risposte=()):
         with mock.patch.object(burndown.urllib.request, "urlopen",
-                               return_value=io.BytesIO(json.dumps(risposta).encode())):
+                               side_effect=[self.risposta_project(nodo), *altre_risposte]) as urlopen:
             task = burndown.scarica_dati(cfg)[ITERATION["title"]]["task"][0]
+        self.richieste = [json.loads(chiamata.args[0].data) for chiamata in urlopen.call_args_list]
         return [burndown.residuo(task, datetime(2026, 10, g, 12, tzinfo=burndown.UTC)) for g in giorni]
 
     def test_lo_stato_di_completamento_configurato_vale_done_anche_nello_storico(self):
@@ -231,6 +243,29 @@ class BurndownStoricoTests(unittest.TestCase):
     def test_senza_storico_vale_ancora_la_chiusura_dell_issue(self):
         nodo = self.con_storico("Done", [], chiusa="2026-10-20T10:00:00Z")
         self.assertEqual(self.residui(nodo, CFG, [19, 21]), [8, 0])
+
+    def test_contano_solo_i_cambi_di_stato_di_questo_project(self):
+        nodo = self.con_storico("Done", [("2026-10-19T10:00:00Z", "In progress", "In review"),
+                                         ("2026-10-20T10:00:00Z", "In review", "Done", "PVT_altro"),
+                                         ("2026-10-23T10:00:00Z", "In review", "Done")],
+                                chiusa="2026-10-20T11:00:00Z")
+        self.assertEqual(self.residui(nodo, CFG, [18, 21, 22, 24]), [4, 2, 2, 0])
+        self.assertIn("project { id }", self.richieste[0]["query"])
+
+    def test_legge_anche_gli_eventi_oltre_la_prima_pagina(self):
+        nodo = self.con_storico("Done", [("2026-10-19T10:00:00Z", "In progress", "In review")],
+                                chiusa="2026-10-20T11:00:00Z")
+        nodo["content"]["id"] = "I_task"
+        nodo["content"]["timelineItems"]["pageInfo"] = {"hasNextPage": True, "endCursor": "pagina-1"}
+        seconda = {"data": {"node": {"timelineItems": {
+            "pageInfo": {"hasNextPage": False, "endCursor": None},
+            "nodes": eventi_stato([("2026-10-20T10:00:00Z", "In review", "Done", "PVT_altro"),
+                                   ("2026-10-23T10:00:00Z", "In review", "Done")])}}}}
+
+        residui = self.residui(nodo, CFG, [18, 21, 24], [io.BytesIO(json.dumps(seconda).encode())])
+
+        self.assertEqual(residui, [4, 2, 0])
+        self.assertEqual(self.richieste[1]["variables"], {"id": "I_task", "after": "pagina-1"})
 
 
 class BurndownSprintFuturoTests(unittest.TestCase):

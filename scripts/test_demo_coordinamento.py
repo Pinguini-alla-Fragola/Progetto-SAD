@@ -77,17 +77,34 @@ class FixtureCoordinamento(unittest.TestCase):
     def setUp(self):
         self.sql = (doctor.RADICE / "scripts/db/demo-coordinamento.sql").read_text(encoding="utf-8")
 
-    def test_modifiche_e_controlli_solo_al_primo_caricamento(self):
+    def parti(self):
         prima, resto = self.sql.split("\\if :carica_coordinamento\n")
-        applicazione, gia_caricata = resto.split("\\else\n")
+        applicazione, resto = resto.split("\\elif :registra_volume_esistente\n")
+        registrazione, gia_caricata = resto.split("\\else\n")
+        return prima, applicazione, registrazione, gia_caricata
+
+    def test_modifiche_e_controlli_solo_al_primo_caricamento(self):
+        prima, applicazione, registrazione, gia_caricata = self.parti()
         self.assertIn("picus_demo.fixture where nome = 'coordinamento-v1'", prima)
-        self.assertIn(") as carica_coordinamento \\gset", prima)
+        self.assertIn("as carica_coordinamento", prima)
         for istruzione in ("insert into", "update ", "raise exception"):
             self.assertNotIn(istruzione, prima)
             self.assertNotIn(istruzione, gia_caricata)
             self.assertIn(istruzione, applicazione)
         self.assertTrue(applicazione.rstrip().endswith("insert into picus_demo.fixture (nome) values ('coordinamento-v1');"))
         self.assertEqual(gia_caricata.split("\n")[-3:], ["\\endif", "commit;", ""])
+
+    def test_volume_inizializzato_senza_marcatore_conserva_i_valori(self):
+        prima, applicazione, registrazione, _ = self.parti()
+        # La versione precedente lasciava sempre l'offerta M01 di OPT B, che PICUS non cancella mai.
+        self.assertIn("join utenze_account a on a.id = o.opt_id and a.email = 'opt-b@picus.test'", prima)
+        self.assertIn("m.codice = 'M01') as gia_inizializzato", prima)
+        self.assertIn("senza_marcatore and not gia_inizializzato as carica_coordinamento", prima)
+        self.assertIn("senza_marcatore and gia_inizializzato as registra_volume_esistente", prima)
+        for istruzione in ("update ", "raise exception", "catalogo_", "utenze_"):
+            self.assertNotIn(istruzione, registrazione)
+        self.assertEqual([riga for riga in registrazione.splitlines() if not riga.startswith("\\echo")],
+                         ["insert into picus_demo.fixture (nome) values ('coordinamento-v1');"])
 
 
 class Avvio(unittest.TestCase):
