@@ -206,14 +206,9 @@ class CatalogoBanco {
         }
     }
 
-    salvaBozza(id, form) {
-        this.bozze.set(id, {
-            codice: form.elements.codice.value,
-            nome: form.elements.nome.value,
-            descrizione: form.elements.descrizione.value,
-            erogabileADistanza: form.elements.erogabileADistanza.checked,
-            attiva: form.elements.attiva.checked
-        });
+    /** La bozza conserva lo stato letto all'apertura: è quello che il server confronta con lo stato salvato. */
+    salvaBozza(misura, form, attivaLetta = this.bozzaDi(misura).attivaLetta) {
+        this.bozze.set(misura.id, { ...valoriEditor(form), attivaLetta });
     }
 
     bozzaDi(misura) {
@@ -222,14 +217,18 @@ class CatalogoBanco {
             nome: misura.dati.nome,
             descrizione: misura.dati.descrizione ?? '',
             erogabileADistanza: Boolean(misura.dati.erogabileADistanza),
-            attiva: Boolean(misura.attiva)
+            attiva: Boolean(misura.attiva),
+            attivaLetta: Boolean(misura.attiva)
         };
     }
 
-    /** Salvataggio della modifica; disattivare una misura attiva chiede conferma. */
+    /**
+     * Salvataggio della modifica; disattivare una misura attiva chiede conferma. Con i dati parte lo stato letto
+     * all'apertura: se un'altra sessione lo ha cambiato nel frattempo, il server non lo riporta indietro (#487).
+     */
     collegaEditor(misura, { editor, btnSalva, btnAnnulla, esitoEditor }) {
-        editor.addEventListener('input', () => this.salvaBozza(misura.id, editor));
-        editor.addEventListener('change', () => this.salvaBozza(misura.id, editor));
+        editor.addEventListener('input', () => this.salvaBozza(misura, editor));
+        editor.addEventListener('change', () => this.salvaBozza(misura, editor));
         btnAnnulla.addEventListener('click', () => {
             this.modificaApertaId = null;
             this.bozze.delete(misura.id);
@@ -239,9 +238,10 @@ class CatalogoBanco {
         editor.addEventListener('submit', async event => {
             event.preventDefault();
             if (salvataggioInCorso) return;
-            const payload = valoriEditor(editor);
+            const { attivaLetta } = this.bozzaDi(misura);
+            const payload = { ...valoriEditor(editor), attivaLetta };
             salvataggioInCorso = true;
-            if (misura.attiva && !payload.attiva && !await this.conferma(misura.dati.codice)) {
+            if (attivaLetta && !payload.attiva && !await this.conferma(misura.dati.codice)) {
                 salvataggioInCorso = false;
                 return;
             }
@@ -256,7 +256,11 @@ class CatalogoBanco {
                 this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
                 await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
-                this.salvaBozza(misura.id, editor);
+                if (causa?.stato === 409 && causa.campi?.attiva) {
+                    // Lo stato salvato è l'opposto di quello letto: il modulo lo mostra e il resto della bozza resta.
+                    editor.elements.attiva.checked = !attivaLetta;
+                    this.salvaBozza(misura, editor, !attivaLetta);
+                } else this.salvaBozza(misura, editor);
                 esitoEditor.classList.add('picus-errore');
                 esitoEditor.textContent = messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.');
                 mostraErroriForm(editor, causa?.campi);
