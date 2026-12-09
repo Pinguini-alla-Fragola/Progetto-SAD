@@ -118,7 +118,8 @@ services:
     networks:
       - localizzazione
 
-  # Costruisce o aggiorna l'indice della Campania; poi va riavviato picus-photon.
+  # Costruisce o aggiorna l'indice della Campania e lo attiva solo se trova la via di prova; poi va riavviato
+  # picus-photon.
   picus-photon-indice:
     profiles: [photon-indice]
     image: picus-demo/photon:1.3.0
@@ -131,6 +132,7 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx1g"
       PHOTON_DUMP_URL: "${PHOTON_DUMP_URL:-https://download1.graphhopper.com/public/europe/italy/photon-dump-italy-1.0-latest.jsonl.zst}"
+      PHOTON_VERIFICA_RICERCA: "${PHOTON_VERIFICA_RICERCA:-via Toledo, Napoli}"
     healthcheck:
       disable: true
     volumes:
