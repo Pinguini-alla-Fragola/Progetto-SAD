@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Assumptions;
  */
 enum CorrezioniAttese {
 
-    /** Decisione 3 della #295: per l'id {@code oscuratore} il nome pubblico è «Oscuramento dati personali (RizzoPII)». */
-    NOME_PUBBLICO_RIZZOPII("#301", "nome pubblico di RizzoPII in stato.json", false);
+    /** Decisione sulla #295 (CapHello, 13:38): per l'id {@code oscuratore} il nome pubblico è «Oscuramento dati personali». */
+    NOME_PUBBLICO_RIZZOPII("#469", "nome pubblico «Oscuramento dati personali» in stato.json", false);
 
     private final String issue;
     private final String descrizione;

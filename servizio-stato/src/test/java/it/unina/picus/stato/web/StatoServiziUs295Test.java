@@ -44,8 +44,8 @@ import it.unina.picus.stato.web.ComponenteFinto.Comportamento;
 class StatoServiziUs295Test {
     private static final List<String> SERVIZI = List.of("picus", "rendicontazione", "oscuratore");
     private static final Duration VALIDITA_PREDEFINITA = Duration.ofMinutes(5);
-    /** Decisione 3 sulla #295. */
-    private static final String NOME_RIZZOPII = "Oscuramento dati personali (RizzoPII)";
+    /** Decisione sulla #295 (CapHello, 13:38), applicata dalla #469: nome pubblico dell'id stabile oscuratore. */
+    private static final String NOME_OSCURAMENTO = "Oscuramento dati personali";
 
     @TempDir
     Path cartella;
@@ -78,7 +78,7 @@ class StatoServiziUs295Test {
     }
 
     @Test
-    @DisplayName("CA-01 · Nome pubblico «Oscuramento dati personali (RizzoPII)» con id stabile oscuratore")
+    @DisplayName("CA-01 · Nome pubblico «Oscuramento dati personali» con id stabile oscuratore")
     void nomePubblicoRizzoPii() {
         CorrezioniAttese.NOME_PUBBLICO_RIZZOPII.richiedi();
         try (var picus = ComponenteFinto.avvia(OPERATIVO);
@@ -92,7 +92,7 @@ class StatoServiziUs295Test {
             soft.assertThat(componente(stato, "picus").get("nome")).isEqualTo("PICUS");
             soft.assertThat(componente(stato, "rendicontazione").get("nome")).isEqualTo("Rendicontazione");
             soft.assertThat(componente(stato, "oscuratore").get("nome")).as("nome pubblico dell'id oscuratore")
-                    .isEqualTo(NOME_RIZZOPII);
+                    .isEqualTo(NOME_OSCURAMENTO);
             soft.assertAll();
         }
     }
