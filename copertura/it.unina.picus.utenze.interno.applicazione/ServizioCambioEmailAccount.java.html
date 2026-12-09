@@ -77,9 +77,9 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
 <span class="fc" id="L77">        account.cambiaEmail(email);</span>
         try {
 <span class="fc" id="L79">            accounts.flush();</span>
-<span class="fc" id="L80">        } catch (DataIntegrityViolationException e) {</span>
+<span class="nc" id="L80">        } catch (DataIntegrityViolationException e) {</span>
             // Un altro account ha preso lo stesso indirizzo nello stesso momento: lo dice l'indice unico.
-<span class="fc" id="L82">            throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
+<span class="nc" id="L82">            throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
 <span class="fc" id="L83">        }</span>
 <span class="fc" id="L84">        Instant ora = Instant.now(clock);</span>
 <span class="fc" id="L85">        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);</span>

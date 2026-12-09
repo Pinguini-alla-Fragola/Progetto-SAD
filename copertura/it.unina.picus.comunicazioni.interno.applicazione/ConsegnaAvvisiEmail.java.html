@@ -123,10 +123,10 @@ class ConsegnaAvvisiEmail {
     }
 
     private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (!coda.registraEsito(avviso, esito, clock.instant())) {</span>
-<span class="fc" id="L127">            LOG.warn(&quot;Esito dell'avviso email non registrato perché la riserva è scaduta &quot;</span>
-<span class="fc" id="L128">                    + &quot;(comunicazioneId={}, destinatarioId={})&quot;, avviso.comunicazioneId(), avviso.destinatarioId());</span>
-<span class="fc" id="L129">            return;</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (!coda.registraEsito(avviso, esito, clock.instant())) {</span>
+<span class="nc" id="L127">            LOG.warn(&quot;Esito dell'avviso email non registrato perché la riserva è scaduta &quot;</span>
+<span class="nc" id="L128">                    + &quot;(comunicazioneId={}, destinatarioId={})&quot;, avviso.comunicazioneId(), avviso.destinatarioId());</span>
+<span class="nc" id="L129">            return;</span>
         }
 <span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {</span>
 <span class="nc" id="L132">            LOG.warn(&quot;Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})&quot;,</span>
