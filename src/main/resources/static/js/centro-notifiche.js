@@ -342,7 +342,6 @@ class CentroNotifiche {
         const { vista } = this;
         const filtro = vista ?? this.filtro();
         const ultima = vista ? this.pagina : 0;
-        const focus = this.focusNelPannello();
         try {
             const pagine = await this.leggiPagine(filtro, ultima, { automatica });
             const comuni = await this.leggiComuni(pagine.elementi);
@@ -350,6 +349,8 @@ class CentroNotifiche {
                 this.rimandaRilettura(automatica);
                 return;
             }
+            // Il focus si legge adesso, non all'inizio della lettura: nel frattempo chi legge può averlo spostato.
+            const focus = this.focusNelPannello();
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: ultima, aggiungi: false });
             this.ripristinaFocus(focus, righe);
         } finally {
