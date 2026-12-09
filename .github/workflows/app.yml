@@ -1,0 +1,336 @@
+name: App desktop e mobile
+
+# Installer delle app che aprono PICUS: app/desktop (Electron: Windows, macOS, Linux) e app/mobile
+# (Capacitor: Android, iOS). Le app caricano il sito, quindi un aggiornamento di PICUS non richiede
+# nuovi installer: servono solo quando cambia il codice in app/.
+#
+# - Pull request che tocca app/: costruisce tutto e lascia gli installer come artefatti da provare.
+# - Tag app-vX.Y.Z (numeri da 0 a 99): pubblica la release app-vX.Y.Z e rifà la release fissa
+#   «app-ultima», da cui le app installate controllano e scaricano gli aggiornamenti.
+#   L'APK si firma con la chiave del team: secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD (vedi docs/app-desktop-e-mobile.md).
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/app.yml'
+  push:
+    tags: ['app-v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  versione:
+    name: Versione delle app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      versione: ${{ steps.versione.outputs.versione }}
+      rilascio: ${{ steps.versione.outputs.rilascio }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ricava la versione dal tag o da package.json
+        id: versione
+        shell: bash
+        env:
+          RIFERIMENTO: ${{ github.ref }}
+        run: |
+          if [[ "$RIFERIMENTO" == refs/tags/app-v* ]]; then
+            versione="${RIFERIMENTO#refs/tags/app-v}"
+            rilascio=true
+          else
+            versione="$(node -p "require('./app/desktop/package.json').version")"
+            rilascio=false
+          fi
+          # Android ricava il versionCode da X.Y.Z come X*10000 + Y*100 + Z.
+          if [[ ! "$versione" =~ ^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+            echo "::error::La versione deve essere X.Y.Z con numeri da 0 a 99 (tag app-vX.Y.Z)."
+            exit 1
+          fi
+          echo "versione=$versione" >> "$GITHUB_OUTPUT"
+          echo "rilascio=$rilascio" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    name: Desktop (${{ matrix.nome }})
+    needs: versione
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: Windows
+            os: windows-latest
+            destinazione: --win
+          - nome: macOS
+            os: macos-latest
+            destinazione: --mac
+          - nome: Linux
+            os: ubuntu-latest
+            destinazione: --linux
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/desktop
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Imposta la versione
+        run: npm version "$VERSIONE" --no-git-tag-version --allow-same-version
+
+      - name: Test
+        run: npm test
+
+      - name: Costruisci gli installer
+        env:
+          DESTINAZIONE: ${{ matrix.destinazione }}
+        run: |
+          npm run prepara
+          npx electron-builder "$DESTINAZIONE" --publish never
+
+      - name: Conserva gli installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.nome }}
+          path: |
+            app/desktop/dist/PICUS-*
+            app/desktop/dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android
+    needs: versione
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/mobile
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+      RILASCIO: ${{ needs.versione.outputs.rilascio }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verifica il Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Configura Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Configura Java 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepara il progetto Android
+        run: |
+          npm ci
+          npm version "$VERSIONE" --no-git-tag-version --allow-same-version
+          npm run prepara
+          npx cap sync android
+
+      - name: Costruisci l'APK di prova
+        if: env.RILASCIO != 'true'
+        working-directory: app/mobile/android
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p "$RUNNER_TEMP/android"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android-prova.apk"
+
+      - name: Costruisci e firma l'APK
+        if: env.RILASCIO == 'true'
+        working-directory: app/mobile/android
+        env:
+          ARCHIVIO_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PICUS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PICUS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PICUS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$ARCHIVIO_BASE64" || -z "$PICUS_ANDROID_KEY_ALIAS" ]]; then
+            echo "::error::Mancano i secret della chiave Android: vedi docs/app-desktop-e-mobile.md."
+            exit 1
+          fi
+          export PICUS_ANDROID_KEYSTORE="$RUNNER_TEMP/picus-android.jks"
+          printf '%s' "$ARCHIVIO_BASE64" | base64 --decode > "$PICUS_ANDROID_KEYSTORE"
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$PICUS_ANDROID_KEYSTORE"
+          mkdir -p "$RUNNER_TEMP/android"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android.apk"
+
+      # L'impronta va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito e abilita le passkey.
+      - name: Mostra l'impronta del certificato
+        if: env.RILASCIO == 'true'
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          impronta="$("$apksigner" verify --print-certs ./*.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          formattata="$(echo "$impronta" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')"
+          echo "Impronta SHA-256 del certificato: $formattata"
+          echo "Impronta SHA-256 del certificato dell'APK: \`$formattata\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserva l'APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: ${{ runner.temp }}/android/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS (non firmata)
+    needs: versione
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/mobile
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Prepara il progetto iOS
+        run: |
+          npm ci
+          npm version "$VERSIONE" --no-git-tag-version --allow-same-version
+          npm run prepara
+          npx cap sync ios
+
+      # Senza firma: Sideloadly, AltStore o Xcode la firmano con l'Apple ID di chi la installa.
+      - name: Costruisci l'app non firmata
+        run: |
+          IFS=. read -r maggiore minore correzione <<< "$VERSIONE"
+          codice=$((10#$maggiore * 10000 + 10#$minore * 100 + 10#$correzione))
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derivati" \
+            MARKETING_VERSION="$VERSIONE" CURRENT_PROJECT_VERSION="$codice" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p "$RUNNER_TEMP/ios/Payload"
+          cp -R "$RUNNER_TEMP/derivati/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/ios/Payload/"
+          cd "$RUNNER_TEMP/ios"
+          zip -qry "PICUS-$VERSIONE-ios-non-firmata.ipa" Payload
+          rm -rf Payload
+
+      - name: Conserva l'IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios
+          path: ${{ runner.temp }}/ios/*.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Pubblica le release
+    needs: [versione, desktop, android, ios]
+    if: needs.versione.outputs.rilascio == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Recupera gli installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/app
+          merge-multiple: true
+
+      # versione.json dice alle app (Mac e Android) quale file scaricare per la nuova versione.
+      - name: Scrivi versione.json
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys
+          versione = os.environ['VERSIONE']
+          schemi = {
+              'windows-x64': f'PICUS-{versione}-windows-*.exe',
+              'mac-arm64': f'PICUS-{versione}-mac-arm64.dmg',
+              'mac-x64': f'PICUS-{versione}-mac-x64.dmg',
+              'linux-x64-appimage': f'PICUS-{versione}-linux-*.AppImage',
+              'linux-x64-deb': f'PICUS-{versione}-linux-*.deb',
+              'android': f'PICUS-{versione}-android.apk',
+              'ios': f'PICUS-{versione}-ios-non-firmata.ipa',
+          }
+          file = {}
+          for chiave, schema in schemi.items():
+              trovati = glob.glob(schema)
+              if len(trovati) != 1:
+                  sys.exit(f'Atteso un solo file per {chiave} ({schema}), trovati: {trovati}')
+              file[chiave] = trovati[0]
+          with open('versione.json', 'w', encoding='utf-8') as uscita:
+              json.dump({'versione': versione, 'file': file}, uscita, indent=2)
+              uscita.write('\n')
+          PY
+          cat versione.json
+
+      - name: Pubblica app-v${{ needs.versione.outputs.versione }} e rifai app-ultima
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          note="Installer delle app PICUS $VERSIONE. Istruzioni: docs/app-desktop-e-mobile.md."
+          gh release create "app-v$VERSIONE" ./* --verify-tag --latest=false \
+            --title "App PICUS $VERSIONE" --notes "$note"
+          if gh release view app-ultima > /dev/null 2>&1; then
+            gh release delete app-ultima --cleanup-tag --yes
+          fi
+          gh release create app-ultima ./* --target "$COMMIT" --latest=false \
+            --title "App PICUS, ultima versione ($VERSIONE)" \
+            --notes "$note Le app installate si aggiornano da questa release."
