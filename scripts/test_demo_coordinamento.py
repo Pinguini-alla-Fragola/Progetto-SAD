@@ -71,6 +71,25 @@ class FileCompose(unittest.TestCase):
         self.assertEqual(comando[-5:], ["--profile", "*", "down", "--timeout", "45"])
         self.assertNotIn("--volumes", comando)
 
+class FixtureCoordinamento(unittest.TestCase):
+    """La fixture della demo si applica una sola volta per volume (#497)."""
+
+    def setUp(self):
+        self.sql = (doctor.RADICE / "scripts/db/demo-coordinamento.sql").read_text(encoding="utf-8")
+
+    def test_modifiche_e_controlli_solo_al_primo_caricamento(self):
+        prima, resto = self.sql.split("\\if :carica_coordinamento\n")
+        applicazione, gia_caricata = resto.split("\\else\n")
+        self.assertIn("picus_demo.fixture where nome = 'coordinamento-v1'", prima)
+        self.assertIn(") as carica_coordinamento \\gset", prima)
+        for istruzione in ("insert into", "update ", "raise exception"):
+            self.assertNotIn(istruzione, prima)
+            self.assertNotIn(istruzione, gia_caricata)
+            self.assertIn(istruzione, applicazione)
+        self.assertTrue(applicazione.rstrip().endswith("insert into picus_demo.fixture (nome) values ('coordinamento-v1');"))
+        self.assertEqual(gia_caricata.split("\n")[-3:], ["\\endif", "commit;", ""])
+
+
 class Avvio(unittest.TestCase):
     def test_menu_consente_di_attivare_le_opzioni_della_demo(self):
         with mock.patch("builtins.input", side_effect=["3", "1", "s", "s"]), redirect_stdout(StringIO()) as uscita:
