@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class AppAndroid {
 
-    private static final Pattern PACCHETTO = Pattern.compile("[a-zA-Z]\\w*(\\.[a-zA-Z]\\w*)+");
-    private static final Pattern IMPRONTA = Pattern.compile("\\p{XDigit}{2}(:\\p{XDigit}{2}){31}");
+    private static final Pattern FORMATO_PACCHETTO = Pattern.compile("[a-zA-Z]\\w*+(?:\\.[a-zA-Z]\\w*+)++");
+    private static final Pattern FORMATO_IMPRONTA = Pattern.compile("\\p{XDigit}{2}(:\\p{XDigit}{2}){31}");
     private static final String PREFISSO_ORIGINE = "android:apk-key-hash:";
 
     private final String pacchetto;
@@ -30,7 +30,7 @@ public class AppAndroid {
     public AppAndroid(@Value("${picus.app-android.pacchetto:it.unina.picus.app}") String pacchetto,
             @Value("${picus.app-android.impronte:}") String impronte) {
         this.pacchetto = pacchetto.strip();
-        if (!PACCHETTO.matcher(this.pacchetto).matches()) {
+        if (!FORMATO_PACCHETTO.matcher(this.pacchetto).matches()) {
             throw new IllegalStateException("picus.app-android.pacchetto non è un nome di pacchetto Android valido.");
         }
         this.impronte = leggiImpronte(impronte);
@@ -42,7 +42,7 @@ public class AppAndroid {
             if (voce.isEmpty()) {
                 continue;
             }
-            if (!IMPRONTA.matcher(voce).matches()) {
+            if (!FORMATO_IMPRONTA.matcher(voce).matches()) {
                 throw new IllegalStateException("picus.app-android.impronte: ogni impronta è uno SHA-256 nel formato "
                         + "di keytool, 32 coppie esadecimali separate da due punti.");
             }
