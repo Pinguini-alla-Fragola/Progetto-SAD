@@ -185,12 +185,16 @@ public class ElencoAccountJpa {
      * @param ruoli ruoli degli account elencati
      * @param stato stato cercato; {@code null} per tutti
      * @param parole parole cercate; nessuna per non filtrare
+     * @param comuniDiLavoroScaduti account revocati oltre la conservazione: non si trovano per i comuni di lavoro
+     *                              indicati nel profilo, ma solo per quello scelto dal Banco
      */
-    public record FiltroAccount(Set<RuoloUtente> ruoli, StatoUtenza stato, List<ParolaAccount> parole) {
+    public record FiltroAccount(Set<RuoloUtente> ruoli, StatoUtenza stato, List<ParolaAccount> parole,
+            Set<UUID> comuniDiLavoroScaduti) {
 
         public FiltroAccount {
             ruoli = Set.copyOf(ruoli);
             parole = List.copyOf(parole);
+            comuniDiLavoroScaduti = Set.copyOf(comuniDiLavoroScaduti);
         }
     }
 
@@ -245,6 +249,8 @@ public class ElencoAccountJpa {
                 clausola.append(" and a.stato = :stato");
                 valori.put("stato", filtro.stato());
             }
+            Set<UUID> scaduti = filtro.comuniDiLavoroScaduti();
+            String comuniDiLavoroConservati = scaduti.isEmpty() ? "" : " and a.id not in :scaduti";
             for (int indice = 0; indice < filtro.parole().size(); indice++) {
                 ParolaAccount parola = filtro.parole().get(indice);
                 String modello = "modello" + indice;
@@ -256,11 +262,15 @@ public class ElencoAccountJpa {
                         RicercaTestuale.contiene("po.referenteCognome", modello),
                         RicercaTestuale.contiene("pr.tipologia", modello)));
                 valori.put(modello, RicercaTestuale.modello(parola.parola()));
-                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco.
+                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, finché la
+                // conservazione dopo la revoca non è finita (#42).
                 aggiungi(alternative, "(coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice
                         + " or exists (select 1 from OperatoreComuneJpa oc where oc.id.accountId = a.id"
-                        + " and oc.id.comuneCodice in :comuni" + indice + "))",
+                        + " and oc.id.comuneCodice in :comuni" + indice + comuniDiLavoroConservati + "))",
                         "comuni" + indice, parola.comuni());
+                if (!parola.comuni().isEmpty() && !scaduti.isEmpty()) {
+                    valori.put("scaduti", scaduti);
+                }
                 aggiungi(alternative, "a.ruolo in :ruoli" + indice, "ruoli" + indice, parola.ruoli());
                 aggiungi(alternative, "a.stato in :stati" + indice, "stati" + indice, parola.stati());
                 clausola.append(" and (").append(String.join(" or ", alternative)).append(')');

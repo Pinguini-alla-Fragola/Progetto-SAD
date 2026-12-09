@@ -35,10 +35,11 @@ public interface ElencoAccountBanco {
 
     /**
      * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
-     * dell'account.
+     * dell'account. Per un operatore revocato valgono solo finché dura la conservazione (#42).
      *
      * @param accountIds account della pagina mostrata
-     * @return nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati
+     * @return nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati o è revocato
+     *         oltre la conservazione
      */
     Map<UUID, List<String>> altriComuni(Set<UUID> accountIds);
 
