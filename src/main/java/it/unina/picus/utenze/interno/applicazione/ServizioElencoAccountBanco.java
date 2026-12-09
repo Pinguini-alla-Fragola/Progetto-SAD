@@ -86,8 +86,7 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
         ReferenteOpt referente = riga.referenteNome() == null ? null
-                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono(),
-                        riga.referenteEmail());
+                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());
         RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO
                 ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;
         Invito invito = riga.invitoInviatoIl() == null ? null

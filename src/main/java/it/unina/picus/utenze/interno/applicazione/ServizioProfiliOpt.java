@@ -90,8 +90,7 @@ class ServizioProfiliOpt implements ProfiliOpt {
     @Override
     public ProfiloOpt aggiorna(IdentitaAutenticata opt, ModificaProfiloOpt modifica) {
         UUID id = idOpt(opt);
-        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.nome(), modifica.cognome(), modifica.telefono(),
-                modifica.email());
+        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.nome(), modifica.cognome(), modifica.telefono());
         return scrittura.execute(stato -> {
             verificaAttiva(accounts.findByIdForUpdate(id).orElse(null));
             ProfiloOptJpa profilo = profilo(id);

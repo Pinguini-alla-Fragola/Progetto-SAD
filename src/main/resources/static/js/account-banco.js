@@ -157,8 +157,8 @@ export function collegaElencoAccountBanco(
             fattiPannello([[dati.ruolo === 'OPT' ? 'building' : 'people', ruolo(dati, true)], ['pin', dati.comune],
                 ['mail', dati.email]]),
             riquadroStato(dati, adesso()),
-            dati.ruolo === 'OPT' ? datiPannello([['Referente', dati.referente], ['Telefono del referente', dati.referenteTelefono],
-                ['Email del referente', dati.referenteEmail]]) : null,
+            dati.ruolo === 'OPT' ? datiPannello([['Referente', dati.referente], ['Telefono del referente', dati.referenteTelefono]])
+                : null,
             datiPannello([['Creato da', dati.creatoDa], ['Creato il', data(dati.creatoIl) && GIORNO_ANNO.format(data(dati.creatoIl))]])
         ];
         if (!revocato) {

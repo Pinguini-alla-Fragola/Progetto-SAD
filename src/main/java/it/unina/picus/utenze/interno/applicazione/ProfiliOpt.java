@@ -59,9 +59,8 @@ public interface ProfiliOpt {
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente, facoltativo
-     * @param email email per gli avvisi, facoltativa
      */
-    record ModificaProfiloOpt(String sede, String nome, String cognome, String telefono, String email) {}
+    record ModificaProfiloOpt(String sede, String nome, String cognome, String telefono) {}
 
     /**
      * Profilo come lo mostra la pagina.
