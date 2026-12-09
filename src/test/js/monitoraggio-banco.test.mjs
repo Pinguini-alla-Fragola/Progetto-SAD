@@ -1,17 +1,21 @@
 /*
- * #366 · Quadro del trimestre del Banco: righe dei totali nell'ordine del modello, stato e sottotitolo di ogni invio,
- * prima lettura quando la sezione si vede, scelta tra operatori e OPT e pannello di una scheda. Il DOM è quello del
- * frammento di banco/dashboard.html, ridotto ai nodi che il codice cerca. Dati sintetici.
+ * #366, #472 · Quadro del trimestre del Banco: scelta di anno e trimestre, righe dei totali nell'ordine del modello,
+ * stato e colonne di ogni invio, prima lettura quando la sezione si vede, scelta tra operatori e OPT, promemoria a chi
+ * manca e pannello di una scheda. Il DOM è quello del frammento di banco/dashboard.html, ridotto ai nodi che il codice cerca. Dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
+import { GRUPPI } from '../../main/resources/static/js/scheda-voci.js';
 import {
-    initMonitoraggioBanco, righeTotali, sottotitoloInvio, statoInvio
+    anniProposti, colonneInvio, initMonitoraggioBanco, righeTotali, statoInvio, trimestreConcluso, trimestreNellAnno
 } from '../../main/resources/static/js/monitoraggio-banco.js';
 
 const TRIMESTRE = '/api/monitoraggio/trimestri/2026/3';
+/** Il 9 dicembre 2026 l'ultimo trimestre concluso è il terzo. */
+const OGGI = new Date('2026-12-09T10:00:00Z');
+const ULTIMO = { anno: 2026, trimestre: 3 };
 const SCHEDA = '00000000-0000-4000-8000-000000000366';
 const RIEPILOGO = {
     trimestre: { anno: 2026, numero: 3 },
@@ -32,17 +36,35 @@ const OPT_A = { id: '00000000-0000-4000-8000-000000000553', nome: 'OPT sintetica
 
 const attendi = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
 
-test('i totali seguono il modello, con il totale dei destinatari dopo donne e uomini e zero per le voci mancanti', () => {
-    const righe = righeTotali(RIEPILOGO);
-    assert.deepEqual(righe.filter(({ tipo }) => tipo === 'gruppo').map(({ titolo }) => titolo),
-        ['Nuclei familiari', 'Destinatari finali', 'Età', 'Di cui']);
-    assert.equal(righe.length, 4 + 13 + 1);
-    assert.deepEqual(righe[1], { tipo: 'voce', etichetta: 'Incontrati', operatori: 24, opt: 10 });
-    const totale = righe.find(({ tipo }) => tipo === 'tot');
-    assert.deepEqual(totale, { tipo: 'tot', etichetta: 'Totale', operatori: 58, opt: 9 });
-    assert.equal(righe[righe.indexOf(totale) - 1].etichetta, 'Uomini');
-    assert.deepEqual(righe.at(-1), { tipo: 'voce', etichetta: 'Senza dimora', operatori: 0, opt: 0 });
-    assert.equal(righeTotali({ operatori: null, opt: undefined }).find(({ tipo }) => tipo === 'tot').operatori, 0);
+test('una tabella dei totali per gruppo, nell’ordine del modello, con il totale dei destinatari e zero se manca', () => {
+    const [nuclei, destinatari, eta, diCui] = GRUPPI.map(gruppo => righeTotali(RIEPILOGO, gruppo));
+    assert.deepEqual([nuclei, destinatari, eta, diCui].map(righe => righe.length), [3, 3, 4, 4],
+        'due tabelle da tre righe e due da quattro, affiancate a coppie');
+    assert.deepEqual(nuclei[0], { tipo: 'voce', etichetta: 'Incontrati', operatori: 24, opt: 10 });
+    assert.deepEqual(destinatari.map(({ etichetta }) => etichetta), ['Donne', 'Uomini', 'Totale']);
+    assert.deepEqual(destinatari.at(-1), { tipo: 'tot', etichetta: 'Totale', operatori: 58, opt: 9 });
+    assert.deepEqual(diCui.at(-1), { tipo: 'voce', etichetta: 'Senza dimora', operatori: 0, opt: 0 });
+    assert.equal([nuclei, eta, diCui].flat().some(({ tipo }) => tipo !== 'voce'), false,
+        'solo i destinatari hanno il totale');
+    assert.equal(righeTotali({ operatori: null, opt: undefined }, GRUPPI[1]).at(-1).operatori, 0);
+});
+
+test('gli anni proposti sono quelli con schede più l’anno dell’ultimo trimestre concluso, dal più recente', () => {
+    assert.deepEqual(anniProposti([2025, 2023], ULTIMO), [2026, 2025, 2023]);
+    assert.deepEqual(anniProposti([], ULTIMO), [2026], 'senza schede resta l’anno dell’ultimo trimestre concluso');
+    assert.deepEqual(anniProposti([2026, 2026, 2025], ULTIMO), [2026, 2025]);
+    assert.deepEqual(anniProposti([2027, null, 2025.5], ULTIMO), [2026], 'niente anni futuri o non validi');
+    assert.deepEqual(anniProposti(undefined, { anno: 2025, trimestre: 4 }), [2025]);
+});
+
+test('si scelgono solo i trimestri conclusi, e cambiando anno il trimestre resta se si può', () => {
+    assert.equal(trimestreConcluso({ anno: 2026, numero: 3 }, ULTIMO), true);
+    assert.equal(trimestreConcluso({ anno: 2026, numero: 4 }, ULTIMO), false, 'il trimestre in corso non è concluso');
+    assert.equal(trimestreConcluso({ anno: 2025, numero: 4 }, ULTIMO), true);
+    assert.equal(trimestreConcluso({ anno: 2027, numero: 1 }, ULTIMO), false);
+    assert.deepEqual(trimestreNellAnno(2025, 4, ULTIMO), { anno: 2025, numero: 4 });
+    assert.deepEqual(trimestreNellAnno(2026, 4, ULTIMO), { anno: 2026, numero: 3 }, 'dal 4º del 2025 al 2026: il 3º');
+    assert.deepEqual(trimestreNellAnno(2026, 2, ULTIMO), { anno: 2026, numero: 2 });
 });
 
 test('ogni invio è da inviare, inviato o rettificato', () => {
@@ -51,14 +73,14 @@ test('ogni invio è da inviare, inviato o rettificato', () => {
     assert.deepEqual(statoInvio({ ...MARCO, rettificataIl: '2026-10-20T09:00:00Z' }), { stato: 'rett', etichetta: 'Rettificata' });
 });
 
-test('sotto il nome: la tipologia o, senza scheda e tra omonimi, il rapporto con il Banco; per le OPT il codice', () => {
-    assert.equal(sottotitoloInvio(MARCO, 'operatori'), 'Assistente sociale · 5 ottobre 2026');
-    assert.equal(sottotitoloInvio({ ...MARCO, omonimo: true }, 'operatori'),
-        'Assistente sociale · Esterno pagato dal Banco · 5 ottobre 2026');
-    assert.equal(sottotitoloInvio(ANNA, 'operatori'), 'Interno del Banco');
-    assert.equal(sottotitoloInvio({ ...MARCO, rettificataIl: '2026-10-20T22:30:00Z' }, 'operatori'),
-        'Assistente sociale · 21 ottobre 2026', 'conta l’ultimo invio, nel giorno di Roma');
-    assert.equal(sottotitoloInvio(OPT_A, 'opt'), 'OPT-0042');
+test('colonne di un invio: rapporto con il Banco sotto il nome, tipologia e giorno; per le OPT il codice', () => {
+    assert.deepEqual(colonneInvio(MARCO, 'operatori'),
+        { sotto: 'Esterno pagato dal Banco', dettaglio: 'Assistente sociale', giorno: '5 ottobre 2026' });
+    assert.deepEqual(colonneInvio(ANNA, 'operatori'), { sotto: 'Interno del Banco', dettaglio: '', giorno: '' },
+        'prima dell’invio la tipologia non c’è ancora');
+    assert.equal(colonneInvio({ ...MARCO, rettificataIl: '2026-10-20T22:30:00Z' }, 'operatori').giorno,
+        '21 ottobre 2026', 'conta l’ultimo invio, nel giorno di Roma');
+    assert.deepEqual(colonneInvio(OPT_A, 'opt'), { sotto: '', dettaglio: 'OPT-0042', giorno: '' });
 });
 
 /** Il quadro del Banco con i soli nodi che il codice cerca; il server risponde per indirizzo. */
@@ -68,31 +90,40 @@ function quadroBanco(t) {
         Object.assign(nodo.dataset, dati);
         return nodo;
     };
-    const tabella = id => {
-        const nodo = new NodoFinto('table', { id });
+    const tabella = ({ gruppo }) => {
+        const nodo = conDato('table', { totali: gruppo });
         nodo.append(new NodoFinto('tbody'));
         return nodo;
     };
+    const promemoria = conDato('button', { promemoria: '' });
+    promemoria.append(conDato('span', { promemoriaConta: '' }));
     const radice = new NodoFinto('div', { id: 'monitoraggio-banco' });
     const titolo = new NodoFinto('h2', { id: 'monitoraggio-titolo' });
-    const periodo = new NodoFinto('select', { id: 'monitoraggio-periodo' });
+    const anno = new NodoFinto('select', { id: 'monitoraggio-anno' });
+    const trimestri = new NodoFinto('div', { classe: 'segmenti mon-trimestri' });
+    for (const numero of [1, 2, 3, 4]) trimestri.append(conDato('button', { trimestre: String(numero) }));
     const esito = new NodoFinto('p', { id: 'monitoraggio-esito' });
     const invii = new NodoFinto('div', { id: 'monitoraggio-invii' });
-    const segmenti = new NodoFinto('div', { classe: 'segmenti' });
+    const segmenti = new NodoFinto('div', { classe: 'segmenti mon-tipi' });
     segmenti.append(conDato('button', { tipo: 'operatori' }), conDato('button', { tipo: 'opt' }));
     const kpi = new NodoFinto('dl', { classe: 'kpi' });
     for (const chiave of ['OPERATORE', 'OPT']) {
         kpi.append(conDato('span', { kpi: chiave }), conDato('i', { avanz: chiave }, { style: {} }));
     }
     kpi.append(conDato('span', { kpi: 'costo' }));
-    radice.append(titolo, conDato('p', { monMesi: '' }), periodo, conDato('a', { scaricaTotali: '' }),
-        conDato('a', { scaricaTutte: '' }), esito, kpi, tabella('monitoraggio-totali'), tabella('monitoraggio-tipologie'),
-        conDato('a', { promemoria: '' }), segmenti, invii);
+    radice.append(titolo, conDato('p', { monMesi: '' }), anno, trimestri, esito, kpi, conDato('a', { scaricaTotali: '' }),
+        ...GRUPPI.map(tabella), new NodoFinto('ul', { id: 'monitoraggio-tipologie' }),
+        conDato('a', { scaricaTutte: '' }), segmenti, promemoria, invii);
     const pannello = new NodoFinto('dialog', { id: 'monitoraggio-scheda' });
     pannello.append(conDato('p', { pannelloTipo: '' }), new NodoFinto('h2', { id: 'monitoraggio-scheda-nome' }),
         conDato('span', { pannelloStato: '' }), conDato('div', { pannelloCorpo: '' }), conDato('a', { pannelloScarica: '' }));
     const sezione = new NodoFinto('section', { id: 'rendicontazione' });
-    const perId = new Map([radice, titolo, periodo, esito, invii, pannello, sezione].map(nodo => [nodo.id, nodo]));
+    const campiPromemoria = Object.fromEntries(['datiRichiesti', 'anno', 'trimestre']
+        .map(nome => [nome, new NodoFinto('select')]));
+    const formPromemoria = Object.assign(new NodoFinto('form', { id: 'comunicazione-promemoria' }),
+        { elements: { namedItem: nome => campiPromemoria[nome] ?? null } });
+    const perId = new Map([radice, titolo, anno, esito, invii, pannello, sezione, formPromemoria]
+        .map(nodo => [nodo.id, nodo]));
     const ascoltatori = new Map();
     const documento = {
         getElementById: id => perId.get(id) ?? null,
@@ -113,10 +144,20 @@ function quadroBanco(t) {
         value: async url => {
             chiamate.push(url);
             const indirizzo = new URL(url, 'https://picus.test');
-            if (indirizzo.pathname === TRIMESTRE) return Response.json(RIEPILOGO);
-            if (indirizzo.pathname === `${TRIMESTRE}/invii`) {
-                const elementi = indirizzo.searchParams.get('tipo') === 'opt' ? [OPT_A] : [MARCO, ANNA];
-                return Response.json({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
+            if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json({ anni: [2025, 2024] });
+            if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
+                const [annoChiesto, numero] = indirizzo.pathname.split('/').slice(4, 6).map(Number);
+                const trimestre = { anno: annoChiesto, numero };
+                if (indirizzo.pathname.endsWith('/invii')) {
+                    const elementi = indirizzo.searchParams.get('tipo') === 'opt' ? [OPT_A] : [MARCO, ANNA];
+                    return Response.json({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
+                }
+                if (annoChiesto === 2025) {
+                    // Nel 2025 hanno inviato tutti: non c'è nessuno a cui ricordarlo.
+                    return Response.json({ ...RIEPILOGO, trimestre, operatori: { ...RIEPILOGO.operatori, ricevute: 4 },
+                        opt: { ...RIEPILOGO.opt, ricevute: 2 } });
+                }
+                return Response.json({ ...RIEPILOGO, trimestre });
             }
             if (indirizzo.pathname === `/api/monitoraggio/schede/${SCHEDA}`) {
                 return Response.json({ id: SCHEDA, tipo: 'OPERATORE', trimestre: RIEPILOGO.trimestre, anagrafica: null,
@@ -131,9 +172,10 @@ function quadroBanco(t) {
             else delete globalThis[nome];
         }
     });
-    initMonitoraggioBanco(documento);
+    initMonitoraggioBanco(documento, { oggi: OGGI });
     return {
-        radice, titolo, periodo, invii, pannello, chiamate,
+        radice, titolo, anno, invii, pannello, chiamate, campiPromemoria,
+        trimestre: numero => trimestri.querySelector(`[data-trimestre="${numero}"]`),
         nodo: selettore => radice.querySelector(selettore),
         mostra: async () => {
             pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
@@ -146,13 +188,11 @@ const testi = nodo => nodo.children.map(figlio => figlio.children.map(cella => c
 
 test('il quadro si legge quando la sezione si vede, con totali, avanzamento, costo e chi ha inviato', async t => {
     const quadro = quadroBanco(t);
-    assert.equal(quadro.periodo.children.length, 12, 'si propongono gli ultimi dodici trimestri conclusi');
     assert.deepEqual(quadro.chiamate, []);
-    quadro.periodo.value = '2026-3';
 
     await quadro.mostra();
     assert.deepEqual(quadro.chiamate.map(url => new URL(url, 'https://picus.test').pathname).sort(),
-        [TRIMESTRE, `${TRIMESTRE}/invii`]);
+        ['/api/monitoraggio/trimestri', TRIMESTRE, `${TRIMESTRE}/invii`], 'parte dall’ultimo trimestre concluso');
     assert.equal(new URL(quadro.chiamate.find(url => url.includes('/invii')), 'https://picus.test').searchParams.get('tipo'),
         'operatori');
     assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
@@ -165,22 +205,68 @@ test('il quadro si legge quando la sezione si vede, con totali, avanzamento, cos
     assert.equal(quadro.nodo('[data-kpi="costo"]').textContent, '290,5 ore · 5.609,20 €');
     assert.equal(quadro.nodo('.segmenti [data-tipo="opt"]').textContent, 'OPT · 1 di 2');
 
-    const totali = testi(quadro.nodo('#monitoraggio-totali tbody'));
-    assert.deepEqual(totali[1], ['Incontrati', '24', '10', '34']);
-    assert.deepEqual(totali.find(([nome]) => nome === 'Totale'), ['Totale', '58', '9', '67']);
-    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie tbody')), [
-        ['Assistente sociale2 schede', '250,5', '4.609,20 €'], ['Psicologo1 scheda', '40', '1.000,00 €'],
-        ['Totale', '290,5', '5.609,20 €']]);
+    const tabella = gruppo => testi(quadro.nodo(`[data-totali="${gruppo}"] tbody`));
+    assert.deepEqual(tabella('nuclei')[0], ['Incontrati', '24', '10', '34']);
+    assert.deepEqual(tabella('destinatari'),
+        [['Donne', '31', '5', '36'], ['Uomini', '27', '4', '31'], ['Totale', '58', '9', '67']]);
+    assert.equal(quadro.nodo('[data-totali="destinatari"] tbody').children.at(-1).className, 'tot');
+    assert.deepEqual(tabella('eta').map(([nome]) => nome),
+        ['Meno di 18 anni', 'Da 18 a 29 anni', 'Da 30 a 64 anni', '65 anni e più']);
+    assert.deepEqual(tabella('diCui').at(-1), ['Senza dimora', '0', '0', '0']);
+    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie')), [
+        ['Assistente sociale2 schede', '250,5 ore4.609,20 €'], ['Psicologo1 scheda', '40 ore1.000,00 €']]);
 
     const righe = quadro.invii.querySelectorAll('.mon-invio');
     assert.deepEqual(righe.map(riga => riga.querySelector('.chip').textContent), ['Inviata', 'Da inviare']);
+    assert.deepEqual(righe[0].querySelector('.mon-invio-dati').children.map(cella => cella.textContent),
+        ['Assistente sociale', '5 ottobre 2026']);
+    assert.deepEqual(righe[1].querySelector('.mon-invio-dati').children.map(cella => cella.className),
+        ['mon-invio-dettaglio mon-vuoto', 'mon-invio-giorno mon-vuoto'], 'senza scheda tipologia e giorno restano vuoti');
     assert.equal(righe[0].querySelector('a').href, `/api/monitoraggio/schede/${SCHEDA}/excel`);
     assert.equal(righe[1].querySelector('.riga-apri'), null, 'chi non ha inviato non ha una scheda da aprire');
+    assert.deepEqual(quadro.invii.querySelector('.list-columns').children.map(colonna => colonna.textContent),
+        ['Operatore', 'Tipologia', 'Ultimo invio', 'Stato']);
+});
+
+test('anno e trimestre: gli anni con schede nel menu, il trimestre in corso spento, il cambio rilegge il quadro', async t => {
+    const quadro = quadroBanco(t);
+    await quadro.mostra();
+    assert.deepEqual(quadro.anno.children.map(voce => voce.value), ['2026', '2025', '2024']);
+    assert.equal(quadro.anno.value, '2026');
+    assert.deepEqual([1, 2, 3, 4].map(numero => quadro.trimestre(numero).getAttribute('aria-pressed')),
+        ['false', 'false', 'true', 'false']);
+    assert.deepEqual([1, 2, 3, 4].map(numero => quadro.trimestre(numero).disabled), [false, false, false, true],
+        'il 4º trimestre del 2026 non è ancora concluso');
+
+    const chiamate = quadro.chiamate.length;
+    await quadro.trimestre(4).dispatch('click');
+    await attendi();
+    assert.equal(quadro.chiamate.length, chiamate, 'un trimestre spento non legge nulla');
+
+    await quadro.trimestre(1).dispatch('click');
+    await attendi();
+    assert.equal(quadro.titolo.textContent, '1º trimestre 2026');
+    assert.equal(quadro.nodo('[data-scarica-totali]').href, '/api/monitoraggio/trimestri/2026/1/totali.xlsx');
+    assert.equal(quadro.trimestre(1).getAttribute('aria-pressed'), 'true');
+
+    quadro.anno.value = '2025';
+    await quadro.anno.dispatch('change');
+    await attendi();
+    assert.equal(quadro.titolo.textContent, '1º trimestre 2025', 'cambiando anno il trimestre resta');
+    assert.equal(quadro.trimestre(4).disabled, false, 'del 2025 sono conclusi tutti e quattro');
+    await quadro.trimestre(4).dispatch('click');
+    await attendi();
+    assert.equal(quadro.nodo('[data-scarica-tutte]').href, '/api/monitoraggio/trimestri/2025/4/schede.zip');
+
+    quadro.anno.value = '2026';
+    await quadro.anno.dispatch('change');
+    await attendi();
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2026', 'il 4º del 2026 non c’è: si torna all’ultimo concluso');
+    assert.ok(quadro.chiamate.includes('/api/monitoraggio/trimestri/2026/3'));
 });
 
 test('le OPT si scelgono dal segmento, e il pannello di una scheda si apre con le sue voci', async t => {
     const quadro = quadroBanco(t);
-    quadro.periodo.value = '2026-3';
     await quadro.mostra();
 
     await quadro.invii.querySelector('.riga-apri').dispatch('click');
@@ -204,5 +290,38 @@ test('le OPT si scelgono dal segmento, e il pannello di una scheda si apre con l
     assert.equal(ultima.searchParams.get('tipo'), 'opt');
     const righe = quadro.invii.querySelectorAll('.mon-invio');
     assert.equal(righe.length, 1);
-    assert.equal(righe[0].querySelector('.picus-meta').textContent, 'OPT-0042');
+    assert.equal(righe[0].querySelector('.mon-invio-dati').children[0].textContent, 'OPT-0042');
+    assert.equal(righe[0].querySelector('.picus-meta'), null, 'sotto il nome di una OPT non c’è altro');
+    assert.deepEqual(quadro.invii.querySelector('.list-columns').children.map(colonna => colonna.textContent),
+        ['OPT', 'Codice struttura', 'Ultimo invio', 'Stato']);
+});
+
+test('il promemoria conta chi manca, si spegne se non manca nessuno e apre quello del trimestre', async t => {
+    const quadro = quadroBanco(t);
+    await quadro.mostra();
+    const promemoria = quadro.nodo('[data-promemoria]');
+    assert.equal(quadro.nodo('[data-promemoria-conta]').textContent, '1');
+    assert.equal(promemoria.getAttribute('aria-label'), 'Promemoria a chi manca: 1 operatore');
+    assert.equal(promemoria.disabled, false);
+
+    await promemoria.dispatch('click');
+    const valori = () => Object.fromEntries(Object.entries(quadro.campiPromemoria)
+        .map(([nome, campo]) => [nome, campo.value]));
+    assert.deepEqual(valori(), { datiRichiesti: 'SCHEDE', anno: '2026', trimestre: '3' });
+
+    await quadro.nodo('.segmenti [data-tipo="opt"]').dispatch('click');
+    await attendi();
+    assert.equal(promemoria.getAttribute('aria-label'), 'Promemoria a chi manca: 1 OPT');
+    await promemoria.dispatch('click');
+    assert.equal(valori().datiRichiesti, 'CONTEGGI');
+
+    quadro.anno.value = '2025';
+    await quadro.anno.dispatch('change');
+    await attendi();
+    assert.equal(quadro.nodo('[data-promemoria-conta]').textContent, '0');
+    assert.equal(promemoria.disabled, true, 'nel 2025 hanno inviato tutte le OPT');
+    await quadro.nodo('.segmenti [data-tipo="operatori"]').dispatch('click');
+    await attendi();
+    assert.equal(promemoria.getAttribute('aria-label'), 'Promemoria a chi manca: 0 operatori');
+    assert.equal(promemoria.disabled, true);
 });
