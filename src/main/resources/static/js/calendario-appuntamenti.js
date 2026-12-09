@@ -431,9 +431,15 @@ export class CalendarioAppuntamenti {
         }
     }
 
+    /**
+     * Ridisegna i giorni. Se il fuoco era su un giorno, torna sullo stesso giorno, o su quello scelto se il giorno non
+     * c'è più: altrimenti il nodo rimosso lo porterebbe fuori dalla griglia, lontano dalle frecce.
+     */
     #griglia(perGiorno) {
         const corpo = this.#parte('giorni')?.querySelector('tbody');
         if (!corpo) return;
+        const attivo = globalThis.document?.activeElement;
+        const conFuoco = attivo && corpo.contains(attivo) ? attivo.dataset?.giorno : null;
         const oggi = this.#oggi();
         const mese = this.#scelto.slice(0, 7);
         corpo.replaceChildren(...settimaneDelMese(this.#scelto).map(settimana => {
@@ -445,6 +451,10 @@ export class CalendarioAppuntamenti {
             }));
             return tr;
         }));
+        if (conFuoco) {
+            (corpo.querySelector('[data-giorno="' + conFuoco + '"]')
+                ?? corpo.querySelector('[aria-pressed="true"]'))?.focus();
+        }
     }
 
     #casella(giorno, delGiorno, { oggi, mese }) {
