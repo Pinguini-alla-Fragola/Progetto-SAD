@@ -1,12 +1,19 @@
 /**
- * Profilo dell'operatore: nome e cognome, che il Banco vede nelle schede e nel menu dell'account. L'email resta in
- * sola lettura: la cambia il Banco.
+ * Profilo dell'operatore: nome e cognome, che il Banco vede nelle schede e nel menu dell'account, e i comuni in cui
+ * lavora oltre a quello scelto dal Banco. L'email e il comune del Banco restano in sola lettura: li cambia il Banco.
  */
 import { api } from './area-client.js';
+import { collegaCampoComune } from './campo-comune.js';
+import { el, elSvg } from './dom.js';
 import { mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 
 const URL_PROFILO = '/api/operatore/profilo';
 const CAMPI = { nome: 'Indica il tuo nome', cognome: 'Indica il tuo cognome' };
+/** Campo dei comuni di lavoro negli errori del server. */
+const CAMPO_COMUNI = 'comuni';
+/** Comuni che l'operatore può aggiungere a quello del Banco, come sul server. */
+export const MASSIMO_COMUNI = 15;
+const AIUTO_COMUNI = `Fino a ${MASSIMO_COMUNI} comuni oltre a quello scelto dal Banco.`;
 
 /**
  * Iniziali del nome come nel menu dell'account: prima lettera o cifra della prima e dell'ultima parola.
@@ -40,16 +47,112 @@ function aggiornaTestata(doc, nome) {
     }
 }
 
+function pillolaComune(codice, nome) {
+    const voce = el('li', null, 'comune-lavoro');
+    voce.dataset.codice = codice;
+    const togli = el('button', null, 'comune-lavoro-togli');
+    togli.type = 'button';
+    togli.setAttribute('aria-label', 'Togli ' + nome);
+    const icona = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
+    icona.append(elSvg('use', { href: '/img/icons.svg#close' }));
+    togli.append(icona);
+    voce.append(el('span', nome), togli);
+    return voce;
+}
+
+/**
+ * Comuni di lavoro: una pillola per comune, con «Togli», e un campo con ricerca per aggiungerne. Il comune del Banco
+ * è la prima pillola e non si toglie; dall'elenco del campo mancano i comuni già scelti. Le modifiche valgono al
+ * salvataggio del profilo.
+ *
+ * @returns {{codici: () => string[], blocca: (bloccati: boolean) => void, mostra: (salvati: {codice: string,
+ *     nome: string}[]) => void, focus: () => void} | null} null se la pagina non ha la sezione
+ */
+function collegaComuniLavoro(modulo, esito, collegaComune) {
+    const gruppo = modulo.querySelector('[data-comuni]');
+    const select = gruppo?.querySelector('select');
+    const elenco = modulo.querySelector('.comuni-lavoro');
+    if (!select || !elenco) return null;
+    const aiuto = gruppo.querySelector('.campo-aiuto');
+    const annuncio = modulo.querySelector('[data-annuncio-comuni]');
+    const opzioni = [...select.options];
+    const vuota = opzioni.find(opzione => !opzione.value);
+    const tutte = opzioni.filter(opzione => opzione.value);
+    const nomi = new Map(tutte.map(opzione => [opzione.value, opzione.dataset.nome || opzione.textContent]));
+    collegaComune(select, { segnaposto: 'Scrivi il comune' });
+    const campoTesto = () => select.previousElementSibling?.querySelector?.('input');
+    const aggiunti = () => [...elenco.querySelectorAll('.comune-lavoro:not(.comune-lavoro-fisso)')];
+    const codici = () => aggiunti().map(voce => voce.dataset.codice);
+    let bloccati = false;
+    let esclusi = '';
+
+    const aggiorna = () => {
+        const scelti = [...elenco.querySelectorAll('.comune-lavoro')].map(voce => voce.dataset.codice);
+        // Le opzioni si rifanno solo se i comuni scelti cambiano. Il browser, togliendo e rimettendo le opzioni,
+        // può lasciare scelta l'ultima: il campo torna vuoto.
+        if (scelti.join(' ') !== esclusi) {
+            esclusi = scelti.join(' ');
+            select.replaceChildren(...[vuota].filter(Boolean), ...tutte.filter(opzione => !scelti.includes(opzione.value)));
+            select.value = '';
+        }
+        const pieno = codici().length >= MASSIMO_COMUNI;
+        const testo = campoTesto();
+        if (testo) testo.disabled = bloccati || pieno;
+        if (aiuto) aiuto.textContent = pieno ? `Hai ${MASSIMO_COMUNI} comuni: per aggiungerne un altro togline uno.` : AIUTO_COMUNI;
+        for (const togli of elenco.querySelectorAll('.comune-lavoro-togli')) togli.disabled = bloccati;
+    };
+    const modificato = messaggio => {
+        if (annuncio) annuncio.textContent = messaggio;
+        mostraEsito(esito, 'Premi «Salva» per confermare i comuni.');
+    };
+
+    select.addEventListener('change', () => {
+        const codice = select.value;
+        if (!codice || bloccati || codici().length >= MASSIMO_COMUNI) return;
+        elenco.append(pillolaComune(codice, nomi.get(codice) ?? codice));
+        select.value = '';
+        select.dispatchEvent(new Event('change'));
+        aggiorna();
+        modificato(`${nomi.get(codice) ?? codice} aggiunto.`);
+    });
+    elenco.addEventListener('click', evento => {
+        const voce = evento.target.closest?.('.comune-lavoro-togli')?.closest('.comune-lavoro');
+        if (!voce || bloccati) return;
+        // Il fuoco passa alla pillola seguente, o al campo per aggiungere se era l'ultima.
+        const seguente = aggiunti()[aggiunti().indexOf(voce) + 1];
+        voce.remove();
+        aggiorna();
+        (seguente?.querySelector('.comune-lavoro-togli') ?? campoTesto())?.focus?.();
+        modificato(`${nomi.get(voce.dataset.codice) ?? voce.dataset.codice} tolto.`);
+    });
+    aggiorna();
+
+    return {
+        codici,
+        blocca(valore) {
+            bloccati = valore;
+            aggiorna();
+        },
+        mostra(salvati) {
+            for (const voce of aggiunti()) voce.remove();
+            elenco.append(...salvati.map(({ codice, nome }) => pillolaComune(codice, nome)));
+            aggiorna();
+        },
+        focus: () => campoTesto()?.focus?.()
+    };
+}
+
 /**
  * @param {Document} [doc]
- * @param {{api?: typeof api}} [dipendenze] sostituibili nei test
+ * @param {{api?: typeof api, collegaComune?: typeof collegaCampoComune}} [dipendenze] sostituibili nei test
  */
-export function collegaProfiloOperatore(doc = document, { api: chiamata = api } = {}) {
+export function collegaProfiloOperatore(doc = document, { api: chiamata = api, collegaComune = collegaCampoComune } = {}) {
     const modulo = doc.getElementById('modulo-profilo-operatore');
     if (!modulo) return;
     const esito = modulo.querySelector('.form-submit .picus-esito');
     const invio = modulo.querySelector('button[type="submit"]');
     const campo = nome => modulo.elements.namedItem(nome);
+    const comuni = collegaComuniLavoro(modulo, esito, collegaComune);
 
     modulo.addEventListener('submit', async evento => {
         evento.preventDefault();
@@ -63,24 +166,30 @@ export function collegaProfiloOperatore(doc = document, { api: chiamata = api } 
             return;
         }
         const campi = Object.keys(CAMPI).map(campo);
+        const corpo = comuni ? { ...valori, comuni: comuni.codici() } : valori;
         invio.disabled = true;
         blocca(modulo, campi, true);
+        comuni?.blocca(true);
         mostraEsito(esito, 'Salvataggio…');
         try {
-            const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: valori });
+            const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: corpo });
             for (const nome of Object.keys(CAMPI)) campo(nome).value = salvato?.[nome] ?? valori[nome];
+            if (Array.isArray(salvato?.altriComuni)) comuni?.mostra(salvato.altriComuni);
             aggiornaTestata(doc, `${campo('nome').value} ${campo('cognome').value}`);
             mostraEsito(esito, 'Profilo salvato.');
         } catch (causa) {
-            if (Object.keys(causa?.campi ?? {}).some(nome => nome in CAMPI)) {
+            const errori = Object.keys(causa?.campi ?? {});
+            if (errori.some(nome => nome in CAMPI || nome === CAMPO_COMUNI)) {
                 mostraEsito(esito, '');
                 mostraErroriForm(modulo, causa.campi);
+                if (!errori.some(nome => nome in CAMPI)) comuni?.focus();
             } else {
                 mostraEsito(esito, causa?.message || 'Impossibile salvare il profilo. Riprova.',
                     { errore: true, mostraLogin: causa?.stato === 401 });
             }
         } finally {
             blocca(modulo, campi, false);
+            comuni?.blocca(false);
             invio.disabled = false;
         }
     });

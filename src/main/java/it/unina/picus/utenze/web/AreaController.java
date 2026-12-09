@@ -97,6 +97,7 @@ class AreaController {
             });
         } else if (identita.ruolo() == RuoloUtente.OPERATORE) {
             modello.addAttribute("profiloOperatore", profiliOperatore.consulta(identita));
+            modello.addAttribute("comuni", catalogo.comuniSelezionabili());
         }
         return vistaArea(identita.ruolo());
     }

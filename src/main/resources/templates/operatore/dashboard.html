@@ -78,6 +78,24 @@
                     <span class="campo-aiuto">Per cambiarla scrivi al Banco.</span>
                 </label>
             </fieldset>
+            <fieldset class="gruppo-campi dove-lavori" th:if="${profiloOperatore.comuneBanco != null}">
+                <legend>Dove lavori</legend>
+                <p class="campo-esteso dove-lavori-spiega">Ricevi le richieste di questi comuni e dei comuni confinanti. Sulla mappa del Banco compari in ognuno.</p>
+                <ul class="campo-esteso comuni-lavoro" aria-label="Comuni in cui lavori">
+                    <li class="comune-lavoro comune-lavoro-fisso" th:attr="data-codice=${profiloOperatore.comuneBanco.codice}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#pin"></use></svg><span th:text="${profiloOperatore.comuneBanco.nome}">Napoli</span><small>scelto dal Banco</small></li>
+                    <li class="comune-lavoro" th:each="comune : ${profiloOperatore.altriComuni}" th:attr="data-codice=${comune.codice}"><span th:text="${comune.nome}">Casoria</span><button type="button" class="comune-lavoro-togli" th:attr="aria-label=|Togli ${comune.nome}|"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button></li>
+                </ul>
+                <div class="campo campo-esteso campo-aggiungi-comune" data-comuni>
+                    <label for="profilo-comune-nuovo">Aggiungi un comune</label>
+                    <select id="profilo-comune-nuovo" class="form-control" data-campo-comune aria-describedby="profilo-comuni-aiuto">
+                        <option value="">Scrivi il comune</option>
+                        <option th:each="comune : ${comuni}" th:value="${comune.codice}" th:text="${comune.etichettaCompleta}"
+                                th:attr="data-nome=${comune.nome},data-territorio=${comune.descrizioneTerritoriale}"></option>
+                    </select>
+                    <span class="campo-aiuto" id="profilo-comuni-aiuto">Fino a 15 comuni oltre a quello scelto dal Banco.</span>
+                </div>
+                <p class="sr-only" role="status" data-annuncio-comuni></p>
+            </fieldset>
             <div class="form-submit">
                 <button class="btn btn-primary" type="submit">Salva</button>
                 <p class="picus-esito" role="status" aria-live="polite"></p>
