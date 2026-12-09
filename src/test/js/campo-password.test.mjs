@@ -99,6 +99,20 @@ test('collegaOcchio: mostra e nasconde la password, con stato premuto e icona, e
     assert.equal(pulsante.getAttribute('aria-pressed'), 'false');
 });
 
+test('collegaOcchio: il modulo svuotato, come alla chiusura della finestra delle passkey, torna mascherato', t => {
+    const modulo = new Elemento();
+    const campo = new Campo({ form: modulo });
+    documento(t, { 'passkey-password': campo });
+    const pulsante = occhio('passkey-password');
+    collegaOcchio(pulsante);
+
+    pulsante.emetti('click');
+    assert.equal(campo.type, 'text');
+    modulo.emetti('reset');
+    assert.deepEqual([campo.type, pulsante.getAttribute('aria-pressed'), pulsante.icona.getAttribute('href')],
+        ['password', 'false', '/img/icons.svg#eye']);
+});
+
 test('collegaOcchio senza campo collegato non fa nulla; collegaOcchi collega ogni occhio della radice', t => {
     const campo = new Campo();
     documento(t, { password: campo });
