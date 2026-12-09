@@ -183,14 +183,20 @@ function apriPromemoria(documento, tipo, trimestre) {
 }
 
 /**
- * Il trimestre che l'indirizzo della pagina chiede, tolto subito dall'indirizzo: così un'altra notifica, anche dello
- * stesso trimestre, riapre la pagina invece di restare sul periodo scelto nel frattempo.
+ * Il trimestre che l'indirizzo della pagina chiede, con `anno` e `trimestre` tolti subito dall'indirizzo: così un'altra
+ * notifica, anche dello stesso trimestre, riapre la pagina invece di restare sul periodo scelto nel frattempo. Gli altri
+ * parametri, come la `vista` di un'altra sezione, e il frammento restano.
  */
 function periodoDellaPagina(ultimo) {
     const posizione = globalThis.location;
-    if (!posizione?.search) return null;
+    const parametri = new URLSearchParams(posizione?.search ?? '');
+    if (!parametri.has('anno') && !parametri.has('trimestre')) return null;
     const periodo = periodoDaIndirizzo(posizione.search, ultimo);
-    globalThis.history?.replaceState?.(globalThis.history.state, '', posizione.pathname + posizione.hash);
+    parametri.delete('anno');
+    parametri.delete('trimestre');
+    const resto = parametri.toString();
+    globalThis.history?.replaceState?.(globalThis.history.state, '',
+        posizione.pathname + (resto ? `?${resto}` : '') + posizione.hash);
     return periodo;
 }
 
