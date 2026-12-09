@@ -1,4 +1,6 @@
-const SELETTORE_CAMPI = 'textarea, input[type="text"][maxlength][data-character-count]';
+/** Con data-caratteri-unicode il maxlength della pagina si toglie: il campo si ritrova per l'attributo. */
+const SELETTORE_CAMPI = 'textarea, input[type="text"][maxlength][data-character-count], '
+    + 'input[type="text"][data-caratteri-unicode][data-character-count]';
 const formatoNumero = new Intl.NumberFormat('it-IT');
 const aggiornamenti = new WeakMap();
 /**
