@@ -710,11 +710,13 @@ textarea.testo-messaggio { max-height: 24rem; }
 .destinatari .list-tools { margin: 0; }
 .scelta-nota { margin: 0; color: var(--color-slate-600); font-size: .875rem; }
 /* Comune: come gli altri filtri dell'elenco, ma si scrive e si sceglie; l'elenco si apre sotto il filtro. */
-.list-filters .filtro-comune .comune-box { position: static; }
+.list-filters .filtro-comune { width: 14rem; }
+.list-filters .filtro-comune .comune-box { position: static; flex: 1 1 0; min-width: 0; }
 .list-filters .filtro-comune .comune-box::after { display: none; }
-.list-filters .filtro-comune input.form-control { width: 9.5rem; padding-right: 1.875rem; background: none; cursor: text; }
+.list-filters .filtro-comune input.form-control { width: 100%; padding-right: 1.875rem; background: none; cursor: text; }
 .list-filters .filtro-comune input.form-control::placeholder { color: var(--color-deep); opacity: 1; }
-/* Aperto, il filtro vuoto non dice più «Tutti» ma invita a scrivere, in piccolo. */
+/* Aperto, il filtro è una ricerca: «Comune» lascia il posto a «Digita il comune», in piccolo, nello stesso riquadro. */
+.list-filters .filtro-comune:focus-within > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .list-filters .filtro-comune input.form-control:focus::placeholder { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
 .list-filters .filtro-comune .comune-elenco { inset: calc(100% + .25rem) 0 auto auto; width: max(100%, 16rem); }
 .list-filters .filtro-comune .comune-elenco li > span { font-variant-numeric: tabular-nums; }
@@ -736,7 +738,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .riga-scelta:hover { background: var(--color-ground); }
 .righe-scelta li:has(input:checked) { background: var(--color-mist); }
 @media (max-width: 660px) {
-    .list-filters .filtro-comune input.form-control { width: 100%; }
+    .list-filters .filtro-comune { width: auto; }
     .list-filters .filtro-comune .comune-elenco { inset-inline: 0; width: auto; }
     .scelta-barra { padding-inline: .5rem; }
     .scelta-conteggio { flex: 1 0 100%; justify-content: space-between; }
