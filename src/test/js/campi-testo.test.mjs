@@ -23,7 +23,8 @@ class Elemento extends EventTarget {
         return selettore.split(',').some(voce => {
             const tag = voce.trim().split('[')[0].toUpperCase();
             return this.tagName === tag && (!voce.includes('[maxlength]') || this.maxLength >= 0)
-                && (!voce.includes('[data-character-count]') || this.attributes.has('data-character-count'));
+                && (!voce.includes('[data-character-count]') || this.attributes.has('data-character-count'))
+                && (!voce.includes('[data-caratteri-unicode]') || 'caratteriUnicode' in this.dataset);
         });
     }
 
@@ -152,4 +153,25 @@ test('con data-caratteri-unicode il limite conta i caratteri come il server e no
     scrivi(campo, 'AAXYAA𐐀');
     assert.equal(campo.value, 'AAAA𐐀');
     assert.equal(campo.selectionEnd, 2);
+});
+
+test('al reset del modulo il contatore di un campo Unicode torna al limite intero, come Oggetto e titolo', async () => {
+    const campo = new Elemento('INPUT', 150);
+    campo.setAttribute('data-character-count', '');
+    campo.dataset.caratteriUnicode = '';
+    campo.removeAttribute = nome => { if (nome === 'maxlength') campo.maxLength = -1; };
+    onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
+    const contatore = () => campo.vicini.find(nodo => nodo.className === 'character-count')?.textContent;
+    scrivi(campo, 'a'.repeat(150));
+    assert.equal(contatore(), '0 caratteri disponibili');
+
+    // Il modulo inviato si svuota con reset: il campo va ritrovato anche senza il maxlength tolto alla preparazione.
+    const reset = new Event('reset');
+    Object.defineProperty(reset, 'target', {
+        value: { querySelectorAll: selettore => [campo].filter(voce => voce.matches(selettore)) }
+    });
+    documento.dispatchEvent(reset);
+    campo.value = '';
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(contatore(), '150 caratteri disponibili');
 });
