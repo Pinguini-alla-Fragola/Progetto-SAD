@@ -98,10 +98,12 @@ public class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi
         if (al == null) {
             errori.put("al", "Indica l'ultimo giorno");
         }
-        if (errori.isEmpty() && al.isBefore(dal)) {
-            errori.put("al", "La data finale precede quella iniziale");
-        } else if (errori.isEmpty() && ChronoUnit.DAYS.between(dal, al) >= GIORNI_MASSIMI) {
-            errori.put("al", "Il periodo supera i " + GIORNI_MASSIMI + " giorni");
+        if (dal != null && al != null) {
+            if (al.isBefore(dal)) {
+                errori.put("al", "La data finale precede quella iniziale");
+            } else if (ChronoUnit.DAYS.between(dal, al) >= GIORNI_MASSIMI) {
+                errori.put("al", "Il periodo supera i " + GIORNI_MASSIMI + " giorni");
+            }
         }
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
