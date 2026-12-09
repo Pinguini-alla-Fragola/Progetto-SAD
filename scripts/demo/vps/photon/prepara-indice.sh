@@ -13,6 +13,14 @@ dati=/var/lib/photon
 lavoro="$dati/importazione"
 dump=$(basename "$url")
 
+# Una sola costruzione alla volta sullo stesso volume: il lock resta fino all'uscita, quindi fino alla
+# pubblicazione. Un secondo avvio esce subito, senza toccare il lavoro in corso.
+exec 9>>"$dati/.costruzione.lock"
+if ! flock -n 9; then
+    echo "Un'altra costruzione dell'indice è in corso su questo volume: riprova quando è finita" >&2
+    exit 75
+fi
+
 rm -rf "$lavoro"
 mkdir -p "$lavoro"
 echo "Scarico $url"
