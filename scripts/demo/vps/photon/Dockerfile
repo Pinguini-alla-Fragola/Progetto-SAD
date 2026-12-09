@@ -14,10 +14,11 @@ RUN apt-get update \
     && install -d -o photon -g photon -m 0750 /var/lib/photon
 COPY --chmod=0644 campania.jq /opt/photon/campania.jq
 COPY --chmod=0755 prepara-indice.sh /usr/local/bin/prepara-indice
+COPY --chmod=0755 avvia-photon.sh /usr/local/bin/avvia-photon
 USER photon
 WORKDIR /var/lib/photon
 EXPOSE 2322
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD curl -fsS -o /dev/null http://127.0.0.1:2322/status || exit 1
-ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "/opt/photon/photon.jar"]
-CMD ["serve", "-data-dir", "/var/lib/photon", "-listen-ip", "0.0.0.0"]
+# Serve l'indice indicato da /var/lib/photon/attivo.
+ENTRYPOINT ["avvia-photon"]
