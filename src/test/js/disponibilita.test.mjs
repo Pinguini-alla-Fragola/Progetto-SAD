@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 async function schermata(t, esito = 'IN_ATTESA', {
-    assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA', letturaLenta = false, erroreLettura = 0
+    assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA', letturaLenta = false, erroreLettura = 0,
+    invioLento = false
 } = {}) {
     const elementi = new Map();
     const nodo = id => {
@@ -32,12 +33,15 @@ async function schermata(t, esito = 'IN_ATTESA', {
     let concludiLettura;
     const finePrimaLettura = new Promise(risolvi => { concludiLettura = risolvi; });
     let segnalaLettura;
+    let concludiInvio;
+    const fineInvio = new Promise(risolvi => { concludiInvio = risolvi; });
     const letturaPartita = new Promise(risolvi => { segnalaLettura = risolvi; });
     let letture = 0;
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (options.method === 'POST') {
             duranteInvio = { disabilitati: pulsanti.every(p => p.disabled), busy: nodo('sezione-azioni').attributi['aria-busy'] };
+            if (invioLento) await fineInvio;
             if (errorePost) return Response.json({}, { status: 500 });
             contatto.esito = JSON.parse(options.body).disponibile ? 'DISPONIBILE' : 'NON_DISPONIBILE';
             return Response.json(contatto);
@@ -72,7 +76,7 @@ async function schermata(t, esito = 'IN_ATTESA', {
         concludiLettura();
         await avvio;
     };
-    return { nodo, pulsanti, documento, contatto, iscrizioni, concludi, invia: async disponibile => {
+    return { nodo, pulsanti, documento, contatto, iscrizioni, concludi, concludiInvio, invia: async disponibile => {
         await pulsanti[disponibile ? 0 : 1].eventi.click();
         return duranteInvio;
     } };
@@ -259,3 +263,20 @@ test('una prima lettura arrivata mentre la risposta è in invio non la ridisegna
     assert.equal(ui.nodo('messaggio-conferma').dataset.esito, 'DISPONIBILE');
     assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'));
 });
+
+for (const riuscito of [true, false]) {
+    test(`una prima lettura fallita mentre la risposta è in invio: ${riuscito ? 'la risposta registrata toglie l’errore' : 'l’errore dell’invio resta'}`, async t => {
+        const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true, erroreLettura: 503, invioLento: true, errorePost: !riuscito });
+        const invio = ui.pulsanti[1].eventi.click();
+        await ui.concludi();
+        assert.equal(ui.nodo('errore-contatto').hidden, false, 'la lettura fallita lo dice mentre la risposta è ancora in invio');
+
+        ui.concludiInvio();
+        await invio;
+        assert.equal(ui.nodo('errore-contatto').hidden, riuscito);
+        assert.equal(ui.nodo('messaggio-conferma').hidden, !riuscito);
+        assert.equal(ui.nodo('sezione-azioni').hidden, riuscito);
+        assert.equal(ui.documento.activeElement, ui.nodo(riuscito ? 'titolo-esito' : 'errore-contatto'));
+        if (riuscito) assert.equal(ui.nodo('messaggio-conferma').dataset.esito, 'NON_DISPONIBILE');
+    });
+}
