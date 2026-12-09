@@ -141,12 +141,12 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void notificaSchedeComplete(int anno, int trimestre) {
-<span class="pc bpc" id="L144" title="2 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
+<span class="nc bnc" id="L144" title="All 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
 <span class="nc" id="L145">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
         }
-<span class="fc" id="L147">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
-<span class="fc" id="L148">        segnalaNotifiche(BANCO);</span>
-<span class="fc" id="L149">    }</span>
+<span class="nc" id="L147">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
+<span class="nc" id="L148">        segnalaNotifiche(BANCO);</span>
+<span class="nc" id="L149">    }</span>
 
     private void segnalaNotifiche(Destinatari destinatariNotifica) {
 <span class="fc" id="L152">        segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatariNotifica);</span>
