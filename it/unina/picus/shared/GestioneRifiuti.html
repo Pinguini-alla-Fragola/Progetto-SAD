@@ -93,10 +93,10 @@ interessato. La risposta è costruita qui e non passa da <code>/error</code>, qu
 configurazione di Spring: non contiene mai il messaggio dell'eccezione né dati della risorsa.
 
 <p>Le richieste di API, riconosciute da <a href="RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a> come dalla sicurezza, ricevono il
-solo codice di stato, come nei gestori locali dei controller. Le pagine ricevono la vista
-<code>error</code> con soli <code>timestamp</code>, <code>status</code> ed <code>error</code>, cioè i campi standard
-di Spring senza il messaggio. Un <code>@ExceptionHandler</code> scritto dentro un controller ha la
-precedenza su questo.</div>
+solo codice di stato, come nei gestori locali dei controller. Le pagine ricevono la pagina di
+errore di PICUS con il motivo «accesso negato» (<a href="PaginaErrore.html#accessoNegato()"><code>PaginaErrore.accessoNegato()</code></a>), uguale che il
+diniego dipenda dal ruolo o dal legame con la risorsa. Un <code>@ExceptionHandler</code> scritto dentro
+un controller ha la precedenza su questo.</div>
 </div>
 </section>
 <section class="summary">

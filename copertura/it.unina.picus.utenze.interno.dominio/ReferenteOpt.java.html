@@ -7,15 +7,13 @@ import java.util.regex.Pattern;
 
 /**
  * Persona di riferimento di un'OPT, che il Banco può contattare (#402). Nome e cognome si salvano già ripuliti:
- * spazi ai lati tolti, spazi interni ridotti a uno, forma Unicode composta. Telefono ed email sono facoltativi;
- * l'email, se c'è, riceve gli avvisi del Banco al posto dell'email di accesso.
+ * spazi ai lati tolti, spazi interni ridotti a uno, forma Unicode composta. Il telefono è facoltativo.
  *
  * @param nome nome del referente
  * @param cognome cognome del referente
  * @param telefono telefono del referente, oppure {@code null}
- * @param email email per gli avvisi, in minuscolo, oppure {@code null}
  */
-<span class="fc" id="L18">public record ReferenteOpt(String nome, String cognome, String telefono, String email) {</span>
+<span class="fc" id="L16">public record ReferenteOpt(String nome, String cognome, String telefono) {</span>
 
     /** Campo del modulo con il nome, usato anche negli errori. */
     public static final String CAMPO_NOME = &quot;nome&quot;;
@@ -23,14 +21,12 @@ import java.util.regex.Pattern;
     public static final String CAMPO_COGNOME = &quot;cognome&quot;;
     /** Campo del modulo con il telefono, usato anche negli errori. */
     public static final String CAMPO_TELEFONO = &quot;telefono&quot;;
-    /** Campo del modulo con l'email per gli avvisi, usato anche negli errori. */
-    public static final String CAMPO_EMAIL = &quot;email&quot;;
     /** Lunghezza massima di nome e cognome, la stessa delle colonne. */
     public static final int LUNGHEZZA_MASSIMA = 80;
 
     /** Cifre e spazi, con un &quot;+&quot; facoltativo all'inizio: la stessa regola del telefono degli operatori. */
-<span class="fc" id="L32">    private static final Pattern FORMATO_TELEFONO = Pattern.compile(&quot;\\+?[0-9][0-9 ]{5,19}&quot;);</span>
-<span class="fc" id="L33">    private static final Pattern SPAZI = Pattern.compile(&quot;\\s+&quot;);</span>
+<span class="fc" id="L28">    private static final Pattern FORMATO_TELEFONO = Pattern.compile(&quot;\\+?[0-9][0-9 ]{5,19}&quot;);</span>
+<span class="fc" id="L29">    private static final Pattern SPAZI = Pattern.compile(&quot;\\s+&quot;);</span>
 
     /**
      * Ripulisce e controlla i dati del referente scritti nel profilo. Gli errori riguardano tutti i campi insieme,
@@ -39,67 +35,53 @@ import java.util.regex.Pattern;
      * @param nome nome inserito dall'OPT
      * @param cognome cognome inserito dall'OPT
      * @param telefono telefono inserito, facoltativo
-     * @param email email per gli avvisi, facoltativa
      * @return il referente ripulito, oppure vuoto se tutti i campi sono vuoti
      * @throws ProfiloNonValidoException se manca nome o cognome, o un campo non è valido
      */
-    public static Optional&lt;ReferenteOpt&gt; da(String nome, String cognome, String telefono, String email) {
-<span class="fc" id="L47">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L48">        Optional&lt;ReferenteOpt&gt; referente = leggi(nome, cognome, telefono, email, errori);</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L50">            throw new ProfiloNonValidoException(errori);</span>
+    public static Optional&lt;ReferenteOpt&gt; da(String nome, String cognome, String telefono) {
+<span class="fc" id="L42">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L43">        Optional&lt;ReferenteOpt&gt; referente = leggi(nome, cognome, telefono, errori);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L45">            throw new ProfiloNonValidoException(errori);</span>
         }
-<span class="fc" id="L52">        return referente;</span>
+<span class="fc" id="L47">        return referente;</span>
     }
 
     /** Come {@link #da}, ma annota gli errori in {@code errori} insieme a quelli degli altri campi del profilo. */
-    static Optional&lt;ReferenteOpt&gt; leggi(String nome, String cognome, String telefono, String email,
-            Map&lt;String, String&gt; errori) {
-<span class="pc bpc" id="L58" title="1 of 8 branches missed.">        if (vuoto(nome) &amp;&amp; vuoto(cognome) &amp;&amp; vuoto(telefono) &amp;&amp; vuoto(email)) {</span>
-<span class="fc" id="L59">            return Optional.empty();</span>
+    static Optional&lt;ReferenteOpt&gt; leggi(String nome, String cognome, String telefono, Map&lt;String, String&gt; errori) {
+<span class="fc bfc" id="L52" title="All 6 branches covered.">        if (vuoto(nome) &amp;&amp; vuoto(cognome) &amp;&amp; vuoto(telefono)) {</span>
+<span class="fc" id="L53">            return Optional.empty();</span>
         }
-<span class="fc" id="L61">        int erroriPrima = errori.size();</span>
-<span class="fc" id="L62">        String nomePulito = NomePersona.pulisci(nome, CAMPO_NOME, &quot;Indica il nome del referente&quot;, LUNGHEZZA_MASSIMA,</span>
+<span class="fc" id="L55">        int erroriPrima = errori.size();</span>
+<span class="fc" id="L56">        String nomePulito = NomePersona.pulisci(nome, CAMPO_NOME, &quot;Indica il nome del referente&quot;, LUNGHEZZA_MASSIMA,</span>
                 errori);
-<span class="fc" id="L64">        String cognomePulito = NomePersona.pulisci(cognome, CAMPO_COGNOME, &quot;Indica il cognome del referente&quot;,</span>
+<span class="fc" id="L58">        String cognomePulito = NomePersona.pulisci(cognome, CAMPO_COGNOME, &quot;Indica il cognome del referente&quot;,</span>
                 LUNGHEZZA_MASSIMA, errori);
-<span class="fc" id="L66">        String telefonoPulito = telefono(telefono, errori);</span>
-<span class="fc" id="L67">        String emailPulita = email(email, errori);</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (errori.size() &gt; erroriPrima) {</span>
-<span class="fc" id="L69">            return Optional.empty();</span>
+<span class="fc" id="L60">        String telefonoPulito = telefono(telefono, errori);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (errori.size() &gt; erroriPrima) {</span>
+<span class="fc" id="L62">            return Optional.empty();</span>
         }
-<span class="fc" id="L71">        return Optional.of(new ReferenteOpt(nomePulito, cognomePulito, telefonoPulito, emailPulita));</span>
+<span class="fc" id="L64">        return Optional.of(new ReferenteOpt(nomePulito, cognomePulito, telefonoPulito));</span>
     }
 
     /** @return nome e cognome separati da uno spazio, come si mostrano al Banco */
     public String nomeCompleto() {
-<span class="fc" id="L76">        return nome + &quot; &quot; + cognome;</span>
+<span class="fc" id="L69">        return nome + &quot; &quot; + cognome;</span>
     }
 
     private static String telefono(String valore, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (vuoto(valore)) {</span>
-<span class="fc" id="L81">            return null;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (vuoto(valore)) {</span>
+<span class="fc" id="L74">            return null;</span>
         }
-<span class="fc" id="L83">        String testo = SPAZI.matcher(valore).replaceAll(&quot; &quot;).strip();</span>
-<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (!FORMATO_TELEFONO.matcher(testo).matches()) {</span>
-<span class="fc" id="L85">            errori.put(CAMPO_TELEFONO, &quot;Usa solo cifre e spazi, con il + davanti se serve&quot;);</span>
+<span class="fc" id="L76">        String testo = SPAZI.matcher(valore).replaceAll(&quot; &quot;).strip();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (!FORMATO_TELEFONO.matcher(testo).matches()) {</span>
+<span class="fc" id="L78">            errori.put(CAMPO_TELEFONO, &quot;Usa solo cifre e spazi, con il + davanti se serve&quot;);</span>
         }
-<span class="fc" id="L87">        return testo;</span>
-    }
-
-    private static String email(String valore, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (vuoto(valore)) {</span>
-<span class="fc" id="L92">            return null;</span>
-        }
-<span class="fc" id="L94">        String chiave = FormatoEmail.chiave(valore);</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (!FormatoEmail.recapitoValido(chiave)) {</span>
-<span class="fc" id="L96">            errori.put(CAMPO_EMAIL, &quot;Scrivi un indirizzo email valido&quot;);</span>
-        }
-<span class="fc" id="L98">        return chiave;</span>
+<span class="fc" id="L80">        return testo;</span>
     }
 
     private static boolean vuoto(String valore) {
-<span class="fc bfc" id="L102" title="All 4 branches covered.">        return valore == null || valore.isBlank();</span>
+<span class="fc bfc" id="L84" title="All 4 branches covered.">        return valore == null || valore.isBlank();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

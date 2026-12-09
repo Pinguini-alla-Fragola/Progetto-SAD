@@ -28,17 +28,15 @@ class ServizioRecapitiAccount implements RecapitiAccountApi {
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;Recapito&gt; recapitoAttivo(UUID accountId) {
-        // Per un'OPT con l'email del referente gli avvisi vanno al referente, non all'email di accesso.
-<span class="fc" id="L32">        return jdbc.sql(&quot;&quot;&quot;</span>
-                        select coalesce(po.referente_email, a.email) as email, a.nome
+<span class="fc" id="L31">        return jdbc.sql(&quot;&quot;&quot;</span>
+                        select a.email, a.nome
                         from utenze_account a
-                        left join utenze_profili_opt po on po.account_id = a.id
                         where a.id = :id and a.stato = :stato
                         &quot;&quot;&quot;)
-<span class="fc" id="L38">                .param(&quot;id&quot;, accountId)</span>
-<span class="fc" id="L39">                .param(&quot;stato&quot;, StatoUtenza.ATTIVO.name())</span>
-<span class="fc" id="L40">                .query((riga, numero) -&gt; new Recapito(riga.getString(&quot;email&quot;), riga.getString(&quot;nome&quot;)))</span>
-<span class="fc" id="L41">                .optional();</span>
+<span class="fc" id="L36">                .param(&quot;id&quot;, accountId)</span>
+<span class="fc" id="L37">                .param(&quot;stato&quot;, StatoUtenza.ATTIVO.name())</span>
+<span class="fc" id="L38">                .query((riga, numero) -&gt; new Recapito(riga.getString(&quot;email&quot;), riga.getString(&quot;nome&quot;)))</span>
+<span class="fc" id="L39">                .optional();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

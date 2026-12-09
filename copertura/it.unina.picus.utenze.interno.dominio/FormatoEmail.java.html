@@ -3,15 +3,12 @@
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import jakarta.mail.internet.AddressException;
-import jakarta.mail.internet.InternetAddress;
-
 /** Controllo di forma condiviso dagli ingressi che ricevono un indirizzo email. */
 public final class FormatoEmail {
 
     /** Lunghezza massima dell'indirizzo accettata per un account. */
     public static final int LUNGHEZZA_MASSIMA = 254;
-<span class="fc" id="L14">    private static final Pattern SPAZI_ASCII = Pattern.compile(&quot;\\s&quot;);</span>
+<span class="fc" id="L11">    private static final Pattern SPAZI_ASCII = Pattern.compile(&quot;\\s&quot;);</span>
 
     private FormatoEmail() {
     }
@@ -23,11 +20,11 @@ public final class FormatoEmail {
      * @return indirizzo normalizzato, oppure {@code null} se vuoto o più lungo del massimo
      */
     public static String chiave(String email) {
-<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (email == null) {</span>
-<span class="fc" id="L27">            return null;</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (email == null) {</span>
+<span class="fc" id="L24">            return null;</span>
         }
-<span class="fc" id="L29">        String chiave = email.strip().toLowerCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L30" title="All 4 branches covered.">        return chiave.isEmpty() || chiave.length() &gt; LUNGHEZZA_MASSIMA ? null : chiave;</span>
+<span class="fc" id="L26">        String chiave = email.strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L27" title="All 4 branches covered.">        return chiave.isEmpty() || chiave.length() &gt; LUNGHEZZA_MASSIMA ? null : chiave;</span>
     }
 
     /**
@@ -39,35 +36,15 @@ public final class FormatoEmail {
      * @return se l'indirizzo rispetta la forma di base
      */
     public static boolean haFormatoBase(String email) {
-<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (email == null || email.length() &gt; LUNGHEZZA_MASSIMA) {</span>
-<span class="fc" id="L43">            return false;</span>
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        if (email == null || email.length() &gt; LUNGHEZZA_MASSIMA) {</span>
+<span class="fc" id="L40">            return false;</span>
         }
-<span class="fc" id="L45">        int chiocciola = email.indexOf('@');</span>
-<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (chiocciola &lt;= 0 || email.indexOf('@', chiocciola + 1) &gt;= 0) {</span>
-<span class="fc" id="L47">            return false;</span>
+<span class="fc" id="L42">        int chiocciola = email.indexOf('@');</span>
+<span class="fc bfc" id="L43" title="All 4 branches covered.">        if (chiocciola &lt;= 0 || email.indexOf('@', chiocciola + 1) &gt;= 0) {</span>
+<span class="fc" id="L44">            return false;</span>
         }
-<span class="fc" id="L49">        int punto = email.indexOf('.', chiocciola + 2);</span>
-<span class="fc bfc" id="L50" title="All 6 branches covered.">        return punto &gt;= 0 &amp;&amp; punto &lt; email.length() - 1 &amp;&amp; !SPAZI_ASCII.matcher(email).find();</span>
-    }
-
-    /**
-     * Verifica che il testo sia un solo indirizzo a cui si può spedire: la forma di base e poi le regole di
-     * Jakarta Mail, senza nome visualizzato né più indirizzi separati da virgole.
-     *
-     * @param email indirizzo già normalizzato con {@link #chiave(String)}
-     * @return se si può usare come destinatario di un avviso
-     */
-    public static boolean recapitoValido(String email) {
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (!haFormatoBase(email)) {</span>
-<span class="fc" id="L62">            return false;</span>
-        }
-        try {
-<span class="fc" id="L65">            InternetAddress indirizzo = new InternetAddress(email, true);</span>
-<span class="fc" id="L66">            indirizzo.validate();</span>
-<span class="fc" id="L67">            return email.equals(indirizzo.getAddress());</span>
-<span class="nc" id="L68">        } catch (AddressException e) {</span>
-<span class="nc" id="L69">            return false;</span>
-        }
+<span class="fc" id="L46">        int punto = email.indexOf('.', chiocciola + 2);</span>
+<span class="fc bfc" id="L47" title="All 6 branches covered.">        return punto &gt;= 0 &amp;&amp; punto &lt; email.length() - 1 &amp;&amp; !SPAZI_ASCII.matcher(email).find();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

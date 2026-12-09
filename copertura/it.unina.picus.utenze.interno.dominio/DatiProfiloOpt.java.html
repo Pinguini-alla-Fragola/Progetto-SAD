@@ -16,17 +16,16 @@ import java.util.Map;
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente, facoltativo
-     * @param email email per gli avvisi, facoltativa
      * @return dati ripuliti
      * @throws ProfiloNonValidoException se un campo non è valido
      */
-    public static DatiProfiloOpt da(String nome, String cognome, String telefono, String email) {
-<span class="fc" id="L24">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L25">        ReferenteOpt referente = ReferenteOpt.leggi(nome, cognome, telefono, email, errori).orElse(null);</span>
-<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L27">            throw new ProfiloNonValidoException(errori);</span>
+    public static DatiProfiloOpt da(String nome, String cognome, String telefono) {
+<span class="fc" id="L23">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L24">        ReferenteOpt referente = ReferenteOpt.leggi(nome, cognome, telefono, errori).orElse(null);</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L26">            throw new ProfiloNonValidoException(errori);</span>
         }
-<span class="fc" id="L29">        return new DatiProfiloOpt(referente);</span>
+<span class="fc" id="L28">        return new DatiProfiloOpt(referente);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

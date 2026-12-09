@@ -68,7 +68,6 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#chiave(java.lang.String)" tabindex="0">chiave(String)</a></li>
 <li><a href="#haFormatoBase(java.lang.String)" tabindex="0">haFormatoBase(String)</a></li>
-<li><a href="#recapitoValido(java.lang.String)" tabindex="0">recapitoValido(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -129,12 +128,6 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Verifica in tempo lineare che ci siano una sola chiocciola e un punto interno al dominio,
 rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recapitoValido(java.lang.String)" class="member-name-link">recapitoValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Verifica che il testo sia un solo indirizzo a cui si può spedire: la forma di base e poi le regole di
-Jakarta Mail, senza nome visualizzato né più indirizzi separati da virgole.</div>
 </div>
 </div>
 </div>
@@ -206,22 +199,6 @@ Gli ingressi che richiedono un indirizzo SMTP applicano anche la validazione di 
 <dd><code>email</code> - indirizzo nella forma da controllare</dd>
 <dt>Returns:</dt>
 <dd>se l'indirizzo rispetta la forma di base</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="recapitoValido(java.lang.String)">
-<h3>recapitoValido</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">recapitoValido</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
-<div class="block">Verifica che il testo sia un solo indirizzo a cui si può spedire: la forma di base e poi le regole di
-Jakarta Mail, senza nome visualizzato né più indirizzi separati da virgole.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>email</code> - indirizzo già normalizzato con <a href="#chiave(java.lang.String)"><code>chiave(String)</code></a></dd>
-<dt>Returns:</dt>
-<dd>se si può usare come destinatario di un avviso</dd>
 </dl>
 </div>
 </section>

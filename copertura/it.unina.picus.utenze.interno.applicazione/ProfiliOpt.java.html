@@ -59,9 +59,8 @@ public interface ProfiliOpt {
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente, facoltativo
-     * @param email email per gli avvisi, facoltativa
      */
-<span class="fc" id="L64">    record ModificaProfiloOpt(String sede, String nome, String cognome, String telefono, String email) {}</span>
+<span class="fc" id="L63">    record ModificaProfiloOpt(String sede, String nome, String cognome, String telefono) {}</span>
 
     /**
      * Profilo come lo mostra la pagina.
@@ -69,6 +68,6 @@ public interface ProfiliOpt {
      * @param sede via e numero civico della sede, oppure {@code null} se non indicata
      * @param referente referente, oppure {@code null} se non indicato
      */
-<span class="fc" id="L72">    record ProfiloOpt(String sede, ReferenteOpt referente) {}</span>
+<span class="fc" id="L71">    record ProfiloOpt(String sede, ReferenteOpt referente) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

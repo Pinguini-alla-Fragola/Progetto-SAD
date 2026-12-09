@@ -2,6 +2,8 @@
 
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
@@ -22,40 +24,58 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration
 class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor {
 
+<span class="fc" id="L27">    private static final Logger LOG = LoggerFactory.getLogger(TestataAccountInterceptor.class);</span>
+
     /** Nome del modello letto dal frammento {@code fragments/azioni-testata :: azioni}. */
     static final String ATTRIBUTO = &quot;testataAccount&quot;;
 
+    /** Vista degli errori ({@code templates/error.html}), che prende il tema dell'account quando può leggerlo. */
+    private static final String PAGINA_ERRORE = &quot;error&quot;;
+
     private final PreferenzeAccount preferenze;
 
-<span class="fc" id="L30">    TestataAccountInterceptor(PreferenzeAccount preferenze) {</span>
-<span class="fc" id="L31">        this.preferenze = preferenze;</span>
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L37">    TestataAccountInterceptor(PreferenzeAccount preferenze) {</span>
+<span class="fc" id="L38">        this.preferenze = preferenze;</span>
+<span class="fc" id="L39">    }</span>
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
-<span class="fc" id="L36">        registro.addInterceptor(this);</span>
-<span class="fc" id="L37">    }</span>
+<span class="fc" id="L43">        registro.addInterceptor(this);</span>
+<span class="fc" id="L44">    }</span>
 
     @Override
     public void postHandle(HttpServletRequest richiesta, HttpServletResponse risposta, Object gestore,
             ModelAndView vista) {
-<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (vista == null || !paginaIntera(vista.getViewName())) {</span>
-<span class="fc" id="L43">            return;</span>
+<span class="fc bfc" id="L49" title="All 4 branches covered.">        if (vista == null || !paginaIntera(vista.getViewName())) {</span>
+<span class="fc" id="L50">            return;</span>
         }
-<span class="fc" id="L45">        accountVerificato(richiesta).flatMap(identita -&gt; preferenze.intestazione(identita.accountId()))</span>
-<span class="fc" id="L46">                .ifPresent(intestazione -&gt; vista.addObject(ATTRIBUTO, TestataAccount.di(intestazione)));</span>
-<span class="fc" id="L47">    }</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!PAGINA_ERRORE.equals(vista.getViewName())) {</span>
+<span class="fc" id="L53">            aggiungiTestata(richiesta, vista);</span>
+<span class="fc" id="L54">            return;</span>
+        }
+        try {
+<span class="fc" id="L57">            aggiungiTestata(richiesta, vista);</span>
+<span class="nc" id="L58">        } catch (RuntimeException errore) {</span>
+            // La pagina di errore non deve fallire a sua volta: senza preferenze resta con i colori predefiniti.
+<span class="nc" id="L60">            LOG.debug(&quot;Pagina di errore senza la testata dell'account&quot;, errore);</span>
+<span class="fc" id="L61">        }</span>
+<span class="fc" id="L62">    }</span>
+
+    private void aggiungiTestata(HttpServletRequest richiesta, ModelAndView vista) {
+<span class="fc" id="L65">        accountVerificato(richiesta).flatMap(identita -&gt; preferenze.intestazione(identita.accountId()))</span>
+<span class="fc" id="L66">                .ifPresent(intestazione -&gt; vista.addObject(ATTRIBUTO, TestataAccount.di(intestazione)));</span>
+<span class="fc" id="L67">    }</span>
 
     /** I frammenti ({@code vista :: frammento}) e i redirect non hanno una testata da riempire. */
     private static boolean paginaIntera(String nomeVista) {
-<span class="pc bpc" id="L51" title="1 of 6 branches missed.">        return nomeVista != null &amp;&amp; !nomeVista.startsWith(&quot;redirect:&quot;) &amp;&amp; !nomeVista.contains(&quot;::&quot;);</span>
+<span class="pc bpc" id="L71" title="1 of 6 branches missed.">        return nomeVista != null &amp;&amp; !nomeVista.startsWith(&quot;redirect:&quot;) &amp;&amp; !nomeVista.contains(&quot;::&quot;);</span>
     }
 
     /** Account che il controllo della sessione ha appena verificato per questa richiesta. */
     private static Optional&lt;IdentitaAutenticata&gt; accountVerificato(HttpServletRequest richiesta) {
-<span class="fc bfc" id="L56" title="All 2 branches covered.">        return richiesta.getAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA) instanceof IdentitaAutenticata identita</span>
-<span class="fc" id="L57">                ? Optional.of(identita)</span>
-<span class="fc" id="L58">                : Optional.empty();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        return richiesta.getAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA) instanceof IdentitaAutenticata identita</span>
+<span class="fc" id="L77">                ? Optional.of(identita)</span>
+<span class="fc" id="L78">                : Optional.empty();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
