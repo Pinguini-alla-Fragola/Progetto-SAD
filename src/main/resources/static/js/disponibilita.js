@@ -192,6 +192,8 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
                     method: 'POST', body: { disponibile }
                 });
                 if (turno.applica()) {
+                    // La risposta è registrata: l'errore di una lettura partita prima non vale più.
+                    perId('errore-contatto').hidden = true;
                     mostraRisposta(contatto, { spostaFocus: true });
                     await mostraAssegnazione(contatto, { superato: turno.superato });
                 }
