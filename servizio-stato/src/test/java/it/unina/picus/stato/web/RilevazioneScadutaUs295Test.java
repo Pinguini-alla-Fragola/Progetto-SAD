@@ -90,12 +90,14 @@ class RilevazioneScadutaUs295Test {
 
             var soft = new SoftAssertions();
             soft.assertThat(senza.get("riepilogo")).isEqualTo("RILEVAZIONE_SCADUTA");
-            soft.assertThat(senza.get("ultimaRilevazione")).as("ultimaRilevazione assente o null").isNull();
-            soft.assertThat(senza.get("validoFinoA")).as("validoFinoA assente o null").isNull();
+            // Decisione 4 sulla #295: le chiavi ci sono e valgono null, non mancano.
+            soft.assertThat(senza).as("chiavi presenti con valore null")
+                    .containsEntry("ultimaRilevazione", null).containsEntry("validoFinoA", null);
             soft.assertThat(id(senza)).as("i servizi sono comunque elencati").isEqualTo(SERVIZI);
             for (var componente : componenti(senza)) {
                 soft.assertThat(componente.get("stato")).as("stato di " + componente.get("id")).isEqualTo("SCONOSCIUTO");
-                soft.assertThat(componente.get("rilevatoIl")).as("rilevatoIl di " + componente.get("id")).isNull();
+                soft.assertThat(componente).as("rilevatoIl presente e null per " + componente.get("id"))
+                        .containsEntry("rilevatoIl", null);
             }
             soft.assertAll();
 

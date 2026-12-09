@@ -44,6 +44,8 @@ import it.unina.picus.stato.web.ComponenteFinto.Comportamento;
 class StatoServiziUs295Test {
     private static final List<String> SERVIZI = List.of("picus", "rendicontazione", "oscuratore");
     private static final Duration VALIDITA_PREDEFINITA = Duration.ofMinutes(5);
+    /** Decisione 3 sulla #295. */
+    private static final String NOME_RIZZOPII = "Oscuramento dati personali (RizzoPII)";
 
     @TempDir
     Path cartella;
@@ -72,6 +74,26 @@ class StatoServiziUs295Test {
                 assertThat(List.of(picus.richieste(), rendicontazione.richieste(), oscuratore.richieste()))
                         .as("ogni stato viene dall'interrogazione del proprio endpoint").allMatch(n -> n >= 1);
             }
+        }
+    }
+
+    @Test
+    @DisplayName("CA-01 · Nome pubblico «Oscuramento dati personali (RizzoPII)» con id stabile oscuratore")
+    void nomePubblicoRizzoPii() {
+        CorrezioniAttese.NOME_PUBBLICO_RIZZOPII.richiedi();
+        try (var picus = ComponenteFinto.avvia(OPERATIVO);
+             var rendicontazione = ComponenteFinto.avvia(OPERATIVO);
+             var oscuratore = ComponenteFinto.avvia(OPERATIVO);
+             var servizio = ServizioStatoAvviato.avvia(cartella, picus, rendicontazione, oscuratore)) {
+            var stato = servizio.attendiPrimaRilevazione();
+
+            var soft = new SoftAssertions();
+            soft.assertThat(id(stato)).as("id stabili per API, storico e integrazioni").isEqualTo(SERVIZI);
+            soft.assertThat(componente(stato, "picus").get("nome")).isEqualTo("PICUS");
+            soft.assertThat(componente(stato, "rendicontazione").get("nome")).isEqualTo("Rendicontazione");
+            soft.assertThat(componente(stato, "oscuratore").get("nome")).as("nome pubblico dell'id oscuratore")
+                    .isEqualTo(NOME_RIZZOPII);
+            soft.assertAll();
         }
     }
 
