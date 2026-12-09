@@ -23,8 +23,9 @@ import java.util.Optional;
  *
  * <p>Un codice già usato è un esito previsto, non un guasto: la creazione lo lascia all'indice univoco con
  * {@code on conflict do nothing} e la modifica lo controlla prima di scrivere, così PostgreSQL e Hibernate non
- * registrano nei log errori di violazione per un conflitto gestito (#211). La violazione resta intercettata
- * per due modifiche concorrenti verso lo stesso codice.</p>
+ * registrano nei log errori di violazione per un conflitto gestito (#211). Un conflitto su un altro vincolo,
+ * come la chiave primaria, non diventa un codice duplicato: interrompe la creazione con un errore. La
+ * violazione resta intercettata per due modifiche concorrenti verso lo stesso codice.</p>
  */
 @Repository
 public class MisuraRepositoryJpa implements MisuraRepository {
@@ -74,7 +75,9 @@ public class MisuraRepositoryJpa implements MisuraRepository {
             throw new IllegalArgumentException("Una nuova misura non deve avere un identificativo preesistente");
         }
         // Con un'altra creazione dello stesso codice in corso l'inserimento aspetta il suo esito sull'indice:
-        // se è confermata non inserisce nulla, se è annullata inserisce.
+        // se è confermata non inserisce nulla, se è annullata inserisce. Il conflitto resta senza bersaglio
+        // perché il codice ha due indici univoci (esatto e lower) e una clausola ne può nominare uno solo:
+        // in una gara tra codici identici quello non nominato solleverebbe la violazione.
         int inserite = entityManager.createNativeQuery("""
                         insert into catalogo_misure (codice, nome, descrizione, erogabile_a_distanza, attiva)
                         values (:codice, :nome, :descrizione, :erogabileADistanza, :attiva)
@@ -87,7 +90,14 @@ public class MisuraRepositoryJpa implements MisuraRepository {
                 .setParameter("attiva", misura.attiva())
                 .executeUpdate();
         if (inserite == 0) {
-            return Optional.empty();
+            // Dopo l'attesa sull'indice questa istruzione vede la misura confermata dall'altra transazione: se il
+            // codice è libero il conflitto riguarda un altro vincolo, per esempio la chiave primaria con la
+            // sequenza rimasta indietro, ed è un guasto da segnalare.
+            if (codiceGiaUsato(misura.codice())) {
+                return Optional.empty();
+            }
+            throw new DataIntegrityViolationException("Inserimento della misura " + misura.codice()
+                    + " rifiutato da un vincolo diverso dal codice, per esempio la chiave primaria");
         }
         MisuraJpa entita = entityManager.createQuery("select m from MisuraJpa m where m.codice = :codice",
                         MisuraJpa.class)
@@ -115,6 +125,13 @@ public class MisuraRepositoryJpa implements MisuraRepository {
             return Optional.empty();
         }
         return Optional.of(staccaEConverti(entita));
+    }
+
+    private boolean codiceGiaUsato(String codice) {
+        return entityManager.createQuery("select count(m) from MisuraJpa m where lower(m.codice) = lower(:codice)",
+                        Long.class)
+                .setParameter("codice", codice)
+                .getSingleResult() > 0;
     }
 
     private boolean codiceUsatoDaAltre(MisuraDiCatalogo misura) {
