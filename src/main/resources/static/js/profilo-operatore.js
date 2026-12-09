@@ -63,10 +63,12 @@ function pillolaComune(codice, nome) {
 /**
  * Comuni di lavoro: una pillola per comune, con «Togli», e un campo con ricerca per aggiungerne. Il comune del Banco
  * è la prima pillola e non si toglie; dall'elenco del campo mancano i comuni già scelti. Le modifiche valgono al
- * salvataggio del profilo.
+ * salvataggio del profilo. Si confrontano con gli ultimi comuni letti o salvati, senza badare all'ordine: se sono gli
+ * stessi il salvataggio non li manda, così non cancella quelli aggiunti nel frattempo da un'altra scheda.
  *
- * @returns {{codici: () => string[], blocca: (bloccati: boolean) => void, mostra: (salvati: {codice: string,
- *     nome: string}[]) => void, focus: () => void} | null} null se la pagina non ha la sezione
+ * @returns {{codici: () => string[], modificati: () => boolean, blocca: (bloccati: boolean) => void,
+ *     mostra: (salvati: {codice: string, nome: string}[]) => void, focus: () => void} | null} null se la pagina
+ *     non ha la sezione
  */
 function collegaComuniLavoro(modulo, esito, collegaComune) {
     const gruppo = modulo.querySelector('[data-comuni]');
@@ -83,6 +85,8 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
     const campoTesto = () => select.previousElementSibling?.querySelector?.('input');
     const aggiunti = () => [...elenco.querySelectorAll('.comune-lavoro:not(.comune-lavoro-fisso)')];
     const codici = () => aggiunti().map(voce => voce.dataset.codice);
+    const insieme = elenco => [...new Set(elenco)].sort().join(' ');
+    let riferimento = insieme(codici());
     let bloccati = false;
     let esclusi = '';
 
@@ -129,6 +133,7 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
 
     return {
         codici,
+        modificati: () => insieme(codici()) !== riferimento,
         blocca(valore) {
             bloccati = valore;
             aggiorna();
@@ -136,6 +141,7 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
         mostra(salvati) {
             for (const voce of aggiunti()) voce.remove();
             elenco.append(...salvati.map(({ codice, nome }) => pillolaComune(codice, nome)));
+            riferimento = insieme(codici());
             aggiorna();
         },
         focus: () => campoTesto()?.focus?.()
@@ -166,7 +172,8 @@ export function collegaProfiloOperatore(doc = document, { api: chiamata = api, c
             return;
         }
         const campi = Object.keys(CAMPI).map(campo);
-        const corpo = comuni ? { ...valori, comuni: comuni.codici() } : valori;
+        // Senza modifiche i comuni restano fuori dal corpo e il server li lascia come sono.
+        const corpo = comuni?.modificati() ? { ...valori, comuni: comuni.codici() } : valori;
         invio.disabled = true;
         blocca(modulo, campi, true);
         comuni?.blocca(true);
