@@ -39,6 +39,7 @@ services:
       PICUS_APP_BASE_URL: https://demo.picus.strawberrypenguin.it
       PICUS_STATO_URL: "${PICUS_STATO_URL:-https://status.strawberrypenguin.it/}"
       PICUS_LOCALIZZAZIONE_URL: "${PICUS_LOCALIZZAZIONE_URL:-http://picus-photon:2322/api}"
+      PICUS_APP_ANDROID_IMPRONTE: "${PICUS_APP_ANDROID_IMPRONTE:-}"
       SPRING_APPLICATION_JSON: '{"spring":{"mail":{"properties":{"mail.smtp.auth":"false","mail.smtp.starttls.enable":"false"}}}}'
     networks:
       - default

@@ -19,6 +19,18 @@ handle @invito {
 	}
 }
 
+# Il file che collega l'app Android a PICUS deve rispondere senza invito né redirect.
+@associazioneApp {
+	method GET
+	path /.well-known/assetlinks.json
+}
+handle @associazioneApp {
+	reverse_proxy 127.0.0.1:8080 {
+		header_up -Authorization
+		header_up -Forwarded
+	}
+}
+
 handle {
 	forward_auth 127.0.0.1:8787 {
 		uri /verifica
