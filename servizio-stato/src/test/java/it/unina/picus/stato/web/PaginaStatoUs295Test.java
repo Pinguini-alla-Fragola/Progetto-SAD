@@ -74,8 +74,9 @@ class PaginaStatoUs295Test {
         String html = risposta.body();
 
         assertThat(tag(html, "script")).as("script della pagina")
+                .filteredOn(script -> attributo(script, "src") != null)
                 .anySatisfy(script -> {
-                    assertThat(attributo(script, "src")).isEqualTo("stato.js");
+                    assertThat(URI.create(attributo(script, "src")).getPath()).isEqualTo("stato.js");
                     assertThat(attributo(script, "type")).isEqualTo("module");
                 });
         for (String elemento : ELEMENTI) {
