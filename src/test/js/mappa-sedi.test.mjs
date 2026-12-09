@@ -45,6 +45,21 @@ test('interni sul Banco, esterni sul municipio del loro comune, OPT nella propri
     assert.equal(perId.get('opt:o2').foto, '');
 });
 
+test('un esterno che lavora in più comuni vicini compare sul municipio di ognuno, con il comune della voce', () => {
+    const suPiuComuni = candidato('e1', 'ESTERNO_PAGATO_BANCO', 'napoli');
+    suPiuComuni.erogatore.altriComuni = ['portici', '063049'];
+    const sedi = raggruppaSedi({ candidati: [suPiuComuni], municipi, comune: chiave => comuni.get(chiave) });
+    const perId = new Map(sedi.map(s => [s.id, s]));
+
+    assert.deepEqual([...perId.keys()], ['banco', 'municipio:napoli', 'municipio:portici'],
+        'il codice ISTAT di Napoli non crea un secondo municipio');
+    assert.deepEqual(perId.get('municipio:napoli').voci.map(v => [v.candidato.erogatore.accountId, v.comuneVoce]),
+        [['e1', 'napoli']]);
+    assert.deepEqual(perId.get('municipio:portici').voci.map(v => [v.candidato.erogatore.accountId, v.comuneVoce]),
+        [['e1', 'portici']]);
+    assert.equal(perId.get('banco').voci.length, 0);
+});
+
 test('il Banco compare anche senza operatori interni compatibili', () => {
     const [banco] = raggruppaSedi({ candidati: [candidato('o1', 'OPT', 'napoli')] });
     assert.equal(banco.tipo, 'banco');

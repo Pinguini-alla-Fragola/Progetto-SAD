@@ -1,17 +1,20 @@
 /**
  * Profilo dell'operatore: nome e cognome obbligatori, salvataggio con un PUT e nome aggiornato nel menu dell'account
- * senza ricaricare la pagina.
+ * senza ricaricare la pagina; comuni di lavoro aggiunti e tolti come pillole, salvati con il profilo.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
-import { collegaProfiloOperatore, iniziali } from '../../main/resources/static/js/profilo-operatore.js';
+import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { collegaProfiloOperatore, iniziali, MASSIMO_COMUNI } from '../../main/resources/static/js/profilo-operatore.js';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 
 function documento(t) {
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'document', {
-        value: { activeElement: null, createElement: tag => new NodoFinto(tag), createTextNode: testo => String(testo) },
+        value: {
+            activeElement: null, createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
+            createTextNode: testo => String(testo)
+        },
         configurable: true
     });
     t.after(() => {
@@ -155,4 +158,161 @@ test('durante il salvataggio nome e cognome non si modificano; dopo un errore re
 
     assert.equal(p.esito.textContent, 'Profilo salvato.');
     assert.deepEqual([p.campi.nome.readOnly, p.campi.cognome.readOnly], [false, false]);
+});
+
+/**
+ * Sezione «Dove lavori» come la scrive il server: il comune del Banco, i comuni già salvati e il campo per aggiungerne
+ * con tutti i comuni del catalogo. Il campo con ricerca è finto: un riquadro con il suo input prima del select.
+ */
+function sezioneComuni(p, { salvati = [['portici', 'Portici']], catalogo = ['napoli', 'portici', 'pozzuoli', 'ercolano'] } = {}) {
+    const nomi = { napoli: 'Napoli', portici: 'Portici', pozzuoli: 'Pozzuoli', ercolano: 'Ercolano' };
+    const elenco = new NodoFinto('ul', { classe: 'comuni-lavoro' });
+    const banco = new NodoFinto('li', { classe: 'comune-lavoro comune-lavoro-fisso' });
+    banco.dataset.codice = 'napoli';
+    elenco.append(banco);
+    for (const [codice, nome] of salvati) {
+        const voce = new NodoFinto('li', { classe: 'comune-lavoro' });
+        voce.dataset.codice = codice;
+        const togli = new NodoFinto('button', { classe: 'comune-lavoro-togli' });
+        voce.append(new NodoFinto('span'), togli);
+        voce.children[0].textContent = nome;
+        elenco.append(voce);
+    }
+    const gruppo = new NodoFinto('div', { classe: 'campo-aggiungi-comune' });
+    gruppo.dataset.comuni = '';
+    const riquadro = new NodoFinto('div', { classe: 'comune-box' });
+    const testo = new NodoFinto('input');
+    riquadro.append(testo);
+    const select = new NodoFinto('select');
+    select.append(new OpzioneFinta('Scrivi il comune', ''));
+    for (const codice of catalogo) {
+        const opzione = new OpzioneFinta(nomi[codice], codice);
+        opzione.dataset.nome = nomi[codice];
+        select.append(opzione);
+    }
+    select.previousElementSibling = riquadro;
+    const aiuto = new NodoFinto('span', { classe: 'campo-aiuto' });
+    gruppo.append(riquadro, select, aiuto);
+    const annuncio = new NodoFinto('p');
+    annuncio.dataset.annuncioComuni = '';
+    p.modulo.children.splice(p.modulo.children.length - 1, 0, elenco, gruppo, annuncio);
+    for (const nodo of [elenco, gruppo, annuncio]) nodo.parentElement = p.modulo;
+    const collegati = [];
+    return {
+        elenco, gruppo, select, testo, aiuto, annuncio, collegati,
+        collegaComune: (campo, opzioni) => collegati.push([campo, opzioni]),
+        codici: () => elenco.querySelectorAll('.comune-lavoro').map(voce => voce.dataset.codice),
+        opzioni: () => select.children.map(opzione => opzione.value),
+        scegli(codice) {
+            select.value = codice;
+            select.dispatchEvent(new Event('change'));
+        },
+        togli(codice) {
+            const voce = elenco.querySelectorAll('.comune-lavoro').find(v => v.dataset.codice === codice);
+            const pulsante = voce.querySelector('.comune-lavoro-togli');
+            pulsante.closest = selettore => (selettore === '.comune-lavoro-togli' ? pulsante : voce);
+            elenco.dispatchEvent({ type: 'click', target: pulsante });
+        }
+    };
+}
+
+test('i comuni già scelti e quello del Banco non si offrono; un comune scelto diventa una pillola da salvare', t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p);
+    // Il browser, togliendo e rimettendo le opzioni, può lasciarne scelta una: il campo deve partire vuoto.
+    c.select.value = 'ercolano';
+    collegaProfiloOperatore(p.doc, { api: async () => ({}), collegaComune: c.collegaComune });
+
+    assert.equal(c.collegati.length, 1, 'il campo con ricerca si collega al select');
+    assert.deepEqual(c.opzioni(), ['', 'pozzuoli', 'ercolano']);
+    assert.equal(c.select.value, '');
+
+    c.scegli('pozzuoli');
+
+    assert.deepEqual(c.codici(), ['napoli', 'portici', 'pozzuoli']);
+    const pillola = c.elenco.children.at(-1);
+    assert.equal(pillola.textContent, 'Pozzuoli');
+    assert.equal(pillola.querySelector('.comune-lavoro-togli').getAttribute('aria-label'), 'Togli Pozzuoli');
+    assert.deepEqual(c.opzioni(), ['', 'ercolano']);
+    assert.equal(c.select.value, '', 'il campo torna vuoto per aggiungerne un altro');
+    assert.equal(c.annuncio.textContent, 'Pozzuoli aggiunto.');
+    assert.equal(p.esito.textContent, 'Premi «Salva» per confermare i comuni.');
+});
+
+test('«Togli» toglie la pillola, rimette il comune nell’elenco e porta il fuoco alla pillola seguente', t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p, { salvati: [['portici', 'Portici'], ['ercolano', 'Ercolano']] });
+    collegaProfiloOperatore(p.doc, { api: async () => ({}), collegaComune: c.collegaComune });
+
+    c.togli('portici');
+
+    assert.deepEqual(c.codici(), ['napoli', 'ercolano']);
+    assert.deepEqual(c.opzioni(), ['', 'portici', 'pozzuoli']);
+    assert.equal(globalThis.document.activeElement, c.elenco.children.at(-1).querySelector('.comune-lavoro-togli'));
+    assert.equal(c.annuncio.textContent, 'Portici tolto.');
+
+    c.togli('ercolano');
+    assert.equal(globalThis.document.activeElement, c.testo, 'senza altre pillole il fuoco va al campo per aggiungere');
+});
+
+test('il salvataggio manda i comuni aggiunti, senza quello del Banco, e mostra quelli salvati dal server', async t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p);
+    const chiamate = [];
+    collegaProfiloOperatore(p.doc, {
+        collegaComune: c.collegaComune,
+        api: async (url, opzioni) => {
+            chiamate.push(opzioni.body);
+            assert.equal(c.testo.disabled, true, 'durante il salvataggio non si aggiungono comuni');
+            assert.equal(c.elenco.querySelector('.comune-lavoro-togli').disabled, true);
+            return {
+                nome: 'Maria', cognome: 'Rossi',
+                altriComuni: [{ codice: 'ercolano', nome: 'Ercolano' }, { codice: 'portici', nome: 'Portici' }]
+            };
+        }
+    });
+    c.scegli('ercolano');
+
+    await p.modulo.dispatch('submit');
+
+    assert.deepEqual(chiamate, [{ nome: 'Maria', cognome: 'Rossi', comuni: ['portici', 'ercolano'] }]);
+    assert.deepEqual(c.codici(), ['napoli', 'ercolano', 'portici'], 'l’ordine è quello del server');
+    assert.equal(c.testo.disabled, false);
+    assert.equal(p.esito.textContent, 'Profilo salvato.');
+});
+
+test('un errore sui comuni va accanto al campo per aggiungere e i comuni restano quelli scelti', async t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p);
+    collegaProfiloOperatore(p.doc, {
+        collegaComune: c.collegaComune,
+        api: async () => { throw new ErroreHttp(400, { messaggio: 'Controlla i campi evidenziati', campi: { comuni: "Scegli i comuni dall'elenco" } }); }
+    });
+    c.scegli('pozzuoli');
+
+    await p.modulo.dispatch('submit');
+
+    assert.equal(c.gruppo.querySelector('.picus-errore').textContent, "Scegli i comuni dall'elenco");
+    assert.equal(p.esito.textContent, '');
+    assert.deepEqual(c.codici(), ['napoli', 'portici', 'pozzuoli']);
+    assert.equal(globalThis.document.activeElement, c.testo);
+});
+
+test(`con ${MASSIMO_COMUNI} comuni aggiunti il campo si ferma e dice come aggiungerne un altro`, t => {
+    const p = pagina(t);
+    const catalogo = ['napoli', ...Array.from({ length: MASSIMO_COMUNI + 1 }, (_, i) => 'c' + i)];
+    const salvati = Array.from({ length: MASSIMO_COMUNI - 1 }, (_, i) => ['c' + i, 'Comune ' + i]);
+    const c = sezioneComuni(p, { salvati, catalogo });
+    collegaProfiloOperatore(p.doc, { api: async () => ({}), collegaComune: c.collegaComune });
+    assert.equal(c.testo.disabled, false);
+
+    c.scegli('c' + (MASSIMO_COMUNI - 1));
+    assert.equal(c.testo.disabled, true);
+    assert.equal(c.aiuto.textContent, `Hai ${MASSIMO_COMUNI} comuni: per aggiungerne un altro togline uno.`);
+    c.scegli('c' + MASSIMO_COMUNI);
+    assert.equal(c.codici().length, MASSIMO_COMUNI + 1, 'oltre il massimo la scelta non aggiunge nulla');
+
+    c.togli('c0');
+    assert.equal(c.testo.disabled, false);
+    assert.equal(c.aiuto.textContent, `Fino a ${MASSIMO_COMUNI} comuni oltre a quello scelto dal Banco.`);
 });
