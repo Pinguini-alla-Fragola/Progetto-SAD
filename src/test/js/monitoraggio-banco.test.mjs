@@ -146,7 +146,7 @@ const testi = nodo => nodo.children.map(figlio => figlio.children.map(cella => c
 
 test('il quadro si legge quando la sezione si vede, con totali, avanzamento, costo e chi ha inviato', async t => {
     const quadro = quadroBanco(t);
-    assert.equal(quadro.periodo.children.at(-1).value, '2020-1', 'il Banco può consultare lo storico dal 2020');
+    assert.equal(quadro.periodo.children.length, 12, 'si propongono gli ultimi dodici trimestri conclusi');
     assert.deepEqual(quadro.chiamate, []);
     quadro.periodo.value = '2026-3';
 
