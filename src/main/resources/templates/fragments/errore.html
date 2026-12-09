@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <!--/*
     Pagina di errore di PICUS, al posto di quella predefinita di Spring Boot. «motivo» sceglie la spiegazione
-    (permesso, sessione, assente, richiesta, servizio, interno); «codice» è lo stato HTTP mostrato in grande.
+    (permesso, negato, sessione, assente, richiesta, servizio, interno); «codice» è lo stato HTTP mostrato in grande.
     Con un account riconosciuto prende il suo tema.
 */-->
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:fragment="pagina(motivo, codice)"
       th:data-tema="${testataAccount?.tema}" th:data-aspetto="${testataAccount?.aspetto}"
       th:with="titolo=${motivo == 'permesso' ? 'Pagina riservata'
+              : motivo == 'negato' ? 'Accesso non consentito'
               : motivo == 'sessione' ? 'Pagina scaduta'
               : motivo == 'assente' ? 'Pagina non trovata'
               : motivo == 'richiesta' ? 'Richiesta non valida'
@@ -34,6 +35,11 @@
                 <strong th:text="${testataAccount.ruolo}">Banco</strong> e la pagina è riservata a un altro ruolo.</p>
             <p th:unless="${testataAccount != null}">Il tuo account non ha il permesso di aprire questa pagina.</p>
             <p>Torna alla tua area di lavoro, oppure accedi con l’account giusto.</p>
+        </th:block>
+        <th:block th:case="'negato'">
+            <h1>Non puoi aprire questa pagina</h1>
+            <p>Il tuo account non ha accesso ai dati di questa pagina.</p>
+            <p>Torna alla tua area di lavoro e riparti da lì.</p>
         </th:block>
         <th:block th:case="'sessione'">
             <h1>La pagina è scaduta</h1>

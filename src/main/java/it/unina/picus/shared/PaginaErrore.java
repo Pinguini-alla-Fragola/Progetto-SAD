@@ -24,8 +24,11 @@ class PaginaErrore implements ErrorViewResolver {
     /** Vista {@code templates/error.html}, che Spring Boot userebbe anche senza questa classe. */
     static final String VISTA = "error";
 
-    /** Attributo del modello con il motivo: permesso, sessione, assente, richiesta, servizio o interno. */
+    /** Attributo del modello con il motivo: permesso, negato, sessione, assente, richiesta, servizio o interno. */
     static final String MOTIVO = "motivo";
+
+    /** Motivo di un diniego deciso dalle regole dei moduli, per ruolo o per legame con la risorsa. */
+    static final String MOTIVO_NEGATO = "negato";
 
     /**
      * Attributo del modello con lo stato HTTP della risposta. Quello di Spring Boot ({@code status}) vale 999 quando
@@ -39,6 +42,15 @@ class PaginaErrore implements ErrorViewResolver {
         pagina.put(MOTIVO, motivoPer(richiesta, stato));
         pagina.put(CODICE, stato.value());
         return new ModelAndView(VISTA, pagina, stato);
+    }
+
+    /**
+     * Pagina per un {@link AccessoNegatoException} su una pagina HTML: un {@code 403} che dice che l'accesso non è
+     * consentito, senza il messaggio dell'eccezione né dati della risorsa.
+     */
+    static ModelAndView accessoNegato() {
+        HttpStatus stato = HttpStatus.FORBIDDEN;
+        return new ModelAndView(VISTA, Map.of(MOTIVO, MOTIVO_NEGATO, CODICE, stato.value()), stato);
     }
 
     static String motivoPer(HttpServletRequest richiesta, HttpStatus stato) {
