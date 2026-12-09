@@ -3,6 +3,7 @@
  * nuovo nome e rimozione. La password resta sempre valida; senza supporto del browser la sezione lo dice e non offre
  * l'aggiunta. Aggiungere e rimuovere chiedono la password dell'account, cambiare nome no.
  */
+import { collegaOcchio } from './campo-password.js';
 import { el, elSvg } from './dom.js';
 import { mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
@@ -108,17 +109,23 @@ export function collegaPasskeyAccount(sezione) {
     const esito = parte('esito');
     const dialogo = parte('conferma');
     dialogo.querySelector('[data-annulla]').addEventListener('click', () => dialogo.close());
+    const occhio = dialogo.querySelector('[data-occhio]');
+    if (occhio) collegaOcchio(occhio);
     const aggiungi = form.querySelector('button[type="submit"]');
     // Nelle impostazioni del Banco il nome si scrive sopra l'elenco; nei profili lo chiede la finestra.
     const campoNome = form.elements.namedItem('etichetta');
     let occupato = true;
+    /** Pulsante «Rinomina» di ogni passkey nell'elenco attuale, per tornarci dopo il nuovo nome. */
+    let pulsantiRinomina = new Map();
 
     async function rinomina(passkey, pulsante) {
         if (occupato) return;
         const valori = await chiedi(dialogo, { titolo: 'Rinomina la passkey', azione: 'Salva', nome: passkey.etichetta });
         if (!valori) { pulsante.focus(); return; }
         if (valori.etichetta === passkey.etichetta) { pulsante.focus(); return; }
-        await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.');
+        if (await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.')) {
+            (pulsantiRinomina.get(passkey.id) ?? aggiungi).focus();
+        }
     }
 
     async function elimina(passkey, pulsante) {
@@ -128,7 +135,9 @@ export function collegaPasskeyAccount(sezione) {
             password: true, pericolo: true
         });
         if (!valori) { pulsante.focus(); return; }
-        await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.');
+        if (await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.')) {
+            aggiungi.focus();
+        }
     }
 
     function pulsante(testo, classe, etichetta, azione) {
@@ -146,22 +155,28 @@ export function collegaPasskeyAccount(sezione) {
         const testo = el('div', null, 'passkey-testo');
         testo.append(el('strong', passkey.etichetta), el('span', descriviPasskey(passkey), 'picus-meta'));
         const azioni = el('div', null, 'passkey-azioni');
+        const nuovoNome = pulsante('Rinomina', 'btn btn-ghost btn-sm', `Rinomina la passkey ${passkey.etichetta}`,
+            nodo => rinomina(passkey, nodo));
+        pulsantiRinomina.set(passkey.id, nuovoNome);
         azioni.append(
-            pulsante('Rinomina', 'btn btn-ghost btn-sm', `Rinomina la passkey ${passkey.etichetta}`,
-                nodo => rinomina(passkey, nodo)),
+            nuovoNome,
             pulsante('Elimina', 'btn btn-ghost btn-ghost-danger btn-sm', `Elimina la passkey ${passkey.etichetta}`,
                 nodo => elimina(passkey, nodo)));
         voce.append(segno, testo, azioni);
         return voce;
     }
 
+    /**
+     * Rilegge l'elenco. Un'operazione riuscita si vede nell'elenco stesso e non ha messaggio: il testo di
+     * {@code riuscita} compare solo se l'elenco non si rilegge, per dire che l'operazione è comunque avvenuta.
+     */
     async function carica(riuscita = '') {
         elenco.setAttribute('aria-busy', 'true');
         try {
             const voci = await elencoPasskey();
+            pulsantiRinomina = new Map();
             elenco.replaceChildren(...voci.map(riga));
             vuoto.hidden = voci.length > 0;
-            if (riuscita) mostraEsito(esito, riuscita);
         } catch (causa) {
             mostraEsito(esito, `${riuscita} Elenco non aggiornato. ${causa.message}`.trim(),
                 { errore: true, mostraLogin: causa?.stato === 401 });
@@ -170,15 +185,19 @@ export function collegaPasskeyAccount(sezione) {
         }
     }
 
-    /** Un'operazione alla volta: l'esito resta accanto alla sezione e l'elenco si rilegge dal server. */
+    /**
+     * Un'operazione alla volta: l'attesa e gli errori restano accanto alla sezione, l'elenco si rilegge dal server.
+     *
+     * @returns {Promise<boolean>} se l'operazione è riuscita; il fuoco lo sposta chi la chiede, a pulsanti riattivati
+     */
     async function esegui(attesa, operazione, riuscita) {
         occupato = true;
         aggiungi.disabled = true;
         mostraEsito(esito, attesa);
         try {
             await operazione();
+            mostraEsito(esito, '');
             await carica(riuscita);
-            esito.focus();
             return true;
         } catch (causa) {
             mostraEsito(esito, messaggioPasskey(causa), { errore: causa?.name !== 'NotAllowedError', mostraLogin: causa?.stato === 401 });
@@ -206,6 +225,7 @@ export function collegaPasskeyAccount(sezione) {
         nome = campoNome ? nome : valori.etichetta;
         if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {
             form.reset();
+            aggiungi.focus();
         }
     });
 
