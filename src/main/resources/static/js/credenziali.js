@@ -4,11 +4,24 @@ import { messaggioErrore } from './esiti-form.js';
 import { leggiTokenDelLink } from './link-monouso.js';
 
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
+const RICHIESTA_NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
+const TROPPI_LINK_NON_INVIATA =
+    'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
 
 /** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
 function descriviErrore(causa) {
     if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
     return messaggioErrore(causa);
+}
+
+/**
+ * Richiesta di un nuovo link che non è partita: un'email da correggere ha il testo del server, il limite il suo; per
+ * servizio occupato, errore del server o rete basta dire che la richiesta non è stata inviata.
+ */
+function descriviRichiestaNonInviata(causa) {
+    if (causa?.stato === 429) return TROPPI_LINK_NON_INVIATA;
+    if (causa?.stato === 400) return messaggioErrore(causa);
+    return RICHIESTA_NON_INVIATA;
 }
 
 /**
@@ -30,6 +43,12 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     const aggiornaConferma = collegaConferma(password, conferma, document.getElementById('verifica-password'));
     collegaOcchi(form);
     let tokenLink = null;
+
+    /** Scrive l'esito della pagina; un errore è in rosso. */
+    function scriviEsito(testo, errore = false) {
+        esito.textContent = testo;
+        esito.classList.toggle('picus-errore', errore);
+    }
 
     /** Abilita un gruppo di campi e disabilita l'altro: i campi disabilitati non si validano e non si inviano. */
     function mostraGruppo(gruppoAttivo, gruppoInattivo) {
@@ -71,7 +90,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
      * rete, del server o del limite non dicono nulla sul link: si può riprovare la verifica.
      */
     async function verificaLink(token) {
-        esito.textContent = '';
+        scriviEsito('');
         document.getElementById('troppi-tentativi').hidden = true;
         try {
             const { valido, email } = await api('/api/auth/attiva/verifica', { method: 'POST', body: { token } });
@@ -82,7 +101,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
                 return;
             }
             if (valido !== true) {
-                esito.textContent = 'Verifica del link non confermata. Riprova.';
+                scriviEsito('Verifica del link non confermata. Riprova.', true);
                 riprova.hidden = false;
                 return;
             }
@@ -92,7 +111,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
             mostraSceltaPassword(email);
         } catch (causa) {
             if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else esito.textContent = descriviErrore(causa);
+            else scriviEsito(descriviErrore(causa), true);
             riprova.hidden = false;
         }
     }
@@ -120,10 +139,10 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         const corpo = Object.fromEntries(new FormData(form));
         if (conLink) corpo.token = tokenLink;
         button.disabled = true;
-        esito.textContent = '';
+        scriviEsito('');
         try {
             const risultato = await api(endpoint, { method: 'POST', body: corpo });
-            esito.textContent = risultato.messaggio || risultato.message || 'Operazione completata.';
+            scriviEsito(risultato.messaggio || risultato.message || 'Operazione completata.');
             form.reset();
             aggiornaRobustezza();
             aggiornaConferma();
@@ -135,7 +154,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
                 document.getElementById('vai-al-login').hidden = false;
             }
         } catch (causa) {
-            esito.textContent = descriviErrore(causa);
+            scriviEsito(conLink ? descriviErrore(causa) : descriviRichiestaNonInviata(causa), true);
         } finally {
             // dopo l'attivazione il modulo resta chiuso: il pulsante torna attivo solo se si può riprovare
             if (!campi.disabled) button.disabled = false;

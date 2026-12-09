@@ -27,8 +27,7 @@ import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 @RestController
 class ReinvioAttivazioneController {
 
-    static final String MESSAGGIO_CONFERMA =
-            "Se l'indirizzo corrisponde a un account in attesa di attivazione, riceverai un nuovo link via email.";
+    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo.";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
