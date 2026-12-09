@@ -5,7 +5,7 @@
     <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Area Operatore del Banco · PICUS</title>
+    <title>Area Operatore · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script th:src="@{/js/area.js}" type="module"></script>
@@ -24,7 +24,7 @@
         <div class="workspace-identity">
             <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="workspace-sidebar" aria-expanded="true" aria-label="Chiudi menu di navigazione"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#menu"></use></svg></button>
             <a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a>
-            <span class="workspace-role">Operatore del Banco</span>
+            <span class="workspace-role">Operatore</span>
         </div>
         <div th:replace="~{fragments/azioni-testata :: azioni}"></div>
     </div>
@@ -32,7 +32,7 @@
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
-<p class="workspace-mobile-role">Area operatore del Banco</p>
+<p class="workspace-mobile-role">Area operatore</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('operatore', '')}"></th:block>
     </nav>
     <script th:src="@{/js/avvio-menu.js}"></script>
@@ -81,6 +81,24 @@
                     <input class="form-control" type="email" readonly th:value="${profiloOperatore.email}">
                     <span class="campo-aiuto">Per cambiarla scrivi al Banco.</span>
                 </label>
+            </fieldset>
+            <fieldset class="gruppo-campi dove-lavori" th:if="${profiloOperatore.comuneBanco != null}">
+                <legend>Dove lavori</legend>
+                <p class="campo-esteso dove-lavori-spiega">Ricevi le richieste di questi comuni e dei comuni confinanti. Sulla mappa del Banco compari in ognuno.</p>
+                <ul class="campo-esteso comuni-lavoro" aria-label="Comuni in cui lavori">
+                    <li class="comune-lavoro comune-lavoro-fisso" th:attr="data-codice=${profiloOperatore.comuneBanco.codice}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#pin"></use></svg><span th:text="${profiloOperatore.comuneBanco.nome}">Napoli</span><small>scelto dal Banco</small></li>
+                    <li class="comune-lavoro" th:each="comune : ${profiloOperatore.altriComuni}" th:attr="data-codice=${comune.codice}"><span th:text="${comune.nome}">Casoria</span><button type="button" class="comune-lavoro-togli" th:attr="aria-label=|Togli ${comune.nome}|"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button></li>
+                </ul>
+                <div class="campo campo-esteso campo-aggiungi-comune" data-comuni>
+                    <label for="profilo-comune-nuovo">Aggiungi un comune</label>
+                    <select id="profilo-comune-nuovo" class="form-control" data-campo-comune aria-describedby="profilo-comuni-aiuto">
+                        <option value="">Scrivi il comune</option>
+                        <option th:each="comune : ${comuni}" th:value="${comune.codice}" th:text="${comune.etichettaCompleta}"
+                                th:attr="data-nome=${comune.nome},data-territorio=${comune.descrizioneTerritoriale}"></option>
+                    </select>
+                    <span class="campo-aiuto" id="profilo-comuni-aiuto">Fino a 15 comuni oltre a quello scelto dal Banco.</span>
+                </div>
+                <p class="sr-only" role="status" data-annuncio-comuni></p>
             </fieldset>
             <div class="form-submit">
                 <button class="btn btn-primary" type="submit">Salva</button>

@@ -3,7 +3,7 @@
  * Banco stanno sul municipio del comune in cui lavorano; gli operatori interni stanno tutti sul Banco Alimentare,
  * che è il Centro PICUS. Qui ci sono solo dati e calcoli, senza DOM, così si possono provare da soli.
  */
-import { normalizzaChiaveComune } from './mappa-dati.js';
+import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
 import { registraErrore } from './registro-errori.js';
 
 /** Sede del Banco Alimentare Campania, che ospita il Centro PICUS: è sempre nello stesso punto. */
@@ -117,15 +117,17 @@ export function raggruppaSedi({ candidati = [], contatti = [], posizioniOpt = ne
         if (e.tipo === 'INTERNO_BANCO') {
             banco.voci.push(voce);
         } else if (e.tipo === 'ESTERNO_PAGATO_BANCO') {
-            const chiave = normalizzaChiaveComune(e.comuneCodice);
-            if (!municipiPerChiave.has(chiave)) {
-                const nome = comune(chiave)?.nome || chiave;
-                municipiPerChiave.set(chiave, {
-                    id: 'municipio:' + chiave, tipo: 'municipio', chiave, lonLat: posizioneMunicipio(chiave),
-                    titolo: 'Municipio di ' + nome, sottotitolo: 'Operatori esterni che lavorano a ' + nome, voci: []
-                });
+            // Un operatore che lavora in più comuni vicini compare sul municipio di ognuno.
+            for (const chiave of chiaviComuniErogatore(e)) {
+                if (!municipiPerChiave.has(chiave)) {
+                    const nome = comune(chiave)?.nome || chiave;
+                    municipiPerChiave.set(chiave, {
+                        id: 'municipio:' + chiave, tipo: 'municipio', chiave, lonLat: posizioneMunicipio(chiave),
+                        titolo: 'Municipio di ' + nome, sottotitolo: 'Operatori esterni che lavorano a ' + nome, voci: []
+                    });
+                }
+                municipiPerChiave.get(chiave).voci.push({ ...voce, comuneVoce: chiave });
             }
-            municipiPerChiave.get(chiave).voci.push(voce);
         } else if (e.tipo === 'OPT') {
             if (!optPerId.has(e.accountId)) {
                 const chiave = normalizzaChiaveComune(e.comuneCodice);

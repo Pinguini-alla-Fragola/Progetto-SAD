@@ -122,6 +122,12 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (ambito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA) {
             verificaEsaurimentoLocale(storico, opzioni);
         }
+        // La ricerca non blocca nulla: l'operatore può aver tolto nel frattempo il comune che lo rendeva compatibile.
+        // Come all'assegnazione, l'opzione si ricontrolla sotto lock, dopo quello della pratica.
+        if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(), erogatoreId,
+                TraduzioneCatalogo.ambito(ambito))) {
+            throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
+        }
         String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
         var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());
         avvisi.avvisaDisponibilita(richiestaId, contatto.id(), erogatoreId);

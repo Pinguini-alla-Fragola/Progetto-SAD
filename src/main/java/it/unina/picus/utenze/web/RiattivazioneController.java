@@ -60,10 +60,16 @@ class RiattivazioneController {
             String accesso = esito.stato() == StatoUtenza.ATTIVO
                     ? " Entra con un nuovo accesso e la password di prima."
                     : MessaggiInvito.nuovoLink(esito.invito());
-            String profilo = esito.profilo() == Profilo.SVUOTATO
+            return riattivato + accesso + profiloSvuotato(esito);
+        }
+
+        private static String profiloSvuotato(Riattivazione esito) {
+            if (esito.profilo() != Profilo.SVUOTATO) {
+                return "";
+            }
+            return esito.ruolo() == RuoloUtente.OPT
                     ? " Il periodo di conservazione era finito: sede, foto e referente vanno inseriti di nuovo."
-                    : "";
-            return riattivato + accesso + profilo;
+                    : " Il periodo di conservazione era finito: l'operatore riparte dal solo comune scelto dal Banco.";
         }
     }
 }

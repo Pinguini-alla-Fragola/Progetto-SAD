@@ -60,6 +60,29 @@ export function riquadroStato(dati, ora = new Date()) {
     return esitoPannello({ tono: 'attesa', icona: 'clock', titolo: 'Account da attivare', testo });
 }
 
+const ELENCO_COMUNI = new Intl.ListFormat('it', { type: 'conjunction' });
+
+/** Comuni in cui un operatore lavora oltre a quello del Banco, dal dato della riga separato da «|». */
+const altriComuni = dati => (dati.altriComuni ? dati.altriComuni.split('|').filter(Boolean) : []);
+
+/**
+ * Comuni dell'account nel dettaglio: il comune del Banco e, per un operatore, gli altri in cui lavora, come «Napoli,
+ * Casoria e Portici».
+ *
+ * @param {Record<string, string>} dati attributi della riga
+ * @returns {string | undefined}
+ */
+export function comuniAccount(dati) {
+    const altri = altriComuni(dati);
+    return dati.comune && altri.length ? ELENCO_COMUNI.format([dati.comune, ...altri]) : dati.comune;
+}
+
+/** Comune nella riga dell'elenco, corto: «Napoli +2» per un operatore che lavora anche in altri due comuni. */
+export function comuneRiga(dati) {
+    const altri = altriComuni(dati);
+    return dati.comune && altri.length ? `${dati.comune} +${altri.length}` : dati.comune;
+}
+
 /** Riga del dettaglio con una spiegazione a sinistra e il suo pulsante a destra, come «Revoca l’accesso». */
 function rigaAzione(titolo, spiegazione, pulsante) {
     const riga = el('div', null, 'pannello-azione');
@@ -154,7 +177,7 @@ export function collegaElencoAccountBanco(
         const revocato = stato === 'REVOCATO';
         const occupato = inCorso(id);
         const corpo = [
-            fattiPannello([[dati.ruolo === 'OPT' ? 'building' : 'people', ruolo(dati, true)], ['pin', dati.comune],
+            fattiPannello([[dati.ruolo === 'OPT' ? 'building' : 'people', ruolo(dati, true)], ['pin', comuniAccount(dati)],
                 ['mail', dati.email]]),
             riquadroStato(dati, adesso()),
             dati.ruolo === 'OPT' ? datiPannello([['Referente', dati.referente], ['Telefono del referente', dati.referenteTelefono]])
@@ -203,7 +226,7 @@ export function collegaElencoAccountBanco(
     /** Riga compatta di un account: pallino e testo dello stato, nome con l'email sotto, ruolo e comune. */
     const costruisciRiga = dati => {
         const riga = rigaCompatta({
-            titolo: dati.nome, sotto: dati.email, fase: [ruolo(dati), dati.comune].filter(Boolean).join(' · '),
+            titolo: dati.nome, sotto: dati.email, fase: [ruolo(dati), comuneRiga(dati)].filter(Boolean).join(' · '),
             quando: STATI_ACCOUNT[dati.stato] ?? dati.stato, punto: PUNTI_STATO[dati.stato],
             apri: pulsante => apriDettaglio(dati.id, pulsante)
         });

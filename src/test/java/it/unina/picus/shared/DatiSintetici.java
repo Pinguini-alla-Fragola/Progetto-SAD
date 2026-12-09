@@ -45,6 +45,7 @@ public final class DatiSintetici {
         jdbc.update("delete from richieste");
         jdbc.update("delete from catalogo_offerte_opt");
         jdbc.update("delete from utenze_operatori_misure");
+        jdbc.update("delete from utenze_operatori_comuni");
         jdbc.update("delete from utenze_profili_operatore");
         jdbc.update("delete from utenze_foto_opt");
         jdbc.update("delete from utenze_profili_opt");
@@ -98,6 +99,14 @@ public final class DatiSintetici {
             jdbc.update("insert into utenze_operatori_misure (account_id, misura_id) values (?, ?)", id, misura);
         }
         return id;
+    }
+
+    /** Aggiunge al profilo dell'operatore i comuni in cui lavora oltre a quello del Banco. */
+    public void comuniDiLavoro(UUID operatore, String... comuni) {
+        for (String comune : comuni) {
+            jdbc.update("insert into utenze_operatori_comuni (account_id, comune_codice) values (?, ?)",
+                    operatore, comune);
+        }
     }
 
     public void impostaStatoAccount(UUID account, String stato) {

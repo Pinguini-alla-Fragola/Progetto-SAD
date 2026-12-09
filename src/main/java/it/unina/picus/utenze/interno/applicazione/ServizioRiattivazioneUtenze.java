@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
+import it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 
@@ -33,18 +35,20 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
     private final FotoOptRepository fotoOpt;
+    private final OperatoreComuneRepository comuniOperatori;
     private final ReinvioInvitoBanco reinvio;
     private final FinestraRipristino finestra;
     private final TransactionTemplate transazione;
     private final Clock clock;
 
-    @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, profilo, foto, invito, conservazione e tempo
+    @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, profili, invito, conservazione e tempo
     ServizioRiattivazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt, FotoOptRepository fotoOpt,
-            ReinvioInvitoBanco reinvio, FinestraRipristino finestra, PlatformTransactionManager transazioni,
-            Clock clock) {
+            OperatoreComuneRepository comuniOperatori, ReinvioInvitoBanco reinvio, FinestraRipristino finestra,
+            PlatformTransactionManager transazioni, Clock clock) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.fotoOpt = fotoOpt;
+        this.comuniOperatori = comuniOperatori;
         this.reinvio = reinvio;
         this.finestra = finestra;
         this.transazione = new TransactionTemplate(transazioni);
@@ -67,7 +71,8 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
 
     /**
      * Oltre la conservazione i dati di prima restano scaduti per sempre: l'account ne segna il limite prima di tornare
-     * attivo, così gli altri moduli continuano a escluderli e mostrano solo quelli nuovi.
+     * attivo, così gli altri moduli continuano a escluderli e mostrano solo quelli nuovi. I dati curati dall'account
+     * nel profilo si cancellano: sede, foto e referente di un'OPT, i comuni di lavoro di un operatore.
      */
     private Riattivazione ripristina(UUID accountId, RuoloUtente ruolo) {
         AccountJpa account = revocato(accountId, ruolo);
@@ -77,8 +82,10 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
             account.segnaDatiScadutiFinoA(ora);
             if (ruolo == RuoloUtente.OPT) {
                 svuotaProfiloOpt(accountId);
-                profilo = Profilo.SVUOTATO;
+            } else {
+                comuniOperatori.deleteAll(comuniOperatori.diOperatori(Set.of(accountId)));
             }
+            profilo = Profilo.SVUOTATO;
         }
         return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);
     }

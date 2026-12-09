@@ -25,6 +25,16 @@ test('conservazione: oltre il periodo l’OPT riparte con il profilo vuoto; per 
     assert.equal(descriviConservazione({ ruolo: 'OPERATORE' }), 'L’operatore tornerà a entrare con un nuovo accesso.');
 });
 
+test('conservazione: oltre il periodo l’operatore riparte dal solo comune scelto dal Banco', () => {
+    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: 'false' }),
+        'La conservazione dei dati è finita il 1 marzo 2021: riattivato, l’operatore tornerà a entrare con un nuovo '
+        + 'accesso e ripartirà dal solo comune scelto dal Banco.');
+    assert.match(descriviConservazione({ ruolo: 'OPERATORE', profiloConservato: 'false' }),
+        /^La conservazione dei dati è finita: riattivato, /);
+    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: 'true' }),
+        'L’operatore tornerà a entrare con un nuovo accesso.');
+});
+
 test('conferme: la domanda ha il nome dell’account e il testo dice cosa succede; «Indietro» è quello predefinito', () => {
     assert.deepEqual(confermaRiattivazione({ ...OPT, stato: 'REVOCATO', ruolo: 'OPERATORE', nome: 'Mario Bianchi' }), {
         titolo: 'Riattivare l’accesso di Mario Bianchi?', testo: 'L’operatore tornerà a entrare con un nuovo accesso.',

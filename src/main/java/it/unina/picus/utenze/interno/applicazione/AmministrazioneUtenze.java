@@ -117,7 +117,8 @@ public interface AmministrazioneUtenze {
      *
      * @param il istante della revoca, oppure {@code null} se non registrato
      * @param conservatoFinoAl primo istante in cui i dati sono scaduti, oppure {@code null} senza data di revoca
-     * @param profiloConservato {@code true} se un'OPT riattivata ritrova il proprio profilo
+     * @param profiloConservato {@code true} se l'account riattivato ritrova i dati del profilo: sede, foto e
+     *                          referente di un'OPT, i comuni di lavoro di un operatore
      */
     record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {
 
