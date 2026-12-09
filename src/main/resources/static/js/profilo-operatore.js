@@ -85,7 +85,7 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
     const campoTesto = () => select.previousElementSibling?.querySelector?.('input');
     const aggiunti = () => [...elenco.querySelectorAll('.comune-lavoro:not(.comune-lavoro-fisso)')];
     const codici = () => aggiunti().map(voce => voce.dataset.codice);
-    const insieme = elenco => [...new Set(elenco)].sort().join(' ');
+    const insieme = elenco => [...new Set(elenco)].sort((a, b) => a.localeCompare(b)).join(' ');
     let riferimento = insieme(codici());
     let bloccati = false;
     let esclusi = '';
