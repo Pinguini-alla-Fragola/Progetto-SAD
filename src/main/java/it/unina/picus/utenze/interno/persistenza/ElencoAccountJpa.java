@@ -145,6 +145,24 @@ public class ElencoAccountJpa {
     }
 
     /**
+     * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li hanno indicati nel profilo.
+     *
+     * @param ids account da leggere
+     * @return codici dei comuni per identificativo, senza voci per gli account che non ne hanno
+     */
+    public Map<UUID, List<String>> altriComuni(Set<UUID> ids) {
+        Map<UUID, List<String>> comuni = new HashMap<>();
+        entita.createQuery("select c from OperatoreComuneJpa c where c.id.accountId in :ids order by c.id.comuneCodice",
+                        OperatoreComuneJpa.class)
+                .setParameter("ids", ids)
+                .getResultList()
+                .forEach(c -> comuni.computeIfAbsent(c.getAccountId(), id -> new ArrayList<>()).add(c.getComuneCodice()));
+        Map<UUID, List<String>> lette = new HashMap<>();
+        comuni.forEach((id, codici) -> lette.put(id, List.copyOf(codici)));
+        return Map.copyOf(lette);
+    }
+
+    /**
      * Identificativi degli account di un ruolo, in qualsiasi stato, il cui nome contiene la parola senza distinguere
      * maiuscole e accenti.
      *
@@ -238,7 +256,10 @@ public class ElencoAccountJpa {
                         RicercaTestuale.contiene("po.referenteCognome", modello),
                         RicercaTestuale.contiene("pr.tipologia", modello)));
                 valori.put(modello, RicercaTestuale.modello(parola.parola()));
-                aggiungi(alternative, "coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice,
+                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco.
+                aggiungi(alternative, "(coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice
+                        + " or exists (select 1 from OperatoreComuneJpa oc where oc.id.accountId = a.id"
+                        + " and oc.id.comuneCodice in :comuni" + indice + "))",
                         "comuni" + indice, parola.comuni());
                 aggiungi(alternative, "a.ruolo in :ruoli" + indice, "ruoli" + indice, parola.ruoli());
                 aggiungi(alternative, "a.stato in :stati" + indice, "stati" + indice, parola.stati());

@@ -1,11 +1,14 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.text.Collator;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -82,6 +85,23 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     @Override
     public Map<StatoUtenza, Long> contaPerStato() {
         return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));
+    }
+
+    @Override
+    public Map<UUID, List<String>> altriComuni(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<String>> codici = elenco.altriComuni(accountIds);
+        if (codici.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> nomi = catalogo.nomiComuni(codici.values().stream().flatMap(List::stream)
+                .collect(Collectors.toSet()));
+        Collator ordine = Collator.getInstance(Locale.ITALIAN);
+        return codici.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                voce -> voce.getValue().stream().map(codice -> nomi.getOrDefault(codice, codice))
+                        .sorted(ordine).toList()));
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {

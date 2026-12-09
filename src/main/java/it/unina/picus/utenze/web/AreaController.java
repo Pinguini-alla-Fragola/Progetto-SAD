@@ -131,6 +131,11 @@ class AreaController {
         modello.addAttribute("accountElenco", pagina.elementi());
         modello.addAttribute("paginaAccount", pagina);
         modello.addAttribute("accountPerStato", perStato);
+        // Nel dato della riga i nomi sono separati da «|», che non compare nei nomi dei comuni.
+        var operatori = pagina.elementi().stream().filter(account -> account.ruolo() == RuoloUtente.OPERATORE)
+                .map(AccountAmministrativo::id).collect(Collectors.toSet());
+        modello.addAttribute("altriComuniAccount", elencoAccount.altriComuni(operatori).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, voce -> String.join("|", voce.getValue()))));
         return pagina.elementi();
     }
 

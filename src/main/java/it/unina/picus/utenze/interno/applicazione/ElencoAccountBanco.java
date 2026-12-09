@@ -1,7 +1,10 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
@@ -29,6 +32,15 @@ public interface ElencoAccountBanco {
      * @return numero di account per ogni stato, zero compreso
      */
     Map<StatoUtenza, Long> contaPerStato();
+
+    /**
+     * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
+     * dell'account.
+     *
+     * @param accountIds account della pagina mostrata
+     * @return nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati
+     */
+    Map<UUID, List<String>> altriComuni(Set<UUID> accountIds);
 
     /**
      * Ricerca nell'elenco degli account.
