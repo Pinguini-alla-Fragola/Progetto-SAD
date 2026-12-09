@@ -715,9 +715,10 @@ textarea.testo-messaggio { max-height: 24rem; }
 .list-filters .filtro-comune .comune-box::after { display: none; }
 .list-filters .filtro-comune input.form-control { width: 100%; padding-right: 1.875rem; background: none; cursor: text; }
 .list-filters .filtro-comune input.form-control::placeholder { color: var(--color-deep); opacity: 1; }
-/* Aperto, il filtro è una ricerca: «Comune» lascia il posto a «Digita il comune», in piccolo, nello stesso riquadro. */
-.list-filters .filtro-comune:focus-within > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.list-filters .filtro-comune input.form-control:focus::placeholder { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
+/* Con l'elenco aperto il filtro è una ricerca: «Comune» lascia il posto a «Digita il comune», in piccolo, nello stesso
+   riquadro. Segue l'elenco e non il focus, così Esc lo chiude e torna «Comune Tutti» senza uscire dal campo. */
+.list-filters .filtro-comune:has(input[aria-expanded="true"]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.list-filters .filtro-comune input.form-control[aria-expanded="true"]::placeholder { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
 .list-filters .filtro-comune .comune-elenco { inset: calc(100% + .25rem) 0 auto auto; width: max(100%, 16rem); }
 .list-filters .filtro-comune .comune-elenco li > span { font-variant-numeric: tabular-nums; }
 /* «Seleziona tutti i filtrati» e quanti sono scelti in tutto; nella pagina inviata, il promemoria per i filtri. */
