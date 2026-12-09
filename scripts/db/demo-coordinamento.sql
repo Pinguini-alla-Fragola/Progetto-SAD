@@ -1,6 +1,13 @@
--- Dati sintetici per il progetto Compose picus-demo-coordinamento.
+-- Dati sintetici per il progetto Compose picus-demo-coordinamento. Eseguire con psql e ON_ERROR_STOP.
+-- Si applicano una sola volta per volume: i riavvii conservano le modifiche fatte durante le prove.
 begin;
+select pg_advisory_xact_lock(250, 230000);
 
+select not exists (
+    select 1 from picus_demo.fixture where nome = 'coordinamento-v1'
+) as carica_coordinamento \gset
+
+\if :carica_coordinamento
 do $$
 begin
     if (select count(*) from utenze_account where stato = 'ATTIVO' and
@@ -34,4 +41,8 @@ where account_id in (select id from utenze_account where email = 'operatore@picu
 
 update catalogo_misure set erogabile_a_distanza = true where codice = 'M04';
 
+insert into picus_demo.fixture (nome) values ('coordinamento-v1');
+\else
+\echo Dati della demo di coordinamento gia caricati in questo volume.
+\endif
 commit;
