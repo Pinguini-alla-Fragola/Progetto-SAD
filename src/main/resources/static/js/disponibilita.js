@@ -137,29 +137,22 @@ function aggiornamentoContatto(percorso, azioni, pulsanti) {
     };
 }
 
-async function collegaRisposta(contattoId, segui) {
+/** Esiti dopo i quali il contatto non accetta più risposte da questa pagina: le azioni spariscono. */
+const SENZA_RISPOSTA = [401, 403, 404, 409];
+
+/**
+ * I pulsanti della risposta li rende già la pagina: si collegano prima di rileggere il contatto, così un clic durante la
+ * lettura, o dopo una lettura non riuscita, invia comunque la risposta. Gli aggiornamenti automatici partono subito.
+ */
+async function collegaRisposta(contattoId, richiestaId, segui) {
     const percorso = '/api/contatti-disponibilita/' + encodeURIComponent(contattoId);
     const azioni = perId('sezione-azioni');
     const pulsanti = [...azioni.querySelectorAll('button')];
-    try {
-        // Misura, comune e destinatario li scrive la pagina; qui contano l'esito e se si può ancora rispondere.
-        const dettaglio = await api(percorso);
-        const rispondibile = contattoRispondibile(dettaglio);
-        mostraRisposta(dettaglio.contatto, { rispondibile, assegnato: dettaglio.assegnato });
-        await mostraAssegnazione(dettaglio.contatto);
-        // Il contatto cambia con il ritiro; l'assegnazione arriva come cambiamento della pratica.
-        const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti);
-        segui('contatti', aggiorna, { id: contattoId });
-        segui('richieste', aggiorna, { id: dettaglio.contatto.richiestaId });
-        if (!rispondibile) return;
-    } catch (causa) {
-        mostraErrore(causa, 'Il contatto non è disponibile.');
-        return;
-    }
-
+    let risposte = 0;
     for (const pulsante of pulsanti) {
         pulsante.addEventListener('click', async () => {
             if (pulsante.disabled) return;
+            risposte += 1;
             pulsanti.forEach(azione => { azione.disabled = true; });
             azioni.setAttribute('aria-busy', 'true');
             // Cambia solo il testo: l'icona del pulsante resta.
@@ -176,13 +169,29 @@ async function collegaRisposta(contattoId, segui) {
                 await mostraAssegnazione(contatto);
             } catch (causa) {
                 mostraErrore(causa, 'Il contatto non è disponibile.');
-                if ([401, 403, 404, 409].includes(causa.stato)) azioni.hidden = true;
+                if (SENZA_RISPOSTA.includes(causa.stato)) azioni.hidden = true;
             } finally {
                 azioni.removeAttribute('aria-busy');
                 testo.textContent = etichetta;
                 pulsanti.forEach(azione => { azione.disabled = false; });
             }
         });
+    }
+    // Il contatto cambia con il ritiro; l'assegnazione arriva come cambiamento della pratica.
+    const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti);
+    segui('contatti', aggiorna, { id: contattoId });
+    segui('richieste', aggiorna, { id: richiestaId });
+    try {
+        // Misura, comune e destinatario li scrive la pagina; qui contano l'esito e se si può ancora rispondere.
+        const dettaglio = await api(percorso);
+        // Una risposta data durante la lettura la mostra chi l'ha inviata: questa lettura è partita prima.
+        if (risposte > 0) return;
+        mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio), assegnato: dettaglio.assegnato });
+        await mostraAssegnazione(dettaglio.contatto);
+    } catch (causa) {
+        // Un errore temporaneo lascia i pulsanti: riprovare è rispondere di nuovo.
+        mostraErrore(causa, 'Il contatto non è disponibile.');
+        if (SENZA_RISPOSTA.includes(causa.stato)) azioni.hidden = true;
     }
 }
 
@@ -220,8 +229,8 @@ async function caricaStorico(richiestaId, { rilettura = false, automatica = fals
  */
 export function avviaDisponibilita(pagina = perId('contenuto'), { segui = iscrivi } = {}) {
     segnalaFunzioniInattive();
-    if (pagina.dataset.contattoId) return collegaRisposta(pagina.dataset.contattoId, segui);
-    const { richiestaId } = pagina.dataset;
+    const { contattoId, richiestaId } = pagina.dataset;
+    if (contattoId) return collegaRisposta(contattoId, richiestaId, segui);
     // Ogni contatto cambiato arriva al Banco come cambiamento della sua richiesta.
     segui('richieste', ({ automatica } = {}) => caricaStorico(richiestaId, { rilettura: true, automatica }),
         { id: richiestaId });
