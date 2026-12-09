@@ -256,6 +256,7 @@ export class CalendarioAppuntamenti {
     #lettura = 0;
     #inCorso = null;
     #nonLetto = false;
+    #fallito = null;
 
     /**
      * @param {Element} radice elemento {@code [data-calendario]} della sezione
@@ -347,10 +348,13 @@ export class CalendarioAppuntamenti {
             this.#appuntamenti = (Array.isArray(righe) ? righe : []).map(conGiornoEOra);
             this.#letto = periodo;
             this.#nonLetto = false;
+            this.#fallito = null;
             this.#esito('');
         } catch (causa) {
             if (numero !== this.#lettura) return;
             this.#nonLetto = true;
+            // L'avviso vale per il mese non letto; una sessione scaduta invece vale per tutti i mesi.
+            this.#fallito = causa?.stato === 401 ? null : periodo;
             registraErrore('Calendario degli appuntamenti non disponibile', causa);
             this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
         } finally {
@@ -370,10 +374,15 @@ export class CalendarioAppuntamenti {
     }
 
     /**
-     * Legge il mese mostrato se non è già letto. Tornando a un mese letto mentre se ne legge un altro, quella lettura
-     * non vale più: la sua risposta sostituirebbe gli appuntamenti mostrati con quelli di un altro periodo.
+     * Legge il mese mostrato se non è già letto; l'avviso di una lettura fallita resta solo sul suo mese. Tornando a un
+     * mese letto mentre se ne legge un altro, quella lettura non vale più: la sua risposta sostituirebbe gli
+     * appuntamenti mostrati con quelli di un altro periodo.
      */
     #leggiSeServe() {
+        if (this.#fallito && !stessoPeriodo(this.#fallito, periodoDelMese(this.#scelto))) {
+            this.#fallito = null;
+            this.#esito('');
+        }
         if (this.#pronto()) {
             if (this.#inCorso && !stessoPeriodo(this.#inCorso, this.#letto)) {
                 this.#lettura++;
