@@ -556,7 +556,7 @@ function verificaVistaAvviata(nodi, risposta, guasto) {
 
 test('CA-01/CA-02 · sul markup reale di index.html la pagina legge data-sorgente e mostra stato e orario', async t => {
     const { html, nodi, documento } = documentoReale();
-    assert.match(html, /<script src="stato\.js" type="module"><\/script>/);
+    assert.match(html, /<script src="stato\.js(?:\?[^"]*)?" type="module"><\/script>/);
     const risposta = guastoRecente('rendicontazione');
     const richieste = conGlobali(t, documento, risposta);
 
