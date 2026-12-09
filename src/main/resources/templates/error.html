@@ -1,4 +1,7 @@
 <!DOCTYPE html>
-<!--/* Errori che arrivano da Spring Boot (/error): il motivo lo sceglie PaginaErrore. */-->
+<!--/* Errori che arrivano da Spring Boot (/error): il motivo lo sceglie PaginaErrore. Il frammento sostituisce tutto
+       l'elemento html: il titolo qui sotto vale solo per chi legge il modello. */-->
 <html th:replace="~{fragments/errore :: pagina(${motivo ?: (status != null and status >= 500 ? 'interno' : 'richiesta')}, ${codice ?: status})}"
-      lang="it" xmlns:th="http://www.thymeleaf.org"></html>
+      lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Errore · PICUS</title></head>
+</html>

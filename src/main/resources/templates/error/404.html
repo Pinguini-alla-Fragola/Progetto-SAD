@@ -1,3 +1,6 @@
 <!DOCTYPE html>
-<!--/* Pagina non trovata, scelta dalle pagine che non trovano la risorsa richiesta. */-->
-<html th:replace="~{fragments/errore :: pagina('assente', 404)}" lang="it" xmlns:th="http://www.thymeleaf.org"></html>
+<!--/* Pagina non trovata, scelta dalle pagine che non trovano la risorsa richiesta. Il frammento sostituisce tutto
+       l'elemento html: il titolo qui sotto vale solo per chi legge il modello. */-->
+<html th:replace="~{fragments/errore :: pagina('assente', 404)}" lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Pagina non trovata (404) · PICUS</title></head>
+</html>
