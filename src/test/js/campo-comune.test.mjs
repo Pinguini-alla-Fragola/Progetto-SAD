@@ -166,6 +166,22 @@ test('filtro: vuoto dice «Tutti», mentre lo si usa invita a scrivere e svuotat
     assert.deepEqual([select.value, input.placeholder], ['', 'Tutti'], 'cancellato il nome, il filtro torna su tutti');
 });
 
+test('filtro: il segnaposto segue l’elenco, quindi Esc torna a «Tutti» senza uscire dal campo', t => {
+    const { select, input } = preparaCampo(t, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
+
+    input.dispatchEvent({ type: 'focus' });
+    assert.equal(input.placeholder, 'Tutti', 'il solo focus non apre l’elenco');
+    input.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
+    assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder], ['true', 'Digita il comune']);
+
+    input.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder, select.value], ['false', 'Tutti', '']);
+
+    input.dispatchEvent({ type: 'click' });
+    assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder], ['true', 'Digita il comune'],
+        'riaperto con un clic, invita di nuovo a scrivere');
+});
+
 test('senza un segnaposto per la ricerca il campo dice sempre lo stesso', t => {
     const { input } = preparaCampo(t);
     input.dispatchEvent({ type: 'focus' });
