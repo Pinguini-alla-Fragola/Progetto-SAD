@@ -14,7 +14,8 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 /**
  * Evento iCalendar (RFC 5545) dell'appuntamento confermato, per «Aggiungi al calendario». Contiene solo quello che il
  * tagliando già mostra: misura, data e ora, luogo e referente, o il link dell'incontro a distanza. La durata non è
- * concordata: l'evento dura un'ora, come promemoria.
+ * concordata: l'evento dura un'ora, come promemoria. Il file non dichiara {@code METHOD}: è un evento da importare, non
+ * un messaggio iTIP (RFC 5546), che richiederebbe un organizzatore.
  */
 final class CalendarioAppuntamento {
 
@@ -40,7 +41,6 @@ final class CalendarioAppuntamento {
         riga(file, "VERSION:2.0");
         riga(file, "PRODID:-//PICUS//Appuntamenti//IT");
         riga(file, "CALSCALE:GREGORIAN");
-        riga(file, "METHOD:PUBLISH");
         riga(file, "BEGIN:VEVENT");
         riga(file, "UID:" + richiestaId + "@picus");
         riga(file, "DTSTAMP:" + UTC.format(adesso));
