@@ -57,6 +57,9 @@ server:
     # Il modulo delle comunicazioni (#141) ha una parte con i campi più una per file (al massimo 5): con 10 un file
     # in più riceve ancora il messaggio sul numero di allegati, e nessuna richiesta può arrivare con centinaia di parti.
     max-part-count: 10
+    # L'intestazione di una parte porta il nome del file: con i 512 byte predefiniti un nome di 200 caratteri, il
+    # massimo ammesso, non entra se ha lettere non latine (#490). 4 KB bastano anche con 4 byte per carattere.
+    max-part-header-size: 4KB
   servlet:
     session:
       timeout: 30m
