@@ -10,5 +10,6 @@
     <string name="nuova_versione_dopo">Più tardi</string>
     <string name="scaricamento_avviato">Download di %1$s avviato</string>
     <string name="scaricamento_senza_permesso">Per salvare il file nella cartella Download serve il permesso di accesso alla memoria.</string>
+    <string name="scaricamento_riprova">Permesso concesso: tocca di nuovo il file per scaricarlo.</string>
     <string name="scaricamento_non_disponibile">Questo file non si può scaricare dall\'app.</string>
 </resources>
