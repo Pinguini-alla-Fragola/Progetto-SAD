@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
+import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazioni;
 import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
@@ -47,7 +48,9 @@ public enum Capacita {
     /** Lettura di una scheda inviata: il Banco tutte, operatori e OPT le proprie. */
     CONSULTAZIONE_SCHEDE(ConsultazioneSchede.class, true),
     /** Quadro di un trimestre per il Banco: totali e chi ha inviato la scheda. */
-    RIEPILOGO_TRIMESTRI(RiepilogoTrimestri.class, true);
+    RIEPILOGO_TRIMESTRI(RiepilogoTrimestri.class, true),
+    /** Avvisi email delle comunicazioni del Banco: stato per destinatario e ripetizione dei non riusciti (#261). */
+    AVVISI_EMAIL_COMUNICAZIONI(AvvisiEmailComunicazioni.class, true);
 
     private final Class<?> contratto;
     private final boolean consegnata;
