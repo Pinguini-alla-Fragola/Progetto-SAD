@@ -5,7 +5,7 @@ Conta solo le issue di tipo Task (TASK_TYPE): sono i task tecnici. Story, Epic, 
 Pull Request, bozze e contenuti non disponibili non entrano in scope, completati e rimanenti.
 Punti di un task: solo il campo Number Estimate; senza Estimate il task vale 0 (la taglia Size non si usa).
 Il lavoro rimasto dipende dallo stato (RESIDUO_PER_STATO): Ready 75%, In progress 50%, In review 25%,
-Done 0% del peso. Lo stato nel tempo viene dalla cronologia degli eventi di stato dell'issue.
+Done 0% del peso. Lo stato nel tempo viene dagli eventi di stato dell'issue in questo Project.
 Solo libreria standard.
 
 Variabili d'ambiente (le prime tre sono obbligatorie):
@@ -27,22 +27,26 @@ from pathlib import Path
 RESIDUO_PER_STATO = {"Backlog": 1.0, "Ready": 0.75, "In progress": 0.5, "In review": 0.25, "Done": 0.0}
 UTC = timezone.utc
 
+# Cambio di stato di un item in un Project; la cronologia dell'issue li contiene per tutti i suoi Project.
+EVENTO_STATO = "... on ProjectV2ItemStatusChangedEvent { createdAt previousStatus status project { id } }"
+
 # TIPO_PROPRIETARIO diventa "user" o "organization"
 QUERY = """
 query($login:String!, $num:Int!, $after:String) {
   TIPO_PROPRIETARIO(login:$login) {
     projectV2(number:$num) {
-      title
+      id title
       items(first:100, after:$after) {
         pageInfo { hasNextPage endCursor }
         nodes {
           createdAt updatedAt
           content {
             __typename
-            ... on Issue { number title url closedAt issueType { name }
+            ... on Issue { id number title url closedAt issueType { name }
               assignees(first:1) { totalCount }
               timelineItems(first:100, itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
-                nodes { ... on ProjectV2ItemStatusChangedEvent { createdAt previousStatus status } }
+                pageInfo { hasNextPage endCursor }
+                nodes { EVENTO_STATO }
               } }
             ... on PullRequest { number title closedAt }
             ... on DraftIssue { title }
@@ -60,7 +64,47 @@ query($login:String!, $num:Int!, $after:String) {
     }
   }
 }
-"""
+""".replace("EVENTO_STATO", EVENTO_STATO)
+
+# Pagine successive degli eventi di stato di un'issue, oltre i primi 100.
+QUERY_EVENTI = """
+query($id:ID!, $after:String) {
+  node(id:$id) {
+    ... on Issue {
+      timelineItems(first:100, after:$after, itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
+        pageInfo { hasNextPage endCursor }
+        nodes { EVENTO_STATO }
+      }
+    }
+  }
+}
+""".replace("EVENTO_STATO", EVENTO_STATO)
+
+
+def chiedi(cfg, query, variabili):
+    """Esegue una query GraphQL di GitHub e ne restituisce i dati."""
+    corpo = json.dumps({"query": query, "variables": variabili}).encode()
+    richiesta = urllib.request.Request("https://api.github.com/graphql", data=corpo, headers={
+        "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(richiesta, timeout=30) as risposta:
+        risposta = json.load(risposta)
+    if "errors" in risposta:
+        raise SystemExit(f"Errore GraphQL: {risposta['errors']}")
+    return risposta["data"]
+
+
+def eventi_nel_project(cfg, contenuto, progetto):
+    """Eventi di stato dell'issue nel solo Project letto, comprese le pagine oltre i primi 100: la cronologia
+    appartiene all'issue e contiene anche i cambi di stato degli altri Project in cui compare."""
+    eventi = contenuto.get("timelineItems") or {}
+    nodi = list(eventi.get("nodes") or [])
+    pagina = eventi.get("pageInfo") or {}
+    while pagina.get("hasNextPage"):
+        risposta = chiedi(cfg, QUERY_EVENTI, {"id": contenuto["id"], "after": pagina["endCursor"]})
+        eventi = risposta["node"]["timelineItems"]
+        nodi += eventi["nodes"]
+        pagina = eventi["pageInfo"]
+    return [e for e in nodi if e and (e.get("project") or {}).get("id") == progetto]
 
 
 def scarica_dati(cfg):
@@ -70,15 +114,9 @@ def scarica_dati(cfg):
     query = QUERY.replace("TIPO_PROPRIETARIO", tipo)
     righe, cursore = [], None
     while True:
-        corpo = json.dumps({"query": query, "variables": {"login": cfg["proprietario"], "num": cfg["numero"],
-                                                          "after": cursore}}).encode()
-        richiesta = urllib.request.Request("https://api.github.com/graphql", data=corpo, headers={
-            "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(richiesta, timeout=30) as risposta:
-            risposta = json.load(risposta)
-        if "errors" in risposta:
-            raise SystemExit(f"Errore GraphQL: {risposta['errors']}")
-        pagina = risposta["data"][tipo]["projectV2"]["items"]
+        progetto = chiedi(cfg, query, {"login": cfg["proprietario"], "num": cfg["numero"],
+                                       "after": cursore})[tipo]["projectV2"]
+        pagina = progetto["items"]
         righe += pagina["nodes"]
         if not pagina["pageInfo"]["hasNextPage"]:
             break
@@ -104,7 +142,7 @@ def scarica_dati(cfg):
         normalizza = lambda stato: "Done" if stato == cfg["valore_fatto"] else stato
         stato_ora = normalizza(campi.get(cfg["campo_stato"], {}).get("name"))
         eventi = sorted((data(e["createdAt"]), normalizza(e.get("previousStatus")), normalizza(e.get("status")))
-                        for e in (contenuto.get("timelineItems") or {}).get("nodes", []) if e)
+                        for e in eventi_nel_project(cfg, contenuto, progetto.get("id")))
         chiuso = completato_il(eventi, data(contenuto.get("closedAt")) or data(riga["updatedAt"])) \
             if stato_ora == "Done" else None
         s["task"].append({"titolo": contenuto.get("title", "?"), "punti": float(punti),
