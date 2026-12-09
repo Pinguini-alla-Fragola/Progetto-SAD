@@ -131,15 +131,16 @@
 </th:block>
 
 <!--/* Appuntamento (#398): solo il Banco e l'erogatore assegnato, mentre la richiesta è In programmazione. A sinistra
-       la proposta da inviare, a destra il biglietto della proposta corrente con il suo stato; per il Banco il biglietto
-       conferma l'accordo dopo l'assenso dell'erogatore. Lo script mostra le azioni che il server consente alla parte. */-->
+       il modulo della proposta, a destra il tagliando della proposta corrente con il suo stato; per il Banco il
+       tagliando conferma l'accordo dopo l'assenso dell'erogatore. Lo script mostra le azioni che il server consente
+       alla parte e scrive matrice e corpo del tagliando in #proposta-corrente. */-->
 <section th:fragment="proposte" id="proposte-appuntamento" class="sezione-appuntamento" aria-labelledby="titolo-proposte" tabindex="-1"
          th:attr="data-parte=${banco ? 'BANCO' : 'EROGATORE'}">
-    <div class="sezione-testa">
+    <div class="sezione-titolo">
         <h2 id="titolo-proposte">Appuntamento</h2>
     </div>
     <div class="appuntamento">
-        <form id="form-proposta" class="appuntamento-campi" novalidate hidden>
+        <form id="form-proposta" class="scheda-modulo" novalidate hidden>
             <fieldset class="proposte-campi">
                 <legend id="proposta-legenda" class="etichetta-sezione">Proponi data e luogo</legend>
                 <p id="proposta-modalita" class="picus-meta" hidden></p>
@@ -159,39 +160,134 @@
                 </div>
             </fieldset>
         </form>
-        <aside class="biglietto biglietto-proposta" aria-labelledby="titolo-biglietto">
-            <h3 id="titolo-biglietto" class="sr-only">Proposta corrente</h3>
-            <div id="proposta-corrente" aria-busy="true"><p class="picus-meta biglietto-vuoto">Caricamento delle proposte…</p></div>
-            <div id="proposte-azioni" class="biglietto-azioni" hidden></div>
-            <form id="form-accordo" class="biglietto-accordo" th:if="${banco}" novalidate>
-                <input type="hidden" name="modalita"><input type="hidden" name="dataOra"><input type="hidden" name="luogo">
-                <fieldset id="accordo-referente" class="accordo-referente" hidden disabled>
-                    <legend class="etichetta-sezione">Referente sul posto</legend>
-                    <div class="due-campi">
-                        <label class="campo" for="accordo-nome"><span>Nome</span><input id="accordo-nome" name="nomeReferente" class="form-control" type="text" maxlength="100" autocomplete="off" required aria-describedby="errore-nomeReferente"></label>
-                        <label class="campo" for="accordo-cognome"><span>Cognome</span><input id="accordo-cognome" name="cognomeReferente" class="form-control" type="text" maxlength="100" autocomplete="off" required aria-describedby="errore-cognomeReferente"></label>
+        <div class="tagliando-cornice">
+            <article class="tagliando tagliando-proposto" aria-labelledby="titolo-biglietto">
+                <h3 id="titolo-biglietto" class="sr-only">Proposta corrente</h3>
+                <div id="proposta-corrente" class="tagliando-contenuto" aria-busy="true">
+                    <div class="proposta">
+                        <div class="tagliando-matrice segnaposto"><span class="tagliando-settimana">Appuntamento</span><strong class="tagliando-giorno">—</strong><span class="tagliando-mese">Data da proporre</span></div>
+                        <div class="tagliando-corpo"><p class="tagliando-testo">Caricamento delle proposte…</p></div>
                     </div>
-                    <p id="errore-nomeReferente" class="field-error"></p><p id="errore-cognomeReferente" class="field-error"></p>
-                    <label class="campo" for="accordo-telefono"><span>Telefono</span><input id="accordo-telefono" name="telefonoReferente" class="form-control" type="tel" maxlength="30" autocomplete="off" required aria-describedby="errore-telefonoReferente"></label>
-                    <p id="errore-telefonoReferente" class="field-error"></p>
-                </fieldset>
-                <fieldset id="accordo-link" class="accordo-referente" hidden disabled>
-                    <legend class="sr-only">Incontro a distanza</legend>
-                    <label class="campo" for="accordo-link-campo"><span>Link dell’incontro</span><input id="accordo-link-campo" name="link" class="form-control" type="url" maxlength="500" autocomplete="off" required aria-describedby="errore-link"></label>
-                    <p id="errore-link" class="field-error"></p>
-                </fieldset>
-                <p id="errore-dataOra" class="field-error"></p>
-                <button id="conferma-accordo" type="submit" class="btn btn-primary btn-blocco" aria-disabled="true" aria-describedby="accordo-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Conferma l’accordo</button>
-                <p id="accordo-nota" class="nota">Si conferma dopo l’assenso dell’erogatore.</p>
-                <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
-            </form>
-        </aside>
+                </div>
+                <div id="proposte-azioni" class="tagliando-coda tagliando-azioni" hidden></div>
+                <form id="form-accordo" class="tagliando-coda biglietto-accordo" th:if="${banco}" novalidate>
+                    <input type="hidden" name="modalita"><input type="hidden" name="dataOra"><input type="hidden" name="luogo">
+                    <fieldset id="accordo-referente" class="accordo-referente" hidden disabled>
+                        <legend class="etichetta-sezione">Referente sul posto</legend>
+                        <div class="due-campi">
+                            <label class="campo" for="accordo-nome"><span>Nome</span><input id="accordo-nome" name="nomeReferente" class="form-control" type="text" maxlength="100" autocomplete="off" required aria-describedby="errore-nomeReferente"></label>
+                            <label class="campo" for="accordo-cognome"><span>Cognome</span><input id="accordo-cognome" name="cognomeReferente" class="form-control" type="text" maxlength="100" autocomplete="off" required aria-describedby="errore-cognomeReferente"></label>
+                        </div>
+                        <p id="errore-nomeReferente" class="field-error"></p><p id="errore-cognomeReferente" class="field-error"></p>
+                        <label class="campo" for="accordo-telefono"><span>Telefono</span><input id="accordo-telefono" name="telefonoReferente" class="form-control" type="tel" maxlength="30" autocomplete="off" required aria-describedby="errore-telefonoReferente"></label>
+                        <p id="errore-telefonoReferente" class="field-error"></p>
+                    </fieldset>
+                    <fieldset id="accordo-link" class="accordo-referente" hidden disabled>
+                        <legend class="sr-only">Incontro a distanza</legend>
+                        <label class="campo" for="accordo-link-campo"><span>Link dell’incontro</span><input id="accordo-link-campo" name="link" class="form-control" type="url" maxlength="500" autocomplete="off" required aria-describedby="errore-link"></label>
+                        <p id="errore-link" class="field-error"></p>
+                    </fieldset>
+                    <p id="errore-dataOra" class="field-error"></p>
+                    <button id="conferma-accordo" type="submit" class="btn btn-primary btn-blocco" aria-disabled="true" aria-describedby="accordo-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Conferma l’accordo</button>
+                    <p id="accordo-nota" class="nota">Si conferma dopo l’assenso dell’erogatore.</p>
+                    <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
+                </form>
+            </article>
+        </div>
     </div>
     <p id="esito-proposte" class="picus-esito" role="status" tabindex="-1"></p>
     <details id="proposte-precedenti" class="proposte-precedenti" hidden>
         <summary>Proposte precedenti</summary>
         <ol class="proposte-voci"></ol>
     </details>
+</section>
+
+<!--/* Tagliando dell'appuntamento confermato, uguale per il Banco, la OPT titolare e l'erogatore assegnato: la matrice
+       colorata con la data e, nel corpo, luogo e referente o il link dell'incontro a distanza. Dopo un annullamento
+       resta in vista, grigio e barrato, senza «Aggiungi al calendario». */-->
+<section th:fragment="tagliandoConfermato" class="sezione-tagliando" aria-labelledby="titolo-appuntamento"
+         th:with="annullato=${richiesta.stato.name() == 'ANNULLATA'}">
+    <div class="sezione-titolo"><h2 id="titolo-appuntamento">Appuntamento</h2></div>
+    <div class="tagliando-cornice">
+        <article class="tagliando" th:classappend="${annullato ? 'tagliando-annullato' : 'tagliando-confermato'}" aria-labelledby="titolo-tagliando">
+            <div class="tagliando-matrice">
+                <span class="tagliando-settimana" th:text="${settimanaAccordo}">giovedì</span>
+                <strong class="tagliando-giorno" th:text="${giornoAccordo}">17</strong>
+                <span class="tagliando-mese" th:text="${meseAccordo}">dicembre 2026</span>
+                <span class="tagliando-ora"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg><th:block th:text="${'ore ' + oraAccordo}">ore 10:30</th:block></span>
+            </div>
+            <div class="tagliando-corpo">
+                <div class="tagliando-testa">
+                    <span class="bollino" th:classappend="${annullato ? 'bollino-annullato' : 'bollino-ok'}"><svg class="icon" aria-hidden="true"><use th:href="${'/img/icons.svg#' + (annullato ? 'close' : 'check')}"></use></svg><th:block
+                            th:text="${annullato ? 'Appuntamento annullato' : 'Confermato'}">Confermato</th:block></span>
+                </div>
+                <p class="tagliando-avviso" th:if="${annullato}">Non è più valido: la richiesta è stata annullata.</p>
+                <h3 id="titolo-tagliando" class="tagliando-luogo"><svg class="icon" aria-hidden="true"><use th:href="${'/img/icons.svg#' + (accordoRemoto != null ? 'video' : 'pin')}"></use></svg><span
+                        th:text="${accordoPresenza != null ? accordoPresenza.luogo : 'A distanza'}">Luogo</span></h3>
+                <dl class="tagliando-dati" th:if="${accordoPresenza != null}">
+                    <div><dt>Referente sul posto</dt><dd th:text="${accordoPresenza.nomeReferente + ' ' + accordoPresenza.cognomeReferente}"></dd></div>
+                    <div><dt>Telefono</dt><dd><a th:href="${'tel:' + accordoPresenza.telefonoReferente}" th:text="${accordoPresenza.telefonoReferente}"></a></dd></div>
+                </dl>
+                <dl class="tagliando-dati" th:if="${accordoRemoto != null}">
+                    <div><dt>Link dell’incontro</dt><dd><a th:href="${accordoRemoto.link}" th:text="${accordoRemoto.link}" target="_blank" rel="noopener noreferrer"></a></dd></div>
+                </dl>
+                <div class="tagliando-piede" th:unless="${annullato}">
+                    <p><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span>Confermato dal Banco<th:block
+                            th:if="${quandoEsito != null}" th:text="${' ' + articoloEsito + quandoEsito}"></th:block></span></p>
+                    <a class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}/appuntamento.ics(id=${richiestaId})}" download><svg
+                            class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg>Aggiungi al calendario</a>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<!--/* Tagliando provvisorio, prima che l'appuntamento sia fissato: matrice grigia, uno stato e una frase. */-->
+<section th:fragment="tagliandoProvvisorio(bollino, testo)" class="sezione-tagliando" aria-labelledby="titolo-appuntamento-provvisorio">
+    <div class="sezione-titolo"><h2 id="titolo-appuntamento-provvisorio">Appuntamento</h2></div>
+    <div class="tagliando-cornice">
+        <article class="tagliando tagliando-provvisorio">
+            <div class="tagliando-matrice segnaposto">
+                <span class="tagliando-settimana">Appuntamento</span><strong class="tagliando-giorno">—</strong>
+                <span class="tagliando-mese">Data da definire</span>
+                <span class="tagliando-ora"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg>Ora da definire</span>
+            </div>
+            <div class="tagliando-corpo">
+                <div class="tagliando-testa"><span class="bollino"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg><th:block th:text="${bollino}">Da concordare</th:block></span></div>
+                <p class="tagliando-testo" th:text="${testo}"></p>
+            </div>
+        </article>
+    </div>
+</section>
+
+<!--/* «Cosa succede adesso»: i passi della richiesta per chi guarda. Quelli prima di `ora` sono fatti, `ora` è quello in
+       corso; lo script della risposta al contatto sposta il passo in corso senza ricaricare (data-fatto). */-->
+<section th:fragment="passi(voci, ora)" id="passi-richiesta" class="sezione-passi" aria-labelledby="titolo-passi">
+    <div class="sezione-titolo"><h2 id="titolo-passi">Cosa succede adesso</h2></div>
+    <ol class="passi-richiesta">
+        <li th:each="passo, giro : ${voci}" th:class="${giro.index < ora ? 'fatto' : (giro.index == ora ? 'ora' : null)}"
+            th:attr="aria-current=${giro.index == ora ? 'step' : null}">
+            <div><th:block th:text="${passo[0]}"></th:block><span class="sr-only" data-fatto th:hidden="${giro.index >= ora}"> (fatto)</span><span
+                    class="passo-dettaglio" th:text="${passo[1]}"></span></div>
+        </li>
+    </ol>
+</section>
+
+<!--/* La richiesta vista da un erogatore: comune, modalità dell'incontro e, se c'è, quando è arrivata, con la nota sui
+       dati riservati (ADR-003). Nella pagina del contatto c'è anche l'esito della risposta. */-->
+<section th:fragment="riepilogoErogatore" class="riepilogo-blocco" aria-labelledby="titolo-richiesta-erogatore">
+    <h2 id="titolo-richiesta-erogatore">La richiesta</h2>
+    <dl class="fatti-riepilogo">
+        <div><span class="segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#pin"></use></svg></span><dt>Comune della persona</dt>
+            <dd><th:block th:text="${comuneConProvincia}">Napoli (NA)</th:block><small th:if="${vicinanza != null}" th:text="${vicinanza}"></small></dd></div>
+        <div th:if="${modalitaIncontro != null}"><span class="segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (modalitaIncontro == 'A distanza' ? 'video' : 'people')}"></use></svg></span><dt>Incontro</dt>
+            <dd th:text="${modalitaIncontro}">In presenza</dd></div>
+        <div th:if="${ricevuta != null}"><span class="segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#mail"></use></svg></span><dt>Ricevuta dal Banco</dt>
+            <dd th:text="${ricevuta}"></dd></div>
+        <div th:if="${contattoId != null}"><span class="segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#requests"></use></svg></span><dt>La tua risposta</dt>
+            <dd><span id="esito-contatto" class="bollino" th:attr="data-esito=${esito}" th:text="${esito == 'DISPONIBILE' ? 'Disponibile' : (esito == 'NON_DISPONIBILE' ? 'Non disponibile' : (esito == 'RITIRATO' ? 'Contatto ritirato' : 'Da dare'))}">Da dare</span></dd></div>
+    </dl>
+    <p class="nota-riservata"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg><span>Per tutelare la persona vedi solo i dati che servono per l’incontro. Il resto lo ha il Banco.</span></p>
 </section>
 
 <!--/* Ingresso unico dell'annullamento, che apre il dialog qui sotto: voce del menu «Altre azioni» della testata, sia

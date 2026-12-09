@@ -2,33 +2,9 @@ import { etichettaDiAttesa } from './attesa-contatto.js';
 import { PannelloLaterale } from './pannello-laterale.js';
 import { icona } from './pannello-contenuti.js';
 
-/** Pagina della pratica: data dell'appuntamento confermato e storico dei contatti nel pannello laterale. */
+/** Pagina della pratica: storico dei contatti nel pannello laterale. Le date del tagliando le scrive il server. */
 export function avviaPratica(pagina = document.getElementById('contenuto')) {
-    mostraDateConfermate();
     collegaStorico(pagina);
-}
-
-function parti(data, fuso) {
-    const scrivi = opzioni => new Intl.DateTimeFormat('it-IT', { ...opzioni, timeZone: fuso }).format(data);
-    return {
-        mese: `${scrivi({ weekday: 'short' })}, ${scrivi({ month: 'short' })}`,
-        giorno: scrivi({ day: 'numeric' }),
-        ora: scrivi({ hour: '2-digit', minute: '2-digit' })
-    };
-}
-
-/* Appuntamento già confermato: la data in evidenza usa l’ora di Roma, come il resto delle pagine. */
-function mostraDateConfermate() {
-    for (const blocco of document.querySelectorAll('.biglietto-data[data-istante]')) {
-        const data = new Date(blocco.dataset.istante);
-        if (Number.isNaN(data.getTime())) {
-            blocco.hidden = true;
-            continue;
-        }
-        for (const [nome, testo] of Object.entries(parti(data, 'Europe/Rome'))) {
-            blocco.querySelector(`[data-parte="${nome}"]`).textContent = testo;
-        }
-    }
 }
 
 /**

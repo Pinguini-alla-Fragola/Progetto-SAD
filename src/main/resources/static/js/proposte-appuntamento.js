@@ -85,26 +85,49 @@ export function quandoRelativo(iso, adesso = new Date()) {
     return 'il ' + GIORNO_MESE.format(istante) + ' alle ' + ora;
 }
 
-/** Giorno grande, mese e anno, poi giorno della settimana e ora: la testata del biglietto. */
+/**
+ * Matrice del tagliando: giorno della settimana, giorno grande, mese e anno, poi l'ora. Senza una data resta grigia,
+ * con «Data da proporre».
+ */
 function dataBiglietto(iso) {
-    const blocco = el('div', null, 'biglietto-data');
+    const blocco = el('div', null, 'tagliando-matrice');
     const istante = new Date(iso ?? '');
     if (Number.isNaN(istante.getTime())) {
         blocco.classList.add('segnaposto');
-        blocco.append(el('strong', '—'), el('span', 'Data da proporre'));
+        blocco.append(el('span', 'Appuntamento', 'tagliando-settimana'), el('strong', '—', 'tagliando-giorno'),
+            el('span', 'Data da proporre', 'tagliando-mese'));
         return blocco;
     }
-    const sotto = el('span');
-    sotto.append(el('b', MESE.format(istante)), el('span', SETTIMANA.format(istante) + ', ore ' + ORA.format(istante)));
-    blocco.append(el('strong', GIORNO.format(istante)), sotto);
+    const ora = el('span', null, 'tagliando-ora');
+    ora.append(icona('clock'), 'ore ' + ORA.format(istante));
+    blocco.append(el('span', SETTIMANA.format(istante), 'tagliando-settimana'),
+        el('strong', GIORNO.format(istante), 'tagliando-giorno'), el('span', MESE.format(istante), 'tagliando-mese'), ora);
     return blocco;
 }
 
 /** «Sede OPT 259, via Toledo 112, Napoli»: la prima parte in evidenza, l'indirizzo sotto. */
 function luogoBiglietto(proposta) {
-    if (proposta.modalita === 'A_DISTANZA') return [el('p', 'A distanza', 'biglietto-luogo')];
+    const luogo = testo => {
+        const nodo = el('p', testo, 'tagliando-luogo biglietto-luogo');
+        nodo.prepend(icona(proposta.modalita === 'A_DISTANZA' ? 'video' : 'pin'));
+        return nodo;
+    };
+    if (proposta.modalita === 'A_DISTANZA') return [luogo('A distanza')];
     const [nome, ...resto] = (proposta.luogo ?? '').split(', ');
-    return [el('p', nome || 'Luogo da indicare', 'biglietto-luogo'), resto.length ? el('p', resto.join(', '), 'picus-meta') : null];
+    return [luogo(nome || 'Luogo da indicare'), resto.length ? el('p', resto.join(', '), 'tagliando-indirizzo') : null];
+}
+
+/** Bollino in alto nel tagliando: lo stato della proposta in due parole, visto da chi guarda. */
+export function bollinoProposta(proposta, parte) {
+    if (proposta.stato === 'ACCETTATA') return { testo: 'Assenso dato', tono: 'bollino-ok', segno: 'check' };
+    if (proposta.autore !== parte) return { testo: 'Aspetta il tuo assenso', tono: 'bollino-attesa', segno: 'clock' };
+    return { testo: 'In attesa di risposta', tono: null, segno: 'clock' };
+}
+
+function bollino({ testo, tono, segno }) {
+    const nodo = el('span', testo, tono ? 'bollino ' + tono : 'bollino');
+    nodo.prepend(icona(segno));
+    return nodo;
 }
 
 /** Stato della proposta con icona: quando è partita o quando ha avuto l'assenso, e che cosa manca a chi guarda. */
@@ -120,17 +143,39 @@ function statoBiglietto(proposta, parte, adesso) {
     return nodo;
 }
 
-/** Biglietto della proposta corrente: data in evidenza, luogo, preferenze, autore e stato. */
+/**
+ * Tagliando della proposta corrente: la matrice con la data e, nel corpo, il bollino dello stato con l'autore, il
+ * luogo, le preferenze e quando è partita o ha avuto l'assenso.
+ */
 export function descriviProposta(proposta, parte, adesso = new Date()) {
-    const corpo = el('div', null, 'biglietto-corpo');
-    corpo.append(el('p', autore(proposta, parte) + ' · n. ' + proposta.numero, 'proposta-autore'),
-        ...luogoBiglietto(proposta).filter(Boolean));
-    if (proposta.preferenze) corpo.append(el('p', 'Preferenze: ' + proposta.preferenze, 'picus-meta'));
+    const testa = el('div', null, 'tagliando-testa');
+    testa.append(bollino(bollinoProposta(proposta, parte)),
+        el('small', autore(proposta, parte) + ' · n. ' + proposta.numero, 'proposta-autore'));
+    const corpo = el('div', null, 'tagliando-corpo');
+    corpo.append(testa, ...luogoBiglietto(proposta).filter(Boolean));
+    if (proposta.preferenze) corpo.append(el('p', 'Preferenze: ' + proposta.preferenze, 'tagliando-testo'));
     corpo.append(statoBiglietto(proposta, parte, adesso));
+    return tagliando(proposta.dataOra, corpo, proposta.stato);
+}
+
+/** Matrice e corpo del tagliando, dentro un contenitore che non conta nella griglia del tagliando. */
+function tagliando(iso, corpo, stato) {
     const nodo = el('div', null, 'proposta');
-    nodo.dataset.stato = proposta.stato;
-    nodo.append(dataBiglietto(proposta.dataOra), corpo);
+    if (stato) nodo.dataset.stato = stato;
+    nodo.append(dataBiglietto(iso), corpo);
     return nodo;
+}
+
+/** Tagliando senza proposta: la matrice grigia e una frase nel corpo. */
+function tagliandoVuoto(testo, bollinoVuoto) {
+    const corpo = el('div', null, 'tagliando-corpo');
+    if (bollinoVuoto) {
+        const testa = el('div', null, 'tagliando-testa');
+        testa.append(bollino({ testo: bollinoVuoto, tono: null, segno: 'clock' }));
+        corpo.append(testa);
+    }
+    corpo.append(el('p', testo, 'tagliando-testo'));
+    return tagliando(null, corpo);
 }
 
 function vocePrecedente(proposta, parte) {
@@ -164,7 +209,7 @@ function pulsante(testo, classe, azione, nomeIcona) {
 }
 
 /**
- * Sezione «Appuntamento» della pagina di una richiesta. Mostra la proposta corrente nel biglietto, il modulo per
+ * Sezione «Appuntamento» della pagina di una richiesta. Mostra la proposta corrente nel tagliando, il modulo per
  * proporre e le azioni che il server consente alla parte; per il Banco prepara la conferma dell'accordo quando la
  * proposta ha l'assenso. Dopo un conflitto rilegge lo scambio, perché l'altra parte ha appena risposto.
  */
@@ -198,8 +243,8 @@ export class ScambioProposte {
             this.mostra(await this.leggi(this.url, { condividi: false }));
             return true;
         } catch (causa) {
-            // Se la prima lettura non riesce il biglietto non resta su «Caricamento»; poi resta l'ultimo scambio.
-            if (!this.trattativa) this.nodi.corrente.replaceChildren(el('p', NON_DISPONIBILI, 'picus-meta biglietto-vuoto'));
+            // Se la prima lettura non riesce il tagliando non resta su «Caricamento»; poi resta l'ultimo scambio.
+            if (!this.trattativa) this.nodi.corrente.replaceChildren(tagliandoVuoto(NON_DISPONIBILI));
             mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
             return false;
         } finally {
@@ -221,15 +266,11 @@ export class ScambioProposte {
         const { parte, aperta } = this.trattativa;
         const corrente = propostaCorrente(this.trattativa);
         let contenuto;
-        if (!aperta) contenuto = el('p', 'La richiesta non è più In programmazione: le proposte sono chiuse.', 'picus-meta biglietto-vuoto');
+        if (!aperta) contenuto = tagliandoVuoto('La richiesta non è più In programmazione: le proposte sono chiuse.');
         else if (corrente) contenuto = descriviProposta(corrente, parte, this.adesso());
-        else {
-            contenuto = el('div', null, 'proposta');
-            const corpo = el('div', null, 'biglietto-corpo');
-            corpo.append(el('p', parte === 'BANCO' ? 'Nessuna proposta inviata. Proponi data e luogo all’erogatore.'
-                : 'Il Banco non ha ancora proposto un appuntamento.', 'picus-meta'));
-            contenuto.append(dataBiglietto(null), corpo);
-        }
+        else if (parte === 'BANCO') {
+            contenuto = tagliandoVuoto('Nessuna proposta inviata. Proponi data e luogo all’erogatore.', 'Da proporre');
+        } else contenuto = tagliandoVuoto('Il Banco non ha ancora proposto un appuntamento.', 'Da concordare');
         this.nodi.corrente.replaceChildren(contenuto);
     }
 
@@ -238,7 +279,7 @@ export class ScambioProposte {
         const corrente = propostaCorrente(this.trattativa);
         const pulsanti = [];
         if (azioni.has('ASSENTI') && corrente) {
-            pulsanti.push(pulsante('Dai l’assenso', 'btn-primary btn-blocco', () => this.assenti(corrente.numero), 'check'));
+            pulsanti.push(pulsante('Dai l’assenso', 'btn-primary', () => this.assenti(corrente.numero), 'check'));
         }
         this.nodi.azioni.replaceChildren(...pulsanti);
         this.nodi.azioni.hidden = !pulsanti.length;
@@ -252,7 +293,7 @@ export class ScambioProposte {
         const { form, legenda, modalita, luogo } = this.nodi;
         const puoProporre = this.trattativa.aperta && this.trattativa.azioni.includes('PROPONI');
         form.hidden = !puoProporre;
-        this.sezione.classList?.toggle('appuntamento-solo-biglietto', !puoProporre);
+        this.sezione.classList?.toggle('appuntamento-solo-tagliando', !puoProporre);
         if (!puoProporre) return;
         const corrente = propostaCorrente(this.trattativa);
         const inPresenza = this.trattativa.modalita === 'IN_PRESENZA';

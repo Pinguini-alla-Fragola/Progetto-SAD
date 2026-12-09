@@ -57,7 +57,7 @@ export function riassuntoAccordo(corpo) {
 }
 
 /**
- * Rifiuto dal menu «Altre azioni» e conferma dell'accordo dal biglietto della proposta, solo per il Banco. Il modulo
+ * Rifiuto dal menu «Altre azioni» e conferma dell'accordo dal tagliando della proposta, solo per il Banco. Il modulo
  * dell'accordo prende modalità, data e luogo dalla proposta accettata: il Banco aggiunge il referente o il link.
  */
 export function avviaEsitoRichiesta(pagina) {

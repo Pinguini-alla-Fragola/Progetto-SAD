@@ -32,6 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import javax.sql.DataSource;
 
@@ -452,6 +453,42 @@ class RispostaDisponibilitaIntegrazioneTest {
         assertEsitoVisibileEPersistito(richiestaId, contattoId, "DISPONIBILE");
     }
 
+    @Test
+    @DisplayName("La pagina del contatto chiede «Puoi erogare…?» con i soli dati minimi e segue risposta e assegnazione")
+    void paginaDelContattoPerOgniPasso() throws Exception {
+        SessioneDiProva opt = come(destinatario);
+
+        String daRispondere = paginaContatto(opt);
+        assertAll(
+                () -> assertTrue(daRispondere.contains("Puoi erogare «" + nomeMisura + "»?")),
+                () -> assertTrue(daRispondere.contains("<span data-etichetta>Sono disponibile</span>")),
+                () -> assertTrue(daRispondere.contains("<span data-etichetta>Non disponibile</span>")),
+                () -> assertTrue(daRispondere.contains("Lo stesso della tua sede"), "vicinanza dal contatto"),
+                () -> assertTrue(daRispondere.contains(">Da dare</span>")),
+                () -> assertTrue(daRispondere.contains("Data da definire"), "tagliando provvisorio"),
+                () -> assertTrue(daRispondere.contains("Cosa succede adesso")),
+                () -> assertFalse(daRispondere.contains(DESCRIZIONE_RISERVATA), "dati minimi (ADR-003)"),
+                () -> assertFalse(daRispondere.contains("OPT titolare"), "nessun dato della OPT titolare"),
+                () -> assertFalse(nascosto(daRispondere, "sezione-azioni")));
+
+        rispondi(opt, contattoId, true).andExpect(status().isOk());
+        String disponibile = paginaContatto(opt);
+        assertAll(
+                () -> assertTrue(disponibile.contains("Hai dato la tua disponibilità.")),
+                () -> assertTrue(disponibile.contains(">Disponibile</span>")),
+                () -> assertTrue(nascosto(disponibile, "sezione-azioni")),
+                () -> assertFalse(nascosto(disponibile, "appuntamento-contatto")));
+
+        come(banco).post("/api/contatti-disponibilita/{id}/assegnazione", null, contattoId)
+                .andExpect(status().isOk());
+        String assegnato = paginaContatto(opt);
+        assertAll(
+                () -> assertTrue(assegnato.contains("Il Banco ti ha assegnato la richiesta.")),
+                () -> assertFalse(nascosto(assegnato, "assegnazione-contatto")),
+                () -> assertTrue(nascosto(assegnato, "appuntamento-contatto"),
+                        "il tagliando vero sta nella pagina della richiesta"));
+    }
+
     @ParameterizedTest(name = "#92 - con la richiesta in stato {0} la risposta riceve 409 e il contatto resta in attesa")
     @ValueSource(strings = {"CREATA", "IN_PROGRAMMAZIONE", "CONFERMATA", "RIFIUTATA", "ANNULLATA"})
     void rispostaFuoriDalloStatoConsentito(String stato) throws Exception {
@@ -563,6 +600,17 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(jsonPath("$.esito").value("IN_ATTESA"))
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(creato, "$.id"));
+    }
+
+    private String paginaContatto(SessioneDiProva sessione) throws Exception {
+        return sessione.get("/richieste/contatti/{id}", contattoId)
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    /** Vero se l'elemento con l'id indicato esce dal server con l'attributo {@code hidden}. */
+    private static boolean nascosto(String pagina, String id) {
+        return Pattern.compile("<[a-z]+ id=\"" + id + "\"[^>]*\\shidden").matcher(pagina).find();
     }
 
     private static ResultActions rispondi(SessioneDiProva sessione, UUID contatto, boolean disponibile)

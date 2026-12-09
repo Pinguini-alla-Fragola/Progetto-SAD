@@ -1,8 +1,11 @@
-/* PICUS · Dettaglio della richiesta: riepilogo a sinistra, lavoro a destra, tappe in alto. */
+/* PICUS · Pagina della richiesta, uguale per Banco, OPT ed erogatore: tappe in alto, fascia del prossimo passo, lavoro a
+   sinistra e riepilogo a destra. */
 .request-page:has(.pratica), .request-page:has(.pratica) :is(.picus-navbar, .picus-footer) { background: var(--color-white); }
 .request-page:has(.pratica) .nav-inner { width: auto; min-height: var(--barra); margin-inline: 1.5rem; padding-block: .25rem; }
 .request-page:has(.pratica) .footer-inner { width: auto; margin-inline: 1.5rem; }
-.pratica { width: auto; margin: 0; padding: 1rem 1.5rem; }
+.pratica { width: 100%; max-width: 80rem; margin-inline: auto; padding: 1.25rem 1.5rem 3rem; }
+/* Con la mappa degli erogatori la pagina usa tutta la larghezza. */
+.pratica:has(.cerca) { max-width: none; }
 .pratica h2 { margin: 0; font: 400 1.25rem/1.3 var(--font-display); }
 
 /* Testata: titolo e fatti a sinistra, tappe e menu «Altre azioni» a destra */
@@ -40,16 +43,15 @@
 .menu-altro-esito { position: absolute; top: calc(100% + .375rem); right: 0; z-index: 20; margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-deep); color: var(--color-white); font-size: .875rem; white-space: nowrap; }
 .menu-altro-esito[hidden] { display: none; }
 
-.pratica-corpo { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.pratica-corpo-unico { grid-template-columns: minmax(0, 1fr); }
-.pratica-lavoro { display: grid; gap: 1rem; min-width: 0; }
+.pratica-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; }
+.pratica-lavoro { display: grid; gap: 1.5rem; min-width: 0; }
 
 /* Riepilogo */
-.pratica-riepilogo { min-width: 0; padding: 1.25rem; border-radius: var(--radius-panel); background: var(--color-ground); }
+.pratica-riepilogo { min-width: 0; padding: 1.375rem; border-radius: var(--radius-panel); background: var(--color-ground); }
 .pratica .request-future { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
 
 /* Prossimo passo */
-.pratica-passo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; min-height: 3.25rem; margin-bottom: 1rem; padding: .5rem .625rem .5rem 1rem; border-radius: var(--radius-panel); background: var(--color-chrome-primary); color: var(--color-on-chrome); }
+.pratica-passo { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: .75rem 1rem; min-height: 3.5rem; margin-bottom: 1.5rem; padding: .625rem .75rem; border-radius: var(--radius-panel); background: var(--color-chrome-primary); color: var(--color-on-chrome); }
 .pratica-passo p, .pratica-passo .picus-esito { margin: 0; color: inherit; font-size: 1rem; font-weight: 600; }
 .pratica-passo .picus-errore { text-decoration: underline; text-underline-offset: .2em; }
 .pratica-passo #coordinamento-azioni { margin: 0; }
@@ -59,8 +61,16 @@
 .pratica-passo .btn-ghost { color: var(--color-on-chrome); }
 .pratica-passo .btn-ghost:hover { background: var(--color-chrome-raised); }
 .pratica-passo :focus-visible { outline-color: var(--color-accent); }
-.pratica-passo .passo-testo { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .625rem; }
+.pratica-passo .passo-testo { display: flex; flex: 1 1 18rem; align-items: baseline; flex-wrap: wrap; gap: .25rem .625rem; min-width: 0; }
+.pratica-passo .passo-nota:empty { display: none; }
+/* Segno tondo all'inizio della fascia: scuro quando tocca a chi guarda, neutro quando aspetta, verde a cose fatte. */
+.passo-segno { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: color-mix(in srgb, var(--color-on-chrome) 16%, transparent); }
+.passo-segno .icon { width: 1.125rem; height: 1.125rem; }
+.pratica-passo-neutro .passo-segno { background: var(--color-white); color: var(--color-primary); }
+.pratica-passo-fatto { background: var(--color-success-bg); color: var(--color-deep); }
+.pratica-passo-fatto .passo-segno { background: var(--color-success); color: var(--color-white); }
 .pratica-passo .passo-nota { color: var(--color-on-blue); font-size: .9375rem; font-weight: 400; }
+.pratica-passo-fatto .passo-nota { color: var(--color-slate-700); }
 .pratica-passo-neutro { background: var(--color-ground); color: var(--color-deep); }
 .pratica-passo-neutro .passo-nota { color: var(--color-slate-600); }
 
@@ -198,14 +208,17 @@
 /* Schermo intero: mappa ed elenco restano affiancati */
 .cerca:fullscreen, .mappa-schermo-intero > .cerca { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; }
 
-/* ---------------------------------------------------------------- appuntamento: proposta a sinistra, biglietto a destra */
-.sezione-appuntamento { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+/* ---------------------------------------------------------------- appuntamento: proposta a sinistra, tagliando a destra */
+.sezione-appuntamento, .sezione-tagliando, .sezione-passi { display: grid; gap: .875rem; min-width: 0; }
 .sezione-appuntamento:focus:not(:focus-visible) { outline: none; }
-.sezione-testa { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.appuntamento { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
-.appuntamento-solo-biglietto .appuntamento { grid-template-columns: minmax(0, 24rem); }
+.sezione-titolo { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.sezione-titolo p { margin: 0; color: var(--color-slate-600); font-size: .875rem; }
+.appuntamento { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.5rem; align-items: start; }
+.appuntamento-solo-tagliando .appuntamento { grid-template-columns: minmax(0, 1fr); }
+.scheda-modulo { display: grid; gap: 1rem; min-width: 0; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.scheda-modulo[hidden] { display: none; }
 .proposte-campi { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
-.proposte-campi > legend { margin-bottom: 1rem; }
+.proposte-campi > legend { margin-bottom: .25rem; }
 .etichetta-sezione { margin: 0; padding: 0; color: var(--color-slate-600); font-size: .8125rem; font-weight: 650; letter-spacing: .02em; }
 .campo-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .facoltativo { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
@@ -218,24 +231,16 @@
 .proposte-precedenti summary { width: fit-content; min-height: 2.75rem; align-content: center; color: var(--color-slate-700); font-weight: 600; cursor: pointer; }
 .proposte-voci { display: grid; gap: .375rem; margin: .25rem 0 0; padding-left: 1.25rem; color: var(--color-slate-600); }
 
-/* Biglietto della proposta corrente: data, luogo, stato e, per il Banco, la conferma dell'accordo */
-.biglietto-proposta .biglietto-data { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; }
-.biglietto-proposta .biglietto-data strong { grid-row: auto; min-width: 0; font: 400 2.75rem/1 var(--font-display); }
-.biglietto-proposta .biglietto-data > span { display: grid; font-size: .9375rem; line-height: 1.35; }
-.biglietto-proposta .biglietto-data b { font-weight: 650; }
-.biglietto-proposta .biglietto-corpo { display: grid; gap: .5rem; padding: 1rem 1.25rem 1.25rem; }
-.biglietto-proposta .biglietto-corpo p { margin: 0; }
-.biglietto-vuoto { padding: 1.25rem; }
+/* Stato della proposta nel tagliando: quando è partita o ha avuto l'assenso, e che cosa manca a chi guarda */
 .proposta-autore { color: var(--color-slate-600); font-size: .8125rem; }
-.biglietto-luogo { font: 400 1.25rem/1.3 var(--font-display); overflow-wrap: anywhere; }
-.proposta-stato { display: flex; align-items: flex-start; gap: .5rem; margin-top: .25rem; padding: .625rem .75rem; border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning); font-size: .875rem; }
+.proposta-stato { display: flex; align-items: flex-start; gap: .5rem; margin: 0; color: var(--color-slate-700); font-size: .875rem; }
 .proposta-stato strong { color: var(--color-deep); font-weight: 650; }
-.proposta-stato .icon { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; }
-.proposta-stato[data-stato="ACCETTATA"] { background: var(--color-success-bg); color: var(--color-success); }
-.biglietto-azioni, .biglietto-accordo { display: grid; gap: .75rem; padding: 0 1.25rem 1.25rem; }
-:is(.biglietto-azioni, .biglietto-accordo)[hidden] { display: none; }
+.proposta-stato .icon { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; color: var(--color-warning); }
+.proposta-stato[data-stato="ACCETTATA"] .icon { color: var(--color-success); }
 .btn-blocco { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 2.75rem; }
 .btn-blocco .icon { width: 1.125rem; height: 1.125rem; }
+.biglietto-accordo { display: grid; gap: .75rem; }
+.biglietto-accordo[hidden] { display: none; }
 .biglietto-accordo .btn[aria-disabled="true"] { border-color: var(--color-line); background: var(--color-slate-100); color: var(--color-slate-600); cursor: not-allowed; }
 .biglietto-accordo .nota { margin: 0; color: var(--color-slate-600); font-size: .8125rem; text-align: center; }
 .biglietto-accordo .nota[hidden] { display: none; }
@@ -247,38 +252,18 @@
 
 /* Su tablet e telefono il riepilogo viene prima del lavoro, come nelle altre viste del Banco */
 @media (max-width: 1000px) {
-    .riepilogo-blocchi + .pratica-lavoro { order: 0; }
     .riepilogo-blocchi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
     .riepilogo-blocco + .riepilogo-blocco { padding-top: 0; border-top: 0; }
-    .appuntamento, .appuntamento-solo-biglietto .appuntamento { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 660px) {
     .pratica-passo { padding: .75rem; }
     .pratica-passo #coordinamento-azioni, .pratica-passo .btn { width: 100%; }
     .riepilogo-blocchi { grid-template-columns: minmax(0, 1fr); gap: 1.125rem; padding: 1rem; }
     .riepilogo-blocco + .riepilogo-blocco { padding-top: 1.125rem; border-top: 1px solid var(--color-line); }
-    .sezione-appuntamento { padding: 1rem; }
+    .scheda-modulo { padding: 1rem 1.125rem 1.25rem; }
     .riga-proposta, .due-campi { grid-template-columns: minmax(0, 1fr); }
     .btn-azione { min-height: 2.75rem; }
 }
-
-/* ---------------------------------------------------------------- biglietto */
-.biglietto { min-width: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-paper); }
-.biglietto-data { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1rem; padding: 1.25rem 1.5rem; background: var(--color-chrome-primary); color: var(--color-on-chrome); }
-.biglietto-data strong { grid-row: 1 / span 2; min-width: 1.1em; font: 400 4rem/.95 var(--font-display); letter-spacing: -.03em; }
-.biglietto-data [data-parte="mese"] { align-self: end; font-size: 1.125rem; }
-.biglietto-data [data-parte="mese"]::first-letter { text-transform: uppercase; }
-.biglietto-data [data-parte="ora"] { align-self: start; color: var(--color-on-blue); font-variant-numeric: tabular-nums; }
-.biglietto-data.segnaposto { background: var(--color-chrome-muted); }
-.biglietto-data.segnaposto [data-parte="ora"] { color: var(--color-on-chrome); }
-.biglietto-corpo { padding: 1.25rem 1.5rem; }
-.biglietto dl { display: grid; gap: .75rem; margin: 0; }
-.biglietto dt { color: var(--color-slate-600); font-size: .8125rem; }
-.biglietto dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.biglietto-confermato { display: grid; grid-template-columns: 15rem minmax(0, 1fr); max-width: 52rem; }
-.biglietto-confermato .biglietto-data { align-content: center; background: var(--color-chrome-success); }
-.biglietto-confermato .biglietto-data [data-parte="ora"] { color: var(--color-on-chrome); }
-.biglietto-confermato .appointment-date { margin: .25rem 0 1rem; font-weight: 400; }
 
 @media (max-width: 1250px) {
     .cerca { grid-template-columns: minmax(0, 1fr) 20rem; }
@@ -309,7 +294,6 @@
     .mappa-gruppo button { width: 2.75rem; height: 2.75rem; }
     .cerca .mappa-legenda { right: .5rem; bottom: 1.25rem; left: .5rem; width: fit-content; padding: .375rem .625rem; font-size: .75rem; }
     .cerca .mappa-attribuzione { right: auto; left: .5rem; max-width: calc(100% - 1rem); }
-    .biglietto-confermato { grid-template-columns: minmax(0, 1fr); }
     .pratica-rifiuto .btn { width: 100%; }
 }
 @media (min-width: 801px) {
@@ -322,8 +306,8 @@
 }
 /* Sul telefono il messaggio occupa tutta la riga e le azioni vanno a capo sotto, senza spezzare le parole. */
 @media (max-width: 660px) {
-    .pratica-passo { align-items: flex-start; padding-block: .75rem; }
-    .pratica-passo > :first-child { flex: 1 1 100%; min-width: 0; }
+    .pratica-passo { align-items: center; padding-block: .75rem; }
+    .pratica-passo > .passo-testo { flex: 1 1 calc(100% - 3.25rem); }
     .pratica-passo #coordinamento-azioni { margin-left: auto; }
 }
 
@@ -338,8 +322,8 @@
 #mappa-strato-strade-vista .mappa-strada { transition: none; }
 
 @media (max-width: 1250px) {
-    .pratica-corpo { grid-template-columns: 17rem minmax(0, 1fr); }
-    .pratica-riepilogo { padding: 1rem; }
+    .pratica-corpo { grid-template-columns: minmax(0, 1fr) 19rem; }
+    .pratica-riepilogo { padding: 1.125rem; }
 }
 @media (max-width: 1000px) { .pratica-corpo { grid-template-columns: minmax(0, 1fr); } }
 
@@ -423,25 +407,6 @@
 }
 .cerca-mappa:has(.mappa-pannello:not([hidden])) .mappa-legenda { visibility: hidden; }
 
-/* Richiesta annullata: la barra mostra fin dove era arrivata e la tappa in cui si è fermata. */
-.tappe-annullate li[data-fatta] { border-top-color: var(--color-slate-600); color: var(--color-slate-700); }
-.tappe-annullate li[data-annullata] { border-top-color: var(--color-danger); color: var(--color-danger); font-weight: 700; }
-.tappe-annullate li[data-annullata] span::before { margin-right: .25rem; content: "✕"; }
-.tappe-annullate li small { display: block; color: var(--color-danger); font-size: .75rem; font-weight: 600; }
-.tappe-annullate li:not([data-fatta], [data-annullata]) { opacity: .55; text-decoration: line-through; }
-.pratica-passo-annullata { display: grid; justify-content: stretch; gap: .25rem; padding: 1rem 1.25rem; border: 1px solid var(--color-danger-border);
-    border-left: 5px solid var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger); }
-.pratica-passo-annullata > div { display: grid; gap: .375rem; }
-.pratica-passo .pratica-annullata-titolo { display: flex; align-items: center; gap: .5rem; font-size: 1.125rem; font-weight: 700; }
-.pratica-annullata-titolo .icon { flex: none; width: 1.25rem; height: 1.25rem; }
-.pratica-passo .pratica-annullata-motivo { color: var(--color-deep); font-weight: 500; }
-.pratica-passo .pratica-annullata-nota { color: var(--color-slate-700); font-size: .875rem; font-weight: 400; }
-.biglietto-annullato { border-style: dashed; background: var(--color-ground); }
-.biglietto-annullato .biglietto-data { background: var(--color-chrome-muted); }
-.biglietto-annullato .biglietto-data strong, .biglietto-annullato .appointment-date, .biglietto-annullato dd { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-danger) 60%, transparent); }
-.biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
-.biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
-
 /* Dialog dell'annullamento, aperto dalla voce «Annulla la richiesta»: lo schema dei dialoghi di conferma, con il
    motivo tra la domanda e i pulsanti. */
 .dialogo-annullamento .campi-form { margin: 0; padding: 0; border: 0; }
@@ -449,3 +414,154 @@
 .dialogo-annullamento .field-error:empty, .dialogo-annullamento .picus-esito:empty { display: none; }
 .dialogo-annullamento #annullamento-rileggi { justify-self: start; }
 .dialogo-annullamento #annullamento-rileggi[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- riepilogo dell'erogatore e passi */
+.riepilogo-blocco h2 { font-size: 1.125rem; }
+.riepilogo-blocco .request-description { overflow-wrap: anywhere; white-space: pre-line; }
+.fatti-riepilogo { display: grid; gap: .875rem; margin: 0; }
+.fatti-riepilogo > div { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: .75rem; align-items: center; }
+.fatti-riepilogo .segno { display: grid; grid-row: span 2; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--color-white); color: var(--color-primary); }
+.fatti-riepilogo .segno .icon { width: 1rem; height: 1rem; }
+.fatti-riepilogo dt { color: var(--color-slate-600); font-size: .8125rem; }
+.fatti-riepilogo dd { margin: 0; font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.fatti-riepilogo dd small { display: block; color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
+.fatti-riepilogo dd .bollino { margin-top: .125rem; }
+.nota-riservata { display: flex; align-items: flex-start; gap: .625rem; margin: 0; padding: .75rem .875rem; border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-slate-700); font-size: .8125rem; line-height: 1.5; }
+.nota-riservata .icon { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; color: var(--color-primary); }
+
+/* «Cosa succede adesso»: passi numerati uniti da una linea, quello in corso in arancio, quelli fatti con la spunta. */
+.sezione-passi[hidden], .sezione-tagliando[hidden] { display: none; }
+.passi-richiesta { display: grid; gap: 1.125rem; margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.passi-richiesta li { position: relative; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .75rem; color: var(--color-deep); font-size: .9375rem; font-weight: 600; line-height: 1.35; counter-increment: passo; }
+.passi-richiesta li::before { position: relative; z-index: 1; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--color-white); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-slate-700); font-size: .8125rem; font-weight: 700; content: counter(passo); }
+.passi-richiesta li:not(:last-child)::after { position: absolute; top: 1.75rem; bottom: -1.125rem; left: calc(.875rem - 1px); width: 2px; background: var(--color-line); content: ""; }
+.passi-richiesta li.fatto { color: var(--color-slate-600); }
+.passi-richiesta li.fatto::before { background: var(--color-success); box-shadow: none; color: var(--color-white); content: "✓"; }
+.passi-richiesta li.fatto:not(:last-child)::after { background: var(--color-success); }
+.passi-richiesta li.ora::before { background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 28%, transparent); color: var(--color-on-accent); }
+.passi-richiesta .passo-dettaglio { display: block; margin-top: .125rem; color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
+.sezione-passi { container-type: inline-size; }
+.seguito-contatto { min-width: 0; }
+@container (min-width: 40rem) {
+    .sezione-passi .passi-richiesta { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+    .sezione-passi .passi-richiesta li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: .625rem; }
+    .sezione-passi .passi-richiesta li:not(:last-child)::after { top: calc(.875rem - 1px); right: -.75rem; bottom: auto; left: 2.25rem; width: auto; height: 2px; }
+}
+
+/* ---------------------------------------------------------------- domanda all'erogatore contattato */
+.sezione-risposta { display: grid; gap: 1.25rem; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.sezione-risposta[hidden] { display: none; }
+.risposta-testo { display: grid; gap: .5rem; padding: 1.5rem 1.5rem 0; }
+.risposta-testo h2 { font-size: 1.5rem; }
+.risposta-testo h2:focus:not(:focus-visible) { outline: none; }
+.risposta-testo p { max-width: 42rem; margin: 0; color: var(--color-slate-700); line-height: 1.6; }
+.risposta-azioni { display: flex; flex-wrap: wrap; gap: .75rem; padding: 0 1.5rem; }
+.risposta-azioni .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 12rem; min-height: 3rem; font-size: 1rem; }
+.risposta-azioni .icon { width: 1.125rem; height: 1.125rem; }
+.risposta-nota { display: flex; align-items: flex-start; gap: .625rem; margin: 0; padding: .875rem 1.5rem; border-top: 1px solid var(--color-line); background: var(--color-mist); color: var(--color-slate-700); font-size: .875rem; }
+.risposta-nota .icon { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; color: var(--color-primary); }
+.risposta-seguito { display: flex; align-items: flex-start; gap: .75rem; margin: 0 1.5rem; padding: .875rem 1rem; border-radius: var(--radius-sm); background: var(--color-ground); }
+.risposta-seguito[hidden] { display: none; }
+.risposta-seguito > .icon { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; color: var(--color-primary); }
+.risposta-seguito h3 { margin: 0; font-size: 1rem; }
+.risposta-seguito p { margin: .25rem 0 0; color: var(--color-slate-700); font-size: .9375rem; }
+.risposta-seguito .btn { display: inline-flex; align-items: center; gap: .5rem; margin-top: .75rem; }
+.risposta-assegnata { background: var(--color-success-bg); }
+.risposta-assegnata > .icon { color: var(--color-success); }
+.avviso-contatto { margin: 0; padding: 1rem 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-ground); color: var(--color-slate-700); }
+.avviso-contatto[hidden] { display: none; }
+
+/* Esito della richiesta chiusa, per la OPT titolare: bordo sottile, solo l'icona in rosso, e il passo successivo. */
+.esito-opt { display: grid; gap: .5rem; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
+.esito-opt p { margin: 0; }
+.esito-opt h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.375rem; line-height: 1.25; }
+.esito-opt h2 .icon { flex: none; width: 1.125rem; height: 1.125rem; color: var(--color-danger); }
+.esito-opt-fatti { color: var(--color-slate-600); overflow-wrap: anywhere; }
+.esito-opt-azioni { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.esito-opt-azioni .icon { width: 1rem; height: 1rem; }
+
+/* ---------------------------------------------------------------- tagliando dell'appuntamento */
+/* La matrice colorata a sinistra con la data, il corpo a destra; le tacche e la riga tratteggiata lo separano. Si
+   adatta al contenitore: stretto, la matrice va sopra. Grigio provvisorio, blu proposto, verde confermato. */
+.tagliando-cornice { container-type: inline-size; min-width: 0; filter: drop-shadow(1px 0 0 var(--color-line)) drop-shadow(-1px 0 0 var(--color-line)) drop-shadow(0 1px 0 var(--color-line)) drop-shadow(0 -1px 0 var(--color-line)) drop-shadow(0 10px 18px color-mix(in srgb, var(--color-shadow) 9%, transparent)); }
+.tagliando { --tacca: .625rem; --matrice: 12.5rem; position: relative; display: grid; grid-template-columns: var(--matrice) minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-height: 12.5rem; border-radius: var(--radius-panel); background: var(--color-paper);
+    -webkit-mask: radial-gradient(circle var(--tacca) at var(--matrice) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--tacca) at var(--matrice) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle var(--tacca) at var(--matrice) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--tacca) at var(--matrice) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+.tagliando::before { position: absolute; top: calc(var(--tacca) + .5rem); bottom: calc(var(--tacca) + .5rem); left: var(--matrice); z-index: 1; border-left: 2px dashed var(--color-slate-300); content: ""; pointer-events: none; }
+/* Nelle proposte matrice e corpo arrivano dallo script dentro due contenitori che non contano nella griglia. */
+.tagliando-contenuto, .tagliando .proposta { display: contents; }
+.tagliando-matrice { display: grid; grid-column: 1; grid-row: 1 / span 3; align-content: center; gap: .125rem; padding: 1.25rem 1.5rem; border-radius: var(--radius-panel) 0 0 var(--radius-panel); background: var(--color-chrome-success); color: var(--color-on-chrome); }
+.tagliando-proposto .tagliando-matrice { background: var(--color-chrome-primary); }
+.tagliando-matrice.segnaposto, .tagliando-annullato .tagliando-matrice { background: var(--color-chrome-muted); }
+.tagliando-settimana { margin-bottom: .25rem; color: color-mix(in srgb, var(--color-on-chrome) 74%, transparent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.tagliando-giorno { font: 400 4.5rem/.95 var(--font-display); letter-spacing: -.03em; }
+.tagliando-mese { font-size: 1rem; font-weight: 650; }
+.tagliando-ora { display: flex; align-items: center; gap: .375rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid color-mix(in srgb, var(--color-on-chrome) 24%, transparent); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.tagliando-ora .icon { width: 1rem; height: 1rem; }
+.tagliando-corpo { display: grid; grid-column: 2; align-content: start; gap: .875rem; min-width: 0; padding: 1.25rem 1.5rem 1.375rem 1.75rem; }
+.tagliando-coda { grid-column: 2; min-width: 0; padding: 0 1.5rem 1.375rem 1.75rem; }
+.tagliando-testa { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
+.tagliando-testa small { color: var(--color-slate-600); font-size: .8125rem; }
+.tagliando-luogo { display: flex; align-items: flex-start; gap: .5rem; margin: 0; font: 400 1.5rem/1.25 var(--font-display); overflow-wrap: anywhere; }
+.tagliando-luogo .icon { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .25rem; color: var(--color-primary); }
+.tagliando-indirizzo { margin: -.5rem 0 0 1.75rem; color: var(--color-slate-600); font-size: .875rem; }
+.tagliando-testo { margin: 0; color: var(--color-slate-700); line-height: 1.6; overflow-wrap: anywhere; }
+.tagliando-avviso { margin: 0; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
+.tagliando-dati { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem 1.5rem; margin: 0; }
+.tagliando-dati dt { color: var(--color-slate-600); font-size: .8125rem; }
+.tagliando-dati dd { margin: .125rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.tagliando-dati a { color: var(--color-primary); text-underline-offset: .2em; }
+.tagliando-piede { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem; padding-top: .875rem; border-top: 1px dashed var(--color-slate-300); }
+.tagliando-piede > p { display: inline-flex; align-items: center; gap: .375rem; margin: 0; color: var(--color-slate-700); font-size: .8125rem; }
+.tagliando-piede > p .icon { width: 1rem; height: 1rem; color: var(--color-success); }
+.tagliando-piede .btn { display: inline-flex; align-items: center; gap: .5rem; }
+.tagliando-azioni { display: flex; flex-wrap: wrap; gap: .625rem; }
+.tagliando-azioni[hidden] { display: none; }
+.tagliando-azioni .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; }
+.tagliando-provvisorio { min-height: 0; }
+.tagliando-provvisorio .tagliando-corpo { align-content: center; }
+.tagliando-annullato { background: var(--color-ground); }
+.tagliando-annullato :is(.tagliando-giorno, .tagliando-mese, .tagliando-ora, .tagliando-luogo span, .tagliando-dati dd) { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-danger) 60%, transparent); }
+
+/* Bollino dello stato, nel tagliando e nel riepilogo */
+.bollino { display: inline-flex; align-items: center; gap: .375rem; width: fit-content; padding: .25rem .625rem; border-radius: 999px; background: var(--color-slate-100); color: var(--color-slate-700); font-size: .8125rem; font-weight: 650; }
+.bollino .icon { width: .875rem; height: .875rem; }
+.bollino-ok, .bollino[data-esito="DISPONIBILE"] { background: var(--color-success-bg); color: var(--color-success); }
+.bollino-attesa, .bollino[data-esito="IN_ATTESA"] { background: var(--color-warning-bg); color: var(--color-warning); }
+.bollino-annullato { background: var(--color-danger-bg); color: var(--color-danger); }
+
+@container (max-width: 36rem) {
+    .tagliando { --alt: 6.5rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--alt); grid-auto-rows: auto; min-height: 0;
+        -webkit-mask: radial-gradient(circle var(--tacca) at 0 var(--alt), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--tacca) at 100% var(--alt), #0000 97%, #000) right / 51% 100% no-repeat;
+        mask: radial-gradient(circle var(--tacca) at 0 var(--alt), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--tacca) at 100% var(--alt), #0000 97%, #000) right / 51% 100% no-repeat; }
+    .tagliando::before { top: var(--alt); right: calc(var(--tacca) + .5rem); bottom: auto; left: calc(var(--tacca) + .5rem); border-top: 2px dashed var(--color-slate-300); border-left: 0; }
+    .tagliando-matrice { grid-template-columns: auto minmax(0, 1fr); grid-row: 1; align-content: center; column-gap: 1rem; padding: .875rem 1.25rem; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+    .tagliando-giorno { grid-column: 1; grid-row: 1 / span 3; align-self: center; font-size: 3.75rem; }
+    .tagliando-settimana, .tagliando-mese, .tagliando-ora { grid-column: 2; }
+    .tagliando-settimana { margin-bottom: 0; }
+    .tagliando-ora { margin-top: 0; padding-top: 0; border-top: 0; }
+    .tagliando-corpo, .tagliando-coda { grid-column: 1; }
+    .tagliando-corpo { padding: 1.125rem 1.25rem 1.25rem; }
+    .tagliando-coda { padding: 0 1.25rem 1.25rem; }
+    .tagliando-luogo { font-size: 1.3125rem; }
+    .tagliando-azioni .btn, .tagliando-piede .btn { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 1250px) {
+    .appuntamento { grid-template-columns: minmax(0, 1fr); }
+    .appuntamento > .tagliando-cornice { order: -1; }
+}
+@media (max-width: 1000px) {
+    .riepilogo-blocchi:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 660px) {
+    .pratica { padding: .75rem 1rem 2rem; }
+    .pratica-passo { margin-bottom: 1.25rem; }
+    .pratica-riepilogo { padding: 1.125rem; }
+    .risposta-testo { padding: 1.25rem 1.25rem 0; }
+    .risposta-testo h2 { font-size: 1.3125rem; }
+    .risposta-azioni { display: grid; padding: 0 1.25rem; }
+    .risposta-azioni .btn { width: 100%; }
+    .risposta-nota { padding: .875rem 1.25rem; }
+    .risposta-seguito { margin-inline: 1.25rem; }
+}
