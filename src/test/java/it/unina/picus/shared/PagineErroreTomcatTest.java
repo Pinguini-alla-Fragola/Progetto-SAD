@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,8 +24,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Su Tomcat reale ogni errore di una pagina HTML mostra la pagina di PICUS e mai quella predefinita di Spring Boot
- * (Whitelabel): l'area di un altro ruolo, un indirizzo inesistente, un modulo inviato con un token CSRF scaduto e
- * {@code /error} aperto direttamente. Con la sessione la pagina prende il tema dell'account.
+ * (Whitelabel): l'area di un altro ruolo, la pratica di un'altra OPT, un indirizzo inesistente, un modulo inviato con
+ * un token CSRF scaduto e {@code /error} aperto direttamente. Con la sessione la pagina prende il tema dell'account.
  */
 @DisplayName("Pagine di errore HTML di PICUS (Tomcat reale)")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -44,15 +45,16 @@ class PagineErroreTomcatTest {
     private PasswordEncoder encoder;
 
     private HttpClient client;
+    private DatiSintetici dati;
     private UUID banco;
 
     @BeforeEach
     void preparaAccount() {
-        var dati = new DatiSintetici(jdbc);
+        dati = new DatiSintetici(jdbc);
         dati.svuota();
         banco = dati.banco("Banco di prova");
-        jdbc.update("update utenze_account set password_hash = ?, tema = 'BANCO_ALIMENTARE', aspetto = 'SCURO'"
-                + " where id = ?", encoder.encode(PASSWORD), banco);
+        conPassword(banco);
+        jdbc.update("update utenze_account set tema = 'BANCO_ALIMENTARE', aspetto = 'SCURO' where id = ?", banco);
         client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .cookieHandler(new CookieManager()).build();
     }
@@ -68,6 +70,24 @@ class PagineErroreTomcatTest {
         assertPaginaPicus(risposta);
         assertThat(risposta.body()).contains("Questa pagina non è della tua area", "<strong>Banco</strong>",
                 "Accedi con un altro account", "data-tema=\"BANCO_ALIMENTARE\"", "data-aspetto=\"SCURO\"");
+    }
+
+    @Test
+    @DisplayName("Una OPT sulla pratica di un'altra OPT: 403 che nega l'accesso, non una richiesta malformata")
+    void praticaDiUnAltraOpt() throws Exception {
+        UUID titolare = dati.opt("OPT titolare di prova", "napoli");
+        UUID estranea = dati.opt("OPT estranea di prova", "napoli");
+        UUID richiesta = dati.richiesta(titolare, dati.misura("M01"), "napoli", "PRESA_IN_CARICO",
+                Instant.parse("2026-11-02T09:00:00Z"));
+        conPassword(estranea);
+        accedi(estranea);
+
+        var risposta = pagina("/richieste/" + richiesta);
+
+        assertThat(risposta.statusCode()).isEqualTo(403);
+        assertPaginaPicus(risposta);
+        assertThat(risposta.body()).contains("Accesso non consentito (403) · PICUS", "Non puoi aprire questa pagina")
+                .doesNotContain("Richiesta non valida", "della tua area");
     }
 
     @Test
@@ -112,8 +132,16 @@ class PagineErroreTomcatTest {
                 .doesNotContain("Whitelabel");
     }
 
+    private void conPassword(UUID account) {
+        jdbc.update("update utenze_account set password_hash = ? where id = ?", encoder.encode(PASSWORD), account);
+    }
+
     private void accedi() throws Exception {
-        String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, banco);
+        accedi(banco);
+    }
+
+    private void accedi(UUID account) throws Exception {
+        String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, account);
         var csrf = client.send(richiesta("/api/auth/csrf").GET().build(), HttpResponse.BodyHandlers.ofString());
         String intestazione = null;
         String token = null;
