@@ -5,6 +5,7 @@
 <!--/* Capitolo del manuale d'uso per gli account delle organizzazioni partner (#422) e voci del suo indice. */-->
 
 <th:block th:fragment="indice">
+    <li><a href="#opt-calendario">Calendario degli appuntamenti</a></li>
     <li><a href="#opt-richieste">Inviare una richiesta</a></li>
     <li><a href="#opt-seguire">Seguire e annullare una richiesta</a></li>
     <li><a href="#opt-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
@@ -15,6 +16,21 @@
 </th:block>
 
 <th:block th:fragment="capitolo">
+<section id="opt-calendario" class="manuale-sezione" aria-labelledby="opt-calendario-titolo">
+    <h2 id="opt-calendario-titolo">Calendario degli appuntamenti</h2>
+    <p>
+        <a href="/opt/dashboard#calendario">«Calendario»</a> è la prima pagina dell’area. Mostra gli appuntamenti
+        delle richieste che il Banco ti ha assegnato da erogare e quelli fissati per le richieste che hai inviato tu:
+        questi ultimi hanno l’etichetta «Richiesta inviata da te», con chi eroga la misura e il referente. Con
+        «Da erogare» e «Richieste inviate da te» vedi solo gli uni o gli altri.
+    </p>
+    <p>
+        Gli appuntamenti confermati dal Banco hanno il bordo pieno; quelli con una data ancora da confermare hanno il
+        bordo tratteggiato. Scegli un giorno per vederne gli appuntamenti; sotto trovi i prossimi. Ogni appuntamento
+        apre la sua richiesta. Sul telefono vedi una settimana alla volta: «Mostra tutto il mese» apre il mese intero.
+    </p>
+</section>
+
 <section id="opt-richieste" class="manuale-sezione" aria-labelledby="opt-richieste-titolo">
     <h2 id="opt-richieste-titolo">Inviare una richiesta</h2>
     <p>
