@@ -115,7 +115,7 @@ Dopo il riavvio, registra l'account di prova o reinvia il suo invito dal Banco. 
 
 ### File di deploy versionati
 
-La directory [scripts/demo/vps](../../scripts/demo/vps/) contiene Caddy, l'overlay Compose, il firewall OpenRC e la build SMTP. `runtime.env`, i dump, i log, l'archivio inviti e la chiave DKIM privata sono stato locale del VPS. Conserva le copie operative con permessi riservati.
+La directory [scripts/demo/vps](../../scripts/demo/vps/) contiene Caddy, l'overlay Compose, il firewall OpenRC e le build di SMTP e Photon. `runtime.env`, i dump, i log, l'archivio inviti e la chiave DKIM privata sono stato locale del VPS. Conserva le copie operative con permessi riservati.
 
 L'overlay `compose.vps.yml` e il wrapper `compose` si installano in `/opt/picus-demo/`. I file di `scripts/demo/invites/` usati dal servizio si installano in `/usr/local/lib/picus-demo-invites/`. `Caddyfile` va in `/etc/caddy/`. Le unità OpenRC si installano in `/etc/init.d/` con i nomi `picus-demo-firewall` e `picus-demo-invites`. Caddy importa le regole del gateway d'invito. Per inizializzare Postfix su un VPS nuovo, esegui dalla radice del checkout sul server:
 
@@ -144,6 +144,21 @@ L’overlay Compose imposta `PICUS_STATO_URL=https://status.strawberrypenguin.it
 Dalla radice del checkout, prepara l’immagine con `docker build -f servizio-stato/Dockerfile -t "picus-demo/stato:$release" .`, con `release` uguale a `PICUS_RELEASE`. Avvia il servizio con `/opt/picus-demo/compose up -d --no-deps picus-stato`.
 
 L’oscuratore RizzoPII gira sulla rete Docker interna. Prepara l’immagine con `/opt/picus-demo/compose build picus-oscuramento` e avvia il servizio con `/opt/picus-demo/compose up -d --no-deps picus-oscuramento`. La dashboard controlla `/health`, disponibile quando il modello è pronto. Conserva nel file `/opt/picus-demo/runtime.env` una chiave stabile `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE`, generata con `openssl rand -base64 32`.
+
+### Indirizzi delle sedi con Photon
+
+La webapp cerca gli indirizzi della sede delle OPT su `picus-photon`, un'istanza Photon con i soli dati della Campania: il servizio pubblico `photon.komoot.io` non risponde all'IP del VPS. Photon gira sulla rete Docker interna `localizzazione`, senza uscita verso internet, con 1 GB di memoria. L'indice resta nel volume `indice-photon`.
+
+Il job `picus-photon-indice` scarica il dump italiano di Photon pubblicato da GraphHopper e ne verifica l'MD5. Poi tiene i luoghi nel riquadro della Campania con [campania.jq](../../scripts/demo/vps/photon/campania.jq) e li importa. Il dump predefinito è `photon-dump-italy-1.0-latest.jsonl.zst` della cartella `https://download1.graphhopper.com/public/europe/italy/`, adatto a Photon 1.x. Per sceglierne un altro imposta `PHOTON_DUMP_URL` in `/opt/picus-demo/runtime.env`. Dalla radice del checkout sul server:
+
+```sh
+docker build -t picus-demo/photon:1.3.0 scripts/demo/vps/photon
+/opt/picus-demo/compose run --rm --no-deps picus-photon-indice
+/opt/picus-demo/compose up -d --no-deps --no-build --pull never picus-photon
+/opt/picus-demo/compose exec -T picus-photon curl -fsS 'http://127.0.0.1:2322/api?q=via+roma,+Pozzuoli&limit=1'
+```
+
+Per aggiornare i dati ripeti il job e riavvia il servizio con `/opt/picus-demo/compose restart picus-photon`. L'indice sostituito resta nel volume, nella cartella `precedente`, fino alla costruzione successiva. Per usare un'altra istanza Photon imposta `PICUS_LOCALIZZAZIONE_URL` in `/opt/picus-demo/runtime.env`.
 
 ### Backup PostgreSQL
 
