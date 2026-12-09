@@ -3,6 +3,7 @@ apply plugin: 'com.android.application'
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def androidxWebkitVersion = rootProject.ext.androidxWebkitVersion
+def androidxCredentialsVersion = rootProject.ext.androidxCredentialsVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 
 // La versione dell'app è quella di app/mobile/package.json (la imposta il workflow dal tag app-vX.Y.Z).
@@ -53,6 +54,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    // Passkey nella WebView: Gestore credenziali, con il provider di Play Services per Android 13 e precedenti.
+    implementation "androidx.credentials:credentials:$androidxCredentialsVersion"
+    implementation "androidx.credentials:credentials-play-services-auth:$androidxCredentialsVersion"
     implementation project(':capacitor-android')
 }
 
