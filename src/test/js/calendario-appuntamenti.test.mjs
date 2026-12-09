@@ -352,3 +352,63 @@ test('finché il mese nuovo non è letto, giorni e agenda non dicono «nessun ap
     assert.equal(giorno('2026-12-31').querySelectorAll('.evento').length, 1, 'dicembre è ancora quello letto');
     assert.equal(risposte.length, 2, 'e non si rilegge');
 });
+
+test('tornando a un mese già letto, la lettura in corso di un altro mese non lo sostituisce', async t => {
+    const risposte = [];
+    const { vista, radice, parte, giorno } = calendario(t, {
+        leggi: () => new Promise(risolvi => risposte.push(risolvi))
+    });
+    const prima = vista.aggiorna();
+    risposte[0]([riga(1)]);
+    await prima;
+
+    clic(radice.querySelector('[data-calendario-sposta="1"]'));
+    assert.equal(parte('giorni').getAttribute('aria-busy'), 'true');
+    clic(parte('oggi'));
+    assert.equal(parte('giorni').hasAttribute('aria-busy'), false, 'gennaio non si sta più leggendo');
+    assert.equal(giorno('2026-12-09').querySelectorAll('.evento').length, 1);
+
+    risposte[1]([riga(2, { dataOra: '2027-01-04T09:00:00Z' })]);
+    await attendi();
+    assert.equal(vista.scelto, '2026-12-09');
+    assert.equal(giorno('2026-12-09').querySelectorAll('.evento').length, 1, 'dicembre resta quello letto');
+    assert.match(parte('giorno').textContent, /Misura 1/);
+    assert.equal(risposte.length, 2, 'dicembre non si rilegge');
+});
+
+test('scegliere un giorno dello stesso mese non scarta l’aggiornamento in corso', async t => {
+    const risposte = [];
+    const { vista, giorno } = calendario(t, { leggi: () => new Promise(risolvi => risposte.push(risolvi)) });
+    const prima = vista.aggiorna();
+    risposte[0]([]);
+    await prima;
+
+    const aggiornamento = vista.aggiorna({ automatica: true });
+    clic(giorno('2026-12-15'));
+    risposte[1]([riga(3, { dataOra: '2026-12-15T10:00:00Z' })]);
+    await aggiornamento;
+    assert.equal(giorno('2026-12-15').querySelectorAll('.evento').length, 1);
+});
+
+test('dopo la lettura del mese nuovo il fuoco resta sul giorno scelto con la tastiera, non altrove', async t => {
+    const risposte = [];
+    const { vista, parte, giorno } = calendario(t, { leggi: () => new Promise(risolvi => risposte.push(risolvi)) });
+    const prima = vista.aggiorna();
+    risposte[0]([]);
+    await prima;
+
+    await parte('giorni').dispatch('keydown', { key: 'PageDown', target: giorno('2026-12-09') });
+    assert.equal(vista.scelto, '2027-01-09');
+    risposte[1]([riga(4, { dataOra: '2027-01-09T09:00:00Z' })]);
+    await attendi();
+    const attivo = globalThis.document.activeElement;
+    assert.equal(attivo?.dataset.giorno, '2027-01-09');
+    assert.ok(parte('giorni').contains(attivo), 'il fuoco è ancora nella griglia ridisegnata');
+    assert.equal(attivo.querySelectorAll('.evento').length, 1);
+
+    parte('oggi').focus();
+    const aggiornamento = vista.aggiorna({ automatica: true });
+    risposte[2]([]);
+    await aggiornamento;
+    assert.equal(globalThis.document.activeElement, parte('oggi'), 'chi ha spostato il fuoco lo ritrova dove l’ha messo');
+});
