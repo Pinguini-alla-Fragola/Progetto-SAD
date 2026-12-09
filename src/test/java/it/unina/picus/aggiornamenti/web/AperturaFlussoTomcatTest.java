@@ -7,8 +7,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import it.unina.picus.aggiornamenti.interno.applicazione.Canale;
 import it.unina.picus.aggiornamenti.interno.applicazione.Connessione;
 import it.unina.picus.aggiornamenti.interno.applicazione.RegistroConnessioni;
 import it.unina.picus.shared.DatiSintetici;
@@ -30,7 +33,8 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * Apertura del flusso {@code GET /api/eventi} su Tomcat reale (#440). Gli eventi partono dai thread degli invii,
  * che possono arrivare mentre la richiesta attraversa ancora i filtri: se fossero loro a mandare le intestazioni,
  * toccherebbero la risposta insieme a Spring Security, che scrive le sue all'uscita. Qui il registro non invia
- * nulla, così le intestazioni possono partire solo dal thread della richiesta.
+ * nulla, così le intestazioni possono partire solo dal thread della richiesta. Alla fine il test chiude i flussi dal
+ * server, come farebbe il registro: altrimenti lo spegnimento ordinato di Tomcat li aspetterebbe.
  */
 @DisplayName("#440 Apertura del flusso: le intestazioni partono dal thread della richiesta")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -50,10 +54,12 @@ class AperturaFlussoTomcatTest {
     @MockitoBean
     private RegistroConnessioni registro;
 
+    private final List<Canale> canali = new CopyOnWriteArrayList<>();
     private ClientSse.Flusso flusso;
 
     @AfterEach
     void chiudiFlusso() {
+        canali.forEach(Canale::chiudi);
         if (flusso != null) {
             flusso.close();
         }
@@ -62,7 +68,10 @@ class AperturaFlussoTomcatTest {
     @Test
     @DisplayName("Senza eventi il browser riceve subito le intestazioni; il commento iniziale non è un evento")
     void intestazioniPrimaDegliEventi() throws Exception {
-        when(registro.apri(any(), any(), any())).thenReturn(Optional.of(mock(Connessione.class)));
+        when(registro.apri(any(), any(), any())).thenAnswer(invocazione -> {
+            canali.add(invocazione.getArgument(2));
+            return Optional.of(mock(Connessione.class));
+        });
         var dati = new DatiSintetici(jdbc);
         dati.svuota();
         UUID banco = dati.banco("Banco di prova");
