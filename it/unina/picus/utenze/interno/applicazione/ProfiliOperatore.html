@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consulta(IdentitaAutenticata)</a></li>
-<li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" tabindex="0">aggiorna(IdentitaAutenticata, String, String)</a></li>
+<li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)" tabindex="0">aggiorna(IdentitaAutenticata, String, String, List)</a></li>
 </ol>
 </li>
 </ol>
@@ -80,8 +80,8 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">ProfiliOperatore</span></div>
-<div class="block">Profilo dell'operatore autenticato: nome e cognome, che l'operatore può correggere. L'email di accesso la cambia
-solo il Banco.</div>
+<div class="block">Profilo dell'operatore autenticato: nome e cognome, che l'operatore può correggere, e i comuni in cui lavora oltre a
+quello scelto dal Banco. L'email di accesso e il comune del Banco li cambia solo il Banco.</div>
 </div>
 </section>
 <section class="summary">
@@ -96,8 +96,13 @@ solo il Banco.</div>
 <div class="table-header col-second">Interface</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ProfiliOperatore.ProfiloOperatore.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
+<div class="col-second even-row-color"><code><a href="ProfiliOperatore.Comune.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Comune del profilo come lo mostra la pagina.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ProfiliOperatore.ProfiloOperatore.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Profilo come lo mostra la pagina.</div>
 </div>
 </div>
@@ -115,9 +120,10 @@ solo il Banco.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">aggiorna</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">aggiorna</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Salva nome e cognome.</div>
 </div>
@@ -150,7 +156,7 @@ solo il Banco.</div>
 <dt>Parameters:</dt>
 <dd><code>operatore</code> - identità ricavata dal server</dd>
 <dt>Returns:</dt>
-<dd>nome, cognome ed email di accesso</dd>
+<dd>nome, cognome, email di accesso e comuni di lavoro</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'identità non è un operatore attivo</dd>
 </dl>
@@ -158,22 +164,26 @@ solo il Banco.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)">
+<section class="detail" id="aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)">
 <h3>aggiorna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni)</span></div>
 <div class="block">Salva nome e cognome. Cambia anche il nome visualizzato dell'account, quello che vedono il Banco e le OPT.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>operatore</code> - identità ricavata dal server</dd>
 <dd><code>nome</code> - nome inserito</dd>
 <dd><code>cognome</code> - cognome inserito</dd>
+<dd><code>comuni</code> - codici dei comuni in cui l'operatore lavora oltre a quello del Banco, che sostituiscono quelli
+              salvati; <code>null</code> li lascia come sono</dd>
 <dt>Returns:</dt>
 <dd>il profilo salvato</dd>
 <dt>Throws:</dt>
-<dd><code><a href="../dominio/ProfiloNonValidoException.html" title="class in it.unina.picus.utenze.interno.dominio">ProfiloNonValidoException</a></code> - se nome o cognome non sono validi</dd>
+<dd><code><a href="../dominio/ProfiloNonValidoException.html" title="class in it.unina.picus.utenze.interno.dominio">ProfiloNonValidoException</a></code> - se nome, cognome o comuni non sono
+        validi</dd>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'identità non è un operatore attivo</dd>
 </dl>
 </div>

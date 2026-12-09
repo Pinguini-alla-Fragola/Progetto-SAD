@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CalendarioAppuntamentiApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.api</a> &gt; <span class="el_source">CalendarioAppuntamentiApi.java</span></div><h1>CalendarioAppuntamentiApi.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.api;
+
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Calendario degli appuntamenti di operatori e OPT. L'erogatore vede gli appuntamenti confermati dal Banco delle
+ * richieste a lui assegnate e le date della proposta corrente delle richieste In programmazione. La OPT vede anche
+ * gli appuntamenti confermati delle richieste che ha inviato, senza le proposte, a cui non partecipa (#38).
+ */
+public interface CalendarioAppuntamentiApi {
+
+    /** Giorni che una consultazione può coprire al massimo: un mese visto per settimane intere e il successivo. */
+    int GIORNI_MASSIMI = 92;
+
+    /**
+     * Legge gli appuntamenti dell'attore in un periodo di giorni interi a Roma, primo e ultimo compresi.
+     *
+     * @param attore identità verificata di una OPT o di un operatore
+     * @param dal primo giorno
+     * @param al ultimo giorno, non precedente a {@code dal} e al massimo {@link #GIORNI_MASSIMI} giorni dopo
+     * @return appuntamenti in ordine di data e ora; per la stessa richiesta un solo appuntamento
+     * @throws SecurityException se l'attore non è una OPT o un operatore
+     * @throws DatiRichiestaNonValidiException se il periodo non è valido o troppo lungo
+     */
+    List&lt;Appuntamento&gt; appuntamenti(IdentitaAutenticata attore, LocalDate dal, LocalDate al);
+
+    /** Perché l'appuntamento è nel calendario dell'attore. */
+<span class="fc" id="L35">    enum Ruolo {</span>
+        /** L'attore è l'erogatore assegnato: l'appuntamento è suo da erogare. */
+<span class="fc" id="L37">        EROGATORE,</span>
+        /** L'attore è la OPT che ha inviato la richiesta: la persona va dall'erogatore assegnato. */
+<span class="fc" id="L39">        RICHIEDENTE</span>
+    }
+
+    /** A che punto è l'appuntamento. */
+<span class="fc" id="L43">    enum Stato {</span>
+        /** Confermato dal Banco con l'accordo: la richiesta è Confermata. */
+<span class="fc" id="L45">        CONFERMATO,</span>
+        /** Proposta del Banco in attesa della risposta dell'erogatore. */
+<span class="fc" id="L47">        PROPOSTA_DEL_BANCO,</span>
+        /** Proposta dell'erogatore, o proposta già accettata, che aspetta il Banco. */
+<span class="fc" id="L49">        IN_ATTESA_DEL_BANCO</span>
+    }
+
+    /**
+     * Appuntamento nel calendario. Non contiene la descrizione né altri dati sulle persone assistite.
+     *
+     * @param richiestaId richiesta a cui si riferisce
+     * @param ruolo perché è nel calendario dell'attore
+     * @param stato confermato o ancora proposto
+     * @param dataOra data e ora dell'accordo o della proposta corrente
+     * @param modalita in presenza o a distanza
+     * @param misuraId misura della richiesta
+     * @param nomeMisura denominazione della misura
+     * @param tipoDestinatario persona o nucleo
+     * @param comuneCodice comune della richiesta
+     * @param luogo luogo dell'incontro in presenza, {@code null} a distanza
+     * @param erogatoreId erogatore assegnato, solo per la OPT richiedente; {@code null} per l'erogatore
+     * @param referente referente dell'appuntamento in presenza, solo per la OPT richiedente; altrimenti {@code null}
+     */
+<span class="fc" id="L68">    record Appuntamento(UUID richiestaId, Ruolo ruolo, Stato stato, Instant dataOra, Modalita modalita,</span>
+            long misuraId, String nomeMisura, TipoDestinatario tipoDestinatario, String comuneCodice, String luogo,
+            UUID erogatoreId, Referente referente) {}
+
+    /**
+     * Referente dell'appuntamento in presenza, come lo vede la OPT richiedente nella pagina della richiesta.
+     *
+     * @param nome nome
+     * @param cognome cognome
+     * @param telefono recapito telefonico
+     */
+<span class="fc" id="L79">    record Referente(String nome, String cognome, String telefono) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

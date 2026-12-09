@@ -97,8 +97,9 @@ class AreaController {
 <span class="fc" id="L97">            });</span>
 <span class="pc bpc" id="L98" title="1 of 2 branches missed.">        } else if (identita.ruolo() == RuoloUtente.OPERATORE) {</span>
 <span class="fc" id="L99">            modello.addAttribute(&quot;profiloOperatore&quot;, profiliOperatore.consulta(identita));</span>
+<span class="fc" id="L100">            modello.addAttribute(&quot;comuni&quot;, catalogo.comuniSelezionabili());</span>
         }
-<span class="fc" id="L101">        return vistaArea(identita.ruolo());</span>
+<span class="fc" id="L102">        return vistaArea(identita.ruolo());</span>
     }
 
     /**
@@ -110,31 +111,36 @@ class AreaController {
     String elencoAccount(Model modello, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String ruolo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L113">        var elenco = aggiungiElencoAccount(modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));</span>
-<span class="fc" id="L114">        var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)</span>
-<span class="fc" id="L115">                .filter(Objects::nonNull).collect(Collectors.toSet());</span>
-<span class="fc" id="L116">        modello.addAttribute(&quot;nomiComuni&quot;, catalogo.nomiComuni(codici));</span>
-<span class="fc" id="L117">        return &quot;banco/dashboard :: elencoAccount&quot;;</span>
+<span class="fc" id="L114">        var elenco = aggiungiElencoAccount(modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));</span>
+<span class="fc" id="L115">        var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)</span>
+<span class="fc" id="L116">                .filter(Objects::nonNull).collect(Collectors.toSet());</span>
+<span class="fc" id="L117">        modello.addAttribute(&quot;nomiComuni&quot;, catalogo.nomiComuni(codici));</span>
+<span class="fc" id="L118">        return &quot;banco/dashboard :: elencoAccount&quot;;</span>
     }
 
     @ExceptionHandler(ParametriElencoNonValidiException.class)
     ResponseEntity&lt;ErroreApi&gt; parametriElencoNonValidi(ParametriElencoNonValidiException ex) {
-<span class="fc" id="L122">        return ex.risposta();</span>
+<span class="fc" id="L123">        return ex.risposta();</span>
     }
 
     /** Una pagina di account con i dati per i controlli di pagina e i conteggi per stato di tutti gli account. */
     private List&lt;AccountAmministrativo&gt; aggiungiElencoAccount(Model modello, RicercaAccount ricerca) {
-<span class="fc" id="L127">        Pagina&lt;AccountAmministrativo&gt; pagina = elencoAccount.cerca(ricerca);</span>
-<span class="fc" id="L128">        Map&lt;String, Long&gt; perStato = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L129">        elencoAccount.contaPerStato().forEach((stato, numero) -&gt; perStato.put(stato.name(), numero));</span>
-<span class="fc" id="L130">        modello.addAttribute(&quot;accountElenco&quot;, pagina.elementi());</span>
-<span class="fc" id="L131">        modello.addAttribute(&quot;paginaAccount&quot;, pagina);</span>
-<span class="fc" id="L132">        modello.addAttribute(&quot;accountPerStato&quot;, perStato);</span>
-<span class="fc" id="L133">        return pagina.elementi();</span>
+<span class="fc" id="L128">        Pagina&lt;AccountAmministrativo&gt; pagina = elencoAccount.cerca(ricerca);</span>
+<span class="fc" id="L129">        Map&lt;String, Long&gt; perStato = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L130">        elencoAccount.contaPerStato().forEach((stato, numero) -&gt; perStato.put(stato.name(), numero));</span>
+<span class="fc" id="L131">        modello.addAttribute(&quot;accountElenco&quot;, pagina.elementi());</span>
+<span class="fc" id="L132">        modello.addAttribute(&quot;paginaAccount&quot;, pagina);</span>
+<span class="fc" id="L133">        modello.addAttribute(&quot;accountPerStato&quot;, perStato);</span>
+        // Nel dato della riga i nomi sono separati da «|», che non compare nei nomi dei comuni.
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        var operatori = pagina.elementi().stream().filter(account -&gt; account.ruolo() == RuoloUtente.OPERATORE)</span>
+<span class="fc" id="L136">                .map(AccountAmministrativo::id).collect(Collectors.toSet());</span>
+<span class="fc" id="L137">        modello.addAttribute(&quot;altriComuniAccount&quot;, elencoAccount.altriComuni(operatori).entrySet().stream()</span>
+<span class="pc" id="L138">                .collect(Collectors.toMap(Map.Entry::getKey, voce -&gt; String.join(&quot;|&quot;, voce.getValue()))));</span>
+<span class="fc" id="L139">        return pagina.elementi();</span>
     }
 
     private static String vistaArea(RuoloUtente ruolo) {
-<span class="fc" id="L137">        return ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;;</span>
+<span class="fc" id="L143">        return ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

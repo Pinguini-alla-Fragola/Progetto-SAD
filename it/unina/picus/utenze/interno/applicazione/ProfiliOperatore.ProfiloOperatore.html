@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">ProfiloOperatore(String, String, String)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.ProfiliOperatore.Comune,java.util.List)" tabindex="0">ProfiloOperatore(String, String, String, ProfiliOperatore.Comune, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -73,6 +73,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#nome()" tabindex="0">nome()</a></li>
 <li><a href="#cognome()" tabindex="0">cognome()</a></li>
 <li><a href="#email()" tabindex="0">email()</a></li>
+<li><a href="#comuneBanco()" tabindex="0">comuneBanco()</a></li>
+<li><a href="#altriComuni()" tabindex="0">altriComuni()</a></li>
 </ol>
 </li>
 </ol>
@@ -93,6 +95,8 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-nome">nome</span></code> - nome dell'operatore</dd>
 <dd><code><span id="param-cognome">cognome</span></code> - cognome dell'operatore</dd>
 <dd><code><span id="param-email">email</span></code> - email di accesso</dd>
+<dd><code><span id="param-comuneBanco">comuneBanco</span></code> - comune scelto dal Banco, che l'operatore non può togliere; <code>null</code> se manca il profilo</dd>
+<dd><code><span id="param-altriComuni">altriComuni</span></code> - altri comuni in cui l'operatore lavora, in ordine di nome</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -100,7 +104,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ProfiliOperatore.ProfiloOperatore</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ProfiliOperatore.ProfiloOperatore</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&nbsp;comuneBanco, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&gt;&nbsp;altriComuni)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Profilo come lo mostra la pagina.</div>
 </div>
@@ -115,9 +119,11 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">ProfiloOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.ProfiliOperatore.Comune,java.util.List)" class="member-name-link">ProfiloOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&nbsp;comuneBanco,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&gt;&nbsp;altriComuni)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>ProfiloOperatore</code> record class.</div>
 </div>
@@ -135,10 +141,20 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cognome()" class="member-name-link">cognome</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#altriComuni()" class="member-name-link">altriComuni</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-altriComuni"><code>altriComuni</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cognome()" class="member-name-link">cognome</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-cognome"><code>cognome</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comuneBanco()" class="member-name-link">comuneBanco</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-comuneBanco"><code>comuneBanco</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#email()" class="member-name-link">email</a>()</code></div>
@@ -183,18 +199,22 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.ProfiliOperatore.Comune,java.util.List)">
 <h3>ProfiloOperatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ProfiloOperatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&nbsp;comuneBanco,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&gt;&nbsp;altriComuni)</span></div>
 <div class="block">Creates an instance of a <code>ProfiloOperatore</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>nome</code> - the value for the <a href="#param-nome"><code>nome</code></a> record component</dd>
 <dd><code>cognome</code> - the value for the <a href="#param-cognome"><code>cognome</code></a> record component</dd>
 <dd><code>email</code> - the value for the <a href="#param-email"><code>email</code></a> record component</dd>
+<dd><code>comuneBanco</code> - the value for the <a href="#param-comuneBanco"><code>comuneBanco</code></a> record component</dd>
+<dd><code>altriComuni</code> - the value for the <a href="#param-altriComuni"><code>altriComuni</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -289,6 +309,32 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-email"><code>email</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="comuneBanco()">
+<h3>comuneBanco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a></span>&nbsp;<span class="element-name">comuneBanco</span>()</div>
+<div class="block">Returns the value of the <a href="#param-comuneBanco"><code>comuneBanco</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-comuneBanco"><code>comuneBanco</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="altriComuni()">
+<h3>altriComuni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>&gt;</span>&nbsp;<span class="element-name">altriComuni</span>()</div>
+<div class="block">Returns the value of the <a href="#param-altriComuni"><code>altriComuni</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-altriComuni"><code>altriComuni</code></a> record component</dd>
 </dl>
 </div>
 </section>

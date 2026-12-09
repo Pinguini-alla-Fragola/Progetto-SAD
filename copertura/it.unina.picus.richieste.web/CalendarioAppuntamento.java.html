@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CalendarioAppuntamento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.web</a> &gt; <span class="el_source">CalendarioAppuntamento.java</span></div><h1>CalendarioAppuntamento.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.web;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
+
+import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+
+/**
+ * Evento iCalendar (RFC 5545) dell'appuntamento confermato, per «Aggiungi al calendario». Contiene solo quello che il
+ * tagliando già mostra: misura, data e ora, luogo e referente, o il link dell'incontro a distanza. La durata non è
+ * concordata: l'evento dura un'ora, come promemoria. Il file non dichiara {@code METHOD}: è un evento da importare, non
+ * un messaggio iTIP (RFC 5546), che richiederebbe un organizzatore.
+ */
+final class CalendarioAppuntamento {
+
+<span class="fc" id="L22">    private static final DateTimeFormatter UTC = DateTimeFormatter.ofPattern(&quot;uuuuMMdd'T'HHmmss'Z'&quot;)</span>
+<span class="fc" id="L23">            .withZone(ZoneOffset.UTC);</span>
+<span class="fc" id="L24">    private static final Duration DURATA = Duration.ofHours(1);</span>
+    private static final int OTTETTI_PER_RIGA = 75;
+    private static final String FINE_RIGA = &quot;\r\n&quot;;
+
+    private CalendarioAppuntamento() {
+    }
+
+    /**
+     * @param richiestaId richiesta dell'appuntamento, che dà l'identificativo stabile dell'evento
+     * @param nomeMisura misura erogata, nel titolo dell'evento
+     * @param accordo accordo confermato dal Banco
+     * @param adesso istante in cui il file viene creato
+     * @return il file {@code .ics}, con le righe terminate da CRLF e piegate a 75 ottetti
+     */
+    static String evento(UUID richiestaId, String nomeMisura, DettagliAccordo accordo, Instant adesso) {
+<span class="fc" id="L39">        var file = new StringBuilder();</span>
+<span class="fc" id="L40">        riga(file, &quot;BEGIN:VCALENDAR&quot;);</span>
+<span class="fc" id="L41">        riga(file, &quot;VERSION:2.0&quot;);</span>
+<span class="fc" id="L42">        riga(file, &quot;PRODID:-//PICUS//Appuntamenti//IT&quot;);</span>
+<span class="fc" id="L43">        riga(file, &quot;CALSCALE:GREGORIAN&quot;);</span>
+<span class="fc" id="L44">        riga(file, &quot;BEGIN:VEVENT&quot;);</span>
+<span class="fc" id="L45">        riga(file, &quot;UID:&quot; + richiestaId + &quot;@picus&quot;);</span>
+<span class="fc" id="L46">        riga(file, &quot;DTSTAMP:&quot; + UTC.format(adesso));</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        switch (accordo) {</span>
+<span class="fc" id="L48">            case AccordoInPresenza presenza -&gt; {</span>
+<span class="fc" id="L49">                orari(file, presenza.dataOra());</span>
+<span class="fc" id="L50">                riga(file, &quot;SUMMARY:&quot; + testo(nomeMisura));</span>
+<span class="fc" id="L51">                riga(file, &quot;LOCATION:&quot; + testo(presenza.luogo()));</span>
+<span class="fc" id="L52">                riga(file, &quot;DESCRIPTION:&quot; + testo(&quot;Referente sul posto: &quot; + presenza.nomeReferente() + &quot; &quot;</span>
+<span class="fc" id="L53">                        + presenza.cognomeReferente() + &quot;, telefono &quot; + presenza.telefonoReferente()));</span>
+<span class="fc" id="L54">            }</span>
+<span class="fc" id="L55">            case AccordoADistanza distanza -&gt; {</span>
+<span class="fc" id="L56">                orari(file, distanza.dataOra());</span>
+<span class="fc" id="L57">                riga(file, &quot;SUMMARY:&quot; + testo(nomeMisura));</span>
+<span class="fc" id="L58">                riga(file, &quot;LOCATION:&quot; + testo(&quot;A distanza&quot;));</span>
+<span class="fc" id="L59">                riga(file, &quot;DESCRIPTION:&quot; + testo(&quot;Incontro a distanza: &quot; + distanza.link()));</span>
+<span class="fc" id="L60">                riga(file, &quot;URL:&quot; + distanza.link().toASCIIString());</span>
+            }
+        }
+<span class="fc" id="L63">        riga(file, &quot;END:VEVENT&quot;);</span>
+<span class="fc" id="L64">        riga(file, &quot;END:VCALENDAR&quot;);</span>
+<span class="fc" id="L65">        return file.toString();</span>
+    }
+
+    private static void orari(StringBuilder file, Instant inizio) {
+<span class="fc" id="L69">        riga(file, &quot;DTSTART:&quot; + UTC.format(inizio));</span>
+<span class="fc" id="L70">        riga(file, &quot;DTEND:&quot; + UTC.format(inizio.plus(DURATA)));</span>
+<span class="fc" id="L71">    }</span>
+
+    /** Valore di tipo TEXT: barra rovescia, punto e virgola, virgola e a capo hanno la loro sequenza. */
+    static String testo(String valore) {
+<span class="fc" id="L75">        return valore.replace(&quot;\\&quot;, &quot;\\\\&quot;).replace(&quot;;&quot;, &quot;\\;&quot;).replace(&quot;,&quot;, &quot;\\,&quot;)</span>
+<span class="fc" id="L76">                .replace(&quot;\r\n&quot;, &quot;\\n&quot;).replace(&quot;\n&quot;, &quot;\\n&quot;).replace(&quot;\r&quot;, &quot;\\n&quot;);</span>
+    }
+
+    /** Aggiunge una riga piegata: oltre 75 ottetti continua sulla riga dopo, che comincia con uno spazio. */
+    static void riga(StringBuilder file, String contenuto) {
+<span class="fc" id="L81">        int ottetti = 0;</span>
+        // Lo spazio iniziale delle righe di continuazione conta: dopo la prima ne restano 74.
+<span class="fc" id="L83">        int limite = OTTETTI_PER_RIGA;</span>
+<span class="fc" id="L84">        var caratteri = contenuto.codePoints().iterator();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        while (caratteri.hasNext()) {</span>
+<span class="fc" id="L86">            int carattere = caratteri.nextInt();</span>
+<span class="fc" id="L87">            int lunghezza = Character.toString(carattere).getBytes(StandardCharsets.UTF_8).length;</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (ottetti + lunghezza &gt; limite) {</span>
+<span class="fc" id="L89">                file.append(FINE_RIGA).append(' ');</span>
+<span class="fc" id="L90">                ottetti = 0;</span>
+<span class="fc" id="L91">                limite = OTTETTI_PER_RIGA - 1;</span>
+            }
+<span class="fc" id="L93">            file.appendCodePoint(carattere);</span>
+<span class="fc" id="L94">            ottetti += lunghezza;</span>
+<span class="fc" id="L95">        }</span>
+<span class="fc" id="L96">        file.append(FINE_RIGA);</span>
+<span class="fc" id="L97">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

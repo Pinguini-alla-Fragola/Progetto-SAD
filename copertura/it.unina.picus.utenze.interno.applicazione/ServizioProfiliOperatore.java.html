@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioProfiliOperatore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ServizioProfiliOperatore.java</span></div><h1>ServizioProfiliOperatore.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
 
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -7,15 +15,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.dominio.ComuniDiLavoro;
 import it.unina.picus.utenze.interno.dominio.NomeOperatore;
+import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.OperatoreComuneJpa;
+import it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository;
+import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 
 /**
  * Profilo dell'operatore. L'identificativo viene sempre dalla sessione; il salvataggio prende il lock dell'account,
- * come la revoca: un operatore revocato nel frattempo non salva più nulla.
+ * come la revoca e come il controllo di compatibilità che il coordinamento ripete sotto lock prima di creare un
+ * contatto e prima di assegnare la richiesta: un operatore revocato nel frattempo non salva più nulla, e contatto e
+ * assegnazione non vedono i comuni a metà di un cambio.
  */
 @Service
 @Transactional
@@ -25,46 +41,90 @@ class ServizioProfiliOperatore implements ProfiliOperatore {
 
     private final AccountRepository accounts;
     private final ProfiloOperatoreRepository profili;
+    private final OperatoreComuneRepository comuni;
+    private final RiferimentiCatalogo catalogo;
 
-<span class="fc" id="L29">    ServizioProfiliOperatore(AccountRepository accounts, ProfiloOperatoreRepository profili) {</span>
-<span class="fc" id="L30">        this.accounts = accounts;</span>
-<span class="fc" id="L31">        this.profili = profili;</span>
-<span class="fc" id="L32">    }</span>
+    ServizioProfiliOperatore(AccountRepository accounts, ProfiloOperatoreRepository profili,
+<span class="fc" id="L48">            OperatoreComuneRepository comuni, RiferimentiCatalogo catalogo) {</span>
+<span class="fc" id="L49">        this.accounts = accounts;</span>
+<span class="fc" id="L50">        this.profili = profili;</span>
+<span class="fc" id="L51">        this.comuni = comuni;</span>
+<span class="fc" id="L52">        this.catalogo = catalogo;</span>
+<span class="fc" id="L53">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public ProfiloOperatore consulta(IdentitaAutenticata operatore) {
-<span class="fc" id="L37">        AccountJpa account = attivo(accounts.findById(idOperatore(operatore)).orElse(null));</span>
-<span class="fc" id="L38">        NomeOperatore nome = profili.findById(account.getId())</span>
-<span class="fc" id="L39">                .map(profilo -&gt; profilo.nome(account.getNome()))</span>
-<span class="fc" id="L40">                .orElseGet(() -&gt; NomeOperatore.dividi(account.getNome()));</span>
-<span class="fc" id="L41">        return vista(account, nome);</span>
+<span class="fc" id="L58">        AccountJpa account = attivo(accounts.findById(idOperatore(operatore)).orElse(null));</span>
+<span class="fc" id="L59">        var profilo = profili.findById(account.getId());</span>
+<span class="fc" id="L60">        NomeOperatore nome = profilo.map(p -&gt; p.nome(account.getNome()))</span>
+<span class="fc" id="L61">                .orElseGet(() -&gt; NomeOperatore.dividi(account.getNome()));</span>
+<span class="fc" id="L62">        return vista(account, nome, profilo.map(ProfiloOperatoreJpa::getComuneCodice).orElse(null),</span>
+<span class="fc" id="L63">                salvati(account.getId()));</span>
     }
 
     @Override
-    public ProfiloOperatore aggiorna(IdentitaAutenticata operatore, String nome, String cognome) {
-<span class="fc" id="L46">        UUID id = idOperatore(operatore);</span>
-<span class="fc" id="L47">        NomeOperatore nuovo = NomeOperatore.da(nome, cognome);</span>
-<span class="fc" id="L48">        AccountJpa account = attivo(accounts.findByIdForUpdate(id).orElse(null));</span>
-<span class="fc" id="L49">        profili.findById(id).ifPresent(profilo -&gt; profilo.rinomina(nuovo));</span>
-<span class="fc" id="L50">        account.rinomina(nuovo.nomeVisualizzato());</span>
-<span class="fc" id="L51">        return vista(account, nuovo);</span>
+    public ProfiloOperatore aggiorna(IdentitaAutenticata operatore, String nome, String cognome,
+            List&lt;String&gt; nuoviComuni) {
+<span class="fc" id="L69">        UUID id = idOperatore(operatore);</span>
+<span class="fc" id="L70">        NomeOperatore nuovo = NomeOperatore.da(nome, cognome);</span>
+<span class="fc" id="L71">        AccountJpa account = attivo(accounts.findByIdForUpdate(id).orElse(null));</span>
+<span class="fc" id="L72">        var profilo = profili.findById(id);</span>
+<span class="fc" id="L73">        String comuneBanco = profilo.map(ProfiloOperatoreJpa::getComuneCodice).orElse(null);</span>
+<span class="fc" id="L74">        List&lt;String&gt; codici = salvati(id);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (nuoviComuni != null) {</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            if (comuneBanco == null) {</span>
+<span class="nc" id="L77">                throw new ProfiloNonValidoException(Map.of(ComuniDiLavoro.CAMPO,</span>
+                        &quot;Il Banco non ha ancora indicato il tuo comune&quot;));
+            }
+<span class="fc" id="L80">            codici = ComuniDiLavoro.da(nuoviComuni, comuneBanco, catalogo::codiceComuneCanonico).codici();</span>
+<span class="fc" id="L81">            sostituisci(id, codici);</span>
+        }
+<span class="fc" id="L83">        profilo.ifPresent(p -&gt; p.rinomina(nuovo));</span>
+<span class="fc" id="L84">        account.rinomina(nuovo.nomeVisualizzato());</span>
+<span class="fc" id="L85">        return vista(account, nuovo, comuneBanco, codici);</span>
+    }
+
+    /** Toglie i comuni non più indicati e aggiunge i nuovi; quelli che restano non si toccano. */
+    private void sostituisci(UUID id, List&lt;String&gt; codici) {
+<span class="fc" id="L90">        var attuali = comuni.diOperatori(Set.of(id));</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        comuni.deleteAll(attuali.stream().filter(c -&gt; !codici.contains(c.getComuneCodice())).toList());</span>
+<span class="fc" id="L92">        Set&lt;String&gt; presenti = new HashSet&lt;&gt;(attuali.stream().map(OperatoreComuneJpa::getComuneCodice).toList());</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        comuni.saveAll(codici.stream().filter(codice -&gt; !presenti.contains(codice))</span>
+<span class="fc" id="L94">                .map(codice -&gt; new OperatoreComuneJpa(id, codice)).toList());</span>
+<span class="fc" id="L95">    }</span>
+
+    private List&lt;String&gt; salvati(UUID id) {
+<span class="fc" id="L98">        return comuni.diOperatori(Set.of(id)).stream().map(OperatoreComuneJpa::getComuneCodice).toList();</span>
     }
 
     private static UUID idOperatore(IdentitaAutenticata operatore) {
-<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(operatore != null &amp;&amp; operatore.accountId() != null</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">                &amp;&amp; operatore.ruolo() == RuoloUtente.OPERATORE, SOLO_OPERATORE_ATTIVO);</span>
-<span class="fc" id="L57">        return operatore.accountId();</span>
+<span class="pc bpc" id="L102" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(operatore != null &amp;&amp; operatore.accountId() != null</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                &amp;&amp; operatore.ruolo() == RuoloUtente.OPERATORE, SOLO_OPERATORE_ATTIVO);</span>
+<span class="fc" id="L104">        return operatore.accountId();</span>
     }
 
     private static AccountJpa attivo(AccountJpa account) {
-<span class="pc bpc" id="L61" title="3 of 6 branches missed.">        boolean attivo = account != null &amp;&amp; account.haRuolo(RuoloUtente.OPERATORE) &amp;&amp; account.isAttivo();</span>
-<span class="fc" id="L62">        ControlloAccesso.richiedi(attivo, SOLO_OPERATORE_ATTIVO);</span>
-<span class="fc" id="L63">        return account;</span>
+<span class="pc bpc" id="L108" title="3 of 6 branches missed.">        boolean attivo = account != null &amp;&amp; account.haRuolo(RuoloUtente.OPERATORE) &amp;&amp; account.isAttivo();</span>
+<span class="fc" id="L109">        ControlloAccesso.richiedi(attivo, SOLO_OPERATORE_ATTIVO);</span>
+<span class="fc" id="L110">        return account;</span>
     }
 
-    private static ProfiloOperatore vista(AccountJpa account, NomeOperatore nome) {
-<span class="fc" id="L67">        return new ProfiloOperatore(nome.nome(), nome.cognome(), account.getEmail());</span>
+    private ProfiloOperatore vista(AccountJpa account, NomeOperatore nome, String comuneBanco, List&lt;String&gt; altri) {
+<span class="fc" id="L114">        var codici = new ArrayList&lt;&gt;(altri);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (comuneBanco != null) {</span>
+<span class="fc" id="L116">            codici.add(comuneBanco);</span>
+        }
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        Map&lt;String, String&gt; nomi = codici.isEmpty() ? Map.of() : catalogo.nomiComuni(codici);</span>
+<span class="fc" id="L119">        Collator ordine = Collator.getInstance(Locale.ITALIAN);</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        var altriComuni = altri.stream().filter(codice -&gt; !codice.equals(comuneBanco)).map(codice -&gt; comune(codice, nomi))</span>
+<span class="fc" id="L121">                .sorted(Comparator.comparing(Comune::nome, ordine)).toList();</span>
+<span class="fc" id="L122">        return new ProfiloOperatore(nome.nome(), nome.cognome(), account.getEmail(),</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">                comuneBanco == null ? null : comune(comuneBanco, nomi), altriComuni);</span>
+    }
+
+    private static Comune comune(String codice, Map&lt;String, String&gt; nomi) {
+<span class="fc" id="L127">        return new Comune(codice, nomi.getOrDefault(codice, codice));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

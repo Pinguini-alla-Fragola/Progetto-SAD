@@ -356,20 +356,37 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
 <span class="fc" id="L356">        return Collections.unmodifiableMap(conteggi);</span>
     }
 
+    @Override
+    public List&lt;RichiestaDiMisura&gt; confermateConAppuntamento(UUID accountId, Instant dal, Instant al) {
+        // L'erogatore usa l'indice del carico (erogatore, stato, data dell'accordo); la titolare quello degli invii.
+<span class="fc" id="L362">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+                select r from RichiestaJpa r
+                where r.stato = :confermata
+                  and (r.erogatoreId = :account or r.titolareId = :account)
+                  and r.accordo.dataOra &gt;= :dal and r.accordo.dataOra &lt; :al
+                order by r.accordo.dataOra, r.id
+                &quot;&quot;&quot;, RichiestaJpa.class)
+<span class="fc" id="L369">                .setParameter(&quot;confermata&quot;, StatoRichiesta.CONFERMATA)</span>
+<span class="fc" id="L370">                .setParameter(&quot;account&quot;, accountId)</span>
+<span class="fc" id="L371">                .setParameter(&quot;dal&quot;, dal)</span>
+<span class="fc" id="L372">                .setParameter(&quot;al&quot;, al)</span>
+<span class="fc" id="L373">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
+    }
+
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
     private List&lt;RichiestaDiMisura&gt; leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
-<span class="fc bfc" id="L361" title="All 2 branches covered.">        String verso = filtro.piuRecentiPrima() ? &quot; desc&quot; : &quot;&quot;;</span>
-<span class="fc" id="L362">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(&quot;select r from RichiestaJpa r where &quot;,</span>
-<span class="fc" id="L363">                        condizioni.clausola(), &quot; order by r.inviataIl&quot;, verso, &quot;, r.id&quot;, verso), RichiestaJpa.class))</span>
-<span class="fc" id="L364">                .setFirstResult(pagina.primo())</span>
-<span class="fc" id="L365">                .setMaxResults(pagina.dimensione())</span>
-<span class="fc" id="L366">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
+<span class="fc bfc" id="L378" title="All 2 branches covered.">        String verso = filtro.piuRecentiPrima() ? &quot; desc&quot; : &quot;&quot;;</span>
+<span class="fc" id="L379">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(&quot;select r from RichiestaJpa r where &quot;,</span>
+<span class="fc" id="L380">                        condizioni.clausola(), &quot; order by r.inviataIl&quot;, verso, &quot;, r.id&quot;, verso), RichiestaJpa.class))</span>
+<span class="fc" id="L381">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L382">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L383">                .getResultList().stream().map(RichiestaJpa::aDominio).toList();</span>
     }
 
     private long conta(Condizioni condizioni) {
-<span class="fc" id="L370">        return condizioni.parametri(entityManager.createQuery(</span>
-<span class="fc" id="L371">                QueryHql.componi(&quot;select count(r) from RichiestaJpa r where &quot;, condizioni.clausola()), Long.class))</span>
-<span class="fc" id="L372">                .getSingleResult();</span>
+<span class="fc" id="L387">        return condizioni.parametri(entityManager.createQuery(</span>
+<span class="fc" id="L388">                QueryHql.componi(&quot;select count(r) from RichiestaJpa r where &quot;, condizioni.clausola()), Long.class))</span>
+<span class="fc" id="L389">                .getSingleResult();</span>
     }
 
     /**
@@ -379,83 +396,83 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
      */
     private static final class Condizioni {
         private final StringBuilder clausola;
-<span class="fc" id="L382">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L399">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
 
-<span class="fc" id="L384">        private Condizioni(String perimetro, String nome, Object valore, FiltroRichieste filtro) {</span>
-<span class="fc" id="L385">            clausola = new StringBuilder(perimetro);</span>
-<span class="fc" id="L386">            valori.put(nome, valore);</span>
-<span class="fc bfc" id="L387" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
-<span class="fc" id="L388">                clausola.append(&quot; and r.stato = :stato&quot;);</span>
-<span class="fc" id="L389">                valori.put(&quot;stato&quot;, filtro.stato());</span>
+<span class="fc" id="L401">        private Condizioni(String perimetro, String nome, Object valore, FiltroRichieste filtro) {</span>
+<span class="fc" id="L402">            clausola = new StringBuilder(perimetro);</span>
+<span class="fc" id="L403">            valori.put(nome, valore);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
+<span class="fc" id="L405">                clausola.append(&quot; and r.stato = :stato&quot;);</span>
+<span class="fc" id="L406">                valori.put(&quot;stato&quot;, filtro.stato());</span>
             }
-<span class="fc bfc" id="L391" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
-<span class="fc" id="L392">                var corrispondenze = filtro.parole().get(indice);</span>
-<span class="fc" id="L393">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L394">                aggiungi(alternative, &quot;r.misuraId in :misure&quot; + indice, &quot;misure&quot; + indice, corrispondenze.misure());</span>
-<span class="fc" id="L395">                aggiungi(alternative, &quot;r.titolareId in :titolari&quot; + indice, &quot;titolari&quot; + indice,</span>
-<span class="fc" id="L396">                        corrispondenze.titolari());</span>
-<span class="fc" id="L397">                aggiungi(alternative, &quot;r.comuneCodice in :comuni&quot; + indice, &quot;comuni&quot; + indice,</span>
-<span class="fc" id="L398">                        corrispondenze.comuni());</span>
-<span class="fc" id="L399">                aggiungi(alternative, &quot;r.stato in :statiCercati&quot; + indice, &quot;statiCercati&quot; + indice,</span>
-<span class="fc" id="L400">                        corrispondenze.stati());</span>
-<span class="pc bpc" id="L401" title="1 of 2 branches missed.">                clausola.append(alternative.isEmpty() ? &quot; and 1 = 0&quot; : &quot; and (&quot; + String.join(&quot; or &quot;, alternative) + &quot;)&quot;);</span>
+<span class="fc bfc" id="L408" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
+<span class="fc" id="L409">                var corrispondenze = filtro.parole().get(indice);</span>
+<span class="fc" id="L410">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L411">                aggiungi(alternative, &quot;r.misuraId in :misure&quot; + indice, &quot;misure&quot; + indice, corrispondenze.misure());</span>
+<span class="fc" id="L412">                aggiungi(alternative, &quot;r.titolareId in :titolari&quot; + indice, &quot;titolari&quot; + indice,</span>
+<span class="fc" id="L413">                        corrispondenze.titolari());</span>
+<span class="fc" id="L414">                aggiungi(alternative, &quot;r.comuneCodice in :comuni&quot; + indice, &quot;comuni&quot; + indice,</span>
+<span class="fc" id="L415">                        corrispondenze.comuni());</span>
+<span class="fc" id="L416">                aggiungi(alternative, &quot;r.stato in :statiCercati&quot; + indice, &quot;statiCercati&quot; + indice,</span>
+<span class="fc" id="L417">                        corrispondenze.stati());</span>
+<span class="pc bpc" id="L418" title="1 of 2 branches missed.">                clausola.append(alternative.isEmpty() ? &quot; and 1 = 0&quot; : &quot; and (&quot; + String.join(&quot; or &quot;, alternative) + &quot;)&quot;);</span>
             }
-<span class="fc" id="L403">        }</span>
+<span class="fc" id="L420">        }</span>
 
         static Condizioni perTitolare(UUID titolareId, FiltroRichieste filtro) {
-<span class="fc" id="L406">            return new Condizioni(&quot;r.titolareId = :titolare&quot;, &quot;titolare&quot;, titolareId, filtro);</span>
+<span class="fc" id="L423">            return new Condizioni(&quot;r.titolareId = :titolare&quot;, &quot;titolare&quot;, titolareId, filtro);</span>
         }
 
         static Condizioni codaBanco(FiltroRichieste filtro) {
-<span class="fc" id="L410">            return new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, CODA_BANCO, filtro);</span>
+<span class="fc" id="L427">            return new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, CODA_BANCO, filtro);</span>
         }
 
         /** Archivio degli esiti: periodo dell'esito e dati scaduti si aggiungono a esito e parole. */
         static Condizioni archivio(FiltroArchivio filtro) {
-<span class="fc" id="L415">            var condizioni = new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, ESITI, filtro.ricerca());</span>
-<span class="fc" id="L416">            condizioni.aggiungiSePresente(&quot; and r.esitoIl &gt;= :dal&quot;, &quot;dal&quot;, filtro.dal());</span>
-<span class="fc" id="L417">            condizioni.aggiungiSePresente(&quot; and r.esitoIl &lt; :al&quot;, &quot;al&quot;, filtro.al());</span>
-<span class="fc" id="L418">            condizioni.escludiDatiScaduti(filtro.datiScaduti());</span>
-<span class="fc" id="L419">            return condizioni;</span>
+<span class="fc" id="L432">            var condizioni = new Condizioni(&quot;r.stato in :stati&quot;, &quot;stati&quot;, ESITI, filtro.ricerca());</span>
+<span class="fc" id="L433">            condizioni.aggiungiSePresente(&quot; and r.esitoIl &gt;= :dal&quot;, &quot;dal&quot;, filtro.dal());</span>
+<span class="fc" id="L434">            condizioni.aggiungiSePresente(&quot; and r.esitoIl &lt; :al&quot;, &quot;al&quot;, filtro.al());</span>
+<span class="fc" id="L435">            condizioni.escludiDatiScaduti(filtro.datiScaduti());</span>
+<span class="fc" id="L436">            return condizioni;</span>
         }
 
         String clausola() {
-<span class="fc" id="L423">            return clausola.toString();</span>
+<span class="fc" id="L440">            return clausola.toString();</span>
         }
 
         &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
-<span class="fc" id="L427">            valori.forEach(query::setParameter);</span>
-<span class="fc" id="L428">            return query;</span>
+<span class="fc" id="L444">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L445">            return query;</span>
         }
 
         private void aggiungiSePresente(String condizione, String nome, Object valore) {
-<span class="fc bfc" id="L432" title="All 2 branches covered.">            if (valore != null) {</span>
-<span class="fc" id="L433">                clausola.append(condizione);</span>
-<span class="fc" id="L434">                valori.put(nome, valore);</span>
+<span class="fc bfc" id="L449" title="All 2 branches covered.">            if (valore != null) {</span>
+<span class="fc" id="L450">                clausola.append(condizione);</span>
+<span class="fc" id="L451">                valori.put(nome, valore);</span>
             }
-<span class="fc" id="L436">        }</span>
+<span class="fc" id="L453">        }</span>
 
         /**
          * Una condizione per OPT: le OPT con i dati scaduti sono poche, quelle revocate da oltre il periodo di
          * conservazione, e il confronto con la data d'invio lascia visibili le richieste inviate dopo una riattivazione.
          */
         private void escludiDatiScaduti(Map&lt;UUID, Instant&gt; datiScaduti) {
-<span class="fc" id="L443">            int indice = 0;</span>
-<span class="fc bfc" id="L444" title="All 2 branches covered.">            for (var scadenza : datiScaduti.entrySet()) {</span>
-<span class="fc" id="L445">                clausola.append(&quot; and not (r.titolareId = :scaduto&quot;).append(indice)</span>
-<span class="fc" id="L446">                        .append(&quot; and r.inviataIl &lt;= :scadutoFino&quot;).append(indice).append(')');</span>
-<span class="fc" id="L447">                valori.put(&quot;scaduto&quot; + indice, scadenza.getKey());</span>
-<span class="fc" id="L448">                valori.put(&quot;scadutoFino&quot; + indice, scadenza.getValue());</span>
-<span class="fc" id="L449">                indice++;</span>
-<span class="fc" id="L450">            }</span>
-<span class="fc" id="L451">        }</span>
+<span class="fc" id="L460">            int indice = 0;</span>
+<span class="fc bfc" id="L461" title="All 2 branches covered.">            for (var scadenza : datiScaduti.entrySet()) {</span>
+<span class="fc" id="L462">                clausola.append(&quot; and not (r.titolareId = :scaduto&quot;).append(indice)</span>
+<span class="fc" id="L463">                        .append(&quot; and r.inviataIl &lt;= :scadutoFino&quot;).append(indice).append(')');</span>
+<span class="fc" id="L464">                valori.put(&quot;scaduto&quot; + indice, scadenza.getKey());</span>
+<span class="fc" id="L465">                valori.put(&quot;scadutoFino&quot; + indice, scadenza.getValue());</span>
+<span class="fc" id="L466">                indice++;</span>
+<span class="fc" id="L467">            }</span>
+<span class="fc" id="L468">        }</span>
 
         private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
-<span class="fc bfc" id="L454" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
-<span class="fc" id="L455">                alternative.add(condizione);</span>
-<span class="fc" id="L456">                valori.put(nome, ammessi);</span>
+<span class="fc bfc" id="L471" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
+<span class="fc" id="L472">                alternative.add(condizione);</span>
+<span class="fc" id="L473">                valori.put(nome, ammessi);</span>
             }
-<span class="fc" id="L458">        }</span>
+<span class="fc" id="L475">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

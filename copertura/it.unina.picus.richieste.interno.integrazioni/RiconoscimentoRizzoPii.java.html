@@ -170,9 +170,9 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
     private HttpResponse&lt;String&gt; attendi(CompletableFuture&lt;HttpResponse&lt;String&gt;&gt; risposta) {
         try {
 <span class="fc" id="L172">            return risposta.get(timeout.toMillis(), TimeUnit.MILLISECONDS);</span>
-<span class="fc" id="L173">        } catch (TimeoutException e) {</span>
-<span class="fc" id="L174">            risposta.cancel(true);</span>
-<span class="fc" id="L175">            throw nonDisponibile(scaduto(timeout));</span>
+<span class="nc" id="L173">        } catch (TimeoutException e) {</span>
+<span class="nc" id="L174">            risposta.cancel(true);</span>
+<span class="nc" id="L175">            throw nonDisponibile(scaduto(timeout));</span>
 <span class="fc" id="L176">        } catch (ExecutionException e) {</span>
 <span class="fc" id="L177">            throw nonDisponibile(motivo(e.getCause(), timeout));</span>
 <span class="nc" id="L178">        } catch (InterruptedException e) {</span>

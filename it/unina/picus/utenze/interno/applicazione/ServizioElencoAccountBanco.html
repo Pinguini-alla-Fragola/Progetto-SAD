@@ -62,13 +62,14 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.dominio.FinestraRipristino,java.time.Clock)" tabindex="0">ServizioElencoAccountBanco(ElencoAccountJpa, RiferimentiCatalogo, FinestraRipristino, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.dominio.FinestraRipristino,java.time.Clock)" tabindex="0">ServizioElencoAccountBanco(ElencoAccountJpa, AccountRepository, RiferimentiCatalogo, FinestraRipristino, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#cerca(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" tabindex="0">cerca(ElencoAccountBanco.RicercaAccount)</a></li>
 <li><a href="#contaPerStato()" tabindex="0">contaPerStato()</a></li>
+<li><a href="#altriComuni(java.util.Set)" tabindex="0">altriComuni(Set)</a></li>
 </ol>
 </li>
 </ol>
@@ -116,7 +117,8 @@ mostrati nella riga; il nome del comune si cerca nel Catalogo.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.dominio.FinestraRipristino,java.time.Clock)" class="member-name-link">ServizioElencoAccountBanco</a><wbr>(<a href="../persistenza/ElencoAccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa</a>&nbsp;elenco,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.dominio.FinestraRipristino,java.time.Clock)" class="member-name-link">ServizioElencoAccountBanco</a><wbr>(<a href="../persistenza/ElencoAccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa</a>&nbsp;elenco,
+ <a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo,
  <a href="../dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a>&nbsp;finestra,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
@@ -135,14 +137,20 @@ mostrati nella riga; il nome del comune si cerca nel Catalogo.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cerca(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" class="member-name-link">cerca</a><wbr>(<a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a>&nbsp;ricerca)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#altriComuni(java.util.Set)" class="member-name-link">altriComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
+dell'account.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cerca(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" class="member-name-link">cerca</a><wbr>(<a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a>&nbsp;ricerca)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaPerStato()" class="member-name-link">contaPerStato</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaPerStato()" class="member-name-link">contaPerStato</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Conta gli account di OPT e operatori per stato, senza filtri.</div>
 </div>
 </div>
@@ -163,10 +171,11 @@ mostrati nella riga; il nome del comune si cerca nel Catalogo.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.dominio.FinestraRipristino,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.dominio.FinestraRipristino,java.time.Clock)">
 <h3>ServizioElencoAccountBanco</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioElencoAccountBanco</span><wbr><span class="parameters">(<a href="../persistenza/ElencoAccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa</a>&nbsp;elenco,
+ <a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo,
  <a href="../dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a>&nbsp;finestra,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
@@ -211,6 +220,26 @@ mostrati nella riga; il nome del comune si cerca nel Catalogo.</div>
 <dd><code><a href="ElencoAccountBanco.html#contaPerStato()">contaPerStato</a></code>&nbsp;in interface&nbsp;<code><a href="ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a></code></dd>
 <dt>Returns:</dt>
 <dd>numero di account per ogni stato, zero compreso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="altriComuni(java.util.Set)">
+<h3>altriComuni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;</span>&nbsp;<span class="element-name">altriComuni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ElencoAccountBanco.html#altriComuni(java.util.Set)">ElencoAccountBanco</a></code></span></div>
+<div class="block">Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
+dell'account. Per un operatore revocato valgono solo finché dura la conservazione (#42).</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ElencoAccountBanco.html#altriComuni(java.util.Set)">altriComuni</a></code>&nbsp;in interface&nbsp;<code><a href="ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>accountIds</code> - account della pagina mostrata</dd>
+<dt>Returns:</dt>
+<dd>nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati o è revocato
+        oltre la conservazione</dd>
 </dl>
 </div>
 </section>

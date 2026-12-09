@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" tabindex="0">ServizioRiattivazioneUtenze(AccountRepository, ProfiloOptRepository, FotoOptRepository, ReinvioInvitoBanco, FinestraRipristino, PlatformTransactionManager, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" tabindex="0">ServizioRiattivazioneUtenze(AccountRepository, ProfiloOptRepository, FotoOptRepository, OperatoreComuneRepository, ReinvioInvitoBanco, FinestraRipristino, PlatformTransactionManager, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -115,9 +115,10 @@ Il nuovo invito di chi torna in attesa parte dopo il commit, senza tenere il loc
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" class="member-name-link">ServizioRiattivazioneUtenze</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" class="member-name-link">ServizioRiattivazioneUtenze</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="../persistenza/FotoOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">FotoOptRepository</a>&nbsp;fotoOpt,
+ <a href="../persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a>&nbsp;comuniOperatori,
  <a href="ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio,
  <a href="../dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a>&nbsp;finestra,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
@@ -163,12 +164,13 @@ di attivazione altrimenti.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)">
 <h3>ServizioRiattivazioneUtenze</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioRiattivazioneUtenze</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="../persistenza/FotoOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">FotoOptRepository</a>&nbsp;fotoOpt,
+ <a href="../persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a>&nbsp;comuniOperatori,
  <a href="ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio,
  <a href="../dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a>&nbsp;finestra,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
@@ -195,7 +197,9 @@ di attivazione altrimenti.</div>
 <div class="block">Riporta l'account allo stato che aveva prima della revoca: attivo se aveva già scelto una password, in attesa
 di attivazione altrimenti. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un
 nuovo accesso. Un'OPT riattivata entro la conservazione ritrova il profilo; dopo, sede, foto e referente
-sono scaduti e il profilo riparte vuoto. Chi torna in attesa riceve subito un nuovo link di attivazione.</div>
+sono scaduti e il profilo riparte vuoto. Allo stesso modo un operatore ritrova i comuni di lavoro indicati nel
+profilo solo entro la conservazione; dopo, riparte dal solo comune scelto dal Banco. Chi torna in attesa riceve
+subito un nuovo link di attivazione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="RiattivazioneUtenze.html#riattiva(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)">riattiva</a></code>&nbsp;in interface&nbsp;<code><a href="RiattivazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">RiattivazioneUtenze</a></code></dd>

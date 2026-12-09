@@ -145,6 +145,24 @@ public class ElencoAccountJpa {
     }
 
     /**
+     * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li hanno indicati nel profilo.
+     *
+     * @param ids account da leggere
+     * @return codici dei comuni per identificativo, senza voci per gli account che non ne hanno
+     */
+    public Map&lt;UUID, List&lt;String&gt;&gt; altriComuni(Set&lt;UUID&gt; ids) {
+<span class="fc" id="L154">        Map&lt;UUID, List&lt;String&gt;&gt; comuni = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L155">        entita.createQuery(&quot;select c from OperatoreComuneJpa c where c.id.accountId in :ids order by c.id.comuneCodice&quot;,</span>
+                        OperatoreComuneJpa.class)
+<span class="fc" id="L157">                .setParameter(&quot;ids&quot;, ids)</span>
+<span class="fc" id="L158">                .getResultList()</span>
+<span class="fc" id="L159">                .forEach(c -&gt; comuni.computeIfAbsent(c.getAccountId(), id -&gt; new ArrayList&lt;&gt;()).add(c.getComuneCodice()));</span>
+<span class="fc" id="L160">        Map&lt;UUID, List&lt;String&gt;&gt; lette = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L161">        comuni.forEach((id, codici) -&gt; lette.put(id, List.copyOf(codici)));</span>
+<span class="fc" id="L162">        return Map.copyOf(lette);</span>
+    }
+
+    /**
      * Identificativi degli account di un ruolo, in qualsiasi stato, il cui nome contiene la parola senza distinguere
      * maiuscole e accenti.
      *
@@ -153,11 +171,11 @@ public class ElencoAccountJpa {
      * @return identificativi trovati
      */
     public List&lt;UUID&gt; idPerNome(String parola, RuoloUtente ruolo) {
-<span class="fc" id="L156">        return entita.createQuery(QueryHql.componi(&quot;select a.id from AccountJpa a where a.ruolo = :ruolo and &quot;,</span>
-<span class="fc" id="L157">                        RicercaTestuale.contiene(&quot;a.nome&quot;, &quot;modello&quot;)), UUID.class)</span>
-<span class="fc" id="L158">                .setParameter(&quot;ruolo&quot;, ruolo)</span>
-<span class="fc" id="L159">                .setParameter(&quot;modello&quot;, RicercaTestuale.modello(parola))</span>
-<span class="fc" id="L160">                .getResultList();</span>
+<span class="fc" id="L174">        return entita.createQuery(QueryHql.componi(&quot;select a.id from AccountJpa a where a.ruolo = :ruolo and &quot;,</span>
+<span class="fc" id="L175">                        RicercaTestuale.contiene(&quot;a.nome&quot;, &quot;modello&quot;)), UUID.class)</span>
+<span class="fc" id="L176">                .setParameter(&quot;ruolo&quot;, ruolo)</span>
+<span class="fc" id="L177">                .setParameter(&quot;modello&quot;, RicercaTestuale.modello(parola))</span>
+<span class="fc" id="L178">                .getResultList();</span>
     }
 
     /**
@@ -167,13 +185,17 @@ public class ElencoAccountJpa {
      * @param ruoli ruoli degli account elencati
      * @param stato stato cercato; {@code null} per tutti
      * @param parole parole cercate; nessuna per non filtrare
+     * @param comuniDiLavoroScaduti account revocati oltre la conservazione: non si trovano per i comuni di lavoro
+     *                              indicati nel profilo, ma solo per quello scelto dal Banco
      */
-    public record FiltroAccount(Set&lt;RuoloUtente&gt; ruoli, StatoUtenza stato, List&lt;ParolaAccount&gt; parole) {
+    public record FiltroAccount(Set&lt;RuoloUtente&gt; ruoli, StatoUtenza stato, List&lt;ParolaAccount&gt; parole,
+            Set&lt;UUID&gt; comuniDiLavoroScaduti) {
 
-<span class="fc" id="L173">        public FiltroAccount {</span>
-<span class="fc" id="L174">            ruoli = Set.copyOf(ruoli);</span>
-<span class="fc" id="L175">            parole = List.copyOf(parole);</span>
-<span class="fc" id="L176">        }</span>
+<span class="fc" id="L194">        public FiltroAccount {</span>
+<span class="fc" id="L195">            ruoli = Set.copyOf(ruoli);</span>
+<span class="fc" id="L196">            parole = List.copyOf(parole);</span>
+<span class="fc" id="L197">            comuniDiLavoroScaduti = Set.copyOf(comuniDiLavoroScaduti);</span>
+<span class="fc" id="L198">        }</span>
     }
 
     /**
@@ -186,11 +208,11 @@ public class ElencoAccountJpa {
      */
     public record ParolaAccount(String parola, Set&lt;String&gt; comuni, Set&lt;RuoloUtente&gt; ruoli, Set&lt;StatoUtenza&gt; stati) {
 
-<span class="fc" id="L189">        public ParolaAccount {</span>
-<span class="fc" id="L190">            comuni = Set.copyOf(comuni);</span>
-<span class="fc" id="L191">            ruoli = Set.copyOf(ruoli);</span>
-<span class="fc" id="L192">            stati = Set.copyOf(stati);</span>
-<span class="fc" id="L193">        }</span>
+<span class="fc" id="L211">        public ParolaAccount {</span>
+<span class="fc" id="L212">            comuni = Set.copyOf(comuni);</span>
+<span class="fc" id="L213">            ruoli = Set.copyOf(ruoli);</span>
+<span class="fc" id="L214">            stati = Set.copyOf(stati);</span>
+<span class="fc" id="L215">        }</span>
     }
 
     /**
@@ -212,54 +234,63 @@ public class ElencoAccountJpa {
      * @param invitoInviatoIl emissione dell'ultimo link di attivazione non ancora usato, se c'è
      * @param invitoScadenza scadenza dello stesso link
      */
-<span class="fc" id="L215">    public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,</span>
+<span class="fc" id="L237">    public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,</span>
             RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome,
             String referenteTelefono, Instant revocatoIl,
             Instant creatoIl, String autore, Instant invitoInviatoIl, Instant invitoScadenza) {}
 
     private static final class Condizioni {
-<span class="fc" id="L221">        private final StringBuilder clausola = new StringBuilder(&quot;a.ruolo in :ruoli&quot;);</span>
-<span class="fc" id="L222">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L243">        private final StringBuilder clausola = new StringBuilder(&quot;a.ruolo in :ruoli&quot;);</span>
+<span class="fc" id="L244">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
 
-<span class="fc" id="L224">        Condizioni(FiltroAccount filtro) {</span>
-<span class="fc" id="L225">            valori.put(&quot;ruoli&quot;, filtro.ruoli());</span>
-<span class="fc bfc" id="L226" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
-<span class="fc" id="L227">                clausola.append(&quot; and a.stato = :stato&quot;);</span>
-<span class="fc" id="L228">                valori.put(&quot;stato&quot;, filtro.stato());</span>
+<span class="fc" id="L246">        Condizioni(FiltroAccount filtro) {</span>
+<span class="fc" id="L247">            valori.put(&quot;ruoli&quot;, filtro.ruoli());</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
+<span class="fc" id="L249">                clausola.append(&quot; and a.stato = :stato&quot;);</span>
+<span class="fc" id="L250">                valori.put(&quot;stato&quot;, filtro.stato());</span>
             }
-<span class="fc bfc" id="L230" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
-<span class="fc" id="L231">                ParolaAccount parola = filtro.parole().get(indice);</span>
-<span class="fc" id="L232">                String modello = &quot;modello&quot; + indice;</span>
-<span class="fc" id="L233">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
-<span class="fc" id="L234">                        RicercaTestuale.contiene(&quot;a.nome&quot;, modello),</span>
-<span class="fc" id="L235">                        RicercaTestuale.contiene(&quot;a.email&quot;, modello),</span>
-<span class="fc" id="L236">                        RicercaTestuale.contiene(&quot;po.codiceStruttura&quot;, modello),</span>
-<span class="fc" id="L237">                        RicercaTestuale.contiene(&quot;po.referenteNome&quot;, modello),</span>
-<span class="fc" id="L238">                        RicercaTestuale.contiene(&quot;po.referenteCognome&quot;, modello),</span>
-<span class="fc" id="L239">                        RicercaTestuale.contiene(&quot;pr.tipologia&quot;, modello)));</span>
-<span class="fc" id="L240">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
-<span class="fc" id="L241">                aggiungi(alternative, &quot;coalesce(po.comuneCodice, pr.comuneCodice) in :comuni&quot; + indice,</span>
-<span class="fc" id="L242">                        &quot;comuni&quot; + indice, parola.comuni());</span>
-<span class="fc" id="L243">                aggiungi(alternative, &quot;a.ruolo in :ruoli&quot; + indice, &quot;ruoli&quot; + indice, parola.ruoli());</span>
-<span class="fc" id="L244">                aggiungi(alternative, &quot;a.stato in :stati&quot; + indice, &quot;stati&quot; + indice, parola.stati());</span>
-<span class="fc" id="L245">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
+<span class="fc" id="L252">            Set&lt;UUID&gt; scaduti = filtro.comuniDiLavoroScaduti();</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">            String comuniDiLavoroConservati = scaduti.isEmpty() ? &quot;&quot; : &quot; and a.id not in :scaduti&quot;;</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
+<span class="fc" id="L255">                ParolaAccount parola = filtro.parole().get(indice);</span>
+<span class="fc" id="L256">                String modello = &quot;modello&quot; + indice;</span>
+<span class="fc" id="L257">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
+<span class="fc" id="L258">                        RicercaTestuale.contiene(&quot;a.nome&quot;, modello),</span>
+<span class="fc" id="L259">                        RicercaTestuale.contiene(&quot;a.email&quot;, modello),</span>
+<span class="fc" id="L260">                        RicercaTestuale.contiene(&quot;po.codiceStruttura&quot;, modello),</span>
+<span class="fc" id="L261">                        RicercaTestuale.contiene(&quot;po.referenteNome&quot;, modello),</span>
+<span class="fc" id="L262">                        RicercaTestuale.contiene(&quot;po.referenteCognome&quot;, modello),</span>
+<span class="fc" id="L263">                        RicercaTestuale.contiene(&quot;pr.tipologia&quot;, modello)));</span>
+<span class="fc" id="L264">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
+                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, finché la
+                // conservazione dopo la revoca non è finita (#42).
+<span class="fc" id="L267">                aggiungi(alternative, &quot;(coalesce(po.comuneCodice, pr.comuneCodice) in :comuni&quot; + indice</span>
+                        + &quot; or exists (select 1 from OperatoreComuneJpa oc where oc.id.accountId = a.id&quot;
+                        + &quot; and oc.id.comuneCodice in :comuni&quot; + indice + comuniDiLavoroConservati + &quot;))&quot;,
+<span class="fc" id="L270">                        &quot;comuni&quot; + indice, parola.comuni());</span>
+<span class="fc bfc" id="L271" title="All 4 branches covered.">                if (!parola.comuni().isEmpty() &amp;&amp; !scaduti.isEmpty()) {</span>
+<span class="fc" id="L272">                    valori.put(&quot;scaduti&quot;, scaduti);</span>
+                }
+<span class="fc" id="L274">                aggiungi(alternative, &quot;a.ruolo in :ruoli&quot; + indice, &quot;ruoli&quot; + indice, parola.ruoli());</span>
+<span class="fc" id="L275">                aggiungi(alternative, &quot;a.stato in :stati&quot; + indice, &quot;stati&quot; + indice, parola.stati());</span>
+<span class="fc" id="L276">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
             }
-<span class="fc" id="L247">        }</span>
+<span class="fc" id="L278">        }</span>
 
         private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
-<span class="fc bfc" id="L250" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
-<span class="fc" id="L251">                alternative.add(condizione);</span>
-<span class="fc" id="L252">                valori.put(nome, ammessi);</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
+<span class="fc" id="L282">                alternative.add(condizione);</span>
+<span class="fc" id="L283">                valori.put(nome, ammessi);</span>
             }
-<span class="fc" id="L254">        }</span>
+<span class="fc" id="L285">        }</span>
 
         String clausola() {
-<span class="fc" id="L257">            return clausola.toString();</span>
+<span class="fc" id="L288">            return clausola.toString();</span>
         }
 
         &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
-<span class="fc" id="L261">            valori.forEach(query::setParameter);</span>
-<span class="fc" id="L262">            return query;</span>
+<span class="fc" id="L292">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L293">            return query;</span>
         }
     }
 }

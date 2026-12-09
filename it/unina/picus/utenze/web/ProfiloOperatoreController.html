@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#profilo(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">profilo(IdentitaAutenticata)</a></li>
-<li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOperatoreController.CorpoNome)" tabindex="0">aggiorna(IdentitaAutenticata, ProfiloOperatoreController.CorpoNome)</a></li>
+<li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOperatoreController.CorpoProfilo)" tabindex="0">aggiorna(IdentitaAutenticata, ProfiloOperatoreController.CorpoProfilo)</a></li>
 <li><a href="#nonValido(it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException)" tabindex="0">nonValido(ProfiloNonValidoException)</a></li>
 </ol>
 </li>
@@ -90,8 +90,8 @@ loadScripts(document, 'script');</script>
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ProfiloOperatoreController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Profilo dell'operatore autenticato: nome e cognome. Il percorso non ha identificativi: ogni operatore legge e
-corregge solo il proprio.</div>
+<div class="block">Profilo dell'operatore autenticato: nome, cognome e comuni in cui lavora oltre a quello del Banco. Il percorso non
+ha identificativi: ogni operatore legge e corregge solo il proprio.</div>
 </div>
 </section>
 <section class="summary">
@@ -106,9 +106,9 @@ corregge solo il proprio.</div>
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ProfiloOperatoreController.CorpoNome.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOperatoreController.CorpoNome</a></code></div>
+<div class="col-second even-row-color"><code><a href="ProfiloOperatoreController.CorpoProfilo.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ProfiloOperatoreController.CorpoProfilo</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Corpo della modifica: soli nome e cognome, come testo.</div>
+<div class="block">Corpo della modifica: nome e cognome come testo e, se si cambiano, i codici dei comuni di lavoro.</div>
 </div>
 </div>
 </section>
@@ -138,8 +138,8 @@ corregge solo il proprio.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOperatoreController.CorpoNome)" class="member-name-link">aggiorna</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
- <a href="ProfiloOperatoreController.CorpoNome.html" title="class in it.unina.picus.utenze.web">ProfiloOperatoreController.CorpoNome</a>&nbsp;corpo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOperatoreController.CorpoProfilo)" class="member-name-link">aggiorna</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
+ <a href="ProfiloOperatoreController.CorpoProfilo.html" title="class in it.unina.picus.utenze.web">ProfiloOperatoreController.CorpoProfilo</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonValido(it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException)" class="member-name-link">nonValido</a><wbr>(<a href="../interno/dominio/ProfiloNonValidoException.html" title="class in it.unina.picus.utenze.interno.dominio">ProfiloNonValidoException</a>&nbsp;ex)</code></div>
@@ -190,13 +190,13 @@ corregge solo il proprio.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOperatoreController.CorpoNome)">
+<section class="detail" id="aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ProfiloOperatoreController.CorpoProfilo)">
 <h3>aggiorna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(consumes="application/json")
 </span><span class="return-type"><a href="../interno/applicazione/ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
  @RequestBody
- <a href="ProfiloOperatoreController.CorpoNome.html" title="class in it.unina.picus.utenze.web">ProfiloOperatoreController.CorpoNome</a>&nbsp;corpo)</span></div>
+ <a href="ProfiloOperatoreController.CorpoProfilo.html" title="class in it.unina.picus.utenze.web">ProfiloOperatoreController.CorpoProfilo</a>&nbsp;corpo)</span></div>
 </div>
 </section>
 </li>

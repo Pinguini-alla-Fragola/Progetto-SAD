@@ -62,13 +62,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository)" tabindex="0">ServizioProfiliOperatore(AccountRepository, ProfiloOperatoreRepository)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.api.RiferimentiCatalogo)" tabindex="0">ServizioProfiliOperatore(AccountRepository, ProfiloOperatoreRepository, OperatoreComuneRepository, RiferimentiCatalogo)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consulta(IdentitaAutenticata)</a></li>
-<li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" tabindex="0">aggiorna(IdentitaAutenticata, String, String)</a></li>
+<li><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)" tabindex="0">aggiorna(IdentitaAutenticata, String, String, List)</a></li>
 </ol>
 </li>
 </ol>
@@ -94,7 +94,9 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="ProfiliOperatore.html" title="interface in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore</a></span></div>
 <div class="block">Profilo dell'operatore. L'identificativo viene sempre dalla sessione; il salvataggio prende il lock dell'account,
-come la revoca: un operatore revocato nel frattempo non salva più nulla.</div>
+come la revoca e come il controllo di compatibilità che il coordinamento ripete sotto lock prima di creare un
+contatto e prima di assegnare la richiesta: un operatore revocato nel frattempo non salva più nulla, e contatto e
+assegnazione non vedono i comuni a metà di un cambio.</div>
 </div>
 </section>
 <section class="summary">
@@ -105,7 +107,7 @@ come la revoca: un operatore revocato nel frattempo non salva più nulla.</div>
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.interno.applicazione.ProfiliOperatore">Nested classes/interfaces inherited from interface&nbsp;<a href="ProfiliOperatore.html#nested-class-summary" title="interface in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore</a></h3>
-<code><a href="ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
+<code><a href="ProfiliOperatore.Comune.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.Comune</a>, <a href="ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -116,8 +118,10 @@ come la revoca: un operatore revocato nel frattempo non salva più nulla.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository)" class="member-name-link">ServizioProfiliOperatore</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profili)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.api.RiferimentiCatalogo)" class="member-name-link">ServizioProfiliOperatore</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+ <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profili,
+ <a href="../persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a>&nbsp;comuni,
+ <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -134,9 +138,10 @@ come la revoca: un operatore revocato nel frattempo non salva più nulla.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">aggiorna</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">aggiorna</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;nuoviComuni)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Salva nome e cognome.</div>
 </div>
@@ -163,11 +168,13 @@ come la revoca: un operatore revocato nel frattempo non salva più nulla.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.api.RiferimentiCatalogo)">
 <h3>ServizioProfiliOperatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioProfiliOperatore</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profili)</span></div>
+ <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profili,
+ <a href="../persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a>&nbsp;comuni,
+ <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo)</span></div>
 </div>
 </section>
 </li>
@@ -193,27 +200,30 @@ come la revoca: un operatore revocato nel frattempo non salva più nulla.</div>
 <dt>Parameters:</dt>
 <dd><code>operatore</code> - identità ricavata dal server</dd>
 <dt>Returns:</dt>
-<dd>nome, cognome ed email di accesso</dd>
+<dd>nome, cognome, email di accesso e comuni di lavoro</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)">
+<section class="detail" id="aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)">
 <h3>aggiorna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ProfiliOperatore.ProfiloOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore.ProfiloOperatore</a></span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;operatore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ProfiliOperatore.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)">ProfiliOperatore</a></code></span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cognome,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;nuoviComuni)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ProfiliOperatore.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)">ProfiliOperatore</a></code></span></div>
 <div class="block">Salva nome e cognome. Cambia anche il nome visualizzato dell'account, quello che vedono il Banco e le OPT.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="ProfiliOperatore.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)">aggiorna</a></code>&nbsp;in interface&nbsp;<code><a href="ProfiliOperatore.html" title="interface in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore</a></code></dd>
+<dd><code><a href="ProfiliOperatore.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)">aggiorna</a></code>&nbsp;in interface&nbsp;<code><a href="ProfiliOperatore.html" title="interface in it.unina.picus.utenze.interno.applicazione">ProfiliOperatore</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>operatore</code> - identità ricavata dal server</dd>
 <dd><code>nome</code> - nome inserito</dd>
 <dd><code>cognome</code> - cognome inserito</dd>
+<dd><code>nuoviComuni</code> - codici dei comuni in cui l'operatore lavora oltre a quello del Banco, che sostituiscono quelli
+              salvati; <code>null</code> li lascia come sono</dd>
 <dt>Returns:</dt>
 <dd>il profilo salvato</dd>
 </dl>

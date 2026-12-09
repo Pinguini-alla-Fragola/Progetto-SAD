@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elenco(java.util.UUID)" tabindex="0">elenco(UUID)</a></li>
 <li><a href="#sostituisciCorrente(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" tabindex="0">sostituisciCorrente(PropostaAppuntamento)</a></li>
 <li><a href="#registraAssenso(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" tabindex="0">registraAssenso(PropostaAppuntamento)</a></li>
+<li><a href="#correntiDellErogatore(java.util.UUID,java.time.Instant,java.time.Instant)" tabindex="0">correntiDellErogatore(UUID, Instant, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -99,16 +100,24 @@ proposta corrente.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elenco(java.util.UUID)" class="member-name-link">elenco</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraAssenso(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" class="member-name-link">registraAssenso</a><wbr>(<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&nbsp;accettata)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#correntiDellErogatore(java.util.UUID,java.time.Instant,java.time.Instant)" class="member-name-link">correntiDellErogatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;dal,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;al)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Legge le proposte correnti delle richieste In programmazione assegnate all'erogatore, con la data proposta nel
+periodo, in ordine di data e ora.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elenco(java.util.UUID)" class="member-name-link">elenco</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraAssenso(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" class="member-name-link">registraAssenso</a><wbr>(<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&nbsp;accettata)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra l'assenso alla proposta corrente.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sostituisciCorrente(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" class="member-name-link">sostituisciCorrente</a><wbr>(<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&nbsp;nuova)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sostituisciCorrente(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" class="member-name-link">sostituisciCorrente</a><wbr>(<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&nbsp;nuova)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Segna come superata la proposta corrente, se c'è, e registra la nuova proposta corrente.</div>
 </div>
 </div>
@@ -161,6 +170,26 @@ proposta corrente.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accettata</code> - proposta con istante e autore dell'assenso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="correntiDellErogatore(java.util.UUID,java.time.Instant,java.time.Instant)">
+<h3>correntiDellErogatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="PropostaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento</a>&gt;</span>&nbsp;<span class="element-name">correntiDellErogatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;dal,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;al)</span></div>
+<div class="block">Legge le proposte correnti delle richieste In programmazione assegnate all'erogatore, con la data proposta nel
+periodo, in ordine di data e ora.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>erogatoreId</code> - erogatore assegnato</dd>
+<dd><code>dal</code> - primo istante compreso</dd>
+<dd><code>al</code> - istante escluso, successivo a <code>dal</code></dd>
+<dt>Returns:</dt>
+<dd>una proposta per richiesta, la corrente</dd>
 </dl>
 </div>
 </section>

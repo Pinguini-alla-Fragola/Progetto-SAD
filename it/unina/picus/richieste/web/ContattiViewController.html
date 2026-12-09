@@ -69,10 +69,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#area(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">area(IdentitaAutenticata)</a></li>
 <li><a href="#nuova(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">nuova(IdentitaAutenticata, Model)</a></li>
 <li><a href="#dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">dettaglio(UUID, String, IdentitaAutenticata, Model)</a></li>
+<li><a href="#calendario(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">calendario(UUID, IdentitaAutenticata)</a></li>
 <li><a href="#impronta(java.util.Map)" tabindex="0">impronta(Map)</a></li>
 <li><a href="#risposta(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">risposta(UUID, IdentitaAutenticata, Model)</a></li>
 <li><a href="#storico(java.util.UUID,org.springframework.ui.Model)" tabindex="0">storico(UUID, Model)</a></li>
 <li><a href="#richiestaNonTrovata()" tabindex="0">richiestaNonTrovata()</a></li>
+<li><a href="#segnoPasso(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">segnoPasso(RichiesteApi.StatoRichiesta)</a></li>
+<li><a href="#modalitaIncontro(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita)" tabindex="0">modalitaIncontro(RichiesteApi.DettagliAccordo, ProposteAppuntamentoApi.Modalita)</a></li>
 <li><a href="#titoloAnnullata(it.unina.picus.richieste.interno.dominio.AutoreAnnullamento)" tabindex="0">titoloAnnullata(AutoreAnnullamento)</a></li>
 <li><a href="#articolo(java.time.Instant)" tabindex="0">articolo(Instant)</a></li>
 <li><a href="#destinatario(it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer)" tabindex="0">destinatario(RichiesteApi.TipoDestinatario, Integer)</a></li>
@@ -142,24 +145,38 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov».</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#destinatario(it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer)" class="member-name-link">destinatario</a><wbr>(<a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipo,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;byte[]&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#calendario(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">calendario</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">«Aggiungi al calendario» del tagliando: l'appuntamento confermato come evento <code>.ics</code>, per chi può
+consultare la richiesta.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#destinatario(it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer)" class="member-name-link">destinatario</a><wbr>(<a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;persone)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">dettaglio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">dettaglio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provenienza,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Consulta tramite il caso d'uso, che filtra i dati e controlla il legame con la pratica.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#impronta(java.util.Map)" class="member-name-link">impronta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr>?&gt;&nbsp;attributi)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#impronta(java.util.Map)" class="member-name-link">impronta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr>?&gt;&nbsp;attributi)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Impronta dei dati che la pagina mostra, scritta in <code>data-impronta</code> (#441).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#modalitaIncontro(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita)" class="member-name-link">modalitaIncontro</a><wbr>(<a href="../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
+ <a href="../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>&nbsp;trattativa)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns «In presenza» o «A distanza»: dall'accordo se c'è, altrimenti dalla trattativa; <code>null</code> se la
+pagina non lo sa.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nuova(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">nuova</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
@@ -176,14 +193,22 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#risposta(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">risposta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#storico(java.util.UUID,org.springframework.ui.Model)" class="member-name-link">storico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Richiesta di disponibilità vista dall'erogatore contattato: la stessa pagina della richiesta, con la domanda
+«Puoi erogare…?» al posto del lavoro.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#segnoPasso(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">segnoPasso</a><wbr>(<a href="../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns icona della fascia del prossimo passo: la richiesta, la ricerca, il calendario, la spunta o la croce.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#storico(java.util.UUID,org.springframework.ui.Model)" class="member-name-link">storico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#titoloAnnullata(it.unina.picus.richieste.interno.dominio.AutoreAnnullamento)" class="member-name-link">titoloAnnullata</a><wbr>(<a href="../interno/dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&nbsp;autore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#titoloAnnullata(it.unina.picus.richieste.interno.dominio.AutoreAnnullamento)" class="member-name-link">titoloAnnullata</a><wbr>(<a href="../interno/dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&nbsp;autore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Titolo dell'esito per la OPT titolare, secondo chi ha annullato la richiesta.</div>
 </div>
 </div>
@@ -264,6 +289,19 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 </section>
 </li>
 <li>
+<section class="detail" id="calendario(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>calendario</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/richieste/{richiestaId}/appuntamento.ics")
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;byte[]&gt;</span>&nbsp;<span class="element-name">calendario</span><wbr><span class="parameters">(@PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</span></div>
+<div class="block">«Aggiungi al calendario» del tagliando: l'appuntamento confermato come evento <code>.ics</code>, per chi può
+consultare la richiesta. Prima della conferma, o dopo l'annullamento, non c'è un appuntamento da salvare.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="impronta(java.util.Map)">
 <h3>impronta</h3>
 <div class="horizontal-scroll">
@@ -291,6 +329,9 @@ cambiata. Un attributo che dipende dall'ora va aggiunto a <code>FUORI_IMPRONTA</
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</span></div>
+<div class="block">Richiesta di disponibilità vista dall'erogatore contattato: la stessa pagina della richiesta, con la domanda
+«Puoi erogare…?» al posto del lavoro. Mostra solo i dati minimi del contatto (ADR-003); la risposta e i suoi
+cambiamenti li segue lo script.</div>
 </div>
 </section>
 </li>
@@ -313,6 +354,35 @@ cambiata. Un attributo che dipende dall'ora va aggiunto a <code>FUORI_IMPRONTA</
 @ResponseStatus(NOT_FOUND)
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">richiestaNonTrovata</span>()</div>
 <div class="block">Le pagine mostrano un errore HTML; gli endpoint API conservano il proprio contratto JSON.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="segnoPasso(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)">
+<h3>segnoPasso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">segnoPasso</span><wbr><span class="parameters">(<a href="../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</span></div>
+<div class="block">Returns icona della fascia del prossimo passo: la richiesta, la ricerca, il calendario, la spunta o la croce.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>icona della fascia del prossimo passo: la richiesta, la ricerca, il calendario, la spunta o la croce</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="modalitaIncontro(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita)">
+<h3>modalitaIncontro</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">modalitaIncontro</span><wbr><span class="parameters">(<a href="../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
+ <a href="../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>&nbsp;trattativa)</span></div>
+<div class="block">Returns «In presenza» o «A distanza»: dall'accordo se c'è, altrimenti dalla trattativa; <code>null</code> se la
+pagina non lo sa.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>«In presenza» o «A distanza»: dall'accordo se c'è, altrimenti dalla trattativa; <code>null</code> se la
+pagina non lo sa</dd>
+</dl>
 </div>
 </section>
 </li>

@@ -215,7 +215,9 @@ opzione. Richieste determina l'ordine finale e verifica la disponibilità per la
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/RicercaErogatoriApi.html#bloccaCompatibilita(long,java.lang.String,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">RicercaErogatoriApi</a></code></span></div>
 <div class="block">Verifica l'opzione corrente mantenendo le abilitazioni bloccate fino al commit chiamante.
 Richiede una transazione di scrittura. Ordine: misura, account/profilo/competenza, offerta,
-adiacenza; ciascun modulo blocca esclusivamente i dati di propria competenza.</div>
+adiacenza; ciascun modulo blocca esclusivamente i dati di propria competenza. L'ambito vale solo se è quello
+che la ricerca darebbe adesso: chi lavora anche nel comune della pratica non è più un'opzione da comune
+limitrofo. L'opzione a distanza resta indipendente.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/RicercaErogatoriApi.html#bloccaCompatibilita(long,java.lang.String,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">bloccaCompatibilita</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a></code></dd>

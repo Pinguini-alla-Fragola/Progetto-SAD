@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,jakarta.persistence.EntityManager,it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.dominio.FinestraRipristino,it.unina.picus.utenze.api.RiferimentiCatalogo)" tabindex="0">UtenzeService(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, EntityManager, ElencoAccountJpa, FinestraRipristino, RiferimentiCatalogo)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,jakarta.persistence.EntityManager,it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.dominio.FinestraRipristino,it.unina.picus.utenze.api.RiferimentiCatalogo)" tabindex="0">UtenzeService(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, OperatoreComuneRepository, EntityManager, ElencoAccountJpa, FinestraRipristino, RiferimentiCatalogo)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -129,9 +129,10 @@ servizi propri (<a href="ServizioAutenticazioneUtenze.html" title="class in it.u
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,jakarta.persistence.EntityManager,it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.dominio.FinestraRipristino,it.unina.picus.utenze.api.RiferimentiCatalogo)" class="member-name-link">UtenzeService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,jakarta.persistence.EntityManager,it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.dominio.FinestraRipristino,it.unina.picus.utenze.api.RiferimentiCatalogo)" class="member-name-link">UtenzeService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profiliOperatore,
+ <a href="../persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a>&nbsp;comuniOperatori,
  jakarta.persistence.EntityManager&nbsp;em,
  <a href="../persistenza/ElencoAccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa</a>&nbsp;elenco,
  <a href="../dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a>&nbsp;finestra,
@@ -196,8 +197,8 @@ compreso, i dati legati all'account sono scaduti e non devono più comparire.</d
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni,
  boolean&nbsp;includiCentriPicus)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati,
-più i centri PICUS quando richiesto.</div>
+<div class="block">Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati, con il comune
+scelto dal Banco o con uno dei comuni di lavoro del profilo, più i centri PICUS quando richiesto.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoOptAttiveNeiComuni(java.util.Set,java.util.Set)" class="member-name-link">elencoOptAttiveNeiComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
@@ -239,12 +240,13 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,jakarta.persistence.EntityManager,it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.dominio.FinestraRipristino,it.unina.picus.utenze.api.RiferimentiCatalogo)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,jakarta.persistence.EntityManager,it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa,it.unina.picus.utenze.interno.dominio.FinestraRipristino,it.unina.picus.utenze.api.RiferimentiCatalogo)">
 <h3>UtenzeService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">UtenzeService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profiliOperatore,
+ <a href="../persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a>&nbsp;comuniOperatori,
  jakarta.persistence.EntityManager&nbsp;em,
  <a href="../persistenza/ElencoAccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa</a>&nbsp;elenco,
  <a href="../dominio/FinestraRipristino.html" title="class in it.unina.picus.utenze.interno.dominio">FinestraRipristino</a>&nbsp;finestra,
@@ -395,8 +397,8 @@ distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che regis
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni,
  boolean&nbsp;includiCentriPicus)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoOperatoriAttiviPerMisura(long,java.util.Set,boolean)">UtenzeApi</a></code></span></div>
-<div class="block">Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati,
-più i centri PICUS quando richiesto.</div>
+<div class="block">Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati, con il comune
+scelto dal Banco o con uno dei comuni di lavoro del profilo, più i centri PICUS quando richiesto.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/UtenzeApi.html#elencoOperatoriAttiviPerMisura(long,java.util.Set,boolean)">elencoOperatoriAttiviPerMisura</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>

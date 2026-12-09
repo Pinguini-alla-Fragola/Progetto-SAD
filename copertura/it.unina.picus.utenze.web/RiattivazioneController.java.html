@@ -60,10 +60,16 @@ class RiattivazioneController {
 <span class="fc bfc" id="L60" title="All 2 branches covered.">            String accesso = esito.stato() == StatoUtenza.ATTIVO</span>
 <span class="fc" id="L61">                    ? &quot; Entra con un nuovo accesso e la password di prima.&quot;</span>
 <span class="fc" id="L62">                    : MessaggiInvito.nuovoLink(esito.invito());</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">            String profilo = esito.profilo() == Profilo.SVUOTATO</span>
-<span class="fc" id="L64">                    ? &quot; Il periodo di conservazione era finito: sede, foto e referente vanno inseriti di nuovo.&quot;</span>
-<span class="fc" id="L65">                    : &quot;&quot;;</span>
-<span class="fc" id="L66">            return riattivato + accesso + profilo;</span>
+<span class="fc" id="L63">            return riattivato + accesso + profiloSvuotato(esito);</span>
+        }
+
+        private static String profiloSvuotato(Riattivazione esito) {
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            if (esito.profilo() != Profilo.SVUOTATO) {</span>
+<span class="fc" id="L68">                return &quot;&quot;;</span>
+            }
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            return esito.ruolo() == RuoloUtente.OPT</span>
+<span class="fc" id="L71">                    ? &quot; Il periodo di conservazione era finito: sede, foto e referente vanno inseriti di nuovo.&quot;</span>
+<span class="fc" id="L72">                    : &quot; Il periodo di conservazione era finito: l'operatore riparte dal solo comune scelto dal Banco.&quot;;</span>
         }
     }
 }

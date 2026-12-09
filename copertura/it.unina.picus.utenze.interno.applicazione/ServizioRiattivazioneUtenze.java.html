@@ -2,6 +2,7 @@
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
+import it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 
@@ -33,85 +35,90 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
     private final FotoOptRepository fotoOpt;
+    private final OperatoreComuneRepository comuniOperatori;
     private final ReinvioInvitoBanco reinvio;
     private final FinestraRipristino finestra;
     private final TransactionTemplate transazione;
     private final Clock clock;
 
-    @SuppressWarnings(&quot;java:S107&quot;) // dipendenze tutte necessarie: account, profilo, foto, invito, conservazione e tempo
+    @SuppressWarnings(&quot;java:S107&quot;) // dipendenze tutte necessarie: account, profili, invito, conservazione e tempo
     ServizioRiattivazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt, FotoOptRepository fotoOpt,
-            ReinvioInvitoBanco reinvio, FinestraRipristino finestra, PlatformTransactionManager transazioni,
-<span class="fc" id="L44">            Clock clock) {</span>
-<span class="fc" id="L45">        this.accounts = accounts;</span>
-<span class="fc" id="L46">        this.profiliOpt = profiliOpt;</span>
-<span class="fc" id="L47">        this.fotoOpt = fotoOpt;</span>
-<span class="fc" id="L48">        this.reinvio = reinvio;</span>
-<span class="fc" id="L49">        this.finestra = finestra;</span>
-<span class="fc" id="L50">        this.transazione = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L51">        this.clock = clock;</span>
-<span class="fc" id="L52">    }</span>
+            OperatoreComuneRepository comuniOperatori, ReinvioInvitoBanco reinvio, FinestraRipristino finestra,
+<span class="fc" id="L47">            PlatformTransactionManager transazioni, Clock clock) {</span>
+<span class="fc" id="L48">        this.accounts = accounts;</span>
+<span class="fc" id="L49">        this.profiliOpt = profiliOpt;</span>
+<span class="fc" id="L50">        this.fotoOpt = fotoOpt;</span>
+<span class="fc" id="L51">        this.comuniOperatori = comuniOperatori;</span>
+<span class="fc" id="L52">        this.reinvio = reinvio;</span>
+<span class="fc" id="L53">        this.finestra = finestra;</span>
+<span class="fc" id="L54">        this.transazione = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L55">        this.clock = clock;</span>
+<span class="fc" id="L56">    }</span>
 
     @Override
     public Riattivazione riattiva(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruolo) {
-<span class="fc" id="L56">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="pc bpc" id="L57" title="1 of 4 branches missed.">        if (ruolo != RuoloUtente.OPT &amp;&amp; ruolo != RuoloUtente.OPERATORE) {</span>
-<span class="nc" id="L58">            throw new IllegalArgumentException(&quot;Si riattivano solo OPT e operatori&quot;);</span>
+<span class="fc" id="L60">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        if (ruolo != RuoloUtente.OPT &amp;&amp; ruolo != RuoloUtente.OPERATORE) {</span>
+<span class="nc" id="L62">            throw new IllegalArgumentException(&quot;Si riattivano solo OPT e operatori&quot;);</span>
         }
-<span class="fc" id="L60">        Riattivazione riattivata = transazione.execute(esecuzione -&gt; ripristina(accountId, ruolo));</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (riattivata.stato() != StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE) {</span>
-<span class="fc" id="L62">            return riattivata;</span>
+<span class="fc" id="L64">        Riattivazione riattivata = transazione.execute(esecuzione -&gt; ripristina(accountId, ruolo));</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (riattivata.stato() != StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE) {</span>
+<span class="fc" id="L66">            return riattivata;</span>
         }
-<span class="fc" id="L64">        return new Riattivazione(accountId, ruolo, riattivata.stato(), riattivata.profilo(),</span>
-<span class="fc" id="L65">                nuovoInvito(attore, accountId, ruolo));</span>
+<span class="fc" id="L68">        return new Riattivazione(accountId, ruolo, riattivata.stato(), riattivata.profilo(),</span>
+<span class="fc" id="L69">                nuovoInvito(attore, accountId, ruolo));</span>
     }
 
     /**
      * Oltre la conservazione i dati di prima restano scaduti per sempre: l'account ne segna il limite prima di tornare
-     * attivo, così gli altri moduli continuano a escluderli e mostrano solo quelli nuovi.
+     * attivo, così gli altri moduli continuano a escluderli e mostrano solo quelli nuovi. I dati curati dall'account
+     * nel profilo si cancellano: sede, foto e referente di un'OPT, i comuni di lavoro di un operatore.
      */
     private Riattivazione ripristina(UUID accountId, RuoloUtente ruolo) {
-<span class="fc" id="L73">        AccountJpa account = revocato(accountId, ruolo);</span>
-<span class="fc" id="L74">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L75">        Profilo profilo = Profilo.CONSERVATO;</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!finestra.datiConservati(account.getRevocatoIl(), ora)) {</span>
-<span class="fc" id="L77">            account.segnaDatiScadutiFinoA(ora);</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (ruolo == RuoloUtente.OPT) {</span>
-<span class="fc" id="L79">                svuotaProfiloOpt(accountId);</span>
-<span class="fc" id="L80">                profilo = Profilo.SVUOTATO;</span>
+<span class="fc" id="L78">        AccountJpa account = revocato(accountId, ruolo);</span>
+<span class="fc" id="L79">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L80">        Profilo profilo = Profilo.CONSERVATO;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (!finestra.datiConservati(account.getRevocatoIl(), ora)) {</span>
+<span class="fc" id="L82">            account.segnaDatiScadutiFinoA(ora);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            if (ruolo == RuoloUtente.OPT) {</span>
+<span class="fc" id="L84">                svuotaProfiloOpt(accountId);</span>
+            } else {
+<span class="fc" id="L86">                comuniOperatori.deleteAll(comuniOperatori.diOperatori(Set.of(accountId)));</span>
             }
+<span class="fc" id="L88">            profilo = Profilo.SVUOTATO;</span>
         }
-<span class="fc" id="L83">        return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);</span>
+<span class="fc" id="L90">        return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);</span>
     }
 
     private AccountJpa revocato(UUID accountId, RuoloUtente ruolo) {
-<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L88">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L95">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
         }
-<span class="fc" id="L90">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
-<span class="fc" id="L91">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!account.haRuolo(ruolo)) {</span>
-<span class="fc" id="L93">            throw new OperazioneUtenzaNonConsentitaException(</span>
-<span class="fc" id="L94">                    &quot;La riattivazione è consentita solo per account con ruolo &quot; + ruolo.name() + &quot;.&quot;);</span>
+<span class="fc" id="L97">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
+<span class="fc" id="L98">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (!account.haRuolo(ruolo)) {</span>
+<span class="fc" id="L100">            throw new OperazioneUtenzaNonConsentitaException(</span>
+<span class="fc" id="L101">                    &quot;La riattivazione è consentita solo per account con ruolo &quot; + ruolo.name() + &quot;.&quot;);</span>
         }
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (!account.isRevocato()) {</span>
-<span class="fc" id="L97">            throw new OperazioneUtenzaNonConsentitaException(</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (!account.isRevocato()) {</span>
+<span class="fc" id="L104">            throw new OperazioneUtenzaNonConsentitaException(</span>
                     &quot;L'account non è revocato: forse è già stato riattivato. Aggiorna l'elenco.&quot;);
         }
-<span class="fc" id="L100">        return account;</span>
+<span class="fc" id="L107">        return account;</span>
     }
 
     /** La foto ha una riga a parte: si elimina insieme al riferimento nel profilo. */
     private void svuotaProfiloOpt(UUID accountId) {
-<span class="fc" id="L105">        profiliOpt.findById(accountId).ifPresent(ProfiloOptJpa::svuotaDatiCurati);</span>
-<span class="fc" id="L106">        fotoOpt.deleteById(accountId);</span>
-<span class="fc" id="L107">    }</span>
+<span class="fc" id="L112">        profiliOpt.findById(accountId).ifPresent(ProfiloOptJpa::svuotaDatiCurati);</span>
+<span class="fc" id="L113">        fotoOpt.deleteById(accountId);</span>
+<span class="fc" id="L114">    }</span>
 
     /** Un account attivato o revocato subito dopo la riattivazione non ha più bisogno del link. */
     private Esito nuovoInvito(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruolo) {
         try {
-<span class="fc" id="L112">            return reinvio.reinvia(attore, accountId, ruolo);</span>
-<span class="nc" id="L113">        } catch (OperazioneUtenzaNonConsentitaException e) {</span>
-<span class="nc" id="L114">            return null;</span>
+<span class="fc" id="L119">            return reinvio.reinvia(attore, accountId, ruolo);</span>
+<span class="nc" id="L120">        } catch (OperazioneUtenzaNonConsentitaException e) {</span>
+<span class="nc" id="L121">            return null;</span>
         }
     }
 }

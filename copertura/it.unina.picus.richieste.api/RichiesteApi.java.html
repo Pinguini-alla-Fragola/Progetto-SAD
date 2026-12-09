@@ -4,6 +4,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -34,7 +35,7 @@ public final class RichiesteApi {
      * @param personeNucleo numero facoltativo di persone del nucleo a cui serve la misura, intero non inferiore
      *                      a 1; {@code null} se non indicato, e sempre per una persona
      */
-<span class="fc" id="L37">    public record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,</span>
+<span class="fc" id="L38">    public record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,</span>
                      String description, Integer personeNucleo) {
         /**
          * Dati di invio senza conteggio del nucleo.
@@ -45,8 +46,8 @@ public final class RichiesteApi {
          * @param description eventuale descrizione del bisogno
          */
         public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
-<span class="fc" id="L48">            this(misuraId, tipoDestinatario, comuneCodice, description, null);</span>
-<span class="fc" id="L49">        }</span>
+<span class="fc" id="L49">            this(misuraId, tipoDestinatario, comuneCodice, description, null);</span>
+<span class="fc" id="L50">        }</span>
 
         /**
          * Stessi dati con un altro codice del comune, per esempio nella forma del catalogo.
@@ -55,7 +56,7 @@ public final class RichiesteApi {
          * @return dati di invio con il solo comune sostituito
          */
         public DatiInvio conComune(String codice) {
-<span class="fc" id="L58">            return new DatiInvio(misuraId, tipoDestinatario, codice, description, personeNucleo);</span>
+<span class="fc" id="L59">            return new DatiInvio(misuraId, tipoDestinatario, codice, description, personeNucleo);</span>
         }
 
         /**
@@ -65,7 +66,7 @@ public final class RichiesteApi {
          * @return dati di invio con la sola descrizione sostituita
          */
         public DatiInvio conDescrizione(String testo) {
-<span class="fc" id="L68">            return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, testo, personeNucleo);</span>
+<span class="fc" id="L69">            return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, testo, personeNucleo);</span>
         }
     }
 
@@ -78,7 +79,7 @@ public final class RichiesteApi {
      * @param nomeMisura denominazione della misura
      * @param stato stato corrente della richiesta
      */
-<span class="fc" id="L81">    public record RichiestaSintesi(</span>
+<span class="fc" id="L82">    public record RichiestaSintesi(</span>
         UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}
 
     /**
@@ -100,7 +101,7 @@ public final class RichiesteApi {
      * @param esitoIl istante in cui la pratica è stata confermata, rifiutata o annullata, letto dallo storico
      *                dei cambi di stato; {@code null} se la pratica è aperta o l'esito precede lo storico
      */
-<span class="fc" id="L103">    public record RichiestaDettaglio(</span>
+<span class="fc" id="L104">    public record RichiestaDettaglio(</span>
         RichiestaSintesi richiesta,
         UUID titolareId,
         TipoDestinatario tipoDestinatario,
@@ -126,9 +127,9 @@ public final class RichiesteApi {
         public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
                                   String comuneCodice, String description, UUID erogatoreAssegnatoId,
                                   DettagliAccordo accordo) {
-<span class="nc" id="L129">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,</span>
+<span class="nc" id="L130">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,</span>
                     null, null, null, null);
-<span class="nc" id="L131">        }</span>
+<span class="nc" id="L132">        }</span>
     }
 
     /**
@@ -137,7 +138,7 @@ public final class RichiesteApi {
      * @param erogatore erogatore e opzione compatibile con la richiesta
      * @param caricoAppuntamenti conteggio degli appuntamenti assegnati usato per l'ordinamento
      */
-<span class="fc" id="L140">    public record Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti) {}</span>
+<span class="fc" id="L141">    public record Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti) {}</span>
 
     /**
      * Erogatore compatibile con misura e comune della richiesta, nei termini di questo modulo: un cambiamento ai tipi
@@ -146,11 +147,34 @@ public final class RichiesteApi {
      * @param accountId account dell'erogatore
      * @param nomeVisualizzato denominazione mostrata al Banco
      * @param tipo OPT, operatore interno o operatore esterno del Banco
-     * @param comuneCodice comune o territorio di riferimento dell'erogatore
+     * @param comuneCodice comune dell'erogatore che lo rende compatibile: quello della richiesta, se l'erogatore ci
+     *                     lavora, altrimenti un suo comune confinante
      * @param ambito relazione territoriale o opzione di erogazione a distanza
+     * @param altriComuni altri comuni di lavoro dell'operatore nella richiesta o nei comuni confinanti, vuoto per le
+     *                    OPT e per l'erogazione a distanza
      */
-<span class="fc" id="L152">    public record ErogatoreCandidato(</span>
-            UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, AmbitoContatto ambito) {}
+    public record ErogatoreCandidato(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+            AmbitoContatto ambito, List&lt;String&gt; altriComuni) {
+
+        /** Crea una copia immutabile degli altri comuni di lavoro. */
+<span class="fc" id="L160">        public ErogatoreCandidato {</span>
+<span class="fc" id="L161">            altriComuni = List.copyOf(altriComuni);</span>
+<span class="fc" id="L162">        }</span>
+
+        /**
+         * Candidato che lavora in un solo comune del territorio.
+         *
+         * @param accountId account dell'erogatore
+         * @param nomeVisualizzato denominazione mostrata al Banco
+         * @param tipo OPT, operatore interno o operatore esterno del Banco
+         * @param comuneCodice comune dell'erogatore che lo rende compatibile
+         * @param ambito relazione territoriale o opzione di erogazione a distanza
+         */
+        public ErogatoreCandidato(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+                AmbitoContatto ambito) {
+<span class="fc" id="L175">            this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());</span>
+<span class="fc" id="L176">        }</span>
+    }
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
@@ -162,7 +186,7 @@ public final class RichiesteApi {
      * @param esito esito del contatto, distinto dallo stato della richiesta
      * @param inviatoIl istante in cui il contatto è stato inviato all'erogatore
      */
-<span class="fc" id="L165">    public record ContattoDisponibilita(</span>
+<span class="fc" id="L189">    public record ContattoDisponibilita(</span>
         UUID id, UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito, EsitoContatto esito, Instant inviatoIl) {}
 
     /**
@@ -176,7 +200,7 @@ public final class RichiesteApi {
      * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
      * @param assegnato la richiesta è assegnata all'account che ha ricevuto il contatto
      */
-<span class="fc" id="L179">    public record DettaglioContatto(</span>
+<span class="fc" id="L203">    public record DettaglioContatto(</span>
         ContattoDisponibilita contatto,
         long misuraId,
         String nomeMisura,
@@ -198,7 +222,7 @@ public final class RichiesteApi {
      * @param cognomeReferente cognome del referente
      * @param telefonoReferente recapito telefonico del referente
      */
-<span class="fc" id="L201">    public record AccordoInPresenza(</span>
+<span class="fc" id="L225">    public record AccordoInPresenza(</span>
         Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
         implements DettagliAccordo {}
 
@@ -208,22 +232,22 @@ public final class RichiesteApi {
      * @param dataOra istante concordato
      * @param link collegamento per l'appuntamento
      */
-<span class="fc" id="L211">    public record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
+<span class="fc" id="L235">    public record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
 
     /** Stati funzionali dell'unico ciclo della richiesta. */
-<span class="fc" id="L214">    public enum StatoRichiesta {</span>
+<span class="fc" id="L238">    public enum StatoRichiesta {</span>
         /** Ricevuta e in attesa della presa in carico del Banco. */
-<span class="fc" id="L216">        CREATA,</span>
+<span class="fc" id="L240">        CREATA,</span>
         /** In lavorazione e in ricerca di un erogatore disponibile. */
-<span class="fc" id="L218">        PRESA_IN_CARICO,</span>
+<span class="fc" id="L242">        PRESA_IN_CARICO,</span>
         /** Erogatore assegnato e dettagli in via di definizione. */
-<span class="fc" id="L220">        IN_PROGRAMMAZIONE,</span>
+<span class="fc" id="L244">        IN_PROGRAMMAZIONE,</span>
         /** Accordo confermato dal Banco. */
-<span class="fc" id="L222">        CONFERMATA,</span>
+<span class="fc" id="L246">        CONFERMATA,</span>
         /** Ricerca chiusa dal Banco per assenza di soluzioni praticabili. */
-<span class="fc" id="L224">        RIFIUTATA,</span>
+<span class="fc" id="L248">        RIFIUTATA,</span>
         /** Richiesta chiusa da un account coinvolto e autorizzato. */
-<span class="fc" id="L226">        ANNULLATA</span>
+<span class="fc" id="L250">        ANNULLATA</span>
     }
 
     /**
@@ -233,54 +257,54 @@ public final class RichiesteApi {
      * &lt;p&gt;La risposta a un contatto di disponibilità non compare: riguarda il contatto e il suo
      * destinatario, non i soggetti della pratica.
      */
-<span class="fc" id="L236">    public enum AzioneRichiesta {</span>
+<span class="fc" id="L260">    public enum AzioneRichiesta {</span>
         /** Presa in carico esplicita del Banco. */
-<span class="fc" id="L238">        PRENDI_IN_CARICO,</span>
+<span class="fc" id="L262">        PRENDI_IN_CARICO,</span>
         /** Contatto di un erogatore compatibile durante la ricerca. */
-<span class="fc" id="L240">        INTERPELLA,</span>
+<span class="fc" id="L264">        INTERPELLA,</span>
         /** Ritiro del contatto ancora in attesa di risposta, senza cambiare lo stato della pratica. */
-<span class="fc" id="L242">        RITIRA_CONTATTO,</span>
+<span class="fc" id="L266">        RITIRA_CONTATTO,</span>
         /** Assegnazione all'erogatore che ha dato disponibilità. */
-<span class="fc" id="L244">        ASSEGNA,</span>
+<span class="fc" id="L268">        ASSEGNA,</span>
         /** Conferma dell'accordo con l'erogatore assegnato. */
-<span class="fc" id="L246">        CONFERMA,</span>
+<span class="fc" id="L270">        CONFERMA,</span>
         /** Rifiuto definitivo per assenza di soluzioni praticabili. */
-<span class="fc" id="L248">        RIFIUTA,</span>
+<span class="fc" id="L272">        RIFIUTA,</span>
         /** Annullamento da parte di un account coinvolto. */
-<span class="fc" id="L250">        ANNULLA</span>
+<span class="fc" id="L274">        ANNULLA</span>
     }
 
     /** Tipo di destinatario della misura, senza identificativi personali. */
-<span class="fc" id="L254">    public enum TipoDestinatario {</span>
+<span class="fc" id="L278">    public enum TipoDestinatario {</span>
         /** Singola persona. */
-<span class="fc" id="L256">        PERSONA,</span>
+<span class="fc" id="L280">        PERSONA,</span>
         /** Nucleo familiare. */
-<span class="fc" id="L258">        NUCLEO</span>
+<span class="fc" id="L282">        NUCLEO</span>
     }
 
     /**
      * Opzione per cui un erogatore è interpellato e poi assegnato. I nomi sono i codici salvati nelle tabelle delle
      * richieste e dei contatti: restano gli stessi anche se il Catalogo rinomina le proprie opzioni.
      */
-<span class="fc" id="L265">    public enum AmbitoContatto {</span>
+<span class="fc" id="L289">    public enum AmbitoContatto {</span>
         /** Erogatore nello stesso comune della richiesta. */
-<span class="fc" id="L267">        STESSO_COMUNE,</span>
+<span class="fc" id="L291">        STESSO_COMUNE,</span>
         /** Erogatore in un comune confinante. */
-<span class="fc" id="L269">        COMUNE_LIMITROFO,</span>
+<span class="fc" id="L293">        COMUNE_LIMITROFO,</span>
         /** Centro PICUS in modalità a distanza. */
-<span class="fc" id="L271">        CENTRO_PICUS_A_DISTANZA</span>
+<span class="fc" id="L295">        CENTRO_PICUS_A_DISTANZA</span>
     }
 
     /** Esiti del contatto di disponibilità. */
-<span class="fc" id="L275">    public enum EsitoContatto {</span>
+<span class="fc" id="L299">    public enum EsitoContatto {</span>
         /** Il contatto è stato inviato e nessuna risposta è stata acquisita. */
-<span class="fc" id="L277">        IN_ATTESA,</span>
+<span class="fc" id="L301">        IN_ATTESA,</span>
         /** L'erogatore ha dato disponibilità. */
-<span class="fc" id="L279">        DISPONIBILE,</span>
+<span class="fc" id="L303">        DISPONIBILE,</span>
         /** L'erogatore ha declinato il contatto. */
-<span class="fc" id="L281">        NON_DISPONIBILE,</span>
+<span class="fc" id="L305">        NON_DISPONIBILE,</span>
         /** Il Banco ha ritirato il contatto prima della risposta, oppure la richiesta è stata annullata. */
-<span class="fc" id="L283">        RITIRATO</span>
+<span class="fc" id="L307">        RITIRATO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

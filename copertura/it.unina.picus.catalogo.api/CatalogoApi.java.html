@@ -2,6 +2,7 @@
 
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -23,7 +24,7 @@ public final class CatalogoApi {
      * @param descrizione descrizione della misura
      * @param erogabileADistanza indica se la misura ammette l'erogazione a distanza
      */
-<span class="fc" id="L26">    public record DatiMisura(String codice, String nome, String descrizione, boolean erogabileADistanza) {}</span>
+<span class="fc" id="L27">    public record DatiMisura(String codice, String nome, String descrizione, boolean erogabileADistanza) {}</span>
 
     /**
      * Misura di catalogo selezionabile quando attiva e risolvibile anche per le consultazioni storiche.
@@ -32,7 +33,7 @@ public final class CatalogoApi {
      * @param dati dati di catalogo della misura
      * @param attiva indica se la misura è attualmente selezionabile
      */
-<span class="fc" id="L35">    public record Misura(long id, DatiMisura dati, boolean attiva) {}</span>
+<span class="fc" id="L36">    public record Misura(long id, DatiMisura dati, boolean attiva) {}</span>
 
     /**
      * Comune censito da Catalogo.
@@ -44,7 +45,7 @@ public final class CatalogoApi {
      * @param siglaProvincia sigla automobilistica a due lettere, oppure {@code null}
      * @param cittaMetropolitana indica se l'ente sovracomunale è una città metropolitana
      */
-<span class="fc" id="L47">    public record Comune(</span>
+<span class="fc" id="L48">    public record Comune(</span>
             String codice,
             String nome,
             String codiceIstat,
@@ -59,8 +60,8 @@ public final class CatalogoApi {
          * @param nome denominazione visualizzata
          */
         public Comune(String codice, String nome) {
-<span class="fc" id="L62">            this(codice, nome, null, null, null, false);</span>
-<span class="fc" id="L63">        }</span>
+<span class="fc" id="L63">            this(codice, nome, null, null, null, false);</span>
+<span class="fc" id="L64">        }</span>
 
         /**
          * Restituisce la descrizione della provincia o città metropolitana per distinguere eventuali omonimie.
@@ -68,13 +69,13 @@ public final class CatalogoApi {
          * @return descrizione territoriale formattata oppure stringa vuota se assente
          */
         public String descrizioneTerritoriale() {
-<span class="pc bpc" id="L71" title="1 of 4 branches missed.">            if (provincia == null || provincia.isBlank()) {</span>
-<span class="fc" id="L72">                return &quot;&quot;;</span>
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">            if (provincia == null || provincia.isBlank()) {</span>
+<span class="fc" id="L73">                return &quot;&quot;;</span>
             }
-<span class="fc bfc" id="L74" title="All 2 branches covered.">            String prefisso = cittaMetropolitana ? &quot;Città metropolitana di &quot; : &quot;Provincia di &quot;;</span>
-<span class="pc bpc" id="L75" title="2 of 4 branches missed.">            return siglaProvincia != null &amp;&amp; !siglaProvincia.isBlank()</span>
-<span class="fc" id="L76">                    ? prefisso + provincia + &quot; (&quot; + siglaProvincia + &quot;)&quot;</span>
-<span class="nc" id="L77">                    : prefisso + provincia;</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            String prefisso = cittaMetropolitana ? &quot;Città metropolitana di &quot; : &quot;Provincia di &quot;;</span>
+<span class="pc bpc" id="L76" title="2 of 4 branches missed.">            return siglaProvincia != null &amp;&amp; !siglaProvincia.isBlank()</span>
+<span class="fc" id="L77">                    ? prefisso + provincia + &quot; (&quot; + siglaProvincia + &quot;)&quot;</span>
+<span class="nc" id="L78">                    : prefisso + provincia;</span>
         }
 
         /**
@@ -83,8 +84,8 @@ public final class CatalogoApi {
          * @return nome del comune con provincia o città metropolitana quando disponibile
          */
         public String etichettaCompleta() {
-<span class="fc" id="L86">            String territorio = descrizioneTerritoriale();</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">            return territorio.isEmpty() ? nome : nome + &quot; — &quot; + territorio;</span>
+<span class="fc" id="L87">            String territorio = descrizioneTerritoriale();</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            return territorio.isEmpty() ? nome : nome + &quot; — &quot; + territorio;</span>
         }
     }
 
@@ -94,11 +95,34 @@ public final class CatalogoApi {
      * @param accountId account organizzativo OPT o personale dell'operatore
      * @param nomeVisualizzato nome dell'erogatore mostrato al Banco
      * @param tipo tipologia funzionale dell'erogatore
-     * @param comuneCodice comune o territorio di riferimento dell'erogatore
+     * @param comuneCodice comune dell'erogatore che lo rende compatibile: quello della richiesta, se l'erogatore ci
+     *                     lavora, altrimenti un suo comune confinante
      * @param ambito relazione territoriale o opzione di erogazione a distanza
+     * @param altriComuni altri comuni di lavoro dell'operatore nella richiesta o nei comuni confinanti, vuoto per le
+     *                    OPT e per l'erogazione a distanza
      */
-<span class="fc" id="L100">    public record ErogatoreCompatibile(</span>
-            UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, AmbitoErogazione ambito) {}
+    public record ErogatoreCompatibile(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+            AmbitoErogazione ambito, List&lt;String&gt; altriComuni) {
+
+        /** Crea una copia immutabile degli altri comuni di lavoro. */
+<span class="fc" id="L108">        public ErogatoreCompatibile {</span>
+<span class="fc" id="L109">            altriComuni = List.copyOf(altriComuni);</span>
+<span class="fc" id="L110">        }</span>
+
+        /**
+         * Opzione di un erogatore che lavora in un solo comune del territorio.
+         *
+         * @param accountId account organizzativo OPT o personale dell'operatore
+         * @param nomeVisualizzato nome dell'erogatore mostrato al Banco
+         * @param tipo tipologia funzionale dell'erogatore
+         * @param comuneCodice comune dell'erogatore che lo rende compatibile
+         * @param ambito relazione territoriale o opzione di erogazione a distanza
+         */
+        public ErogatoreCompatibile(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+                AmbitoErogazione ambito) {
+<span class="fc" id="L123">            this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());</span>
+<span class="fc" id="L124">        }</span>
+    }
 
     /**
      * Dichiarazione di offerta riferita a una misura del catalogo.
@@ -106,16 +130,16 @@ public final class CatalogoApi {
      * @param misuraId identificativo stabile della misura offerta
      * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
      */
-<span class="fc" id="L109">    public record OffertaOpt(long misuraId, boolean tramiteProfessionista) {}</span>
+<span class="fc" id="L133">    public record OffertaOpt(long misuraId, boolean tramiteProfessionista) {}</span>
 
     /** Opzioni di ricerca compatibili con il comune della richiesta. */
-<span class="fc" id="L112">    public enum AmbitoErogazione {</span>
+<span class="fc" id="L136">    public enum AmbitoErogazione {</span>
         /** Erogatore nello stesso comune. */
-<span class="fc" id="L114">        STESSO_COMUNE,</span>
+<span class="fc" id="L138">        STESSO_COMUNE,</span>
         /** Erogatore in un comune confinante. */
-<span class="fc" id="L116">        COMUNE_LIMITROFO,</span>
+<span class="fc" id="L140">        COMUNE_LIMITROFO,</span>
         /** Centro PICUS in modalità a distanza. */
-<span class="fc" id="L118">        CENTRO_PICUS_A_DISTANZA</span>
+<span class="fc" id="L142">        CENTRO_PICUS_A_DISTANZA</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -250,8 +250,9 @@ La richiesta resta Presa in carico e può avere al più un contatto in attesa di
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la pratica non esiste</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se l'opzione scelta non è compatibile</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se la richiesta non è Presa in carico, un contatto è già in attesa
-                              o il Banco ha ritirato un contatto con lo stesso erogatore</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se la richiesta non è Presa in carico, un contatto è già in attesa,
+                              il Banco ha ritirato un contatto con lo stesso erogatore
+                              o l'erogatore non è più abilitato per l'opzione scelta</dd>
 </dl>
 </div>
 </section>

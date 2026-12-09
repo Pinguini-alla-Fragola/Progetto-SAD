@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComuniDiLavoro.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.dominio</a> &gt; <span class="el_source">ComuniDiLavoro.java</span></div><h1>ComuniDiLavoro.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.dominio;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
+/**
+ * Comuni in cui un operatore lavora oltre a quello scelto dal Banco, come li indica nel proprio profilo. Si salvano
+ * con il codice canonico del catalogo, senza ripetizioni e senza il comune del Banco, che resta sempre.
+ *
+ * @param codici codici canonici, nell'ordine in cui l'operatore li ha indicati
+ */
+public record ComuniDiLavoro(List&lt;String&gt; codici) {
+
+    /** Campo del modulo con i comuni, usato anche negli errori. */
+    public static final String CAMPO = &quot;comuni&quot;;
+    /** Comuni che l'operatore può aggiungere a quello del Banco. */
+    public static final int MASSIMO = 15;
+    /** Come la colonna {@code codice} di {@code catalogo_comuni}: un codice più lungo non può esistere. */
+    private static final int LUNGHEZZA_MAX_CODICE = 50;
+
+<span class="fc" id="L27">    public ComuniDiLavoro {</span>
+<span class="fc" id="L28">        codici = List.copyOf(codici);</span>
+<span class="fc" id="L29">    }</span>
+
+    /**
+     * @param indicati codici inviati dalla pagina; può comparire anche il comune del Banco
+     * @param comuneBanco codice canonico del comune scelto dal Banco
+     * @param canonico risolve un codice nel codice canonico del catalogo, vuoto se il comune non esiste
+     * @return i comuni da salvare
+     * @throws ProfiloNonValidoException se un comune non è del catalogo o sono più di {@value #MASSIMO}
+     */
+    public static ComuniDiLavoro da(List&lt;String&gt; indicati, String comuneBanco,
+            Function&lt;String, Optional&lt;String&gt;&gt; canonico) {
+        // Ogni comune si cerca nel catalogo: oltre il massimo, più il comune del Banco, non serve cercarli.
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (indicati.size() &gt; MASSIMO + 1) {</span>
+<span class="fc" id="L42">            throw troppi();</span>
+        }
+<span class="fc" id="L44">        var codici = new LinkedHashSet&lt;String&gt;();</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        for (String codice : indicati) {</span>
+<span class="fc" id="L46">            codici.add(risolvi(codice, canonico));</span>
+<span class="fc" id="L47">        }</span>
+<span class="fc" id="L48">        codici.remove(comuneBanco);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (codici.size() &gt; MASSIMO) {</span>
+<span class="fc" id="L50">            throw troppi();</span>
+        }
+<span class="fc" id="L52">        return new ComuniDiLavoro(List.copyOf(codici));</span>
+    }
+
+    private static String risolvi(String codice, Function&lt;String, Optional&lt;String&gt;&gt; canonico) {
+<span class="fc bfc" id="L56" title="All 6 branches covered.">        boolean leggibile = codice != null &amp;&amp; !codice.isBlank() &amp;&amp; codice.length() &lt;= LUNGHEZZA_MAX_CODICE</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(codice, Impaginazione.VIETATA);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        return (leggibile ? canonico.apply(codice) : Optional.&lt;String&gt;empty())</span>
+<span class="fc" id="L59">                .orElseThrow(() -&gt; new ProfiloNonValidoException(Map.of(CAMPO, &quot;Scegli i comuni dall'elenco&quot;)));</span>
+    }
+
+    private static ProfiloNonValidoException troppi() {
+<span class="fc" id="L63">        return new ProfiloNonValidoException(Map.of(CAMPO,</span>
+                &quot;Puoi indicare fino a &quot; + MASSIMO + &quot; comuni oltre a quello scelto dal Banco&quot;));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

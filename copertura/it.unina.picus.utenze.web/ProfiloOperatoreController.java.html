@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfiloOperatoreController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">ProfiloOperatoreController.java</span></div><h1>ProfiloOperatoreController.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,8 +21,8 @@ import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore.ProfiloOperat
 import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
 
 /**
- * Profilo dell'operatore autenticato: nome e cognome. Il percorso non ha identificativi: ogni operatore legge e
- * corregge solo il proprio.
+ * Profilo dell'operatore autenticato: nome, cognome e comuni in cui lavora oltre a quello del Banco. Il percorso non
+ * ha identificativi: ogni operatore legge e corregge solo il proprio.
  */
 @RestController
 @RequestMapping(value = &quot;/api/operatore/profilo&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -28,37 +30,40 @@ class ProfiloOperatoreController {
 
     private final ProfiliOperatore profili;
 
-<span class="fc" id="L31">    ProfiloOperatoreController(ProfiliOperatore profili) {</span>
-<span class="fc" id="L32">        this.profili = profili;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L33">    ProfiloOperatoreController(ProfiliOperatore profili) {</span>
+<span class="fc" id="L34">        this.profili = profili;</span>
+<span class="fc" id="L35">    }</span>
 
     @GetMapping
     ProfiloOperatore profilo(IdentitaAutenticata operatore) {
-<span class="fc" id="L37">        return profili.consulta(operatore);</span>
+<span class="fc" id="L39">        return profili.consulta(operatore);</span>
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    ProfiloOperatore aggiorna(IdentitaAutenticata operatore, @RequestBody CorpoNome corpo) {
-<span class="fc" id="L42">        return profili.aggiorna(operatore, corpo.nome(), corpo.cognome());</span>
+    ProfiloOperatore aggiorna(IdentitaAutenticata operatore, @RequestBody CorpoProfilo corpo) {
+<span class="fc" id="L44">        return profili.aggiorna(operatore, corpo.nome(), corpo.cognome(), corpo.comuni());</span>
     }
 
     @ExceptionHandler(ProfiloNonValidoException.class)
     ResponseEntity&lt;ErroreApi&gt; nonValido(ProfiloNonValidoException ex) {
-<span class="fc" id="L47">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
+<span class="fc" id="L49">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
     }
 
     /**
-     * Corpo della modifica: soli nome e cognome, come testo.
+     * Corpo della modifica: nome e cognome come testo e, se si cambiano, i codici dei comuni di lavoro.
      *
      * @param nome nome dell'operatore
      * @param cognome cognome dell'operatore
+     * @param comuni codici dei comuni in cui lavora oltre a quello del Banco; assente per lasciarli come sono
      */
-    @JsonRigoroso(campo = &quot;profilo&quot;, messaggio = CorpoNome.SOLO_TESTO)
-<span class="fc" id="L57">    record CorpoNome(</span>
-            @FormatoJson(CorpoNome.SOLO_TESTO) String nome,
-            @FormatoJson(CorpoNome.SOLO_TESTO) String cognome) {
+    @JsonRigoroso(campo = &quot;profilo&quot;, messaggio = CorpoProfilo.SOLO_TESTO)
+<span class="fc" id="L60">    record CorpoProfilo(</span>
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String nome,
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String cognome,
+            @FormatoJson(CorpoProfilo.COMUNI_COME_CODICI) List&lt;String&gt; comuni) {
 
-        static final String SOLO_TESTO = &quot;Indica soltanto nome e cognome, come testo&quot;;
+        static final String SOLO_TESTO = &quot;Indica soltanto nome, cognome e comuni, come testo&quot;;
+        static final String COMUNI_COME_CODICI = &quot;Scegli i comuni dall'elenco&quot;;
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

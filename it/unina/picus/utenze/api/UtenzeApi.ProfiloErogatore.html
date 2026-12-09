@@ -62,11 +62,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
+<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.TipoErogatore,java.lang.String,boolean,java.util.List)" tabindex="0">ProfiloErogatore(UUID, String, UtenzeApi.TipoErogatore, String, boolean, List)</a></li>
 <li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.TipoErogatore,java.lang.String,boolean)" tabindex="0">ProfiloErogatore(UUID, String, UtenzeApi.TipoErogatore, String, boolean)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#comuni()" tabindex="0">comuni()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
@@ -75,6 +77,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#tipo()" tabindex="0">tipo()</a></li>
 <li><a href="#comuneCodice()" tabindex="0">comuneCodice()</a></li>
 <li><a href="#centroPicus()" tabindex="0">centroPicus()</a></li>
+<li><a href="#altriComuni()" tabindex="0">altriComuni()</a></li>
 </ol>
 </li>
 </ol>
@@ -95,8 +98,10 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-accountId">accountId</span></code> - identificativo dell'OPT o dell'operatore</dd>
 <dd><code><span id="param-nomeVisualizzato">nomeVisualizzato</span></code> - nome dell'erogatore mostrato al Banco</dd>
 <dd><code><span id="param-tipo">tipo</span></code> - tipologia funzionale dell'erogatore</dd>
-<dd><code><span id="param-comuneCodice">comuneCodice</span></code> - comune dell'OPT o territorio di riferimento dell'operatore</dd>
+<dd><code><span id="param-comuneCodice">comuneCodice</span></code> - comune dell'OPT o comune dell'operatore scelto dal Banco</dd>
 <dd><code><span id="param-centroPicus">centroPicus</span></code> - indica l'appartenenza di un operatore al Centro PICUS</dd>
+<dd><code><span id="param-altriComuni">altriComuni</span></code> - comuni in cui l'operatore lavora oltre a quello scelto dal Banco, indicati nel profilo;
+                   sempre vuoto per le OPT</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -104,7 +109,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">UtenzeApi.ProfiloErogatore</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato, <a href="UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a>&nbsp;tipo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, boolean&nbsp;centroPicus)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">UtenzeApi.ProfiloErogatore</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato, <a href="UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a>&nbsp;tipo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, boolean&nbsp;centroPicus, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;altriComuni)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati di profilo utilizzati dal Catalogo per individuare gli erogatori compatibili.</div>
 </div>
@@ -125,7 +130,16 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
  boolean&nbsp;centroPicus)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates an instance of a <code>ProfiloErogatore</code> record class.</div>
+<div class="block">Profilo con il solo comune scelto dal Banco, come quello di ogni OPT.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.TipoErogatore,java.lang.String,boolean,java.util.List)" class="member-name-link">ProfiloErogatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato,
+ <a href="UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a>&nbsp;tipo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ boolean&nbsp;centroPicus,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;altriComuni)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Crea una copia immutabile degli altri comuni di lavoro.</div>
 </div>
 </div>
 </section>
@@ -146,15 +160,25 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-accountId"><code>accountId</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#centroPicus()" class="member-name-link">centroPicus</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#altriComuni()" class="member-name-link">altriComuni</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-altriComuni"><code>altriComuni</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#centroPicus()" class="member-name-link">centroPicus</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-centroPicus"><code>centroPicus</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comuneCodice()" class="member-name-link">comuneCodice</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comuneCodice()" class="member-name-link">comuneCodice</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comuni()" class="member-name-link">comuni</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Tutti i comuni in cui l'erogatore lavora.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -199,6 +223,20 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.TipoErogatore,java.lang.String,boolean,java.util.List)">
+<h3>ProfiloErogatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ProfiloErogatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeVisualizzato,
+ <a href="UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a>&nbsp;tipo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ boolean&nbsp;centroPicus,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;altriComuni)</span></div>
+<div class="block">Crea una copia immutabile degli altri comuni di lavoro.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.TipoErogatore,java.lang.String,boolean)">
 <h3>ProfiloErogatore</h3>
 <div class="horizontal-scroll">
@@ -207,14 +245,14 @@ loadScripts(document, 'script');</script>
  <a href="UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a>&nbsp;tipo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
  boolean&nbsp;centroPicus)</span></div>
-<div class="block">Creates an instance of a <code>ProfiloErogatore</code> record class.</div>
+<div class="block">Profilo con il solo comune scelto dal Banco, come quello di ogni OPT.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>accountId</code> - the value for the <a href="#param-accountId"><code>accountId</code></a> record component</dd>
-<dd><code>nomeVisualizzato</code> - the value for the <a href="#param-nomeVisualizzato"><code>nomeVisualizzato</code></a> record component</dd>
-<dd><code>tipo</code> - the value for the <a href="#param-tipo"><code>tipo</code></a> record component</dd>
-<dd><code>comuneCodice</code> - the value for the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component</dd>
-<dd><code>centroPicus</code> - the value for the <a href="#param-centroPicus"><code>centroPicus</code></a> record component</dd>
+<dd><code>accountId</code> - identificativo dell'OPT o dell'operatore</dd>
+<dd><code>nomeVisualizzato</code> - nome dell'erogatore mostrato al Banco</dd>
+<dd><code>tipo</code> - tipologia funzionale dell'erogatore</dd>
+<dd><code>comuneCodice</code> - comune dell'OPT o comune dell'operatore scelto dal Banco</dd>
+<dd><code>centroPicus</code> - indica l'appartenenza di un operatore al Centro PICUS</dd>
 </dl>
 </div>
 </section>
@@ -227,6 +265,19 @@ loadScripts(document, 'script');</script>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="comuni()">
+<h3>comuni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">comuni</span>()</div>
+<div class="block">Tutti i comuni in cui l'erogatore lavora.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>il comune scelto dal Banco seguito dagli altri comuni di lavoro, senza ripetizioni</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="toString()">
 <h3>toString</h3>
@@ -335,6 +386,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-centroPicus"><code>centroPicus</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="altriComuni()">
+<h3>altriComuni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">altriComuni</span>()</div>
+<div class="block">Returns the value of the <a href="#param-altriComuni"><code>altriComuni</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-altriComuni"><code>altriComuni</code></a> record component</dd>
 </dl>
 </div>
 </section>

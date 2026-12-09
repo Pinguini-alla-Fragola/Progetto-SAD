@@ -117,9 +117,10 @@ public interface AmministrazioneUtenze {
      *
      * @param il istante della revoca, oppure {@code null} se non registrato
      * @param conservatoFinoAl primo istante in cui i dati sono scaduti, oppure {@code null} senza data di revoca
-     * @param profiloConservato {@code true} se un'OPT riattivata ritrova il proprio profilo
+     * @param profiloConservato {@code true} se l'account riattivato ritrova i dati del profilo: sede, foto e
+     *                          referente di un'OPT, i comuni di lavoro di un operatore
      */
-<span class="fc" id="L122">    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {</span>
+<span class="fc" id="L123">    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {</span>
 
         /**
          * @param revocatoIl istante della revoca, oppure {@code null} se non registrato
@@ -128,8 +129,8 @@ public interface AmministrazioneUtenze {
          * @return la revoca con le scadenze calcolate
          */
         static RevocaAccount di(Instant revocatoIl, FinestraRipristino finestra, Instant ora) {
-<span class="fc bfc" id="L131" title="All 2 branches covered.">            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);</span>
-<span class="fc" id="L132">            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);</span>
+<span class="fc" id="L133">            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));</span>
         }
     }
 }
