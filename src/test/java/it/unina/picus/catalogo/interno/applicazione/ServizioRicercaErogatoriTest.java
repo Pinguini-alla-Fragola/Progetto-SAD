@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -12,6 +13,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
@@ -37,6 +40,9 @@ class ServizioRicercaErogatoriTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transazioni;
 
     private DatiSintetici dati;
     private long m01;
@@ -121,6 +127,62 @@ class ServizioRicercaErogatoriTest {
                 .containsExactlyInAnyOrder(
                         tuple(portici, AmbitoErogazione.STESSO_COMUNE),
                         tuple(napoli, AmbitoErogazione.COMUNE_LIMITROFO));
+    }
+
+    @Test
+    @DisplayName("Un operatore su più comuni compare una volta: nello stesso comune se lavora anche lì, "
+            + "altrimenti nel suo comune confinante, con gli altri suoi comuni vicini")
+    void operatoreSuPiuComuni() {
+        UUID operatore = dati.operatore("Operatore su più comuni", "ESTERNO_PAGATO_BANCO",
+                DatiSintetici.COMUNE_LONTANO, false, m01);
+        dati.comuniDiLavoro(operatore, "napoli", "pozzuoli");
+
+        assertThat(ricerca.cercaErogatoriCompatibili(m01, "napoli"))
+                .extracting(ErogatoreCompatibile::accountId, ErogatoreCompatibile::ambito,
+                        ErogatoreCompatibile::comuneCodice, ErogatoreCompatibile::altriComuni)
+                .containsExactly(tuple(operatore, AmbitoErogazione.STESSO_COMUNE, "napoli", List.of("pozzuoli")));
+        assertThat(ricerca.cercaErogatoriCompatibili(m01, "pozzuoli"))
+                .extracting(ErogatoreCompatibile::ambito, ErogatoreCompatibile::comuneCodice,
+                        ErogatoreCompatibile::altriComuni)
+                .containsExactly(tuple(AmbitoErogazione.STESSO_COMUNE, "pozzuoli", List.of("napoli")));
+        assertThat(ricerca.cercaErogatoriCompatibili(m01, "portici"))
+                .as("Portici confina con Napoli, non con Pozzuoli")
+                .extracting(ErogatoreCompatibile::ambito, ErogatoreCompatibile::comuneCodice,
+                        ErogatoreCompatibile::altriComuni)
+                .containsExactly(tuple(AmbitoErogazione.COMUNE_LIMITROFO, "napoli", List.of()));
+    }
+
+    @Test
+    @DisplayName("Fra più comuni confinanti di un operatore il primo è quello scelto dal Banco")
+    void comuneDelBancoPrima() {
+        UUID operatore = dati.operatore("Operatore di Pozzuoli", "INTERNO_BANCO", "pozzuoli", false, m01);
+        dati.comuniDiLavoro(operatore, "portici");
+
+        assertThat(ricerca.cercaErogatoriCompatibili(m01, "napoli"))
+                .extracting(ErogatoreCompatibile::ambito, ErogatoreCompatibile::comuneCodice,
+                        ErogatoreCompatibile::altriComuni)
+                .containsExactly(tuple(AmbitoErogazione.COMUNE_LIMITROFO, "pozzuoli", List.of("portici")));
+    }
+
+    @Test
+    @DisplayName("Al contatto la compatibilità vale per ogni comune di lavoro dell'operatore, non per gli altri")
+    void compatibilitaAlContatto() {
+        UUID operatore = dati.operatore("Operatore lontano", "ESTERNO_PAGATO_BANCO", DatiSintetici.COMUNE_LONTANO,
+                false, m01);
+        dati.comuniDiLavoro(operatore, "pozzuoli");
+
+        assertThat(compatibile("pozzuoli", operatore, AmbitoErogazione.STESSO_COMUNE)).isTrue();
+        assertThat(compatibile("napoli", operatore, AmbitoErogazione.COMUNE_LIMITROFO)).isTrue();
+        assertThat(compatibile("napoli", operatore, AmbitoErogazione.STESSO_COMUNE)).isFalse();
+        assertThat(compatibile("portici", operatore, AmbitoErogazione.COMUNE_LIMITROFO))
+                .as("Portici non confina con Pozzuoli").isFalse();
+    }
+
+    /** Il controllo al contatto, che prende i lock, gira dentro la transazione di chi crea il contatto. */
+    private boolean compatibile(String comune, UUID erogatore, AmbitoErogazione ambito) {
+        Boolean esito = new TransactionTemplate(transazioni)
+                .execute(stato -> ricerca.bloccaCompatibilita(m01, comune, erogatore, ambito));
+        return Boolean.TRUE.equals(esito);
     }
 
     @Test

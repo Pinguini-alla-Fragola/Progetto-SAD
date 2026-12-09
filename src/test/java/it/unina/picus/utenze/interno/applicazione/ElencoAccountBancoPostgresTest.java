@@ -116,6 +116,27 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, una volta sola")
+    void ricercaPerComuneDiLavoro() {
+        dati.comuniDiLavoro(anna, "portici", "pozzuoli");
+
+        assertThat(id(cerca("portici"))).containsExactly(mensa, anna);
+        assertThat(id(cerca("pozzuoli"))).containsExactly(anna, luca);
+        assertThat(id(cerca("Anna Pozzuoli"))).containsExactly(anna);
+        assertThat(cerca("pozzuoli").totale()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Il pannello legge i comuni di lavoro degli operatori per nome, in ordine alfabetico")
+    void altriComuniPerNome() {
+        dati.comuniDiLavoro(anna, "pozzuoli", "portici");
+
+        assertThat(elenco.altriComuni(Set.of(anna, luca, mensa)))
+                .containsExactly(Map.entry(anna, List.of("Portici", "Pozzuoli")));
+        assertThat(elenco.altriComuni(Set.of())).isEmpty();
+    }
+
+    @Test
     @DisplayName("Ogni parola deve comparire in un campo della riga, anche in campi diversi, senza maiuscole né accenti")
     void piuParoleSenzaAccenti() {
         UUID giulia = dati.operatore("Giulia Róssi", "INTERNO_BANCO", "napoli", false);
