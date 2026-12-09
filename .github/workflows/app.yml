@@ -321,18 +321,54 @@ jobs:
           PY
           cat versione.json
 
-      # Rieseguibile sullo stesso tag: se la release esiste già, si ricaricano i file al loro posto.
+      # Rieseguibile sullo stesso tag: se la release esiste già, anche rimasta in bozza perché un
+      # tentativo si è interrotto, si ricaricano i file al loro posto e la si pubblica.
       - name: Pubblica app-v${{ needs.versione.outputs.versione }}
         shell: bash
         working-directory: ${{ runner.temp }}/app
+        env:
+          TAG: app-v${{ needs.versione.outputs.versione }}
         run: |
-          if gh release view "app-v$VERSIONE" > /dev/null 2>&1; then
-            gh release upload "app-v$VERSIONE" ./* --clobber
-          else
-            gh release create "app-v$VERSIONE" ./* --verify-tag --latest=false \
+          trovate="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG) | .id' | wc -l)"
+          if (( trovate > 1 )); then
+            echo "::error::Ci sono $trovate release $TAG: lasciane una sola e riesegui il job."
+            exit 1
+          fi
+          if (( trovate == 0 )); then
+            gh release create "$TAG" ./* --verify-tag --latest=false \
               --title "App PICUS $VERSIONE" \
               --notes "Installer delle app PICUS $VERSIONE. Istruzioni: docs/app-desktop-e-mobile.md."
+          else
+            gh release upload "$TAG" ./* --clobber
           fi
+          gh release edit "$TAG" --draft=false --latest=false
+
+      - name: Controlla che app-v${{ needs.versione.outputs.versione }} sia pubblicata
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        env:
+          TAG: app-v${{ needs.versione.outputs.versione }}
+        run: |
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG)' > "$RUNNER_TEMP/release.json"
+          python3 - "$RUNNER_TEMP/release.json" "$TAG" <<'PY'
+          import json, os, sys
+          righe = [riga for riga in open(sys.argv[1], encoding='utf-8') if riga.strip()]
+          if len(righe) != 1:
+              sys.exit(f'Attesa una release {sys.argv[2]}, trovate {len(righe)}.')
+          release = json.loads(righe[0])
+          caricati = {asset['name']: asset for asset in release['assets']}
+          errori = ['è ancora in bozza'] if release['draft'] else []
+          for nome in sorted(os.listdir('.')):
+              asset = caricati.get(nome)
+              if asset is None:
+                  errori.append(f'manca {nome}')
+              elif asset['state'] != 'uploaded' or asset['size'] != os.path.getsize(nome):
+                  errori.append(f'{nome} non è caricato per intero')
+          if errori:
+              sys.exit(f'{sys.argv[2]}: ' + '; '.join(errori))
+          PY
 
   canale:
     name: Aggiorna il canale app-ultima
@@ -356,15 +392,39 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: gh release download "app-v$VERSIONE" --dir nuova
 
-      # Un tag più vecchio che finisce dopo uno più nuovo non deve riportare indietro le app.
+      # Un tag più vecchio che finisce dopo uno più nuovo non deve riportare indietro le app. Conta
+      # solo un app-ultima pubblicato: una bozza lasciata da un tentativo interrotto non l'ha vista
+      # nessuno. Se lo stato del canale non si legge, il job si ferma prima di scrivere.
       - name: Confronta con la versione già sul canale
         id: confronto
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
+          leggi() {
+            local file="$1" attesa
+            shift
+            for attesa in 0 15 45; do
+              sleep "$attesa"
+              if "$@" > "$file"; then
+                return 0
+              fi
+            done
+            echo "::error::Non riesco a leggere app-ultima: il canale non cambia. Riesegui il job più tardi."
+            exit 1
+          }
+          leggi canale.json gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "app-ultima") | {draft, manifesto: ([.assets[] | select(.name == "versione.json") | .id] | first)}'
+          trovate="$(jq -s 'length' canale.json)"
+          if (( trovate > 1 )); then
+            echo "::error::Ci sono $trovate release app-ultima: lasciane una sola e riesegui il job."
+            exit 1
+          fi
           attuale=""
-          if gh release download app-ultima --pattern versione.json --output attuale.json 2> /dev/null; then
-            attuale="$(python3 -c "import json; print(json.load(open('attuale.json'))['versione'])")"
+          manifesto="$(jq -r 'select(.draft == false) | .manifesto // empty' canale.json)"
+          if [[ -n "$manifesto" ]]; then
+            leggi attuale.json gh api -H 'Accept: application/octet-stream' \
+              "repos/$GH_REPO/releases/assets/$manifesto"
+            attuale="$(jq -r '.versione' attuale.json)"
           fi
           aggiorna="$(python3 - "$attuale" "$VERSIONE" <<'PY'
           import sys
@@ -377,6 +437,7 @@ jobs:
             echo "::notice::app-ultima ha già la versione $attuale, più recente di $VERSIONE: il canale non cambia."
           fi
           echo "aggiorna=$aggiorna" >> "$GITHUB_OUTPUT"
+          echo "esiste=$([[ "$trovate" == 1 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       # I file restano al loro posto mentre si aggiornano: prima gli installer, poi gli indici che
       # li nominano (latest*.yml, versione.json), infine si tolgono gli installer delle versioni precedenti.
@@ -386,10 +447,11 @@ jobs:
         working-directory: ${{ runner.temp }}/nuova
         env:
           COMMIT: ${{ github.sha }}
+          ESISTE: ${{ steps.confronto.outputs.esiste }}
         run: |
           titolo="App PICUS, ultima versione ($VERSIONE)"
           note="Installer delle app PICUS $VERSIONE. Le app installate si aggiornano da questa release."
-          if ! gh release view app-ultima > /dev/null 2>&1; then
+          if [[ "$ESISTE" != true ]]; then
             gh release create app-ultima ./* --target "$COMMIT" --latest=false --title "$titolo" --notes "$note"
             exit 0
           fi
@@ -408,4 +470,42 @@ jobs:
               gh release delete-asset app-ultima "$nome" --yes
             fi
           done
-          gh release edit app-ultima --title "$titolo" --notes "$note"
+          gh release edit app-ultima --title "$titolo" --notes "$note" --draft=false --latest=false
+
+      # Le app leggono il canale senza accesso a GitHub: si controlla dall'indirizzo pubblico.
+      - name: Controlla che app-ultima sia pubblicata e leggibile dalle app
+        if: steps.confronto.outputs.aggiorna == 'true'
+        shell: bash
+        working-directory: ${{ runner.temp }}/nuova
+        run: |
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "app-ultima")' > "$RUNNER_TEMP/canale.json"
+          python3 - "$RUNNER_TEMP/canale.json" <<'PY'
+          import json, os, sys
+          righe = [riga for riga in open(sys.argv[1], encoding='utf-8') if riga.strip()]
+          if len(righe) != 1:
+              sys.exit(f'Attesa una release app-ultima, trovate {len(righe)}.')
+          release = json.loads(righe[0])
+          locali = set(os.listdir('.'))
+          caricati = {asset['name']: asset for asset in release['assets']}
+          errori = ['è ancora in bozza'] if release['draft'] else []
+          for nome in sorted(locali):
+              asset = caricati.get(nome)
+              if asset is None:
+                  errori.append(f'manca {nome}')
+              elif asset['state'] != 'uploaded' or asset['size'] != os.path.getsize(nome):
+                  errori.append(f'{nome} non è caricato per intero')
+          errori += [f'{nome} non è di questa versione' for nome in sorted(caricati.keys() - locali)]
+          if errori:
+              sys.exit('app-ultima: ' + '; '.join(errori))
+          PY
+          indirizzo="https://github.com/$GH_REPO/releases/download/app-ultima/versione.json"
+          for attesa in 0 10 30 60; do
+            sleep "$attesa"
+            if curl -fsSL "$indirizzo" -o "$RUNNER_TEMP/pubblico.json" \
+                && [[ "$(jq -r '.versione' "$RUNNER_TEMP/pubblico.json" 2> /dev/null)" == "$VERSIONE" ]]; then
+              exit 0
+            fi
+          done
+          echo "::error::$indirizzo non dà ancora la versione $VERSIONE alle app."
+          exit 1
