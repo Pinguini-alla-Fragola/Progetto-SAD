@@ -126,3 +126,30 @@ test('il ridimensionamento comprende le aree di modifica inserite dopo il carica
     scrivi(campo, 'A\nB');
     assert.equal(campo.style.height, '82px');
 });
+
+test('con data-caratteri-unicode il limite conta i caratteri come il server e non spezza le coppie (#489, #491)', () => {
+    const campo = new Elemento('INPUT', 5);
+    campo.setAttribute('data-character-count', '');
+    campo.dataset.caratteriUnicode = '';
+    campo.removeAttribute = nome => { if (nome === 'maxlength') campo.maxLength = -1; };
+    campo.setSelectionRange = (inizio, fine) => Object.assign(campo, { selectionStart: inizio, selectionEnd: fine });
+    onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
+    const contatore = () => campo.vicini.find(nodo => nodo.className === 'character-count')?.textContent;
+    assert.equal(campo.maxLength, -1, 'il limite in unità UTF-16 della pagina lascia il posto a quello in caratteri');
+    assert.equal(contatore(), '5 caratteri disponibili');
+
+    campo.selectionEnd = 6;
+    scrivi(campo, 'AAAA𐐀');
+    assert.equal(campo.value, 'AAAA𐐀', 'la lettera fuori dal piano base entra come quinto carattere');
+    assert.equal(contatore(), '0 caratteri disponibili');
+
+    campo.selectionEnd = 8;
+    scrivi(campo, 'AAAA𐐀😀');
+    assert.equal(campo.value, 'AAAA𐐀', 'l’eccedenza esce intera, senza lasciare metà coppia');
+
+    // Incollato a metà: come con maxlength, resta il testo di prima e dell’incollato entra solo quello che ci sta.
+    campo.selectionEnd = 4;
+    scrivi(campo, 'AAXYAA𐐀');
+    assert.equal(campo.value, 'AAAA𐐀');
+    assert.equal(campo.selectionEnd, 2);
+});
