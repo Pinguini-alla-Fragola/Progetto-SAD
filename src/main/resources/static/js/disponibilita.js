@@ -98,17 +98,18 @@ function mostraPasso(esito, { rispondibile = false, chiuso = false, assegnato = 
     });
 }
 
-async function mostraAssegnazione(contatto, { automatica = false } = {}) {
+async function mostraAssegnazione(contatto, { automatica = false, superato = () => false } = {}) {
     if (contatto.esito !== 'DISPONIBILE') return;
     perId('attesa-assegnazione').hidden = false;
     try {
         const dettaglio = await api('/api/richieste/' + encodeURIComponent(contatto.richiestaId), { automatica });
-        if (dettaglio.erogatoreAssegnatoId !== contatto.erogatoreId) return;
+        if (superato() || dettaglio.erogatoreAssegnatoId !== contatto.erogatoreId) return;
         perId('link-pratica-assegnata').href = '/richieste/' + encodeURIComponent(contatto.richiestaId) + '?da=assegnazioni';
         perId('assegnazione-contatto').hidden = false;
         perId('attesa-assegnazione').hidden = true;
         mostraPasso(contatto.esito, { assegnato: true });
     } catch (causa) {
+        if (superato()) return;
         // Il 403 non distingue una pratica ancora in ricerca da una assegnata ad altri.
         if (causa.stato === 403) {
             perId('testo-attesa').textContent = 'La tua disponibilità è registrata. Il dettaglio della pratica non è consultabile da questo account.';
@@ -119,17 +120,42 @@ async function mostraAssegnazione(contatto, { automatica = false } = {}) {
 }
 
 /**
+ * Ordine degli esiti sulla pagina del contatto: lettura iniziale, riletture automatiche e invio della risposta prendono
+ * un turno quando partono. Il loro esito, riuscito o in errore, si applica solo se nessuna operazione partita dopo ha
+ * già aggiornato la pagina; uno superato lascia come sono azioni, conferma e fuoco.
+ */
+function turni() {
+    let ultimo = 0;
+    let applicato = 0;
+    return () => {
+        const turno = ++ultimo;
+        const superato = () => applicato > turno;
+        return {
+            superato,
+            applica() {
+                if (superato()) return false;
+                applicato = turno;
+                return true;
+            }
+        };
+    };
+}
+
+/**
  * Rilettura automatica del contatto (#441): il ritiro del Banco o l'assegnazione della pratica compaiono da soli. Una
  * risposta in invio la mostra chi l'ha inviata. Se le azioni avevano il fuoco e spariscono, il fuoco va all'avviso.
  */
-function aggiornamentoContatto(percorso, azioni, pulsanti) {
+function aggiornamentoContatto(percorso, azioni, pulsanti, nuovoTurno) {
     return async ({ automatica = false } = {}) => {
         if (pulsanti.some(pulsante => pulsante.disabled)) return;
         const conFuoco = azioni.contains(document.activeElement);
-        const dettaglio = await api(percorso, { automatica });
+        const turno = nuovoTurno();
+        // Una lettura propria, non quella iniziale ancora in corso: il suo esito deve essere più recente del turno.
+        const dettaglio = await api(percorso, { automatica, condividi: false });
+        if (!turno.applica()) return;
         mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio), assegnato: dettaglio.assegnato });
-        await mostraAssegnazione(dettaglio.contatto, { automatica });
-        if (!conFuoco || !azioni.hidden) return;
+        await mostraAssegnazione(dettaglio.contatto, { automatica, superato: turno.superato });
+        if (turno.superato() || !conFuoco || !azioni.hidden) return;
         const avviso = perId('avviso-contatto-chiuso');
         const destinazione = avviso.hidden ? perId('titolo-esito') : avviso;
         destinazione.tabIndex = -1;
@@ -148,11 +174,11 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
     const percorso = '/api/contatti-disponibilita/' + encodeURIComponent(contattoId);
     const azioni = perId('sezione-azioni');
     const pulsanti = [...azioni.querySelectorAll('button')];
-    let risposte = 0;
+    const nuovoTurno = turni();
     for (const pulsante of pulsanti) {
         pulsante.addEventListener('click', async () => {
             if (pulsante.disabled) return;
-            risposte += 1;
+            const turno = nuovoTurno();
             pulsanti.forEach(azione => { azione.disabled = true; });
             azioni.setAttribute('aria-busy', 'true');
             // Cambia solo il testo: l'icona del pulsante resta.
@@ -165,11 +191,12 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
                 const contatto = await api(percorso + '/risposta', {
                     method: 'POST', body: { disponibile }
                 });
-                mostraRisposta(contatto, { spostaFocus: true });
-                await mostraAssegnazione(contatto);
+                if (turno.applica()) {
+                    mostraRisposta(contatto, { spostaFocus: true });
+                    await mostraAssegnazione(contatto, { superato: turno.superato });
+                }
             } catch (causa) {
-                mostraErrore(causa, 'Il contatto non è disponibile.');
-                if (SENZA_RISPOSTA.includes(causa.stato)) azioni.hidden = true;
+                if (turno.applica()) mostraErroreContatto(causa, azioni);
             } finally {
                 azioni.removeAttribute('aria-busy');
                 testo.textContent = etichetta;
@@ -178,21 +205,26 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
         });
     }
     // Il contatto cambia con il ritiro; l'assegnazione arriva come cambiamento della pratica.
-    const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti);
+    const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti, nuovoTurno);
     segui('contatti', aggiorna, { id: contattoId });
     segui('richieste', aggiorna, { id: richiestaId });
+    const turno = nuovoTurno();
     try {
         // Misura, comune e destinatario li scrive la pagina; qui contano l'esito e se si può ancora rispondere.
         const dettaglio = await api(percorso);
-        // Una risposta data durante la lettura la mostra chi l'ha inviata: questa lettura è partita prima.
-        if (risposte > 0) return;
+        if (!turno.applica()) return;
         mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio), assegnato: dettaglio.assegnato });
-        await mostraAssegnazione(dettaglio.contatto);
+        await mostraAssegnazione(dettaglio.contatto, { superato: turno.superato });
     } catch (causa) {
         // Un errore temporaneo lascia i pulsanti: riprovare è rispondere di nuovo.
-        mostraErrore(causa, 'Il contatto non è disponibile.');
-        if (SENZA_RISPOSTA.includes(causa.stato)) azioni.hidden = true;
+        if (turno.applica()) mostraErroreContatto(causa, azioni);
     }
+}
+
+/** Errore di lettura o di invio: le azioni restano, salvo che il contatto non accetti più risposte da qui. */
+function mostraErroreContatto(causa, azioni) {
+    mostraErrore(causa, 'Il contatto non è disponibile.');
+    if (SENZA_RISPOSTA.includes(causa.stato)) azioni.hidden = true;
 }
 
 /**
