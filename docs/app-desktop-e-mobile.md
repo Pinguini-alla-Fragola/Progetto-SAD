@@ -61,7 +61,9 @@ l’installazione dal browser usato per il download; Play Protect può chiedere
 una conferma, perché l’app non viene dal Play Store. Quando esce una nuova
 versione, l’app propone di scaricarla: si installa sopra quella attuale e
 l’accesso resta. Le passkey funzionano se il server ha l’impronta della chiave
-dell’app (vedi [Chiave dell’app Android](#chiave-dellapp-android)).
+dell’app (vedi [Chiave dell’app Android](#chiave-dellapp-android)). I file
+scaricati finiscono nella cartella Download; su Android 8 e 9, al primo
+download, l’app chiede il permesso di accesso alla memoria.
 
 ### iPhone
 
@@ -93,11 +95,18 @@ git push origin app-v1.1.0
 ```
 
 Il workflow «App desktop e mobile» costruisce gli installer, li allega alla
-release `app-v1.1.0` e rifà la release `app-ultima`, con `versione.json` che
-dice alle app quale file scaricare. Le release delle app non diventano
+release `app-v1.1.0` e aggiorna la release `app-ultima`, con `versione.json` che
+dice alle app quale file scaricare. `app-ultima` cambia una versione alla volta
+e mai all’indietro: se due tag finiscono in ordine inverso resta la versione
+più alta. Se il rilascio si interrompe basta rieseguire il workflow sullo
+stesso tag: le release già create vengono riusate e `app-ultima` mantiene i
+file precedenti finché i nuovi non sono caricati. Le release delle app non diventano
 «Latest», che resta alla release dello sprint. Nelle pull request che toccano
 `app/` lo stesso workflow costruisce gli installer di prova (l’APK è firmato
-con una chiave di prova) e li lascia tra gli artefatti dell’esecuzione.
+con una chiave di prova) e li lascia tra gli artefatti dell’esecuzione. Il
+riepilogo mostra l’impronta dell’APK di prova: aggiunta a
+`PICUS_APP_ANDROID_IMPRONTE` di un ambiente di prova, accanto a quella della
+chiave del team, permette di provare le passkey prima del rilascio.
 
 ## Chiave dell’app Android
 
