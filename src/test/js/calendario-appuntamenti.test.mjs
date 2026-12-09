@@ -412,3 +412,28 @@ test('dopo la lettura del mese nuovo il fuoco resta sul giorno scelto con la tas
     await aggiornamento;
     assert.equal(globalThis.document.activeElement, parte('oggi'), 'chi ha spostato il fuoco lo ritrova dove l’ha messo');
 });
+
+test('l’avviso di una lettura fallita vale solo per il suo mese; quello di sessione scaduta resta', async t => {
+    const risposte = [];
+    const { vista, radice, parte } = calendario(t, {
+        leggi: () => new Promise((risolvi, rifiuta) => risposte.push({ risolvi, rifiuta }))
+    });
+    t.mock.method(console, 'warn', () => {});
+    const prima = vista.aggiorna();
+    risposte[0].risolvi([riga(1)]);
+    await prima;
+
+    const avanti = radice.querySelector('[data-calendario-sposta="1"]');
+    clic(avanti);
+    risposte[1].rifiuta(new Error('rete'));
+    await attendi();
+    assert.equal(parte('esito').textContent, 'Non riusciamo a leggere gli appuntamenti. Riprova tra poco.');
+    clic(parte('oggi'));
+    assert.equal(parte('esito').textContent, '', 'dicembre è letto: l’avviso era di gennaio');
+
+    clic(avanti);
+    risposte[2].rifiuta(Object.assign(new Error('sessione'), { stato: 401, message: 'La sessione è terminata.' }));
+    await attendi();
+    clic(parte('oggi'));
+    assert.equal(parte('esito').textContent, 'La sessione è terminata.');
+});
