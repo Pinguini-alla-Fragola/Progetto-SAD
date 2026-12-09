@@ -5,6 +5,7 @@ import { aggiornaRichieste, caricaRichieste } from './richieste-area.js';
 import { seguiCodaBanco } from './coda-banco.js';
 import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
 import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
+import { avviaCalendario } from './calendario-appuntamenti.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
 import { initPrivacyBanco } from './impostazioni-privacy.js';
@@ -75,7 +76,8 @@ export function avviaDashboard() {
         );
     }
     else {
-        lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
+        lavori.push(['calendario', () => avviaCalendario()], ['avvisi', caricaAvvisi],
+            ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
         avviaAggiornamentoDisponibilita();
         if (area === 'opt') {
             iscrivi('richieste', occasione => aggiornaRichieste(area, occasione));
