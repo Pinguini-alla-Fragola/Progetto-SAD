@@ -36,12 +36,12 @@ class PaginaErrore implements ErrorViewResolver {
     @Override
     public ModelAndView resolveErrorView(HttpServletRequest richiesta, HttpStatus stato, Map<String, Object> modello) {
         Map<String, Object> pagina = new HashMap<>(modello);
-        pagina.put(MOTIVO, motivo(richiesta, stato));
+        pagina.put(MOTIVO, motivoPer(richiesta, stato));
         pagina.put(CODICE, stato.value());
         return new ModelAndView(VISTA, pagina, stato);
     }
 
-    static String motivo(HttpServletRequest richiesta, HttpStatus stato) {
+    static String motivoPer(HttpServletRequest richiesta, HttpStatus stato) {
         return switch (stato) {
             case FORBIDDEN -> richiesta.getAttribute(WebAttributes.ACCESS_DENIED_403) instanceof CsrfException
                     ? "sessione"
