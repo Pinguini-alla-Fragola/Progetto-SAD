@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -212,6 +213,39 @@ class CalendarioAppuntamentiIntegrazioneTest {
                 .andExpect(jsonPath("$[0].dataOra").value("2030-03-14T09:30:00Z"));
     }
 
+    // ------------------------------------------------------------------ conservazione dei dati
+
+    @Test
+    @DisplayName("Come nell'archivio, restano fuori le richieste con i dati scaduti, non quelle dopo la riattivazione")
+    void conservazioneDeiDati() throws Exception {
+        UUID propostaScaduta = richiestaInProgrammazione();
+        UUID propostaNuova = richiestaInProgrammazione();
+        proponi(banco, propostaScaduta, 0, "2030-03-14T10:30");
+        proponi(banco, propostaNuova, 0, "2030-03-15T10:30");
+        // Aurora revocata da sei anni e riattivata: i dati fino alla riattivazione restano scaduti per sempre.
+        come(banco).post("/api/opt/{id}/revoca", null, aurora).andExpect(status().isOk());
+        jdbc.update("update utenze_account set revocato_il = revocato_il - interval '6 years' where id = ?", aurora);
+        come(banco).post("/api/opt/{id}/riattiva", null, aurora).andExpect(status().isOk());
+        sessioni.remove(aurora);
+        Instant riattivazione = jdbc.queryForObject("select dati_scaduti_fino_a from utenze_account where id = ?",
+                Timestamp.class, aurora).toInstant();
+        UUID scaduta = dati.appuntamento(aurora, accoglienza, operatore, Instant.parse("2030-03-05T09:00:00Z"),
+                "CONFERMATA");
+        UUID nuova = dati.appuntamento(aurora, orientamento, operatore, Instant.parse("2030-03-06T09:00:00Z"),
+                "CONFERMATA");
+        inviataIl(scaduta, riattivazione);
+        inviataIl(nuova, riattivazione.plusSeconds(1));
+        inviataIl(propostaNuova, riattivazione.plusSeconds(1));
+
+        come(aurora).get(MARZO)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].richiestaId", contains(nuova.toString())));
+        come(operatore).get(MARZO)
+                .andExpect(jsonPath("$[*].richiestaId", contains(nuova.toString())));
+        come(erogatrice).get(MARZO)
+                .andExpect(jsonPath("$[*].richiestaId", contains(propostaNuova.toString())));
+    }
+
     // ------------------------------------------------------------------ periodo e accesso
 
     @ParameterizedTest(name = "{0} → errore su {1}")
@@ -297,6 +331,10 @@ class CalendarioAppuntamentiIntegrazioneTest {
         come(banco).post("/api/contatti-disponibilita/{id}/assegnazione", null, contatto)
                 .andExpect(status().isOk());
         return id;
+    }
+
+    private void inviataIl(UUID richiesta, Instant istante) {
+        jdbc.update("update richieste set inviata_il = ? where id = ?", Timestamp.from(istante), richiesta);
     }
 
     private static String json(Map<String, ?> campi) {
