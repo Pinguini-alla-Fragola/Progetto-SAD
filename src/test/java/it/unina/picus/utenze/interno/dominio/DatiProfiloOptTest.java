@@ -14,26 +14,26 @@ class DatiProfiloOptTest {
     @Test
     @DisplayName("Senza campi del referente il profilo non ha referente")
     void senzaReferente() {
-        assertThat(DatiProfiloOpt.da("", "", "", "").referente()).isNull();
+        assertThat(DatiProfiloOpt.da("", "", "").referente()).isNull();
     }
 
     @Test
     @DisplayName("Il referente si salva ripulito")
     void referenteRipulito() {
-        ReferenteOpt referente = DatiProfiloOpt.da(" Anna ", "Russo", null, "anna@esempio.it").referente();
+        ReferenteOpt referente = DatiProfiloOpt.da(" Anna ", "Russo", " 081  555 0123 ").referente();
 
         assertThat(referente.nome()).isEqualTo("Anna");
         assertThat(referente.cognome()).isEqualTo("Russo");
-        assertThat(referente.email()).isEqualTo("anna@esempio.it");
+        assertThat(referente.telefono()).isEqualTo("081 555 0123");
     }
 
     @Test
     @DisplayName("Gli errori del referente arrivano insieme, così il modulo li mostra tutti al primo invio")
     void erroriInsieme() {
-        assertThatThrownBy(() -> DatiProfiloOpt.da("Anna", "", null, "non-email"))
+        assertThatThrownBy(() -> DatiProfiloOpt.da("Anna", "", "081-5550123"))
                 .isInstanceOfSatisfying(ProfiloNonValidoException.class, errore -> assertThat(errore.campi())
                         .containsEntry(ReferenteOpt.CAMPO_COGNOME, "Indica il cognome del referente")
-                        .containsEntry(ReferenteOpt.CAMPO_EMAIL, "Scrivi un indirizzo email valido")
+                        .containsEntry(ReferenteOpt.CAMPO_TELEFONO, "Usa solo cifre e spazi, con il + davanti se serve")
                         .hasSize(2));
     }
 }
