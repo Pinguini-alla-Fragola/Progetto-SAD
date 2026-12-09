@@ -5,9 +5,10 @@ import { messaggioErrore, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { registraErrore } from './registro-errori.js';
 import {
-    GRUPPI, TIPOLOGIE, chiaveTrimestre, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero,
-    leggiChiaveTrimestre, mesiTrimestre, nomeTrimestre, opzioneTrimestre, trimestriConclusi
+    GRUPPI, TIPOLOGIE, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero, mesiTrimestre,
+    nomeTrimestre
 } from './scheda-voci.js';
 
 const TRIMESTRI = '/api/monitoraggio/trimestri';
@@ -15,30 +16,50 @@ const SCHEDE = '/api/monitoraggio/schede';
 const RAPPORTI = Object.freeze({ INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAGATO_BANCO: 'Esterno pagato dal Banco' });
 const TIPI = Object.freeze({
     operatori: { chiave: 'OPERATORE', nomi: ['operatore', 'operatori'], scheda: 'Scheda operatore',
-        vuoto: 'Nessun operatore attivo in questo trimestre.', promemoria: 'SCHEDE' },
+        vuoto: 'Nessun operatore attivo in questo trimestre.', promemoria: 'SCHEDE',
+        colonne: ['Operatore', 'Tipologia', 'Ultimo invio', 'Stato'] },
     opt: { chiave: 'OPT', nomi: ['OPT', 'OPT'], scheda: 'Conteggi OPT',
-        vuoto: 'Nessuna OPT attiva in questo trimestre.', promemoria: 'CONTEGGI' }
+        vuoto: 'Nessuna OPT attiva in questo trimestre.', promemoria: 'CONTEGGI',
+        colonne: ['OPT', 'Codice struttura', 'Ultimo invio', 'Stato'] }
 });
-const TRIMESTRI_PROPOSTI = 12;
 
 /**
- * Righe della tabella dei totali, nell'ordine del modello: un titolo per gruppo, poi le voci; dopo donne e uomini il
- * totale dei destinatari.
+ * Anni da proporre nel selettore, dal più recente: quelli con almeno una scheda e quello dell'ultimo trimestre
+ * concluso, anche senza schede. Un anno senza trimestri conclusi non c'è.
  *
- * @returns {({tipo: 'gruppo', titolo: string}|{tipo: 'voce'|'tot', etichetta: string, operatori: number, opt: number})[]}
+ * @param {number[]} anniConSchede anni letti dal server
+ * @param {{anno: number, trimestre: number}} ultimo ultimo trimestre concluso
  */
-export function righeTotali({ operatori, opt }) {
-    const righe = [];
+export function anniProposti(anniConSchede, ultimo) {
+    const anni = new Set((anniConSchede ?? []).filter(anno => Number.isInteger(anno) && anno <= ultimo.anno));
+    anni.add(ultimo.anno);
+    return [...anni].sort((primo, secondo) => secondo - primo);
+}
+
+/** Un trimestre si sceglie solo se è concluso. */
+export const trimestreConcluso = ({ anno, numero }, ultimo) =>
+    anno < ultimo.anno || (anno === ultimo.anno && numero <= ultimo.trimestre);
+
+/** Il trimestre mostrato dopo aver cambiato anno: lo stesso numero se è concluso, altrimenti l'ultimo concluso. */
+export function trimestreNellAnno(anno, numero, ultimo) {
+    if (trimestreConcluso({ anno, numero }, ultimo)) return { anno, numero };
+    return { anno: ultimo.anno, numero: ultimo.trimestre };
+}
+
+/**
+ * Righe della tabella dei totali di un gruppo, nell'ordine del modello; dopo donne e uomini il totale dei destinatari.
+ * Una voce che manca vale zero.
+ *
+ * @param {(typeof GRUPPI)[number]} gruppo il gruppo della tabella
+ * @returns {{tipo: 'voce'|'tot', etichetta: string, operatori: number, opt: number}[]}
+ */
+export function righeTotali({ operatori, opt }, { gruppo, voci }) {
     const valore = (somme, voce) => Number(somme?.voci?.[voce] ?? 0);
-    for (const { gruppo, titolo, voci } of GRUPPI) {
-        righe.push({ tipo: 'gruppo', titolo });
-        for (const { etichetta, voce } of voci) {
-            righe.push({ tipo: 'voce', etichetta, operatori: valore(operatori, voce), opt: valore(opt, voce) });
-        }
-        if (gruppo === 'destinatari') {
-            righe.push({ tipo: 'tot', etichetta: 'Totale', operatori: valore(operatori, 'DONNE') + valore(operatori, 'UOMINI'),
-                opt: valore(opt, 'DONNE') + valore(opt, 'UOMINI') });
-        }
+    const righe = voci.map(({ etichetta, voce }) =>
+        ({ tipo: 'voce', etichetta, operatori: valore(operatori, voce), opt: valore(opt, voce) }));
+    if (gruppo === 'destinatari') {
+        const destinatari = somme => valore(somme, 'DONNE') + valore(somme, 'UOMINI');
+        righe.push({ tipo: 'tot', etichetta: 'Totale', operatori: destinatari(operatori), opt: destinatari(opt) });
     }
     return righe;
 }
@@ -50,18 +71,15 @@ export function statoInvio(invio) {
 }
 
 /**
- * La riga sotto il nome: per le OPT il codice della struttura, per gli operatori la tipologia dichiarata o, prima
- * dell'invio e tra omonimi, il rapporto con il Banco; poi il giorno dell'ultimo invio.
+ * Le colonne di un invio dopo il nome: per gli operatori il rapporto con il Banco sotto il nome e la tipologia
+ * dichiarata, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto.
+ *
+ * @returns {{sotto: string, dettaglio: string, giorno: string}}
  */
-export function sottotitoloInvio(invio, tipo) {
-    const parti = [];
-    if (tipo === 'opt') parti.push(invio.riferimento);
-    else {
-        if (invio.tipologia) parti.push(TIPOLOGIE[invio.tipologia]);
-        if (!invio.tipologia || invio.omonimo) parti.push(RAPPORTI[invio.riferimento]);
-    }
-    parti.push(formattaGiorno(invio.rettificataIl ?? invio.inviataIl));
-    return parti.filter(Boolean).join(' · ');
+export function colonneInvio(invio, tipo) {
+    const giorno = formattaGiorno(invio.rettificataIl ?? invio.inviataIl);
+    if (tipo === 'opt') return { sotto: '', dettaglio: invio.riferimento ?? '', giorno };
+    return { sotto: RAPPORTI[invio.riferimento] ?? '', dettaglio: TIPOLOGIE[invio.tipologia] ?? '', giorno };
 }
 
 function cella(tag, testo, classe) {
@@ -71,46 +89,46 @@ function cella(tag, testo, classe) {
 }
 
 function rigaTotali(riga) {
-    const tr = el('tr', null, riga.tipo === 'voce' ? null : riga.tipo);
-    if (riga.tipo === 'gruppo') {
-        const titolo = el('th', riga.titolo);
-        titolo.colSpan = 4;
-        titolo.scope = 'colgroup';
-        tr.append(titolo);
-        return tr;
-    }
+    const tr = el('tr', null, riga.tipo === 'tot' ? 'tot' : null);
     tr.append(cella('th', riga.etichetta), cella('td', formattaNumero(riga.operatori), 'n'),
         cella('td', formattaNumero(riga.opt), 'n'), cella('td', formattaNumero(riga.operatori + riga.opt), 'n forte'));
     return tr;
 }
 
-function righeTipologie(tipologie) {
-    const righe = tipologie.map(({ tipologia, schede, ore, costo }) => {
-        const tr = el('tr');
-        const nome = cella('th', TIPOLOGIE[tipologia] ?? tipologia);
-        nome.append(el('span', `${formattaNumero(schede)} ${schede === 1 ? 'scheda' : 'schede'}`, 'picus-meta'));
-        tr.append(nome, cella('td', formattaNumero(ore), 'n'), cella('td', formattaEuro(costo), 'n'));
-        return tr;
+/** Ore e costo di ogni tipologia, una voce ciascuna; il totale è già nel numero in alto. */
+function vociTipologie(tipologie) {
+    return tipologie.map(({ tipologia, schede, ore, costo }) => {
+        const voce = el('li');
+        const testa = el('div', null, 'mon-tipologia-testa');
+        testa.append(el('strong', TIPOLOGIE[tipologia] ?? tipologia),
+            el('span', `${formattaNumero(schede)} ${schede === 1 ? 'scheda' : 'schede'}`, 'picus-meta'));
+        const valori = el('p', null, 'mon-tipologia-valori');
+        valori.append(el('span', `${formattaNumero(ore)} ore`), el('span', formattaEuro(costo)));
+        voce.append(testa, valori);
+        return voce;
     });
-    const somma = campo => tipologie.reduce((totale, riga) => totale + Number(riga[campo] ?? 0), 0);
-    const totale = el('tr', null, 'tot');
-    totale.append(cella('th', 'Totale'), cella('td', formattaNumero(somma('ore')), 'n'),
-        cella('td', formattaEuro(somma('costo')), 'n'));
-    return [...righe, totale];
+}
+
+/** Una cella del dato: vuota mostra un trattino sul computer, mentre sul telefono si nasconde. */
+function dato(testo, classe) {
+    return testo ? el('span', testo, classe) : el('span', '—', `${classe} mon-vuoto`);
 }
 
 function rigaInvio(invio, tipo, apri) {
     const riga = el('article', null, 'mon-invio');
-    const testo = el('div');
+    const nome = el('div', null, 'mon-invio-nome');
     if (invio.schedaId) {
-        const nome = el('button', invio.nome, 'riga-apri');
-        nome.type = 'button';
-        nome.addEventListener('click', () => apri(invio));
-        testo.append(nome);
-    } else testo.append(el('strong', invio.nome));
-    testo.append(el('span', sottotitoloInvio(invio, tipo), 'picus-meta'));
+        const apriScheda = el('button', invio.nome, 'riga-apri');
+        apriScheda.type = 'button';
+        apriScheda.addEventListener('click', () => apri(invio));
+        nome.append(apriScheda);
+    } else nome.append(el('strong', invio.nome));
+    const { sotto, dettaglio, giorno } = colonneInvio(invio, tipo);
+    if (sotto) nome.append(el('span', sotto, 'picus-meta'));
+    const dati = el('div', null, 'mon-invio-dati');
+    dati.append(dato(dettaglio, 'mon-invio-dettaglio'), dato(giorno, 'mon-invio-giorno'));
     const { stato, etichetta } = statoInvio(invio);
-    riga.append(testo, el('span', etichetta, `chip chip-${stato}`), invio.schedaId
+    riga.append(nome, dati, el('span', etichetta, `chip chip-${stato}`), invio.schedaId
         ? linkScarica(`${SCHEDE}/${encodeURIComponent(invio.schedaId)}/excel`, `Scarica in Excel la scheda di ${invio.nome}`)
         : el('span', null, 'mon-invio-vuoto'));
     return riga;
@@ -142,26 +160,30 @@ function apriPromemoria(documento, tipo, trimestre) {
 }
 
 /**
- * Monitoraggio del Banco: un trimestre con i totali di operatori e OPT, ore e costo per tipologia, chi ha inviato e
- * chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando la sezione si vede.
+ * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per
+ * tipologia, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
+ * la sezione si vede.
+ *
+ * @param {Document} documento pagina della dashboard
+ * @param {{oggi?: Date}} opzioni il giorno da cui contare l'ultimo trimestre concluso
  */
-export function initMonitoraggioBanco(documento = document) {
+export function initMonitoraggioBanco(documento = document, { oggi = new Date() } = {}) {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
     if (!radice || !sezione) return undefined;
     const nodo = selettore => radice.querySelector(selettore);
-    const periodo = documento.getElementById('monitoraggio-periodo');
+    const anno = documento.getElementById('monitoraggio-anno');
     const esito = documento.getElementById('monitoraggio-esito');
     const pannello = documento.getElementById('monitoraggio-scheda');
     const segmenti = [...radice.querySelectorAll('.segmenti [data-tipo]')];
-    const stato = { trimestre: null, tipo: 'operatori', riepilogo: 0, scheda: 0 };
+    const trimestri = [...radice.querySelectorAll('.mon-trimestri [data-trimestre]')];
+    const promemoria = nodo('[data-promemoria]');
+    const ultimo = ultimoTrimestreConcluso(oggi);
+    const stato = {
+        trimestre: { anno: ultimo.anno, numero: ultimo.trimestre }, anni: [], tipo: 'operatori', mancano: {},
+        riepilogo: 0, scheda: 0
+    };
     const indirizzo = () => `${TRIMESTRI}/${stato.trimestre.anno}/${stato.trimestre.numero}`;
-
-    periodo.replaceChildren(...trimestriConclusi(ultimoTrimestreConcluso(), TRIMESTRI_PROPOSTI).map(trimestre => {
-        const voce = el('option', opzioneTrimestre(trimestre));
-        voce.value = chiaveTrimestre(trimestre);
-        return voce;
-    }));
 
     const elenco = new ElencoPaginato(documento.getElementById('monitoraggio-invii'), {
         leggi: async parametri => {
@@ -173,15 +195,45 @@ export function initMonitoraggioBanco(documento = document) {
         cercaEtichetta: 'Cerca per nome',
         segnaposto: 'Nome o codice struttura',
         filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['inviate', 'Inviate'], ['mancanti', 'Da inviare']] }],
+        colonne: TIPI.operatori.colonne,
         nomi: TIPI.operatori.nomi,
         vuoto: TIPI.operatori.vuoto
     });
 
+    /** Anni nel menu e trimestri premibili per il trimestre mostrato: quelli non ancora conclusi restano spenti. */
+    function mostraPeriodo() {
+        anno.replaceChildren(...anniProposti(stato.anni, ultimo).map(valore => {
+            const voce = el('option', String(valore));
+            voce.value = String(valore);
+            return voce;
+        }));
+        anno.value = String(stato.trimestre.anno);
+        for (const pulsante of trimestri) {
+            const numero = Number(pulsante.dataset.trimestre);
+            pulsante.disabled = !trimestreConcluso({ anno: stato.trimestre.anno, numero }, ultimo);
+            pulsante.setAttribute('aria-pressed', String(numero === stato.trimestre.numero));
+        }
+    }
+
+    /** Gli anni con schede arrivano dopo la prima lettura: finché non ci sono resta quello dell'ultimo trimestre. */
+    async function caricaAnni() {
+        try {
+            stato.anni = (await api(TRIMESTRI)).anni ?? [];
+            mostraPeriodo();
+        } catch (causa) {
+            registraErrore('Anni del monitoraggio non disponibili', causa);
+        }
+    }
+
     function mostraRiepilogo(riepilogo) {
-        nodo('#monitoraggio-totali tbody').replaceChildren(...righeTotali(riepilogo).map(rigaTotali));
-        nodo('#monitoraggio-tipologie tbody').replaceChildren(...righeTipologie(riepilogo.tipologie));
+        for (const gruppo of GRUPPI) {
+            const righe = righeTotali(riepilogo, gruppo).map(rigaTotali);
+            nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
+        }
+        nodo('#monitoraggio-tipologie').replaceChildren(...vociTipologie(riepilogo.tipologie));
         for (const [tipo, { chiave }] of Object.entries(TIPI)) {
             const { ricevute, attese } = riepilogo[tipo];
+            stato.mancano[tipo] = Math.max(0, attese - ricevute);
             nodo(`[data-kpi="${chiave}"]`)
                 .replaceChildren(formattaNumero(ricevute), ' ', el('small', `di ${formattaNumero(attese)}`));
             nodo(`[data-avanz="${chiave}"]`).style.width = attese ? `${Math.min(100, (ricevute / attese) * 100)}%` : '0';
@@ -192,11 +244,23 @@ export function initMonitoraggioBanco(documento = document) {
         const costo = riepilogo.tipologie.reduce((totale, riga) => totale + Number(riga.costo ?? 0), 0);
         nodo('[data-kpi="costo"]').replaceChildren(formattaNumero(ore), ' ', el('small', 'ore'),
             ` · ${formattaImporto(costo)} `, el('small', '€'));
+        mostraPromemoria();
+    }
+
+    /** Il promemoria dice quanti mancano tra operatori o OPT; se non manca nessuno non si invia. */
+    function mostraPromemoria() {
+        const mancano = stato.mancano[stato.tipo] ?? 0;
+        const [uno, tanti] = TIPI[stato.tipo].nomi;
+        nodo('[data-promemoria-conta]').textContent = formattaNumero(mancano);
+        promemoria.disabled = mancano === 0;
+        promemoria.setAttribute('aria-label',
+            `Promemoria a chi manca: ${formattaNumero(mancano)} ${mancano === 1 ? uno : tanti}`);
     }
 
     async function carica() {
         const richiesta = ++stato.riepilogo;
         const { trimestre } = stato;
+        mostraPeriodo();
         documento.getElementById('monitoraggio-titolo').textContent = nomeTrimestre(trimestre);
         nodo('[data-mon-mesi]').textContent = mesiTrimestre(trimestre);
         nodo('[data-scarica-totali]').href = `${indirizzo()}/totali.xlsx`;
@@ -248,29 +312,36 @@ export function initMonitoraggioBanco(documento = document) {
             && evento.clientY >= r.top && evento.clientY <= r.bottom;
         if (!dentro) pannello.close();
     });
-    periodo.addEventListener('change', () => {
-        stato.trimestre = leggiChiaveTrimestre(periodo.value);
-        if (stato.trimestre) void carica();
+    anno.addEventListener('change', () => {
+        stato.trimestre = trimestreNellAnno(Number(anno.value), stato.trimestre.numero, ultimo);
+        void carica();
     });
+    for (const pulsante of trimestri) {
+        pulsante.addEventListener('click', () => {
+            const numero = Number(pulsante.dataset.trimestre);
+            if (pulsante.disabled || numero === stato.trimestre.numero) return;
+            stato.trimestre = { anno: stato.trimestre.anno, numero };
+            void carica();
+        });
+    }
     for (const segmento of segmenti) {
         segmento.addEventListener('click', () => {
             if (stato.tipo === segmento.dataset.tipo) return;
             stato.tipo = segmento.dataset.tipo;
             for (const altro of segmenti) altro.setAttribute('aria-pressed', String(altro === segmento));
             Object.assign(elenco, { nomi: TIPI[stato.tipo].nomi, testoVuoto: TIPI[stato.tipo].vuoto });
+            elenco.colonne.replaceChildren(...TIPI[stato.tipo].colonne.map(testo => el('span', testo)));
+            mostraPromemoria();
             void elenco.vaiA(0);
         });
     }
-    nodo('[data-promemoria]').addEventListener('click', evento => {
-        evento.preventDefault();
-        apriPromemoria(documento, stato.tipo, stato.trimestre);
-    });
+    promemoria.addEventListener('click', () => apriPromemoria(documento, stato.tipo, stato.trimestre));
 
     const unaVolta = new AbortController();
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== sezione) return;
         unaVolta.abort();
-        stato.trimestre = leggiChiaveTrimestre(periodo.value);
+        void caricaAnni();
         void carica();
     }, { signal: unaVolta.signal, documento });
     return { carica };
