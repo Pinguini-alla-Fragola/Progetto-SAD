@@ -37,7 +37,9 @@ class CalendarioAppuntamentoTest {
                 .contains("SUMMARY:Sostegno psicologico\r\n")
                 .contains("LOCATION:Sede di esempio\\, via Roma 10\r\n")
                 .contains("DESCRIPTION:Referente sul posto: Nome Cognome\\, telefono +39 000 0000000\r\n")
-                .doesNotContain("URL:");
+                .doesNotContain("URL:")
+                .as("un evento da importare, non un messaggio iTIP senza organizzatore")
+                .doesNotContain("METHOD:");
     }
 
     @Test

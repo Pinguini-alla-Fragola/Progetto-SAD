@@ -115,11 +115,13 @@ class DettaglioTitolareVistaTest {
                         .with(user(titolare.toString()).roles("OPT")))
                 .andExpect(status().isOk()).andReturn().getResponse();
 
-        assertThat(risposta.getContentType()).startsWith("text/calendar");
+        assertThat(risposta.getContentType()).as("un evento da importare: niente parametro method, come nel contenuto")
+                .startsWith("text/calendar").doesNotContainIgnoringCase("method");
         assertThat(risposta.getHeader("Content-Disposition")).contains("attachment").contains("appuntamento-picus.ics");
         assertThat(risposta.getHeader("Cache-Control")).contains("no-store");
         assertThat(risposta.getContentAsString(StandardCharsets.UTF_8))
-                .contains("DTSTART:20270115T100000Z").contains("LOCATION:Sede di esempio");
+                .contains("DTSTART:20270115T100000Z").contains("LOCATION:Sede di esempio")
+                .doesNotContain("METHOD:");
 
         mvc.perform(get("/richieste/{id}/appuntamento.ics", richiesta("IN_PROGRAMMAZIONE"))
                         .with(user(titolare.toString()).roles("OPT")))
