@@ -1,0 +1,152 @@
+# App desktop e mobile
+
+PICUS ha un’app per Windows, macOS, Linux, Android e iPhone. Ogni app apre il
+sito di PICUS in una finestra propria: le pagine arrivano sempre dal server,
+quindi ogni aggiornamento di PICUS vale subito anche nelle app. Le app non
+sono negli store: si scaricano dalla release
+[app-ultima](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/releases/tag/app-ultima).
+La scelta è descritta in [ADR-012](adr/ADR-012-app-desktop-e-mobile.md).
+
+| Sistema | File | Aggiornamento dell’app |
+| --- | --- | --- |
+| Windows 10 e 11 | `PICUS-X.Y.Z-windows-x64.exe` | Automatico |
+| macOS (chip Apple) | `PICUS-X.Y.Z-mac-arm64.dmg` | Avviso con il pulsante «Scarica» |
+| macOS (Intel) | `PICUS-X.Y.Z-mac-x64.dmg` | Avviso con il pulsante «Scarica» |
+| Linux | `PICUS-X.Y.Z-linux-x86_64.AppImage` o `PICUS-X.Y.Z-linux-amd64.deb` | Automatico |
+| Android 8 o successivo | `PICUS-X.Y.Z-android.apk` | Avviso con il pulsante «Scarica» |
+| iPhone (iOS 16 o successivo) | `PICUS-X.Y.Z-ios-non-firmata.ipa` | Si reinstalla ogni 7 giorni |
+
+## Installare
+
+Gli installer non sono firmati con certificati a pagamento, quindi il sistema
+chiede una conferma alla prima apertura.
+
+### Windows
+
+Apri il file `.exe`. Se compare «Windows ha protetto il PC», scegli
+«Ulteriori informazioni» e poi «Esegui comunque». L’app si aggiorna da sola:
+scarica la nuova versione in background e la installa al riavvio.
+
+### macOS
+
+Apri il `.dmg` e trascina PICUS in Applicazioni. Al primo avvio macOS lo
+blocca: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli «Apri
+comunque» accanto al messaggio su PICUS. Se macOS dice che l’app è
+danneggiata, togli il blocco del download dal Terminale:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/PICUS.app
+```
+
+Quando esce una nuova versione, PICUS lo dice e apre il download del nuovo
+`.dmg`: si installa come la prima volta e chiede di nuovo «Apri comunque».
+
+### Linux
+
+L’AppImage si avvia dopo averla resa eseguibile e si aggiorna da sola.
+
+```bash
+chmod +x PICUS-*-linux-x86_64.AppImage
+./PICUS-*-linux-x86_64.AppImage
+```
+
+Il pacchetto `.deb` si installa con `sudo apt install ./PICUS-X.Y.Z-linux-amd64.deb`
+e si aggiorna da solo alla chiusura dell’app, chiedendo la password di
+amministratore.
+
+### Android
+
+Scarica l’APK dal telefono e aprilo. Android chiede di consentire
+l’installazione dal browser usato per il download; Play Protect può chiedere
+una conferma, perché l’app non viene dal Play Store. Quando esce una nuova
+versione, l’app propone di scaricarla: si installa sopra quella attuale e
+l’accesso resta. Le passkey funzionano se il server ha l’impronta della chiave
+dell’app (vedi [Chiave dell’app Android](#chiave-dellapp-android)).
+
+### iPhone
+
+L’`.ipa` non è firmato: lo firma chi lo installa, con il proprio Apple ID
+gratuito, usando [Sideloadly](https://sideloadly.io/) o Xcode da un computer.
+Su Windows Sideloadly chiede iTunes e iCloud nelle versioni del sito Apple.
+
+1. Collega l’iPhone al computer, apri Sideloadly, scegli l’`.ipa` e accedi con
+   il tuo Apple ID.
+2. Sull’iPhone apri Impostazioni, Generali, VPN e gestione dispositivi, e
+   autorizza il tuo Apple ID.
+3. Attiva la modalità sviluppatore in Impostazioni, Privacy e sicurezza, e
+   riavvia l’iPhone quando lo chiede.
+
+Con un Apple ID gratuito l’app vale 7 giorni: poi si reinstalla allo stesso
+modo, gratis, e l’accesso resta. Ogni Apple ID la installa su al massimo 3
+iPhone. Sull’iPhone si entra con la password: le passkey e le notifiche push
+richiederebbero l’account Apple Developer a pagamento.
+
+## Pubblicare una nuova versione delle app
+
+Serve solo quando cambia il codice in `app/`: le modifiche a PICUS arrivano
+alle app senza nuovi installer. Pubblica un tag `app-vX.Y.Z`, con numeri da 0
+a 99, su un commit di `main`:
+
+```bash
+git tag app-v1.1.0
+git push origin app-v1.1.0
+```
+
+Il workflow «App desktop e mobile» costruisce gli installer, li allega alla
+release `app-v1.1.0` e rifà la release `app-ultima`, con `versione.json` che
+dice alle app quale file scaricare. Le release delle app non diventano
+«Latest», che resta alla release dello sprint. Nelle pull request che toccano
+`app/` lo stesso workflow costruisce gli installer di prova (l’APK è firmato
+con una chiave di prova) e li lascia tra gli artefatti dell’esecuzione.
+
+## Chiave dell’app Android
+
+Android aggiorna un’app solo se il nuovo APK ha la stessa firma: la chiave va
+creata una volta e conservata fuori dal repository, per esempio nel gestore
+di password del team.
+
+```bash
+keytool -genkeypair -v -keystore picus-android.jks -alias picus -keyalg RSA -keysize 4096 -validity 10000
+keytool -list -v -keystore picus-android.jks -alias picus
+```
+
+Un amministratore del repository la salva nei secret di GitHub Actions:
+`ANDROID_KEYSTORE_BASE64` (il file `.jks` in Base64), `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Su Windows il Base64 si ottiene
+con PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("picus-android.jks"))
+```
+
+L’impronta SHA-256 mostrata da `keytool -list -v`, che il workflow riporta
+anche nel riepilogo dell’esecuzione, va nel file `.env` del server come
+`PICUS_APP_ANDROID_IMPRONTE`. PICUS pubblica allora
+`/.well-known/assetlinks.json` e accetta le passkey create dall’app (vedi
+[Esercizio e trattamento dei dati](esercizio-e-privacy.md#app-desktop-e-mobile)).
+
+## Indirizzo di PICUS
+
+L’indirizzo aperto dalle app e quello degli aggiornamenti stanno in
+`app/configurazione.json`. Cambiarli richiede nuovi installer, e le passkey
+valgono solo sul dominio esatto: con un dominio nuovo vanno registrate di
+nuovo.
+
+## Sviluppo
+
+Le app si provano in locale con Node.js 24:
+
+```bash
+cd app/desktop
+npm ci
+npm test
+PICUS_INDIRIZZO=http://localhost:8080 npm run avvia
+```
+
+`PICUS_INDIRIZZO` vale solo per l’app non impacchettata. Per l’app mobile,
+`npm ci` e `npm run sincronizza` in `app/mobile` preparano i progetti nativi;
+`npm run android` li apre in Android Studio e `npm run ios` in Xcode (solo su
+Mac).
+
+Senza rete le app mostrano una pagina con «Riprova», che riapre PICUS appena
+la connessione torna. I collegamenti ad altri siti si aprono nel browser.
