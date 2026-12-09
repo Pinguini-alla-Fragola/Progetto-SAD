@@ -91,6 +91,37 @@ test('CA-01 · un servizio con una rilevazione più vecchia del ciclo mostra il 
     ]);
 });
 
+/** Orari hh:mm visibili nella riga di un servizio, in qualunque elemento. */
+const orariRiga = riga => riga.textContent.match(/\b\d{2}:\d{2}\b/g) ?? [];
+
+test('CA-01 · controprova: RizzoPII rilevato alle 08:59 con il ciclo alle 09:00 mostra le 08:59 nella sua riga',
+    { todo: 'difetto CA-1: orario per servizio non mostrato sotto i 2 minuti, UI #302' }, t => {
+        conDocumento(t);
+        const p = pagina();
+        disegna(p, dati('OPERATIVO', { picus: 'OPERATIVO', rendicontazione: 'OPERATIVO', oscuratore: 'OPERATIVO' },
+            { rilevatoIl: { oscuratore: '2026-12-05T07:59:00Z' } }), ADESSO);
+
+        const [picus, rendicontazione, oscuratore] = p.servizi.children;
+        assert.equal(oscuratore.querySelector('strong').textContent, 'Oscuratore');
+        assert.ok(orariRiga(oscuratore).includes('08:59'),
+            `la riga di RizzoPII deve mostrare 08:59, mostra: «${oscuratore.querySelector('.servizio-testata').textContent}»`);
+        for (const riga of [picus, rendicontazione]) {
+            assert.ok(!orariRiga(riga).includes('08:59'), 'le 08:59 appartengono solo a RizzoPII');
+        }
+    });
+
+test('CA-01 · controllo positivo: con tutti i servizi rilevati allo stesso orario basta l\'orario comune', t => {
+    conDocumento(t);
+    const p = pagina();
+    disegna(p, dati('OPERATIVO', { picus: 'OPERATIVO', rendicontazione: 'OPERATIVO', oscuratore: 'OPERATIVO' }), ADESSO);
+
+    assert.equal(p.riepilogoOrario.textContent, ORARIO);
+    for (const riga of p.servizi.children) {
+        assert.ok(orariRiga(riga).every(orario => orario === '09:00'),
+            `nessun orario diverso da quello comune nella riga di ${riga.querySelector('strong').textContent}`);
+    }
+});
+
 test('CA-01 · stati diversi hanno testi e simboli diversi, non solo colori diversi', t => {
     conDocumento(t);
     const stati = ['OPERATIVO', 'DEGRADATO', 'NON_DISPONIBILE'];
@@ -242,4 +273,69 @@ test('CA-01/CA-02 · sul markup reale di index.html la pagina legge data-sorgent
     const vista = Object.fromEntries(nodi.get('servizi').children.map(riga =>
         [riga.querySelector('strong').textContent, riga.querySelector('.etichetta span').textContent]));
     assert.deepEqual(vista, { PICUS: 'Operativo', Rendicontazione: 'Non disponibile', Oscuratore: 'Operativo' });
+});
+
+/** Attende che la condizione valga, rileggendola ogni 10 ms, entro un timeout breve. */
+async function attendi(descrizione, condizione, timeoutMs = 2_000) {
+    const limite = Date.now() + timeoutMs;
+    while (!condizione()) {
+        if (Date.now() > limite) assert.fail(`Entro ${timeoutMs} ms non si è verificato: ${descrizione}`);
+        await new Promise(fatto => setTimeout(fatto, 10));
+    }
+}
+
+test('CA-01/CA-04 · aprendo la pagina il modulo si avvia da solo: richiede stato.json e mostra i tre servizi', async t => {
+    const html = readFileSync(new URL('../../main/resources/pagina-stato/index.html', import.meta.url), 'utf8');
+    const corpo = html.match(/<body\b[^>]*>/)[0];
+    const sorgente = corpo.match(/data-sorgente="([^"]*)"/)[1];
+    const accesso = corpo.match(/data-accesso="([^"]*)"/)[1];
+    const presenti = new Set([...html.matchAll(/\s(data-[a-z-]+)(?=[\s>=])/g)].map(m => m[1].slice(5)));
+
+    const nodi = new Map();
+    const documento = {
+        hidden: false, body: { dataset: { sorgente, accesso } },
+        createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
+        querySelector: selettore => {
+            const nome = selettore.match(/^\[data-([a-z-]+)\]$/)?.[1];
+            if (!nome || !presenti.has(nome)) return null;
+            if (!nodi.has(nome)) nodi.set(nome, new NodoFinto('div'));
+            return nodi.get(nome);
+        },
+        querySelectorAll: () => [],
+        addEventListener() {}
+    };
+    const richieste = [];
+    const risposta = dati('GUASTO_PARZIALE', { picus: 'OPERATIVO', rendicontazione: 'OPERATIVO', oscuratore: 'NON_DISPONIBILE' },
+        { ultimaRilevazione: new Date(Date.now() - 30_000).toISOString(), validoFinoA: new Date(Date.now() + 270_000).toISOString() });
+    const originali = Object.fromEntries(['document', 'fetch', 'setInterval'].map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
+    const sostituti = {
+        document: documento,
+        fetch: async url => { richieste.push(String(url)); return Response.json(risposta); },
+        setInterval: () => 0
+    };
+    for (const [nome, valore] of Object.entries(sostituti)) {
+        Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
+    }
+    t.after(() => {
+        for (const [nome, descrittore] of Object.entries(originali)) {
+            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
+            else delete globalThis[nome];
+        }
+    });
+
+    // Una nuova istanza del modulo, caricata con il documento già pronto come fa il browser: il test non chiama avviaPagina.
+    const modulo = new URL('../../main/resources/static/stato/stato.js', import.meta.url);
+    modulo.searchParams.set('avvio', `${process.pid}-${Date.now()}`);
+    await import(modulo.href);
+
+    await attendi('prima richiesta a ' + sorgente, () => richieste.length > 0);
+    assert.deepEqual(richieste, [sorgente]);
+    const servizi = () => nodi.get('servizi')?.children ?? [];
+    await attendi('rendering dei tre servizi', () => servizi().length === 3);
+
+    const vista = Object.fromEntries(servizi().map(riga =>
+        [riga.querySelector('strong').textContent, riga.querySelector('.etichetta span').textContent]));
+    assert.deepEqual(vista, { PICUS: 'Operativo', Rendicontazione: 'Operativo', Oscuratore: 'Non disponibile' });
+    assert.equal(nodi.get('riepilogo-testo').textContent, 'Alcuni servizi non sono disponibili');
+    assert.match(nodi.get('riepilogo-orario').textContent, /^Ultima rilevazione: /);
 });

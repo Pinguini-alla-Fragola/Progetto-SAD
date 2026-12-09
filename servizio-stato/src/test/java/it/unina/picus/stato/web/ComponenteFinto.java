@@ -25,6 +25,13 @@ import com.sun.net.httpserver.HttpServer;
  * altri codici ed errori di connessione indisponibile.
  */
 final class ComponenteFinto implements AutoCloseable {
+    /**
+     * Loopback IPv4 esplicito per il bind, per la porta libera del caso {@link Comportamento#SPENTO} e per l'URI
+     * passato alla sonda: {@code getLoopbackAddress()} può restituire {@code ::1} quando la JVM preferisce IPv6, e
+     * il monitor contatterebbe un indirizzo diverso da quello in ascolto.
+     */
+    private static final String HOST = "127.0.0.1";
+    private static final InetAddress LOOPBACK_IPV4 = loopbackIpv4();
     /** Oltre la soglia documentata di due secondi, entro il timeout documentato di quattro. */
     private static final Duration RITARDO_LENTO = Duration.ofMillis(2_500);
     /** Trattenuta massima di una risposta: il monitor smette comunque di attendere dopo quattro secondi. */
@@ -59,11 +66,11 @@ final class ComponenteFinto implements AutoCloseable {
         if (comportamento == Comportamento.SPENTO) {
             this.server = null;
             this.esecutore = null;
-            this.indirizzo = URI.create("http://127.0.0.1:" + portaLibera() + "/health");
+            this.indirizzo = URI.create("http://" + HOST + ":" + portaLibera() + "/health");
             return;
         }
         try {
-            this.server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            this.server = HttpServer.create(new InetSocketAddress(LOOPBACK_IPV4, 0), 0);
         } catch (IOException e) {
             throw new UncheckedIOException("Componente simulato non avviato", e);
         }
@@ -71,7 +78,7 @@ final class ComponenteFinto implements AutoCloseable {
         server.setExecutor(esecutore);
         server.createContext("/health", this::rispondi);
         server.start();
-        this.indirizzo = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/health");
+        this.indirizzo = URI.create("http://" + HOST + ":" + server.getAddress().getPort() + "/health");
     }
 
     static ComponenteFinto avvia(Comportamento comportamento) {
@@ -150,9 +157,17 @@ final class ComponenteFinto implements AutoCloseable {
         }
     }
 
+    private static InetAddress loopbackIpv4() {
+        try {
+            return InetAddress.getByAddress(HOST, new byte[] {127, 0, 0, 1});
+        } catch (java.net.UnknownHostException e) {
+            throw new IllegalStateException("Indirizzo IPv4 di loopback non valido", e);
+        }
+    }
+
     /** Porta appena liberata: le connessioni sono rifiutate subito invece di attendere un timeout. */
     private static int portaLibera() {
-        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+        try (ServerSocket socket = new ServerSocket(0, 1, LOOPBACK_IPV4)) {
             return socket.getLocalPort();
         } catch (IOException e) {
             throw new UncheckedIOException("Nessuna porta libera", e);
