@@ -352,13 +352,18 @@ class ContattiViewController {
         boolean valida = switch (provenienza) {
             case "coda", "archivio" -> ruolo == RuoloUtente.BANCO;
             case "mie" -> ruolo == RuoloUtente.OPT;
-            case "assegnazioni" -> ruolo != RuoloUtente.BANCO;
+            case "assegnazioni", "calendario" -> ruolo != RuoloUtente.BANCO;
             case "avvisi" -> true;
             default -> false;
         };
         modello.addAttribute("ritornoVista", valida ? provenienza : null);
-        modello.addAttribute("dashboard", valida
-                ? "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard?vista=" + provenienza + "#richieste"
-                : "/dashboard");
+        String dashboard = "/dashboard";
+        if (valida) {
+            String area = "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard";
+            // Il calendario è una sezione a sé; le altre provenienze sono viste della sezione Richieste.
+            dashboard = "calendario".equals(provenienza) ? area + "#calendario"
+                    : area + "?vista=" + provenienza + "#richieste";
+        }
+        modello.addAttribute("dashboard", dashboard);
     }
 }

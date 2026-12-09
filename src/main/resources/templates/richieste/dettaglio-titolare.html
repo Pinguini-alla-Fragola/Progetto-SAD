@@ -19,7 +19,7 @@
        Il Banco e l'erogatore assegnato usano richieste/dettaglio. */-->
 <body class="flow-page request-page" th:with="stato=${richiesta.stato.name()},chiusa=${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
-<header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'avvisi' ? 'Avvisi' : 'Richieste inviate'})}"></header>
+<header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'avvisi' ? 'Avvisi' : (ritornoVista == 'calendario' ? 'Calendario' : 'Richieste inviate')})}"></header>
 <main id="contenuto" class="pratica pratica-opt" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${stato},data-azioni=${#strings.listJoin(azioni, ' ')},data-misura=${richiesta.nomeMisura},data-impronta=${impronta}">
     <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{:: fattiTitolare}, ~{:: vociTitolare})}"></header>
