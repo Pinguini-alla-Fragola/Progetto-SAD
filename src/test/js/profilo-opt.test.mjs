@@ -216,7 +216,7 @@ function moduloProfilo(t, valori = {}) {
     const modulo = new NodoFinto('form', { id: 'modulo-profilo-opt' });
     const campi = { indirizzo: c.campo };
     const etichette = [];
-    for (const nome of ['nome', 'cognome', 'telefono', 'email']) {
+    for (const nome of ['nome', 'cognome', 'telefono']) {
         const etichetta = new NodoFinto('label', { classe: 'campo' });
         const input = Object.assign(new NodoFinto('input'), { name: nome, value: valori[nome] ?? '' });
         input.closest = selettore => (selettore === 'label' ? etichetta : null);
@@ -244,16 +244,15 @@ test('salvataggio: senza nuova scelta la sede resta e il referente va nello stes
         api: async (url, opzioni) => {
             chiamate.push([url, opzioni]);
             assert.equal(p.invio.disabled, true, 'niente doppio invio durante il salvataggio');
-            return { sede: 'Via Roma 1', nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123', email: null };
+            return { sede: 'Via Roma 1', nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' };
         }
     });
 
     await p.modulo.dispatch('submit');
 
     assert.deepEqual(chiamate, [['/api/opt/profilo', { method: 'PUT', body: { sede: null, nome: 'Anna', cognome: 'Russo',
-        telefono: '081 555 0123', email: '' } }]]);
+        telefono: '081 555 0123' } }]]);
     assert.equal(p.campi.nome.value, 'Anna');
-    assert.equal(p.campi.email.value, '');
     assert.equal(p.esito.textContent, 'Profilo salvato.');
     assert.equal(p.invio.disabled, false);
 });
@@ -327,8 +326,7 @@ test('durante il salvataggio i campi non si modificano; dopo un errore restano i
     assert.equal(p.campo.value, 'Via Toledo 156');
     assert.equal(p.campi.telefono.value, '081 555 9999');
 
-    esito = async () => ({ sede: 'Via Toledo 156', nome: 'Anna', cognome: 'Russo',
-        telefono: '081 555 9999', email: null });
+    esito = async () => ({ sede: 'Via Toledo 156', nome: 'Anna', cognome: 'Russo', telefono: '081 555 9999' });
     await p.modulo.dispatch('submit');
 
     assert.deepEqual(corpi.map(corpo => [corpo.sede, corpo.telefono]),

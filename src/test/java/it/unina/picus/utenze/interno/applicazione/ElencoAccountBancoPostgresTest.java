@@ -253,8 +253,8 @@ class ElencoAccountBancoPostgresTest {
     @Test
     @DisplayName("I recapiti del profilo arrivano nella riga insieme a provenienza, link di attivazione e revoca")
     void profiloCreazioneInvitoERevocaInsieme() {
-        profilo(mensa, "Maria", "Esposito", "081 555 0123", "avvisi@esempio.it");
-        profilo(caritas, "Luca", "Russo", null, null);
+        profilo(mensa, "Maria", "Esposito", "081 555 0123");
+        profilo(caritas, "Luca", "Russo", null);
         Instant creata = Instant.parse("2026-11-02T09:30:00Z");
         jdbc.update("update utenze_account set creato_il = ?, creato_da = ? where id = ?",
                 Timestamp.from(creata), banco, mensa);
@@ -271,12 +271,12 @@ class ElencoAccountBancoPostgresTest {
 
         AccountAmministrativo daAttivare = righe.get(mensa);
         assertThat(daAttivare.referente())
-                .isEqualTo(new ReferenteOpt("Maria", "Esposito", "081 555 0123", "avvisi@esempio.it"));
+                .isEqualTo(new ReferenteOpt("Maria", "Esposito", "081 555 0123"));
         assertThat(daAttivare.creazione()).isEqualTo(new Creazione(creata, "Banco di prova"));
         assertThat(daAttivare.invito()).isEqualTo(new Invito(inviato, inviato.plus(Duration.ofHours(72))));
         assertThat(daAttivare.revoca()).isNull();
         AccountAmministrativo revocato = righe.get(caritas);
-        assertThat(revocato.referente()).isEqualTo(new ReferenteOpt("Luca", "Russo", null, null));
+        assertThat(revocato.referente()).isEqualTo(new ReferenteOpt("Luca", "Russo", null));
         assertThat(revocato.revoca().il()).isEqualTo(revocata);
         assertThat(revocato.revoca().profiloConservato()).isTrue();
         assertThat(revocato.invito()).isNull();
@@ -293,12 +293,12 @@ class ElencoAccountBancoPostgresTest {
         assertThat(nomiAccount.cercaPerNome("banco", RuoloUtente.BANCO)).hasSize(1);
     }
 
-    private void profilo(UUID opt, String nome, String cognome, String telefono, String email) {
+    private void profilo(UUID opt, String nome, String cognome, String telefono) {
         jdbc.update("""
                 update utenze_profili_opt
-                set referente_nome = ?, referente_cognome = ?, referente_telefono = ?, referente_email = ?
+                set referente_nome = ?, referente_cognome = ?, referente_telefono = ?
                 where account_id = ?
-                """, nome, cognome, telefono, email, opt);
+                """, nome, cognome, telefono, opt);
     }
 
     private void link(UUID account, long ordine, Instant emesso, Instant usato) {

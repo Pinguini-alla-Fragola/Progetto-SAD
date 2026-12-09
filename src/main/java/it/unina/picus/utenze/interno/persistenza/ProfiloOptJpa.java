@@ -25,7 +25,6 @@ public class ProfiloOptJpa {
     private String referenteNome;
     private String referenteCognome;
     private String referenteTelefono;
-    private String referenteEmail;
 
     protected ProfiloOptJpa() {
     }
@@ -86,8 +85,7 @@ public class ProfiloOptJpa {
     }
 
     /**
-     * Sostituisce il referente dell'organizzazione. Un referente assente toglie anche telefono ed email: gli avvisi
-     * tornano all'email di accesso.
+     * Sostituisce il referente dell'organizzazione. Un referente assente toglie anche il telefono.
      *
      * @param dati referente già validato
      */
@@ -96,7 +94,6 @@ public class ProfiloOptJpa {
         this.referenteNome = referente == null ? null : referente.nome();
         this.referenteCognome = referente == null ? null : referente.cognome();
         this.referenteTelefono = referente == null ? null : referente.telefono();
-        this.referenteEmail = referente == null ? null : referente.email();
     }
 
     /**
@@ -111,13 +108,12 @@ public class ProfiloOptJpa {
         referenteNome = null;
         referenteCognome = null;
         referenteTelefono = null;
-        referenteEmail = null;
     }
 
     /** @return il referente, oppure vuoto se l'OPT non l'ha ancora indicato */
     public Optional<ReferenteOpt> referente() {
         return referenteNome == null ? Optional.empty()
-                : Optional.of(new ReferenteOpt(referenteNome, referenteCognome, referenteTelefono, referenteEmail));
+                : Optional.of(new ReferenteOpt(referenteNome, referenteCognome, referenteTelefono));
     }
 
     public UUID getAccountId() { return accountId; }

@@ -40,7 +40,8 @@ export function valutaPassword(testo) {
 
 /**
  * Pulsante a occhio accanto a un campo password ({@code aria-controls}): mostra o nasconde quanto scritto. Prima
- * dell'invio il campo torna mascherato, così il browser non conserva la password tra i testi già digitati.
+ * dell'invio il campo torna mascherato, così il browser non conserva la password tra i testi già digitati; torna
+ * mascherato anche quando il modulo si svuota, per esempio alla chiusura di una finestra.
  *
  * @param {HTMLButtonElement} pulsante pulsante con {@code aria-controls} e un'icona {@code <use>}
  */
@@ -55,6 +56,7 @@ export function collegaOcchio(pulsante) {
     };
     pulsante.addEventListener('click', () => mostra(campo.type === 'password'));
     campo.form?.addEventListener('submit', () => mostra(false));
+    campo.form?.addEventListener('reset', () => mostra(false));
     mostra(false);
 }
 

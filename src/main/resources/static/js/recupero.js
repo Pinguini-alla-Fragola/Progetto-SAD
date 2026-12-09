@@ -3,12 +3,31 @@ import { messaggioErrore } from './esiti-form.js';
 import { leggiTokenDelLink } from './link-monouso.js';
 
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
+const RICHIESTA_NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
+const TROPPE_RICHIESTE_NON_INVIATA =
+    'Richiesta non inviata: hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
 const LINK_NON_VALIDO = 410;
 
 /** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
 function descriviErrore(causa) {
     if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
     return messaggioErrore(causa);
+}
+
+/**
+ * Richiesta del link che non è partita: un'email da correggere ha il testo del server, il limite il suo; per
+ * servizio occupato, errore del server o rete basta dire che la richiesta non è stata inviata.
+ */
+function descriviRichiestaNonInviata(causa) {
+    if (causa?.stato === 429) return TROPPE_RICHIESTE_NON_INVIATA;
+    if (causa?.stato === 400) return messaggioErrore(causa);
+    return RICHIESTA_NON_INVIATA;
+}
+
+/** Scrive l'esito della pagina: in rosso se è un errore, altrimenti nel colore normale. */
+function scriviEsito(esito, testo, errore = false) {
+    esito.textContent = testo;
+    esito.classList.toggle('picus-errore', errore);
 }
 
 /** Richiesta del link e, con il link ricevuto, scelta della nuova password. */
@@ -26,13 +45,13 @@ function collegaRichiesta(richiesta) {
         const button = richiesta.querySelector('button[type="submit"]');
         const esito = document.getElementById('esito');
         button.disabled = true;
-        esito.textContent = '';
+        scriviEsito(esito, '');
         try {
             const risultato = await api(richiesta.dataset.endpoint, { method: 'POST', body: Object.fromEntries(new FormData(richiesta)) });
-            esito.textContent = risultato.messaggio || 'Richiesta inviata.';
+            scriviEsito(esito, risultato.messaggio || 'Richiesta inviata con successo.');
             richiesta.reset();
         } catch (causa) {
-            esito.textContent = descriviErrore(causa);
+            scriviEsito(esito, descriviRichiestaNonInviata(causa), true);
         } finally {
             button.disabled = false;
         }
@@ -157,7 +176,7 @@ async function collegaCambio(cambio, richiesta) {
      * del limite non dicono nulla sul link: si può riprovare la verifica.
      */
     async function verificaLink(token) {
-        esito.textContent = '';
+        scriviEsito(esito, '');
         document.getElementById('troppi-tentativi').hidden = true;
         try {
             const { valido } = await api(cambio.dataset.endpointVerifica, { method: 'POST', body: { token } });

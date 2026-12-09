@@ -83,8 +83,7 @@ public final class OperatoriDiProva {
     public static final String EMAIL_DI_ACCOUNT_REVOCATO =
             "Questo indirizzo appartiene a un account revocato: si può riutilizzare solo riattivando la stessa utenza";
     public static final String CODICE_FISCALE_IN_USO = "Esiste già un operatore con questo codice fiscale";
-    public static final String MESSAGGIO_NUOVO_LINK =
-            "Se l'indirizzo corrisponde a un account in attesa di attivazione, riceverai un nuovo link via email.";
+    public static final String MESSAGGIO_NUOVO_LINK = "Richiesta inviata con successo.";
     public static final Duration VALIDITA_LINK = Duration.ofHours(72);
 
     private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(15);

@@ -33,7 +33,11 @@
                            placeholder="Per esempio: telefono di lavoro" disabled>
                 </label>
                 <label class="campo" hidden>Password dell’account
-                    <input type="password" class="form-control" name="password" autocomplete="current-password" disabled>
+                    <span class="campo-occhio">
+                        <input id="passkey-password" type="password" class="form-control" name="password" autocomplete="current-password" disabled>
+                        <button type="button" class="occhio" data-occhio aria-controls="passkey-password" aria-pressed="false"
+                                aria-label="Mostra la password"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#eye"></use></svg></button>
+                    </span>
                 </label>
                 <div class="picus-actions">
                     <button class="btn btn-secondary" type="button" data-annulla>Indietro</button>

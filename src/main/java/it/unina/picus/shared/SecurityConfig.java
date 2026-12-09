@@ -34,6 +34,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.WebAttributes;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -137,7 +138,8 @@ class SecurityConfig {
      * Accesso negato dopo il controllo CSRF. Senza sessione valida una API riceve 401 anche se manca il
      * token CSRF (che senza sessione non può esistere); con sessione valida il token mancante o un
      * ruolo non abilitato danno 403, come per le pagine HTML. Il Banco che chiama le impostazioni bloccate riceve
-     * 403 con il codice {@value SbloccoImpostazioni#CODICE_BLOCCATE}, così l'interfaccia chiede lo sblocco.
+     * 403 con il codice {@value SbloccoImpostazioni#CODICE_BLOCCATE}, così l'interfaccia chiede lo sblocco. Le pagine
+     * HTML passano l'eccezione alla {@link PaginaErrore}, che distingue un token CSRF scaduto da un ruolo non abilitato.
      */
     private static AccessDeniedHandler accessoNegato(JsonMapper json) {
         return (request, response, eccezione) -> {
@@ -145,6 +147,7 @@ class SecurityConfig {
             boolean senzaSessione = auth == null || auth instanceof AnonymousAuthenticationToken
                     || !auth.isAuthenticated();
             if (!RichiestaApi.chiedeJson(request)) {
+                request.setAttribute(WebAttributes.ACCESS_DENIED_403, eccezione);
                 new AccessDeniedHandlerImpl().handle(request, response, eccezione);
             } else if (!senzaSessione && eccezione instanceof AuthorizationDeniedException && banco(auth)
                     && PROTETTI_DALLO_SBLOCCO.matches(request)) {

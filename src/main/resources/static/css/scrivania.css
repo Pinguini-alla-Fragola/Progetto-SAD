@@ -624,7 +624,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 .message-files::before { width: 1rem; height: 1rem; background: currentColor; content: ""; -webkit-mask: url("/img/allegato.svg") center / contain no-repeat; mask: url("/img/allegato.svg") center / contain no-repeat; }
 .message-date { text-align: right; }
 
-/* Pagina di una comunicazione: un documento a colonna unica, senza riquadri. */
+/* Pagina di una comunicazione: per il Banco un documento a colonna unica, senza riquadri; per chi l'ha ricevuta il
+   messaggio in un riquadro e accanto la scheda della lettura, come nella pagina di una richiesta. */
 .communication-page, .communication-page :is(.picus-navbar, .picus-footer) { background: var(--color-white); }
 .communication-page .nav-inner { width: auto; min-height: var(--barra); margin-inline: 1.5rem; padding-block: .25rem; }
 .communication-page .footer-inner { width: auto; margin-inline: 1.5rem; }
@@ -642,9 +643,25 @@ textarea.testo-messaggio { max-height: 24rem; }
 .ricezione-numeri span { color: var(--color-slate-600); font-size: .9375rem; }
 .traccia { height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-slate-100); }
 .traccia i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--color-primary); transition: width .3s ease-out; }
-.ricezione-fatta { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--color-slate-700); font-size: .9375rem; }
-.ricezione-fatta .icon { flex: none; color: var(--color-success); }
-:is(.ricezione, .destinatari) .picus-esito:empty { display: none; }
+:is(.ricezione, .destinatari, .scheda-lettura) .picus-esito:empty { display: none; }
+.documento:has(.lettura) { max-width: 64rem; }
+.lettura { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1.5rem; align-items: start; }
+.lettura-messaggio { display: grid; gap: 1rem; min-width: 0; padding: 1.5rem; border-radius: var(--radius-panel); background: var(--color-ground); }
+.lettura-messaggio h2 { margin: 0; font: 400 1.25rem/1.3 var(--font-display); }
+.lettura-messaggio .testo-lungo { max-width: none; }
+.lettura-allegati { margin: .5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; font-weight: 650; letter-spacing: .02em; }
+.lettura-messaggio .allegato { background: var(--color-white); }
+/* Scheda della lettura: la fascia dice lo stato, blu del marchio finché manca la conferma, verde dopo. */
+.scheda-lettura { overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-paper); }
+.scheda-lettura-stato { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .875rem 1.25rem; background: var(--color-chrome-primary); color: var(--color-on-chrome); font-weight: 650; }
+.scheda-lettura-stato .icon { flex: none; width: 1.125rem; height: 1.125rem; }
+.scheda-lettura-fatta .scheda-lettura-stato { background: var(--color-chrome-success); }
+.scheda-lettura-fatta:focus { outline: none; }
+.scheda-lettura-fatta:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.scheda-lettura-corpo { display: grid; gap: 1rem; padding: 1rem 1.25rem 1.25rem; color: var(--color-slate-700); font-size: .9375rem; }
+.scheda-lettura-corpo p { margin: 0; }
+.scheda-lettura-corpo .btn { width: 100%; }
+.scheda-lettura > .picus-esito { margin: 0; padding: 0 1.25rem 1rem; }
 .avvisi-email { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .875rem; }
 .avvisi-email p { margin: 0; }
 .avvisi-riepilogo { color: var(--color-danger); font-weight: 600; }
@@ -673,6 +690,10 @@ textarea.testo-messaggio { max-height: 24rem; }
     .documento h1 { font-size: 1.75rem; }
     .fatti-testa { display: grid; }
     .riga-semplice { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+    .lettura-messaggio { padding: 1.25rem; }
+}
+@media (max-width: 900px) {
+    .lettura { grid-template-columns: minmax(0, 1fr); }
 }
 .promemoria-anteprima { min-width: 0; padding: 1.5rem; border-radius: var(--radius-panel); background: var(--color-ground); }
 .promemoria-anteprima .communication-template { margin: 0; padding: 0; border: 0; }
@@ -689,10 +710,15 @@ textarea.testo-messaggio { max-height: 24rem; }
 .destinatari .list-tools { margin: 0; }
 .scelta-nota { margin: 0; color: var(--color-slate-600); font-size: .875rem; }
 /* Comune: come gli altri filtri dell'elenco, ma si scrive e si sceglie; l'elenco si apre sotto il filtro. */
-.list-filters .filtro-comune .comune-box { position: static; }
+.list-filters .filtro-comune { width: 14rem; }
+.list-filters .filtro-comune .comune-box { position: static; flex: 1 1 0; min-width: 0; }
 .list-filters .filtro-comune .comune-box::after { display: none; }
-.list-filters .filtro-comune input.form-control { width: 9.5rem; padding-right: 1.875rem; background: none; cursor: text; }
+.list-filters .filtro-comune input.form-control { width: 100%; padding-right: 1.875rem; background: none; cursor: text; }
 .list-filters .filtro-comune input.form-control::placeholder { color: var(--color-deep); opacity: 1; }
+/* Con l'elenco aperto il filtro è una ricerca: «Comune» lascia il posto a «Digita il comune», in piccolo, nello stesso
+   riquadro. Segue l'elenco e non il focus, così Esc lo chiude e torna «Comune Tutti» senza uscire dal campo. */
+.list-filters .filtro-comune:has(input[aria-expanded="true"]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.list-filters .filtro-comune input.form-control[aria-expanded="true"]::placeholder { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
 .list-filters .filtro-comune .comune-elenco { inset: calc(100% + .25rem) 0 auto auto; width: max(100%, 16rem); }
 .list-filters .filtro-comune .comune-elenco li > span { font-variant-numeric: tabular-nums; }
 /* «Seleziona tutti i filtrati» e quanti sono scelti in tutto; nella pagina inviata, il promemoria per i filtri. */
@@ -713,7 +739,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .riga-scelta:hover { background: var(--color-ground); }
 .righe-scelta li:has(input:checked) { background: var(--color-mist); }
 @media (max-width: 660px) {
-    .list-filters .filtro-comune input.form-control { width: 100%; }
+    .list-filters .filtro-comune { width: auto; }
     .list-filters .filtro-comune .comune-elenco { inset-inline: 0; width: auto; }
     .scelta-barra { padding-inline: .5rem; }
     .scelta-conteggio { flex: 1 0 100%; justify-content: space-between; }

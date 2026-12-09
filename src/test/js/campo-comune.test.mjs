@@ -36,6 +36,7 @@ function creaElemento(tag) {
         replaceChildren(...nodi) { this.children = []; this.append(...nodi); },
         before(nodo) { this.precedente = nodo; },
         closest: () => null,
+        select() {},
         scrollIntoView() {}
     };
 }
@@ -49,7 +50,7 @@ const CAMPIONE = [
     { codice: '063074', nome: 'Forìo', territorio: 'Città metropolitana di Napoli (NA)' }
 ];
 
-function preparaCampo(t) {
+function preparaCampo(t, opzioni) {
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'document', {
         value: { createElement: creaElemento, querySelector: () => null },
@@ -69,7 +70,7 @@ function preparaCampo(t) {
     }
     const cambi = [];
     select.addEventListener('change', () => cambi.push(select.value));
-    collegaCampoComune(select);
+    collegaCampoComune(select, opzioni);
     const [input, elenco] = select.precedente.children;
     return { select, input, elenco, cambi };
 }
@@ -145,4 +146,46 @@ test('modificare il testo dopo una scelta azzera il codice che verrebbe inviato'
     input.dispatchEvent({ type: 'blur' });
     assert.equal(select.value, '', 'un nome incompleto non ripristina la scelta');
     assert.deepEqual(cambi, ['061005']);
+});
+
+test('filtro: vuoto dice «Tutti», mentre lo si usa invita a scrivere e svuotato torna «Tutti»', t => {
+    const { select, input } = preparaCampo(t, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
+    assert.equal(input.placeholder, 'Tutti');
+
+    input.dispatchEvent({ type: 'focus' });
+    input.dispatchEvent({ type: 'click' });
+    assert.equal(input.placeholder, 'Digita il comune', 'aperto, il filtro non dice già «Tutti»');
+    scrivi(input, 'Aversa');
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(select.value, '061005');
+
+    input.dispatchEvent({ type: 'focus' });
+    scrivi(input, '');
+    assert.equal(input.placeholder, 'Digita il comune');
+    input.dispatchEvent({ type: 'blur' });
+    assert.deepEqual([select.value, input.placeholder], ['', 'Tutti'], 'cancellato il nome, il filtro torna su tutti');
+});
+
+test('filtro: il segnaposto segue l’elenco, quindi Esc torna a «Tutti» senza uscire dal campo', t => {
+    const { select, input } = preparaCampo(t, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
+
+    input.dispatchEvent({ type: 'focus' });
+    assert.equal(input.placeholder, 'Tutti', 'il solo focus non apre l’elenco');
+    input.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
+    assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder], ['true', 'Digita il comune']);
+
+    input.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder, select.value], ['false', 'Tutti', '']);
+
+    input.dispatchEvent({ type: 'click' });
+    assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder], ['true', 'Digita il comune'],
+        'riaperto con un clic, invita di nuovo a scrivere');
+});
+
+test('senza un segnaposto per la ricerca il campo dice sempre lo stesso', t => {
+    const { input } = preparaCampo(t);
+    input.dispatchEvent({ type: 'focus' });
+    assert.equal(input.placeholder, 'Scrivi o scegli il comune');
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(input.placeholder, 'Scrivi o scegli il comune');
 });

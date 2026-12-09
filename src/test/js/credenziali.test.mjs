@@ -18,6 +18,11 @@ class Elemento {
         this.dataset = {};
         this.attributi = {};
         this.ascoltatori = {};
+        const classi = new Set();
+        this.classList = {
+            toggle: (nome, forza = !classi.has(nome)) => (forza ? classi.add(nome) : classi.delete(nome), forza),
+            contains: nome => classi.has(nome)
+        };
         Object.assign(this, proprieta);
     }
 
@@ -192,6 +197,45 @@ test('senza link: nessuna verifica, indirizzo invariato, il modulo chiede un lin
     assert.deepEqual(chiamate.map(c => [c.url, c.corpo]), [[REINVIO, { email: 'operatore@picus.test' }]]);
     assert.equal(p.esito.textContent, 'Link inviato.');
     assert.equal(p.pulsante.disabled, false);
+});
+
+const NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
+
+for (const [caso, risposta, atteso] of [
+    ['servizio occupato (503)', () => Response.json({ messaggio: 'Il servizio è occupato.' }, { status: 503 }), NON_INVIATA],
+    ['errore del server (500)', () => Response.json({}, { status: 500 }), NON_INVIATA],
+    ['connessione assente', () => { throw new TypeError('Failed to fetch'); }, NON_INVIATA],
+    ['troppi link (429)', () => Response.json({ messaggio: 'dal server' }, { status: 429 }),
+        'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.'],
+    ['email rifiutata dal server (400)',
+        () => Response.json({ messaggio: 'Inserisci un indirizzo email valido.' }, { status: 400 }),
+        'Inserisci un indirizzo email valido.']
+]) {
+    test(`nuovo link non chiesto, ${caso}: lo dice in rosso e si può riprovare`, async t => {
+        formDataFinto(t, { email: 'operatore@picus.test' });
+        const p = pagina();
+        await caricaPagina(t, p, risposta);
+
+        await invia(p.form);
+
+        assert.equal(p.esito.textContent, atteso);
+        assert.equal(p.esito.classList.contains('picus-errore'), true);
+        assert.equal(p.pulsante.disabled, false);
+    });
+}
+
+test('dopo una richiesta non inviata, quella riuscita toglie il rosso', async t => {
+    formDataFinto(t, { email: 'operatore@picus.test' });
+    const p = pagina();
+    const risposte = [() => Response.json({}, { status: 503 }),
+        () => Response.json({ messaggio: 'Richiesta inviata con successo.' })];
+    await caricaPagina(t, p, () => risposte.shift()());
+
+    await invia(p.form);
+    await invia(p.form);
+
+    assert.equal(p.esito.textContent, 'Richiesta inviata con successo.');
+    assert.equal(p.esito.classList.contains('picus-errore'), false);
 });
 
 test('link nel frammento: verifica il token con il CSRF, ripulisce l’indirizzo e chiede la password', async t => {
