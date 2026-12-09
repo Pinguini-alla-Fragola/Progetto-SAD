@@ -66,12 +66,11 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 
 Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
 Banco contatta (migrazione V57), e con la migrazione V70 anche il suo telefono
-e un'email per gli avvisi (gli orari di apertura della sede, aggiunti dalla
-V70, sono stati tolti con la V75). Telefono ed email
-richiedono nome e cognome. Il Banco vede il nome nell'elenco Account e nella
-rubrica, e tutti i dati nella scheda dell'account; gli altri moduli non li
-ricevono. Se l'email per gli avvisi c'è, gli avvisi destinati all'OPT
-arrivano lì invece che all'email di accesso. Va riportato anche
+(gli orari di apertura della sede e l'email per gli avvisi, aggiunti dalla V70,
+sono stati tolti con la V75 e la V76). Il telefono richiede nome e cognome. Il
+Banco vede il nome nell'elenco Account e nella rubrica, e tutti i dati nella
+scheda dell'account; gli altri moduli non li ricevono. Gli avvisi destinati
+all'OPT arrivano sempre all'email di accesso. Va riportato anche
 nell'informativa sul trattamento dei dati.
 
 La revoca di un account ne registra la data (migrazione V58; gli account già
