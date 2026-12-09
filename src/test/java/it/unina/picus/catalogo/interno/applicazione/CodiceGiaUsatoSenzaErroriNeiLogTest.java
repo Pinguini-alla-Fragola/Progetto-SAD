@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
@@ -62,6 +63,23 @@ class CodiceGiaUsatoSenzaErroriNeiLogTest {
         assertThat(jdbc.queryForList("select nome from catalogo_misure where upper(codice) = 'T11'", String.class))
                 .containsExactly("Nome alfa");
         assertLogSenzaViolazioni(log);
+    }
+
+    @Test
+    @DisplayName("Creazione con la chiave primaria occupata: errore che emerge, non un codice duplicato")
+    void chiavePrimariaOccupata() {
+        // Sequenza rimasta indietro dopo un inserimento con identificativo esplicito.
+        long ultimo = jdbc.queryForObject("select nextval(pg_get_serial_sequence('catalogo_misure', 'id'))",
+                Long.class);
+        jdbc.update("insert into catalogo_misure (id, codice, nome, descrizione) values (?, 'T12', 'Nome', 'D')",
+                ultimo + 1);
+
+        assertThatThrownBy(() -> gestione.creaMisura(banco, new DatiMisura("T11", "Nome alfa", "Descrizione", false)))
+                .isExactlyInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("chiave primaria");
+
+        assertThat(jdbc.queryForObject("select count(*) from catalogo_misure where upper(codice) = 'T11'",
+                Integer.class)).isZero();
     }
 
     @Test
