@@ -64,7 +64,8 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
         for (var operatore : utenze.elencoOperatoriAttiviPerMisura(misuraId, territorio, aDistanza)) {
             aggiungiLocale(risultato, operatore, codiceCanonico, limitrofi);
             if (operatore.centroPicus() && aDistanza) {
-                risultato.add(opzione(operatore, AmbitoErogazione.CENTRO_PICUS_A_DISTANZA));
+                risultato.add(new ErogatoreCompatibile(operatore.accountId(), operatore.nomeVisualizzato(),
+                        operatore.tipo(), operatore.comuneCodice(), AmbitoErogazione.CENTRO_PICUS_A_DISTANZA));
             }
         }
         return List.copyOf(risultato);
@@ -87,9 +88,10 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
         }
         String codiceCanonico = catalogo.cercaComune(comune).map(it.unina.picus.catalogo.api.CatalogoApi.Comune::codice)
                 .orElse(comune);
+        var comuni = p.comuni();
         return switch (ambito) {
-            case STESSO_COMUNE -> codiceCanonico.equals(p.comuneCodice());
-            case COMUNE_LIMITROFO -> offerta.bloccaAdiacenza(codiceCanonico, p.comuneCodice());
+            case STESSO_COMUNE -> comuni.contains(codiceCanonico);
+            case COMUNE_LIMITROFO -> comuni.stream().anyMatch(c -> offerta.bloccaAdiacenza(codiceCanonico, c));
             case CENTRO_PICUS_A_DISTANZA -> p.centroPicus() && misura.get().erogabileADistanza();
         };
     }
@@ -100,17 +102,22 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
         return misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::erogabileADistanza).isPresent();
     }
 
+    /**
+     * Un erogatore compare una volta sola anche se lavora in più comuni del territorio: è nello stesso comune se
+     * lavora anche in quello della richiesta, altrimenti nel primo suo comune confinante, a partire da quello scelto
+     * dal Banco. Gli altri suoi comuni del territorio servono alla mappa.
+     */
     private static void aggiungiLocale(List<ErogatoreCompatibile> risultato, ProfiloErogatore profilo,
             String comune, Set<String> limitrofi) {
-        if (comune.equals(profilo.comuneCodice())) {
-            risultato.add(opzione(profilo, AmbitoErogazione.STESSO_COMUNE));
-        } else if (limitrofi.contains(profilo.comuneCodice())) {
-            risultato.add(opzione(profilo, AmbitoErogazione.COMUNE_LIMITROFO));
+        var nelTerritorio = profilo.comuni().stream()
+                .filter(codice -> codice.equals(comune) || limitrofi.contains(codice)).toList();
+        if (nelTerritorio.isEmpty()) {
+            return;
         }
-    }
-
-    private static ErogatoreCompatibile opzione(ProfiloErogatore profilo, AmbitoErogazione ambito) {
-        return new ErogatoreCompatibile(profilo.accountId(), profilo.nomeVisualizzato(),
-                profilo.tipo(), profilo.comuneCodice(), ambito);
+        boolean stessoComune = nelTerritorio.contains(comune);
+        String principale = stessoComune ? comune : nelTerritorio.getFirst();
+        var altri = nelTerritorio.stream().filter(codice -> !codice.equals(principale)).toList();
+        risultato.add(new ErogatoreCompatibile(profilo.accountId(), profilo.nomeVisualizzato(), profilo.tipo(),
+                principale, stessoComune ? AmbitoErogazione.STESSO_COMUNE : AmbitoErogazione.COMUNE_LIMITROFO, altri));
     }
 }

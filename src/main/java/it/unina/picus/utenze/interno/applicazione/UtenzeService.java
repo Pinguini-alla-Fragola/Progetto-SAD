@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -24,6 +25,8 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.ConservazioneAccount;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
+import it.unina.picus.utenze.interno.persistenza.OperatoreComuneJpa;
+import it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository;
 import it.unina.picus.utenze.interno.persistenza.OperatoreMisuraJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
@@ -43,17 +46,21 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
     private final ProfiloOperatoreRepository profiliOperatore;
+    private final OperatoreComuneRepository comuniOperatori;
     private final EntityManager em;
     private final ElencoAccountJpa elenco;
     private final FinestraRipristino finestra;
     private final RiferimentiCatalogo catalogo;
 
+    @SuppressWarnings("java:S107") // account, profili, comuni di lavoro, lock, elenco, conservazione e catalogo
     UtenzeService(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-                  ProfiloOperatoreRepository profiliOperatore, EntityManager em, ElencoAccountJpa elenco,
-                  FinestraRipristino finestra, RiferimentiCatalogo catalogo) {
+                  ProfiloOperatoreRepository profiliOperatore, OperatoreComuneRepository comuniOperatori,
+                  EntityManager em, ElencoAccountJpa elenco, FinestraRipristino finestra,
+                  RiferimentiCatalogo catalogo) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
+        this.comuniOperatori = comuniOperatori;
         this.em = em;
         this.elenco = elenco;
         this.finestra = finestra;
@@ -131,10 +138,24 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         }
         // Un insieme vuoto in "in ()" non e' portabile: un codice impossibile mantiene valida la query.
         var ammessi = comuni.isEmpty() ? Set.of("") : comuni;
-        return profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus).stream()
+        var profili = profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus);
+        var altri = altriComuni(profili.stream().map(ProfiloOperatoreRepository.ProfiloCompatibile::getAccountId)
+                .collect(Collectors.toSet()));
+        return profili.stream()
                 .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
-                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
+                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus(),
+                        List.copyOf(altri.getOrDefault(p.getAccountId(), Set.of()))))
                 .toList();
+    }
+
+    /** Comuni di lavoro indicati nel profilo, per operatore e in ordine di codice. */
+    private Map<UUID, Set<String>> altriComuni(Set<UUID> operatori) {
+        if (operatori.isEmpty()) {
+            return Map.of();
+        }
+        return comuniOperatori.diOperatori(operatori).stream().collect(Collectors.groupingBy(
+                OperatoreComuneJpa::getAccountId,
+                Collectors.mapping(OperatoreComuneJpa::getComuneCodice, Collectors.toCollection(TreeSet::new))));
     }
 
     @Override
@@ -195,8 +216,11 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         if (profilo == null || competenza == null) {
             return Optional.empty();
         }
+        // L'operatore cambia i comuni di lavoro sotto il lock dell'account, già preso qui: la lettura è stabile.
+        var altri = altriComuni(Set.of(accountId)).getOrDefault(accountId, Set.of());
         return Optional.of(new ProfiloErogatore(accountId, account.getNome(),
-                TipoErogatore.valueOf(profilo.getTipologia()), profilo.getComuneCodice(), profilo.isCentroPicus()));
+                TipoErogatore.valueOf(profilo.getTipologia()), profilo.getComuneCodice(), profilo.isCentroPicus(),
+                List.copyOf(altri)));
     }
 
     private <T> T blocca(Class<T> tipo, Object id) {

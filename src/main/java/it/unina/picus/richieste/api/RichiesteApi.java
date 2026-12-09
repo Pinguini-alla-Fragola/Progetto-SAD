@@ -4,6 +4,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -146,11 +147,25 @@ public final class RichiesteApi {
      * @param accountId account dell'erogatore
      * @param nomeVisualizzato denominazione mostrata al Banco
      * @param tipo OPT, operatore interno o operatore esterno del Banco
-     * @param comuneCodice comune o territorio di riferimento dell'erogatore
+     * @param comuneCodice comune dell'erogatore che lo rende compatibile: quello della richiesta, se l'erogatore ci
+     *                     lavora, altrimenti un suo comune confinante
      * @param ambito relazione territoriale o opzione di erogazione a distanza
+     * @param altriComuni altri comuni di lavoro dell'operatore nella richiesta o nei comuni confinanti, vuoto per le
+     *                    OPT e per l'erogazione a distanza
      */
-    public record ErogatoreCandidato(
-            UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, AmbitoContatto ambito) {}
+    public record ErogatoreCandidato(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+            AmbitoContatto ambito, List<String> altriComuni) {
+
+        public ErogatoreCandidato {
+            altriComuni = List.copyOf(altriComuni);
+        }
+
+        /** Candidato che lavora in un solo comune del territorio. */
+        public ErogatoreCandidato(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+                AmbitoContatto ambito) {
+            this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());
+        }
+    }
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
