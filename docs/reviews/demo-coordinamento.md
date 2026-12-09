@@ -23,7 +23,9 @@ Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
 proprio e gli account di prova. Al primo avvio su un volume nuovo carica la
 [fixture SQL](../../scripts/db/demo-coordinamento.sql), che abilita la OPT B
 per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
-diventa disponibile anche a distanza. Gli avvii successivi non la riapplicano.
+diventa disponibile anche a distanza. Gli avvii successivi non la riapplicano,
+neppure su un volume preparato da una versione precedente dello script: in quel
+caso il primo avvio registra la fixture e conserva i valori scelti durante le prove.
 
 Quando compare **Demo pronta**, apri <http://localhost:8080>. Premi Invio nel
 terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
