@@ -57,10 +57,22 @@ function confermaDisattivazione(codice) {
     });
 }
 
-/** Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. */
+/** Il codice resta entro i 10 caratteri che il server ammette: la M e al massimo nove cifre. */
+const NUMERO_MASSIMO = 999_999_999;
+
+/**
+ * Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. Se il più alto è già
+ * M999999999, il primo della serie ancora libero (#488).
+ */
 export function prossimoCodice(misure) {
     const numeri = misure.map(misura => /^M(\d+)$/i.exec(misura.dati.codice)?.[1]).filter(Boolean).map(Number);
-    return 'M' + String(Math.max(0, ...numeri) + 1).padStart(2, '0');
+    const codice = numero => 'M' + String(numero).padStart(2, '0');
+    const successivo = Math.max(0, ...numeri) + 1;
+    if (successivo <= NUMERO_MASSIMO) return codice(successivo);
+    const usati = new Set(misure.map(misura => String(misura.dati.codice).toUpperCase()));
+    let libero = 1;
+    while (usati.has(codice(libero))) libero++;
+    return codice(libero);
 }
 
 const TENTATIVI_CODICE = 3;
