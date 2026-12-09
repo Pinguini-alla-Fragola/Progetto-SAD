@@ -2,7 +2,7 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione, confermaPresaInCarico } from './conferma.js';
 import { aggiornaRifiuto } from './accordo.js';
-import { normalizzaChiaveComune } from './mappa-dati.js';
+import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
 import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
@@ -92,6 +92,33 @@ function luogoErogatore(e, comuni) {
         : nomeComune(e.comuneCodice, comuni) + ' · ' + etichetta(e.ambito).toLowerCase();
     return e.tipo === 'OPT' ? dove : etichetta(e.tipo) + ' · ' + dove;
 }
+
+const ELENCO_COMUNI = new Intl.ListFormat('it', { type: 'conjunction' });
+
+/** Nomi degli altri comuni vicini alla richiesta in cui lavora l'operatore, escluso quello indicato. */
+function nomiAltriComuni(e, comuni, escluso) {
+    const chiaveEsclusa = normalizzaChiaveComune(escluso);
+    return chiaviComuniErogatore(e).filter(chiave => chiave !== chiaveEsclusa).map(chiave => nomeComune(chiave, comuni));
+}
+
+/** «Lavora anche a Gragnano e Lettere», oppure vuoto se l'operatore lavora solo nel comune indicato. */
+export function altriComuniErogatore(e, comuni, escluso = e.comuneCodice) {
+    const altri = nomiAltriComuni(e, comuni, escluso);
+    return altri.length ? 'Lavora anche a ' + ELENCO_COMUNI.format(altri) : '';
+}
+
+/**
+ * Riga del pannello di un comune sulla mappa: sul comune che rende compatibile l'operatore dice l'ambito e dove altro
+ * lavora, su un altro suo comune solo dove altro lavora.
+ */
+export function metaVoceMappa(e, comuneVoce, comuni) {
+    if (e.ambito === 'CENTRO_PICUS_A_DISTANZA') return 'A distanza';
+    const principale = !comuneVoce || normalizzaChiaveComune(comuneVoce) === normalizzaChiaveComune(e.comuneCodice);
+    if (!principale) return altriComuniErogatore(e, comuni, comuneVoce);
+    const altri = nomiAltriComuni(e, comuni, e.comuneCodice);
+    return [etichetta(e.ambito), altri.length ? 'lavora anche a ' + ELENCO_COMUNI.format(altri) : '']
+        .filter(Boolean).join(' · ');
+}
 const OPZIONI_LISTA_CANDIDATI = Object.freeze({
     empty: 'Nessun erogatore compatibile al momento.',
     searchLabel: 'Cerca nell’elenco',
@@ -163,8 +190,12 @@ function rigaCandidato(contesto, c, posizioni) {
     nodo.dataset.ambito = e.ambito;
     if (ultimo) nodo.dataset.esito = ultimo.esito;
     nodo.dataset.comuneChiave = remoto ? '__remoto__' : normalizzaChiaveComune(e.comuneCodice);
+    // La mappa filtra l'elenco su ogni comune in cui l'operatore lavora, non solo su quello principale.
+    nodo.dataset.comuniChiavi = remoto ? '__remoto__' : chiaviComuniErogatore(e).join(' ');
     const testo = elemento('div', null, 'erogatore-testo');
     testo.append(elemento('strong', e.nomeVisualizzato), elemento('p', luogoErogatore(e, comuni), 'erogatore-luogo'));
+    const altrove = remoto ? '' : altriComuniErogatore(e, comuni);
+    if (altrove) testo.append(elemento('p', altrove, 'erogatore-luogo erogatore-altri-comuni'));
     if (remoto && localiDaValutare && !solaLettura) {
         testo.append(elemento('p', 'Si sblocca dopo aver sentito gli erogatori locali.', 'erogatore-nota'));
     }
@@ -192,8 +223,8 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
         candidati,
         contatti,
         posizioniOptPronte: posizioniOpt,
-        descriviCandidato: ({ candidato: c, ultimo }) => ({
-            meta: c.erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA' ? 'A distanza' : etichetta(c.erogatore.ambito),
+        descriviCandidato: ({ candidato: c, ultimo, comuneVoce }) => ({
+            meta: metaVoceMappa(c.erogatore, comuneVoce, contesto.comuni),
             esito: ultimo?.esito,
             testoEsito: ultimo ? etichettaDiAttesa(ultimo) || ESITI_RIGA[ultimo.esito] || etichetta(ultimo.esito) : ''
         }),
@@ -204,7 +235,7 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
         },
         onSelezionaComune: chiave => {
             if (!boxCandidati) return;
-            renderList(boxCandidati, chiave ? righe.filter(r => r.dataset.comuneChiave === chiave) : righe, {
+            renderList(boxCandidati, chiave ? righe.filter(r => r.dataset.comuniChiavi.split(' ').includes(chiave)) : righe, {
                 ...OPZIONI_LISTA_CANDIDATI,
                 empty: chiave ? 'Nessun erogatore in questo comune.' : OPZIONI_LISTA_CANDIDATI.empty
             });

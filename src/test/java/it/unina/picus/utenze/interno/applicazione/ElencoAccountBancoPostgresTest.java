@@ -116,6 +116,42 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, una volta sola")
+    void ricercaPerComuneDiLavoro() {
+        dati.comuniDiLavoro(anna, "portici", "pozzuoli");
+
+        assertThat(id(cerca("portici"))).containsExactly(mensa, anna);
+        assertThat(id(cerca("pozzuoli"))).containsExactly(anna, luca);
+        assertThat(id(cerca("Anna Pozzuoli"))).containsExactly(anna);
+        assertThat(cerca("pozzuoli").totale()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Il pannello legge i comuni di lavoro degli operatori per nome, in ordine alfabetico")
+    void altriComuniPerNome() {
+        dati.comuniDiLavoro(anna, "pozzuoli", "portici");
+
+        assertThat(elenco.altriComuni(Set.of(anna, luca, mensa)))
+                .containsExactly(Map.entry(anna, List.of("Portici", "Pozzuoli")));
+        assertThat(elenco.altriComuni(Set.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Oltre cinque anni dalla revoca i comuni di lavoro non si leggono né si cercano; entro i cinque anni sì")
+    void comuniDiLavoroConLaConservazione() {
+        dati.comuniDiLavoro(luca, "portici");
+        dati.comuniDiLavoro(anna, "pozzuoli");
+        revocatoDa(luca, 6);
+        revocatoDa(anna, 4);
+
+        assertThat(elenco.altriComuni(Set.of(anna, luca))).containsExactly(Map.entry(anna, List.of("Pozzuoli")));
+        assertThat(id(cerca("portici"))).as("il comune di lavoro scaduto non trova Luca").containsExactly(mensa);
+        assertThat(id(cerca("pozzuoli"))).as("Anna per il comune di lavoro, Luca per quello del Banco")
+                .containsExactly(anna, luca);
+        assertThat(cerca("portici").totale()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Ogni parola deve comparire in un campo della riga, anche in campi diversi, senza maiuscole né accenti")
     void piuParoleSenzaAccenti() {
         UUID giulia = dati.operatore("Giulia Róssi", "INTERNO_BANCO", "napoli", false);
@@ -313,6 +349,14 @@ class ElencoAccountBancoPostgresTest {
 
     private Pagina<AccountAmministrativo> cerca(String testo) {
         return elenco.cerca(new RicercaAccount(testo, null, null, Paginazione.PRIMA));
+    }
+
+    /** Account revocato da tanti anni quanti indicati, come se la revoca fosse avvenuta allora. */
+    private void revocatoDa(UUID account, int anni) {
+        Instant revoca = Instant.now().atZone(java.time.ZoneOffset.UTC).minusYears(anni).toInstant()
+                .truncatedTo(ChronoUnit.SECONDS);
+        jdbc.update("update utenze_account set stato = 'REVOCATO', revocato_il = ? where id = ?",
+                Timestamp.from(revoca), account);
     }
 
     private static List<UUID> id(Pagina<AccountAmministrativo> pagina) {

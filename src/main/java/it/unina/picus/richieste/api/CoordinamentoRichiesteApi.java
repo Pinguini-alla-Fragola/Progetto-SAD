@@ -62,8 +62,9 @@ public interface CoordinamentoRichiesteApi {
      * @throws SecurityException se l'attore non è il Banco
      * @throws NoSuchElementException se la pratica non esiste
      * @throws IllegalArgumentException se l'opzione scelta non è compatibile
-     * @throws IllegalStateException se la richiesta non è Presa in carico, un contatto è già in attesa
-     *                               o il Banco ha ritirato un contatto con lo stesso erogatore
+     * @throws IllegalStateException se la richiesta non è Presa in carico, un contatto è già in attesa,
+     *                               il Banco ha ritirato un contatto con lo stesso erogatore
+     *                               o l'erogatore non è più abilitato per l'opzione scelta
      */
     ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoContatto ambito);
