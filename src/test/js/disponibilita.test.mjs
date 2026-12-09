@@ -18,7 +18,7 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
     const pulsanti = ['btnDisponibile', 'btnNonDisponibile'].map((id, i) => {
         const pulsante = nodo(id);
         pulsante.dataset.disponibile = String(i === 0);
-        pulsante.textContent = i === 0 ? 'Conferma la disponibilità' : 'Comunica indisponibilità';
+        pulsante.textContent = i === 0 ? 'Sono disponibile' : 'Non disponibile';
         pulsante.disabled = false;
         return pulsante;
     });
@@ -69,6 +69,12 @@ for (const disponibile of [true, false]) {
         assert.equal(ui.nodo('attesa-assegnazione').hidden, !disponibile);
         assert.equal(ui.nodo('assegnazione-contatto').hidden, true);
         assert.match(ui.nodo('testo-esito').textContent, disponibile ? /disponibilità al Banco/ : /indisponibilità/);
+        assert.equal(ui.nodo('passo-contatto').textContent,
+            disponibile ? 'Hai dato la tua disponibilità.' : 'Hai detto che non puoi erogare la misura.');
+        assert.equal(ui.nodo('fascia-contatto').className, 'pratica-passo pratica-passo-neutro');
+        assert.equal(ui.nodo('appuntamento-contatto').hidden, !disponibile, 'il tagliando provvisorio resta solo a chi è disponibile');
+        assert.equal(ui.nodo('passi-richiesta').hidden, !disponibile);
+        assert.equal(ui.nodo('esito-contatto').textContent, disponibile ? 'Disponibile' : 'Non disponibile');
     });
 
     test(`una risposta ${disponibile ? 'positiva' : 'negativa'} già salvata conserva il riscontro senza spostare il focus`, async t => {
@@ -82,6 +88,9 @@ for (const disponibile of [true, false]) {
 
 test('un errore di invio conserva la possibilità di rispondere e porta il focus all’errore', async t => {
     const ui = await schermata(t, 'IN_ATTESA', { errorePost: true });
+    assert.equal(ui.nodo('esito-contatto').textContent, 'Da dare');
+    assert.equal(ui.nodo('passo-contatto').textContent, 'Il Banco ti chiede se puoi erogare questa misura.');
+    assert.equal(ui.nodo('fascia-contatto').className, 'pratica-passo');
     await ui.invia(true);
     assert.equal(ui.nodo('errore-contatto').hidden, false);
     assert.equal(ui.nodo('messaggio-conferma').hidden, true);
@@ -89,7 +98,7 @@ test('un errore di invio conserva la possibilità di rispondere e porta il focus
     assert.equal(ui.documento.activeElement, ui.nodo('errore-contatto'));
     assert.ok(ui.pulsanti.every(p => !p.disabled));
     assert.equal(ui.nodo('sezione-azioni').attributi['aria-busy'], undefined);
-    assert.equal(ui.pulsanti[0].textContent, 'Conferma la disponibilità');
+    assert.equal(ui.pulsanti[0].textContent, 'Sono disponibile');
 });
 
 test('una richiesta assegnata mostra il collegamento alla pratica al posto dell’attesa', async t => {
@@ -98,6 +107,11 @@ test('una richiesta assegnata mostra il collegamento alla pratica al posto dell�
     assert.equal(ui.nodo('assegnazione-contatto').hidden, false);
     assert.equal(ui.nodo('attesa-assegnazione').hidden, true);
     assert.equal(ui.nodo('link-pratica-assegnata').href, '/richieste/richiesta?da=assegnazioni');
+    assert.equal(ui.nodo('passo-contatto').textContent, 'Il Banco ti ha assegnato la richiesta.');
+    assert.equal(ui.nodo('fascia-contatto').className, 'pratica-passo pratica-passo-fatto');
+    assert.equal(ui.nodo('segno-contatto').attributi.href, '/img/icons.svg#check');
+    assert.equal(ui.nodo('appuntamento-contatto').hidden, true, 'il tagliando vero sta nella pagina della richiesta');
+    assert.equal(ui.nodo('passi-richiesta').hidden, true);
 });
 
 test('un dettaglio non consultabile conferma la disponibilità senza dedurre lo stato della pratica', async t => {
@@ -109,11 +123,12 @@ test('un dettaglio non consultabile conferma la disponibilità senza dedurre lo 
 
 test('un contatto storico in attesa a pratica chiusa mostra il riepilogo senza permettere una risposta', async t => {
     const ui = await schermata(t, 'IN_ATTESA', { rispondibile: false });
-    assert.equal(ui.nodo('dati-contatto').hidden, false);
     assert.equal(ui.nodo('sezione-azioni').hidden, true);
     assert.equal(ui.nodo('messaggio-conferma').hidden, true);
     assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
-    assert.equal(ui.nodo('comune-intervento').textContent, 'Napoli');
+    assert.equal(ui.nodo('passo-contatto').textContent, 'Questo contatto non è più aperto alle risposte.');
+    assert.equal(ui.nodo('appuntamento-contatto').hidden, true);
+    assert.equal(ui.nodo('passi-richiesta').hidden, true);
 });
 
 test('un contatto ritirato dal Banco lo dice e non permette una risposta', async t => {
