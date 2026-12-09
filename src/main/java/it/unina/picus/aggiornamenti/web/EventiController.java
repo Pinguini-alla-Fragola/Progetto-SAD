@@ -1,5 +1,6 @@
 package it.unina.picus.aggiornamenti.web;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -43,12 +44,12 @@ class EventiController {
 
     @GetMapping(path = PERCORSO, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     ResponseEntity<SseEmitter> apri(IdentitaAutenticata identita, HttpSession sessione,
-            @RequestHeader(name = "Last-Event-ID", required = false) String ultimoEvento) {
+            @RequestHeader(name = "Last-Event-ID", required = false) String ultimoEvento) throws IOException {
         if (CanaleSse.SOSTITUITO.equals(ultimoEvento)) {
             return ResponseEntity.noContent().build();
         }
         SseEmitter emitter = new SseEmitter(durata.toMillis());
-        Optional<Connessione> aperta = registro.apri(identita, sessione, new CanaleSse(emitter));
+        Optional<Connessione> aperta = registro.apri(identita, sessione, CanaleSse.aperto(emitter));
         if (aperta.isEmpty()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .header(HttpHeaders.RETRY_AFTER, RIPROVA_DOPO).build();

@@ -301,7 +301,9 @@ sul codice di stato e mostrare lo stesso messaggio nei due casi.
 ## Aggiornamenti automatici
 
 `GET /api/eventi` apre il flusso SSE degli aggiornamenti
-([ADR-011](adr/ADR-011-aggiornamenti-sse.md)). Gli eventi sono:
+([ADR-011](adr/ADR-011-aggiornamenti-sse.md)). Il flusso comincia con il
+commento `:flusso aperto`, che il browser ignora: con lui partono subito le
+intestazioni, dal thread della richiesta. Gli eventi sono:
 
 - `pronto`, appena il flusso è aperto: il browser rilegge quello che mostra;
 - `richieste`, `contatti`, `notifiche` e `comunicazioni`, con il dato

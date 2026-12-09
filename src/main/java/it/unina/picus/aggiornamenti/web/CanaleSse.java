@@ -12,10 +12,10 @@ import it.unina.picus.aggiornamenti.interno.applicazione.Canale;
 import it.unina.picus.aggiornamenti.interno.applicazione.Messaggio;
 
 /**
- * Scrive gli eventi come SSE. Il dato è sempre un oggetto JSON, {@code {}} oppure {@code {"id":"…"}}: un evento
- * senza dati non arriverebbe al browser. {@code pronto} porta anche l'attesa prima della riconnessione automatica;
- * {@code sostituito} porta l'id {@value #SOSTITUITO}, che il browser rimanda in {@code Last-Event-ID} se prova
- * comunque a ricollegarsi.
+ * Scrive gli eventi come SSE. Il flusso comincia con un commento, che il browser ignora, poi arrivano gli eventi. Il
+ * dato è sempre un oggetto JSON, {@code {}} oppure {@code {"id":"…"}}: un evento senza dati non arriverebbe al
+ * browser. {@code pronto} porta anche l'attesa prima della riconnessione automatica; {@code sostituito} porta l'id
+ * {@value #SOSTITUITO}, che il browser rimanda in {@code Last-Event-ID} se prova comunque a ricollegarsi.
  */
 final class CanaleSse implements Canale {
 
@@ -26,10 +26,29 @@ final class CanaleSse implements Canale {
 
     private static final Duration RICONNESSIONE = Duration.ofSeconds(2);
 
+    /** Testo del commento che apre il flusso. */
+    static final String APERTURA = "flusso aperto";
+
     private final SseEmitter emitter;
 
     CanaleSse(SseEmitter emitter) {
         this.emitter = emitter;
+    }
+
+    /**
+     * Canale con il commento di apertura già in coda. Va creato dal thread della richiesta, prima di restituire
+     * l'emitter: Spring scrive allora il commento quando collega l'emitter alla risposta, sullo stesso thread, e
+     * con lui partono le intestazioni. Gli eventi successivi arrivano dai thread degli invii mentre la richiesta
+     * attraversa ancora i filtri, e Spring Security scrive le sue intestazioni proprio all'uscita: così quei thread
+     * scrivono solo il corpo e non toccano le intestazioni, che Tomcat non protegge da accessi concorrenti.
+     *
+     * @param emitter emitter non ancora restituito a Spring
+     * @return il canale verso il browser
+     * @throws IOException se l'emitter non accetta il commento
+     */
+    static CanaleSse aperto(SseEmitter emitter) throws IOException {
+        emitter.send(SseEmitter.event().comment(APERTURA));
+        return new CanaleSse(emitter);
     }
 
     @Override
