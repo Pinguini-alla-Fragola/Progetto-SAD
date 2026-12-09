@@ -298,6 +298,80 @@ test('un errore sui comuni va accanto al campo per aggiungere e i comuni restano
     assert.equal(globalThis.document.activeElement, c.testo);
 });
 
+test('salvare solo il nome non rimanda i comuni: quelli aggiunti da un’altra scheda restano', async t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p);
+    const chiamate = [];
+    collegaProfiloOperatore(p.doc, {
+        collegaComune: c.collegaComune,
+        api: async (url, opzioni) => {
+            chiamate.push(opzioni.body);
+            return {
+                nome: 'Maria', cognome: 'Bianchi',
+                altriComuni: [{ codice: 'ercolano', nome: 'Ercolano' }, { codice: 'portici', nome: 'Portici' }]
+            };
+        }
+    });
+    p.campi.cognome.value = 'Bianchi';
+    // Aggiunto e poi tolto: i comuni sono di nuovo quelli letti.
+    c.scegli('pozzuoli');
+    c.togli('pozzuoli');
+
+    await p.modulo.dispatch('submit');
+
+    assert.deepEqual(chiamate, [{ nome: 'Maria', cognome: 'Bianchi' }]);
+    assert.deepEqual(c.codici(), ['napoli', 'ercolano', 'portici'], 'si vedono i comuni salvati sul server');
+});
+
+test('togliere tutti i comuni manda una lista vuota', async t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p);
+    const chiamate = [];
+    collegaProfiloOperatore(p.doc, {
+        collegaComune: c.collegaComune,
+        api: async (url, opzioni) => {
+            chiamate.push(opzioni.body);
+            return { nome: 'Maria', cognome: 'Rossi', altriComuni: [] };
+        }
+    });
+    c.togli('portici');
+
+    await p.modulo.dispatch('submit');
+
+    assert.deepEqual(chiamate, [{ nome: 'Maria', cognome: 'Rossi', comuni: [] }]);
+    assert.deepEqual(c.codici(), ['napoli']);
+});
+
+test('dopo un salvataggio i comuni salvati diventano il riferimento; dopo un errore si rimandano', async t => {
+    const p = pagina(t);
+    const c = sezioneComuni(p);
+    const chiamate = [];
+    let risposta = async () => { throw new ErroreHttp(503, { messaggio: 'Servizio non disponibile' }); };
+    collegaProfiloOperatore(p.doc, {
+        collegaComune: c.collegaComune,
+        api: async (url, opzioni) => {
+            chiamate.push(opzioni.body);
+            return risposta();
+        }
+    });
+    c.scegli('ercolano');
+
+    await p.modulo.dispatch('submit');
+    risposta = async () => ({
+        nome: 'Maria', cognome: 'Rossi',
+        altriComuni: [{ codice: 'ercolano', nome: 'Ercolano' }, { codice: 'portici', nome: 'Portici' }]
+    });
+    await p.modulo.dispatch('submit');
+    p.campi.nome.value = 'Maria Rosa';
+    await p.modulo.dispatch('submit');
+
+    assert.deepEqual(chiamate, [
+        { nome: 'Maria', cognome: 'Rossi', comuni: ['portici', 'ercolano'] },
+        { nome: 'Maria', cognome: 'Rossi', comuni: ['portici', 'ercolano'] },
+        { nome: 'Maria Rosa', cognome: 'Rossi' }
+    ]);
+});
+
 test(`con ${MASSIMO_COMUNI} comuni aggiunti il campo si ferma e dice come aggiungerne un altro`, t => {
     const p = pagina(t);
     const catalogo = ['napoli', ...Array.from({ length: MASSIMO_COMUNI + 1 }, (_, i) => 'c' + i)];
