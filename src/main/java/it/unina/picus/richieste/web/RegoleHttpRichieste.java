@@ -9,7 +9,7 @@ import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli dei percorsi di richieste: invio della OPT, coordinamento, archivio e privacy del Banco, risposte ai contatti
- * e proposte di appuntamento tra Banco ed erogatori.
+ * e proposte di appuntamento tra Banco ed erogatori, calendario degli appuntamenti di OPT e operatori.
  */
 @Component
 class RegoleHttpRichieste implements RegoleHttpModulo {
@@ -19,6 +19,7 @@ class RegoleHttpRichieste implements RegoleHttpModulo {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
                 .requestMatchers(HttpMethod.GET, "/api/richieste/mie", "/api/richieste/modulo").hasRole("OPT")
+                .requestMatchers(HttpMethod.GET, "/api/richieste/appuntamenti").hasAnyRole("OPT", "OPERATORE")
                 .requestMatchers("/api/richieste/privacy").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita", "/api/contatti-disponibilita/*")
                         .hasAnyRole("OPT", "OPERATORE")

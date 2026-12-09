@@ -14,6 +14,7 @@
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
+    <link rel="stylesheet" th:href="@{/css/calendario.css}">
     <script th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="opt" th:attr="data-utente=${utente.id}">
@@ -36,8 +37,11 @@
     </nav>
     <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
-        <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
+        <header class="area-intro"><h1 id="workspace-title">Calendario</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
+        <section class="area-panel" id="calendario" tabindex="-1" aria-label="Calendario">
+            <div th:replace="~{fragments/calendario :: calendario(true)}"></div>
+        </section>
         <section class="area-panel" id="richieste" tabindex="-1" aria-label="Richieste">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Richieste organizzazione">
                 <button type="button" role="tab" id="richieste-tab-mie" aria-controls="richieste-view-mie" aria-selected="true" tabindex="0" data-vista="mie">Richieste inviate</button>

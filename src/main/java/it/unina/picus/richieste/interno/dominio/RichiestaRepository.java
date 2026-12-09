@@ -180,4 +180,15 @@ public interface RichiestaRepository {
      * Annullata, anche a zero.
      */
     Map<StatoRichiesta, Long> contaArchivioPerEsito(FiltroArchivio filtro);
+
+    /**
+     * Legge le pratiche Confermate con l'appuntamento nel periodo che l'account eroga oppure ha inviato, in ordine di
+     * data e ora dell'accordo con l'identificativo come spareggio.
+     *
+     * @param accountId erogatore assegnato oppure OPT titolare
+     * @param dal primo istante compreso
+     * @param al istante escluso, successivo a {@code dal}
+     * @return pratiche con l'accordo nel periodo
+     */
+    List<RichiestaDiMisura> confermateConAppuntamento(UUID accountId, Instant dal, Instant al);
 }
