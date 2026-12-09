@@ -54,7 +54,7 @@ stato:
       url-health: "${STATO_RENDICONTAZIONE_URL:http://picus-webapp:8080/actuator/health}"
       essenziale: false
     - id: oscuratore
-      nome: Oscuratore
+      nome: Oscuramento dati personali
       url-health: "${STATO_OSCURATORE_URL:http://picus-oscuramento:5005/health}"
       essenziale: false
     - id: posta

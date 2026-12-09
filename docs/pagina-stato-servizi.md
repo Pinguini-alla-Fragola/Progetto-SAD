@@ -324,7 +324,7 @@ chi produce il file.
 | `riepilogo` | `OPERATIVO`, `DEGRADATO`, `GUASTO_PARZIALE`, `INTERRUZIONE`, `MANUTENZIONE`, `RILEVAZIONE_SCADUTA` |
 | `ultimaRilevazione` | Istante dell'ultimo ciclo di rilevazione. La chiave è presente con valore `null` prima del primo ciclo completato. |
 | `validoFinoA` | Istante fino al quale vale la rilevazione. La chiave è presente con valore `null` prima del primo ciclo completato. |
-| `componenti[].id`, `componenti[].nome` | Identificativo stabile e nome mostrato nella pagina. Per il servizio di oscuramento dei dati personali (RizzoPII), la configurazione predefinita usa l'identificativo `oscuratore` e il nome «Oscuratore». |
+| `componenti[].id`, `componenti[].nome` | Identificativo stabile e nome mostrato nella pagina. Il componente `oscuratore` ha il nome pubblico «Oscuramento dati personali», che identifica la funzione anche se cambia il modello utilizzato. |
 | `componenti[].stato` | `OPERATIVO`, `DEGRADATO`, `NON_DISPONIBILE`, `IN_MANUTENZIONE`, `SCONOSCIUTO` |
 | `componenti[].rilevatoIl` | Istante della rilevazione del singolo componente. La chiave è presente con valore `null` prima della prima rilevazione. |
 | `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
