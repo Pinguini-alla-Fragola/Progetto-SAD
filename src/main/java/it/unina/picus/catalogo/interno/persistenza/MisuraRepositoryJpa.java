@@ -18,8 +18,13 @@ import java.util.Optional;
  * Adattatore JPA/PostgreSQL della porta {@link MisuraRepository}.
  *
  * <p>Applica il pattern GoF <em>Adapter</em> per tradurre le operazioni del dominio su
- * {@link MisuraJpa} mantenendo lock pessimistici in aggiornamento e segnalando le violazioni
- * di unicità del database tramite risultato vuoto.</p>
+ * {@link MisuraJpa} mantenendo lock pessimistici in aggiornamento e segnalando un codice già usato
+ * tramite risultato vuoto.</p>
+ *
+ * <p>Un codice già usato è un esito previsto, non un guasto: la creazione lo lascia all'indice univoco con
+ * {@code on conflict do nothing} e la modifica lo controlla prima di scrivere, così PostgreSQL e Hibernate non
+ * registrano nei log errori di violazione per un conflitto gestito (#211). La violazione resta intercettata
+ * per due modifiche concorrenti verso lo stesso codice.</p>
  */
 @Repository
 public class MisuraRepositoryJpa implements MisuraRepository {
@@ -68,13 +73,26 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         if (misura.id() != null) {
             throw new IllegalArgumentException("Una nuova misura non deve avere un identificativo preesistente");
         }
-        MisuraJpa entita = MisuraJpa.nuova(misura);
-        if (!eseguiConControlloUnicita(() -> {
-            entityManager.persist(entita);
-            entityManager.flush();
-        })) {
+        // Con un'altra creazione dello stesso codice in corso l'inserimento aspetta il suo esito sull'indice:
+        // se è confermata non inserisce nulla, se è annullata inserisce.
+        int inserite = entityManager.createNativeQuery("""
+                        insert into catalogo_misure (codice, nome, descrizione, erogabile_a_distanza, attiva)
+                        values (:codice, :nome, :descrizione, :erogabileADistanza, :attiva)
+                        on conflict do nothing
+                        """)
+                .setParameter("codice", misura.codice())
+                .setParameter("nome", misura.nome())
+                .setParameter("descrizione", misura.descrizione())
+                .setParameter("erogabileADistanza", misura.erogabileADistanza())
+                .setParameter("attiva", misura.attiva())
+                .executeUpdate();
+        if (inserite == 0) {
             return Optional.empty();
         }
+        MisuraJpa entita = entityManager.createQuery("select m from MisuraJpa m where m.codice = :codice",
+                        MisuraJpa.class)
+                .setParameter("codice", misura.codice())
+                .getSingleResult();
         return Optional.of(staccaEConverti(entita));
     }
 
@@ -88,11 +106,24 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         if (entita == null || !LockModeType.PESSIMISTIC_WRITE.equals(entityManager.getLockMode(entita))) {
             throw new IllegalStateException("Aggiornamento senza lock della misura");
         }
+        // Prima di cambiare l'entità: la consultazione scriverebbe la modifica in anticipo.
+        if (codiceUsatoDaAltre(misura)) {
+            return Optional.empty();
+        }
         entita.aggiorna(misura);
         if (!eseguiConControlloUnicita(entityManager::flush)) {
             return Optional.empty();
         }
         return Optional.of(staccaEConverti(entita));
+    }
+
+    private boolean codiceUsatoDaAltre(MisuraDiCatalogo misura) {
+        return entityManager.createQuery("""
+                        select count(m) from MisuraJpa m where lower(m.codice) = lower(:codice) and m.id <> :id
+                        """, Long.class)
+                .setParameter("codice", misura.codice())
+                .setParameter("id", misura.id())
+                .getSingleResult() > 0;
     }
 
     private MisuraDiCatalogo staccaEConverti(MisuraJpa entita) {
