@@ -96,9 +96,12 @@ class FixtureCoordinamento(unittest.TestCase):
 
     def test_volume_inizializzato_senza_marcatore_conserva_i_valori(self):
         prima, applicazione, registrazione, _ = self.parti()
-        # La versione precedente lasciava sempre l'offerta M01 di OPT B, che PICUS non cancella mai.
+        # La versione precedente lasciava sempre un'offerta di OPT B e le misure dell'operatore demo, che PICUS non
+        # cancella mai. Il riconoscimento non dipende dal codice della misura, che il Banco può cambiare.
         self.assertIn("join utenze_account a on a.id = o.opt_id and a.email = 'opt-b@picus.test'", prima)
-        self.assertIn("m.codice = 'M01') as gia_inizializzato", prima)
+        self.assertIn("join utenze_account a on a.id = om.account_id", prima)
+        self.assertIn("a.email = 'operatore@picus.test' and a.ruolo = 'OPERATORE')", prima)
+        self.assertNotIn("codice", prima.split("with stato as")[1])
         self.assertIn("senza_marcatore and not gia_inizializzato as carica_coordinamento", prima)
         self.assertIn("senza_marcatore and gia_inizializzato as registra_volume_esistente", prima)
         for istruzione in ("update ", "raise exception", "catalogo_", "utenze_"):
