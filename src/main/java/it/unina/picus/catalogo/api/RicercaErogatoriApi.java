@@ -23,7 +23,9 @@ public interface RicercaErogatoriApi {
     /**
      * Verifica l'opzione corrente mantenendo le abilitazioni bloccate fino al commit chiamante.
      * Richiede una transazione di scrittura. Ordine: misura, account/profilo/competenza, offerta,
-     * adiacenza; ciascun modulo blocca esclusivamente i dati di propria competenza.
+     * adiacenza; ciascun modulo blocca esclusivamente i dati di propria competenza. L'ambito vale solo se è quello
+     * che la ricerca darebbe adesso: chi lavora anche nel comune della pratica non è più un'opzione da comune
+     * limitrofo. L'opzione a distanza resta indipendente.
      * @param misuraId misura della pratica
      * @param comuneCodice comune della pratica
      * @param accountId erogatore scelto

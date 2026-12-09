@@ -91,7 +91,9 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
         var comuni = p.comuni();
         return switch (ambito) {
             case STESSO_COMUNE -> comuni.contains(codiceCanonico);
-            case COMUNE_LIMITROFO -> comuni.stream().anyMatch(c -> offerta.bloccaAdiacenza(codiceCanonico, c));
+            // Stessa precedenza della ricerca: chi lavora anche nel comune della pratica è un'opzione dello stesso comune.
+            case COMUNE_LIMITROFO -> !comuni.contains(codiceCanonico)
+                    && comuni.stream().anyMatch(c -> offerta.bloccaAdiacenza(codiceCanonico, c));
             case CENTRO_PICUS_A_DISTANZA -> p.centroPicus() && misura.get().erogabileADistanza();
         };
     }
