@@ -5,8 +5,9 @@ name: App desktop e mobile
 # nuovi installer: servono solo quando cambia il codice in app/.
 #
 # - Pull request che tocca app/: costruisce tutto e lascia gli installer come artefatti da provare.
-# - Tag app-vX.Y.Z (numeri da 0 a 99): pubblica la release app-vX.Y.Z e rifà la release fissa
-#   «app-ultima», da cui le app installate controllano e scaricano gli aggiornamenti.
+# - Tag app-vX.Y.Z (numeri da 0 a 99): pubblica la release app-vX.Y.Z e aggiorna la release fissa
+#   «app-ultima», da cui le app installate controllano e scaricano gli aggiornamenti. Il canale si
+#   aggiorna una versione alla volta e mai all'indietro; ogni passo si può rieseguire sullo stesso tag.
 #   L'APK si firma con la chiave del team: secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD (vedi docs/app-desktop-e-mobile.md).
 
@@ -197,8 +198,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android.apk"
 
       # L'impronta va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito e abilita le passkey.
+      # Anche quella dell'APK di prova: aggiunta all'elenco di un ambiente di prova, permette di provare
+      # le passkey prima del rilascio.
       - name: Mostra l'impronta del certificato
-        if: env.RILASCIO == 'true'
         working-directory: ${{ runner.temp }}/android
         run: |
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
@@ -272,7 +274,7 @@ jobs:
           retention-days: 7
 
   release:
-    name: Pubblica le release
+    name: Pubblica la release della versione
     needs: [versione, desktop, android, ios]
     if: needs.versione.outputs.rilascio == 'true'
     runs-on: ubuntu-latest
@@ -319,18 +321,91 @@ jobs:
           PY
           cat versione.json
 
-      - name: Pubblica app-v${{ needs.versione.outputs.versione }} e rifai app-ultima
+      # Rieseguibile sullo stesso tag: se la release esiste già, si ricaricano i file al loro posto.
+      - name: Pubblica app-v${{ needs.versione.outputs.versione }}
         shell: bash
         working-directory: ${{ runner.temp }}/app
+        run: |
+          if gh release view "app-v$VERSIONE" > /dev/null 2>&1; then
+            gh release upload "app-v$VERSIONE" ./* --clobber
+          else
+            gh release create "app-v$VERSIONE" ./* --verify-tag --latest=false \
+              --title "App PICUS $VERSIONE" \
+              --notes "Installer delle app PICUS $VERSIONE. Istruzioni: docs/app-desktop-e-mobile.md."
+          fi
+
+  canale:
+    name: Aggiorna il canale app-ultima
+    needs: [versione, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    # Una promozione alla volta, anche fra tag diversi. Se ne arrivano altre mentre una è in corso,
+    # GitHub tiene in coda solo l'ultima: le versioni intermedie restano nelle loro release.
+    concurrency:
+      group: app-canale-ultima
+      cancel-in-progress: false
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Recupera i file di app-v${{ needs.versione.outputs.versione }}
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: gh release download "app-v$VERSIONE" --dir nuova
+
+      # Un tag più vecchio che finisce dopo uno più nuovo non deve riportare indietro le app.
+      - name: Confronta con la versione già sul canale
+        id: confronto
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          attuale=""
+          if gh release download app-ultima --pattern versione.json --output attuale.json 2> /dev/null; then
+            attuale="$(python3 -c "import json; print(json.load(open('attuale.json'))['versione'])")"
+          fi
+          aggiorna="$(python3 - "$attuale" "$VERSIONE" <<'PY'
+          import sys
+          attuale, nuova = sys.argv[1], sys.argv[2]
+          numeri = lambda v: tuple(int(parte) for parte in v.split('.'))
+          print('true' if not attuale or numeri(nuova) >= numeri(attuale) else 'false')
+          PY
+          )"
+          if [[ "$aggiorna" != true ]]; then
+            echo "::notice::app-ultima ha già la versione $attuale, più recente di $VERSIONE: il canale non cambia."
+          fi
+          echo "aggiorna=$aggiorna" >> "$GITHUB_OUTPUT"
+
+      # I file restano al loro posto mentre si aggiornano: prima gli installer, poi gli indici che
+      # li nominano (latest*.yml, versione.json), infine si tolgono gli installer delle versioni precedenti.
+      - name: Aggiorna app-ultima con la versione ${{ needs.versione.outputs.versione }}
+        if: steps.confronto.outputs.aggiorna == 'true'
+        shell: bash
+        working-directory: ${{ runner.temp }}/nuova
         env:
           COMMIT: ${{ github.sha }}
         run: |
-          note="Installer delle app PICUS $VERSIONE. Istruzioni: docs/app-desktop-e-mobile.md."
-          gh release create "app-v$VERSIONE" ./* --verify-tag --latest=false \
-            --title "App PICUS $VERSIONE" --notes "$note"
-          if gh release view app-ultima > /dev/null 2>&1; then
-            gh release delete app-ultima --cleanup-tag --yes
+          titolo="App PICUS, ultima versione ($VERSIONE)"
+          note="Installer delle app PICUS $VERSIONE. Le app installate si aggiornano da questa release."
+          if ! gh release view app-ultima > /dev/null 2>&1; then
+            gh release create app-ultima ./* --target "$COMMIT" --latest=false --title "$titolo" --notes "$note"
+            exit 0
           fi
-          gh release create app-ultima ./* --target "$COMMIT" --latest=false \
-            --title "App PICUS, ultima versione ($VERSIONE)" \
-            --notes "$note Le app installate si aggiornano da questa release."
+          installer=()
+          indici=()
+          for file in *; do
+            case "$file" in
+              latest*.yml | versione.json) indici+=("$file") ;;
+              *) installer+=("$file") ;;
+            esac
+          done
+          gh release upload app-ultima "${installer[@]}" --clobber
+          gh release upload app-ultima "${indici[@]}" --clobber
+          gh release view app-ultima --json assets --jq '.assets[].name' | while read -r nome; do
+            if [[ ! -e "$nome" ]]; then
+              gh release delete-asset app-ultima "$nome" --yes
+            fi
+          done
+          gh release edit app-ultima --title "$titolo" --notes "$note"
