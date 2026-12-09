@@ -12,10 +12,10 @@ import it.unina.picus.aggiornamenti.interno.applicazione.Canale;
 import it.unina.picus.aggiornamenti.interno.applicazione.Messaggio;
 
 /**
- * Scrive gli eventi come SSE. Il dato è sempre un oggetto JSON, {@code {}} oppure {@code {&quot;id&quot;:&quot;…&quot;}}: un evento
- * senza dati non arriverebbe al browser. {@code pronto} porta anche l'attesa prima della riconnessione automatica;
- * {@code sostituito} porta l'id {@value #SOSTITUITO}, che il browser rimanda in {@code Last-Event-ID} se prova
- * comunque a ricollegarsi.
+ * Scrive gli eventi come SSE. Il flusso comincia con un commento, che il browser ignora, poi arrivano gli eventi. Il
+ * dato è sempre un oggetto JSON, {@code {}} oppure {@code {&quot;id&quot;:&quot;…&quot;}}: un evento senza dati non arriverebbe al
+ * browser. {@code pronto} porta anche l'attesa prima della riconnessione automatica; {@code sostituito} porta l'id
+ * {@value #SOSTITUITO}, che il browser rimanda in {@code Last-Event-ID} se prova comunque a ricollegarsi.
  */
 final class CanaleSse implements Canale {
 
@@ -26,24 +26,43 @@ final class CanaleSse implements Canale {
 
 <span class="fc" id="L27">    private static final Duration RICONNESSIONE = Duration.ofSeconds(2);</span>
 
+    /** Testo del commento che apre il flusso. */
+    static final String APERTURA = &quot;flusso aperto&quot;;
+
     private final SseEmitter emitter;
 
-<span class="fc" id="L31">    CanaleSse(SseEmitter emitter) {</span>
-<span class="fc" id="L32">        this.emitter = emitter;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L34">    CanaleSse(SseEmitter emitter) {</span>
+<span class="fc" id="L35">        this.emitter = emitter;</span>
+<span class="fc" id="L36">    }</span>
+
+    /**
+     * Canale con il commento di apertura già in coda. Va creato dal thread della richiesta, prima di restituire
+     * l'emitter: Spring scrive allora il commento quando collega l'emitter alla risposta, sullo stesso thread, e
+     * con lui partono le intestazioni. Gli eventi successivi arrivano dai thread degli invii mentre la richiesta
+     * attraversa ancora i filtri, e Spring Security scrive le sue intestazioni proprio all'uscita: così quei thread
+     * scrivono solo il corpo e non toccano le intestazioni, che Tomcat non protegge da accessi concorrenti.
+     *
+     * @param emitter emitter non ancora restituito a Spring
+     * @return il canale verso il browser
+     * @throws IOException se l'emitter non accetta il commento
+     */
+    static CanaleSse aperto(SseEmitter emitter) throws IOException {
+<span class="fc" id="L50">        emitter.send(SseEmitter.event().comment(APERTURA));</span>
+<span class="fc" id="L51">        return new CanaleSse(emitter);</span>
+    }
 
     @Override
     public void invia(List&lt;Messaggio&gt; messaggi) throws IOException {
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (Messaggio messaggio : messaggi) {</span>
-<span class="fc" id="L38">            SseEmitter.SseEventBuilder evento = SseEmitter.event().name(messaggio.evento()).data(dati(messaggio));</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (&quot;pronto&quot;.equals(messaggio.evento())) {</span>
-<span class="fc" id="L40">                evento.reconnectTime(RICONNESSIONE.toMillis());</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">            } else if (SOSTITUITO.equals(messaggio.evento())) {</span>
-<span class="fc" id="L42">                evento.id(SOSTITUITO);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        for (Messaggio messaggio : messaggi) {</span>
+<span class="fc" id="L57">            SseEmitter.SseEventBuilder evento = SseEmitter.event().name(messaggio.evento()).data(dati(messaggio));</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">            if (&quot;pronto&quot;.equals(messaggio.evento())) {</span>
+<span class="fc" id="L59">                evento.reconnectTime(RICONNESSIONE.toMillis());</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            } else if (SOSTITUITO.equals(messaggio.evento())) {</span>
+<span class="fc" id="L61">                evento.id(SOSTITUITO);</span>
             }
-<span class="fc" id="L44">            emitter.send(evento);</span>
-<span class="fc" id="L45">        }</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L63">            emitter.send(evento);</span>
+<span class="fc" id="L64">        }</span>
+<span class="fc" id="L65">    }</span>
 
     /**
      * Chiude il flusso. Se il browser si è scollegato proprio ora, Tomcat ha già chiuso la richiesta per errore e
@@ -52,14 +71,14 @@ final class CanaleSse implements Canale {
     @Override
     public void chiudi() {
         try {
-<span class="fc" id="L55">            emitter.complete();</span>
-<span class="fc" id="L56">        } catch (IllegalStateException richiestaGiaChiusa) {</span>
-<span class="fc" id="L57">            LOG.debug(&quot;Flusso degli aggiornamenti già chiuso dal server&quot;, richiestaGiaChiusa);</span>
-<span class="fc" id="L58">        }</span>
-<span class="fc" id="L59">    }</span>
+<span class="fc" id="L74">            emitter.complete();</span>
+<span class="fc" id="L75">        } catch (IllegalStateException richiestaGiaChiusa) {</span>
+<span class="fc" id="L76">            LOG.debug(&quot;Flusso degli aggiornamenti già chiuso dal server&quot;, richiestaGiaChiusa);</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">    }</span>
 
     private static String dati(Messaggio messaggio) {
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        return messaggio.risorsaId() == null ? &quot;{}&quot; : &quot;{\&quot;id\&quot;:\&quot;&quot; + messaggio.risorsaId() + &quot;\&quot;}&quot;;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        return messaggio.risorsaId() == null ? &quot;{}&quot; : &quot;{\&quot;id\&quot;:\&quot;&quot; + messaggio.risorsaId() + &quot;\&quot;}&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

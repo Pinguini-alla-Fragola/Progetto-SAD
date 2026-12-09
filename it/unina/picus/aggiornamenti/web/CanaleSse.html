@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#SOSTITUITO" tabindex="0">SOSTITUITO</a></li>
+<li><a href="#APERTURA" tabindex="0">APERTURA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -72,6 +73,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#aperto(org.springframework.web.servlet.mvc.method.annotation.SseEmitter)" tabindex="0">aperto(SseEmitter)</a></li>
 <li><a href="#invia(java.util.List)" tabindex="0">invia(List)</a></li>
 <li><a href="#chiudi()" tabindex="0">chiudi()</a></li>
 </ol>
@@ -96,10 +98,10 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">CanaleSse</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../interno/applicazione/Canale.html" title="interface in it.unina.picus.aggiornamenti.interno.applicazione">Canale</a></span></div>
-<div class="block">Scrive gli eventi come SSE. Il dato è sempre un oggetto JSON, <code>{}</code> oppure <code>{"id":"…"}</code>: un evento
-senza dati non arriverebbe al browser. <code>pronto</code> porta anche l'attesa prima della riconnessione automatica;
-<code>sostituito</code> porta l'id <a href="#SOSTITUITO">"sostituito"</a>, che il browser rimanda in <code>Last-Event-ID</code> se prova
-comunque a ricollegarsi.</div>
+<div class="block">Scrive gli eventi come SSE. Il flusso comincia con un commento, che il browser ignora, poi arrivano gli eventi. Il
+dato è sempre un oggetto JSON, <code>{}</code> oppure <code>{"id":"…"}</code>: un evento senza dati non arriverebbe al
+browser. <code>pronto</code> porta anche l'attesa prima della riconnessione automatica; <code>sostituito</code> porta l'id
+<a href="#SOSTITUITO">"sostituito"</a>, che il browser rimanda in <code>Last-Event-ID</code> se prova comunque a ricollegarsi.</div>
 </div>
 </section>
 <section class="summary">
@@ -114,8 +116,13 @@ comunque a ricollegarsi.</div>
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#SOSTITUITO" class="member-name-link">SOSTITUITO</a></code></div>
+<div class="col-second even-row-color"><code><a href="#APERTURA" class="member-name-link">APERTURA</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Testo del commento che apre il flusso.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#SOSTITUITO" class="member-name-link">SOSTITUITO</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Id di <code>sostituito</code>: la riconnessione che lo rimanda riceve 204 e il browser smette di provare.</div>
 </div>
 </div>
@@ -139,20 +146,25 @@ comunque a ricollegarsi.</div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudi()" class="member-name-link">chiudi</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Chiude il flusso.</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="CanaleSse.html" title="class in it.unina.picus.aggiornamenti.web">CanaleSse</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#aperto(org.springframework.web.servlet.mvc.method.annotation.SseEmitter)" class="member-name-link">aperto</a><wbr>(org.springframework.web.servlet.mvc.method.annotation.SseEmitter&nbsp;emitter)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Canale con il commento di apertura già in coda.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(java.util.List)" class="member-name-link">invia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/applicazione/Messaggio.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Messaggio</a>&gt;&nbsp;messaggi)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudi()" class="member-name-link">chiudi</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Chiude il flusso.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(java.util.List)" class="member-name-link">invia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/applicazione/Messaggio.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Messaggio</a>&gt;&nbsp;messaggi)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Scrive gli eventi nell'ordine dato e li fa partire subito.</div>
 </div>
 </div>
@@ -189,6 +201,23 @@ comunque a ricollegarsi.</div>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="APERTURA">
+<h3>APERTURA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">APERTURA</span></div>
+<div class="block">Testo del commento che apre il flusso.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.aggiornamenti.web.CanaleSse.APERTURA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -213,6 +242,28 @@ comunque a ricollegarsi.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="aperto(org.springframework.web.servlet.mvc.method.annotation.SseEmitter)">
+<h3>aperto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="CanaleSse.html" title="class in it.unina.picus.aggiornamenti.web">CanaleSse</a></span>&nbsp;<span class="element-name">aperto</span><wbr><span class="parameters">(org.springframework.web.servlet.mvc.method.annotation.SseEmitter&nbsp;emitter)</span>
+                 throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Canale con il commento di apertura già in coda. Va creato dal thread della richiesta, prima di restituire
+l'emitter: Spring scrive allora il commento quando collega l'emitter alla risposta, sullo stesso thread, e
+con lui partono le intestazioni. Gli eventi successivi arrivano dai thread degli invii mentre la richiesta
+attraversa ancora i filtri, e Spring Security scrive le sue intestazioni proprio all'uscita: così quei thread
+scrivono solo il corpo e non toccano le intestazioni, che Tomcat non protegge da accessi concorrenti.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>emitter</code> - emitter non ancora restituito a Spring</dd>
+<dt>Returns:</dt>
+<dd>il canale verso il browser</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - se l'emitter non accetta il commento</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="invia(java.util.List)">
 <h3>invia</h3>
