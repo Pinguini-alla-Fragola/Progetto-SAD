@@ -12,7 +12,7 @@ const ORA = new Date('2026-12-08T10:00:00Z');
 const OPT_DA_ATTIVARE = {
     id: 'opt-1', nome: 'OPT Alfa', email: 'alfa@picus.test', comune: 'Napoli', riferimento: 'OPT-01', ruolo: 'OPT',
     stato: 'IN_ATTESA_DI_ATTIVAZIONE', referente: 'Anna Bianchi', referenteTelefono: '081 555 0101',
-    referenteEmail: 'avvisi@alfa.test', creatoIl: '2026-12-01T08:30:00Z', creatoDa: 'Banco Napoli',
+    creatoIl: '2026-12-01T08:30:00Z', creatoDa: 'Banco Napoli',
     invitoInviatoIl: '2026-12-05T08:12:00Z', invitoScadenza: '2026-12-12T08:12:00Z'
 };
 const OPERATORE_ATTIVO = {
@@ -188,8 +188,8 @@ test('il dettaglio di una OPT da attivare: fatti, link inviato e scadenza, refer
     const dati = Object.fromEntries(pannello.querySelectorAll('.pannello-dati div')
         .map(coppia => [coppia.querySelector('dt').textContent, coppia.querySelector('dd').textContent]));
     assert.deepEqual(dati, {
-        Referente: 'Anna Bianchi', 'Telefono del referente': '081 555 0101', 'Email del referente': 'avvisi@alfa.test',
-        'Creato da': 'Banco Napoli', 'Creato il': '1 dic 2026'
+        Referente: 'Anna Bianchi', 'Telefono del referente': '081 555 0101', 'Creato da': 'Banco Napoli',
+        'Creato il': '1 dic 2026'
     });
     assert.ok(ui.pulsante('Modifica'), 'l’email di accesso si cambia da qui');
     assert.ok(ui.pulsante('Revoca'));
@@ -211,7 +211,7 @@ test('il dettaglio di un operatore non ha i dati del referente né il rinvio del
 });
 
 test('il dettaglio di una OPT senza referente non mostra voci vuote', async t => {
-    const senzaProfilo = { ...OPT_DA_ATTIVARE, referente: undefined, referenteTelefono: undefined, referenteEmail: undefined };
+    const senzaProfilo = { ...OPT_DA_ATTIVARE, referente: undefined, referenteTelefono: undefined };
     const ui = prepara(t, { righe: [senzaProfilo] });
     await ui.apriRiga('opt-1');
 

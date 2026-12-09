@@ -161,7 +161,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         // AC1: conferma a video e un solo link inviato all'indirizzo dell'account, con il suo nome
         MvcResult richiesta = richiediRecupero(account.email());
         assertEquals(200, richiesta.getResponse().getStatus());
-        assertEquals(RecuperoPasswordController.MESSAGGIO_CONFERMA, messaggio(richiesta));
+        assertEquals("Richiesta inviata con successo. Il link vale 15 minuti.", messaggio(richiesta));
         attendiElaborazioni();
         List<PostaFinta.Email> ricevute = posta.inviateA(account.email());
         assertEquals(1, ricevute.size());

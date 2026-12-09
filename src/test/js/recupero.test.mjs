@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 // cambio riuscito, link non più valido con invito a una nuova richiesta, password da correggere sul campo. Il DOM è
 // finto e scritto a mano; fetch è sostituito per rispondere come il backend.
 
-const CONFERMA = "Se l'indirizzo corrisponde a un account attivo, riceverai un link per scegliere una nuova password. Il link vale 15 minuti.";
+const CONFERMA = 'Richiesta inviata con successo. Il link vale 15 minuti.';
+const NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
 const LINK_NON_VALIDO = 'Il link non è valido, è scaduto oppure è già stato utilizzato. Richiedine uno nuovo.';
 const VERIFICA = '/api/auth/recupera/verifica';
 const CAMBIO = '/api/auth/recupera/conferma';
@@ -19,6 +20,11 @@ class Elemento {
         this.attributi = {};
         this.ascoltatori = {};
         this.messoAFuoco = 0;
+        const classi = new Set();
+        this.classList = {
+            toggle: (nome, forza = !classi.has(nome)) => (forza ? classi.add(nome) : classi.delete(nome), forza),
+            contains: nome => classi.has(nome)
+        };
         Object.assign(this, proprieta);
     }
 
@@ -154,16 +160,69 @@ test('richiesta del link: invia l\'email con il token CSRF e mostra la conferma 
     assert.equal(p.richiesta.pulsante.disabled, false);
 });
 
-test('richiesta del link oltre il limite: messaggio dedicato e nessun reset del modulo', async t => {
+test('richiesta del link oltre il limite: messaggio dedicato in rosso e nessun reset del modulo', async t => {
     formDataFinto(t, { email: 'utente@picus.test' });
     const p = pagina();
     await caricaPagina(t, p.elementi, () => Response.json({ messaggio: 'dal server' }, { status: 429 }));
 
     await invia(p.richiesta);
 
-    assert.equal(p.esito.textContent, 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.');
+    assert.equal(p.esito.textContent,
+        'Richiesta non inviata: hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.');
+    assert.equal(p.esito.classList.contains('picus-errore'), true);
     assert.equal(p.richiesta.azzerato, undefined);
     assert.equal(p.richiesta.pulsante.disabled, false);
+});
+
+for (const [caso, risposta, atteso] of [
+    ['servizio occupato (503)', () => Response.json({ messaggio: 'Il servizio è occupato.' }, { status: 503 }), NON_INVIATA],
+    ['errore del server (500)', () => Response.json({}, { status: 500 }), NON_INVIATA],
+    ['connessione assente', () => { throw new TypeError('Failed to fetch'); }, NON_INVIATA],
+    ['email rifiutata dal server (400)',
+        () => Response.json({ messaggio: 'Inserisci un indirizzo email valido.' }, { status: 400 }),
+        'Inserisci un indirizzo email valido.']
+]) {
+    test(`richiesta del link non partita, ${caso}: lo dice in rosso e si può riprovare`, async t => {
+        formDataFinto(t, { email: 'utente@picus.test' });
+        const p = pagina();
+        await caricaPagina(t, p.elementi, risposta);
+
+        await invia(p.richiesta);
+
+        assert.equal(p.esito.textContent, atteso);
+        assert.equal(p.esito.classList.contains('picus-errore'), true);
+        assert.equal(p.richiesta.azzerato, undefined);
+        assert.equal(p.richiesta.pulsante.disabled, false);
+    });
+}
+
+test('dopo una richiesta del link non partita, quella riuscita toglie il rosso', async t => {
+    formDataFinto(t, { email: 'utente@picus.test' });
+    const p = pagina();
+    const risposte = [() => Response.json({}, { status: 503 }), () => Response.json({ messaggio: CONFERMA })];
+    await caricaPagina(t, p.elementi, () => risposte.shift()());
+
+    await invia(p.richiesta);
+    await invia(p.richiesta);
+
+    assert.equal(p.esito.textContent, CONFERMA);
+    assert.equal(p.esito.classList.contains('picus-errore'), false);
+});
+
+test('dopo una richiesta del link non partita, la nuova verifica riuscita toglie il rosso dalla pagina', async t => {
+    formDataFinto(t, { email: 'utente@picus.test' });
+    const p = pagina();
+    const risposte = [() => Response.json({}, { status: 503 }), () => Response.json({}, { status: 503 }),
+        () => Response.json({ valido: true })];
+    await caricaPagina(t, p.elementi, () => risposte.shift()(), { indirizzo: { hash: '#token=' + TOKEN } });
+
+    await invia(p.richiesta);
+    assert.equal(p.esito.classList.contains('picus-errore'), true);
+    await p.pulsanteRiprova.ascoltatori.click();
+
+    assert.equal(p.cambio.hidden, false);
+    assert.equal(p.esito.textContent, '');
+    assert.equal(p.esito.classList.contains('picus-errore'), false);
 });
 
 test('senza link: nessuna verifica, indirizzo invariato e cambio password chiuso', async t => {

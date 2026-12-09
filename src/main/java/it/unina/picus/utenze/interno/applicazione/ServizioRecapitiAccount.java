@@ -28,11 +28,9 @@ class ServizioRecapitiAccount implements RecapitiAccountApi {
     @Override
     @Transactional(readOnly = true)
     public Optional<Recapito> recapitoAttivo(UUID accountId) {
-        // Per un'OPT con l'email del referente gli avvisi vanno al referente, non all'email di accesso.
         return jdbc.sql("""
-                        select coalesce(po.referente_email, a.email) as email, a.nome
+                        select a.email, a.nome
                         from utenze_account a
-                        left join utenze_profili_opt po on po.account_id = a.id
                         where a.id = :id and a.stato = :stato
                         """)
                 .param("id", accountId)

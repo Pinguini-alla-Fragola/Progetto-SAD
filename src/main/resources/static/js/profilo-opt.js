@@ -19,7 +19,7 @@ export const SCEGLI_DALL_ELENCO = 'Scegli l’indirizzo dall’elenco.';
 const AGGIUNGI_CIVICO = 'Aggiungi il numero civico e scegli di nuovo.';
 const NESSUN_INDIRIZZO = 'Nessun indirizzo trovato nel tuo comune: controlla la via.';
 const RICERCA_IN_CORSO = 'Ricerca degli indirizzi…';
-const CAMPI_PROFILO = ['nome', 'cognome', 'telefono', 'email'];
+const CAMPI_PROFILO = ['nome', 'cognome', 'telefono'];
 
 /**
  * Elenco dei suggerimenti sotto il campo della sede, come combobox: frecce per muoversi, Invio per scegliere, Esc per

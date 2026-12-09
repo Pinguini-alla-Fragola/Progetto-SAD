@@ -40,9 +40,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 class RecuperoPasswordController {
 
-    static final String MESSAGGIO_CONFERMA =
-            "Se l'indirizzo corrisponde a un account attivo, riceverai un link per scegliere una nuova password. "
-            + "Il link vale 15 minuti.";
+    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo. Il link vale 15 minuti.";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =

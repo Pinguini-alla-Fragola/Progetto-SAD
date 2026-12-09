@@ -36,25 +36,45 @@
         </div>
         <div class="traccia" role="img" aria-label="Conferme di lettura in caricamento" data-traccia><i></i></div>
     </section>
-    <section th:unless="${banco}" class="ricezione" aria-label="Conferma di lettura" data-conferma>
-        <div class="ricezione-numeri" th:if="${confermataIl == null}" data-da-confermare>
-            <p><span>Il Banco ti chiede di confermare di averla letta.</span></p>
-            <button class="btn btn-primary btn-sm" type="button" data-conferma-lettura><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Confermo la lettura</button>
-        </div>
-        <p class="ricezione-fatta" th:hidden="${confermataIl == null}" tabindex="-1" data-confermata>
-            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span>Hai confermato la lettura il <time data-confermata-il th:text="${confermataIl}">15 nov 2026, 10:42</time>.</span>
-        </p>
-        <p class="picus-esito" role="status" data-conferma-esito></p>
-    </section>
-
-    <div class="testo-lungo">
+    <div class="testo-lungo" th:if="${banco}">
         <p th:each="paragrafo : ${paragrafi}" th:text="${paragrafo}">Testo della comunicazione.</p>
     </div>
-    <ul class="allegati" th:unless="${allegati.isEmpty()}" aria-label="Allegati">
-        <li th:each="allegato : ${allegati}"><a class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
-            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span class="sr-only">Scarica </span><span th:text="${allegato.nome}">Calendario.pdf</span> <small th:text="${allegato.dimensione}">240 KB</small>
-        </a></li>
+    <ul class="allegati" th:if="${banco and !allegati.isEmpty()}" aria-label="Allegati">
+        <li th:each="allegato : ${allegati}"><a th:replace="~{:: allegato(${allegato})}"></a></li>
     </ul>
+
+    <!--/* Chi l'ha ricevuta: il messaggio in un riquadro, accanto la scheda della lettura, come nella pagina di una
+        richiesta. Sul telefono la scheda scende sotto il messaggio. */-->
+    <div class="lettura" th:unless="${banco}">
+        <section class="lettura-messaggio" aria-labelledby="titolo-messaggio">
+            <h2 id="titolo-messaggio">Messaggio</h2>
+            <div class="testo-lungo">
+                <p th:each="paragrafo : ${paragrafi}" th:text="${paragrafo}">Testo della comunicazione.</p>
+            </div>
+            <th:block th:unless="${allegati.isEmpty()}">
+                <h3 class="lettura-allegati" id="titolo-allegati">Allegati</h3>
+                <ul class="allegati" aria-labelledby="titolo-allegati">
+                    <li th:each="allegato : ${allegati}"><a th:replace="~{:: allegato(${allegato})}"></a></li>
+                </ul>
+            </th:block>
+        </section>
+        <aside class="scheda-lettura" aria-label="Conferma di lettura" data-conferma>
+            <div th:if="${confermataIl == null}" data-da-confermare>
+                <p class="scheda-lettura-stato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg>Da confermare</p>
+                <div class="scheda-lettura-corpo">
+                    <p>Il Banco ti chiede di confermare di averla letta.</p>
+                    <button class="btn btn-primary" type="button" data-conferma-lettura><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Confermo la lettura</button>
+                </div>
+            </div>
+            <div class="scheda-lettura-fatta" th:hidden="${confermataIl == null}" tabindex="-1" data-confermata>
+                <p class="scheda-lettura-stato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lettura confermata</p>
+                <div class="scheda-lettura-corpo">
+                    <p>Hai confermato la lettura il <time data-confermata-il th:text="${confermataIl}">15 nov 2026, 10:42</time>.</p>
+                </div>
+            </div>
+            <p class="picus-esito" role="status" data-conferma-esito></p>
+        </aside>
+    </div>
 
     <!--/* Ricerca, comune, tipo, filtro per lettura e pagine li aggiunge lo script; il promemoria segue i filtri. */-->
     <section th:if="${banco}" class="destinatari" aria-labelledby="titolo-destinatari" data-destinatari>
@@ -69,5 +89,11 @@
     </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<!--/* Un allegato da scaricare, uguale per il Banco e per chi ha ricevuto la comunicazione. */-->
+<th:block th:if="${false}">
+    <a th:fragment="allegato(allegato)" class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span class="sr-only">Scarica </span><span th:text="${allegato.nome}">Calendario.pdf</span> <small th:text="${allegato.dimensione}">240 KB</small>
+    </a>
+</th:block>
 </body>
 </html>

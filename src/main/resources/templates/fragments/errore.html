@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--/*
+    Pagina di errore di PICUS, al posto di quella predefinita di Spring Boot. «motivo» sceglie la spiegazione
+    (permesso, negato, sessione, assente, richiesta, servizio, interno); «codice» è lo stato HTTP mostrato in grande.
+    Con un account riconosciuto prende il suo tema.
+*/-->
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:fragment="pagina(motivo, codice)"
+      th:data-tema="${testataAccount?.tema}" th:data-aspetto="${testataAccount?.aspetto}"
+      th:with="titolo=${motivo == 'permesso' ? 'Pagina riservata'
+              : motivo == 'negato' ? 'Accesso non consentito'
+              : motivo == 'sessione' ? 'Pagina scaduta'
+              : motivo == 'assente' ? 'Pagina non trovata'
+              : motivo == 'richiesta' ? 'Richiesta non valida'
+              : motivo == 'servizio' ? 'Servizio non disponibile'
+              : 'Errore del servizio'}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${titolo} (${codice}) · PICUS|">Pagina non trovata (404) · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+</head>
+<body class="error-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header class="picus-navbar">
+    <div class="nav-inner"><a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a></div>
+</header>
+<main id="contenuto" class="error-shell" tabindex="-1">
+    <p class="error-code" aria-hidden="true" th:text="${codice}">404</p>
+    <div class="error-content" th:switch="${motivo}">
+        <th:block th:case="'permesso'">
+            <h1>Questa pagina non è della tua area</h1>
+            <p th:if="${testataAccount != null}">Hai fatto l’accesso come
+                <strong th:text="${testataAccount.ruolo}">Banco</strong> e la pagina è riservata a un altro ruolo.</p>
+            <p th:unless="${testataAccount != null}">Il tuo account non ha il permesso di aprire questa pagina.</p>
+            <p>Torna alla tua area di lavoro, oppure accedi con l’account giusto.</p>
+        </th:block>
+        <th:block th:case="'negato'">
+            <h1>Non puoi aprire questa pagina</h1>
+            <p>Il tuo account non ha accesso ai dati di questa pagina.</p>
+            <p>Torna alla tua area di lavoro e riparti da lì.</p>
+        </th:block>
+        <th:block th:case="'sessione'">
+            <h1>La pagina è scaduta</h1>
+            <p>È rimasta aperta troppo a lungo e, per sicurezza, PICUS non ha accettato l’invio.</p>
+            <p>Torna indietro, ricarica la pagina e riprova. Se ti chiede la password, accedi di nuovo.</p>
+        </th:block>
+        <th:block th:case="'assente'">
+            <h1>Pagina non trovata</h1>
+            <p>Il collegamento potrebbe essere cambiato oppure la pagina non è più disponibile.</p>
+            <p>Puoi tornare alla tua area di lavoro o ripartire dal login.</p>
+        </th:block>
+        <th:block th:case="'richiesta'">
+            <h1>Richiesta non valida</h1>
+            <p>PICUS non è riuscito a leggere la richiesta: forse il collegamento è incompleto.</p>
+            <p>Torna alla tua area di lavoro e riprova da lì.</p>
+        </th:block>
+        <th:block th:case="'servizio'">
+            <h1>PICUS non è disponibile in questo momento</h1>
+            <p>Il servizio è in manutenzione o molto occupato.</p>
+            <p>Riprova tra qualche minuto.</p>
+        </th:block>
+        <th:block th:case="*">
+            <h1>Qualcosa non ha funzionato</h1>
+            <p>PICUS non è riuscito a completare l’operazione: non dipende da te.</p>
+            <p>Riprova tra qualche minuto. Se l’errore si ripete, segnalalo a chi gestisce PICUS con l’ora e la pagina.</p>
+        </th:block>
+        <div class="picus-actions">
+            <a href="/dashboard" class="btn btn-primary">Torna all’area di lavoro</a>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-secondary" title="Chiude la sessione attuale e apre il login"
+                        th:text="${motivo == 'permesso' ? 'Accedi con un altro account' : 'Vai al login'}">Vai al login</button>
+            </form>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

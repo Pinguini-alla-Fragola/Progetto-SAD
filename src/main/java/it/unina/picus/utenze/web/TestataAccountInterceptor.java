@@ -2,6 +2,8 @@ package it.unina.picus.utenze.web;
 
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
@@ -22,8 +24,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration
 class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor {
 
+    private static final Logger LOG = LoggerFactory.getLogger(TestataAccountInterceptor.class);
+
     /** Nome del modello letto dal frammento {@code fragments/azioni-testata :: azioni}. */
     static final String ATTRIBUTO = "testataAccount";
+
+    /** Vista degli errori ({@code templates/error.html}), che prende il tema dell'account quando può leggerlo. */
+    private static final String PAGINA_ERRORE = "error";
 
     private final PreferenzeAccount preferenze;
 
@@ -42,6 +49,19 @@ class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor 
         if (vista == null || !paginaIntera(vista.getViewName())) {
             return;
         }
+        if (!PAGINA_ERRORE.equals(vista.getViewName())) {
+            aggiungiTestata(richiesta, vista);
+            return;
+        }
+        try {
+            aggiungiTestata(richiesta, vista);
+        } catch (RuntimeException errore) {
+            // La pagina di errore non deve fallire a sua volta: senza preferenze resta con i colori predefiniti.
+            LOG.debug("Pagina di errore senza la testata dell'account", errore);
+        }
+    }
+
+    private void aggiungiTestata(HttpServletRequest richiesta, ModelAndView vista) {
         accountVerificato(richiesta).flatMap(identita -> preferenze.intestazione(identita.accountId()))
                 .ifPresent(intestazione -> vista.addObject(ATTRIBUTO, TestataAccount.di(intestazione)));
     }

@@ -102,33 +102,35 @@
 
 /*
  * Tema Banco Alimentare della Campania: verde e arancio, senza il logo del Banco. Cambia solo i colori del marchio e
- * delle superfici; stati (successo, attenzione, errore) e cartografia restano quelli di PICUS. Le superfici del
- * marchio sono più scure del verde dei collegamenti, perché l'arancio e i testi chiari vi restino leggibili.
+ * delle superfici; stati (successo, attenzione, errore) e cartografia restano quelli di PICUS. Nel chiaro le superfici
+ * del marchio sono verde scuro, più scure del verde dei collegamenti, perché l'arancio e i testi chiari vi restino
+ * leggibili. Nello scuro le superfici sono grigi neutri, menu laterale compreso, e il verde resta solo il colore
+ * principale di collegamenti, pulsanti e voci scelte.
  */
 :root[data-tema="BANCO_ALIMENTARE"] {
     --color-primary: light-dark(#1f6b3d, #8fd3a6);
-    --color-deep: light-dark(#1b2a21, #e6f0e9);
+    --color-deep: light-dark(#1b2a21, #f1f1f1);
     --color-accent: light-dark(#f08a24, #f5a04a);
-    --color-paper: light-dark(#fff5ea, #14241a);
-    --color-ground: light-dark(#f3f3ee, #0d1a12);
-    --color-white: light-dark(#fff, #172c20);
-    --color-raised: light-dark(#fff, #1f382a);
-    --color-mist: light-dark(#e3efe6, #203f2d);
-    --color-line: light-dark(#d6ddd7, #2e4a39);
-    --color-slate-100: light-dark(#edf1ee, #1b3226);
-    --color-slate-300: light-dark(#a7b9ac, #5b7a66);
-    --color-slate-600: light-dark(#4f6656, #a5bdac);
-    --color-slate-700: light-dark(#36503e, #c4d6ca);
-    --color-on-blue: #cfe5d6;
+    --color-paper: light-dark(#fff5ea, #181818);
+    --color-ground: light-dark(#f3f3ee, #0f0f0f);
+    --color-white: light-dark(#fff, #1e1e1e);
+    --color-raised: light-dark(#fff, #282828);
+    --color-mist: light-dark(#e3efe6, #2c2c2c);
+    --color-line: light-dark(#d6ddd7, #383838);
+    --color-slate-100: light-dark(#edf1ee, #252525);
+    --color-slate-300: light-dark(#a7b9ac, #6a6a6a);
+    --color-slate-600: light-dark(#4f6656, #aaa);
+    --color-slate-700: light-dark(#36503e, #d2d2d2);
+    --color-on-blue: light-dark(#cfe5d6, #c4c4c4);
     --color-focus: light-dark(#1f6b3d, #7fd39e);
-    --color-scrollbar: light-dark(#78917f, #5f7d69);
+    --color-scrollbar: light-dark(#78917f, #5c5c5c);
     --color-selection: light-dark(#fbd5ae, #5e3f1c);
     --color-shadow: light-dark(#1b2a21, #000);
-    --color-chrome: #173a26;
-    --color-chrome-primary: #1a5c34;
-    --color-chrome-raised: #2e6a47;
-    --color-chrome-muted: #4f6656;
-    --color-on-chrome: #fff5ea;
+    --color-chrome: light-dark(#173a26, #181818);
+    --color-chrome-primary: light-dark(#1a5c34, #262626);
+    --color-chrome-raised: light-dark(#2e6a47, #333);
+    --color-chrome-muted: light-dark(#4f6656, #3d3d3d);
+    --color-on-chrome: light-dark(#fff5ea, #f1f1f1);
     --color-on-accent: #1b2a21;
     --color-on-primary-muted: light-dark(#cfe5d6, #285038);
 }

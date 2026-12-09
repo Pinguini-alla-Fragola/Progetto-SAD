@@ -27,9 +27,11 @@ function leggiOpzioni(select) {
  * Collega il campo con ricerca a un <select> di comuni.
  *
  * @param {HTMLSelectElement} select scelta d'origine, che resta nel documento
- * @param {{segnaposto?: string}} [opzioni] testo mostrato nel campo vuoto
+ * @param {{segnaposto?: string, segnapostoRicerca?: string}} [opzioni] testo mostrato nel campo vuoto e, se diverso,
+ *     quello mostrato con l'elenco aperto: un filtro vuoto dice «Tutti», ma appena lo si apre invita a scrivere; chiuso
+ *     l'elenco, anche con Esc, torna il primo
  */
-export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune' } = {}) {
+export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune', segnapostoRicerca = segnaposto } = {}) {
     if (select.dataset.campoComuneAttivo) return;
     select.dataset.campoComuneAttivo = 'true';
     const id = select.id || 'comune-' + ++progressivo;
@@ -76,6 +78,7 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     function chiudi() {
         elenco.hidden = true;
         attivo = -1;
+        input.placeholder = segnaposto;
         input.setAttribute('aria-expanded', 'false');
         input.removeAttribute('aria-activedescendant');
     }
@@ -128,6 +131,7 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
         }
         stato.textContent = visibili.length === 1 ? '1 comune' : visibili.length + ' comuni';
         elenco.hidden = false;
+        input.placeholder = segnapostoRicerca;
         input.setAttribute('aria-expanded', 'true');
         attivo = -1;
         input.removeAttribute('aria-activedescendant');

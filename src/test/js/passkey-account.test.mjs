@@ -74,6 +74,11 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
             elenco = elenco.map(p => (p.id === rinomina[1] ? { ...p, etichetta: corpo.etichetta } : p));
             return Response.json(elenco.find(p => p.id === rinomina[1]));
         }
+        const rimozione = url.match(/^\/api\/utenze\/passkey\/([^/]+)\/rimozione$/);
+        if (metodo === 'POST' && rimozione) {
+            elenco = elenco.filter(p => p.id !== rimozione[1]);
+            return new Response(null, { status: 204 });
+        }
         return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
     });
     t.after(() => {
@@ -192,7 +197,9 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
     assert.deepEqual(p.chiamate.filter(c => c.metodo === 'PUT'),
         [{ metodo: 'PUT', url: '/api/utenze/passkey/p1/etichetta', corpo: { etichetta: 'Portatile dell’ufficio' } }]);
     assert.equal(p.lista.children[0].querySelector('strong').textContent, 'Portatile dell’ufficio');
-    assert.equal(p.esito.textContent, 'Nome salvato.');
+    assert.equal(p.esito.textContent, '', 'il nome nuovo si vede nell’elenco: nessun messaggio');
+    assert.equal(globalThis.document.activeElement, p.lista.children[0].querySelectorAll('button')[0],
+        'il fuoco torna su «Rinomina» della stessa passkey, nella riga riletta');
 });
 
 test('impostazioni del Banco: la finestra chiede solo la password e nel titolo c’è il nome scritto sopra l’elenco', async t => {
@@ -231,4 +238,24 @@ test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante r
     await p.dialogo.close();
     await attendiTutto();
     assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
+});
+
+test('Elimina con la password: la riga sparisce senza messaggio e il fuoco torna su «Aggiungi passkey»', async t => {
+    const p = pagina(t, { passkey: [PORTATILE] });
+    await collegaPasskeyAccount(p.sezione);
+    const [, elimina] = p.lista.children[0].querySelectorAll('button');
+
+    elimina.dispatchEvent({ type: 'click' });
+    await attendi();
+    p.campiDialogo.password.input.value = 'Password-1';
+    assert.equal(await p.confermaDialogo(), true);
+    await attendiTutto();
+
+    assert.deepEqual(p.chiamate.filter(c => c.metodo === 'POST'),
+        [{ metodo: 'POST', url: '/api/utenze/passkey/p1/rimozione', corpo: { password: 'Password-1' } }]);
+    assert.equal(p.lista.children.length, 0);
+    assert.equal(p.sezione.querySelector('[data-passkey-vuoto]').hidden, false);
+    assert.equal(p.esito.textContent, '', 'né «Passkey eliminata.» né l’attesa restano accanto alla sezione');
+    assert.equal(globalThis.document.activeElement?.textContent, 'Aggiungi passkey');
+    assert.equal(p.campiDialogo.password.input.value, '', 'la finestra chiusa non tiene la password');
 });

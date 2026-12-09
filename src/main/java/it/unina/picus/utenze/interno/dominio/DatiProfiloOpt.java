@@ -16,13 +16,12 @@ public record DatiProfiloOpt(ReferenteOpt referente) {
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente, facoltativo
-     * @param email email per gli avvisi, facoltativa
      * @return dati ripuliti
      * @throws ProfiloNonValidoException se un campo non è valido
      */
-    public static DatiProfiloOpt da(String nome, String cognome, String telefono, String email) {
+    public static DatiProfiloOpt da(String nome, String cognome, String telefono) {
         Map<String, String> errori = new LinkedHashMap<>();
-        ReferenteOpt referente = ReferenteOpt.leggi(nome, cognome, telefono, email, errori).orElse(null);
+        ReferenteOpt referente = ReferenteOpt.leggi(nome, cognome, telefono, errori).orElse(null);
         if (!errori.isEmpty()) {
             throw new ProfiloNonValidoException(errori);
         }
