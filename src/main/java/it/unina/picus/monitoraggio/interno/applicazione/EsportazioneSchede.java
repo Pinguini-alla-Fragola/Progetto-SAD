@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -44,6 +45,9 @@ public class EsportazioneSchede {
     /** Anche un surrogato spaiato, che nessuna codifica dei nomi delle voci ZIP sa scrivere. */
     private static final Pattern VIETATI_NEI_NOMI = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}\\p{Cs}]+");
     private static final int LUNGHEZZA_NOME = 80;
+    /** Byte UTF-8 di un nome di file su Linux e macOS, estensione compresa. */
+    private static final int BYTE_NOME_FILE = 255;
+    private static final String XLSX = ".xlsx";
     /** Data delle voci dell'archivio: fissa, così due archivi con le stesse schede sono identici. */
     private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);
 
@@ -73,7 +77,7 @@ public class EsportazioneSchede {
         UUID autore = scheda.sintesi().autoreId();
         Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);
         String trimestre = periodo(scheda.sintesi().trimestre());
-        return new FileScaricabile(nomeFile("Scheda " + intestatario(scheda, nominativo) + " " + trimestre) + ".xlsx",
+        return new FileScaricabile(nomeFile("Scheda " + intestatario(scheda, nominativo) + " " + trimestre, XLSX),
                 FileScaricabile.XLSX, excel(scheda, nominativo));
     }
 
@@ -96,13 +100,12 @@ public class EsportazioneSchede {
             for (Scheda scheda : schede) {
                 Nominativo nominativo = nominativi.get(scheda.sintesi().autoreId());
                 String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? "operatori/" : "opt/";
-                aggiungi(zip, unico(cartella + nomeFile(intestatario(scheda, nominativo)), usati),
-                        excel(scheda, nominativo));
+                aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati), excel(scheda, nominativo));
             }
         } catch (IOException ex) {
             throw new UncheckedIOException("Archivio delle schede non scritto", ex);
         }
-        return new FileScaricabile(nomeFile("Schede " + periodo(trimestre)) + ".zip", FileScaricabile.ZIP,
+        return new FileScaricabile(nomeFile("Schede " + periodo(trimestre), ".zip"), FileScaricabile.ZIP,
                 uscita.toByteArray());
     }
 
@@ -115,7 +118,7 @@ public class EsportazioneSchede {
     @Transactional(readOnly = true)
     public FileScaricabile totali(IdentitaAutenticata attore, Trimestre trimestre) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        return new FileScaricabile(nomeFile("Totali " + periodo(trimestre)) + ".xlsx", FileScaricabile.XLSX,
+        return new FileScaricabile(nomeFile("Totali " + periodo(trimestre), XLSX), FileScaricabile.XLSX,
                 excel.totali(trimestre, archivio.totali(trimestre)));
     }
 
@@ -140,22 +143,38 @@ public class EsportazioneSchede {
     }
 
     /**
-     * Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. Il limite conta i
-     * caratteri Unicode, non le unità UTF-16: il taglio non spezza una lettera fuori dal piano base, come 𐐀.
+     * Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. Il testo si
+     * taglia a 80 caratteri Unicode, non unità UTF-16, così non spezza una lettera fuori dal piano base come 𐐀, e
+     * quanto basta perché il nome intero, con il finale, resti entro i 255 byte che Linux e macOS ammettono.
+     *
+     * @param testo testo da cui ricavare il nome
+     * @param finale estensione, preceduta dall'eventuale numero della copia, per esempio {@code " (2).xlsx"}
+     * @return il nome del file, finale compreso
      */
-    static String nomeFile(String testo) {
+    static String nomeFile(String testo, String finale) {
         String pulito = VIETATI_NEI_NOMI.matcher(testo).replaceAll(" ").replaceAll("\\s+", " ").strip();
-        if (pulito.codePointCount(0, pulito.length()) > LUNGHEZZA_NOME) {
-            pulito = pulito.substring(0, pulito.offsetByCodePoints(0, LUNGHEZZA_NOME)).strip();
+        String tagliato = tronca(pulito, BYTE_NOME_FILE - finale.getBytes(StandardCharsets.UTF_8).length);
+        return (tagliato.isEmpty() || tagliato.chars().allMatch(c -> c == '.') ? "Scheda" : tagliato) + finale;
+    }
+
+    /** Taglia sul confine di un carattere Unicode, al primo dei due limiti raggiunto. */
+    private static String tronca(String testo, int byteDisponibili) {
+        int fine = 0;
+        for (int caratteri = 0; fine < testo.length() && caratteri < LUNGHEZZA_NOME; caratteri++) {
+            int dopo = testo.offsetByCodePoints(fine, 1);
+            if (testo.substring(0, dopo).getBytes(StandardCharsets.UTF_8).length > byteDisponibili) {
+                break;
+            }
+            fine = dopo;
         }
-        return pulito.isEmpty() || pulito.chars().allMatch(c -> c == '.') ? "Scheda" : pulito;
+        return testo.substring(0, fine).strip();
     }
 
     /** Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti. */
-    private static String unico(String nome, Set<String> usati) {
-        String candidato = nome + ".xlsx";
+    static String unico(String cartella, String testo, Set<String> usati) {
+        String candidato = cartella + nomeFile(testo, XLSX);
         for (int copia = 2; !usati.add(candidato.toLowerCase(Locale.ROOT)); copia++) {
-            candidato = nome + " (" + copia + ").xlsx";
+            candidato = cartella + nomeFile(testo, " (" + copia + ")" + XLSX);
         }
         return candidato;
     }
