@@ -124,7 +124,7 @@ curl -fsSL --retry 3 -o "$candidato/$dump.md5" "$url.md5"
 
 echo "Tengo la Campania e importo in $candidato"
 zstd -dc "$candidato/$dump" \
-    | jq -c -f /opt/photon/campania.jq \
+    | jq -n -c -f /opt/photon/campania.jq \
     | "${photon[@]}" import -import-file - -data-dir "$candidato"
 rm -f "$candidato/$dump" "$candidato/$dump.md5"
 if [ ! -d "$candidato/photon_data/node_1" ]; then
