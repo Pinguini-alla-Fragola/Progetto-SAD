@@ -1,7 +1,7 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
-import { caricaNomiComuni, contattoRispondibile, nomeComune } from './avvisi-operativi.js';
+import { contattoRispondibile } from './avvisi-operativi.js';
 import { etichettaDiAttesa } from './attesa-contatto.js';
 
 const etichetteEsito = {
@@ -15,7 +15,6 @@ const etichetteAmbito = {
     COMUNE_LIMITROFO: 'Comune limitrofo',
     CENTRO_PICUS_A_DISTANZA: 'Centro PICUS a distanza'
 };
-const etichetteDestinatario = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
 const perId = id => document.getElementById(id);
 
 function mostraErrore(causa, assente) {
@@ -38,8 +37,8 @@ function mostraEsito(elemento, esito, etichetta = '') {
     elemento.hidden = false;
 }
 
-function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto.esito === 'IN_ATTESA' } = {}) {
-    mostraEsito(perId('esito-contatto'), contatto.esito);
+function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto.esito === 'IN_ATTESA', assegnato = false } = {}) {
+    mostraEsito(perId('esito-contatto'), contatto.esito, contatto.esito === 'IN_ATTESA' ? 'Da dare' : '');
     const risposto = contatto.esito === 'DISPONIBILE' || contatto.esito === 'NON_DISPONIBILE';
     const chiuso = !risposto && !rispondibile;
     const avvisoChiuso = perId('avviso-contatto-chiuso');
@@ -48,6 +47,7 @@ function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto
         avvisoChiuso.textContent = 'Il Banco ha ritirato questo contatto: non serve più una risposta.';
     }
     perId('sezione-azioni').hidden = !rispondibile;
+    mostraPasso(contatto.esito, { rispondibile, chiuso, assegnato });
     const conferma = perId('messaggio-conferma');
     conferma.hidden = !risposto;
     if (!risposto) return;
@@ -60,6 +60,44 @@ function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto
     if (spostaFocus) perId('titolo-esito').focus();
 }
 
+/** Fascia in alto, tagliando provvisorio e passi della pagina del contatto, secondo la risposta e l'assegnazione. */
+const PASSI_CONTATTO = {
+    daRispondere: { testo: 'Il Banco ti chiede se puoi erogare questa misura.', nota: '', tono: '', segno: 'requests', ora: 0 },
+    DISPONIBILE: { testo: 'Hai dato la tua disponibilità.', nota: 'Ricevi un avviso se il Banco sceglie te.',
+        tono: 'pratica-passo-neutro', segno: 'clock', ora: 1 },
+    NON_DISPONIBILE: { testo: 'Hai detto che non puoi erogare la misura.', nota: 'Il Banco contatta un altro erogatore.',
+        tono: 'pratica-passo-neutro', segno: 'info', ora: -1 },
+    RITIRATO: { testo: 'Il Banco ha ritirato questo contatto.', nota: '', tono: 'pratica-passo-neutro', segno: 'info', ora: -1 },
+    chiuso: { testo: 'Questo contatto non è più aperto alle risposte.', nota: '', tono: 'pratica-passo-neutro', segno: 'info',
+        ora: -1 },
+    assegnato: { testo: 'Il Banco ti ha assegnato la richiesta.', nota: 'Concorda data e luogo nella pagina della richiesta.',
+        tono: 'pratica-passo-fatto', segno: 'check', ora: -1 }
+};
+
+function mostraPasso(esito, { rispondibile = false, chiuso = false, assegnato = false } = {}) {
+    let chiave = esito;
+    if (assegnato) chiave = 'assegnato';
+    else if (rispondibile) chiave = 'daRispondere';
+    else if (chiuso && esito !== 'RITIRATO') chiave = 'chiuso';
+    const passo = PASSI_CONTATTO[chiave] ?? PASSI_CONTATTO.chiuso;
+    const fascia = perId('fascia-contatto');
+    if (!fascia) return;
+    fascia.className = passo.tono ? 'pratica-passo ' + passo.tono : 'pratica-passo';
+    perId('segno-contatto')?.setAttribute('href', '/img/icons.svg#' + passo.segno);
+    perId('passo-contatto').textContent = passo.testo;
+    perId('nota-contatto').textContent = passo.nota;
+    perId('appuntamento-contatto').hidden = passo.ora < 0;
+    const passi = perId('passi-richiesta');
+    passi.hidden = passo.ora < 0;
+    [...(passi.querySelectorAll?.('li') ?? [])].forEach((voce, indice) => {
+        voce.className = indice < passo.ora ? 'fatto' : (indice === passo.ora ? 'ora' : '');
+        if (indice === passo.ora) voce.setAttribute('aria-current', 'step');
+        else voce.removeAttribute('aria-current');
+        const fatto = voce.querySelector('[data-fatto]');
+        if (fatto) fatto.hidden = indice >= passo.ora;
+    });
+}
+
 async function mostraAssegnazione(contatto, { automatica = false } = {}) {
     if (contatto.esito !== 'DISPONIBILE') return;
     perId('attesa-assegnazione').hidden = false;
@@ -69,6 +107,7 @@ async function mostraAssegnazione(contatto, { automatica = false } = {}) {
         perId('link-pratica-assegnata').href = '/richieste/' + encodeURIComponent(contatto.richiestaId) + '?da=assegnazioni';
         perId('assegnazione-contatto').hidden = false;
         perId('attesa-assegnazione').hidden = true;
+        mostraPasso(contatto.esito, { assegnato: true });
     } catch (causa) {
         // Il 403 non distingue una pratica ancora in ricerca da una assegnata ad altri.
         if (causa.stato === 403) {
@@ -88,7 +127,7 @@ function aggiornamentoContatto(percorso, azioni, pulsanti) {
         if (pulsanti.some(pulsante => pulsante.disabled)) return;
         const conFuoco = azioni.contains(document.activeElement);
         const dettaglio = await api(percorso, { automatica });
-        mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio) });
+        mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio), assegnato: dettaglio.assegnato });
         await mostraAssegnazione(dettaglio.contatto, { automatica });
         if (!conFuoco || !azioni.hidden) return;
         const avviso = perId('avviso-contatto-chiuso');
@@ -103,15 +142,10 @@ async function collegaRisposta(contattoId, segui) {
     const azioni = perId('sezione-azioni');
     const pulsanti = [...azioni.querySelectorAll('button')];
     try {
+        // Misura, comune e destinatario li scrive la pagina; qui contano l'esito e se si può ancora rispondere.
         const dettaglio = await api(percorso);
-        perId('misura-titolo').textContent = dettaglio.nomeMisura || 'Nome della misura non disponibile';
-        perId('comune-intervento').textContent = nomeComune(dettaglio.comuneCodice, await caricaNomiComuni());
-        perId('tipo-destinatario').textContent = etichetteDestinatario[dettaglio.tipoDestinatario] || 'Non disponibile';
-        perId('richiesta-id').textContent = dettaglio.contatto.richiestaId;
-        perId('contatto-remoto').hidden = dettaglio.contatto.ambito !== 'CENTRO_PICUS_A_DISTANZA';
-        perId('dati-contatto').hidden = false;
         const rispondibile = contattoRispondibile(dettaglio);
-        mostraRisposta(dettaglio.contatto, { rispondibile });
+        mostraRisposta(dettaglio.contatto, { rispondibile, assegnato: dettaglio.assegnato });
         await mostraAssegnazione(dettaglio.contatto);
         // Il contatto cambia con il ritiro; l'assegnazione arriva come cambiamento della pratica.
         const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti);
@@ -121,8 +155,6 @@ async function collegaRisposta(contattoId, segui) {
     } catch (causa) {
         mostraErrore(causa, 'Il contatto non è disponibile.');
         return;
-    } finally {
-        perId('caricamento').hidden = true;
     }
 
     for (const pulsante of pulsanti) {
@@ -130,8 +162,10 @@ async function collegaRisposta(contattoId, segui) {
             if (pulsante.disabled) return;
             pulsanti.forEach(azione => { azione.disabled = true; });
             azioni.setAttribute('aria-busy', 'true');
-            const etichetta = pulsante.textContent;
-            pulsante.textContent = 'Invio della risposta…';
+            // Cambia solo il testo: l'icona del pulsante resta.
+            const testo = pulsante.querySelector?.('[data-etichetta]') ?? pulsante;
+            const etichetta = testo.textContent;
+            testo.textContent = 'Invio della risposta…';
             perId('errore-contatto').hidden = true;
             try {
                 const disponibile = pulsante.dataset.disponibile === 'true';
@@ -145,7 +179,7 @@ async function collegaRisposta(contattoId, segui) {
                 if ([401, 403, 404, 409].includes(causa.stato)) azioni.hidden = true;
             } finally {
                 azioni.removeAttribute('aria-busy');
-                pulsante.textContent = etichetta;
+                testo.textContent = etichetta;
                 pulsanti.forEach(azione => { azione.disabled = false; });
             }
         });
