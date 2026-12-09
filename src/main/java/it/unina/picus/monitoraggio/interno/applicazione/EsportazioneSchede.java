@@ -41,7 +41,8 @@ import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 @Service
 public class EsportazioneSchede {
 
-    private static final Pattern VIETATI_NEI_NOMI = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]+");
+    /** Anche un surrogato spaiato, che nessuna codifica dei nomi delle voci ZIP sa scrivere. */
+    private static final Pattern VIETATI_NEI_NOMI = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}\\p{Cs}]+");
     private static final int LUNGHEZZA_NOME = 80;
     /** Data delle voci dell'archivio: fissa, così due archivi con le stesse schede sono identici. */
     private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -138,11 +139,14 @@ public class EsportazioneSchede {
         return trimestre.anno() + " T" + trimestre.numero();
     }
 
-    /** Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. */
-    private static String nomeFile(String testo) {
+    /**
+     * Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. Il limite conta i
+     * caratteri Unicode, non le unità UTF-16: il taglio non spezza una lettera fuori dal piano base, come 𐐀.
+     */
+    static String nomeFile(String testo) {
         String pulito = VIETATI_NEI_NOMI.matcher(testo).replaceAll(" ").replaceAll("\\s+", " ").strip();
-        if (pulito.length() > LUNGHEZZA_NOME) {
-            pulito = pulito.substring(0, LUNGHEZZA_NOME).strip();
+        if (pulito.codePointCount(0, pulito.length()) > LUNGHEZZA_NOME) {
+            pulito = pulito.substring(0, pulito.offsetByCodePoints(0, LUNGHEZZA_NOME)).strip();
         }
         return pulito.isEmpty() || pulito.chars().allMatch(c -> c == '.') ? "Scheda" : pulito;
     }
