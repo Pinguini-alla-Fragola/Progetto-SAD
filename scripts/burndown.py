@@ -269,9 +269,15 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
         rettangolo(X(giorno_ora) - 24, py0 - 4, 48, 18, "#ef4444", 9)
         testo(X(giorno_ora), py0 + 9, "OGGI", 10, "middle", "#ffffff", "bold")
         if velocita > 0:
-            in_tempo = previsione < 0.5
-            msg = ("Previsione: sprint completato in tempo" if in_tempo
-                   else f"Previsione: {previsione:.0f} punti non completati a fine sprint")
+            # La proiezione può arrivare a zero anche se il residuo è sopra la linea ideale.
+            # La tolleranza assorbe solo gli errori numerici quando il residuo è sulla linea.
+            in_tempo = previsione < 0.5 and scarto <= 1e-9
+            if in_tempo:
+                msg = "Previsione: sprint completato in tempo"
+            elif previsione < 0.5:
+                msg = "Previsione: recupero da confermare"
+            else:
+                msg = f"Previsione: {previsione:.0f} punti non completati a fine sprint"
             bx, by = X(giorni), py0 + 32
             o.append(f'<circle cx="{bx:.1f}" cy="{Y(previsione):.1f}" r="5" fill="#ea580c"/>')
             linea(bx, by + 26, bx, Y(previsione) - 6, "#ea580c", 1.2, "3 3")

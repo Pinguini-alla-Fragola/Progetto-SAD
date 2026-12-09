@@ -160,5 +160,28 @@ class BurndownScopeTests(unittest.TestCase):
             burndown.scegli_sprint(dati, "S9", date(2026, 11, 5))
 
 
+class BurndownForecastTests(unittest.TestCase):
+    def test_forecast_does_not_confirm_completion_above_ideal_line(self):
+        sprint = {"inizio": date(2026, 12, 4), "giorni": 13}
+        righe = [(0, 169, 22, 147), (5.46, 374, 252.5, 121.5)]
+        svg = burndown.disegna_grafico("Sprint 4", sprint, 169, righe, NOW)
+
+        self.assertIn("23.5 punti sopra la linea ideale", svg)
+        self.assertIn("Previsione: recupero da confermare", svg)
+        self.assertNotIn("sprint completato in tempo", svg)
+
+    def test_forecast_label_for_sprints_on_track_or_with_projected_remaining_work(self):
+        sprint = {"inizio": START, "giorni": 10}
+        cases = [
+            ((8, 100, 80, 20), "Previsione: sprint completato in tempo"),
+            ((8, 100, 85, 15), "Previsione: sprint completato in tempo"),
+            ((8, 100, 60, 40), "Previsione: 25 punti non completati a fine sprint"),
+        ]
+        for ultima_riga, previsione in cases:
+            with self.subTest(ultima_riga=ultima_riga):
+                svg = burndown.disegna_grafico("Sprint", sprint, 100, [(0, 100, 0, 100), ultima_riga], NOW)
+                self.assertIn(previsione, svg)
+
+
 if __name__ == "__main__":
     unittest.main()
