@@ -105,7 +105,7 @@ verifica_candidato() {
         echo "Il nuovo indice non trova vie o civici in Campania per «$ricerca»: l'indice attivo non cambia" >&2
         return 1
     fi
-    echo "Il nuovo indice trova $trovati vie o civici in Campania"
+    echo "Prova riuscita, vie e civici in Campania trovati: $trovati"
 }
 trap termina EXIT
 trap 'exit 130' INT
