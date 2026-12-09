@@ -150,11 +150,12 @@ def residuo(task, istante):
 
 def calcola_punti(sprint, adesso):
     """Punti a ogni mezzanotte dello sprint fino a adesso, più adesso se lo sprint è in corso.
-    Restituisce (base, righe) con righe = [(giorni dall'inizio, scope, completati, rimanenti)]."""
+    Restituisce (base, righe) con righe = [(giorni dall'inizio, scope, completati, rimanenti)];
+    per uno sprint non ancora iniziato righe è vuota e base è la somma dei punti dei task."""
     task, giorni = sprint["task"], sprint["giorni"]
     t0 = datetime.combine(sprint["inizio"], datetime.min.time(), UTC)
     istanti = [t0 + timedelta(days=k) for k in range(giorni + 1) if t0 + timedelta(days=k) <= adesso]
-    if adesso < t0 + timedelta(days=giorni):
+    if t0 <= adesso < t0 + timedelta(days=giorni):
         istanti.append(adesso)
     # i task creati nel primo giorno (planning) fanno parte dello scope iniziale
     aggiunto = lambda t: t0 if t["creato"] < t0 + timedelta(days=1) else t["creato"]
@@ -172,7 +173,9 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     inizio, giorni = sprint["inizio"], sprint["giorni"]
     W, H = 960, 600
     giorno_ora = righe[-1][0] if righe else 0.0
-    scope, fatti, rimanenti = (righe[-1][1], righe[-1][2], righe[-1][3]) if righe else (0.0, 0.0, 0.0)
+    # senza righe lo sprint non è ancora iniziato: tutto il lavoro previsto è ancora da fare
+    scope, fatti, rimanenti = (righe[-1][1], righe[-1][2], righe[-1][3]) if righe else (base, 0.0, base)
+    futuro = not righe
     concluso = giorno_ora >= giorni
     ideale = lambda g: base * (1 - g / giorni)
     scarto = rimanenti - ideale(giorno_ora)          # > 0 in ritardo, < 0 in anticipo
@@ -211,7 +214,9 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     testo(40, 62, f"{inizio:%d/%m/%Y} → {inizio + timedelta(days=giorni):%d/%m/%Y} · aggiornato al "
                   f"{adesso:%d/%m %H:%M} UTC", 12, "start", "#6b7280")
     # riquadri
-    if concluso:
+    if futuro:
+        stato = ("Non iniziato", f"inizia il {inizio:%d/%m/%Y}", "#6b7280")
+    elif concluso:
         stato = ("Concluso", "tutto completato" if rimanenti <= 0 else f"{rimanenti:g} punti non completati",
                  "#047857" if rimanenti <= 0 else "#b91c1c")
     elif scarto > 0.5:
@@ -264,7 +269,7 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
         poligono([(X(x), Y(a)) for x, a in zip(xs, reali)], bordo="#2563eb", sp=3, chiuso=False)
         for x, a in zip(xs, reali):
             o.append(f'<circle cx="{X(x):.1f}" cy="{Y(a):.1f}" r="3.2" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>')
-    if not concluso:
+    if not concluso and not futuro:
         linea(X(giorno_ora), py0, X(giorno_ora), py0 + ph, "#ef4444", 1.3, "4 3")
         rettangolo(X(giorno_ora) - 24, py0 - 4, 48, 18, "#ef4444", 9)
         testo(X(giorno_ora), py0 + 9, "OGGI", 10, "middle", "#ffffff", "bold")
@@ -342,7 +347,7 @@ def main():
     (cartella / f"burndown-{nome}.svg").write_text(svg, encoding="utf-8")
     (cartella / "burndown-latest.svg").write_text(svg, encoding="utf-8")     # il README punta a questo
     print(f"{titolo}: {len(dati[titolo]['task'])} item conteggiati, base {base:g} punti, rimanenti {righe[-1][3]:g}"
-          if righe else "nessun dato")
+          if righe else f"{titolo}: sprint non ancora iniziato, base {base:g} punti")
     if percorso := env.get("GITHUB_STEP_SUMMARY"):
         with open(percorso, "a", encoding="utf-8") as summary:
             summary.write(riepilogo_sprint(titolo, dati[titolo]["task"]))
