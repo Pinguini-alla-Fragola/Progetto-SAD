@@ -178,6 +178,21 @@ class ServizioRicercaErogatoriTest {
                 .as("Portici non confina con Pozzuoli").isFalse();
     }
 
+    @Test
+    @DisplayName("Al contatto vale la stessa precedenza della ricerca: chi lavora anche nel comune della richiesta "
+            + "non è più un'opzione da comune limitrofo")
+    void comuneLimitrofoSuperatoDalloStessoComune() {
+        UUID operatore = dati.operatore("Operatore di Pozzuoli", "INTERNO_BANCO", "pozzuoli", false, m01);
+        assertThat(compatibile("napoli", operatore, AmbitoErogazione.COMUNE_LIMITROFO)).isTrue();
+
+        dati.comuniDiLavoro(operatore, "napoli");
+
+        assertThat(ricerca.cercaErogatoriCompatibili(m01, "napoli"))
+                .extracting(ErogatoreCompatibile::ambito).containsExactly(AmbitoErogazione.STESSO_COMUNE);
+        assertThat(compatibile("napoli", operatore, AmbitoErogazione.COMUNE_LIMITROFO)).isFalse();
+        assertThat(compatibile("napoli", operatore, AmbitoErogazione.STESSO_COMUNE)).isTrue();
+    }
+
     /** Il controllo al contatto, che prende i lock, gira dentro la transazione di chi crea il contatto. */
     private boolean compatibile(String comune, UUID erogatore, AmbitoErogazione ambito) {
         Boolean esito = new TransactionTemplate(transazioni)
