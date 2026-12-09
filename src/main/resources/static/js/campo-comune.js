@@ -27,9 +27,10 @@ function leggiOpzioni(select) {
  * Collega il campo con ricerca a un <select> di comuni.
  *
  * @param {HTMLSelectElement} select scelta d'origine, che resta nel documento
- * @param {{segnaposto?: string}} [opzioni] testo mostrato nel campo vuoto
+ * @param {{segnaposto?: string, segnapostoRicerca?: string}} [opzioni] testo mostrato nel campo vuoto e, se diverso,
+ *     quello mostrato mentre lo si usa: un filtro vuoto dice «Tutti», ma appena lo si apre invita a scrivere
  */
-export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune' } = {}) {
+export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune', segnapostoRicerca = segnaposto } = {}) {
     if (select.dataset.campoComuneAttivo) return;
     select.dataset.campoComuneAttivo = 'true';
     const id = select.id || 'comune-' + ++progressivo;
@@ -150,7 +151,10 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     });
     input.addEventListener('change', evento => evento.stopPropagation());
     input.addEventListener('click', () => { if (elenco.hidden) apri(Boolean(select.value)); });
-    input.addEventListener('focus', () => input.select());
+    input.addEventListener('focus', () => {
+        input.placeholder = segnapostoRicerca;
+        input.select();
+    });
     input.addEventListener('keydown', evento => {
         const aperto = !elenco.hidden;
         if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
@@ -172,6 +176,7 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
         const uguali = opzioni.filter(voce => voce.testo === normalizza(input.value));
         if (!select.value && uguali.length === 1) scegli(uguali[0]);
         chiudi();
+        input.placeholder = segnaposto;
     });
     select.addEventListener('focus', () => input.focus());
     select.addEventListener('change', sincronizza);

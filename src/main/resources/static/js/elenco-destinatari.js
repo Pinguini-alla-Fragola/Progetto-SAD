@@ -114,7 +114,7 @@ export class ElencoDestinatari {
         comandi.append(this.precedenti, this.successivi);
         this.pagine.append(this.testoPagine, comandi);
         this.contenitore.append(this.strumenti, ...(barra ? [barra] : []), this.righe, this.esito, this.pagine);
-        collegaCampoComune(this.comune, { segnaposto: 'Tutti' });
+        collegaCampoComune(this.comune, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
         this.mostraVuoto();
         this.esito.textContent = 'Caricamento dei destinatari…';
     }

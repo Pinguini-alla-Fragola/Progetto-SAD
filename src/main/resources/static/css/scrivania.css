@@ -714,6 +714,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 .list-filters .filtro-comune .comune-box::after { display: none; }
 .list-filters .filtro-comune input.form-control { width: 9.5rem; padding-right: 1.875rem; background: none; cursor: text; }
 .list-filters .filtro-comune input.form-control::placeholder { color: var(--color-deep); opacity: 1; }
+/* Aperto, il filtro vuoto non dice più «Tutti» ma invita a scrivere, in piccolo. */
+.list-filters .filtro-comune input.form-control:focus::placeholder { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
 .list-filters .filtro-comune .comune-elenco { inset: calc(100% + .25rem) 0 auto auto; width: max(100%, 16rem); }
 .list-filters .filtro-comune .comune-elenco li > span { font-variant-numeric: tabular-nums; }
 /* «Seleziona tutti i filtrati» e quanti sono scelti in tutto; nella pagina inviata, il promemoria per i filtri. */
