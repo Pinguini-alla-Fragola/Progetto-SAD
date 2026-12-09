@@ -31,6 +31,8 @@ async function schermata(t, esito = 'IN_ATTESA', {
     let duranteInvio;
     let concludiLettura;
     const finePrimaLettura = new Promise(risolvi => { concludiLettura = risolvi; });
+    let segnalaLettura;
+    const letturaPartita = new Promise(risolvi => { segnalaLettura = risolvi; });
     let letture = 0;
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
@@ -45,10 +47,12 @@ async function schermata(t, esito = 'IN_ATTESA', {
             : Response.json({}, { status: 403 });
         if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
         letture += 1;
-        if (letture === 1 && erroreLettura) return Response.json({}, { status: erroreLettura });
+        const prima = letture === 1;
+        if (prima) segnalaLettura();
         // La lettura lenta risponde con il contatto com'era quando è partita.
         const letto = { ...contatto };
-        if (letture === 1 && letturaLenta) await finePrimaLettura;
+        if (prima && letturaLenta) await finePrimaLettura;
+        if (prima && erroreLettura) return Response.json({}, { status: erroreLettura });
         return Response.json({ contatto: letto, nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', tipoDestinatario: 'PERSONA', rispondibile });
     });
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -62,7 +66,8 @@ async function schermata(t, esito = 'IN_ATTESA', {
     const avvio = avviaDisponibilita(undefined, {
         segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni })
     });
-    if (!letturaLenta) await avvio;
+    // Con la lettura lenta si torna appena è partita: è la prima, quella che la pagina fa all'apertura.
+    await (letturaLenta ? letturaPartita : avvio);
     const concludi = async () => {
         concludiLettura();
         await avvio;
@@ -217,3 +222,40 @@ for (const stato of [401, 403, 404]) {
         assert.equal(ui.nodo('sezione-azioni').hidden, true);
     });
 }
+
+test('una prima lettura arrivata dopo il ritiro mostrato dall’aggiornamento automatico non rimette le azioni', async t => {
+    const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true });
+    const azioni = ui.nodo('sezione-azioni');
+    azioni.contains = () => false;
+    ui.contatto.esito = 'RITIRATO';
+    await ui.iscrizioni[0].aggiorna();
+    assert.equal(azioni.hidden, true);
+
+    await ui.concludi();
+    assert.equal(azioni.hidden, true, 'la lettura superata non riporta «Sono disponibile»');
+    assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
+    assert.equal(ui.nodo('esito-contatto').textContent, 'Contatto ritirato');
+});
+
+test('una prima lettura fallita dopo la risposta confermata non mostra l’errore né sposta il fuoco', async t => {
+    const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true, erroreLettura: 503 });
+    await ui.invia(false);
+    assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'));
+
+    await ui.concludi();
+    assert.equal(ui.nodo('errore-contatto').hidden, true);
+    assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'));
+    assert.equal(ui.nodo('messaggio-conferma').hidden, false);
+    assert.equal(ui.nodo('messaggio-conferma').dataset.esito, 'NON_DISPONIBILE');
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+});
+
+test('una prima lettura arrivata mentre la risposta è in invio non la ridisegna dopo la conferma', async t => {
+    const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true });
+    const invio = ui.invia(true);
+    await ui.concludi();
+    await invio;
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+    assert.equal(ui.nodo('messaggio-conferma').dataset.esito, 'DISPONIBILE');
+    assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'));
+});
