@@ -103,6 +103,9 @@ function quadroBanco(t) {
     const trimestri = new NodoFinto('div', { classe: 'segmenti mon-trimestri' });
     for (const numero of [1, 2, 3, 4]) trimestri.append(conDato('button', { trimestre: String(numero) }));
     const esito = new NodoFinto('p', { id: 'monitoraggio-esito' });
+    const avvisoAnni = new NodoFinto('p', { id: 'monitoraggio-anni-avviso' });
+    avvisoAnni.hidden = true;
+    avvisoAnni.append(conDato('button', { anniRiprova: '' }));
     const invii = new NodoFinto('div', { id: 'monitoraggio-invii' });
     const segmenti = new NodoFinto('div', { classe: 'segmenti mon-tipi' });
     segmenti.append(conDato('button', { tipo: 'operatori' }), conDato('button', { tipo: 'opt' }));
@@ -111,7 +114,7 @@ function quadroBanco(t) {
         kpi.append(conDato('span', { kpi: chiave }), conDato('i', { avanz: chiave }, { style: {} }));
     }
     kpi.append(conDato('span', { kpi: 'costo' }));
-    radice.append(titolo, conDato('p', { monMesi: '' }), anno, trimestri, esito, kpi, conDato('a', { scaricaTotali: '' }),
+    radice.append(titolo, conDato('p', { monMesi: '' }), anno, trimestri, avvisoAnni, esito, kpi, conDato('a', { scaricaTotali: '' }),
         ...GRUPPI.map(tabella), new NodoFinto('ul', { id: 'monitoraggio-tipologie' }),
         conDato('a', { scaricaTutte: '' }), segmenti, promemoria, invii);
     const pannello = new NodoFinto('dialog', { id: 'monitoraggio-scheda' });
@@ -122,7 +125,7 @@ function quadroBanco(t) {
         .map(nome => [nome, new NodoFinto('select')]));
     const formPromemoria = Object.assign(new NodoFinto('form', { id: 'comunicazione-promemoria' }),
         { elements: { namedItem: nome => campiPromemoria[nome] ?? null } });
-    const perId = new Map([radice, titolo, anno, esito, invii, pannello, sezione, formPromemoria]
+    const perId = new Map([radice, titolo, anno, esito, avvisoAnni, invii, pannello, sezione, formPromemoria]
         .map(nodo => [nodo.id, nodo]));
     const ascoltatori = new Map();
     const documento = {
@@ -137,6 +140,8 @@ function quadroBanco(t) {
         dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
     };
     const chiamate = [];
+    /** Indirizzi che rispondono 503, come un servizio momentaneamente giù. */
+    const guasti = new Set();
     const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
     Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
     Object.defineProperty(globalThis, 'fetch', {
@@ -144,6 +149,9 @@ function quadroBanco(t) {
         value: async url => {
             chiamate.push(url);
             const indirizzo = new URL(url, 'https://picus.test');
+            if (guasti.has(indirizzo.pathname)) {
+                return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 });
+            }
             if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json({ anni: [2025, 2024] });
             if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
                 const [annoChiesto, numero] = indirizzo.pathname.split('/').slice(4, 6).map(Number);
@@ -174,7 +182,7 @@ function quadroBanco(t) {
     });
     initMonitoraggioBanco(documento, { oggi: OGGI });
     return {
-        radice, titolo, anno, invii, pannello, chiamate, campiPromemoria,
+        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, guasti, campiPromemoria,
         trimestre: numero => trimestri.querySelector(`[data-trimestre="${numero}"]`),
         nodo: selettore => radice.querySelector(selettore),
         mostra: async () => {
@@ -324,4 +332,65 @@ test('il promemoria conta chi manca, si spegne se non manca nessuno e apre quell
     await attendi();
     assert.equal(promemoria.getAttribute('aria-label'), 'Promemoria a chi manca: 0 operatori');
     assert.equal(promemoria.disabled, true);
+});
+
+test('cambiando periodo i numeri del precedente spariscono e il promemoria resta spento finché non arriva il nuovo', async t => {
+    const quadro = quadroBanco(t);
+    await quadro.mostra();
+    const promemoria = quadro.nodo('[data-promemoria]');
+    assert.equal(promemoria.disabled, false, 'nel 3º trimestre 2026 manca un operatore');
+
+    quadro.guasti.add('/api/monitoraggio/trimestri/2025/3');
+    quadro.anno.value = '2025';
+    await quadro.anno.dispatch('change');
+    assert.equal(promemoria.disabled, true, 'durante la lettura il conteggio del 2026 non vale più');
+    await attendi();
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2025');
+    assert.ok(quadro.esito.classList.contains('picus-errore'));
+    assert.equal(promemoria.disabled, true, 'dopo l’errore il promemoria resta spento');
+    assert.equal(quadro.nodo('[data-promemoria-conta]').textContent, '');
+    assert.equal(promemoria.getAttribute('aria-label'), null);
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '—');
+    assert.equal(quadro.nodo('[data-avanz="OPERATORE"]').style.width, '0');
+    assert.equal(quadro.nodo('[data-kpi="costo"]').textContent, '—');
+    assert.equal(quadro.nodo('.segmenti [data-tipo="opt"]').textContent, 'OPT');
+    const nuclei = testi(quadro.nodo('[data-totali="nuclei"] tbody'));
+    assert.deepEqual(nuclei[0], ['Incontrati', '—', '—', '—'], 'le voci restano, i numeri del 2026 no');
+    assert.deepEqual(testi(quadro.nodo('[data-totali="destinatari"] tbody')).at(-1), ['Totale', '—', '—', '—']);
+    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie')), []);
+
+    quadro.guasti.clear();
+    await quadro.trimestre(4).dispatch('click');
+    await attendi();
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+    assert.equal(quadro.nodo('[data-promemoria-conta]').textContent, '0');
+    assert.equal(promemoria.disabled, true, 'nel 2025 hanno inviato tutti');
+});
+
+test('se gli anni non arrivano lo dice un avviso; si rileggono con «Riprova» o riaprendo, senza cambiare trimestre', async t => {
+    const quadro = quadroBanco(t);
+    const letture = () => quadro.chiamate.filter(url => url === '/api/monitoraggio/trimestri').length;
+    quadro.guasti.add('/api/monitoraggio/trimestri');
+    await quadro.mostra();
+    assert.equal(quadro.avvisoAnni.hidden, false);
+    assert.deepEqual(quadro.anno.children.map(voce => voce.value), ['2026'], 'per ora solo l’anno dell’ultimo trimestre');
+    await quadro.trimestre(1).dispatch('click');
+    await attendi();
+
+    await quadro.mostra();
+    assert.equal(letture(), 2, 'riaprendo la sezione si riprova');
+    assert.equal(quadro.avvisoAnni.hidden, false);
+    assert.equal(quadro.chiamate.filter(url => url === TRIMESTRE).length, 1, 'riaprendo non si rilegge il quadro');
+
+    quadro.guasti.clear();
+    await quadro.avvisoAnni.querySelector('[data-anni-riprova]').dispatch('click');
+    await attendi();
+    assert.equal(quadro.avvisoAnni.hidden, true);
+    assert.deepEqual(quadro.anno.children.map(voce => voce.value), ['2026', '2025', '2024']);
+    assert.equal(quadro.anno.value, '2026');
+    assert.equal(quadro.titolo.textContent, '1º trimestre 2026', 'il trimestre scelto resta');
+    assert.equal(quadro.trimestre(1).getAttribute('aria-pressed'), 'true');
+
+    await quadro.mostra();
+    assert.equal(letture(), 3, 'letti gli anni, riaprendo non si rileggono');
 });
