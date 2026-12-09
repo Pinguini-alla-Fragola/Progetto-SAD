@@ -98,12 +98,23 @@ function apriFinestra(configurazione) {
     // Con una rete lenta la prima pagina può tardare: la finestra compare comunque.
     setTimeout(mostra, ATTESA_MASSIMA_MS);
 
+    // La pagina senza rete torna all'indirizzo di PICUS: qui si riapre invece la pagina che non si era caricata.
+    let daRiaprire = null;
     finestra.webContents.on('did-fail-load', (_evento, codice, _descrizione, indirizzo, principale) => {
         if (!principale || codice === NAVIGAZIONE_ANNULLATA) {
             return;
         }
-        const daRiaprire = destinazione(indirizzo, configurazione.indirizzo) === 'interna' ? indirizzo : configurazione.indirizzo;
-        finestra.loadFile(configurazione.paginaNonRaggiungibile, { query: { indirizzo: daRiaprire } });
+        daRiaprire = destinazione(indirizzo, configurazione.indirizzo) === 'interna' ? indirizzo : configurazione.indirizzo;
+        finestra.loadFile(configurazione.paginaNonRaggiungibile);
+    });
+    finestra.webContents.on('will-navigate', (evento) => {
+        if (!finestra.webContents.getURL().startsWith('file:')) {
+            return;
+        }
+        evento.preventDefault();
+        const pagina = daRiaprire ?? configurazione.indirizzo;
+        daRiaprire = null;
+        finestra.loadURL(pagina);
     });
     finestra.webContents.on('render-process-gone', (_evento, dettagli) => {
         if (dettagli.reason !== 'clean-exit') {
@@ -128,6 +139,10 @@ function proteggi(contenuti, { indirizzo }) {
         return { action: 'deny' };
     });
     contenuti.on('will-navigate', (evento) => {
+        // Dalla pagina senza rete, che è locale, si torna solo a PICUS: lo decide la finestra principale.
+        if (contenuti.getURL().startsWith('file:')) {
+            return;
+        }
         const dove = destinazione(evento.url, indirizzo);
         if (dove === 'interna') {
             return;

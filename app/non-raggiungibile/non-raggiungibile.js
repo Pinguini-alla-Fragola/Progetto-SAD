@@ -1,10 +1,7 @@
-// L'app desktop passa l'indirizzo da riaprire nella query; quella mobile lo scrive in configurazione.js.
-const indirizzo = new URLSearchParams(location.search).get('indirizzo') || globalThis.PICUS_INDIRIZZO;
-
+// configurazione.js, scritto quando si preparano le app, dà l'indirizzo di PICUS.
+// L'app desktop intercetta questa navigazione e riapre la pagina che non si era caricata.
 function riprova() {
-    if (indirizzo) {
-        location.replace(indirizzo);
-    }
+    location.replace(globalThis.PICUS_INDIRIZZO);
 }
 
 document.getElementById('riprova').addEventListener('click', riprova);
