@@ -104,6 +104,17 @@ public class RiepilogoTrimestri {
                 righe.size());
     }
 
+    /**
+     * @param attore identità verificata del Banco
+     * @return gli anni con almeno una scheda, dal più recente, per scegliere il trimestre da consultare
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public List<Integer> anni(IdentitaAutenticata attore) {
+        RegoleAccessoMonitoraggio.verificaBanco(attore);
+        return archivio.anni();
+    }
+
     private Set<UUID> attivi(TipoScheda tipo) {
         return utenze.elencoAccountAttivi(tipo.ruolo()).stream()
                 .map(AccountSintetico::id)
