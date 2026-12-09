@@ -123,6 +123,9 @@ function editorMisura(bozza, aperto) {
     const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
     fNome.control.dataset.characterCount = '';
     const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
+    // Il server conta i caratteri Unicode: un'emoji vale uno anche nel limite del modulo.
+    fNome.control.dataset.caratteriUnicode = '';
+    fDesc.control.dataset.caratteriUnicode = '';
     const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
     const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
     campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
