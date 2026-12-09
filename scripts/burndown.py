@@ -100,18 +100,26 @@ def scarica_dati(cfg):
             continue        # contano solo i task tecnici: né Story, Epic, Bug, Question, PR o bozze
         stima = campi.get(cfg["campo_punti"], {}).get("number")
         punti = stima if stima is not None else 0
-        fatto = campi.get(cfg["campo_stato"], {}).get("name") == cfg["valore_fatto"]
-        # completato: chiusura dell'issue se c'è, altrimenti ultimo aggiornamento
-        chiuso = (data(contenuto.get("closedAt")) or data(riga["updatedAt"])) if fatto else None
-        stato_ora = campi.get(cfg["campo_stato"], {}).get("name")
-        eventi = sorted((data(e["createdAt"]), e.get("previousStatus"), e.get("status"))
+        # lo stato di completamento configurato (DONE_VALUE) vale Done, anche nello storico
+        normalizza = lambda stato: "Done" if stato == cfg["valore_fatto"] else stato
+        stato_ora = normalizza(campi.get(cfg["campo_stato"], {}).get("name"))
+        eventi = sorted((data(e["createdAt"]), normalizza(e.get("previousStatus")), normalizza(e.get("status")))
                         for e in (contenuto.get("timelineItems") or {}).get("nodes", []) if e)
+        chiuso = completato_il(eventi, data(contenuto.get("closedAt")) or data(riga["updatedAt"])) \
+            if stato_ora == "Done" else None
         s["task"].append({"titolo": contenuto.get("title", "?"), "punti": float(punti),
                           "creato": data(riga["createdAt"]), "chiuso": chiuso,
                           "stato_ora": stato_ora, "eventi": eventi, "stima": stima,
                           "numero": contenuto.get("number"), "url": contenuto.get("url"),
                           "assegnato": bool((contenuto.get("assignees") or {}).get("totalCount", 0))})
     return sprint
+
+
+def completato_il(eventi, chiusura):
+    """Istante di completamento di un task in Done: l'ultimo passaggio a Done nello storico del Project se c'è,
+    altrimenti la chiusura dell'issue (o, senza chiusura, l'ultimo aggiornamento)."""
+    passaggi = [istante for istante, _, stato in eventi if stato == "Done"]
+    return passaggi[-1] if passaggi else chiusura
 
 
 def scegli_sprint(dati, titolo, oggi):
