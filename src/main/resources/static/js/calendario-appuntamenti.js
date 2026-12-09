@@ -220,6 +220,9 @@ function evento(appuntamento) {
     return nodo;
 }
 
+/** {@return se i due periodi sono lo stesso} */
+const stessoPeriodo = (a, b) => Boolean(a && b) && a.dal === b.dal && a.al === b.al;
+
 /** {@return gli appuntamenti raggruppati per giorno, nell'ordine in cui arrivano} */
 function perGiornoDi(appuntamenti) {
     const gruppi = new Map();
@@ -251,6 +254,7 @@ export class CalendarioAppuntamenti {
     #appuntamenti = [];
     #letto = null;
     #lettura = 0;
+    #inCorso = null;
     #nonLetto = false;
 
     /**
@@ -333,6 +337,7 @@ export class CalendarioAppuntamenti {
     async aggiorna({ automatica = false } = {}) {
         const periodo = periodoDelMese(this.#scelto);
         const numero = ++this.#lettura;
+        this.#inCorso = periodo;
         const tabella = this.#parte('giorni');
         tabella?.setAttribute('aria-busy', 'true');
         try {
@@ -349,20 +354,33 @@ export class CalendarioAppuntamenti {
             registraErrore('Calendario degli appuntamenti non disponibile', causa);
             this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
         } finally {
-            if (numero === this.#lettura) tabella?.removeAttribute('aria-busy');
+            if (numero === this.#lettura) this.#fineLettura();
         }
         this.disegna();
     }
 
-    /** {@return se gli appuntamenti letti sono quelli del mese mostrato} */
-    #pronto() {
-        const periodo = periodoDelMese(this.#scelto);
-        const letto = this.#letto;
-        return Boolean(letto) && letto.dal === periodo.dal && letto.al === periodo.al;
+    #fineLettura() {
+        this.#inCorso = null;
+        this.#parte('giorni')?.removeAttribute('aria-busy');
     }
 
+    /** {@return se gli appuntamenti letti sono quelli del mese mostrato} */
+    #pronto() {
+        return stessoPeriodo(this.#letto, periodoDelMese(this.#scelto));
+    }
+
+    /**
+     * Legge il mese mostrato se non è già letto. Tornando a un mese letto mentre se ne legge un altro, quella lettura
+     * non vale più: la sua risposta sostituirebbe gli appuntamenti mostrati con quelli di un altro periodo.
+     */
     #leggiSeServe() {
-        if (this.#pronto()) return Promise.resolve();
+        if (this.#pronto()) {
+            if (this.#inCorso && !stessoPeriodo(this.#inCorso, this.#letto)) {
+                this.#lettura++;
+                this.#fineLettura();
+            }
+            return Promise.resolve();
+        }
         this.#nonLetto = false;
         return this.aggiorna();
     }
