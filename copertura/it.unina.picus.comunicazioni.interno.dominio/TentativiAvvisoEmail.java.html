@@ -36,19 +36,19 @@ public final class TentativiAvvisoEmail {
      * @return stato da registrare e, se l'avviso resta in coda, quando riprovarlo
      */
     public static EsitoAvvisoEmail dopo(EsitoSpedizione spedizione, int tentativo, Instant ora) {
-<span class="pc bpc" id="L39" title="2 of 3 branches missed.">        return switch (spedizione) {</span>
-<span class="nc" id="L40">            case INVIATA -&gt; EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);</span>
+<span class="fc bfc" id="L39" title="All 3 branches covered.">        return switch (spedizione) {</span>
+<span class="fc" id="L40">            case INVIATA -&gt; EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);</span>
 <span class="fc" id="L41">            case SIMULATA -&gt; EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.SIMULATO);</span>
-<span class="nc" id="L42">            case NON_RIUSCITA -&gt; dopoErrore(tentativo, ora);</span>
+<span class="fc" id="L42">            case NON_RIUSCITA -&gt; dopoErrore(tentativo, ora);</span>
         };
     }
 
     private static EsitoAvvisoEmail dopoErrore(int tentativo, Instant ora) {
-<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (tentativo &gt;= MASSIMO_TENTATIVI) {</span>
-<span class="nc" id="L48">            return EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.NON_RIUSCITO);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (tentativo &gt;= MASSIMO_TENTATIVI) {</span>
+<span class="fc" id="L48">            return EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.NON_RIUSCITO);</span>
         }
-<span class="nc" id="L50">        Duration attesa = PRIMA_ATTESA.multipliedBy(1L &lt;&lt; (Math.max(tentativo, 1) - 1));</span>
-<span class="nc" id="L51">        return new EsitoAvvisoEmail(StatoAvvisoEmail.IN_CODA, ora.plus(attesa));</span>
+<span class="fc" id="L50">        Duration attesa = PRIMA_ATTESA.multipliedBy(1L &lt;&lt; (Math.max(tentativo, 1) - 1));</span>
+<span class="fc" id="L51">        return new EsitoAvvisoEmail(StatoAvvisoEmail.IN_CODA, ora.plus(attesa));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

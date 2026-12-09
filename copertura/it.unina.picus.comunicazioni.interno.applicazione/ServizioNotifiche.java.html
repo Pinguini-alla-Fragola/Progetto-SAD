@@ -47,8 +47,8 @@ public class ServizioNotifiche {
      * @throws it.unina.picus.shared.AccessoNegatoException senza un'identità verificata
      */
     public Pagina&lt;Notifica&gt; elenco(IdentitaAutenticata attore, FiltroNotifiche filtro, Paginazione pagina) {
-<span class="nc" id="L50">        UUID account = account(attore);</span>
-<span class="nc" id="L51">        return Pagina.letta(archivio.elenco(account, filtro, pagina), pagina, () -&gt; archivio.conta(account, filtro));</span>
+<span class="fc" id="L50">        UUID account = account(attore);</span>
+<span class="pc" id="L51">        return Pagina.letta(archivio.elenco(account, filtro, pagina), pagina, () -&gt; archivio.conta(account, filtro));</span>
     }
 
     /**
@@ -59,7 +59,7 @@ public class ServizioNotifiche {
      * @throws it.unina.picus.shared.AccessoNegatoException senza un'identità verificata
      */
     public long nonLette(IdentitaAutenticata attore) {
-<span class="nc" id="L62">        return archivio.conta(account(attore), NON_LETTE);</span>
+<span class="fc" id="L62">        return archivio.conta(account(attore), NON_LETTE);</span>
     }
 
     /**

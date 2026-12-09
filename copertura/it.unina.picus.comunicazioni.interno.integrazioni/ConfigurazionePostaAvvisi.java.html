@@ -29,7 +29,7 @@ import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
             @Value(&quot;${picus.app.base-url}&quot;) String baseUrl,
             @Value(&quot;${picus.mail.from}&quot;) String mittente,
             @Value(&quot;${picus.mail.from-name:Piattaforma PICUS}&quot;) String nomeMittente) {
-<span class="nc" id="L32">        return new PostaAvvisiSmtp(mailSender, baseUrl, mittente, nomeMittente);</span>
+<span class="fc" id="L32">        return new PostaAvvisiSmtp(mailSender, baseUrl, mittente, nomeMittente);</span>
     }
 
     @Bean

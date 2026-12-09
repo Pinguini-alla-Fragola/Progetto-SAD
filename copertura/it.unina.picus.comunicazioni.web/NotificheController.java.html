@@ -65,12 +65,12 @@ public class NotificheController {
     public Pagina&lt;Notifica&gt; elenco(IdentitaAutenticata attore,
             @RequestParam(required = false) String categoria, @RequestParam(required = false) String nonLette,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="nc" id="L68">        var parametri = new ParametriElenco();</span>
-<span class="nc" id="L69">        var filtro = new FiltroNotifiche(parametri.scelta(&quot;categoria&quot;, categoria, CATEGORIE),</span>
-<span class="nc" id="L70">                Boolean.TRUE.equals(parametri.scelta(&quot;nonLette&quot;, nonLette, SI_NO)));</span>
-<span class="nc" id="L71">        var paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="nc" id="L72">        parametri.verifica();</span>
-<span class="nc" id="L73">        return notifiche.elenco(attore, filtro, paginazione);</span>
+<span class="fc" id="L68">        var parametri = new ParametriElenco();</span>
+<span class="fc" id="L69">        var filtro = new FiltroNotifiche(parametri.scelta(&quot;categoria&quot;, categoria, CATEGORIE),</span>
+<span class="fc" id="L70">                Boolean.TRUE.equals(parametri.scelta(&quot;nonLette&quot;, nonLette, SI_NO)));</span>
+<span class="fc" id="L71">        var paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L72">        parametri.verifica();</span>
+<span class="fc" id="L73">        return notifiche.elenco(attore, filtro, paginazione);</span>
     }
 
     /**
@@ -81,7 +81,7 @@ public class NotificheController {
      */
     @GetMapping(&quot;/non-lette&quot;)
     public NonLette nonLette(IdentitaAutenticata attore) {
-<span class="nc" id="L84">        return new NonLette(notifiche.nonLette(attore));</span>
+<span class="fc" id="L84">        return new NonLette(notifiche.nonLette(attore));</span>
     }
 
     /**
@@ -131,7 +131,7 @@ public class NotificheController {
      *
      * @param nonLette notifiche non lette dell'account
      */
-<span class="nc" id="L134">    public record NonLette(long nonLette) {}</span>
+<span class="fc" id="L134">    public record NonLette(long nonLette) {}</span>
 
     /**
      * Esito della lettura di più notifiche.

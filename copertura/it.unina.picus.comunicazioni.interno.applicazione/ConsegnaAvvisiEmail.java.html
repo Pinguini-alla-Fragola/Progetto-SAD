@@ -99,7 +99,7 @@ class ConsegnaAvvisiEmail {
 <span class="fc" id="L99">            Instant ora = clock.instant();</span>
 <span class="fc" id="L100">            Optional&lt;AvvisoPrenotato&gt; avviso = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),</span>
                     TentativiAvvisoEmail.MASSIMO_TENTATIVI);
-<span class="pc bpc" id="L102" title="1 of 4 branches missed.">            if (avviso.isEmpty() || !consegna(avviso.get())) {</span>
+<span class="fc bfc" id="L102" title="All 4 branches covered.">            if (avviso.isEmpty() || !consegna(avviso.get())) {</span>
 <span class="fc" id="L103">                return false;</span>
             }
         }
@@ -119,7 +119,7 @@ class ConsegnaAvvisiEmail {
         }
 <span class="fc" id="L120">        EsitoSpedizione spedizione = posta.spedisci(recapito.get(), avviso);</span>
 <span class="fc" id="L121">        registra(avviso, TentativiAvvisoEmail.dopo(spedizione, avviso.tentativo(), clock.instant()));</span>
-<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        return spedizione != EsitoSpedizione.NON_RIUSCITA;</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        return spedizione != EsitoSpedizione.NON_RIUSCITA;</span>
     }
 
     private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {
@@ -128,9 +128,9 @@ class ConsegnaAvvisiEmail {
 <span class="nc" id="L128">                    + &quot;(comunicazioneId={}, destinatarioId={})&quot;, avviso.comunicazioneId(), avviso.destinatarioId());</span>
 <span class="nc" id="L129">            return;</span>
         }
-<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {</span>
-<span class="nc" id="L132">            LOG.warn(&quot;Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})&quot;,</span>
-<span class="nc" id="L133">                    avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {</span>
+<span class="fc" id="L132">            LOG.warn(&quot;Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})&quot;,</span>
+<span class="fc" id="L133">                    avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());</span>
         }
 <span class="fc" id="L135">        segnalaEsitiAlBanco(avviso.comunicazioneId());</span>
 <span class="fc" id="L136">    }</span>

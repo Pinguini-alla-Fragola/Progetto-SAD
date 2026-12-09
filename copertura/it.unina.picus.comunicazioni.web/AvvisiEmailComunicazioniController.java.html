@@ -72,7 +72,7 @@ public class AvvisiEmailComunicazioniController {
     /** Stato dell'avviso email di ogni destinatario, in ordine di nome come i riscontri. */
     @GetMapping
     public List&lt;AvvisoEmailJson&gt; elenco(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="nc" id="L75">        return AvvisoEmailJson.da(avvisi.elenco(attore, comunicazioneId));</span>
+<span class="fc" id="L75">        return AvvisoEmailJson.da(avvisi.elenco(attore, comunicazioneId));</span>
     }
 
     /** Rimette in coda gli avvisi non riusciti; ripetuta, non spedisce email in più. */

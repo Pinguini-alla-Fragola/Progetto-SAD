@@ -76,7 +76,7 @@ public final class ComunicazioniApi {
      * @param nomeMisura misura della pratica, se nota
      * @param comuneCodice comune della pratica, se noto
      */
-<span class="nc" id="L79">    public record Notifica(UUID id, TipoAvviso tipo, CategoriaNotifica categoria, Instant registrataIl,</span>
+<span class="fc" id="L79">    public record Notifica(UUID id, TipoAvviso tipo, CategoriaNotifica categoria, Instant registrataIl,</span>
             Instant lettaIl, UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno,
             Integer trimestre, String nomeMisura, String comuneCodice) {}
 
@@ -93,13 +93,13 @@ public final class ComunicazioniApi {
 
         /** {@return tipi notificabili della categoria} */
         public Set&lt;TipoAvviso&gt; tipi() {
-<span class="nc" id="L96">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
-<span class="nc bnc" id="L97" title="All 2 branches missed.">            for (TipoAvviso tipo : TipoAvviso.values()) {</span>
-<span class="nc bnc" id="L98" title="All 2 branches missed.">                if (tipo.categoria == this) {</span>
-<span class="nc" id="L99">                    tipi.add(tipo);</span>
+<span class="fc" id="L96">            Set&lt;TipoAvviso&gt; tipi = EnumSet.noneOf(TipoAvviso.class);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            for (TipoAvviso tipo : TipoAvviso.values()) {</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                if (tipo.categoria == this) {</span>
+<span class="fc" id="L99">                    tipi.add(tipo);</span>
                 }
             }
-<span class="nc" id="L102">            return tipi;</span>
+<span class="fc" id="L102">            return tipi;</span>
         }
     }
 
@@ -143,7 +143,7 @@ public final class ComunicazioniApi {
 
         /** {@return filtro del centro notifiche, vuoto se il tipo non è una notifica} */
         public Optional&lt;CategoriaNotifica&gt; categoria() {
-<span class="nc" id="L146">            return Optional.ofNullable(categoria);</span>
+<span class="fc" id="L146">            return Optional.ofNullable(categoria);</span>
         }
 
         /** {@return tipi mostrati nel centro notifiche} */

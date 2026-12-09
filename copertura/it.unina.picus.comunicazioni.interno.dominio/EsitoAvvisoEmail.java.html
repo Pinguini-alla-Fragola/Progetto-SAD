@@ -13,7 +13,7 @@ public record EsitoAvvisoEmail(StatoAvvisoEmail stato, Instant prossimoTentativo
 
 <span class="fc" id="L14">    public EsitoAvvisoEmail {</span>
 <span class="fc" id="L15">        Objects.requireNonNull(stato, &quot;stato&quot;);</span>
-<span class="pc bpc" id="L16" title="3 of 6 branches missed.">        if ((stato == StatoAvvisoEmail.IN_CODA) != (prossimoTentativo != null)) {</span>
+<span class="pc bpc" id="L16" title="1 of 6 branches missed.">        if ((stato == StatoAvvisoEmail.IN_CODA) != (prossimoTentativo != null)) {</span>
 <span class="nc" id="L17">            throw new IllegalArgumentException(&quot;Solo un avviso in coda ha un prossimo tentativo&quot;);</span>
         }
 <span class="fc" id="L19">    }</span>

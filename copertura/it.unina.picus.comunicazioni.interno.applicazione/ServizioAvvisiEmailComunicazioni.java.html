@@ -49,8 +49,8 @@ class ServizioAvvisiEmailComunicazioni implements AvvisiEmailComunicazioni {
     @Override
     @Transactional(readOnly = true)
     public List&lt;AvvisoEmail&gt; elenco(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="nc" id="L52">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="nc" id="L53">        return avvisiConNomi(comunicazioneId);</span>
+<span class="fc" id="L52">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc" id="L53">        return avvisiConNomi(comunicazioneId);</span>
     }
 
     /** Aggiornamento e lettura nella stessa transazione: il Banco vede subito gli avvisi tornati in coda. */
@@ -59,7 +59,7 @@ class ServizioAvvisiEmailComunicazioni implements AvvisiEmailComunicazioni {
     public RipetizioneAvvisiEmail ripeti(IdentitaAutenticata attore, UUID comunicazioneId) {
 <span class="fc" id="L60">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
 <span class="fc" id="L61">        int rimessi = coda.rimettiInCoda(comunicazioneId, clock.instant());</span>
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (rimessi &gt; 0) {</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (rimessi &gt; 0) {</span>
 <span class="fc" id="L63">            eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));</span>
         }
 <span class="fc" id="L65">        return new RipetizioneAvvisiEmail(rimessi, avvisiConNomi(comunicazioneId));</span>

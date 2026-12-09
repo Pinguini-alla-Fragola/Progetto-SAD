@@ -52,19 +52,19 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
     @Override
     @Transactional(readOnly = true)
     public List&lt;Notifica&gt; elenco(UUID destinatarioId, FiltroNotifiche filtro, Paginazione pagina) {
-<span class="nc bnc" id="L55" title="All 2 branches missed.">        return condizioni(jdbc.sql(filtro.soloNonLette() ? ELENCO_NON_LETTE : ELENCO), destinatarioId, filtro)</span>
-<span class="nc" id="L56">                .param(&quot;limite&quot;, pagina.dimensione())</span>
-<span class="nc" id="L57">                .param(&quot;primo&quot;, pagina.primo())</span>
-<span class="nc" id="L58">                .query((riga, numero) -&gt; notifica(riga))</span>
-<span class="nc" id="L59">                .list();</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        return condizioni(jdbc.sql(filtro.soloNonLette() ? ELENCO_NON_LETTE : ELENCO), destinatarioId, filtro)</span>
+<span class="fc" id="L56">                .param(&quot;limite&quot;, pagina.dimensione())</span>
+<span class="fc" id="L57">                .param(&quot;primo&quot;, pagina.primo())</span>
+<span class="fc" id="L58">                .query((riga, numero) -&gt; notifica(riga))</span>
+<span class="fc" id="L59">                .list();</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public long conta(UUID destinatarioId, FiltroNotifiche filtro) {
-<span class="nc bnc" id="L65" title="All 2 branches missed.">        return condizioni(jdbc.sql(filtro.soloNonLette() ? CONTA_NON_LETTE : CONTA), destinatarioId, filtro)</span>
-<span class="nc" id="L66">                .query(Long.class)</span>
-<span class="nc" id="L67">                .single();</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        return condizioni(jdbc.sql(filtro.soloNonLette() ? CONTA_NON_LETTE : CONTA), destinatarioId, filtro)</span>
+<span class="fc" id="L66">                .query(Long.class)</span>
+<span class="fc" id="L67">                .single();</span>
     }
 
     @Override
@@ -98,7 +98,7 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
 
     private static JdbcClient.StatementSpec condizioni(JdbcClient.StatementSpec query, UUID destinatarioId,
             FiltroNotifiche filtro) {
-<span class="nc" id="L101">        return query.param(&quot;destinatario&quot;, destinatarioId).param(&quot;tipi&quot;, nomi(filtro));</span>
+<span class="fc" id="L101">        return query.param(&quot;destinatario&quot;, destinatarioId).param(&quot;tipi&quot;, nomi(filtro));</span>
     }
 
     private static List&lt;String&gt; nomi(FiltroNotifiche filtro) {
@@ -106,22 +106,22 @@ class ArchivioNotificheJdbc implements ArchivioNotifiche {
     }
 
     private static Notifica notifica(ResultSet riga) throws SQLException {
-<span class="nc" id="L109">        TipoAvviso tipo = TipoAvviso.valueOf(riga.getString(&quot;tipo&quot;));</span>
-<span class="nc" id="L110">        return new Notifica(riga.getObject(&quot;id&quot;, UUID.class), tipo, tipo.categoria().orElseThrow(),</span>
-<span class="nc" id="L111">                riga.getObject(&quot;registrato_il&quot;, OffsetDateTime.class).toInstant(),</span>
-<span class="nc" id="L112">                lettura(riga.getObject(&quot;letta_il&quot;, OffsetDateTime.class)),</span>
-<span class="nc" id="L113">                riga.getObject(&quot;richiesta_id&quot;, UUID.class), riga.getObject(&quot;contatto_id&quot;, UUID.class),</span>
-<span class="nc" id="L114">                riga.getObject(&quot;comunicazione_id&quot;, UUID.class), intero(riga, &quot;anno&quot;), intero(riga, &quot;trimestre&quot;),</span>
-<span class="nc" id="L115">                riga.getString(&quot;nome_misura&quot;), riga.getString(&quot;comune_codice&quot;));</span>
+<span class="fc" id="L109">        TipoAvviso tipo = TipoAvviso.valueOf(riga.getString(&quot;tipo&quot;));</span>
+<span class="fc" id="L110">        return new Notifica(riga.getObject(&quot;id&quot;, UUID.class), tipo, tipo.categoria().orElseThrow(),</span>
+<span class="fc" id="L111">                riga.getObject(&quot;registrato_il&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="fc" id="L112">                lettura(riga.getObject(&quot;letta_il&quot;, OffsetDateTime.class)),</span>
+<span class="fc" id="L113">                riga.getObject(&quot;richiesta_id&quot;, UUID.class), riga.getObject(&quot;contatto_id&quot;, UUID.class),</span>
+<span class="fc" id="L114">                riga.getObject(&quot;comunicazione_id&quot;, UUID.class), intero(riga, &quot;anno&quot;), intero(riga, &quot;trimestre&quot;),</span>
+<span class="fc" id="L115">                riga.getString(&quot;nome_misura&quot;), riga.getString(&quot;comune_codice&quot;));</span>
     }
 
     private static Instant lettura(OffsetDateTime letta) {
-<span class="nc bnc" id="L119" title="All 2 branches missed.">        return letta == null ? null : letta.toInstant();</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        return letta == null ? null : letta.toInstant();</span>
     }
 
     private static Integer intero(ResultSet riga, String colonna) throws SQLException {
-<span class="nc" id="L123">        int valore = riga.getInt(colonna);</span>
-<span class="nc bnc" id="L124" title="All 2 branches missed.">        return riga.wasNull() ? null : valore;</span>
+<span class="fc" id="L123">        int valore = riga.getInt(colonna);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        return riga.wasNull() ? null : valore;</span>
     }
 
     /** Il driver di PostgreSQL legge gli istanti come {@link OffsetDateTime}. */
