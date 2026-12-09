@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -191,6 +192,50 @@ class RiattivazioneUtenzePostgresTest {
     }
 
     @Test
+    @DisplayName("Operatore riattivato entro cinque anni: ritrova i comuni di lavoro che aveva indicato")
+    void operatoreEntroLaConservazione() throws Exception {
+        UUID operatore = account.operatore(AccountConAccesso.email("recente"));
+        new DatiSintetici(jdbc).comuniDiLavoro(operatore, "portici", "pozzuoli");
+        revoca("operatori", operatore);
+        revocatoDa(operatore, 4);
+
+        riattiva("operatori", operatore).andExpect(status().isOk())
+                .andExpect(jsonPath("$.profilo").value("CONSERVATO"))
+                .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("conservazione"))));
+
+        assertThat(comuniDiLavoro(operatore)).containsExactlyInAnyOrder("portici", "pozzuoli");
+    }
+
+    @Test
+    @DisplayName("Operatore riattivato dopo cinque anni: i comuni di lavoro scaduti non riappaiono e ne indica di nuovi")
+    void operatoreOltreLaConservazione() throws Exception {
+        String email = AccountConAccesso.email("scaduto");
+        UUID operatore = account.operatore(email);
+        new DatiSintetici(jdbc).comuniDiLavoro(operatore, "portici", "pozzuoli");
+        revoca("operatori", operatore);
+        revocatoDa(operatore, 6);
+
+        riattiva("operatori", operatore).andExpect(status().isOk())
+                .andExpect(jsonPath("$.profilo").value("SVUOTATO"))
+                .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.endsWith(
+                        "Il periodo di conservazione era finito: l'operatore riparte dal solo comune scelto dal Banco.")));
+
+        assertThat(comuniDiLavoro(operatore)).isEmpty();
+        assertThat(jdbc.queryForObject("select comune_codice from utenze_profili_operatore where account_id = ?",
+                String.class, operatore)).as("il comune scelto dal Banco resta").isEqualTo("napoli");
+        MockHttpSession sessione = account.accedi(email);
+        mvc.perform(get("/api/operatore/profilo").session(sessione).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.altriComuni").isEmpty());
+        mvc.perform(put("/api/operatore/profilo").session(sessione).with(csrf()).accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Mario\",\"cognome\":\"Rossi\",\"comuni\":[\"pozzuoli\"]}"))
+                .andExpect(status().isOk());
+        assertThat(comuniDiLavoro(operatore)).containsExactly("pozzuoli");
+    }
+
+    @Test
     @DisplayName("Un account non revocato o sconosciuto non si riattiva; OPT e operatori non riattivano nessuno")
     void rifiuti() throws Exception {
         String emailOpt = AccountConAccesso.email("opt");
@@ -283,6 +328,11 @@ class RiattivazioneUtenzePostgresTest {
         java.sql.Timestamp limite = jdbc.queryForObject("select dati_scaduti_fino_a from utenze_account where id = ?",
                 java.sql.Timestamp.class, id);
         return limite == null ? null : limite.toInstant();
+    }
+
+    private List<String> comuniDiLavoro(UUID operatore) {
+        return jdbc.queryForList("select comune_codice from utenze_operatori_comuni where account_id = ?",
+                String.class, operatore);
     }
 
     private Map<String, Object> profilo(UUID opt) {
