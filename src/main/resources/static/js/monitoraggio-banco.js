@@ -19,7 +19,7 @@ const TIPI = Object.freeze({
     opt: { chiave: 'OPT', nomi: ['OPT', 'OPT'], scheda: 'Conteggi OPT',
         vuoto: 'Nessuna OPT attiva in questo trimestre.', promemoria: 'CONTEGGI' }
 });
-const TRIMESTRI_PROPOSTI = 12;
+const PRIMO_ANNO_MONITORAGGIO = 2020;
 
 /**
  * Righe della tabella dei totali, nell'ordine del modello: un titolo per gruppo, poi le voci; dopo donne e uomini il
@@ -157,7 +157,9 @@ export function initMonitoraggioBanco(documento = document) {
     const stato = { trimestre: null, tipo: 'operatori', riepilogo: 0, scheda: 0 };
     const indirizzo = () => `${TRIMESTRI}/${stato.trimestre.anno}/${stato.trimestre.numero}`;
 
-    periodo.replaceChildren(...trimestriConclusi(ultimoTrimestreConcluso(), TRIMESTRI_PROPOSTI).map(trimestre => {
+    const ultimo = ultimoTrimestreConcluso();
+    const quanti = (ultimo.anno - PRIMO_ANNO_MONITORAGGIO) * 4 + ultimo.trimestre;
+    periodo.replaceChildren(...trimestriConclusi(ultimo, quanti).map(trimestre => {
         const voce = el('option', opzioneTrimestre(trimestre));
         voce.value = chiaveTrimestre(trimestre);
         return voce;
