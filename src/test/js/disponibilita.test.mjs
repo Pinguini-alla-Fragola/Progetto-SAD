@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA' } = {}) {
+async function schermata(t, esito = 'IN_ATTESA', {
+    assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA', letturaLenta = false, erroreLettura = 0
+} = {}) {
     const elementi = new Map();
     const nodo = id => {
         if (!elementi.has(id)) elementi.set(id, {
@@ -14,7 +16,7 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         return elementi.get(id);
     };
     const documento = { getElementById: nodo, querySelectorAll: () => [], addEventListener() {}, activeElement: null };
-    nodo('contenuto').dataset = { contattoId: 'contatto' };
+    nodo('contenuto').dataset = { contattoId: 'contatto', richiestaId: 'richiesta' };
     const pulsanti = ['btnDisponibile', 'btnNonDisponibile'].map((id, i) => {
         const pulsante = nodo(id);
         pulsante.dataset.disponibile = String(i === 0);
@@ -23,8 +25,13 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         return pulsante;
     });
     nodo('sezione-azioni').querySelectorAll = () => pulsanti;
+    // Come la rende il server: le azioni ci sono già per un contatto aperto.
+    nodo('sezione-azioni').hidden = !rispondibile;
     const contatto = { id: 'contatto', richiestaId: 'richiesta', erogatoreId: 'operatore', esito, ambito: 'STESSO_COMUNE' };
     let duranteInvio;
+    let concludiLettura;
+    const finePrimaLettura = new Promise(risolvi => { concludiLettura = risolvi; });
+    let letture = 0;
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (options.method === 'POST') {
@@ -37,7 +44,12 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
             ? Response.json({ erogatoreAssegnatoId: 'operatore' })
             : Response.json({}, { status: 403 });
         if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
-        return Response.json({ contatto, nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', tipoDestinatario: 'PERSONA', rispondibile });
+        letture += 1;
+        if (letture === 1 && erroreLettura) return Response.json({}, { status: erroreLettura });
+        // La lettura lenta risponde con il contatto com'era quando è partita.
+        const letto = { ...contatto };
+        if (letture === 1 && letturaLenta) await finePrimaLettura;
+        return Response.json({ contatto: letto, nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', tipoDestinatario: 'PERSONA', rispondibile });
     });
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
@@ -47,10 +59,15 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
     });
     const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
     const iscrizioni = [];
-    await avviaDisponibilita(undefined, {
+    const avvio = avviaDisponibilita(undefined, {
         segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni })
     });
-    return { nodo, pulsanti, documento, contatto, iscrizioni, invia: async disponibile => {
+    if (!letturaLenta) await avvio;
+    const concludi = async () => {
+        concludiLettura();
+        await avvio;
+    };
+    return { nodo, pulsanti, documento, contatto, iscrizioni, concludi, invia: async disponibile => {
         await pulsanti[disponibile ? 0 : 1].eventi.click();
         return duranteInvio;
     } };
@@ -164,3 +181,39 @@ test('una risposta in invio non viene ridisegnata dalla rilettura automatica', a
     await ui.iscrizioni[0].aggiorna();
     assert.equal(ui.nodo('sezione-azioni').hidden, false);
 });
+
+test('i pulsanti rispondono anche prima che la pagina abbia riletto il contatto', async t => {
+    const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true });
+    assert.deepEqual(ui.iscrizioni.map(({ argomento, opzioni }) => [argomento, opzioni.id]),
+        [['contatti', 'contatto'], ['richieste', 'richiesta']], 'gli aggiornamenti partono senza aspettare la lettura');
+    assert.deepEqual(await ui.invia(true), { disabilitati: true, busy: 'true' });
+    assert.equal(ui.nodo('messaggio-conferma').hidden, false);
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+
+    await ui.concludi();
+    assert.equal(ui.nodo('sezione-azioni').hidden, true, 'la lettura partita prima della risposta non riapre le azioni');
+    assert.equal(ui.nodo('messaggio-conferma').hidden, false);
+    assert.equal(ui.nodo('esito-contatto').textContent, 'Disponibile');
+    assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'));
+});
+
+test('una lettura del contatto non riuscita lascia rispondere: riprovare è rispondere di nuovo', async t => {
+    const ui = await schermata(t, 'IN_ATTESA', { erroreLettura: 503 });
+    assert.equal(ui.nodo('errore-contatto').hidden, false);
+    assert.equal(ui.nodo('sezione-azioni').hidden, false);
+    assert.ok(ui.pulsanti.every(p => !p.disabled));
+    assert.equal(ui.iscrizioni.length, 2, 'gli aggiornamenti automatici restano attivi');
+
+    await ui.invia(false);
+    assert.equal(ui.nodo('errore-contatto').hidden, true);
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+    assert.equal(ui.nodo('messaggio-conferma').dataset.esito, 'NON_DISPONIBILE');
+});
+
+for (const stato of [401, 403, 404]) {
+    test(`una lettura del contatto respinta con ${stato} toglie le azioni`, async t => {
+        const ui = await schermata(t, 'IN_ATTESA', { erroreLettura: stato });
+        assert.equal(ui.nodo('errore-contatto').hidden, false);
+        assert.equal(ui.nodo('sezione-azioni').hidden, true);
+    });
+}
