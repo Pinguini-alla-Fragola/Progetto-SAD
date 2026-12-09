@@ -144,64 +144,70 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
+    public List&lt;Integer&gt; anni() {
+<span class="fc" id="L148">        return entita.createQuery(&quot;select distinct s.anno from SchedaJpa s order by s.anno desc&quot;, Integer.class)</span>
+<span class="fc" id="L149">                .getResultList();</span>
+    }
+
+    @Override
     public List&lt;Scheda&gt; schedeDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-<span class="fc" id="L148">        return trimestre(entita.createQuery(&quot;select s from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
+<span class="fc" id="L154">        return trimestre(entita.createQuery(&quot;select s from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
                         + &quot; and s.tipo = :tipo order by s.inviataIl, s.id&quot;, SchedaJpa.class), trimestre)
-<span class="fc" id="L150">                .setParameter(&quot;tipo&quot;, tipo)</span>
-<span class="fc" id="L151">                .getResultList().stream().map(SchedaJpa::aScheda).toList();</span>
+<span class="fc" id="L156">                .setParameter(&quot;tipo&quot;, tipo)</span>
+<span class="fc" id="L157">                .getResultList().stream().map(SchedaJpa::aScheda).toList();</span>
     }
 
     @Override
     public TotaliTrimestre totali(Trimestre trimestre) {
-<span class="fc" id="L156">        Map&lt;TipoScheda, Somme&gt; perTipo = new EnumMap&lt;&gt;(TipoScheda.class);</span>
-<span class="fc bfc" id="L157" title="All 2 branches covered.">        for (TipoScheda tipo : TipoScheda.values()) {</span>
-<span class="fc" id="L158">            perTipo.put(tipo, new Somme(0, Map.of()));</span>
+<span class="fc" id="L162">        Map&lt;TipoScheda, Somme&gt; perTipo = new EnumMap&lt;&gt;(TipoScheda.class);</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        for (TipoScheda tipo : TipoScheda.values()) {</span>
+<span class="fc" id="L164">            perTipo.put(tipo, new Somme(0, Map.of()));</span>
         }
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {</span>
-<span class="fc" id="L161">            Map&lt;Voce, Long&gt; voci = new EnumMap&lt;&gt;(Voce.class);</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">            for (Voce voce : Voce.values()) {</span>
-<span class="fc" id="L163">                voci.put(voce, ((Number) riga[voce.ordinal() + 2]).longValue());</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {</span>
+<span class="fc" id="L167">            Map&lt;Voce, Long&gt; voci = new EnumMap&lt;&gt;(Voce.class);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">            for (Voce voce : Voce.values()) {</span>
+<span class="fc" id="L169">                voci.put(voce, ((Number) riga[voce.ordinal() + 2]).longValue());</span>
             }
-<span class="fc" id="L165">            perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));</span>
-<span class="fc" id="L166">        }</span>
-<span class="fc" id="L167">        return new TotaliTrimestre(perTipo, orePerTipologia(trimestre));</span>
+<span class="fc" id="L171">            perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));</span>
+<span class="fc" id="L172">        }</span>
+<span class="fc" id="L173">        return new TotaliTrimestre(perTipo, orePerTipologia(trimestre));</span>
     }
 
     private List&lt;OreTipologia&gt; orePerTipologia(Trimestre trimestre) {
-<span class="fc" id="L171">        return trimestre(entita.createQuery(&quot;select s.tipologiaOperatore, count(s), sum(s.ore), sum(s.ore * s.costoOrario)&quot;</span>
+<span class="fc" id="L177">        return trimestre(entita.createQuery(&quot;select s.tipologiaOperatore, count(s), sum(s.ore), sum(s.ore * s.costoOrario)&quot;</span>
                         + &quot; from SchedaJpa s&quot; + DEL_TRIMESTRE + &quot; and s.tipo = :tipo&quot;
                         + &quot; group by s.tipologiaOperatore order by s.tipologiaOperatore&quot;, Object[].class), trimestre)
-<span class="fc" id="L174">                .setParameter(&quot;tipo&quot;, TipoScheda.OPERATORE)</span>
-<span class="fc" id="L175">                .getResultList().stream()</span>
-<span class="fc" id="L176">                .map(riga -&gt; new OreTipologia((TipologiaOperatore) riga[0], ((Number) riga[1]).longValue(),</span>
-<span class="fc" id="L177">                        euro(riga[2]), euro(riga[3])))</span>
-<span class="fc" id="L178">                .toList();</span>
+<span class="fc" id="L180">                .setParameter(&quot;tipo&quot;, TipoScheda.OPERATORE)</span>
+<span class="fc" id="L181">                .getResultList().stream()</span>
+<span class="fc" id="L182">                .map(riga -&gt; new OreTipologia((TipologiaOperatore) riga[0], ((Number) riga[1]).longValue(),</span>
+<span class="fc" id="L183">                        euro(riga[2]), euro(riga[3])))</span>
+<span class="fc" id="L184">                .toList();</span>
     }
 
     @Override
     public void bloccaTrimestre(Trimestre trimestre) {
         // Chiave derivata dal periodo: una collisione fa solo attendere l'invio di un altro trimestre.
-<span class="fc" id="L184">        long chiave = UUID.nameUUIDFromBytes((&quot;monitoraggio.schede:&quot; + trimestre.anno() + &quot;:&quot; + trimestre.numero())</span>
-<span class="fc" id="L185">                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();</span>
-<span class="fc" id="L186">        entita.createNativeQuery(&quot;select 1 from pg_advisory_xact_lock(:chiave)&quot;, Integer.class)</span>
-<span class="fc" id="L187">                .setParameter(&quot;chiave&quot;, chiave)</span>
-<span class="fc" id="L188">                .getSingleResult();</span>
-<span class="fc" id="L189">    }</span>
+<span class="fc" id="L190">        long chiave = UUID.nameUUIDFromBytes((&quot;monitoraggio.schede:&quot; + trimestre.anno() + &quot;:&quot; + trimestre.numero())</span>
+<span class="fc" id="L191">                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();</span>
+<span class="fc" id="L192">        entita.createNativeQuery(&quot;select 1 from pg_advisory_xact_lock(:chiave)&quot;, Integer.class)</span>
+<span class="fc" id="L193">                .setParameter(&quot;chiave&quot;, chiave)</span>
+<span class="fc" id="L194">                .getSingleResult();</span>
+<span class="fc" id="L195">    }</span>
 
     @Override
     public Set&lt;UUID&gt; autoriDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-<span class="fc" id="L193">        return Set.copyOf(trimestre(entita.createQuery(&quot;select s.autoreId from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
+<span class="fc" id="L199">        return Set.copyOf(trimestre(entita.createQuery(&quot;select s.autoreId from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
                         + &quot; and s.tipo = :tipo&quot;, UUID.class), trimestre)
-<span class="fc" id="L195">                .setParameter(&quot;tipo&quot;, tipo)</span>
-<span class="fc" id="L196">                .getResultList());</span>
+<span class="fc" id="L201">                .setParameter(&quot;tipo&quot;, tipo)</span>
+<span class="fc" id="L202">                .getResultList());</span>
     }
 
     private static &lt;T&gt; TypedQuery&lt;T&gt; trimestre(TypedQuery&lt;T&gt; query, Trimestre trimestre) {
-<span class="fc" id="L200">        return query.setParameter(&quot;anno&quot;, trimestre.anno()).setParameter(&quot;trimestre&quot;, trimestre.numero());</span>
+<span class="fc" id="L206">        return query.setParameter(&quot;anno&quot;, trimestre.anno()).setParameter(&quot;trimestre&quot;, trimestre.numero());</span>
     }
 
     private static BigDecimal euro(Object somma) {
-<span class="pc bpc" id="L204" title="1 of 2 branches missed.">        return somma == null ? BigDecimal.ZERO.setScale(2) : ((BigDecimal) somma).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">        return somma == null ? BigDecimal.ZERO.setScale(2) : ((BigDecimal) somma).setScale(2, RoundingMode.HALF_UP);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

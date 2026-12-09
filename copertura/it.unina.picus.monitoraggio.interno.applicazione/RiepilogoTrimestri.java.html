@@ -104,20 +104,31 @@ public class RiepilogoTrimestri {
 <span class="fc" id="L104">                righe.size());</span>
     }
 
+    /**
+     * @param attore identità verificata del Banco
+     * @return gli anni con almeno una scheda, dal più recente, per scegliere il trimestre da consultare
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public List&lt;Integer&gt; anni(IdentitaAutenticata attore) {
+<span class="fc" id="L114">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L115">        return archivio.anni();</span>
+    }
+
     private Set&lt;UUID&gt; attivi(TipoScheda tipo) {
-<span class="fc" id="L108">        return utenze.elencoAccountAttivi(tipo.ruolo()).stream()</span>
-<span class="fc" id="L109">                .map(AccountSintetico::id)</span>
-<span class="fc" id="L110">                .collect(Collectors.toCollection(HashSet::new));</span>
+<span class="fc" id="L119">        return utenze.elencoAccountAttivi(tipo.ruolo()).stream()</span>
+<span class="fc" id="L120">                .map(AccountSintetico::id)</span>
+<span class="fc" id="L121">                .collect(Collectors.toCollection(HashSet::new));</span>
     }
 
     private static Invio invio(UUID accountId, Nominativo nominativo, Scheda scheda) {
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        return nominativo == null ? Invio.di(accountId, SENZA_NOME, null, false, scheda)</span>
-<span class="fc" id="L115">                : Invio.di(accountId, nominativo.nome(), nominativo.riferimento(), nominativo.omonimo(), scheda);</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        return nominativo == null ? Invio.di(accountId, SENZA_NOME, null, false, scheda)</span>
+<span class="fc" id="L126">                : Invio.di(accountId, nominativo.nome(), nominativo.riferimento(), nominativo.omonimo(), scheda);</span>
     }
 
     private static boolean trovato(Invio invio, String termine) {
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        return RicercaTestuale.contieneParola(invio.nome(), termine)</span>
-<span class="pc bpc" id="L120" title="2 of 4 branches missed.">                || (invio.riferimento() != null &amp;&amp; RicercaTestuale.contieneParola(invio.riferimento(), termine));</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        return RicercaTestuale.contieneParola(invio.nome(), termine)</span>
+<span class="pc bpc" id="L131" title="2 of 4 branches missed.">                || (invio.riferimento() != null &amp;&amp; RicercaTestuale.contieneParola(invio.riferimento(), termine));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
