@@ -49,7 +49,8 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 class SchedeTrimestraliIntegrazioneTest {
 
     private static final String SCHEDE = "/api/monitoraggio/schede";
-    private static final String TRIMESTRE = "/api/monitoraggio/trimestri/2026/2";
+    private static final String ANNI = "/api/monitoraggio/trimestri";
+    private static final String TRIMESTRE = ANNI + "/2026/2";
     private static final String CODICE_FISCALE = "SPSMRC85M01F839K";
     private static final String ATTIVITA = """
             "attivita":{"nuclei":{"incontrati":%d,"serviziPubblici":9,"serviziPrivati":3},
@@ -327,6 +328,26 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.tipo").exists());
         come(banco, get("/api/monitoraggio/trimestri/2026/5")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("#472 Il Banco legge gli anni con almeno una scheda, dal più recente, per scegliere il trimestre; "
+            + "operatori e OPT no")
+    void anniConSchede() throws Exception {
+        come(banco, get(ANNI)).andExpect(status().isOk()).andExpect(jsonPath("$.anni.length()").value(0));
+
+        invia(marco, 2025, 4, schedaOperatore(24));
+        invia(optA, 2026, 2, ATTIVITA_OPT);
+        invia(marco, 2026, 1, schedaOperatore(20));
+        come(banco, get(ANNI))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.anni.length()").value(2))
+                .andExpect(jsonPath("$.anni[0]").value(2026))
+                .andExpect(jsonPath("$.anni[1]").value(2025));
+
+        come(marco, get(ANNI)).andExpect(status().isForbidden()).andExpect(content().string(""));
+        come(optA, get(ANNI)).andExpect(status().isForbidden());
+        mvc.perform(get(ANNI)).andExpect(status().isUnauthorized());
     }
 
     @Test

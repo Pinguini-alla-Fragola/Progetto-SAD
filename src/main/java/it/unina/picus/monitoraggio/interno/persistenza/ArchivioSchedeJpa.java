@@ -144,6 +144,12 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
+    public List<Integer> anni() {
+        return entita.createQuery("select distinct s.anno from SchedaJpa s order by s.anno desc", Integer.class)
+                .getResultList();
+    }
+
+    @Override
     public List<Scheda> schedeDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
         return trimestre(entita.createQuery("select s from SchedaJpa s" + DEL_TRIMESTRE
                         + " and s.tipo = :tipo order by s.inviataIl, s.id", SchedaJpa.class), trimestre)

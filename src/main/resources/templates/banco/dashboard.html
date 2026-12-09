@@ -289,46 +289,58 @@
             <div class="mon mon-banco" id="monitoraggio-banco">
                 <div class="mon-testa">
                     <div><h2 id="monitoraggio-titolo">Monitoraggio trimestrale</h2><p data-mon-mesi></p></div>
-                    <div class="mon-comandi">
-                        <label class="campo mon-periodo"><span class="sr-only">Trimestre</span><select class="form-control" id="monitoraggio-periodo"></select></label>
-                        <a class="btn btn-secondary" href="#" download data-scarica-totali><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica i totali</a>
-                        <a class="btn btn-secondary" href="#" download data-scarica-tutte><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica tutte le schede</a>
+                    <div class="mon-scelta">
+                        <label class="mon-anno"><span>Anno</span><select class="form-control" id="monitoraggio-anno"></select></label>
+                        <div class="segmenti mon-trimestri" role="group" aria-label="Trimestre"><button type="button" aria-pressed="false" data-trimestre="1"><b>1º</b><small>gen–mar</small></button><button type="button" aria-pressed="false" data-trimestre="2"><b>2º</b><small>apr–giu</small></button><button type="button" aria-pressed="false" data-trimestre="3"><b>3º</b><small>lug–set</small></button><button type="button" aria-pressed="false" data-trimestre="4"><b>4º</b><small>ott–dic</small></button></div>
                     </div>
                 </div>
+                <p class="mon-avviso" id="monitoraggio-anni-avviso" role="status" hidden><span>Gli anni precedenti non sono disponibili in questo momento: il menu mostra solo l’ultimo.</span><button type="button" class="btn btn-secondary btn-sm" data-anni-riprova>Riprova</button></p>
                 <p class="picus-esito" id="monitoraggio-esito" role="status"></p>
                 <dl class="kpi">
                     <div><dt>Schede degli operatori</dt><dd><span class="kpi-valore" data-kpi="OPERATORE">—</span><span class="avanz" aria-hidden="true"><i data-avanz="OPERATORE"></i></span></dd></div>
                     <div><dt>Conteggi delle OPT</dt><dd><span class="kpi-valore" data-kpi="OPT">—</span><span class="avanz" aria-hidden="true"><i data-avanz="OPT"></i></span></dd></div>
                     <div class="kpi-largo"><dt>Ore e costo degli operatori</dt><dd><span class="kpi-valore" data-kpi="costo">—</span></dd></div>
                 </dl>
-                <div class="mon-griglia">
-                    <section class="mon-sezione" aria-labelledby="monitoraggio-totali-titolo">
-                        <header><h3 id="monitoraggio-totali-titolo">Totali</h3></header>
-                        <div class="tabella-box"><table class="totali" id="monitoraggio-totali">
-                            <caption class="sr-only">Totali del trimestre per operatori e OPT</caption>
-                            <thead><tr><th scope="col"><span class="sr-only">Voce</span></th><th scope="col" class="n">Operatori</th><th scope="col" class="n">OPT</th><th scope="col" class="n forte">Totale</th></tr></thead>
+                <section class="mon-sezione mon-quadro" aria-labelledby="monitoraggio-totali-titolo">
+                    <header><h3 id="monitoraggio-totali-titolo">Totali</h3><a class="btn btn-secondary btn-sm" href="#" download data-scarica-totali><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica i totali</a></header>
+                    <div class="mon-totali">
+                        <div class="tabella-box"><table class="totali" data-totali="nuclei">
+                            <caption class="sr-only">Nuclei familiari: totali di operatori e OPT</caption>
+                            <thead><tr><th scope="col">Nuclei familiari</th><th scope="col" class="n">Operatori</th><th scope="col" class="n">OPT</th><th scope="col" class="n forte">Totale</th></tr></thead>
                             <tbody></tbody>
                         </table></div>
-                    </section>
-                    <div class="mon-colonna">
-                        <section class="mon-sezione" aria-labelledby="monitoraggio-tipologie-titolo">
-                            <header><h3 id="monitoraggio-tipologie-titolo">Ore e costo per tipologia</h3></header>
-                            <div class="tabella-box"><table class="totali" id="monitoraggio-tipologie">
-                                <caption class="sr-only">Ore e costo degli operatori per tipologia</caption>
-                                <thead><tr><th scope="col">Tipologia</th><th scope="col" class="n">Ore</th><th scope="col" class="n">Costo</th></tr></thead>
-                                <tbody></tbody>
-                            </table></div>
-                        </section>
-                        <section class="mon-sezione" aria-labelledby="monitoraggio-invii-titolo">
-                            <header><h3 id="monitoraggio-invii-titolo">Schede ricevute</h3><a href="#comunicazioni" data-promemoria>Promemoria a chi manca</a></header>
-                            <div class="segmenti" role="group" aria-label="Schede di">
-                                <button type="button" aria-pressed="true" data-tipo="operatori">Operatori</button>
-                                <button type="button" aria-pressed="false" data-tipo="opt">OPT</button>
-                            </div>
-                            <div class="picus-list mon-invii" id="monitoraggio-invii" aria-live="polite"></div>
-                        </section>
+                        <div class="tabella-box"><table class="totali" data-totali="destinatari">
+                            <caption class="sr-only">Destinatari finali: totali di operatori e OPT</caption>
+                            <thead><tr><th scope="col">Destinatari finali</th><th scope="col" class="n">Operatori</th><th scope="col" class="n">OPT</th><th scope="col" class="n forte">Totale</th></tr></thead>
+                            <tbody></tbody>
+                        </table></div>
+                        <div class="tabella-box"><table class="totali" data-totali="eta">
+                            <caption class="sr-only">Età: totali di operatori e OPT</caption>
+                            <thead><tr><th scope="col">Età</th><th scope="col" class="n">Operatori</th><th scope="col" class="n">OPT</th><th scope="col" class="n forte">Totale</th></tr></thead>
+                            <tbody></tbody>
+                        </table></div>
+                        <div class="tabella-box"><table class="totali" data-totali="diCui">
+                            <caption class="sr-only">Di cui: totali di operatori e OPT</caption>
+                            <thead><tr><th scope="col">Di cui</th><th scope="col" class="n">Operatori</th><th scope="col" class="n">OPT</th><th scope="col" class="n forte">Totale</th></tr></thead>
+                            <tbody></tbody>
+                        </table></div>
                     </div>
-                </div>
+                    <section class="mon-tipologie" aria-labelledby="monitoraggio-tipologie-titolo">
+                        <h4 id="monitoraggio-tipologie-titolo">Ore e costo per tipologia</h4>
+                        <ul id="monitoraggio-tipologie"></ul>
+                    </section>
+                </section>
+                <section class="mon-sezione" aria-labelledby="monitoraggio-invii-titolo">
+                    <header><h3 id="monitoraggio-invii-titolo">Schede ricevute</h3><a class="btn btn-secondary btn-sm" href="#" download data-scarica-tutte><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica tutte le schede</a></header>
+                    <div class="mon-barra">
+                        <div class="segmenti" role="group" aria-label="Schede di">
+                            <button type="button" aria-pressed="true" data-tipo="operatori">Operatori</button>
+                            <button type="button" aria-pressed="false" data-tipo="opt">OPT</button>
+                        </div>
+                        <button type="button" class="btn btn-sm mon-promemoria" data-promemoria disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#bell"></use></svg>Promemoria a chi manca<span class="mon-conta" data-promemoria-conta></span></button>
+                    </div>
+                    <div class="picus-list mon-invii" id="monitoraggio-invii" aria-live="polite"></div>
+                </section>
             </div>
             <dialog class="picus-dialog scheda-laterale mon-pannello" id="monitoraggio-scheda" aria-labelledby="monitoraggio-scheda-nome">
                 <div class="panel-heading">
