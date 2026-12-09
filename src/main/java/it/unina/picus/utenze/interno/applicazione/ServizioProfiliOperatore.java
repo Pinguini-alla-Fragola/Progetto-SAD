@@ -29,8 +29,9 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 
 /**
  * Profilo dell'operatore. L'identificativo viene sempre dalla sessione; il salvataggio prende il lock dell'account,
- * come la revoca e come la ricerca che controlla un contatto: un operatore revocato nel frattempo non salva più nulla,
- * e un contatto non vede i comuni a metà di un cambio.
+ * come la revoca e come il controllo di compatibilità che il coordinamento ripete sotto lock prima di creare un
+ * contatto e prima di assegnare la richiesta: un operatore revocato nel frattempo non salva più nulla, e contatto e
+ * assegnazione non vedono i comuni a metà di un cambio.
  */
 @Service
 @Transactional
