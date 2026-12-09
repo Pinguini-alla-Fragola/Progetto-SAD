@@ -107,17 +107,28 @@ public interface UtenzeApi {
     record ProfiloErogatore(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
             boolean centroPicus, List<String> altriComuni) {
 
+        /** Crea una copia immutabile degli altri comuni di lavoro. */
         public ProfiloErogatore {
             altriComuni = List.copyOf(altriComuni);
         }
 
-        /** Profilo con il solo comune scelto dal Banco, come quello di ogni OPT. */
+        /**
+         * Profilo con il solo comune scelto dal Banco, come quello di ogni OPT.
+         *
+         * @param accountId identificativo dell'OPT o dell'operatore
+         * @param nomeVisualizzato nome dell'erogatore mostrato al Banco
+         * @param tipo tipologia funzionale dell'erogatore
+         * @param comuneCodice comune dell'OPT o comune dell'operatore scelto dal Banco
+         * @param centroPicus indica l'appartenenza di un operatore al Centro PICUS
+         */
         public ProfiloErogatore(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
                 boolean centroPicus) {
             this(accountId, nomeVisualizzato, tipo, comuneCodice, centroPicus, List.of());
         }
 
         /**
+         * Tutti i comuni in cui l'erogatore lavora.
+         *
          * @return il comune scelto dal Banco seguito dagli altri comuni di lavoro, senza ripetizioni
          */
         public List<String> comuni() {

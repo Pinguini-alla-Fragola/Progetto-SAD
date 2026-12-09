@@ -104,11 +104,20 @@ public final class CatalogoApi {
     public record ErogatoreCompatibile(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
             AmbitoErogazione ambito, List<String> altriComuni) {
 
+        /** Crea una copia immutabile degli altri comuni di lavoro. */
         public ErogatoreCompatibile {
             altriComuni = List.copyOf(altriComuni);
         }
 
-        /** Opzione di un erogatore che lavora in un solo comune del territorio. */
+        /**
+         * Opzione di un erogatore che lavora in un solo comune del territorio.
+         *
+         * @param accountId account organizzativo OPT o personale dell'operatore
+         * @param nomeVisualizzato nome dell'erogatore mostrato al Banco
+         * @param tipo tipologia funzionale dell'erogatore
+         * @param comuneCodice comune dell'erogatore che lo rende compatibile
+         * @param ambito relazione territoriale o opzione di erogazione a distanza
+         */
         public ErogatoreCompatibile(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
                 AmbitoErogazione ambito) {
             this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());
