@@ -4,82 +4,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Risposta Disponibilit&agrave; &mdash; PICUS</title>
+    <title>Richiesta di disponibilit&agrave; &mdash; PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script th:src="@{/js/pagina-disponibilita.js}" type="module"></script>
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/pratica.css}">
 </head>
-<body class="flow-page">
-    <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
-    <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Area di lavoro')}"></header>
-
-    <main id="contenuto" class="mobile-wrapper availability-response" th:attr="data-contatto-id=${contattoId}" tabindex="-1">
-        <header class="mobile-header">
-            <div>
-                <h1>Richiesta di disponibilità</h1>
-            </div>
-            <span id="esito-contatto" class="badge-stato" hidden></span>
-        </header>
-
-        <div class="mobile-body">
-            <p id="caricamento" class="picus-meta" role="status">Caricamento del contatto…</p>
-            <p id="errore-contatto" class="alert alert-danger" role="alert" tabindex="-1" hidden></p>
-            <section id="dati-contatto" class="availability-summary" aria-labelledby="misura-titolo" hidden>
-                <h2 id="misura-titolo">Misura richiesta</h2>
-                <dl class="availability-facts">
-                    <div>
-                        <dt>Comune di intervento</dt>
-                        <dd id="comune-intervento"></dd>
-                    </div>
-                    <div>
-                        <dt>Tipologia di destinatario</dt>
-                        <dd id="tipo-destinatario"></dd>
-                    </div>
-                </dl>
-                <p id="contatto-remoto" class="availability-remote" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#external"></use></svg>Disponibilità per un appuntamento a distanza.</p>
-                <details class="contact-reference availability-reference">
-                    <summary>Riferimenti della pratica</summary>
-                    <div class="detail-label">Identificativo</div>
-                    <code id="richiesta-id"></code>
-                </details>
-            </section>
-
-            <p id="avviso-contatto-chiuso" class="picus-empty" role="status" hidden>Questo contatto non è più aperto alle risposte.</p>
-            <section id="sezione-azioni" class="availability-actions" aria-labelledby="titolo-risposta" hidden>
-                <h2 id="titolo-risposta">La tua risposta</h2>
-                <p>
-                    Comunica al Banco la disponibilit&agrave; a prendere in carico questa misura di accompagnamento:
-                </p>
-                <div class="availability-buttons">
-                    <button type="button" class="btn btn-primary btn-block" id="btnDisponibile" data-disponibile="true">
-                        Conferma la disponibilità
-                    </button>
-                    <button type="button" class="btn btn-secondary btn-block" id="btnNonDisponibile" data-disponibile="false">
-                        Comunica indisponibilità
-                    </button>
-                </div>
-            </section>
-
-            <section id="messaggio-conferma" class="availability-result" aria-labelledby="titolo-esito" hidden>
-                <div class="availability-result-heading">
-                    <svg class="icon availability-result-icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>
-                    <h2 id="titolo-esito" tabindex="-1">Esito della risposta</h2>
-                </div>
-                <p id="testo-esito"></p>
-                <div id="attesa-assegnazione" class="availability-next" hidden>
-                    <h3>Disponibilità registrata</h3>
-                    <p id="testo-attesa">L’assegnazione è gestita dal Banco: quando arriva, compare qui.</p>
-                </div>
-                <div id="assegnazione-contatto" class="availability-next" hidden>
-                    <h3>Il Banco ti ha assegnato questa richiesta.</h3>
-                    <a id="link-pratica-assegnata" class="btn btn-primary">Apri la pratica assegnata <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#arrow"></use></svg></a>
-                </div>
-                <a th:href="${dashboard}" class="btn btn-secondary availability-return">Torna all’area di lavoro</a>
-            </section>
+<!--/* Richiesta di disponibilità vista dall'erogatore contattato: lo schema della pagina della richiesta, con la
+       domanda «Puoi erogare…?» nel lavoro e i soli dati minimi del contatto nel riepilogo (ADR-003). Lo script legge
+       l'esito, registra la risposta e segue ritiro e assegnazione. */-->
+<body class="flow-page request-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Richieste di disponibilità')}"></header>
+<main id="contenuto" class="pratica pratica-contatto availability-response" tabindex="-1"
+      th:attr="data-contatto-id=${contattoId},data-richiesta-id=${richiestaId}">
+    <header class="pratica-testata">
+        <div class="pratica-titolo">
+            <h1 id="misura-titolo" th:text="${nomeMisura}">Misura</h1>
+            <ul class="fatti-testa">
+                <li th:replace="~{richieste/dettaglio-parti :: fatto('pin', ${comuneConProvincia})}"></li>
+                <li th:replace="~{richieste/dettaglio-parti :: fatto('people', ${destinatario})}"></li>
+                <th:block th:if="${ricevuta != null}"><li th:replace="~{richieste/dettaglio-parti :: fatto('mail', ${'Ricevuta il ' + ricevuta})}"></li></th:block>
+            </ul>
         </div>
-    </main>
-    <footer th:replace="~{fragments/layout :: footer}"></footer>
+        <div class="testa-dx">
+            <div class="menu-altro" data-menu-altro>
+                <button id="menu-altro-pulsante" class="btn btn-secondary btn-icona" type="button" aria-label="Altre azioni"
+                        title="Altre azioni" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-altro-voci"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#more"></use></svg></button>
+                <div id="menu-altro-voci" class="menu-altro-voci" role="menu" aria-labelledby="menu-altro-pulsante" hidden>
+                    <button id="menu-copia-id" type="button" role="menuitem" th:attr="data-copia=${richiestaId}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia l’identificativo</button>
+                </div>
+                <p class="menu-altro-esito" role="status" aria-live="polite" hidden></p>
+            </div>
+        </div>
+    </header>
+
+    <section id="fascia-contatto" class="pratica-passo" aria-label="Prossimo passo"
+             th:classappend="${daRispondere ? null : (assegnato ? 'pratica-passo-fatto' : 'pratica-passo-neutro')}">
+        <span class="passo-segno" aria-hidden="true"><svg class="icon"><use id="segno-contatto"
+                th:href="${'/img/icons.svg#' + (daRispondere ? 'requests' : (assegnato ? 'check' : (esito == 'DISPONIBILE' ? 'clock' : 'info')))}"></use></svg></span>
+        <p class="passo-testo">
+            <span id="passo-contatto" class="picus-esito" role="status" th:text="${daRispondere ? 'Il Banco ti chiede se puoi erogare questa misura.'
+                    : (assegnato ? 'Il Banco ti ha assegnato la richiesta.'
+                    : (esito == 'DISPONIBILE' ? 'Hai dato la tua disponibilità.'
+                    : (esito == 'NON_DISPONIBILE' ? 'Hai detto che non puoi erogare la misura.'
+                    : (esito == 'RITIRATO' ? 'Il Banco ha ritirato questo contatto.' : 'Questo contatto non è più aperto alle risposte.'))))}">Il Banco ti chiede se puoi erogare questa misura.</span>
+            <span id="nota-contatto" class="passo-nota" th:text="${daRispondere ? null
+                    : (assegnato ? 'Concorda data e luogo nella pagina della richiesta.'
+                    : (esito == 'DISPONIBILE' ? 'Ricevi un avviso se il Banco sceglie te.'
+                    : (esito == 'NON_DISPONIBILE' ? 'Il Banco contatta un altro erogatore.' : null)))}"></span>
+        </p>
+    </section>
+
+    <div class="pratica-corpo">
+        <div class="pratica-lavoro">
+            <p id="errore-contatto" class="alert alert-danger" role="alert" tabindex="-1" hidden></p>
+            <p id="avviso-contatto-chiuso" class="avviso-contatto" role="status" tabindex="-1" th:hidden="${daRispondere or esito == 'DISPONIBILE' or esito == 'NON_DISPONIBILE'}"
+               th:text="${esito == 'RITIRATO' ? 'Il Banco ha ritirato questo contatto: non serve più una risposta.' : 'Questo contatto non è più aperto alle risposte.'}">Questo contatto non è più aperto alle risposte.</p>
+
+            <section id="sezione-azioni" class="sezione-risposta" aria-labelledby="titolo-risposta" th:hidden="${!daRispondere}">
+                <div class="risposta-testo">
+                    <h2 id="titolo-risposta" th:text="${'Puoi erogare «' + nomeMisura + '»?'}">Puoi erogare la misura?</h2>
+                    <p th:text="${'Il Banco cerca chi può accogliere ' + persona + ' di ' + comune + (aDistanza ? ', con un incontro a distanza.' : ', con un incontro in presenza.')
+                            + ' Se sei disponibile, il Banco può assegnarti la richiesta e poi concordate insieme data e luogo.'}"></p>
+                </div>
+                <div class="risposta-azioni">
+                    <button type="button" class="btn btn-primary" id="btnDisponibile" data-disponibile="true"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span data-etichetta>Sono disponibile</span></button>
+                    <button type="button" class="btn btn-secondary" id="btnNonDisponibile" data-disponibile="false"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg><span data-etichetta>Non disponibile</span></button>
+                </div>
+                <p class="risposta-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#info"></use></svg><span>Se non puoi, dillo comunque: così il Banco contatta subito un altro erogatore.</span></p>
+            </section>
+
+            <section id="messaggio-conferma" class="sezione-risposta risposta-data" aria-labelledby="titolo-esito"
+                     th:hidden="${esito != 'DISPONIBILE' and esito != 'NON_DISPONIBILE'}" th:attr="data-esito=${esito}">
+                <div class="risposta-testo">
+                    <h2 id="titolo-esito" tabindex="-1" th:text="${esito == 'NON_DISPONIBILE' ? 'Indisponibilità comunicata' : 'Disponibilità comunicata'}">Disponibilità comunicata</h2>
+                    <p id="testo-esito" th:text="${esito == 'NON_DISPONIBILE' ? 'Hai comunicato la tua indisponibilità. Il Banco può interpellare un altro erogatore.' : 'Hai comunicato la tua disponibilità al Banco.'}"></p>
+                </div>
+                <div id="attesa-assegnazione" class="risposta-seguito" th:hidden="${esito != 'DISPONIBILE' or assegnato}">
+                    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg>
+                    <div><h3>Disponibilità registrata</h3>
+                        <p id="testo-attesa">L’assegnazione è gestita dal Banco: quando arriva, compare qui.</p></div>
+                </div>
+                <div id="assegnazione-contatto" class="risposta-seguito risposta-assegnata" th:hidden="${!assegnato}">
+                    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>
+                    <div><h3>Il Banco ti ha assegnato questa richiesta.</h3>
+                        <a id="link-pratica-assegnata" class="btn btn-primary" th:href="@{/richieste/{id}(id=${richiestaId},da='assegnazioni')}">Apri la richiesta <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#arrow"></use></svg></a></div>
+                </div>
+                <p class="risposta-nota"><a th:href="${dashboard}">Torna alle richieste di disponibilità</a></p>
+            </section>
+
+            <!--/* Tagliando provvisorio e passi restano finché il contatto è aperto: a contatto assegnato stanno nella
+                   pagina della richiesta, a contatto chiuso non servono più. Lo script li nasconde quando cambia l'esito. */-->
+            <th:block th:with="seguito=${daRispondere or (esito == 'DISPONIBILE' and !assegnato)}">
+            <div id="appuntamento-contatto" th:hidden="${!seguito}">
+                <section th:replace="~{richieste/dettaglio-parti :: tagliandoProvvisorio('Da concordare',
+                        'Se il Banco ti assegna la richiesta, qui trovi la sua proposta di data e luogo e puoi dare l’assenso.')}"></section>
+            </div>
+
+            <div class="seguito-contatto" th:hidden="${!seguito}"><th:block th:with="voci=${ {
+                    {'Rispondi al Banco', 'Dici se puoi erogare la misura.'},
+                    {'Il Banco ti assegna la richiesta', 'Ricevi un avviso se sceglie te.'},
+                    {'Concordate data e luogo', 'Il Banco propone, tu dai l’assenso o proponi un’alternativa.'},
+                    {'Accogli la persona', 'Nel giorno e nel luogo del tagliando.'} } },
+                    ora=${esito == 'DISPONIBILE' ? 1 : 0}"><section
+                    th:replace="~{richieste/dettaglio-parti :: passi(${voci}, ${ora})}"></section></th:block></div>
+            </th:block>
+        </div>
+
+        <aside class="pratica-riepilogo riepilogo-blocchi" aria-label="Riepilogo">
+            <section th:replace="~{richieste/dettaglio-parti :: riepilogoErogatore}"></section>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

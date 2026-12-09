@@ -29,9 +29,9 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
- * Pagina della OPT titolare ({@code richieste/dettaglio-titolare}): lo stato in una riga, «Cosa succede adesso» finché
- * la richiesta è aperta, il biglietto dell'appuntamento quando è confermata e, a richiesta chiusa, l'esito con
- * «Invia nuova richiesta». Il Banco e l'erogatore assegnato usano {@code richieste/dettaglio}, verificato in
+ * Pagina della OPT titolare ({@code richieste/dettaglio-titolare}): lo stato in una riga, il tagliando
+ * dell'appuntamento (provvisorio finché la richiesta è aperta, con data e luogo quando è confermata), «Cosa succede
+ * adesso» finché la richiesta non è chiusa e, a richiesta annullata o rifiutata, l'esito con «Invia nuova richiesta». Il Banco e l'erogatore assegnato usano {@code richieste/dettaglio}, verificato in
  * {@link AnnullamentoDettaglioVistaTest}.
  */
 @IntegrazionePostgresql
@@ -74,8 +74,9 @@ class DettaglioTitolareVistaTest {
     void richiestaAperta(String stato, String riga) throws Exception {
         String pagina = pagina(richiesta(stato));
 
-        assertThat(pagina).contains("<strong>" + riga + "</strong>")
+        assertThat(pagina).contains("<span class=\"picus-esito\">" + riga)
                 .contains("Cosa succede adesso")
+                .contains("Data da definire")
                 .contains("Bisogno e contesto")
                 .contains("id=\"menu-annulla\"")
                 .doesNotContain("Invia nuova richiesta");
@@ -85,19 +86,46 @@ class DettaglioTitolareVistaTest {
     }
 
     @Test
-    @DisplayName("Una richiesta confermata mostra il biglietto con data, luogo e referente, senza i passi successivi")
+    @DisplayName("Una richiesta confermata mostra il tagliando con data, luogo, referente e «Aggiungi al calendario»")
     void richiestaConfermata() throws Exception {
-        String pagina = pagina(richiesta("CONFERMATA"));
+        UUID id = richiesta("CONFERMATA");
+        String pagina = pagina(id);
 
-        assertThat(pagina).contains("<strong>Appuntamento confermato.</strong>")
-                .contains("<strong>15</strong>")
+        assertThat(pagina).contains("<span class=\"picus-esito\">Appuntamento confermato.")
+                .contains(">15</strong>")
                 .contains("gennaio 2027")
-                .contains("venerdì, ore 11:00")
+                .contains(">venerdì</span>")
+                .contains("ore 11:00")
                 .contains("Sede di esempio")
                 .contains("href=\"tel:+39 000 0000000\"")
                 .contains("Confermato dal Banco")
+                .contains("href=\"/richieste/" + id + "/appuntamento.ics\"")
                 .contains("OPT erogatrice")
-                .doesNotContain("Cosa succede adesso");
+                .doesNotContain("Data da definire");
+        assertThat(pagina).as("l'ultimo passo, accompagnare la persona, è quello di adesso")
+                .containsPattern("<li class=\"ora\" aria-current=\"step\">\\s*<div>Accompagna");
+    }
+
+    @Test
+    @DisplayName("«Aggiungi al calendario» scarica l'evento solo per l'appuntamento confermato")
+    void calendarioDellAppuntamento() throws Exception {
+        UUID confermata = richiesta("CONFERMATA");
+
+        var risposta = mvc.perform(get("/richieste/{id}/appuntamento.ics", confermata)
+                        .with(user(titolare.toString()).roles("OPT")))
+                .andExpect(status().isOk()).andReturn().getResponse();
+
+        assertThat(risposta.getContentType()).as("un evento da importare: niente parametro method, come nel contenuto")
+                .startsWith("text/calendar").doesNotContainIgnoringCase("method");
+        assertThat(risposta.getHeader("Content-Disposition")).contains("attachment").contains("appuntamento-picus.ics");
+        assertThat(risposta.getHeader("Cache-Control")).contains("no-store");
+        assertThat(risposta.getContentAsString(StandardCharsets.UTF_8))
+                .contains("DTSTART:20270115T100000Z").contains("LOCATION:Sede di esempio")
+                .doesNotContain("METHOD:");
+
+        mvc.perform(get("/richieste/{id}/appuntamento.ics", richiesta("IN_PROGRAMMAZIONE"))
+                        .with(user(titolare.toString()).roles("OPT")))
+                .andExpect(status().isNotFound());
     }
 
     @ParameterizedTest(name = "annullata da {0}")

@@ -23,7 +23,8 @@
     <th:block th:with="stato=${richiesta.stato.name()},chiusa=${stato == 'CONFERMATA' or stato == 'RIFIUTATA' or stato == 'ANNULLATA'}">
     <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{richieste/dettaglio-parti :: fattiPratica}, ~{richieste/dettaglio-parti :: vociPratica})}"></header>
 
-    <section class="pratica-passo" th:classappend="${chiusa ? 'pratica-passo-neutro' : null}" aria-label="Prossimo passo">
+    <section class="pratica-passo" th:classappend="${stato == 'CONFERMATA' ? 'pratica-passo-fatto' : (chiusa ? 'pratica-passo-neutro' : null)}" aria-label="Prossimo passo">
+        <span class="passo-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + segnoPasso}"></use></svg></span>
         <p class="passo-testo">
             <span id="coordinamento-esito" class="picus-esito" role="status" th:switch="${stato}">
                 <th:block th:case="'CREATA'" th:text="${banco ? 'Prendi in carico la richiesta per contattare gli erogatori.' : 'In attesa della presa in carico del Banco.'}"></th:block>
@@ -34,13 +35,37 @@
                 <th:block th:case="'ANNULLATA'" th:text="${statoPrimaAnnullamento != null ? 'Richiesta annullata mentre era «' + statoPrimaAnnullamento + '».' : 'Richiesta annullata.'}"></th:block>
             </span>
             <span class="passo-nota" th:if="${attesaInCoda != null}" th:text="${attesaInCoda}"></span>
-            <span class="passo-nota" th:if="${dataEsito != null}">Il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></span>
+            <span class="passo-nota" th:if="${stato == 'CONFERMATA'}" th:text="${banco ? 'L’OPT e l’erogatore hanno il tagliando.'
+                    : (dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Accogli il nucleo familiare all’incontro.' : 'Accogli la persona all’incontro.')}"></span>
+            <span class="passo-nota" th:if="${dataEsito != null and stato != 'CONFERMATA'}">Il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></span>
         </p>
         <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
     </section>
     <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
 
-    <div class="pratica-corpo" th:classappend="${banco ? null : 'pratica-corpo-unico'}">
+    <div class="pratica-corpo">
+        <div class="pratica-lavoro">
+            <section class="esito-chiusura" th:if="${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}" aria-labelledby="titolo-chiusura">
+                <h2 id="titolo-chiusura" th:text="${stato == 'ANNULLATA' ? 'La richiesta è stata annullata' : 'Nessun erogatore disponibile'}">Richiesta chiusa</h2>
+                <p th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: «<span th:text="${motivoAnnullamento}"></span>»</p>
+                <p class="picus-meta">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
+            </section>
+
+            <th:block th:if="${giornoAccordo != null}"><section th:replace="~{richieste/dettaglio-parti :: tagliandoConfermato}"></section></th:block>
+
+            <th:block th:if="${trattativa}"><section th:replace="~{richieste/dettaglio-parti :: proposte}"></section></th:block>
+
+            <th:block th:if="${banco and (stato == 'CREATA' or azioni.contains('INTERPELLA'))}"><section th:replace="~{richieste/dettaglio-parti :: cercaErogatori}"></section></th:block>
+
+            <!--/* L'erogatore assegnato vede i passi che lo riguardano: rispondere e l'assegnazione sono già fatti. */-->
+            <th:block th:if="${!banco and tappa != null and tappa >= 2}" th:with="voci=${ {
+                    {'Rispondi al Banco', 'Dici se puoi erogare la misura.'},
+                    {'Il Banco ti assegna la richiesta', 'Ricevi un avviso se sceglie te.'},
+                    {'Concordate data e luogo', 'Il Banco propone, tu dai l’assenso o proponi un’alternativa.'},
+                    {'Accogli la persona', 'Nel giorno e nel luogo del tagliando.'} } }"><section
+                    th:replace="~{richieste/dettaglio-parti :: passi(${voci}, ${tappa})}"></section></th:block>
+        </div>
+
         <aside class="pratica-riepilogo riepilogo-blocchi" th:if="${banco}" aria-label="Riepilogo">
             <section class="riepilogo-blocco" aria-labelledby="titolo-bisogno">
                 <h2 id="titolo-bisogno">Bisogno e contesto</h2>
@@ -64,37 +89,9 @@
                 </button>
             </section>
         </aside>
-
-        <div class="pratica-lavoro">
-            <section class="esito-chiusura" th:if="${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}" aria-labelledby="titolo-chiusura">
-                <h2 id="titolo-chiusura" th:text="${stato == 'ANNULLATA' ? 'La richiesta è stata annullata' : 'Nessun erogatore disponibile'}">Richiesta chiusa</h2>
-                <p th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: «<span th:text="${motivoAnnullamento}"></span>»</p>
-                <p class="picus-meta">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
-            </section>
-
-            <section class="biglietto biglietto-confermato" th:classappend="${stato == 'ANNULLATA' ? 'biglietto-annullato' : null}" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
-                <div class="biglietto-data" th:with="quando=${accordoPresenza != null ? accordoPresenza.dataOra : accordoRemoto.dataOra}" th:attr="data-istante=${quando}">
-                    <span data-parte="mese"></span><strong data-parte="giorno"></strong><span data-parte="ora"></span>
-                </div>
-                <div class="biglietto-corpo">
-                    <h2 id="titolo-appuntamento-pratica" th:text="${stato == 'ANNULLATA' ? 'Appuntamento annullato' : 'Appuntamento confermato'}">Appuntamento confermato</h2>
-                    <p class="biglietto-avviso" th:if="${stato == 'ANNULLATA'}">Non è più valido: la richiesta è stata annullata.</p>
-                    <p class="appointment-date" th:text="${dataAccordo}"></p>
-                    <dl th:if="${accordoPresenza != null}">
-                        <div><dt>Luogo</dt><dd th:text="${accordoPresenza.luogo}"></dd></div>
-                        <div><dt>Referente</dt><dd th:text="${accordoPresenza.nomeReferente + ' ' + accordoPresenza.cognomeReferente}"></dd></div>
-                        <div><dt>Telefono del referente</dt><dd th:text="${accordoPresenza.telefonoReferente}"></dd></div>
-                    </dl>
-                    <dl th:if="${accordoRemoto != null}">
-                        <div><dt>A distanza</dt><dd><a th:href="${accordoRemoto.link}" th:text="${accordoRemoto.link}" target="_blank" rel="noopener noreferrer"></a></dd></div>
-                    </dl>
-                </div>
-            </section>
-
-            <th:block th:if="${trattativa}"><section th:replace="~{richieste/dettaglio-parti :: proposte}"></section></th:block>
-
-            <th:block th:if="${banco and (stato == 'CREATA' or azioni.contains('INTERPELLA'))}"><section th:replace="~{richieste/dettaglio-parti :: cercaErogatori}"></section></th:block>
-        </div>
+        <aside class="pratica-riepilogo riepilogo-blocchi" th:unless="${banco}" aria-label="Riepilogo">
+            <section th:replace="~{richieste/dettaglio-parti :: riepilogoErogatore}"></section>
+        </aside>
     </div>
     <th:block th:if="${annullamentoDisponibile}"><dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>
     <template id="modello-storico-contatti" th:if="${banco and !contatti.voci.isEmpty()}">

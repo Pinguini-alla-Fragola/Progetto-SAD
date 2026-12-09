@@ -1,5 +1,5 @@
 /*
- * Sezione «Appuntamento» della pagina della richiesta (#400): biglietto della proposta corrente, modulo sempre aperto
+ * Sezione «Appuntamento» della pagina della richiesta (#400): tagliando della proposta corrente, modulo sempre aperto
  * finché la parte può proporre, assenso che non è la conferma, conferma dell'accordo del Banco preparata dalla
  * proposta accettata, proposte sostituite, conflitti e errori sui campi. Il DOM è quello minimo condiviso dai test.
  */
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
-    corpoProposta, descriviProposta, etichettaProponi, passoPerLaParte, propostaCorrente, quandoRelativo,
+    bollinoProposta, corpoProposta, descriviProposta, etichettaProponi, passoPerLaParte, propostaCorrente, quandoRelativo,
     riportaNellAccordo, ScambioProposte, statoPerLaParte
 } from '../../main/resources/static/js/proposte-appuntamento.js';
 
@@ -150,14 +150,15 @@ test('l’ora relativa segue i giorni del calendario di Roma', () => {
     assert.equal(quandoRelativo('non è una data', adesso), '');
 });
 
-test('il biglietto mette in evidenza la data e separa il nome del luogo dall’indirizzo', t => {
+test('il tagliando mette in evidenza la data e separa il nome del luogo dall’indirizzo', t => {
     installaDocumento(t);
     const biglietto = descriviProposta(proposta(3, 'BANCO', 'IN_ATTESA',
         { luogo: 'Sede OPT 259, via Toledo 112, Napoli', preferenze: 'Ingresso dal cortile' }), 'BANCO', ADESSO);
 
     assert.equal(biglietto.dataset.stato, 'IN_ATTESA');
-    assert.equal(biglietto.querySelector('.biglietto-data strong').textContent, '14');
-    assert.match(biglietto.querySelector('.biglietto-data').textContent, /marzo 2030giovedì, ore 10:30/);
+    assert.equal(biglietto.querySelector('.tagliando-giorno').textContent, '14');
+    assert.equal(biglietto.querySelector('.tagliando-matrice').textContent, 'giovedì14marzo 2030ore 10:30');
+    assert.equal(biglietto.querySelector('.bollino').textContent, 'In attesa di risposta');
     assert.equal(biglietto.querySelector('.proposta-autore').textContent, 'La tua proposta · n. 3');
     assert.equal(biglietto.querySelector('.biglietto-luogo').textContent, 'Sede OPT 259');
     assert.match(biglietto.textContent, /via Toledo 112, Napoli/);
@@ -169,6 +170,14 @@ test('il biglietto mette in evidenza la data e separa il nome del luogo dall’i
     assert.equal(remota.querySelector('.biglietto-luogo').textContent, 'A distanza');
     assert.equal(remota.querySelector('.proposta-autore').textContent, 'Proposta dell’erogatore · n. 4');
     assert.equal(remota.querySelector('.proposta-stato').textContent, 'Assenso oggi alle 09:00 · conferma l’accordo per fissarlo');
+    assert.equal(remota.querySelector('.bollino').textContent, 'Assenso dato');
+    assert.ok(remota.querySelector('.bollino').classList.contains('bollino-ok'));
+});
+
+test('il bollino dice lo stato della proposta a chi guarda', () => {
+    assert.equal(bollinoProposta(proposta(1, 'BANCO'), 'EROGATORE').testo, 'Aspetta il tuo assenso');
+    assert.equal(bollinoProposta(proposta(1, 'BANCO'), 'BANCO').testo, 'In attesa di risposta');
+    assert.equal(bollinoProposta(proposta(2, 'EROGATORE', 'ACCETTATA'), 'EROGATORE').testo, 'Assenso dato');
 });
 
 test('il comando rimanda la revisione letta, con il luogo solo in presenza e le preferenze se scritte', () => {
@@ -192,6 +201,7 @@ test('il Banco senza proposte trova il modulo aperto; l’erogatore vede la prop
     assert.equal(banco.nodi['proposta-legenda'].textContent, 'Proponi data e luogo');
     assert.match(banco.nodi['proposta-corrente'].textContent, /Nessuna proposta inviata/);
     assert.match(banco.nodi['proposta-corrente'].textContent, /Data da proporre/);
+    assert.match(banco.nodi['proposta-corrente'].textContent, /Da proporre/);
     assert.equal(banco.nodi['proposte-precedenti'].hidden, true);
     assert.equal(banco.nodi['coordinamento-esito'].textContent, 'Proponi data e luogo all’erogatore.');
 
@@ -327,7 +337,7 @@ test('con la richiesta non più in programmazione lo scambio è chiuso e non off
     assert.deepEqual(pulsanti(), []);
     assert.equal(nodi['proposte-azioni'].hidden, true);
     assert.equal(nodi['form-proposta'].hidden, true);
-    assert.ok(sezioneNodo.classList.contains('appuntamento-solo-biglietto'));
+    assert.ok(sezioneNodo.classList.contains('appuntamento-solo-tagliando'));
     assert.match(nodi['proposta-corrente'].textContent, /le proposte sono chiuse/);
     assert.equal(nodi['coordinamento-esito'].textContent, '', 'il passo resta quello della pagina');
 });
