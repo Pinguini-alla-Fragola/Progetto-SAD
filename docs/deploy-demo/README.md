@@ -149,7 +149,7 @@ L’oscuratore RizzoPII gira sulla rete Docker interna. Prepara l’immagine con
 
 La webapp cerca gli indirizzi della sede delle OPT su `picus-photon`, un'istanza Photon con i soli dati della Campania: il servizio pubblico `photon.komoot.io` non risponde all'IP del VPS. Photon gira sulla rete Docker interna `localizzazione`, senza uscita verso internet, con 1 GB di memoria. L'indice resta nel volume `indice-photon`.
 
-Il job `picus-photon-indice` scarica il dump italiano di Photon pubblicato da GraphHopper e ne verifica l'MD5. Poi tiene i luoghi nel riquadro della Campania con [campania.jq](../../scripts/demo/vps/photon/campania.jq) e li importa. Il dump predefinito è `photon-dump-italy-1.0-latest.jsonl.zst` della cartella `https://download1.graphhopper.com/public/europe/italy/`, adatto a Photon 1.x. Per sceglierne un altro imposta `PHOTON_DUMP_URL` in `/opt/picus-demo/runtime.env`. Dalla radice del checkout sul server:
+Il job `picus-photon-indice` scarica il dump italiano di Photon pubblicato da GraphHopper e ne verifica l'MD5. Con [campania.jq](../../scripts/demo/vps/photon/campania.jq) tiene i luoghi della regione Campania, riconosciuti dalla regione fra le righe d'indirizzo, e li importa in una cartella nuova sotto `indici/`. Prima di attivare il nuovo indice lo avvia in isolamento e cerca il testo di `PHOTON_VERIFICA_RICERCA`, impostabile in `/opt/picus-demo/runtime.env` e per default `via Toledo, Napoli`. Se non trova vie o civici in Campania, il job esce con errore e l'indice attivo non cambia. Sul volume lavora un solo job alla volta: un secondo avvio esce subito senza toccare nulla. Il dump predefinito è `photon-dump-italy-1.0-latest.jsonl.zst` della cartella `https://download1.graphhopper.com/public/europe/italy/`, adatto a Photon 1.x. Per sceglierne un altro imposta `PHOTON_DUMP_URL` in `/opt/picus-demo/runtime.env`. Dalla radice del checkout sul server:
 
 ```sh
 docker build -t picus-demo/photon:1.3.0 scripts/demo/vps/photon
@@ -158,7 +158,13 @@ docker build -t picus-demo/photon:1.3.0 scripts/demo/vps/photon
 /opt/picus-demo/compose exec -T picus-photon curl -fsS 'http://127.0.0.1:2322/api?q=via+roma,+Pozzuoli&limit=1'
 ```
 
-Per aggiornare i dati ripeti il job e riavvia il servizio con `/opt/picus-demo/compose restart picus-photon`. L'indice sostituito resta nel volume, nella cartella `precedente`, fino alla costruzione successiva. Per usare un'altra istanza Photon imposta `PICUS_LOCALIZZAZIONE_URL` in `/opt/picus-demo/runtime.env`.
+Per aggiornare i dati ripeti il job e riavvia il servizio con `/opt/picus-demo/compose restart picus-photon`. Il job attiva il nuovo indice riscrivendo con una rinomina atomica il file `attivo` del volume, che `picus-photon` legge all'avvio: se si interrompe, resta attivo l'indice di prima. L'indice sostituito resta sotto `indici/`, indicato dal file `precedente`, fino alla costruzione successiva. Per tornare a quell'indice esegui questo comando e riavvia il servizio:
+
+```sh
+/opt/picus-demo/compose run --rm --no-deps --entrypoint sh picus-photon-indice -c 'cp precedente attivo.tmp && mv attivo.tmp attivo'
+```
+
+Per usare un'altra istanza Photon imposta `PICUS_LOCALIZZAZIONE_URL` in `/opt/picus-demo/runtime.env`.
 
 ### Backup PostgreSQL
 
