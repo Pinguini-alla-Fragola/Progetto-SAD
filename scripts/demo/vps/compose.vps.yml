@@ -38,10 +38,12 @@ services:
       PICUS_MAIL_FROM: noreply@mail.picus.strawberrypenguin.it
       PICUS_APP_BASE_URL: https://demo.picus.strawberrypenguin.it
       PICUS_STATO_URL: "${PICUS_STATO_URL:-https://status.strawberrypenguin.it/}"
+      PICUS_LOCALIZZAZIONE_URL: "${PICUS_LOCALIZZAZIONE_URL:-http://picus-photon:2322/api}"
       SPRING_APPLICATION_JSON: '{"spring":{"mail":{"properties":{"mail.smtp.auth":"false","mail.smtp.starttls.enable":"false"}}}}'
     networks:
       - default
       - mail
+      - localizzazione
 
   # Eseguire il job per il DB selezionato prima di attivare la webapp di una release.
   picus-migrazioni:
@@ -99,12 +101,55 @@ services:
     networks:
       - mail
 
+  # Indirizzi della sede delle OPT: Photon con l'indice della sola Campania, raggiungibile solo dalla webapp.
+  picus-photon:
+    image: picus-demo/photon:1.3.0
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: "1.0"
+    logging: *demo-logging
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0"
+    volumes:
+      - indice-photon:/var/lib/photon
+    networks:
+      - localizzazione
+
+  # Costruisce o aggiorna l'indice della Campania e lo attiva solo se trova la via di prova; poi va riavviato
+  # picus-photon.
+  picus-photon-indice:
+    profiles: [photon-indice]
+    image: picus-demo/photon:1.3.0
+    entrypoint: ["prepara-indice"]
+    mem_limit: 2g
+    cpus: "1.0"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx1g"
+      PHOTON_DUMP_URL: "${PHOTON_DUMP_URL:-https://download1.graphhopper.com/public/europe/italy/photon-dump-italy-1.0-latest.jsonl.zst}"
+      PHOTON_VERIFICA_RICERCA: "${PHOTON_VERIFICA_RICERCA:-via Toledo, Napoli}"
+    healthcheck:
+      disable: true
+    volumes:
+      - indice-photon:/var/lib/photon
+    networks:
+      - default
+
 networks:
   mail:
     ipam:
       config:
         - subnet: 172.30.194.0/28
+  # Senza uscita verso internet: la webapp interroga Photon, Photon non chiama nessuno.
+  localizzazione:
+    internal: true
 
 volumes:
+  indice-photon:
   coda-mail:
   posta-collaudo:
