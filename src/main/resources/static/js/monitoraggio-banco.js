@@ -12,6 +12,8 @@ import {
 } from './scheda-voci.js';
 
 const TRIMESTRI = '/api/monitoraggio/trimestri';
+/** Primo anno dei trimestri, come sul server. */
+const ANNO_MINIMO = 2000;
 const SCHEDE = '/api/monitoraggio/schede';
 const RAPPORTI = Object.freeze({ INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAGATO_BANCO: 'Esterno pagato dal Banco' });
 const TIPI = Object.freeze({
@@ -72,14 +74,33 @@ export function statoInvio(invio) {
 
 /**
  * Le colonne di un invio dopo il nome: per gli operatori il rapporto con il Banco sotto il nome e la tipologia
- * dichiarata, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto.
+ * dichiarata, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto. Due
+ * account con lo stesso nome si distinguono dall'ID dell'account, sotto il nome.
  *
  * @returns {{sotto: string, dettaglio: string, giorno: string}}
  */
 export function colonneInvio(invio, tipo) {
     const giorno = formattaGiorno(invio.rettificataIl ?? invio.inviataIl);
-    if (tipo === 'opt') return { sotto: '', dettaglio: invio.riferimento ?? '', giorno };
-    return { sotto: RAPPORTI[invio.riferimento] ?? '', dettaglio: TIPOLOGIE[invio.tipologia] ?? '', giorno };
+    const omonimo = invio.omonimo && invio.id ? 'ID account ' + invio.id : '';
+    if (tipo === 'opt') return { sotto: omonimo, dettaglio: invio.riferimento ?? '', giorno };
+    const sotto = [RAPPORTI[invio.riferimento], omonimo].filter(Boolean).join(' · ');
+    return { sotto, dettaglio: TIPOLOGIE[invio.tipologia] ?? '', giorno };
+}
+
+/**
+ * Il trimestre chiesto dall'indirizzo, per esempio da una notifica (`?anno=2025&trimestre=2`), se è un trimestre
+ * concluso; altrimenti nessuno.
+ *
+ * @param {string} ricerca parte dell'indirizzo dopo «?»
+ * @param {{anno: number, trimestre: number}} ultimo ultimo trimestre concluso
+ * @returns {{anno: number, numero: number} | null}
+ */
+export function periodoDaIndirizzo(ricerca, ultimo) {
+    const parametri = new URLSearchParams(ricerca ?? '');
+    const anno = Number(parametri.get('anno'));
+    const numero = Number(parametri.get('trimestre'));
+    if (!Number.isInteger(anno) || anno < ANNO_MINIMO || ![1, 2, 3, 4].includes(numero)) return null;
+    return trimestreConcluso({ anno, numero }, ultimo) ? { anno, numero } : null;
 }
 
 function cella(tag, testo, classe) {
@@ -162,14 +183,28 @@ function apriPromemoria(documento, tipo, trimestre) {
 }
 
 /**
+ * Il trimestre che l'indirizzo della pagina chiede, tolto subito dall'indirizzo: così un'altra notifica, anche dello
+ * stesso trimestre, riapre la pagina invece di restare sul periodo scelto nel frattempo.
+ */
+function periodoDellaPagina(ultimo) {
+    const posizione = globalThis.location;
+    if (!posizione?.search) return null;
+    const periodo = periodoDaIndirizzo(posizione.search, ultimo);
+    globalThis.history?.replaceState?.(globalThis.history.state, '', posizione.pathname + posizione.hash);
+    return periodo;
+}
+
+/**
  * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per
  * tipologia, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
- * la sezione si vede.
+ * la sezione si vede; quando si torna nella sezione il quadro si rilegge, perché nel frattempo possono essere arrivate
+ * altre schede.
  *
  * @param {Document} documento pagina della dashboard
- * @param {{oggi?: Date}} opzioni il giorno da cui contare l'ultimo trimestre concluso
+ * @param {{oggi?: Date, periodo?: {anno: number, numero: number} | null}} opzioni il giorno da cui contare l'ultimo
+ *     trimestre concluso e il trimestre da aprire, per esempio quello di una notifica; senza, l'ultimo concluso
  */
-export function initMonitoraggioBanco(documento = document, { oggi = new Date() } = {}) {
+export function initMonitoraggioBanco(documento = document, { oggi = new Date(), periodo } = {}) {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
     if (!radice || !sezione) return undefined;
@@ -183,18 +218,24 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date() 
     const avvisoAnni = documento.getElementById('monitoraggio-anni-avviso');
     const riprovaAnni = avvisoAnni.querySelector('[data-anni-riprova]');
     const ultimo = ultimoTrimestreConcluso(oggi);
+    const iniziale = periodo === undefined ? periodoDellaPagina(ultimo) : periodo;
     const stato = {
-        trimestre: { anno: ultimo.anno, numero: ultimo.trimestre }, anni: [], anniLetti: false, leggendoAnni: false,
+        trimestre: iniziale ?? { anno: ultimo.anno, numero: ultimo.trimestre }, anni: [], anniLetti: false,
+        leggendoAnni: false,
         tipo: 'operatori', mancano: {}, mostrata: false, riepilogo: 0, scheda: 0
     };
-    const indirizzo = () => `${TRIMESTRI}/${stato.trimestre.anno}/${stato.trimestre.numero}`;
+    const indirizzo = (trimestre = stato.trimestre) => `${TRIMESTRI}/${trimestre.anno}/${trimestre.numero}`;
 
     const elenco = new ElencoPaginato(documento.getElementById('monitoraggio-invii'), {
         leggi: async parametri => {
-            parametri.set('tipo', stato.tipo);
-            const tipo = stato.tipo;
-            const pagina = await api(`${indirizzo()}/invii?${parametri}`);
-            return { ...pagina, righe: pagina.elementi.map(invio => rigaInvio(invio, tipo, apriScheda)) };
+            // Ogni riga resta del periodo e del tipo per cui è stata letta, anche se nel frattempo cambiano.
+            const { tipo, trimestre } = stato;
+            parametri.set('tipo', tipo);
+            const pagina = await api(`${indirizzo(trimestre)}/invii?${parametri}`);
+            return {
+                ...pagina,
+                righe: pagina.elementi.map(invio => rigaInvio(invio, tipo, () => apriScheda(invio, { tipo, trimestre })))
+            };
         },
         cercaEtichetta: 'Cerca per nome',
         segnaposto: 'Nome o codice struttura',
@@ -300,6 +341,25 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date() 
             `Promemoria a chi manca: ${formattaNumero(mancano)} ${mancano === 1 ? uno : tanti}`);
     }
 
+    /**
+     * Rilegge il periodo mostrato senza svuotarlo: totali, conteggi e promemoria seguono le schede arrivate nel
+     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti.
+     */
+    async function aggiorna() {
+        const richiesta = ++stato.riepilogo;
+        const invii = elenco.aggiorna().catch(causa => registraErrore('Invii del monitoraggio non aggiornati', causa));
+        try {
+            const riepilogo = await api(indirizzo(), { condividi: false });
+            if (richiesta !== stato.riepilogo) return;
+            mostraRiepilogo(riepilogo);
+            mostraEsito(esito, '');
+        } catch (causa) {
+            if (richiesta !== stato.riepilogo) return;
+            mostraEsito(esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
+        }
+        await invii;
+    }
+
     async function carica() {
         const richiesta = ++stato.riepilogo;
         const { trimestre } = stato;
@@ -323,9 +383,8 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date() 
         await invii;
     }
 
-    async function apriScheda(invio) {
+    async function apriScheda(invio, { tipo, trimestre }) {
         const richiesta = ++stato.scheda;
-        const { tipo, trimestre } = stato;
         const corpo = pannello.querySelector('[data-pannello-corpo]');
         const { stato: tono } = statoInvio(invio);
         pannello.querySelector('#monitoraggio-scheda-nome').textContent = invio.nome;
@@ -382,13 +441,17 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date() 
     promemoria.addEventListener('click', () => apriPromemoria(documento, stato.tipo, stato.trimestre));
     riprovaAnni.addEventListener('click', () => void caricaAnni());
 
-    // Il quadro si legge la prima volta che la sezione si vede; gli anni anche alle riaperture, finché non arrivano.
+    // Il quadro si legge la prima volta che la sezione si vede e si rilegge a ogni ritorno; gli anni anche alle
+    // riaperture, finché non arrivano.
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== sezione) return;
         if (!stato.anniLetti) void caricaAnni();
-        if (stato.mostrata) return;
+        if (stato.mostrata) {
+            void aggiorna();
+            return;
+        }
         stato.mostrata = true;
         void carica();
     }, { documento });
-    return { carica };
+    return { carica, aggiorna };
 }

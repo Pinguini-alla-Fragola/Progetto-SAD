@@ -47,7 +47,7 @@ export function titoloNotifica(notifica) {
 
 /**
  * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la pagina della
- * comunicazione o del promemoria, o il monitoraggio della dashboard.
+ * comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.
  *
  * @param {object} notifica notifica del server
  * @param {string} area area dell'account: banco, opt o operatore
@@ -59,7 +59,10 @@ export function indirizzoNotifica(notifica, area) {
         return '/richieste/' + encodeURIComponent(notifica.richiestaId) + (ritorno ? '?da=' + ritorno : '');
     }
     if (notifica.comunicazioneId) return indirizzoComunicazione(notifica.comunicazioneId);
-    return `/${area}/dashboard#rendicontazione`;
+    // Il monitoraggio si apre sul trimestre della notifica, non sull'ultimo concluso.
+    const periodo = notifica.anno && notifica.trimestre
+        ? '?' + new URLSearchParams({ anno: String(notifica.anno), trimestre: String(notifica.trimestre) }) : '';
+    return `/${area}/dashboard${periodo}#rendicontazione`;
 }
 
 /**
