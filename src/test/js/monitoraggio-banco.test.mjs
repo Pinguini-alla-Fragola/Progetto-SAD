@@ -459,6 +459,50 @@ test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza sv
     assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
 });
 
+/** Apre il quadro con l'indirizzo dato, senza periodo nelle opzioni; restituisce gli indirizzi sostituiti. */
+function conIndirizzo(t, indirizzo) {
+    const url = new URL(indirizzo, 'https://picus.test');
+    const sostituiti = [];
+    const originali = Object.fromEntries(['location', 'history']
+        .map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
+    Object.defineProperty(globalThis, 'location', {
+        configurable: true, writable: true, value: { pathname: url.pathname, search: url.search, hash: url.hash }
+    });
+    Object.defineProperty(globalThis, 'history', {
+        configurable: true, writable: true,
+        value: { state: { voce: 1 }, replaceState: (stato, titolo, nuovo) => sostituiti.push([stato, nuovo]) }
+    });
+    t.after(() => {
+        for (const [nome, descrittore] of Object.entries(originali)) {
+            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
+            else delete globalThis[nome];
+        }
+    });
+    return { quadro: quadroBanco(t), sostituiti };
+}
+
+test('l’indirizzo di un’altra vista resta com’è: il monitoraggio non tocca vista e frammento', async t => {
+    const { quadro, sostituiti } = conIndirizzo(t, '/banco/dashboard?vista=archivio#richieste');
+    await quadro.mostra();
+    assert.deepEqual(sostituiti, [], 'senza anno né trimestre l’indirizzo non cambia');
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
+});
+
+test('dall’indirizzo si tolgono solo anno e trimestre, gli altri parametri e il frammento restano', async t => {
+    const { quadro, sostituiti } = conIndirizzo(t,
+        '/banco/dashboard?vista=archivio&anno=2025&trimestre=2&ordine=recenti#rendicontazione');
+    await quadro.mostra();
+    assert.deepEqual(sostituiti, [[{ voce: 1 }, '/banco/dashboard?vista=archivio&ordine=recenti#rendicontazione']]);
+    assert.equal(quadro.titolo.textContent, '2º trimestre 2025');
+});
+
+test('anno e trimestre di un periodo non concluso si tolgono e il quadro apre l’ultimo concluso', async t => {
+    const { quadro, sostituiti } = conIndirizzo(t, '/banco/dashboard?anno=2026&trimestre=4#rendicontazione');
+    await quadro.mostra();
+    assert.deepEqual(sostituiti, [[{ voce: 1 }, '/banco/dashboard#rendicontazione']]);
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
+});
+
 test('la notifica di completamento apre il quadro sul suo trimestre (#485)', async t => {
     const notifica = { tipo: 'SCHEDE_TRIMESTRE_COMPLETE', anno: 2025, trimestre: 2 };
     const indirizzo = indirizzoNotifica(notifica, 'banco');
