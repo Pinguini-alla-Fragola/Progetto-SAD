@@ -15,3 +15,7 @@ A ogni richiesta autenticata il server controlla che l’account sia ancora atti
 ## Conseguenze
 
 La revoca e il cambio password hanno effetto alla prima richiesta successiva. Questo richiede di consultare il dato aggiornato dell’account a ogni richiesta autenticata.
+
+## Durata della sessione e protezione degli ingressi
+
+PICUS affianca alla scadenza per inattività una durata massima della sessione. Gli ingressi di autenticazione hanno anche limiti per indirizzo IP. I nuovi link di attivazione e recupero portano il token nel frammento dell’URL e la pagina lo trasmette al server con una richiesta POST. Questo riduce l’esposizione del token nei log degli accessi. Dietro un reverse proxy, il conteggio per IP dipende dalla configurazione degli inoltri fidati. [PR #330](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/330)

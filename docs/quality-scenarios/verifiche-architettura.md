@@ -61,7 +61,7 @@ Il servizio Stato usa un volume distinto per giorni e incidenti, con una
 Per le verifiche del monolite valgono [QS-05A](QS-05A-ripristino-applicazione.md)
 e [QS-05B](QS-05B-ripristino-da-backup.md).
 
-Per la prova di lettura dell'[ADR-011](../adr/ADR-011-riepilogo-trimestrale-grpc.md):
+Per la prova di lettura dell'[ADR-012](../adr/ADR-012-riepilogo-trimestrale-grpc.md):
 
 1. Annotare release, migrazioni e punto di acquisizione della copia. Ripristinare gli archivi su risorse isolate con dati sintetici. Avviare il monolite, quindi ricostruire la copia di lettura fino al punto concordato.
 2. Confrontare per trimestre il numero di schede, le ultime versioni accettate e tutti i totali. Verificare la distinzione tra dato assente e zero anche su un trimestre storico.

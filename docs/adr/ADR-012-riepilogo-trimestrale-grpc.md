@@ -1,4 +1,4 @@
-# ADR-011 · Riepilogo trimestrale del Banco via gRPC
+# ADR-012 · Riepilogo trimestrale del Banco via gRPC
 
 - **Stato** Proposta, da valutare con il Product Owner.
 - **Data** 7 dicembre 2026.
@@ -17,8 +17,8 @@ dei guasti prima di intervenire sugli invii. [Deployment attuale](../architectur
 Sperimentare la sola lettura del riepilogo. La webapp conserva sessione,
 interfaccia e contratto HTTP. Il nuovo servizio espone una RPC unaria.
 Il [contratto protobuf v1](../architecture/contratti/rendicontazione/v1/riepilogo.proto)
-descrive la proposta. Nel deployment corrente la
-[rotta del Banco](../../src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
+descrive la proposta sulla baseline del 7 dicembre. In quella versione la
+[rotta del Banco](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
 usa il servizio applicativo locale.
 
 ### Sequenza di lettura e guasto
@@ -54,7 +54,7 @@ Le chiamate interne al riepilogo usano gRPC.
 ### Regole del contratto
 
 - Anno tra 2000 e 2100, trimestre tra 1 e 4. Un parametro assente o fuori intervallo produce `INVALID_ARGUMENT` (HTTP 400). Identità assente o scaduta produce `UNAUTHENTICATED` (401), utente autenticato senza permesso `PERMISSION_DENIED` (403). La webapp respinge comunque le sessioni revocate secondo [QS-01C](../quality-scenarios/QS-01C-revoca-sessione.md).
-- Un trimestre vuoto ha esito `OK`, zero schede e mappa vuota. Una voce mai dichiarata è assente, uno zero dichiarato è la stringa `"0"`. Rappresentare in decimale anche i totali grandi evita conversioni in virgola mobile. La vista usa l'ultima scheda accettata di ogni operatore e le categorie applicabili al periodo. [Regole del riepilogo](../../src/main/java/it/unina/picus/monitoraggio/interno/applicazione/ServizioRiepilogoSchede.java)
+- Un trimestre vuoto ha esito `OK`, zero schede e mappa vuota. Una voce mai dichiarata è assente, uno zero dichiarato è la stringa `"0"`. Rappresentare in decimale anche i totali grandi evita conversioni in virgola mobile. La vista usa l'ultima scheda accettata di ogni operatore e le categorie applicabili al periodo. [Regole del riepilogo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/interno/applicazione/ServizioRiepilogoSchede.java)
 - `UNAVAILABLE` e `DEADLINE_EXCEEDED` diventano un errore temporaneo della pagina (503). Per questa lettura è possibile un nuovo tentativo entro la deadline complessiva. Registrare tempi, esiti e scadenze senza dati delle schede. Riservare nomi e numeri dei campi rimossi. Una modifica incompatibile richiede una nuova versione del contratto.
 
 ### Dati e passaggio in esercizio
@@ -71,7 +71,7 @@ profili e Catalogo le misure referenziate. L'ultima scheda di un trimestre
 attiva la notifica al Banco nella stessa transazione. Una coda persistente
 con consegna gRPC dopo il commit ritarderebbe la visibilità dell'avviso.
 Serve una decisione con il Product Owner su questa garanzia e sull'istante
-di riferimento per gli operatori attivi. [Regole del centro notifiche](../requirements/regole-funzionali.md#centro-notifiche) · [Invio della scheda](../../src/main/java/it/unina/picus/monitoraggio/interno/applicazione/InvioSchedaOperatore.java)
+di riferimento per gli operatori attivi. [Regole del centro notifiche](../requirements/regole-funzionali.md#centro-notifiche) · [Invio della scheda](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/interno/applicazione/InvioSchedaOperatore.java)
 
 ## Conseguenze e alternative
 

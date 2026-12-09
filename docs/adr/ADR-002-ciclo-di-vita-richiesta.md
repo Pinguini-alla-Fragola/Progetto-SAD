@@ -16,3 +16,7 @@ La richiesta nasce **Creata**, passa a **Presa in carico** quando il Banco avvia
 ## Conseguenze
 
 Gli utenti vedono un unico stato coerente con i dettagli dell’accordo. I contatti e le risposte hanno uno storico proprio. L’annullamento conserva i dettagli già registrati e chiude la ricerca.
+
+## Attuazione con lo State Pattern
+
+Ogni stato della pratica definisce nel dominio i comandi ammessi. Servizi e viste usano queste regole anche per stabilire le azioni disponibili. Il salvataggio verifica lo stato di partenza, così due comandi concorrenti non possono entrambi completare una transizione dallo stesso stato. Aggiungere una transizione richiede di aggiornare la regola di dominio e le relative prove. [PR #331](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/331)

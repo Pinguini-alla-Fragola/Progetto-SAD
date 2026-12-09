@@ -18,7 +18,7 @@ transazione, per esempio la conferma di un accordo e il controllo dell'erogatore
 La voce **Rendicontazione** della [pagina di stato](../pagina-stato-servizi.md)
 interroga per impostazione predefinita lo stesso endpoint di salute della webapp.
 Il riepilogo trimestrale del Banco usa il modulo Monitoraggio. La
-[proposta gRPC](../adr/ADR-011-riepilogo-trimestrale-grpc.md) descrive un possibile
+[proposta gRPC](../adr/ADR-012-riepilogo-trimestrale-grpc.md) descrive un possibile
 rilascio successivo e i criteri per deciderlo.
 
 La [matrice di proprietà dei dati](proprieta-dati.md) elenca scrittori, lettori

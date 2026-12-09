@@ -19,4 +19,10 @@ L’applicazione è semplice da avviare e rilasciare. I moduli condividono il ri
 
 La [vista di deployment corrente](../architecture/README.md#componenti-in-esercizio)
 comprende anche il servizio di stato e il profilo di oscuramento. La
-[proposta ADR-011](ADR-011-riepilogo-trimestrale-grpc.md) approfondisce il primo caso d'uso di Monitoraggio.
+[proposta ADR-012](ADR-012-riepilogo-trimestrale-grpc.md) approfondisce il primo caso d'uso di Monitoraggio.
+
+## Applicazione ai confini dei moduli
+
+Ogni modulo espone ai chiamanti solo i contratti Java di cui hanno bisogno e dichiara le proprie regole di accesso HTTP. ArchUnit controlla in build, tra le altre cose, i cicli tra moduli e i riferimenti ai package interni di un altro modulo. Così un nuovo chiamante può dipendere da un contratto circoscritto e una violazione dei confini emerge prima del rilascio. [PR #335](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/335) · [PR #339](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/339)
+
+Nel browser ogni pagina ha un modulo JavaScript di ingresso. Le sue parti si coordinano con eventi espliciti e la vista della richiesta carica la mappa quando serve. Questo limita il codice scaricato dalle altre pagine e richiede di mantenere coerenti gli eventi tra i moduli della vista. Gli eventi dal server seguono l’[ADR-011](ADR-011-aggiornamenti-sse.md). [PR #340](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/340)
