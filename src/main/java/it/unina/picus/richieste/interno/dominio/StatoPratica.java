@@ -4,11 +4,13 @@ import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -81,15 +83,32 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
     }
 
     /**
-     * Registra insieme assegnatario, ambito e passaggio In programmazione.
+     * Verifica che l'erogatore si possa interpellare per l'opzione indicata: durante la ricerca, senza altri contatti in
+     * attesa, con un'opzione compatibile e mai ritirata, e per il Centro PICUS a distanza solo dopo i locali.
      *
      * @param pratica pratica nello stato corrente
-     * @param accountId account dell'erogatore assegnato
-     * @param ambito ambito dell'assegnazione
-     * @return pratica In programmazione
-     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     * @param erogatoreId erogatore da interpellare
+     * @param ambito opzione per cui lo si interpella
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico o la ricerca non lo consente
+     * @throws DatiRichiestaNonValidiException se l'opzione non è compatibile con la pratica
      */
-    default RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoContatto ambito) {
+    default void verificaInterpello(RichiestaDiMisura pratica, UUID erogatoreId, AmbitoContatto ambito,
+            RicercaPratica ricerca) {
+        verificaRicercaAperta(pratica);
+    }
+
+    /**
+     * Registra insieme assegnatario, ambito e passaggio In programmazione, verso l'erogatore che ha dato disponibilità.
+     *
+     * @param pratica pratica nello stato corrente
+     * @param contatto contatto con cui l'erogatore ha dato disponibilità
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @return pratica In programmazione
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico o la ricerca non consente l'assegnazione
+     */
+    default RichiestaDiMisura assegna(RichiestaDiMisura pratica, ContattoDisponibilita contatto,
+            RicercaPratica ricerca) {
         throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
     }
 
@@ -110,11 +129,23 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * Chiude la pratica con il rifiuto definitivo del Banco.
      *
      * @param pratica pratica nello stato corrente
+     * @param ricerca contatti e opzioni compatibili della pratica
      * @return pratica Rifiutata
-     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
+     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione, oppure se la ricerca
+     *         non consente ancora il rifiuto
      */
-    default RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
+    default RichiestaDiMisura rifiuta(RichiestaDiMisura pratica, RicercaPratica ricerca) {
         throw new ConflittoRichiestaException("Serve una richiesta Presa in carico o In programmazione");
+    }
+
+    /**
+     * Perché il rifiuto, ammesso dallo stato, non è ancora possibile.
+     *
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @return motivo del blocco; vuoto se il rifiuto è possibile o lo stato non lo ammette
+     */
+    default Optional<BloccoRicerca> bloccoRifiuto(RicercaPratica ricerca) {
+        return Optional.empty();
     }
 
     /**
@@ -172,11 +203,6 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
 
     /** {@return se l'erogatore interpellato può ancora rispondere al contatto di disponibilità} */
     default boolean consenteRispostaAiContatti() {
-        return false;
-    }
-
-    /** {@return se il rifiuto è ammesso solo dopo il diniego di tutte le opzioni compatibili} */
-    default boolean rifiutoRichiedeOpzioniEsaurite() {
         return false;
     }
 

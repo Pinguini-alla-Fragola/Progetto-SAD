@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -96,15 +97,28 @@ public record RichiestaDiMisura(
     }
 
     /**
-     * Registra insieme assegnatario, ambito e passaggio In programmazione.
+     * Verifica che l'erogatore si possa interpellare per l'opzione indicata.
      *
-     * @param accountId account dell'erogatore assegnato
-     * @param ambito ambito dell'assegnazione
-     * @return pratica In programmazione
-     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     * @param erogatoreId erogatore da interpellare
+     * @param ambito opzione per cui lo si interpella
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @throws ConflittoRichiestaException se lo stato o la ricerca non consentono l'interpello
+     * @throws DatiRichiestaNonValidiException se l'opzione non è compatibile con la pratica
      */
-    public RichiestaDiMisura assegna(UUID accountId, AmbitoContatto ambito) {
-        return statoPratica().assegna(this, accountId, ambito);
+    public void verificaInterpello(UUID erogatoreId, AmbitoContatto ambito, RicercaPratica ricerca) {
+        statoPratica().verificaInterpello(this, erogatoreId, ambito, ricerca);
+    }
+
+    /**
+     * Registra insieme assegnatario, ambito e passaggio In programmazione, verso l'erogatore che ha dato disponibilità.
+     *
+     * @param contatto contatto con cui l'erogatore ha dato disponibilità
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @return pratica In programmazione
+     * @throws ConflittoRichiestaException se lo stato o la ricerca non consentono l'assegnazione
+     */
+    public RichiestaDiMisura assegna(ContattoDisponibilita contatto, RicercaPratica ricerca) {
+        return statoPratica().assegna(this, contatto, ricerca);
     }
 
     /**
@@ -123,11 +137,13 @@ public record RichiestaDiMisura(
     /**
      * Chiude la pratica con un rifiuto definitivo deciso dal Banco.
      *
+     * @param ricerca contatti e opzioni compatibili della pratica
      * @return pratica Rifiutata con la storia dell’assegnazione conservata
-     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
+     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione, oppure se durante la
+     *         ricerca un contatto è in attesa o restano opzioni compatibili da valutare
      */
-    public RichiestaDiMisura rifiuta() {
-        return statoPratica().rifiuta(this);
+    public RichiestaDiMisura rifiuta(RicercaPratica ricerca) {
+        return statoPratica().rifiuta(this, ricerca);
     }
 
     /**

@@ -73,11 +73,6 @@ public class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
-    public boolean inAttesa(UUID richiestaId) {
-        return contatti.existsByRichiesta_IdAndEsito(richiestaId, EsitoContatto.IN_ATTESA.name());
-    }
-
-    @Override
     public ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante) {
         var richiesta = em.getReference(RichiestaJpa.class, richiestaId);
