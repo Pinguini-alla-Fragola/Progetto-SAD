@@ -1,8 +1,19 @@
 package it.unina.picus.shared;
 
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.LockSupport;
+
+import javax.sql.DataSource;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -18,6 +29,23 @@ public final class DatiSintetici {
     /** Comune censito ma non adiacente ad alcun altro comune del catalogo. */
     public static final String COMUNE_LONTANO = "lontano";
 
+    /**
+     * Tabelle con i dati di riferimento scritti dalle migrazioni: {@link #svuota()} non le cancella, ma ne riporta le
+     * colonne modificabili ai valori iniziali. Una migrazione che aggiunge dati di riferimento in una tabella nuova
+     * deve aggiungerla qui.
+     */
+    static final Set<String> TABELLE_DI_RIFERIMENTO = Set.of(
+            "catalogo_adiacenze",
+            "catalogo_comuni",
+            "catalogo_misure",
+            "monitoraggio_configurazione",
+            "monitoraggio_rettifiche_schede",
+            "richieste_impostazioni_privacy");
+
+    private static final Duration ATTESA_QUIETE = Duration.ofSeconds(10);
+    private static final Duration PASSO_QUIETE = Duration.ofMillis(2);
+    private static final Map<DataSource, String[]> CANCELLAZIONI = new ConcurrentHashMap<>();
+
     private final JdbcTemplate jdbc;
 
     public DatiSintetici(JdbcTemplate jdbc) {
@@ -25,36 +53,88 @@ public final class DatiSintetici {
     }
 
     /**
-     * Riporta le tabelle dinamiche allo stato iniziale delle migrazioni, catalogo compreso.
+     * Riporta il database allo stato iniziale delle migrazioni, catalogo compreso.
+     *
+     * <p>Prima aspetta che i lavori in secondo piano ({@link LavoroSvegliabile}) abbiano finito il loro giro, così un
+     * giro partito nel test precedente non scrive su tabelle già svuotate. Poi cancella le righe di tutte le tabelle
+     * dello schema tranne {@code flyway_schema_history} e le {@linkplain #TABELLE_DI_RIFERIMENTO tabelle di
+     * riferimento}: l'elenco si legge dal catalogo di PostgreSQL, quindi una tabella nuova è compresa senza toccare
+     * questa classe. Le tabelle di riferimento tornano ai valori delle migrazioni.</p>
      *
      * <p>Agisce sull'intero database condiviso: usarla solo da classi annotate con
      * {@link IntegrazionePostgresql}, il cui lock JUnit impedisce che un'altra classe stia
      * preparando o leggendo dati nello stesso momento.</p>
      */
     public void svuota() {
-        jdbc.update("delete from monitoraggio_schede");
-        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = false, scadenza_correzioni = null");
-        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = false, scadenza_correzioni = null");
-        jdbc.update("delete from comunicazioni_allegati");
-        jdbc.update("delete from comunicazioni_destinatari");
-        jdbc.update("delete from comunicazioni");
-        jdbc.update("delete from comunicazioni_avvisi_operativi");
-        jdbc.update("delete from richieste_contatti_disponibilita");
-        jdbc.update("delete from richieste_proposte");
-        jdbc.update("delete from richieste_transizioni");
-        jdbc.update("delete from richieste");
-        jdbc.update("delete from catalogo_offerte_opt");
-        jdbc.update("delete from utenze_operatori_misure");
-        jdbc.update("delete from utenze_operatori_comuni");
-        jdbc.update("delete from utenze_profili_operatore");
-        jdbc.update("delete from utenze_foto_opt");
-        jdbc.update("delete from utenze_profili_opt");
-        jdbc.update("delete from utenze_account");
-        jdbc.update("update catalogo_misure set attiva = true, erogabile_a_distanza = false");
+        attendiQuiete();
+        jdbc.batchUpdate(CANCELLAZIONI.computeIfAbsent(jdbc.getDataSource(), sorgente -> cancellazioni().toArray(String[]::new)));
+        jdbc.batchUpdate(
+                "update monitoraggio_configurazione set correzioni_abilitate = false, scadenza_correzioni = null,"
+                        + " versione_record = 0",
+                "update monitoraggio_rettifiche_schede set correzioni_abilitate = false, scadenza_correzioni = null,"
+                        + " versione_record = 0",
+                "update richieste_impostazioni_privacy set oscuramento_attivo = true, versione_record = 0,"
+                        + " aggiornata_il = null, aggiornata_da = null",
+                "update catalogo_misure set attiva = true, erogabile_a_distanza = false");
         jdbc.update("""
                 insert into catalogo_comuni (codice, nome) values (?, 'Comune lontano')
                 on conflict (codice) do nothing
                 """, COMUNE_LONTANO);
+    }
+
+    /**
+     * Aspetta che nessun lavoro in secondo piano abbia un giro in corso, e fa fallire il test se non succede entro
+     * {@link #ATTESA_QUIETE}: un giro che non finisce è un difetto da vedere, non da coprire.
+     */
+    public static void attendiQuiete() {
+        long scadenza = System.nanoTime() + ATTESA_QUIETE.toNanos();
+        while (!LavoroSvegliabile.nessunGiroInCorso()) {
+            if (System.nanoTime() > scadenza) {
+                throw new AssertionError("Lavori in secondo piano ancora in corso dopo " + ATTESA_QUIETE.toSeconds()
+                        + " s: il test precedente ha lasciato un giro che non finisce");
+            }
+            LockSupport.parkNanos(PASSO_QUIETE.toNanos());
+        }
+    }
+
+    /** Le delete delle tabelle dinamiche, dalle figlie alle madri delle chiavi esterne. */
+    private List<String> cancellazioni() {
+        List<String> tabelle = jdbc.queryForList("""
+                select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname = current_schema() and c.relkind in ('r', 'p') and c.relname <> 'flyway_schema_history'
+                order by c.relname
+                """, String.class);
+        Map<String, Set<String>> figlie = new HashMap<>();
+        jdbc.query("""
+                select figlia.relname as figlia, madre.relname as madre from pg_constraint k
+                join pg_class figlia on figlia.oid = k.conrelid
+                join pg_class madre on madre.oid = k.confrelid
+                join pg_namespace n on n.oid = figlia.relnamespace
+                where k.contype = 'f' and n.nspname = current_schema() and figlia.oid <> madre.oid
+                """, riga -> {
+            figlie.computeIfAbsent(riga.getString("madre"), madre -> new HashSet<>()).add(riga.getString("figlia"));
+        });
+        List<String> ordine = new ArrayList<>();
+        Set<String> visitate = new HashSet<>();
+        for (String tabella : tabelle) {
+            prima(tabella, figlie, visitate, ordine);
+        }
+        return ordine.stream()
+                .filter(tabella -> !TABELLE_DI_RIFERIMENTO.contains(tabella))
+                .map(tabella -> "delete from " + tabella)
+                .toList();
+    }
+
+    /** Mette nell'ordine le tabelle figlie prima della madre. */
+    private static void prima(String tabella, Map<String, Set<String>> figlie, Set<String> visitate,
+            List<String> ordine) {
+        if (!visitate.add(tabella)) {
+            return;
+        }
+        for (String figlia : figlie.getOrDefault(tabella, Set.of())) {
+            prima(figlia, figlie, visitate, ordine);
+        }
+        ordine.add(tabella);
     }
 
     public long misura(String codice) {
