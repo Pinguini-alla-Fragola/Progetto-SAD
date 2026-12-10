@@ -24,6 +24,12 @@ spring:
         cachecontrol:
           no-cache: true
         use-last-modified: true
+  task:
+    scheduling:
+      # Più thread per i lavori periodici (@Scheduled): una lunga pulizia del registro o una ripresa degli
+      # annullamenti non ritardano il battito dei flussi SSE (aggiornamenti.battito) oltre il timeout dei proxy.
+      pool:
+        size: 4
   jpa:
     open-in-view: false
     hibernate:
