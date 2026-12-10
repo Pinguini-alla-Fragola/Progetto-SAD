@@ -4,21 +4,27 @@ import java.io.Serial;
 import java.util.Map;
 
 /**
- * Segnala che il codice indicato è già assegnato a un'altra misura del catalogo.
- *
- * <p>Estende {@link DatiMisuraNonValidiException} per portare il campo da correggere; il livello web la traduce
- * comunque nello stato HTTP {@code 409 Conflict}.</p>
+ * Segnala che il codice indicato è già assegnato a un'altra misura del catalogo: è un conflitto con i dati salvati,
+ * non un dato malformato, e il livello web lo traduce nello stato HTTP {@code 409 Conflict} con l'errore sul campo.
  */
-public final class CodiceMisuraDuplicatoException extends DatiMisuraNonValidiException {
+public final class CodiceMisuraDuplicatoException extends IllegalStateException {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    private static final String MESSAGGIO = "Esiste già una misura con questo codice";
 
     /**
      * Crea l'eccezione con messaggio controllato associato al campo {@code codice}.
      */
     public CodiceMisuraDuplicatoException() {
-        super("Esiste già una misura con questo codice",
-                Map.of("codice", "Esiste già una misura con questo codice"));
+        super(MESSAGGIO);
+    }
+
+    /**
+     * @return l'errore sul campo {@code codice}
+     */
+    public Map<String, String> campi() {
+        return Map.of("codice", MESSAGGIO);
     }
 }

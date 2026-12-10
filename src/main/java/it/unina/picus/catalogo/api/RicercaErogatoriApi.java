@@ -16,7 +16,7 @@ public interface RicercaErogatoriApi {
      * @param misuraId riferimento alla misura richiesta
      * @param comuneCodice codice del comune della richiesta
      * @return opzioni nello stesso comune, limitrofe o Centro PICUS a distanza; lista vuota se non ce ne sono
-     * @throws java.util.NoSuchElementException se misura o comune non esistono
+     * @throws RiferimentoCatalogoNonTrovatoException se misura o comune non esistono
      */
     List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice);
 
