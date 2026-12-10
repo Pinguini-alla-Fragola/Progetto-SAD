@@ -1,5 +1,6 @@
 package it.unina.picus.shared;
 
+import org.junit.jupiter.api.Tag;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -24,6 +25,7 @@ import org.springframework.context.annotation.Import;
  * <p>Una classe che aggiunge proprietà o bean sostituiti avvia un contesto suo: farlo solo quando la prova lo
  * richiede davvero.</p>
  */
+@Tag("integrazione")
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented

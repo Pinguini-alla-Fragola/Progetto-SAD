@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
@@ -15,6 +16,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * Un database fermo al monitoraggio a categorie, con schede, conteggi e rettifiche aperte, passa al modello del
  * committente: i vecchi dati di prova spariscono, le regole delle rettifiche restano.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione del monitoraggio al modello del committente su database PostgreSQL esistente")
 class MigrazioneSchedeTrimestraliTest {
 

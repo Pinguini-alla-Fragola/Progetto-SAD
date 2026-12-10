@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -39,6 +40,7 @@ import it.unina.picus.utenze.interno.dominio.FormatoEmail;
  * <p>Ogni test parte da una copia nuova di un database già portato a V42 con le stesse location di
  * {@code application.yml}.</p>
  */
+@Tag("integrazione")
 @DisplayName("V43 · aggiornamento da V42 con email che differiscono per maiuscole")
 class MigrazioneEmailSenzaMaiuscoleTest {
 

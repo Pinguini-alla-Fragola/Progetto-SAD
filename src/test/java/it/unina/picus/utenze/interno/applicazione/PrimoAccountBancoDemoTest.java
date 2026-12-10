@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +22,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  *
  * <p>Contesto proprio, con il suo container PostgreSQL 17: il profilo demo crea gli account di prova all'avvio.</p>
  */
+@Tag("integrazione")
 @SpringBootTest(properties = {
         "picus.utenze.banco-iniziale.email=primo.banco@picus.test",
         "PICUS_DEMO_PASSWORD=Password-demo-di-prova-1"})

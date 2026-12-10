@@ -151,18 +151,6 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Come {@link #contratto(Class)}: resta solo per i test che nominano ancora {@link Capacita}.
-     *
-     * @param <T> tipo del contratto
-     * @param capacita capacità richiesta dal caso, non più usata
-     * @param tipo contratto atteso
-     * @return implementazione presente nel contesto
-     */
-    public <T> T capacita(Capacita capacita, Class<T> tipo) {
-        return contratto(tipo);
-    }
-
-    /**
      * Invio, elenco proprio, coda del Banco e consultazione della richiesta.
      *
      * @return implementazione presente nel contesto

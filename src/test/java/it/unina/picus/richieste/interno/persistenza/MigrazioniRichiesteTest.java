@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -26,6 +27,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * <p>Ogni test parte da una copia nuova di un database già portato a una versione precedente con le
  * stesse location di {@code application.yml}, inserisce dati sintetici e completa l'upgrade.</p>
  */
+@Tag("integrazione")
 @DisplayName("Migrazioni del coordinamento su database PostgreSQL esistente")
 class MigrazioniRichiesteTest {
 

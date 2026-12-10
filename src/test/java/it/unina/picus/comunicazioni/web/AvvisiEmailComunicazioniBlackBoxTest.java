@@ -55,7 +55,6 @@ import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazion
 import it.unina.picus.comunicazioni.interno.applicazione.GiriAvvisiEmail;
 import it.unina.picus.comunicazioni.web.PostaDiProvaAvvisi.Email;
 import it.unina.picus.shared.BlackBoxPostgresTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ClientHttp.SessioneAnonima;
@@ -612,7 +611,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
 
     /** Capacità della #261, richiesta prima di preparare i dati. */
     private AvvisiEmailComunicazioni avvisiEmail() {
-        return scenario.capacita(Capacita.AVVISI_EMAIL_COMUNICAZIONI, AvvisiEmailComunicazioni.class);
+        return scenario.contratto(AvvisiEmailComunicazioni.class);
     }
 
     private static String marcatore() {

@@ -120,18 +120,6 @@ public final class ClientHttp {
     }
 
     /**
-     * Come {@link #richiediEndpointConsegnato}: resta solo per i test che nominano ancora {@link Capacita}.
-     *
-     * @param capacita capacità che comprende l'endpoint, non più usata
-     * @param richiesta richiesta che il test esegue
-     * @throws Exception errore imprevisto del mapping
-     */
-    public void richiediEndpointDellaCapacita(Capacita capacita, MockHttpServletRequestBuilder richiesta)
-            throws Exception {
-        richiediEndpointConsegnato(richiesta);
-    }
-
-    /**
      * Fa fallire il test se l'endpoint di una capacità già consegnata non ha un handler: è una regressione.
      *
      * @param richiesta richiesta che il test esegue

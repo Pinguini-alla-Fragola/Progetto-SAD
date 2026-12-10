@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
@@ -25,6 +26,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
  * {@code DatiSintetici.svuota()}.</p>
  */
+@Tag("integrazione")
 @SpringBootTest(properties = "PICUS_DEMO_PASSWORD=password-demo-prima")
 @ActiveProfiles("demo")
 @Import(PostgresqlDiProva.class)

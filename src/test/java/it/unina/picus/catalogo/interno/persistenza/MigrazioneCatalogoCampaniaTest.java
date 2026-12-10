@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -25,6 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * su PostgreSQL 17 reale: unicità dei codici ISTAT, integrità dei riferimenti esistenti,
  * corrispondenza catalogo-geometrie ISTAT 2026 (compresi multipoligoni) e regole di adiacenza.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione V27 del catalogo territoriale della Campania su PostgreSQL")
 class MigrazioneCatalogoCampaniaTest {
 

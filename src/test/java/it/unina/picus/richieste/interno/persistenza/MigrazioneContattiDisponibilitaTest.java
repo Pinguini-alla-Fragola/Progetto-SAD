@@ -34,6 +34,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * definizione dei vincoli e degli indici delle tabelle precedenti; quella della riga confronta
  * tutti i valori della richiesta.</p>
  */
+@Tag("integrazione")
 @DisplayName("#92 C1 - Migrazione V6 dei contatti di disponibilità su PostgreSQL")
 @Tag("issue-51")
 class MigrazioneContattiDisponibilitaTest {

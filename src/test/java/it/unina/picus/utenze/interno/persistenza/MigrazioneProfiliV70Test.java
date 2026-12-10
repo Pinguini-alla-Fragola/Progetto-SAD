@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -20,6 +21,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * dell'account, diviso al primo spazio quando le due parti entrano nelle colonne; telefono ed email del referente di
  * un'OPT richiedono il suo nome.
  */
+@Tag("integrazione")
 @DisplayName("V70 · nome e cognome degli operatori, recapiti del referente")
 class MigrazioneProfiliV70Test {
 

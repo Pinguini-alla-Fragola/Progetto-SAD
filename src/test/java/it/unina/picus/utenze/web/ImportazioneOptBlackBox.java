@@ -37,7 +37,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.DatiSintetici;
@@ -60,8 +59,8 @@ import jakarta.servlet.Filter;
 /**
  * Base dei test black box della User Story #24 "Importazione delle OPT da CSV" (task #151).
  *
- * <p>{@code CA-nn} è l'n-esimo criterio di accettazione della #24. La capacità
- * {@link Capacita#IMPORTAZIONE_OPT} è consegnata con la #202: se la rotta manca, i casi falliscono prima di
+ * <p>{@code CA-nn} è l'n-esimo criterio di accettazione della #24. La rotta
+ * dell'importazione è consegnata con la #202: se manca, i casi falliscono prima di
  * preparare i dati.</p>
  *
  * <p>Le importazioni passano solo dalla rotta HTTP. Il database riceve direttamente i soli dati preparatori e
@@ -73,6 +72,7 @@ import jakarta.servlet.Filter;
  * database di {@link PostgresqlDiProva} appartiene invece a questo solo contesto. I dati non si ripuliscono:
  * ogni test usa valori nuovi e confronta sempre prima e dopo.</p>
  */
+@Tag("integrazione")
 @SpringBootTest
 @Import(PostgresqlDiProva.class)
 @Tag("blackbox")
@@ -147,7 +147,7 @@ abstract class ImportazioneOptBlackBox {
         http = new ClientHttp(web);
         mvc = MockMvcBuilders.webAppContextSetup(web)
                 .addFilters(web.getBean("springSecurityFilterChain", Filter.class)).build();
-        http.richiediEndpointDellaCapacita(Capacita.IMPORTAZIONE_OPT,
+        http.richiediEndpointConsegnato(
                 post(IMPORTAZIONI).contentType(MediaType.MULTIPART_FORM_DATA).accept(MediaType.APPLICATION_JSON));
         scenario = new ScenarioAccessi(web);
     }

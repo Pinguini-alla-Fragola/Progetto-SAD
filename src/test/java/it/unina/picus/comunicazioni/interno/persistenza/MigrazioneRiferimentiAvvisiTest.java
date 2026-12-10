@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Timestamp;
@@ -14,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import it.unina.picus.shared.PostgresqlCondiviso;
 
 /** Gli avvisi di annullamento già registrati ricevono misura e comune della richiesta, gli altri restano vuoti. */
+@Tag("integrazione")
 @DisplayName("Migrazione dei riferimenti negli avvisi di annullamento su database PostgreSQL esistente")
 class MigrazioneRiferimentiAvvisiTest {
 

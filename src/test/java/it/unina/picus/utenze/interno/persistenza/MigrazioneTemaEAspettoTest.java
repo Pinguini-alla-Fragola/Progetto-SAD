@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,6 +19,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * V67 su un database già in uso: la colonna tema di V53, che conteneva l'aspetto, diventa aspetto senza perdere le
  * scelte degli account (DISPOSITIVO diventa AUTOMATICO) e la nuova colonna tema parte da Pinguini alla Fragola.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione V67 di tema e aspetto su database PostgreSQL esistente")
 class MigrazioneTemaEAspettoTest {
 

@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
@@ -16,6 +17,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * V35 (#67): gli erogatori revocati prima dell'aggiornamento, che hanno ancora pratiche In programmazione
  * o Confermate, entrano subito nella coda degli annullamenti, perché la revoca non si può ripetere.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione V35 della coda degli annullamenti dopo la revoca su database PostgreSQL esistente")
 class MigrazioneCodaAnnullamentiRevocaTest {
 

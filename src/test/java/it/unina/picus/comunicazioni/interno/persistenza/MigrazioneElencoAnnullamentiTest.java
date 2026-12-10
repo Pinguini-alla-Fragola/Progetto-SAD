@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Timestamp;
@@ -17,6 +18,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * Gli avvisi di annullamento già registrati ricevono destinatario, invio, OPT e appuntamento della richiesta (V68),
  * così l'elenco li filtra e li cerca come quelli nuovi; gli altri avvisi restano senza.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione dei riferimenti dell'elenco degli annullamenti su database PostgreSQL esistente")
 class MigrazioneElencoAnnullamentiTest {
 

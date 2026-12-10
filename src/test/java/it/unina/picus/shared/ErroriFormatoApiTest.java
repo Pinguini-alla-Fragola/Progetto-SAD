@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Map;
 import java.util.UUID;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Un corpo JSON illeggibile o un parametro del tipo sbagliato rispondono 400 nel formato comune degli errori, con un
  * messaggio fisso: i dettagli del parser non arrivano al client.
  */
+@Tag("unit")
 @DisplayName("Errori di formato delle API: risposta comune senza i messaggi del parser")
 class ErroriFormatoApiTest {
 

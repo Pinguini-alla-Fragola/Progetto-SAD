@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,6 +19,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * Aggiornamento di un database con comunicazioni già inviate alla versione che registra il genere: i promemoria
  * preparati dalla pagina del Banco restano promemoria, tutto il resto resta comunicazione.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione del genere delle comunicazioni su database PostgreSQL esistente")
 class MigrazioneGenereComunicazioniTest {
 

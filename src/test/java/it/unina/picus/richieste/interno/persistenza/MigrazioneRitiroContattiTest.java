@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -20,6 +21,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * ritira i contatti rimasti in attesa su pratiche già uscite dalla ricerca, senza toccare quelli delle
  * pratiche Prese in carico.
  */
+@Tag("integrazione")
 @DisplayName("Migrazione V37 del ritiro dei contatti su database PostgreSQL esistente")
 class MigrazioneRitiroContattiTest {
 

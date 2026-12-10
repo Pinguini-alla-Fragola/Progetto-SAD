@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
  * Piani di esecuzione su dati sintetici: la pagina delle comunicazioni inviate si legge da un indice invece di
  * scorrere tutta la tabella, e così le schede di un trimestre che il Banco consulta per tipo.
  */
+@Tag("integrazione")
 @DisplayName("Indici degli elenchi su PostgreSQL con dati sintetici")
 class IndiciElenchiTest {
 
