@@ -2,6 +2,7 @@ import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
 const DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
@@ -137,8 +138,8 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
     let invioInCorso = false;
     /** File controllato con righe da importare: solo questo si può importare. */
     let fileVerificato = null;
-    /** Numero del controllo più recente: la risposta di uno precedente arriva tardi e si scarta. */
-    let controllo = 0;
+    /** Controlli del file: uno nuovo annulla il precedente, la cui risposta arriverebbe tardi. */
+    const controlli = new LetturaRecente();
 
     const aggiornaStatoFile = () => {
         const file = fileInput?.files?.[0];
@@ -160,7 +161,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
 
     /** Controlla il file scelto senza registrare nulla e mostra che cosa succederebbe a ogni riga. */
     const verificaFile = async () => {
-        const numero = ++controllo;
+        const controllo = controlli.avvia();
         fileVerificato = null;
         pulisciErroriForm(form);
         mostraEsito(esitoEl, '');
@@ -177,15 +178,16 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
         const corpo = new FormData();
         corpo.append('file', file, file.name);
         try {
-            const risultato = await api('/api/opt/importazioni/verifica', { method: 'POST', body: corpo });
-            if (numero !== controllo) return;
+            const risultato = await api('/api/opt/importazioni/verifica',
+                { method: 'POST', body: corpo, signal: controllo.signal });
+            if (!controllo.attuale()) return;
             const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
             const { testo, daImportare } = riepilogoVerifica(righe);
             scriviPassoControllo(testo);
             if (righe.length) renderReport(rapportoEl, righe, ETICHETTE_PREVISTE);
             fileVerificato = daImportare ? file : null;
         } catch (causa) {
-            if (numero !== controllo) return;
+            if (!controllo.attuale()) return;
             scriviPassoControllo(TESTO_PASSO_CONTROLLO);
             if (causa instanceof ErroreHttp && (causa.stato === 400 || causa.stato === 413)) {
                 impostaErroreCampo(fileInput, causa.messaggioServer || causa.message);
@@ -194,7 +196,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
                     : 'Connessione non disponibile: il file non è stato controllato. Riprova.', { errore: true });
             }
         } finally {
-            if (numero === controllo) aggiornaStatoFile();
+            if (controllo.attuale()) aggiornaStatoFile();
         }
     };
     aggiornaStatoFile();

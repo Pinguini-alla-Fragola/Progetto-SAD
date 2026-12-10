@@ -6,6 +6,7 @@ import { leggiRubrica, rubricaPerId } from './rubrica-banco.js';
 import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { ripiega } from './registro-errori.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 
@@ -30,7 +31,7 @@ export function initOfferteLatoBanco() {
 
     const mappaCatalogo = new Map();
     let catalogoCaricato = false;
-    let progressivo = 0;
+    const letture = new LetturaRecente();
 
     const applicaCatalogo = misure => {
         if (!Array.isArray(misure)) return;
@@ -87,7 +88,7 @@ export function initOfferteLatoBanco() {
     };
 
     const caricaOffertaOpt = async optId => {
-        const richiesta = ++progressivo;
+        const lettura = letture.avvia();
         pulisciErroriForm(form);
         listaEl.hidden = true;
         listaEl.replaceChildren();
@@ -103,17 +104,17 @@ export function initOfferteLatoBanco() {
 
         try {
             const [offerte, misureRes] = await Promise.all([
-                api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`),
+                api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`, { signal: lettura.signal }),
                 catalogoCaricato
                     ? Promise.resolve(null)
                     : leggiElenco('/api/catalogo/misure/tutte').catch(ripiega('Catalogo delle misure non disponibile', () => null))
             ]);
-            if (richiesta !== progressivo) return;
+            if (!lettura.attuale()) return;
             if (misureRes) applicaCatalogo(misureRes);
 
             const elenco = Array.isArray(offerte) ? offerte : [];
             await risolviMisureSconosciute(elenco, mappaCatalogo);
-            if (richiesta !== progressivo) return;
+            if (!lettura.attuale()) return;
 
             const righe = elenco.map(voce => {
                 const info = risolviEtichettaMisura(voce.misuraId, mappaCatalogo);
@@ -157,18 +158,18 @@ export function initOfferteLatoBanco() {
                     : `${labelOpt}: ${elenco.length} ${elenco.length === 1 ? 'misura dichiarata' : 'misure dichiarate'}.`
             );
         } catch (causa) {
-            if (richiesta !== progressivo) return;
+            if (!lettura.attuale()) return;
             mostraEsito(esitoEl, causa?.message || 'Impossibile consultare l’offerta selezionata.', {
                 errore: true,
                 mostraLogin: causa?.stato === 401
             });
         } finally {
-            if (submitBtn && richiesta === progressivo) submitBtn.disabled = false;
+            if (submitBtn && lettura.attuale()) submitBtn.disabled = false;
         }
     };
 
     selectOpt?.addEventListener('change', () => {
-        progressivo++;
+        letture.annulla();
         pulisciErroriForm(form);
         if (!selectOpt.value) {
             mostraEsito(esitoEl, '');

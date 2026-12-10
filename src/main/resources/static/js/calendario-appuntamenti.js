@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { iscrivi } from './aggiornamenti.js';
 import { el, elSvg } from './dom.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
 
 /*
@@ -253,7 +254,7 @@ export class CalendarioAppuntamenti {
     #espanso = false;
     #appuntamenti = [];
     #letto = null;
-    #lettura = 0;
+    #letture = new LetturaRecente();
     #inCorso = null;
     #nonLetto = false;
     #fallito = null;
@@ -337,28 +338,28 @@ export class CalendarioAppuntamenti {
      */
     async aggiorna({ automatica = false } = {}) {
         const periodo = periodoDelMese(this.#scelto);
-        const numero = ++this.#lettura;
+        const lettura = this.#letture.avvia();
         this.#inCorso = periodo;
         const tabella = this.#parte('giorni');
         tabella?.setAttribute('aria-busy', 'true');
         try {
             const righe = await this.#leggi(PERCORSO + '?dal=' + periodo.dal + '&al=' + periodo.al,
-                { condividi: false, automatica });
-            if (numero !== this.#lettura) return;
+                { condividi: false, automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
             this.#appuntamenti = (Array.isArray(righe) ? righe : []).map(conGiornoEOra);
             this.#letto = periodo;
             this.#nonLetto = false;
             this.#fallito = null;
             this.#esito('');
         } catch (causa) {
-            if (numero !== this.#lettura) return;
+            if (!lettura.attuale()) return;
             this.#nonLetto = true;
             // L'avviso vale per il mese non letto; una sessione scaduta invece vale per tutti i mesi.
             this.#fallito = causa?.stato === 401 ? null : periodo;
             registraErrore('Calendario degli appuntamenti non disponibile', causa);
             this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
         } finally {
-            if (numero === this.#lettura) this.#fineLettura();
+            if (lettura.attuale()) this.#fineLettura();
         }
         this.disegna();
     }
@@ -385,7 +386,7 @@ export class CalendarioAppuntamenti {
         }
         if (this.#pronto()) {
             if (this.#inCorso && !stessoPeriodo(this.#inCorso, this.#letto)) {
-                this.#lettura++;
+                this.#letture.annulla();
                 this.#fineLettura();
             }
             return Promise.resolve();

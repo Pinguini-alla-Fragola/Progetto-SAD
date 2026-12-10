@@ -5,6 +5,7 @@ import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
 
 /**
@@ -23,7 +24,7 @@ class OffertaOpt {
         this.misureAttive = [];
         this.mappaMisure = new Map();
         this.mappaOfferte = new Map();
-        this.progressivo = 0;
+        this.letture = new LetturaRecente();
         this.invioInCorso = false;
     }
 
@@ -193,7 +194,7 @@ class OffertaOpt {
     }
 
     async carica({ preservaMessaggio = '' } = {}) {
-        const richiesta = ++this.progressivo;
+        const lettura = this.letture.avvia();
         const { lista, esitoLista, btnAggiorna } = this.dom;
         if (btnAggiorna) btnAggiorna.disabled = true;
         lista.setAttribute('aria-busy', 'true');
@@ -201,15 +202,15 @@ class OffertaOpt {
         try {
             const [attiveRes, offertaRes] = await Promise.all([
                 leggiElenco('/api/catalogo/misure'),
-                api(`/api/catalogo/offerte-opt/${encodeURIComponent(this.optId)}`)
+                api(`/api/catalogo/offerte-opt/${encodeURIComponent(this.optId)}`, { signal: lettura.signal })
             ]);
-            if (richiesta !== this.progressivo) return;
+            if (!lettura.attuale()) return;
             this.misureAttive = Array.isArray(attiveRes) ? attiveRes : [];
             this.mappaMisure.clear();
             for (const m of this.misureAttive) this.mappaMisure.set(String(m.id), m);
             const offerte = Array.isArray(offertaRes) ? offertaRes : [];
             await risolviMisureSconosciute(offerte, this.mappaMisure);
-            if (richiesta !== this.progressivo) return;
+            if (!lettura.attuale()) return;
             this.mappaOfferte.clear();
             for (const voce of offerte) this.mappaOfferte.set(String(voce.misuraId), voce);
             this.mostraOfferte();
@@ -217,13 +218,13 @@ class OffertaOpt {
             if (this.fieldset) this.fieldset.disabled = false;
             mostraEsito(esitoLista, preservaMessaggio);
         } catch (causa) {
-            if (richiesta !== this.progressivo) return;
+            if (!lettura.attuale()) return;
             mostraEsito(esitoLista, causa?.message || 'Impossibile caricare l’offerta corrente.', {
                 errore: true,
                 mostraLogin: causa?.stato === 401
             });
         } finally {
-            if (richiesta === this.progressivo) {
+            if (lettura.attuale()) {
                 lista.setAttribute('aria-busy', 'false');
                 if (btnAggiorna) btnAggiorna.disabled = false;
             }

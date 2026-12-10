@@ -4,6 +4,7 @@ import { messaggioErrore } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { el } from './dom.js';
 import { focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { LetturaRecente } from './lettura-recente.js';
 
 const ATTESA_RICERCA_MS = 300;
 const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Gruppo di OPT'],
@@ -32,18 +33,6 @@ function sceltaFiltro(etichetta, chiave, voci) {
 }
 
 /**
- * Tiene conto di quale richiesta è l'ultima partita: una risposta arrivata in ritardo, di successo o di errore,
- * non deve sostituire quella di una richiesta più recente.
- */
-export function ultimaRichiesta() {
-    let ultima = 0;
-    return () => {
-        const questa = ++ultima;
-        return () => questa === ultima;
-    };
-}
-
-/**
  * Elenco delle comunicazioni chiesto al server una pagina alla volta: ricerca, filtri e numero della pagina
  * diventano parametri della richiesta, così valgono su tutto lo storico e il browser riceve solo la pagina
  * mostrata. Usa le stesse classi grafiche delle altre liste dell'area.
@@ -56,7 +45,7 @@ export class ElencoComunicazioni {
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
-        this.nuovaRichiesta = ultimaRichiesta();
+        this.letture = new LetturaRecente();
         this.costruisci();
     }
 
@@ -135,27 +124,27 @@ export class ElencoComunicazioni {
     }
 
     /**
-     * Legge la pagina mostrata; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. Una
-     * rilettura non riuscita lascia l'elenco com'è e rilancia l'errore; {@code automatica} marca la lettura come una
+     * Legge la pagina mostrata; se nel frattempo è partita un'altra richiesta, questa si annulla e la sua risposta si
+     * scarta. Una rilettura non riuscita lascia l'elenco com'è e rilancia l'errore; {@code automatica} marca la lettura come una
      * di quelle che la pagina fa da sola (#441). {@code primaDelRidisegno} si chiama quando la risposta è arrivata,
      * subito prima di mostrarla.
      */
     async carica({ rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
-        const attuale = this.nuovaRichiesta();
+        const lettura = this.letture.avvia();
         const indirizzo = (this.banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?')
             + this.parametri();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
-            const risposta = await api(indirizzo, { automatica });
-            if (attuale()) {
-                primaDelRidisegno?.();
-                this.mostra(risposta, { automatica });
-            }
+            const risposta = await api(indirizzo, { automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
+            primaDelRidisegno?.();
+            this.mostra(risposta, { automatica });
         } catch (causa) {
+            if (!lettura.attuale()) return;
             if (rilettura) throw causa;
-            if (attuale()) this.mostraProblema(messaggioErrore(causa));
+            this.mostraProblema(messaggioErrore(causa));
         } finally {
-            if (attuale()) this.contenitore.removeAttribute('aria-busy');
+            if (lettura.attuale()) this.contenitore.removeAttribute('aria-busy');
         }
     }
 

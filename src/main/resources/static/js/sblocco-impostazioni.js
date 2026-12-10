@@ -11,7 +11,7 @@
  * Con la sessione terminata (401) propone di accedere di nuovo.
  * Senza protezione configurata il pannello non c'è e questo modulo non fa nulla.
  */
-import { api, ErroreHttp, INTESTAZIONE_SBLOCCO, ultimaRichiesta, usaChiaveSblocco } from './area-client.js';
+import { api, ErroreHttp, INTESTAZIONE_SBLOCCO, numeroUltimaRichiesta, usaChiaveSblocco } from './area-client.js';
 import { collegaOcchio } from './campo-password.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
@@ -130,7 +130,7 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     const mostraSbloccate = nuova => {
         chiave = nuova;
         usaChiaveSblocco(nuova);
-        ultimaPrimaDelloSblocco = ultimaRichiesta();
+        ultimaPrimaDelloSblocco = numeroUltimaRichiesta();
         pulisciModulo();
         pannello.hidden = true;
         contenuto.hidden = false;

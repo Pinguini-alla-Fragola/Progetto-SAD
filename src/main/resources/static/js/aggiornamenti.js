@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { annullata } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
 
 /**
@@ -110,7 +111,8 @@ export function creaAggiornamenti({
                     // Solo la rilettura chiesta con «Ricarica» è attività di chi usa la pagina.
                     await iscrizione.aggiorna({ chiesta, segnale, automatica: !chiesta, collegato });
                 } catch (causa) {
-                    registraErrore('Aggiornamento automatico non riuscito', causa);
+                    // Una lettura annullata da una più recente non è un errore: quella nuova porta i dati.
+                    if (!annullata(causa)) registraErrore('Aggiornamento automatico non riuscito', causa);
                 }
             } while (iscrizione.daRipetere && iscrizioni.has(iscrizione));
         })().finally(() => { iscrizione.inCorso = null; });

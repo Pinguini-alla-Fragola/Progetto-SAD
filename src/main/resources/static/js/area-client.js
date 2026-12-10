@@ -64,7 +64,7 @@ const lettureInCorso = new Map();
 let ultimoNumero = 0;
 
 /** Numero dell'ultima richiesta partita; quelle che partono dopo hanno un numero più alto. */
-export function ultimaRichiesta() {
+export function numeroUltimaRichiesta() {
     return ultimoNumero;
 }
 
@@ -79,6 +79,9 @@ export const INTESTAZIONE_LETTURA_AUTOMATICA = 'X-Lettura-Automatica';
  * riallinearsi (#441): porta {@link INTESTAZIONE_LETTURA_AUTOMATICA}, così una pagina lasciata aperta non allunga la
  * sessione, e non si unisce a letture già partite, che potrebbero non vedere la novità segnalata. L'indicazione vale
  * solo per questa chiamata: quelle che chi usa la pagina fa nel frattempo restano attività dell'utente.
+ *
+ * Con `signal` la chiamata si annulla quando il segnale scatta, per esempio perché una lettura più recente ha preso il
+ * suo posto ({@link LetturaRecente}): non si unisce a letture già partite, che altri moduli potrebbero ancora aspettare.
  */
 export async function api(url, opzioniChiamata = {}) {
     const numero = ++ultimoNumero;
@@ -86,10 +89,10 @@ export async function api(url, opzioniChiamata = {}) {
     const opzioni = automatica
         ? { ...richiesta, headers: { ...richiesta.headers, [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' } }
         : richiesta;
-    const { method = 'GET', body, headers, decodificaJson, condividi = true } = opzioni;
+    const { method = 'GET', body, headers, decodificaJson, signal, condividi = true } = opzioni;
     // La richiesta resta legata all'apertura delle impostazioni in cui parte, anche se poi ne comincia un'altra.
     const apertura = chiaveSblocco;
-    const condivisibile = condividi && method === 'GET' && body === undefined && !decodificaJson && !headers;
+    const condivisibile = condividi && method === 'GET' && body === undefined && !decodificaJson && !headers && !signal;
     if (!condivisibile) return eseguiRichiesta(url, opzioni, false, numero, apertura);
     const chiave = apertura ? `${url}\n${apertura}` : url;
     let lettura = lettureInCorso.get(chiave);
@@ -129,7 +132,7 @@ async function ritentaConNuovoToken(url, opzioni, numero, apertura, rifiuto) {
     return eseguiRichiesta(url, { ...opzioni, csrf }, true, numero, apertura);
 }
 
-async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson, keepalive = false } = {}, ritentato = false, numero = ultimoNumero, apertura = chiaveSblocco) {
+async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson, keepalive = false, signal } = {}, ritentato = false, numero = ultimoNumero, apertura = chiaveSblocco) {
     const headers = { ...aggiuntive, Accept: 'application/json' };
     if (legataAllApertura(apertura, aggiuntive)) headers[INTESTAZIONE_SBLOCCO] = apertura;
     const protetta = !METODI_SICURI.includes(method);
@@ -145,11 +148,16 @@ async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bo
     const payload = body !== undefined && !multipart && !giaSerializzato && contentType === 'application/json'
         ? JSON.stringify(body)
         : body;
-    const res = await fetch(url, keepalive ? { method, headers, body: payload, keepalive } : { method, headers, body: payload });
+    const inizio = { method, headers, body: payload };
+    if (keepalive) inizio.keepalive = true;
+    if (signal) inizio.signal = signal;
+    const res = await fetch(url, inizio);
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
+    // Annullata mentre arrivava il corpo: chi ha chiamato riceve l'annullamento, non un errore del server.
+    signal?.throwIfAborted();
     if (daRitentare(res, dati, { protetta, csrf, ritentato, apertura, aggiuntive })) {
-        return ritentaConNuovoToken(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, decodificaJson, keepalive }, numero, apertura, new ErroreHttp(res.status, dati));
+        return ritentaConNuovoToken(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, decodificaJson, keepalive, signal }, numero, apertura, new ErroreHttp(res.status, dati));
     }
     if (!res.ok) {
         const errore = new ErroreHttp(res.status, dati);

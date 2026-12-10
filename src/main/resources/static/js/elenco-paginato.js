@@ -1,5 +1,5 @@
 import { api, ErroreHttp } from './area-client.js';
-import { ultimaRichiesta } from './elenco-comunicazioni.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { el } from './dom.js';
 import { azioneInCorso, chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
@@ -151,8 +151,9 @@ function identita(elemento) {
  * grafiche delle liste lette in una volta.
  *
  * La funzione {@code leggi} riceve i parametri e restituisce {@code { righe, pagina, dimensione, totale }}, con le
- * righe già pronte da mostrare; come secondo argomento riceve {@code { automatica }}, da passare alle chiamate
- * all'API delle riletture che la pagina fa da sola (#441). Con {@code periodo} l'elenco aggiunge le date «Dal» e
+ * righe già pronte da mostrare; come secondo argomento riceve {@code { automatica, signal }}, da passare alle chiamate
+ * all'API: {@code automatica} marca le riletture che la pagina fa da sola (#441), {@code signal} annulla la lettura
+ * quando un'altra più recente prende il suo posto. Con {@code periodo} l'elenco aggiunge le date «Dal» e
  * «Al», inviate come {@code dal} e {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa
  * {@code primaDiMostrare} riceve la stessa pagina solo quando viene davvero mostrata, con le stesse opzioni della
  * lettura: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
@@ -176,7 +177,7 @@ export class ElencoPaginato {
         this.testoVuoto = vuoto;
         this.chiaveStato = chiaveStato;
         this.pagina = 0;
-        this.nuovaRichiesta = ultimaRichiesta();
+        this.letture = new LetturaRecente();
         this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo });
         this.ripristina();
         this.segnaOrdine();
@@ -432,25 +433,25 @@ export class ElencoPaginato {
     }
 
     /**
-     * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. Una
-     * rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica} arriva a {@code leggi} e a
-     * {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441). {@code primaDelRidisegno} si
-     * chiama quando la risposta è arrivata, subito prima di mostrarla.
+     * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa si annulla e la sua risposta, o
+     * il suo errore, si scarta. Una rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica}
+     * arriva a {@code leggi} e a {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441).
+     * {@code primaDelRidisegno} si chiama quando la risposta è arrivata, subito prima di mostrarla.
      */
     async carica(fuocoRiepilogo = false, { rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
-        const attuale = this.nuovaRichiesta();
+        const lettura = this.letture.avvia();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
-            const risposta = await this.leggi(this.parametri(), { automatica });
-            if (attuale()) {
-                primaDelRidisegno?.();
-                this.mostra(risposta, fuocoRiepilogo, { automatica });
-            }
+            const risposta = await this.leggi(this.parametri(), { automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
+            primaDelRidisegno?.();
+            this.mostra(risposta, fuocoRiepilogo, { automatica });
         } catch (causa) {
+            if (!lettura.attuale()) return;
             if (rilettura) throw causa;
-            if (attuale()) this.mostraProblema(causa);
+            this.mostraProblema(causa);
         } finally {
-            if (attuale()) this.contenitore.setAttribute('aria-busy', 'false');
+            if (lettura.attuale()) this.contenitore.setAttribute('aria-busy', 'false');
         }
     }
 

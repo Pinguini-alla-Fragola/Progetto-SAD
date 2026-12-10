@@ -7,6 +7,7 @@ import {
     contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
 import { formattaDataOra } from './formato-data.js';
+import { LetturaRecente } from './lettura-recente.js';
 
 /**
  * Richieste di disponibilità ricevute da OPT e operatori: sopra quelle a cui rispondere, con i due pulsanti nella
@@ -14,8 +15,11 @@ import { formattaDataOra } from './formato-data.js';
  */
 let aggiornamentoDisponibilita;
 let firmaDisponibilita;
-/** Risposte inviate dalla pagina: una lettura partita prima dell'ultima non ridisegna l'elenco. */
-let risposteInviate = 0;
+/**
+ * Letture dell'elenco: una risposta inviata dalla pagina rende superata la lettura in corso, partita prima, che così
+ * non ridisegna l'elenco. La lettura è condivisa con gli altri avvisi della dashboard, quindi non si annulla in rete.
+ */
+const letture = new LetturaRecente();
 
 const DESTINATARI = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
 const FUSO = 'Europe/Rome';
@@ -46,7 +50,7 @@ export function caricaAvvisi({ automatica = false } = {}) {
  * in corso è partita prima: si aspetta senza mostrarla, poi ne parte una nuova.
  */
 async function ricaricaDopoRisposta() {
-    risposteInviate += 1;
+    letture.annulla();
     if (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
     await caricaAvvisi();
 }
@@ -251,7 +255,7 @@ function mostraContatti(box, contatti, comuni) {
 async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     const stato = document.getElementById('stato-disponibilita');
     const primaLettura = firmaDisponibilita == null;
-    const risposte = risposteInviate;
+    const lettura = letture.avvia();
     if (primaLettura) {
         box.setAttribute('aria-busy', 'true');
         stato.textContent = 'Caricamento dei contatti…';
@@ -259,7 +263,7 @@ async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     try {
         const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita({ automatica });
         // Partita prima di una risposta inviata nel frattempo: mostrerebbe ancora la domanda aperta.
-        if (risposte !== risposteInviate) return;
+        if (!lettura.attuale()) return;
         const badge = document.getElementById('contatore-disponibilita');
         if (badge) mostraContatoreDisponibilita(badge, document.getElementById('attesa-disponibilita'), inAttesa);
         // L'esito di una risposta appena inviata resta; gli avvisi della lettura precedente si tolgono.
@@ -273,7 +277,7 @@ async function aggiornaDisponibilita(box, { automatica = false } = {}) {
         if (rigaAttiva) box.querySelector(`[data-contatto="${rigaAttiva}"] .domanda-titolo`)?.focus({ preventScroll: true });
         firmaDisponibilita = firma;
     } catch (causa) {
-        if (risposte !== risposteInviate) return;
+        if (!lettura.attuale()) return;
         const errore = primaLettura ? '' : ERRORE_AGGIORNAMENTO;
         if (stato.textContent !== errore) stato.textContent = errore;
         if (primaLettura) mostraErroreLista(box, causa, caricaAvvisi);
