@@ -29,7 +29,6 @@ import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
-import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
 import it.unina.picus.shared.Paginazione;
 
@@ -90,12 +89,11 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
-    public VersioneScheda rettifica(UUID id, DatiScheda dati, Instant istante) {
+    public void rettifica(UUID id, DatiScheda dati, Instant istante) {
         SchedaJpa scheda = Optional.ofNullable(entita.find(SchedaJpa.class, id))
                 .orElseThrow(() -> new IllegalStateException("Scheda da rettificare non bloccata"));
-        VersioneScheda versione = scheda.rettifica(dati, istante);
+        scheda.rettifica(dati, istante);
         entita.flush();
-        return versione;
     }
 
     @Override

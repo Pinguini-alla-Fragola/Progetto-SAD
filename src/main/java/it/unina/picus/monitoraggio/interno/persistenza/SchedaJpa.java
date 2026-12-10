@@ -117,13 +117,11 @@ public class SchedaJpa {
      *
      * @param dati dati rettificati, già controllati
      * @param istante istante della rettifica
-     * @return la nuova versione in vigore
      */
-    VersioneScheda rettifica(DatiScheda dati, Instant istante) {
+    void rettifica(DatiScheda dati, Instant istante) {
         scrivi(dati);
         numeroVersione++;
         rettificataIl = istante;
-        return versione();
     }
 
     private void scrivi(DatiScheda dati) {
@@ -151,10 +149,6 @@ public class SchedaJpa {
         paesiTerzi = attivita.diCui().paesiTerzi();
         stranieriMinoranze = attivita.diCui().stranieriMinoranze();
         senzaDimora = attivita.diCui().senzaDimora();
-    }
-
-    UUID autoreId() {
-        return autoreId;
     }
 
     SchedaSintesi aSintesi() {

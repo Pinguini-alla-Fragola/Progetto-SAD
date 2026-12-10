@@ -40,9 +40,8 @@ public interface ArchivioSchede {
      * @param id scheda bloccata con {@link #bloccaPerRettifica}
      * @param dati dati rettificati, già controllati
      * @param istante istante della rettifica
-     * @return la nuova versione in vigore
      */
-    VersioneScheda rettifica(UUID id, DatiScheda dati, Instant istante);
+    void rettifica(UUID id, DatiScheda dati, Instant istante);
 
     /**
      * @param autoreId account che compila le schede

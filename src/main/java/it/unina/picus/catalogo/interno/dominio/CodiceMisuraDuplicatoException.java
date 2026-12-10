@@ -6,9 +6,8 @@ import java.util.Map;
 /**
  * Segnala che il codice indicato è già assegnato a un'altra misura del catalogo.
  *
- * <p>Estende {@link DatiMisuraNonValidiException} (e quindi {@link IllegalArgumentException})
- * in aderenza a {@link it.unina.picus.catalogo.api.CatalogoApi}, consentendo al livello web
- * di tradurre il conflitto di unicità nello stato HTTP {@code 409 Conflict}.</p>
+ * <p>Estende {@link DatiMisuraNonValidiException} per portare il campo da correggere; il livello web la traduce
+ * comunque nello stato HTTP {@code 409 Conflict}.</p>
  */
 public final class CodiceMisuraDuplicatoException extends DatiMisuraNonValidiException {
 
