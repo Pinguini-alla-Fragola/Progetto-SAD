@@ -179,6 +179,34 @@ test('la prima lettura lasciata agli aggiornamenti parte al pronto, una sola vol
         assert.deepEqual(vista.letture, [['prima', false], ['dopo', true]], 'i segnali usano la rilettura della vista');
     });
 
+test('una prima lettura non riuscita si ripete al solo ritorno sulla scheda; una riuscita resta l’unica', async t => {
+    const { aggiornamenti, flussi, ultimo, documento } = prepara(t);
+    aggiornamenti.avvia();
+    t.mock.method(console, 'warn', () => undefined);
+    const letture = { fallita: [], riuscita: [] };
+    let rifiuta = true;
+    // Come gli elenchi: la vista mostra il problema e, con rilancia, l’errore torna agli aggiornamenti.
+    const fallita = async ({ rilancia }) => {
+        letture.fallita.push(rilancia);
+        if (rifiuta && rilancia) throw new Error('503');
+    };
+    const riuscita = async ({ rilancia }) => { letture.riuscita.push(rilancia); };
+    aggiornamenti.iscrivi('comunicazioni', fallita, { primaLettura: true });
+    aggiornamenti.iscrivi('comunicazioni', riuscita, { primaLettura: true });
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(letture, { fallita: [true], riuscita: [true] }, 'una lettura ciascuna, con rilancia');
+
+    rifiuta = false;
+    documento.mostra('hidden');
+    await avanza(t, 5_000);
+    documento.mostra('visible');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(flussi.length, 1, 'il flusso è ancora quello di prima');
+    assert.equal(letture.fallita.length, 2, 'il ritorno recupera la prima lettura non riuscita');
+    assert.equal(letture.riuscita.length, 1, 'la prima lettura riuscita resta l’unica');
+});
+
 test('senza pronto entro un secondo la prima lettura parte comunque, e il pronto successivo riallinea', async t => {
     const { aggiornamenti, ultimo } = prepara(t);
     aggiornamenti.avvia();
@@ -613,9 +641,9 @@ test('le viste sanno se rileggono per un riallineamento, per un segnale o per «
         ricarica.click();
         await avanza(t, ACCORPAMENTO);
         assert.deepEqual(occasioni, [
-            { chiesta: false, segnale: false, automatica: true, collegato: true },
-            { chiesta: false, segnale: true, automatica: true, collegato: true },
-            { chiesta: true, segnale: false, automatica: false, collegato: true }
+            { chiesta: false, segnale: false, automatica: true, rilancia: true, collegato: true },
+            { chiesta: false, segnale: true, automatica: true, rilancia: true, collegato: true },
+            { chiesta: true, segnale: false, automatica: false, rilancia: true, collegato: true }
         ]);
     });
 

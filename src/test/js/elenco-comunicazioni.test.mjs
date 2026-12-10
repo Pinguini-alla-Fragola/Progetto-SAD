@@ -89,3 +89,25 @@ test('chi riceve legge le ricevute e filtra per ricezione', async t => {
     assert.deepEqual([...elenco.filtri.keys()], ['allegati', 'ricezione']);
     assert.equal(elenco.riepilogo.textContent, '2 comunicazioni');
 });
+
+test('con rilancia la lettura non riuscita mostra il problema e restituisce l’errore; senza, lo mostra soltanto',
+    async t => {
+        prepara(t);
+        let risposte = 0;
+        t.mock.method(globalThis, 'fetch', async () => {
+            risposte += 1;
+            return new Response(JSON.stringify({ messaggio: 'Servizio non disponibile' }),
+                { status: 503, headers: { 'Content-Type': 'application/json' } });
+        });
+        t.mock.method(console, 'warn', () => undefined);
+        t.mock.method(console, 'error', () => undefined);
+        const contenitore = new NodoFinto('div');
+        const elenco = elencoComunicazioni(contenitore, { banco: false });
+
+        await assert.rejects(elenco.carica(false, { rilancia: true }));
+        const messaggio = contenitore.textContent;
+        assert.notEqual(messaggio.trim(), '', 'il problema resta scritto nell’elenco');
+        await elenco.carica();
+        assert.equal(risposte, 2);
+        assert.equal(contenitore.textContent, messaggio, 'stesso messaggio, senza errore per chi chiama');
+    });
