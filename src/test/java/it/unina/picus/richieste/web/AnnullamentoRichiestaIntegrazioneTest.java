@@ -3,7 +3,6 @@ package it.unina.picus.richieste.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -57,6 +56,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -800,9 +800,9 @@ class AnnullamentoRichiestaIntegrazioneTest {
                     int processoDelBlocco = bloccaRichiesta(blocco, id);
                     try {
                         primo = esecutore.submit(() -> annulla(bancoAttore(), id, conMotivo(motivoPrimo)).andReturn());
-                        attendiComandiFermiSulLock(processoDelBlocco, 1);
+                        AttesaLock.attendiInCoda(jdbc, processoDelBlocco, 1, "comandi sul lock della richiesta");
                         secondo = esecutore.submit(() -> annulla(opt(titolare), id, conMotivo(motivoSecondo)).andReturn());
-                        attendiComandiFermiSulLock(processoDelBlocco, 2);
+                        AttesaLock.attendiInCoda(jdbc, processoDelBlocco, 2, "comandi sul lock della richiesta");
                         assertThat(dati.stato(id)).isEqualTo("IN_PROGRAMMAZIONE");
                         assertThat(avvisiAnnullamento(id)).isEmpty();
                     } finally {
@@ -1155,30 +1155,5 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertThat(processo.next()).isTrue();
             return processo.getInt(1);
         }
-    }
-
-    /**
-     * Attende che le transazioni in attesa dietro il lock siano almeno quelle indicate. La prima
-     * aspetta direttamente il processo del blocco, le successive si accodano dietro la prima: per
-     * questo la catena delle attese si segue in modo ricorsivo.
-     */
-    private void attendiComandiFermiSulLock(int processoDelBlocco, int attese) throws InterruptedException {
-        long scadenza = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        int inAttesa;
-        do {
-            inAttesa = jdbc.queryForObject("""
-                    with recursive in_attesa(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_attesa b on b.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_attesa
-                    """, Integer.class, processoDelBlocco);
-            if (inAttesa >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        } while (System.nanoTime() < scadenza);
-        fail("dopo 30 secondi solo " + inAttesa + " comandi su " + attese + " attendono il lock della richiesta");
     }
 }

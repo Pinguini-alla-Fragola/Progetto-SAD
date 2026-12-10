@@ -47,6 +47,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -298,11 +299,11 @@ class InvioConOscuramentoPostgresTest {
             misuraBloccata.setAutoCommit(false);
             int pid = bloccaMisura(misuraBloccata);
             primo = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
-            attendi("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))", pid);
+            AttesaLock.attendiInCoda(jdbc, pid, 1, "invii sul lock della misura");
 
             STATO.set(503);
             secondo = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
-            attendi("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and wait_event = 'advisory'");
+            AttesaLock.attendiAdvisoryLock(jdbc);
             assertThat(secondo).as("il rifiuto aspetta la fine del primo invio").isNotDone();
             misuraBloccata.rollback();
         } finally {
@@ -347,7 +348,7 @@ class InvioConOscuramentoPostgresTest {
             misuraBloccata.setAutoCommit(false);
             int pid = bloccaMisura(misuraBloccata);
             invio = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
-            attendi("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))", pid);
+            AttesaLock.attendiInCoda(jdbc, pid, 1, "invii sul lock della misura");
 
             privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
             assertThat(invio).as("l'invio è ancora fermo prima dell'inserimento").isNotDone();
@@ -418,15 +419,6 @@ class InvioConOscuramentoPostgresTest {
                 throw new CompletionException(e);
             }
         });
-    }
-
-    /** Attende che la query conti almeno un processo del database in attesa di un lock. */
-    private void attendi(String conteggio, Object... argomenti) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (jdbc.queryForObject(conteggio, Integer.class, argomenti) < 1) {
-            assertThat(System.nanoTime()).as("processo in attesa: %s", conteggio).isLessThan(limite);
-            Thread.sleep(20);
-        }
     }
 
     @Test

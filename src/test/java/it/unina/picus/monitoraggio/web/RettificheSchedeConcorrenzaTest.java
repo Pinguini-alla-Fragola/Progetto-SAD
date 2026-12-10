@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -136,7 +137,7 @@ class RettificheSchedeConcorrenzaTest {
                                 json(put(SCHEDE + "/" + scheda).param("versione", "1"), corpo(valore)))
                                 .andReturn().getResponse().getStatus()));
                     }
-                    attendiInCoda(processo, valori.length);
+                    AttesaLock.attendiInCoda(jdbc, processo, valori.length, "rettifiche sul lock della scheda");
                 } finally {
                     blocco.rollback();
                 }
@@ -158,27 +159,6 @@ class RettificheSchedeConcorrenzaTest {
                 return riga.getInt(1);
             }
         }
-    }
-
-    /** Attende al più 10 secondi che le rettifiche siano ferme dietro il lock del test, direttamente o in fila. */
-    private void attendiInCoda(int processo, int attese) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        int inCoda = 0;
-        while (System.nanoTime() < limite) {
-            inCoda = jdbc.queryForObject("""
-                    with recursive in_coda(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_coda c on c.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_coda
-                    """, Integer.class, processo);
-            if (inCoda >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError("solo " + inCoda + " rettifiche su " + attese + " in coda: la gara non è avvenuta");
     }
 
     /** Conteggi di un'OPT con i nuclei incontrati indicati; gli altri numeri rispettano le quadrature. */
