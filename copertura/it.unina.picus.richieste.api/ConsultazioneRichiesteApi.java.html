@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InvioRichiesteApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.api</a> &gt; <span class="el_source">InvioRichiesteApi.java</span></div><h1>InvioRichiesteApi.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.api;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsultazioneRichiesteApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.api</a> &gt; <span class="el_source">ConsultazioneRichiesteApi.java</span></div><h1>ConsultazioneRichiesteApi.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.api;
 
-import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -13,41 +13,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Capacità di invio e consultazione della richiesta, indipendente dai comandi di coordinamento.
+ * Letture delle richieste: elenco della OPT, coda del Banco e consultazione della pratica. Nessun metodo cambia lo
+ * stato delle pratiche; {@link #segnaCodaAperta} registra solo l'apertura della Coda per il contatore del Banco.
  * I tipi scambiati sono in {@link RichiesteApi}.
  */
-public interface InvioRichiesteApi {
-    /**
-     * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
-     * e stato iniziale {@link RichiesteApi.StatoRichiesta#CREATA}. Nella descrizione salvata i dati personali
-     * sono sostituiti da segnaposto numerati per categoria, per esempio {@code [Persona 1]} (#257). Un ritento
-     * dello stesso invio della stessa OPT con uguale riferimento e dati restituisce la richiesta già registrata; la
-     * descrizione si confronta prima della sostituzione, quindi due testi diversi restano dati diversi.
-     *
-     * &lt;p&gt;Il numero di persone del nucleo ({@code personeNucleo}, #256) è facoltativo e ammesso solo per un nucleo,
-     * come intero non inferiore a 1; fa parte dei dati confrontati per riconoscere un ritento.&lt;/p&gt;
-     *
-     * @param attore identità verificata della OPT richiedente
-     * @param dati misura, destinatario, comune ed eventuale descrizione
-     * @param riferimentoInvio identificativo del tentativo logico, oppure {@code null}
-     *                        se il chiamante non richiede il riconoscimento dei ritenti
-     * @return richiesta presente negli elenchi della OPT e del Banco
-     * @throws SecurityException se l'attore non è una OPT autorizzata
-     * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile, il comune è
-     *                                  sconosciuto o il numero di persone non è ammesso
-     * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
-     * @throws RichiestaNonRegistrataException se i dati personali della descrizione non possono essere sostituiti con
-     *                                         segnaposto e nessuna richiesta della OPT ha lo stesso riferimento di
-     *                                         invio, oppure se il riferimento è già stato chiuso da questo rifiuto:
-     *                                         la richiesta non viene creata e il riferimento non ne creerà una
-     * @throws OscuramentoNonDisponibileException se la descrizione non può essere oscurata ma il riferimento di invio
-     *                                            appartiene a una richiesta già registrata: va ripetuto più tardi
-     */
-    RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
-
+public interface ConsultazioneRichiesteApi {
     /**
      * Legge una pagina delle richieste inviate dalla OPT autenticata.
      *
@@ -110,13 +84,13 @@ public interface InvioRichiesteApi {
     record RicercaRichieste(String testo, StatoRichiesta stato, boolean piuRecentiPrima, Paginazione pagina) {
 
         /** Prima pagina in ordine di arrivo, senza filtri. */
-<span class="fc" id="L113">        public static final RicercaRichieste PRIMA_PAGINA = new RicercaRichieste(&quot;&quot;, null, false, Paginazione.PRIMA);</span>
+<span class="fc" id="L87">        public static final RicercaRichieste PRIMA_PAGINA = new RicercaRichieste(&quot;&quot;, null, false, Paginazione.PRIMA);</span>
 
         /** Toglie gli spazi iniziali e finali dal testo, che senza valore vale «nessun filtro». */
-<span class="fc" id="L116">        public RicercaRichieste {</span>
-<span class="pc bpc" id="L117" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
-<span class="fc" id="L118">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
-<span class="fc" id="L119">        }</span>
+<span class="fc" id="L90">        public RicercaRichieste {</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
+<span class="fc" id="L92">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
+<span class="fc" id="L93">        }</span>
     }
 
     /**
@@ -128,9 +102,9 @@ public interface InvioRichiesteApi {
     record CodaBanco(Pagina&lt;VoceCodaBanco&gt; voci, Map&lt;StatoRichiesta, Long&gt; perStato) {
 
         /** Crea una copia immutabile dei conteggi per stato. */
-<span class="fc" id="L131">        public CodaBanco {</span>
-<span class="fc" id="L132">            perStato = Map.copyOf(perStato);</span>
-<span class="fc" id="L133">        }</span>
+<span class="fc" id="L105">        public CodaBanco {</span>
+<span class="fc" id="L106">            perStato = Map.copyOf(perStato);</span>
+<span class="fc" id="L107">        }</span>
     }
 
     /**
@@ -138,8 +112,10 @@ public interface InvioRichiesteApi {
      * @param richiesta sintesi della richiesta
      * @param titolareId account della OPT richiedente
      * @param comuneCodice codice del comune indicato nella richiesta
+     * @param azioni comandi che il Banco può eseguire ora sulla richiesta, non modificabile
      */
-<span class="fc" id="L142">    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice) {}</span>
+<span class="fc" id="L117">    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice,</span>
+            Set&lt;AzioneRichiesta&gt; azioni) {}
 
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore

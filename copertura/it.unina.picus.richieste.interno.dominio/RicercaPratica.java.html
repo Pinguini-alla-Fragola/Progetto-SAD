@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RicercaPratica.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.dominio</a> &gt; <span class="el_source">RicercaPratica.java</span></div><h1>RicercaPratica.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.dominio;
+
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
+import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * Fatti della ricerca dell'erogatore su cui gli stati decidono interpello, assegnazione e rifiuto: lo storico dei
+ * contatti della pratica e le opzioni compatibili. Non legge nulla da sé: chi la costruisce le ha già lette sotto il
+ * lock della pratica. Le opzioni compatibili interrogano il Catalogo, quindi si leggono una volta e solo se servono;
+ * quelle degli erogatori a cui il Banco ha ritirato un contatto non contano più.
+ */
+public final class RicercaPratica {
+    private final Supplier&lt;List&lt;ContattoDisponibilita&gt;&gt; leggiStorico;
+    private final Supplier&lt;List&lt;ErogatoreCandidato&gt;&gt; leggiCompatibili;
+    private List&lt;ContattoDisponibilita&gt; storico;
+    private Map&lt;Opzione, ContattoDisponibilita&gt; ultimi;
+    private List&lt;ErogatoreCandidato&gt; compatibili;
+
+    private RicercaPratica(Supplier&lt;List&lt;ContattoDisponibilita&gt;&gt; storico,
+<span class="fc" id="L30">            Supplier&lt;List&lt;ErogatoreCandidato&gt;&gt; compatibili) {</span>
+<span class="fc" id="L31">        this.leggiStorico = Objects.requireNonNull(storico, &quot;storico&quot;);</span>
+<span class="fc" id="L32">        this.leggiCompatibili = Objects.requireNonNull(compatibili, &quot;compatibili&quot;);</span>
+<span class="fc" id="L33">    }</span>
+
+    /**
+     * Ricerca della pratica con lo storico dei contatti già letto.
+     *
+     * @param storico contatti della pratica in ordine di invio
+     * @param compatibili opzioni compatibili con la pratica, lette solo alla prima richiesta: la ricerca esclude da sé
+     *                    gli erogatori ritirati
+     * @return fatti della ricerca
+     */
+    public static RicercaPratica di(List&lt;ContattoDisponibilita&gt; storico,
+            Supplier&lt;List&lt;ErogatoreCandidato&gt;&gt; compatibili) {
+<span class="fc" id="L45">        var copia = List.copyOf(storico);</span>
+<span class="fc" id="L46">        return new RicercaPratica(() -&gt; copia, compatibili);</span>
+    }
+
+    /**
+     * Ricerca della pratica che legge storico e opzioni solo se uno stato ne ha bisogno: un comando che lo stato non
+     * ammette non legge nulla.
+     *
+     * @param storico contatti della pratica in ordine di invio
+     * @param compatibili opzioni compatibili con la pratica; la ricerca esclude da sé gli erogatori ritirati
+     * @return fatti della ricerca
+     */
+    public static RicercaPratica daLeggere(Supplier&lt;List&lt;ContattoDisponibilita&gt;&gt; storico,
+            Supplier&lt;List&lt;ErogatoreCandidato&gt;&gt; compatibili) {
+<span class="fc" id="L59">        return new RicercaPratica(storico, compatibili);</span>
+    }
+
+    /** {@return se un erogatore interpellato non ha ancora risposto} */
+    public boolean contattoInAttesa() {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        return storico().stream().anyMatch(c -&gt; c.esito() == EsitoContatto.IN_ATTESA);</span>
+    }
+
+    /** {@return se il Banco ha ritirato un contatto con questo erogatore: non lo si interpella né assegna più} */
+    public boolean ritirato(UUID erogatoreId) {
+<span class="fc" id="L69">        return storico().stream()</span>
+<span class="fc bfc" id="L70" title="All 4 branches covered.">                .anyMatch(c -&gt; c.esito() == EsitoContatto.RITIRATO &amp;&amp; c.erogatoreId().equals(erogatoreId));</span>
+    }
+
+    /**
+     * Contatto più recente per un'opzione.
+     *
+     * @param erogatoreId erogatore dell'opzione
+     * @param ambito ambito dell'opzione
+     * @return ultimo contatto, vuoto se l'opzione non è mai stata interpellata
+     */
+    public Optional&lt;ContattoDisponibilita&gt; ultimoPer(UUID erogatoreId, AmbitoContatto ambito) {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (ultimi == null) {</span>
+<span class="fc" id="L82">            Map&lt;Opzione, ContattoDisponibilita&gt; perOpzione = new HashMap&lt;&gt;();</span>
+            // Lo storico è in ordine di invio: per ogni opzione resta il contatto più recente.
+<span class="fc" id="L84">            storico().forEach(c -&gt; perOpzione.put(new Opzione(c.erogatoreId(), c.ambito()), c));</span>
+<span class="fc" id="L85">            ultimi = Map.copyOf(perOpzione);</span>
+        }
+<span class="fc" id="L87">        return Optional.ofNullable(ultimi.get(new Opzione(erogatoreId, ambito)));</span>
+    }
+
+    /** {@return se l'opzione è tra quelle compatibili con la pratica} */
+    public boolean compatibile(UUID erogatoreId, AmbitoContatto ambito) {
+<span class="fc bfc" id="L92" title="All 4 branches covered.">        return compatibili().stream().anyMatch(o -&gt; o.accountId().equals(erogatoreId) &amp;&amp; o.ambito() == ambito);</span>
+    }
+
+    /** {@return se ogni opzione compatibile, compresa quella a distanza, ha come ultimo esito un diniego} */
+    public boolean opzioniEsaurite() {
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        return !haOpzioniNonDeclinate(compatibili());</span>
+    }
+
+    /** {@return se ogni opzione compatibile locale, cioè non a distanza, ha come ultimo esito un diniego} */
+    public boolean localiEsauriti() {
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        return !haOpzioniNonDeclinate(compatibili().stream()</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                .filter(o -&gt; o.ambito() != AmbitoContatto.CENTRO_PICUS_A_DISTANZA).toList());</span>
+    }
+
+    /**
+     * Perché il rifiuto non è ancora possibile durante la ricerca: prima il contatto in attesa, poi le opzioni da
+     * valutare.
+     *
+     * @return motivo del blocco, vuoto se il rifiuto è possibile
+     */
+    public Optional&lt;BloccoRicerca&gt; bloccoRifiuto() {
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (contattoInAttesa()) {</span>
+<span class="fc" id="L114">            return Optional.of(BloccoRicerca.CONTATTO_IN_ATTESA);</span>
+        }
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        return opzioniEsaurite() ? Optional.empty() : Optional.of(BloccoRicerca.OPZIONI_DA_VALUTARE);</span>
+    }
+
+    /** {@return perché l'interpello del Centro PICUS a distanza non è ancora possibile, vuoto se lo è} */
+    public Optional&lt;BloccoRicerca&gt; bloccoInterpelloADistanza() {
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        return localiEsauriti() ? Optional.empty() : Optional.of(BloccoRicerca.LOCALI_DA_VALUTARE);</span>
+    }
+
+    /** {@return opzioni compatibili che il Banco può ancora valutare, senza gli erogatori ritirati} */
+    public List&lt;ErogatoreCandidato&gt; compatibili() {
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (compatibili == null) {</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">            compatibili = leggiCompatibili.get().stream().filter(o -&gt; !ritirato(o.accountId())).toList();</span>
+        }
+<span class="fc" id="L129">        return compatibili;</span>
+    }
+
+    private List&lt;ContattoDisponibilita&gt; storico() {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (storico == null) {</span>
+<span class="fc" id="L134">            storico = List.copyOf(leggiStorico.get());</span>
+        }
+<span class="fc" id="L136">        return storico;</span>
+    }
+
+    private boolean haOpzioniNonDeclinate(List&lt;ErogatoreCandidato&gt; opzioni) {
+<span class="fc" id="L140">        return opzioni.stream().anyMatch(opzione -&gt; ultimoPer(opzione.accountId(), opzione.ambito())</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">                .map(ultimo -&gt; ultimo.esito() != EsitoContatto.NON_DISPONIBILE).orElse(true));</span>
+    }
+
+<span class="fc" id="L144">    private record Opzione(UUID erogatoreId, AmbitoContatto ambito) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

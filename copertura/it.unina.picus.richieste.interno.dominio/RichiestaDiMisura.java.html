@@ -2,14 +2,18 @@
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,12 +24,16 @@ import java.util.UUID;
  *
  * &lt;p&gt;Il numero di persone del nucleo ({@code personeNucleo}) è un dato dell'invio: nessuna transizione lo
  * cambia.&lt;/p&gt;
+ *
+ * &lt;p&gt;{@code esitoIl} è l'istante in cui la pratica letta è entrata nell'esito attuale (Confermata, Rifiutata o
+ * Annullata), salvato sulla stessa riga dello stato: nullo per gli altri stati, per gli esiti precedenti allo storico
+ * delle transizioni e per le pratiche appena calcolate da un comando, finché non vengono salvate.&lt;/p&gt;
  */
-<span class="fc" id="L24">public record RichiestaDiMisura(</span>
+<span class="fc" id="L32">public record RichiestaDiMisura(</span>
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
         UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoContatto erogatoreAmbito,
-        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento, Integer personeNucleo) {
+        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento, Integer personeNucleo, Instant esitoIl) {
 
     /**
      * Rappresenta una pratica priva di motivo di annullamento registrato e di numero di persone del nucleo.
@@ -46,25 +54,25 @@ import java.util.UUID;
     public RichiestaDiMisura(UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
             String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
             UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoContatto erogatoreAmbito) {
-<span class="fc" id="L49">        this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,</span>
-                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null, null);
-<span class="fc" id="L51">    }</span>
+<span class="fc" id="L57">        this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,</span>
+                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null, null, null);
+<span class="fc" id="L59">    }</span>
 
     /** Crea la pratica nel solo stato ammesso all'invio. */
     public static RichiestaDiMisura inviata(UUID titolareId, DatiInvio dati, Instant istante, UUID riferimento) {
-<span class="fc" id="L55">        return new RichiestaDiMisura(UUID.randomUUID(), titolareId, dati.misuraId(), dati.tipoDestinatario(),</span>
-<span class="fc" id="L56">                dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null,</span>
-<span class="fc" id="L57">                null, null, dati.personeNucleo());</span>
+<span class="fc" id="L63">        return new RichiestaDiMisura(UUID.randomUUID(), titolareId, dati.misuraId(), dati.tipoDestinatario(),</span>
+<span class="fc" id="L64">                dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null,</span>
+<span class="fc" id="L65">                null, null, dati.personeNucleo(), null);</span>
     }
 
     /** {@return stato concreto che decide le transizioni ammesse dalla pratica} */
     public StatoPratica statoPratica() {
-<span class="fc" id="L62">        return StatiPratica.di(stato);</span>
+<span class="fc" id="L70">        return StatiPratica.di(stato);</span>
     }
 
     /** {@return titolare ed erogatore assegnato, su cui {@link RegoleAccessoRichiesta} decide} */
     public RegoleAccessoRichiesta.Soggetti soggetti() {
-<span class="fc" id="L67">        return new RegoleAccessoRichiesta.Soggetti(titolareId, erogatoreId);</span>
+<span class="fc" id="L75">        return new RegoleAccessoRichiesta.Soggetti(titolareId, erogatoreId);</span>
     }
 
     /**
@@ -74,7 +82,7 @@ import java.util.UUID;
      * @throws ConflittoRichiestaException se la pratica non è Creata
      */
     public RichiestaDiMisura prendiInCarico() {
-<span class="fc" id="L77">        return statoPratica().prendiInCarico(this);</span>
+<span class="fc" id="L85">        return statoPratica().prendiInCarico(this);</span>
     }
 
     /**
@@ -83,8 +91,8 @@ import java.util.UUID;
      * @throws ConflittoRichiestaException se la pratica non è Presa in carico
      */
     public void verificaPresaInCarico() {
-<span class="fc" id="L86">        statoPratica().verificaRicercaAperta(this);</span>
-<span class="fc" id="L87">    }</span>
+<span class="fc" id="L94">        statoPratica().verificaRicercaAperta(this);</span>
+<span class="fc" id="L95">    }</span>
 
     /**
      * Verifica che gli erogatori compatibili si possano consultare: da Creata in sola lettura, da Presa in carico.
@@ -92,19 +100,32 @@ import java.util.UUID;
      * @throws it.unina.picus.richieste.api.ConflittoRichiestaException se lo stato non li mostra
      */
     public void verificaCandidatiConsultabili() {
-<span class="fc" id="L95">        statoPratica().verificaCandidatiConsultabili(this);</span>
-<span class="fc" id="L96">    }</span>
+<span class="fc" id="L103">        statoPratica().verificaCandidatiConsultabili(this);</span>
+<span class="fc" id="L104">    }</span>
 
     /**
-     * Registra insieme assegnatario, ambito e passaggio In programmazione.
+     * Verifica che l'erogatore si possa interpellare per l'opzione indicata.
      *
-     * @param accountId account dell'erogatore assegnato
-     * @param ambito ambito dell'assegnazione
-     * @return pratica In programmazione
-     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     * @param erogatoreId erogatore da interpellare
+     * @param ambito opzione per cui lo si interpella
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @throws ConflittoRichiestaException se lo stato o la ricerca non consentono l'interpello
+     * @throws DatiRichiestaNonValidiException se l'opzione non è compatibile con la pratica
      */
-    public RichiestaDiMisura assegna(UUID accountId, AmbitoContatto ambito) {
-<span class="fc" id="L107">        return statoPratica().assegna(this, accountId, ambito);</span>
+    public void verificaInterpello(UUID erogatoreId, AmbitoContatto ambito, RicercaPratica ricerca) {
+<span class="fc" id="L116">        statoPratica().verificaInterpello(this, erogatoreId, ambito, ricerca);</span>
+<span class="fc" id="L117">    }</span>
+
+    /**
+     * Registra insieme assegnatario, ambito e passaggio In programmazione, verso l'erogatore che ha dato disponibilità.
+     *
+     * @param contatto contatto con cui l'erogatore ha dato disponibilità
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @return pratica In programmazione
+     * @throws ConflittoRichiestaException se lo stato o la ricerca non consentono l'assegnazione
+     */
+    public RichiestaDiMisura assegna(ContattoDisponibilita contatto, RicercaPratica ricerca) {
+<span class="fc" id="L128">        return statoPratica().assegna(this, contatto, ricerca);</span>
     }
 
     /**
@@ -117,17 +138,19 @@ import java.util.UUID;
      * @throws DatiRichiestaNonValidiException se i dati sono incompleti o incompatibili
      */
     public RichiestaDiMisura conferma(DettagliAccordo dettagli, Instant ora) {
-<span class="fc" id="L120">        return statoPratica().conferma(this, dettagli, ora);</span>
+<span class="fc" id="L141">        return statoPratica().conferma(this, dettagli, ora);</span>
     }
 
     /**
      * Chiude la pratica con un rifiuto definitivo deciso dal Banco.
      *
+     * @param ricerca contatti e opzioni compatibili della pratica
      * @return pratica Rifiutata con la storia dell’assegnazione conservata
-     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
+     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione, oppure se durante la
+     *         ricerca un contatto è in attesa o restano opzioni compatibili da valutare
      */
-    public RichiestaDiMisura rifiuta() {
-<span class="fc" id="L130">        return statoPratica().rifiuta(this);</span>
+    public RichiestaDiMisura rifiuta(RicercaPratica ricerca) {
+<span class="fc" id="L153">        return statoPratica().rifiuta(this, ricerca);</span>
     }
 
     /**
@@ -140,26 +163,58 @@ import java.util.UUID;
      *         e assente, oppure contiene caratteri non ammessi
      */
     public RichiestaDiMisura annulla(String motivo) {
-<span class="fc" id="L143">        return statoPratica().annulla(this, motivo);</span>
+<span class="fc" id="L166">        return statoPratica().annulla(this, motivo);</span>
+    }
+
+    /**
+     * Annulla la pratica dopo la revoca dell'account dell'erogatore assegnato (#67), se lo stato lo prevede.
+     *
+     * @return pratica Annullata con il motivo fisso della revoca; la stessa pratica se lo stato non si annulla per revoca
+     */
+    public RichiestaDiMisura annullaPerRevocaErogatore() {
+<span class="fc" id="L175">        return statoPratica().annullaPerRevocaErogatore(this);</span>
     }
 
     /** Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo. */
     RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoContatto ambito, DettagliAccordo dettagli) {
-<span class="fc" id="L149">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
-                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito, null, null, personeNucleo);
+<span class="fc" id="L181">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
+                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito, null, null, personeNucleo, null);
     }
 
     /** Crea la pratica Annullata con il motivo già validato e lo stato di partenza. */
     RichiestaDiMisura annullata(String motivoRegistrato) {
-<span class="fc" id="L155">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
+<span class="fc" id="L187">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-                motivoRegistrato, stato, personeNucleo);
+                motivoRegistrato, stato, personeNucleo, null);
+    }
+
+    /**
+     * Verifica che la pratica sia ancora in uno degli stati visti da chi ha avviato il comando.
+     *
+     * @param statiVisti stati in cui il comando è ammesso; vuoto se nessuno lo è, {@code null} se il client non pone
+     *                   precondizioni
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura
+     */
+    public void verificaStatoVisto(Set&lt;StatoRichiesta&gt; statiVisti) {
+<span class="fc bfc" id="L200" title="All 4 branches covered.">        if (statiVisti != null &amp;&amp; !statiVisti.contains(stato)) {</span>
+<span class="fc" id="L201">            throw new PraticaCambiataException();</span>
+        }
+<span class="fc" id="L203">    }</span>
+
+    /** {@return se la pratica ha un appuntamento confermato che vale ancora} */
+    public boolean appuntamentoInVigore() {
+<span class="nc bnc" id="L207" title="All 4 branches missed.">        return statoPratica().appuntamentoInVigore() &amp;&amp; accordo != null;</span>
+    }
+
+    /** {@return tappa della barra di avanzamento a cui la pratica è arrivata, anche se chiusa} */
+    public OptionalInt tappaRaggiunta() {
+<span class="fc" id="L212">        return statoPratica().tappaRaggiunta(this);</span>
     }
 
     /** {@return se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)} */
     public boolean trattativaAperta() {
-<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        return statoPratica().consenteTrattativa() &amp;&amp; erogatoreId != null;</span>
+<span class="pc bpc" id="L217" title="1 of 4 branches missed.">        return statoPratica().consenteTrattativa() &amp;&amp; erogatoreId != null;</span>
     }
 
     /**
@@ -168,19 +223,19 @@ import java.util.UUID;
      * @throws ConflittoRichiestaException se la richiesta non è In programmazione con erogatore assegnato
      */
     public void verificaTrattativaAperta() {
-<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (!trattativaAperta()) {</span>
-<span class="fc" id="L172">            throw new ConflittoRichiestaException(&quot;Le proposte si scambiano solo con la richiesta In programmazione&quot;);</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">        if (!trattativaAperta()) {</span>
+<span class="fc" id="L227">            throw new ConflittoRichiestaException(&quot;Le proposte si scambiano solo con la richiesta In programmazione&quot;);</span>
         }
-<span class="fc" id="L174">    }</span>
+<span class="fc" id="L229">    }</span>
 
     /** {@return se l'accordo si tiene a distanza: solo con il Centro PICUS assegnato a distanza (#49)} */
     public boolean accordoADistanza() {
-<span class="fc bfc" id="L178" title="All 2 branches covered.">        return erogatoreAmbito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        return erogatoreAmbito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;</span>
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
-<span class="fc bfc" id="L183" title="All 4 branches covered.">        return stessiDatiOltreLaDescrizione(dati) &amp;&amp; Objects.equals(description, dati.description());</span>
+<span class="fc bfc" id="L238" title="All 4 branches covered.">        return stessiDatiOltreLaDescrizione(dati) &amp;&amp; Objects.equals(description, dati.description());</span>
     }
 
     /**
@@ -191,9 +246,9 @@ import java.util.UUID;
      * @return se misura, destinatario, comune e numero di persone coincidono
      */
     public boolean stessiDatiOltreLaDescrizione(DatiInvio dati) {
-<span class="fc bfc" id="L194" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
-<span class="fc bfc" id="L195" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
-<span class="fc bfc" id="L196" title="All 2 branches covered.">                &amp;&amp; Objects.equals(personeNucleo, dati.personeNucleo());</span>
+<span class="fc bfc" id="L249" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">                &amp;&amp; Objects.equals(personeNucleo, dati.personeNucleo());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

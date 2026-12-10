@@ -179,7 +179,8 @@ loadScripts(document, 'script');</script>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>id</code> - identificativo della pratica</dd>
-<dd><code>richiesta</code> - richiesta HTTP con corpo JSON facoltativo e il solo campo testuale <code>motivo</code></dd>
+<dd><code>richiesta</code> - richiesta HTTP con corpo JSON facoltativo e il solo campo testuale <code>motivo</code>, e
+                 l'intestazione facoltativa <code>If-Match</code> con lo stato visto</dd>
 <dt>Returns:</dt>
 <dd>sintesi della richiesta Annullata</dd>
 </dl>

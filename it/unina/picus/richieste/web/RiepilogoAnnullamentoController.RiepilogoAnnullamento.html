@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer,java.time.Instant,java.time.Instant,it.unina.picus.richieste.interno.dominio.AutoreAnnullamento,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String,java.lang.String,it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento)" tabindex="0">RiepilogoAnnullamento(UUID, String, String, RichiesteApi.TipoDestinatario, Integer, Instant, Instant, AutoreAnnullamento, String, RichiesteApi.StatoRichiesta, String, String, RiepilogoAnnullamentoController.Appuntamento)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer,java.time.Instant,java.time.Instant,it.unina.picus.richieste.interno.dominio.AutoreAnnullamento,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String,java.lang.String,it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento,java.lang.Integer)" tabindex="0">RiepilogoAnnullamento(UUID, String, String, RichiesteApi.TipoDestinatario, Integer, Instant, Instant, AutoreAnnullamento, String, RichiesteApi.StatoRichiesta, String, String, RiepilogoAnnullamentoController.Appuntamento, Integer)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -83,6 +83,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#optRichiedente()" tabindex="0">optRichiedente()</a></li>
 <li><a href="#erogatore()" tabindex="0">erogatore()</a></li>
 <li><a href="#appuntamento()" tabindex="0">appuntamento()</a></li>
+<li><a href="#tappa()" tabindex="0">tappa()</a></li>
 </ol>
 </li>
 </ol>
@@ -113,6 +114,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-optRichiedente">optRichiedente</span></code> - nome della OPT richiedente, solo per Banco e OPT titolare</dd>
 <dd><code><span id="param-erogatore">erogatore</span></code> - nome dell'erogatore assegnato, se c'era</dd>
 <dd><code><span id="param-appuntamento">appuntamento</span></code> - appuntamento concordato che non vale più, se c'era</dd>
+<dd><code><span id="param-tappa">tappa</span></code> - tappa raggiunta prima dell'annullamento, se lo stato di partenza è noto e ne ha una</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -120,7 +122,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RiepilogoAnnullamentoController.RiepilogoAnnullamento</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune, <a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;annullataIl, <a href="../interno/dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&nbsp;autore, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo, <a href="../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;optRichiedente, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;erogatore, <a href="RiepilogoAnnullamentoController.Appuntamento.html" title="class in it.unina.picus.richieste.web">RiepilogoAnnullamentoController.Appuntamento</a>&nbsp;appuntamento)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RiepilogoAnnullamentoController.RiepilogoAnnullamento</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune, <a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;annullataIl, <a href="../interno/dominio/AutoreAnnullamento.html" title="enum class in it.unina.picus.richieste.interno.dominio">AutoreAnnullamento</a>&nbsp;autore, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo, <a href="../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;optRichiedente, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;erogatore, <a href="RiepilogoAnnullamentoController.Appuntamento.html" title="class in it.unina.picus.richieste.web">RiepilogoAnnullamentoController.Appuntamento</a>&nbsp;appuntamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;tappa)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Riepilogo dell'annullamento.</div>
 </div>
@@ -135,7 +137,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer,java.time.Instant,java.time.Instant,it.unina.picus.richieste.interno.dominio.AutoreAnnullamento,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String,java.lang.String,it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento)" class="member-name-link">RiepilogoAnnullamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer,java.time.Instant,java.time.Instant,it.unina.picus.richieste.interno.dominio.AutoreAnnullamento,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String,java.lang.String,it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento,java.lang.Integer)" class="member-name-link">RiepilogoAnnullamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune,
  <a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
@@ -147,7 +149,8 @@ loadScripts(document, 'script');</script>
  <a href="../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;optRichiedente,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;erogatore,
- <a href="RiepilogoAnnullamentoController.Appuntamento.html" title="class in it.unina.picus.richieste.web">RiepilogoAnnullamentoController.Appuntamento</a>&nbsp;appuntamento)</code></div>
+ <a href="RiepilogoAnnullamentoController.Appuntamento.html" title="class in it.unina.picus.richieste.web">RiepilogoAnnullamentoController.Appuntamento</a>&nbsp;appuntamento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;tappa)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>RiepilogoAnnullamento</code> record class.</div>
 </div>
@@ -235,14 +238,19 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-statoPrimaAnnullamento"><code>statoPrimaAnnullamento</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tappa()" class="member-name-link">tappa</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-tappa"><code>tappa</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tipoDestinatario"><code>tipoDestinatario</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -263,7 +271,7 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer,java.time.Instant,java.time.Instant,it.unina.picus.richieste.interno.dominio.AutoreAnnullamento,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String,java.lang.String,it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.Integer,java.time.Instant,java.time.Instant,it.unina.picus.richieste.interno.dominio.AutoreAnnullamento,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String,java.lang.String,it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento,java.lang.Integer)">
 <h3>RiepilogoAnnullamento</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">RiepilogoAnnullamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
@@ -278,7 +286,8 @@ loadScripts(document, 'script');</script>
  <a href="../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;optRichiedente,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;erogatore,
- <a href="RiepilogoAnnullamentoController.Appuntamento.html" title="class in it.unina.picus.richieste.web">RiepilogoAnnullamentoController.Appuntamento</a>&nbsp;appuntamento)</span></div>
+ <a href="RiepilogoAnnullamentoController.Appuntamento.html" title="class in it.unina.picus.richieste.web">RiepilogoAnnullamentoController.Appuntamento</a>&nbsp;appuntamento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;tappa)</span></div>
 <div class="block">Creates an instance of a <code>RiepilogoAnnullamento</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -295,6 +304,7 @@ loadScripts(document, 'script');</script>
 <dd><code>optRichiedente</code> - the value for the <a href="#param-optRichiedente"><code>optRichiedente</code></a> record component</dd>
 <dd><code>erogatore</code> - the value for the <a href="#param-erogatore"><code>erogatore</code></a> record component</dd>
 <dd><code>appuntamento</code> - the value for the <a href="#param-appuntamento"><code>appuntamento</code></a> record component</dd>
+<dd><code>tappa</code> - the value for the <a href="#param-tappa"><code>tappa</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -519,6 +529,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-appuntamento"><code>appuntamento</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="tappa()">
+<h3>tappa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">tappa</span>()</div>
+<div class="block">Returns the value of the <a href="#param-tappa"><code>tappa</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-tappa"><code>tappa</code></a> record component</dd>
 </dl>
 </div>
 </section>

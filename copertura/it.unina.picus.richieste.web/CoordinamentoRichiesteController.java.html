@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CoordinamentoRichiesteController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.web</a> &gt; <span class="el_source">CoordinamentoRichiesteController.java</span></div><h1>CoordinamentoRichiesteController.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.web;
 
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi.ComandiPratica;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RitiroContattiApi;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.shared.ComandoSenzaCampiJson;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
@@ -33,34 +36,47 @@ public class CoordinamentoRichiesteController {
      * @param coordinamento servizio di coordinamento e registrazione dell'esito
      * @param ritiro ritiro dei contatti in attesa
      */
-<span class="fc" id="L36">    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento, RitiroContattiApi ritiro) {</span>
-<span class="fc" id="L37">        this.coordinamento = coordinamento;</span>
-<span class="fc" id="L38">        this.ritiro = ritiro;</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L39">    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento, RitiroContattiApi ritiro) {</span>
+<span class="fc" id="L40">        this.coordinamento = coordinamento;</span>
+<span class="fc" id="L41">        this.ritiro = ritiro;</span>
+<span class="fc" id="L42">    }</span>
 
     @PostMapping(&quot;/richieste/{id}/presa-in-carico&quot;)
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L44">        return coordinamento.prendiInCarico(attore, id);</span>
+<span class="fc" id="L47">        return coordinamento.prendiInCarico(attore, id);</span>
+    }
+
+    /**
+     * Comandi che l'attore può eseguire ora sulla pratica, con i motivi dei blocchi.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param id identificativo della richiesta
+     * @return stato, etichetta, tappa e comandi
+     * @see CoordinamentoRichiesteApi#comandi
+     */
+    @GetMapping(&quot;/richieste/{id}/azioni&quot;)
+    public ComandiPratica comandi(IdentitaAutenticata attore, @PathVariable UUID id) {
+<span class="fc" id="L60">        return coordinamento.comandi(attore, id);</span>
     }
 
     @GetMapping(&quot;/richieste/{id}/candidati&quot;)
     public List&lt;Candidato&gt; candidati(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L49">        return coordinamento.cercaErogatoriOrdinati(attore, id);</span>
+<span class="fc" id="L65">        return coordinamento.cercaErogatoriOrdinati(attore, id);</span>
     }
 
     @PostMapping(value = &quot;/richieste/{id}/contatti&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;ContattoDisponibilita&gt; interpella(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody InterpelloJson ingresso) {
-<span class="fc" id="L55">        InterpelloJson corpo = ingresso.completo();</span>
-<span class="fc" id="L56">        var contatto = coordinamento.interpellaErogatore(attore, id, corpo.erogatore(), corpo.ambito());</span>
-<span class="fc" id="L57">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + id + &quot;/contatti/&quot; + contatto.id())).body(contatto);</span>
+<span class="fc" id="L71">        InterpelloJson corpo = ingresso.completo();</span>
+<span class="fc" id="L72">        var contatto = coordinamento.interpellaErogatore(attore, id, corpo.erogatore(), corpo.ambito());</span>
+<span class="fc" id="L73">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + id + &quot;/contatti/&quot; + contatto.id())).body(contatto);</span>
     }
 
     @GetMapping(&quot;/richieste/{id}/contatti/{contattoId}&quot;)
     public ContattoDisponibilita consultaContatto(IdentitaAutenticata attore, @PathVariable UUID id,
             @PathVariable UUID contattoId) {
-<span class="fc" id="L63">        return coordinamento.consultaContattoBanco(attore, id, contattoId);</span>
+<span class="fc" id="L79">        return coordinamento.consultaContattoBanco(attore, id, contattoId);</span>
     }
 
     /**
@@ -76,13 +92,13 @@ public class CoordinamentoRichiesteController {
     @PostMapping(&quot;/richieste/{id}/contatti/{contattoId}/ritiro&quot;)
     public ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, @PathVariable UUID id,
             @PathVariable UUID contattoId, @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L79">        return ritiro.ritiraContatto(attore, id, contattoId);</span>
+<span class="fc" id="L95">        return ritiro.ritiraContatto(attore, id, contattoId);</span>
     }
 
     @PostMapping(&quot;/contatti-disponibilita/{id}/assegnazione&quot;)
     public RichiestaSintesi assegna(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L85">        return coordinamento.assegnaErogatore(attore, id);</span>
+<span class="fc" id="L101">        return coordinamento.assegnaErogatore(attore, id);</span>
     }
 
     /**
@@ -90,14 +106,17 @@ public class CoordinamentoRichiesteController {
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param id identificativo della richiesta
-     * @param corpo proprietà JSON specifiche della modalità
+     * @param corpo proprietà JSON specifiche della modalità e revisione facoltativa delle proposte viste
+     * @param statoVisto intestazione {@code If-Match} facoltativa con lo stato visto
      * @return dettaglio della richiesta Confermata
      * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @PostMapping(value = &quot;/richieste/{id}/conferma&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody AccordoJson corpo) {
-<span class="fc" id="L100">        return coordinamento.confermaAccordo(attore, id, corpo.dettagli());</span>
+            @RequestBody AccordoJson corpo,
+            @RequestHeader(name = StatoVistoHttp.INTESTAZIONE, required = false) String statoVisto) {
+<span class="fc" id="L118">        return coordinamento.confermaAccordo(attore, id, corpo.dettagli(),</span>
+<span class="fc" id="L119">                new VersioneVista(StatoVistoHttp.di(statoVisto), corpo.revisione()));</span>
     }
 
     /**
@@ -106,13 +125,15 @@ public class CoordinamentoRichiesteController {
      * @param attore identità verificata ricavata dalla sessione
      * @param id identificativo della richiesta
      * @param corpo corpo assente o oggetto JSON vuoto
+     * @param statoVisto intestazione {@code If-Match} facoltativa con lo stato visto
      * @return sintesi della richiesta Rifiutata
      * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     @PostMapping(&quot;/richieste/{id}/rifiuta&quot;)
     public RichiestaSintesi rifiuta(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L115">        return coordinamento.rifiutaRichiesta(attore, id);</span>
+            @RequestBody(required = false) ComandoSenzaCampiJson corpo,
+            @RequestHeader(name = StatoVistoHttp.INTESTAZIONE, required = false) String statoVisto) {
+<span class="fc" id="L136">        return coordinamento.rifiutaRichiesta(attore, id, VersioneVista.stati(StatoVistoHttp.di(statoVisto)));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

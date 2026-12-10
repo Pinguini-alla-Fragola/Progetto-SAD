@@ -57,16 +57,20 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">comandi(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#consultaContattoBanco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" tabindex="0">consultaContattoBanco(IdentitaAutenticata, UUID, UUID)</a></li>
 <li><a href="#prendiInCarico(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">prendiInCarico(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#cercaErogatoriOrdinati(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">cercaErogatoriOrdinati(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" tabindex="0">interpellaErogatore(IdentitaAutenticata, UUID, UUID, RichiesteApi.AmbitoContatto)</a></li>
 <li><a href="#assegnaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">assegnaErogatore(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">confermaAccordo(IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</a></li>
+<li><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.VersioneVista)" tabindex="0">confermaAccordo(IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo, VersioneVista)</a></li>
 <li><a href="#rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">rifiutaRichiesta(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.VersioneVista)" tabindex="0">rifiutaRichiesta(IdentitaAutenticata, UUID, VersioneVista)</a></li>
 </ol>
 </li>
 </ol>
@@ -89,6 +93,28 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Interface</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="CoordinamentoRichiesteApi.ComandiPratica.html" class="type-name-link" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.ComandiPratica</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Comandi della pratica per l'attore.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="CoordinamentoRichiesteApi.Comando.html" class="type-name-link" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.Comando</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Comando ammesso dallo stato e consentito all'attore.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -114,12 +140,28 @@ al contatto.</div>
 <div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico, o Creata in sola lettura: prima della presa
 in carico il Banco le consulta senza poterle interpellare.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">confermaAccordo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="CoordinamentoRichiesteApi.ComandiPratica.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.ComandiPratica</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">comandi</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Comandi che l'attore può eseguire ora sulla pratica, con il motivo per cui uno ammesso dallo stato non è ancora
+possibile: il browser li mostra senza ricostruire le regole del ciclo di vita.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">confermaAccordo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Conferma l'accordo con l'erogatore già assegnato.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.VersioneVista)" class="member-name-link">confermaAccordo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
+ <a href="VersioneVista.html" title="class in it.unina.picus.richieste.api">VersioneVista</a>&nbsp;vista)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Conferma l'accordo solo se pratica e trattativa sono ancora quelle viste da chi conferma: una proposta arrivata
+dopo la lettura non viene confermata con i dati di quella precedente.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaContattoBanco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" class="member-name-link">consultaContattoBanco</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -148,6 +190,14 @@ in carico il Banco le consulta senza poterle interpellare.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra il rifiuto definitivo deciso dal Banco quando mancano soluzioni praticabili.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.VersioneVista)" class="member-name-link">rifiutaRichiesta</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="VersioneVista.html" title="class in it.unina.picus.richieste.api">VersioneVista</a>&nbsp;vista)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Registra il rifiuto solo se la pratica è ancora nello stato visto: il rifiuto durante la ricerca e quello della
+trattativa hanno regole ed esiti diversi.</div>
+</div>
 </div>
 </div>
 </div>
@@ -162,6 +212,27 @@ in carico il Banco le consulta senza poterle interpellare.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>comandi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="CoordinamentoRichiesteApi.ComandiPratica.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.ComandiPratica</a></span>&nbsp;<span class="element-name">comandi</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
+<div class="block">Comandi che l'attore può eseguire ora sulla pratica, con il motivo per cui uno ammesso dallo stato non è ancora
+possibile: il browser li mostra senza ricostruire le regole del ciclo di vita.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>richiestaId</code> - identificativo della richiesta</dd>
+<dt>Returns:</dt>
+<dd>stato, etichetta, tappa e comandi</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non può consultare la richiesta</dd>
+<dd><code><a href="RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la richiesta non esiste</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="consultaContattoBanco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)">
 <h3>consultaContattoBanco</h3>
@@ -308,6 +379,31 @@ e dall'erogatore assegnato, oltre che dal Banco.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.VersioneVista)">
+<h3>confermaAccordo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></span>&nbsp;<span class="element-name">confermaAccordo</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
+ <a href="VersioneVista.html" title="class in it.unina.picus.richieste.api">VersioneVista</a>&nbsp;vista)</span></div>
+<div class="block">Conferma l'accordo solo se pratica e trattativa sono ancora quelle viste da chi conferma: una proposta arrivata
+dopo la lettura non viene confermata con i dati di quella precedente.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>richiestaId</code> - identificativo della pratica In programmazione</dd>
+<dd><code>accordo</code> - dettagli concordati per la modalità prescelta</dd>
+<dd><code>vista</code> - stato della pratica e revisione delle proposte viste, se il client le indica</dd>
+<dt>Returns:</dt>
+<dd>dettaglio della richiesta confermata</dd>
+<dt>Throws:</dt>
+<dd><code><a href="ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica o lo scambio di proposte sono cambiati dopo la lettura, oltre
+        ai casi di <a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)"><code>confermaAccordo(IdentitaAutenticata, UUID, DettagliAccordo)</code></a></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>rifiutaRichiesta</h3>
 <div class="horizontal-scroll">
@@ -325,6 +421,29 @@ La OPT titolare vede l'esito Rifiutata con il messaggio «Nessun erogatore dispo
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la pratica non esiste</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se la richiesta non è Presa in carico o In programmazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.VersioneVista)">
+<h3>rifiutaRichiesta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></span>&nbsp;<span class="element-name">rifiutaRichiesta</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="VersioneVista.html" title="class in it.unina.picus.richieste.api">VersioneVista</a>&nbsp;vista)</span></div>
+<div class="block">Registra il rifiuto solo se la pratica è ancora nello stato visto: il rifiuto durante la ricerca e quello della
+trattativa hanno regole ed esiti diversi.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>richiestaId</code> - identificativo della pratica</dd>
+<dd><code>vista</code> - stato della pratica visto, se il client lo indica</dd>
+<dt>Returns:</dt>
+<dd>richiesta passata a Rifiutata</dd>
+<dt>Throws:</dt>
+<dd><code><a href="ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica è cambiata dopo la lettura, oltre ai casi di
+        <a href="#rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>rifiutaRichiesta(IdentitaAutenticata, UUID)</code></a></dd>
 </dl>
 </div>
 </section>

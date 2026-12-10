@@ -2,7 +2,6 @@
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -13,17 +12,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
-import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
-import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.OraDiRoma;
@@ -37,23 +35,15 @@ import it.unina.picus.utenze.api.UtenzeApi;
  */
 @RestController
 class RiepilogoEsitoController {
-<span class="fc" id="L40">    private static final Set&lt;StatoRichiesta&gt; ESITI =</span>
-<span class="fc" id="L41">            Set.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);</span>
-
-    private final InvioRichiesteApi richieste;
-    private final DisponibilitaService disponibilita;
-    private final ServizioAnnullamentoRichieste annullamento;
+    private final ServizioVistaPratica viste;
     private final UtenzeApi utenze;
     private final ConsultazioneCatalogoApi catalogo;
 
-    RiepilogoEsitoController(InvioRichiesteApi richieste, DisponibilitaService disponibilita,
-<span class="fc" id="L50">            ServizioAnnullamentoRichieste annullamento, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {</span>
-<span class="fc" id="L51">        this.richieste = richieste;</span>
-<span class="fc" id="L52">        this.disponibilita = disponibilita;</span>
-<span class="fc" id="L53">        this.annullamento = annullamento;</span>
-<span class="fc" id="L54">        this.utenze = utenze;</span>
-<span class="fc" id="L55">        this.catalogo = catalogo;</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L42">    RiepilogoEsitoController(ServizioVistaPratica viste, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L43">        this.viste = viste;</span>
+<span class="fc" id="L44">        this.utenze = utenze;</span>
+<span class="fc" id="L45">        this.catalogo = catalogo;</span>
+<span class="fc" id="L46">    }</span>
 
     /**
      * Riepilogo della richiesta conclusa.
@@ -65,65 +55,60 @@ class RiepilogoEsitoController {
      */
     @GetMapping(value = &quot;/api/richieste/{id}/esito&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     RiepilogoEsito riepilogo(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, &quot;Archivio riservato al Banco&quot;);</span>
-<span class="fc" id="L69">        var dettaglio = richieste.consultaRichiesta(attore, id);</span>
-<span class="fc" id="L70">        var sintesi = dettaglio.richiesta();</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (!ESITI.contains(sintesi.stato())) {</span>
-<span class="fc" id="L72">            throw new ConflittoRichiestaException(&quot;La richiesta non è ancora conclusa&quot;);</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, &quot;Archivio riservato al Banco&quot;);</span>
+<span class="fc" id="L59">        var vista = viste.vista(attore, id);</span>
+<span class="fc" id="L60">        var dettaglio = vista.dettaglio();</span>
+<span class="fc" id="L61">        var sintesi = dettaglio.richiesta();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (!StatiPratica.di(sintesi.stato()).esito()) {</span>
+<span class="fc" id="L63">            throw new ConflittoRichiestaException(&quot;La richiesta non è ancora conclusa&quot;);</span>
         }
-<span class="fc" id="L74">        long erogatori = disponibilita.elencoContatti(attore, id).stream()</span>
-<span class="fc" id="L75">                .map(ContattoDisponibilita::erogatoreId).distinct().count();</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        AutoreAnnullamento autore = sintesi.stato() == StatoRichiesta.ANNULLATA</span>
-<span class="fc" id="L77">                ? annullamento.autoreAnnullamento(attore, id).orElse(null) : null;</span>
-<span class="fc" id="L78">        return new RiepilogoEsito(sintesi.id(), sintesi.nomeMisura(), sintesi.stato(),</span>
-<span class="fc" id="L79">                comuneConProvincia(dettaglio.comuneCodice()), dettaglio.tipoDestinatario(), dettaglio.personeNucleo(),</span>
-<span class="fc" id="L80">                nomeAccount(dettaglio.titolareId()), sintesi.inviataIl(), dettaglio.esitoIl(),</span>
-<span class="fc" id="L81">                giorniTra(sintesi.inviataIl(), dettaglio.esitoIl()), erogatori,</span>
-<span class="fc" id="L82">                nomeAccount(dettaglio.erogatoreAssegnatoId()), appuntamentoDi(dettaglio.accordo()),</span>
-<span class="fc" id="L83">                referenteDi(dettaglio.accordo()), autore, dettaglio.motivoAnnullamento(),</span>
-<span class="fc" id="L84">                dettaglio.statoPrimaAnnullamento());</span>
+<span class="fc" id="L65">        long erogatori = vista.contatti().stream().map(ContattoDisponibilita::erogatoreId).distinct().count();</span>
+<span class="fc" id="L66">        return new RiepilogoEsito(sintesi.id(), sintesi.nomeMisura(), sintesi.stato(),</span>
+<span class="fc" id="L67">                comuneConProvincia(dettaglio.comuneCodice()), dettaglio.tipoDestinatario(), dettaglio.personeNucleo(),</span>
+<span class="fc" id="L68">                nomeAccount(dettaglio.titolareId()), sintesi.inviataIl(), dettaglio.esitoIl(),</span>
+<span class="fc" id="L69">                giorniTra(sintesi.inviataIl(), dettaglio.esitoIl()), erogatori,</span>
+<span class="fc" id="L70">                nomeAccount(dettaglio.erogatoreAssegnatoId()), appuntamentoDi(dettaglio.accordo()),</span>
+<span class="fc" id="L71">                referenteDi(dettaglio.accordo()), vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),</span>
+<span class="fc" id="L72">                dettaglio.statoPrimaAnnullamento(), sintesi.etichettaStato(), sintesi.tappa());</span>
     }
 
     private String comuneConProvincia(String codice) {
-<span class="fc" id="L88">        return catalogo.cercaComune(codice)</span>
-<span class="pc bpc" id="L89" title="2 of 4 branches missed.">                .map(comune -&gt; comune.siglaProvincia() == null || comune.siglaProvincia().isBlank() ? comune.nome()</span>
-<span class="fc" id="L90">                        : comune.nome() + &quot; (&quot; + comune.siglaProvincia() + &quot;)&quot;)</span>
-<span class="fc" id="L91">                .orElse(codice);</span>
+<span class="fc" id="L76">        return catalogo.cercaComune(codice).map(PresentazionePratica::comuneConProvincia).orElse(codice);</span>
     }
 
     private String nomeAccount(UUID accountId) {
-<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L96">            return null;</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L81">            return null;</span>
         }
-<span class="fc" id="L98">        return utenze.cercaAccount(accountId).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null);</span>
+<span class="fc" id="L83">        return utenze.cercaAccount(accountId).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null);</span>
     }
 
     /** {@return giorni di calendario a Roma tra invio ed esito, {@code null} se l'esito non ha data} */
     private static Long giorniTra(Instant invio, Instant esito) {
-<span class="pc bpc" id="L103" title="2 of 4 branches missed.">        if (invio == null || esito == null) {</span>
-<span class="nc" id="L104">            return null;</span>
+<span class="pc bpc" id="L88" title="2 of 4 branches missed.">        if (invio == null || esito == null) {</span>
+<span class="nc" id="L89">            return null;</span>
         }
-<span class="fc" id="L106">        return ChronoUnit.DAYS.between(invio.atZone(OraDiRoma.FUSO).toLocalDate(),</span>
-<span class="fc" id="L107">                esito.atZone(OraDiRoma.FUSO).toLocalDate());</span>
+<span class="fc" id="L91">        return ChronoUnit.DAYS.between(invio.atZone(OraDiRoma.FUSO).toLocalDate(),</span>
+<span class="fc" id="L92">                esito.atZone(OraDiRoma.FUSO).toLocalDate());</span>
     }
 
     private static Appuntamento appuntamentoDi(DettagliAccordo accordo) {
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (accordo instanceof AccordoInPresenza presenza) {</span>
-<span class="fc" id="L112">            return new Appuntamento(presenza.dataOra(), presenza.luogo(), false);</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (accordo instanceof AccordoInPresenza presenza) {</span>
+<span class="fc" id="L97">            return new Appuntamento(presenza.dataOra(), presenza.luogo(), false);</span>
         }
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (accordo instanceof AccordoADistanza distanza) {</span>
-<span class="nc" id="L115">            return new Appuntamento(distanza.dataOra(), null, true);</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (accordo instanceof AccordoADistanza distanza) {</span>
+<span class="nc" id="L100">            return new Appuntamento(distanza.dataOra(), null, true);</span>
         }
-<span class="fc" id="L117">        return null;</span>
+<span class="fc" id="L102">        return null;</span>
     }
 
     private static Referente referenteDi(DettagliAccordo accordo) {
-<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (!(accordo instanceof AccordoInPresenza presenza)) {</span>
-<span class="fc" id="L122">            return null;</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (!(accordo instanceof AccordoInPresenza presenza)) {</span>
+<span class="fc" id="L107">            return null;</span>
         }
-<span class="fc" id="L124">        String nome = Stream.of(presenza.nomeReferente(), presenza.cognomeReferente())</span>
-<span class="pc bpc" id="L125" title="2 of 4 branches missed.">                .filter(parte -&gt; parte != null &amp;&amp; !parte.isBlank()).collect(Collectors.joining(&quot; &quot;));</span>
-<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        return new Referente(nome.isEmpty() ? null : nome, presenza.telefonoReferente());</span>
+<span class="fc" id="L109">        String nome = Stream.of(presenza.nomeReferente(), presenza.cognomeReferente())</span>
+<span class="pc bpc" id="L110" title="2 of 4 branches missed.">                .filter(parte -&gt; parte != null &amp;&amp; !parte.isBlank()).collect(Collectors.joining(&quot; &quot;));</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        return new Referente(nome.isEmpty() ? null : nome, presenza.telefonoReferente());</span>
     }
 
     /**
@@ -146,11 +131,14 @@ class RiepilogoEsitoController {
      * @param autore chi ha annullato, solo per le annullate e se registrato
      * @param motivo motivo dell'annullamento, se indicato
      * @param statoPrimaAnnullamento stato da cui la richiesta è stata annullata, se noto
+     * @param etichettaStato nome dell'esito mostrato all'utente
+     * @param tappa tappa a cui la richiesta è arrivata prima di concludersi, se nota
      */
-<span class="fc" id="L150">    public record RiepilogoEsito(UUID richiestaId, String nomeMisura, StatoRichiesta stato, String comune,</span>
+<span class="fc" id="L137">    public record RiepilogoEsito(UUID richiestaId, String nomeMisura, StatoRichiesta stato, String comune,</span>
             TipoDestinatario tipoDestinatario, Integer personeNucleo, String optRichiedente, Instant inviataIl,
             Instant esitoIl, Long giorniAllEsito, long erogatoriContattati, String erogatore, Appuntamento appuntamento,
-            Referente referente, AutoreAnnullamento autore, String motivo, StatoRichiesta statoPrimaAnnullamento) {}
+            Referente referente, AutoreAnnullamento autore, String motivo, StatoRichiesta statoPrimaAnnullamento,
+            String etichettaStato, Integer tappa) {}
 
     /**
      * Referente dell'appuntamento in presenza.
@@ -158,6 +146,6 @@ class RiepilogoEsitoController {
      * @param nome nome e cognome
      * @param telefono recapito telefonico
      */
-<span class="fc" id="L161">    public record Referente(String nome, String telefono) {}</span>
+<span class="fc" id="L149">    public record Referente(String nome, String telefono) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -36,7 +36,7 @@ public class AzioniConsentite {
      */
     @Transactional(readOnly = true)
     public Set&lt;AzioneRichiesta&gt; per(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L39">        return richieste.cercaPerId(richiestaId).map(pratica -&gt; per(attore, pratica)).orElse(Set.of());</span>
+<span class="nc" id="L39">        return richieste.cercaPerId(richiestaId).map(pratica -&gt; per(attore, pratica)).orElse(Set.of());</span>
     }
 
     static Set&lt;AzioneRichiesta&gt; per(IdentitaAutenticata attore, RichiestaDiMisura pratica) {

@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
@@ -19,7 +21,7 @@ import it.unina.picus.shared.ErroreApi;
  * del parser. Il formato illeggibile è gestito per tutte le API da {@code shared}.
  */
 @RestControllerAdvice(basePackages = &quot;it.unina.picus.richieste.web&quot;)
-<span class="fc" id="L22">class ErroriRichieste {</span>
+<span class="fc" id="L24">class ErroriRichieste {</span>
     /**
      * Rifiuto certo: la richiesta non esiste e il riferimento di invio non ne creerà una. È l'unico {@code 503} con
      * questo codice, così il client lo distingue da un {@code 503} di un proxy o di un tentativo già registrato e può
@@ -31,30 +33,37 @@ import it.unina.picus.shared.ErroreApi;
 
     @ExceptionHandler(DatiRichiestaNonValidiException.class)
     public ResponseEntity&lt;ErroreApi&gt; validazione(DatiRichiestaNonValidiException ex) {
-<span class="fc" id="L34">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della richiesta&quot;, ex.campi());</span>
+<span class="fc" id="L36">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della richiesta&quot;, ex.campi());</span>
     }
 
     @ExceptionHandler(RisorsaRichiesteNonTrovataException.class)
     public ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
-<span class="fc" id="L39">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Richiesta non trovata&quot;);</span>
+<span class="fc" id="L41">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Richiesta non trovata&quot;);</span>
+    }
+
+    /** La pratica è cambiata dopo la lettura: il browser riconosce il codice e propone di ricaricare la pagina. */
+    @ExceptionHandler(PraticaCambiataException.class)
+    public ResponseEntity&lt;ErroreApi&gt; praticaCambiata() {
+<span class="fc" id="L47">        return ResponseEntity.status(HttpStatus.CONFLICT)</span>
+<span class="fc" id="L48">                .body(new ErroreApi(PraticaCambiataException.CODICE, VersioneVista.PRATICA_CAMBIATA, Map.of()));</span>
     }
 
     @ExceptionHandler(ConflittoRichiestaException.class)
     public ResponseEntity&lt;ErroreApi&gt; conflitto() {
-<span class="fc" id="L44">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Il comando è in conflitto con i dati già registrati&quot;);</span>
+<span class="fc" id="L53">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Il comando è in conflitto con i dati già registrati&quot;);</span>
     }
 
     /** La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione. */
     @ExceptionHandler(RichiestaNonRegistrataException.class)
     public ResponseEntity&lt;ErroreApi&gt; richiestaNonRegistrata() {
-<span class="fc" id="L50">        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)</span>
-<span class="fc" id="L51">                .body(new ErroreApi(RICHIESTA_NON_REGISTRATA, INVIO_NON_DISPONIBILE, Map.of()));</span>
+<span class="fc" id="L59">        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)</span>
+<span class="fc" id="L60">                .body(new ErroreApi(RICHIESTA_NON_REGISTRATA, INVIO_NON_DISPONIBILE, Map.of()));</span>
     }
 
     /** Il riferimento di invio è già associato a una richiesta registrata: si riprova più tardi con lo stesso. */
     @ExceptionHandler(OscuramentoNonDisponibileException.class)
     public ResponseEntity&lt;ErroreApi&gt; invioNonDisponibile() {
-<span class="fc" id="L57">        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, INVIO_NON_DISPONIBILE);</span>
+<span class="fc" id="L66">        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, INVIO_NON_DISPONIBILE);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

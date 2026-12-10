@@ -2,6 +2,7 @@
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
@@ -9,69 +10,72 @@ import org.springframework.stereotype.Repository;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.PropostaAppuntamento;
 import it.unina.picus.richieste.interno.dominio.ProposteRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.richieste.interno.dominio.StatoPratica;
 import jakarta.persistence.EntityManager;
 
 /** Adattatore PostgreSQL/JPA delle proposte di appuntamento. */
 @Repository
 class ProposteRepositoryJpa implements ProposteRepository {
+<span class="fc" id="L20">    private static final Set&lt;StatoRichiesta&gt; IN_TRATTATIVA = StatiPratica.codici(StatoPratica::consenteTrattativa);</span>
     private final EntityManager entityManager;
 
-<span class="fc" id="L19">    ProposteRepositoryJpa(EntityManager entityManager) {</span>
-<span class="fc" id="L20">        this.entityManager = entityManager;</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L23">    ProposteRepositoryJpa(EntityManager entityManager) {</span>
+<span class="fc" id="L24">        this.entityManager = entityManager;</span>
+<span class="fc" id="L25">    }</span>
 
     @Override
     public List&lt;PropostaAppuntamento&gt; elenco(UUID richiestaId) {
-<span class="fc" id="L25">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L29">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select p from PropostaAppuntamentoJpa p where p.richiestaId = :richiesta order by p.numero
                 &quot;&quot;&quot;, PropostaAppuntamentoJpa.class)
-<span class="fc" id="L28">                .setParameter(&quot;richiesta&quot;, richiestaId)</span>
-<span class="fc" id="L29">                .getResultList().stream().map(PropostaAppuntamentoJpa::aDominio).toList();</span>
+<span class="fc" id="L32">                .setParameter(&quot;richiesta&quot;, richiestaId)</span>
+<span class="fc" id="L33">                .getResultList().stream().map(PropostaAppuntamentoJpa::aDominio).toList();</span>
     }
 
     @Override
     public void sostituisciCorrente(PropostaAppuntamento nuova) {
-<span class="fc" id="L34">        corrente(nuova.richiestaId()).forEach(corrente -&gt; corrente.supera(nuova.propostaIl()));</span>
+<span class="fc" id="L38">        corrente(nuova.richiestaId()).forEach(corrente -&gt; corrente.supera(nuova.propostaIl()));</span>
         // Hibernate inserisce prima di aggiornare: senza questo flush la nuova proposta corrente arriverebbe prima
         // della sostituzione della vecchia e violerebbe l'indice della proposta corrente.
-<span class="fc" id="L37">        entityManager.flush();</span>
-<span class="fc" id="L38">        entityManager.persist(new PropostaAppuntamentoJpa(nuova));</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L41">        entityManager.flush();</span>
+<span class="fc" id="L42">        entityManager.persist(new PropostaAppuntamentoJpa(nuova));</span>
+<span class="fc" id="L43">    }</span>
 
     @Override
     public void registraAssenso(PropostaAppuntamento accettata) {
-<span class="fc" id="L43">        corrente(accettata.richiestaId()).stream()</span>
-<span class="pc bpc" id="L44" title="1 of 2 branches missed.">                .filter(corrente -&gt; corrente.getNumero() == accettata.numero())</span>
-<span class="fc" id="L45">                .findFirst()</span>
-<span class="pc" id="L46">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Assenso a una proposta che non è quella corrente&quot;))</span>
-<span class="fc" id="L47">                .accetta(accettata.accettataDa(), accettata.accettataIl());</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L47">        corrente(accettata.richiestaId()).stream()</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">                .filter(corrente -&gt; corrente.getNumero() == accettata.numero())</span>
+<span class="fc" id="L49">                .findFirst()</span>
+<span class="pc" id="L50">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Assenso a una proposta che non è quella corrente&quot;))</span>
+<span class="fc" id="L51">                .accetta(accettata.accettataDa(), accettata.accettataIl());</span>
+<span class="fc" id="L52">    }</span>
 
     @Override
     public List&lt;PropostaAppuntamento&gt; correntiDellErogatore(UUID erogatoreId, Instant dal, Instant al) {
         // Le richieste dall'indice del carico (erogatore, stato), la proposta corrente dall'indice unico parziale.
-<span class="fc" id="L53">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L57">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select p from PropostaAppuntamentoJpa p, RichiestaJpa r
                 where r.id = p.richiestaId
                   and r.erogatoreId = :erogatore
-                  and r.stato = :programmazione
+                  and r.stato in :trattativa
                   and p.superataIl is null
                   and p.dataOra &gt;= :dal and p.dataOra &lt; :al
                 order by p.dataOra, p.richiestaId
                 &quot;&quot;&quot;, PropostaAppuntamentoJpa.class)
-<span class="fc" id="L62">                .setParameter(&quot;erogatore&quot;, erogatoreId)</span>
-<span class="fc" id="L63">                .setParameter(&quot;programmazione&quot;, StatoRichiesta.IN_PROGRAMMAZIONE)</span>
-<span class="fc" id="L64">                .setParameter(&quot;dal&quot;, dal)</span>
-<span class="fc" id="L65">                .setParameter(&quot;al&quot;, al)</span>
-<span class="fc" id="L66">                .getResultList().stream().map(PropostaAppuntamentoJpa::aDominio).toList();</span>
+<span class="fc" id="L66">                .setParameter(&quot;erogatore&quot;, erogatoreId)</span>
+<span class="fc" id="L67">                .setParameter(&quot;trattativa&quot;, IN_TRATTATIVA)</span>
+<span class="fc" id="L68">                .setParameter(&quot;dal&quot;, dal)</span>
+<span class="fc" id="L69">                .setParameter(&quot;al&quot;, al)</span>
+<span class="fc" id="L70">                .getResultList().stream().map(PropostaAppuntamentoJpa::aDominio).toList();</span>
     }
 
     private List&lt;PropostaAppuntamentoJpa&gt; corrente(UUID richiestaId) {
-<span class="fc" id="L70">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L74">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select p from PropostaAppuntamentoJpa p where p.richiestaId = :richiesta and p.superataIl is null
                 &quot;&quot;&quot;, PropostaAppuntamentoJpa.class)
-<span class="fc" id="L73">                .setParameter(&quot;richiesta&quot;, richiestaId)</span>
-<span class="fc" id="L74">                .getResultList();</span>
+<span class="fc" id="L77">                .setParameter(&quot;richiesta&quot;, richiestaId)</span>
+<span class="fc" id="L78">                .getResultList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

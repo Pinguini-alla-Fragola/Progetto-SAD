@@ -13,13 +13,18 @@ import java.util.OptionalInt;
     }
 
     @Override
-    public boolean annullabilePerRevocaErogatore() {
+    public boolean appuntamentoInVigore() {
 <span class="fc" id="L17">        return true;</span>
     }
 
     @Override
+    public boolean annullabilePerRevocaErogatore() {
+<span class="fc" id="L22">        return true;</span>
+    }
+
+    @Override
     public OptionalInt tappa() {
-<span class="fc" id="L22">        return OptionalInt.of(3);</span>
+<span class="fc" id="L27">        return OptionalInt.of(3);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

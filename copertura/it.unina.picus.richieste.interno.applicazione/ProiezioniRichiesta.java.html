@@ -4,14 +4,13 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
-import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
@@ -24,30 +23,31 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * i dati riservati al titolare e al Banco.
  */
 final class ProiezioniRichiesta {
-<span class="fc" id="L27">    private static final Logger LOG = LoggerFactory.getLogger(ProiezioniRichiesta.class);</span>
+<span class="fc" id="L26">    private static final Logger LOG = LoggerFactory.getLogger(ProiezioniRichiesta.class);</span>
 
     /** Etichetta della riga quando il catalogo non risolve più la misura: l'elenco resta consultabile. */
     static final String MISURA_NON_DISPONIBILE = &quot;Misura non disponibile&quot;;
 
     private final ConsultazioneCatalogoApi catalogo;
 
-<span class="fc" id="L34">    ProiezioniRichiesta(ConsultazioneCatalogoApi catalogo) {</span>
-<span class="fc" id="L35">        this.catalogo = catalogo;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L33">    ProiezioniRichiesta(ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L34">        this.catalogo = catalogo;</span>
+<span class="fc" id="L35">    }</span>
 
     RichiestaSintesi sintesi(RichiestaDiMisura richiesta) {
-<span class="fc" id="L39">        return sintesi(richiesta, nomeMisura(richiesta));</span>
+<span class="fc" id="L38">        return sintesi(richiesta, nomeMisura(richiesta));</span>
     }
 
     List&lt;RichiestaSintesi&gt; sintesi(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L43">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
-<span class="fc" id="L44">        return richieste.stream().map(r -&gt; sintesi(r, nomiMisure)).toList();</span>
+<span class="fc" id="L42">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
+<span class="fc" id="L43">        return richieste.stream().map(r -&gt; sintesi(r, nomiMisure)).toList();</span>
     }
 
-    List&lt;VoceCodaBanco&gt; vociCoda(List&lt;RichiestaDiMisura&gt; coda) {
-<span class="fc" id="L48">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(coda);</span>
-<span class="fc" id="L49">        return coda.stream()</span>
-<span class="fc" id="L50">                .map(r -&gt; new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))</span>
+    List&lt;VoceCodaBanco&gt; vociCoda(IdentitaAutenticata banco, List&lt;RichiestaDiMisura&gt; coda) {
+<span class="fc" id="L47">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(coda);</span>
+<span class="fc" id="L48">        return coda.stream()</span>
+<span class="fc" id="L49">                .map(r -&gt; new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice(),</span>
+<span class="fc" id="L50">                        AzioniConsentite.per(banco, r)))</span>
 <span class="fc" id="L51">                .toList();</span>
     }
 
@@ -61,24 +61,24 @@ final class ProiezioniRichiesta {
 <span class="fc" id="L61">        }).toList();</span>
     }
 
+    /** Dettaglio di una pratica letta come lo vede l'attore, con l'istante dell'esito salvato sulla pratica. */
+    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
+<span class="fc" id="L66">        return dettaglio(attore, richiesta, richiesta.esitoIl());</span>
+    }
+
     /**
-     * Dettaglio di una pratica come lo vede l'attore.
+     * Dettaglio di una pratica appena cambiata da un comando, che conosce l'istante della transizione.
      *
      * @param esitoIl istante in cui la pratica ha raggiunto lo stato attuale, se noto; conta solo per un esito
      */
     RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta, Instant esitoIl) {
-<span class="fc" id="L70">        return dettaglio(attore, richiesta, nomeMisura(richiesta), esitoIl);</span>
+<span class="fc" id="L75">        return dettaglio(attore, richiesta, nomeMisura(richiesta), esitoIl);</span>
     }
 
-    /**
-     * Dettagli di più pratiche come le vede l'attore.
-     *
-     * @param ingressi istante in cui ogni pratica ha raggiunto lo stato attuale, se noto
-     */
-    List&lt;RichiestaDettaglio&gt; dettagli(IdentitaAutenticata attore, List&lt;RichiestaDiMisura&gt; richieste,
-            Map&lt;UUID, Instant&gt; ingressi) {
+    /** Dettagli di più pratiche lette come le vede l'attore. */
+    List&lt;RichiestaDettaglio&gt; dettagli(IdentitaAutenticata attore, List&lt;RichiestaDiMisura&gt; richieste) {
 <span class="fc" id="L80">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
-<span class="fc" id="L81">        return richieste.stream().map(r -&gt; dettaglio(attore, r, nomiMisure, ingressi.get(r.id()))).toList();</span>
+<span class="fc" id="L81">        return richieste.stream().map(r -&gt; dettaglio(attore, r, nomiMisure, r.esitoIl())).toList();</span>
     }
 
     private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
@@ -115,8 +115,10 @@ final class ProiezioniRichiesta {
 <span class="fc" id="L115">            LOG.warn(&quot;Misura {} della richiesta {} non risolta dal catalogo&quot;, richiesta.misuraId(), richiesta.id());</span>
 <span class="fc" id="L116">            nomeMisura = MISURA_NON_DISPONIBILE;</span>
         }
-<span class="fc" id="L118">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
-<span class="fc" id="L119">                nomeMisura, richiesta.stato());</span>
+<span class="fc" id="L118">        var tappa = richiesta.tappaRaggiunta();</span>
+<span class="fc" id="L119">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
+<span class="fc" id="L120">                nomeMisura, richiesta.stato(), EtichetteStato.di(richiesta.stato()), richiesta.statoPratica().esito(),</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">                tappa.isPresent() ? tappa.getAsInt() : null);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

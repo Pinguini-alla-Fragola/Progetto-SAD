@@ -67,13 +67,14 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#prendiInCarico(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">prendiInCarico(IdentitaAutenticata, UUID, ComandoSenzaCampiJson)</a></li>
+<li><a href="#comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">comandi(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#candidati(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">candidati(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#interpella(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.InterpelloJson)" tabindex="0">interpella(IdentitaAutenticata, UUID, InterpelloJson)</a></li>
 <li><a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" tabindex="0">consultaContatto(IdentitaAutenticata, UUID, UUID)</a></li>
 <li><a href="#ritiraContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">ritiraContatto(IdentitaAutenticata, UUID, UUID, ComandoSenzaCampiJson)</a></li>
 <li><a href="#assegna(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">assegna(IdentitaAutenticata, UUID, ComandoSenzaCampiJson)</a></li>
-<li><a href="#conferma(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.AccordoJson)" tabindex="0">conferma(IdentitaAutenticata, UUID, AccordoJson)</a></li>
-<li><a href="#rifiuta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">rifiuta(IdentitaAutenticata, UUID, ComandoSenzaCampiJson)</a></li>
+<li><a href="#conferma(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.AccordoJson,java.lang.String)" tabindex="0">conferma(IdentitaAutenticata, UUID, AccordoJson, String)</a></li>
+<li><a href="#rifiuta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson,java.lang.String)" tabindex="0">rifiuta(IdentitaAutenticata, UUID, ComandoSenzaCampiJson, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -135,41 +136,49 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#candidati(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">candidati</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.AccordoJson)" class="member-name-link">conferma</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
- <a href="AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a>&nbsp;corpo)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/CoordinamentoRichiesteApi.ComandiPratica.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.ComandiPratica</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">comandi</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Comandi che l'attore può eseguire ora sulla pratica, con i motivi dei blocchi.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.AccordoJson,java.lang.String)" class="member-name-link">conferma</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a>&nbsp;corpo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;statoVisto)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra l’accordo concordato dal Banco e restituisce il dettaglio aggiornato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" class="member-name-link">consultaContatto</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" class="member-name-link">consultaContatto</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#interpella(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.InterpelloJson)" class="member-name-link">interpella</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#interpella(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.InterpelloJson)" class="member-name-link">interpella</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="InterpelloJson.html" title="class in it.unina.picus.richieste.web">InterpelloJson</a>&nbsp;ingresso)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prendiInCarico(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" class="member-name-link">prendiInCarico</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
- <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rifiuta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" class="member-name-link">rifiuta</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prendiInCarico(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" class="member-name-link">prendiInCarico</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rifiuta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson,java.lang.String)" class="member-name-link">rifiuta</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;statoVisto)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra il rifiuto definitivo per la richiesta indicata.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritiraContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" class="member-name-link">ritiraContatto</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritiraContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)" class="member-name-link">ritiraContatto</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ritira il contatto ancora in attesa di risposta; la pratica resta Presa in carico.</div>
 </div>
 </div>
@@ -222,6 +231,31 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  @RequestBody(required=false)
  <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>comandi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/richieste/{id}/azioni")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../api/CoordinamentoRichiesteApi.ComandiPratica.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.ComandiPratica</a></span>&nbsp;<span class="element-name">comandi</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
+<div class="block">Comandi che l'attore può eseguire ora sulla pratica, con i motivi dei blocchi.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
+<dd><code>id</code> - identificativo della richiesta</dd>
+<dt>Returns:</dt>
+<dd>stato, etichetta, tappa e comandi</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list-long">
+<li><a href="../api/CoordinamentoRichiesteApi.html#comandi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>CoordinamentoRichiesteApi.comandi(IdentitaAutenticata, UUID)</code></a></li>
+</ul>
+</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -308,7 +342,7 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="conferma(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.AccordoJson)">
+<section class="detail" id="conferma(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.AccordoJson,java.lang.String)">
 <h3>conferma</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(value="/richieste/{id}/conferma",
@@ -317,13 +351,16 @@ loadScripts(document, 'script');</script>
  @PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  @RequestBody
- <a href="AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a>&nbsp;corpo)</span></div>
+ <a href="AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a>&nbsp;corpo,
+ @RequestHeader(name="If-Match",required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;statoVisto)</span></div>
 <div class="block">Registra l’accordo concordato dal Banco e restituisce il dettaglio aggiornato.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>id</code> - identificativo della richiesta</dd>
-<dd><code>corpo</code> - proprietà JSON specifiche della modalità</dd>
+<dd><code>corpo</code> - proprietà JSON specifiche della modalità e revisione facoltativa delle proposte viste</dd>
+<dd><code>statoVisto</code> - intestazione <code>If-Match</code> facoltativa con lo stato visto</dd>
 <dt>Returns:</dt>
 <dd>dettaglio della richiesta Confermata</dd>
 <dt>See Also:</dt>
@@ -337,7 +374,7 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="rifiuta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson)">
+<section class="detail" id="rifiuta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.shared.ComandoSenzaCampiJson,java.lang.String)">
 <h3>rifiuta</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/richieste/{id}/rifiuta")
@@ -345,13 +382,16 @@ loadScripts(document, 'script');</script>
  @PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  @RequestBody(required=false)
- <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</span></div>
+ <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo,
+ @RequestHeader(name="If-Match",required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;statoVisto)</span></div>
 <div class="block">Registra il rifiuto definitivo per la richiesta indicata.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>id</code> - identificativo della richiesta</dd>
 <dd><code>corpo</code> - corpo assente o oggetto JSON vuoto</dd>
+<dd><code>statoVisto</code> - intestazione <code>If-Match</code> facoltativa con lo stato visto</dd>
 <dt>Returns:</dt>
 <dd>sintesi della richiesta Rifiutata</dd>
 <dt>See Also:</dt>

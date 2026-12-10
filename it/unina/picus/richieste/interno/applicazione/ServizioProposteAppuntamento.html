@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">consulta(IdentitaAutenticata, RichiestaDiMisura)</a></li>
 <li><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" tabindex="0">proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</a></li>
 <li><a href="#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)" tabindex="0">assenti(IdentitaAutenticata, UUID, int)</a></li>
 </ol>
@@ -150,16 +151,23 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <div class="block">Registra l'assenso alla proposta corrente dell'altra parte e lo notifica a chi l'ha inviata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge lo scambio della richiesta come lo vede l'attore.</div>
+<div class="block">Trattativa di una pratica già letta, vista dalla parte dell'attore: la pagina della richiesta la compone con il
+resto della pratica nella stessa lettura.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">proponi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge lo scambio della richiesta come lo vede l'attore.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">proponi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.</div>
 </div>
 </div>
@@ -228,6 +236,26 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <dd><code>richiestaId</code> - richiesta</dd>
 <dt>Returns:</dt>
 <dd>proposte dalla più recente, con le azioni ammesse all'attore</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consulta(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
+<h3>consulta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></span>&nbsp;<span class="element-name">consulta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</span></div>
+<div class="block">Trattativa di una pratica già letta, vista dalla parte dell'attore: la pagina della richiesta la compone con il
+resto della pratica nella stessa lettura.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - Banco o erogatore assegnato</dd>
+<dd><code>richiesta</code> - pratica letta</dd>
+<dt>Returns:</dt>
+<dd>proposte e comandi che la parte dell'attore può eseguire</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non partecipa alla trattativa</dd>
 </dl>
 </div>
 </section>

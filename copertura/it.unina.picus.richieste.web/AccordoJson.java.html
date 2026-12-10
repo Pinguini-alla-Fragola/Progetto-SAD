@@ -25,23 +25,27 @@ import java.util.Map;
  * @param nomeReferente nome del referente, solo in presenza
  * @param cognomeReferente cognome del referente, solo in presenza
  * @param telefonoReferente telefono del referente, solo in presenza
+ * @param revisione revisione delle proposte vista da chi conferma, facoltativa: se lo scambio è cambiato dopo la
+ *                  lettura la conferma è in conflitto
  */
 @JsonRigoroso(campo = &quot;accordo&quot;, messaggio = &quot;Usa solo i campi della conferma&quot;)
-<span class="fc" id="L30">record AccordoJson(</span>
+<span class="fc" id="L32">record AccordoJson(</span>
         @FormatoJson(AccordoJson.MESSAGGIO_MODALITA) Modalita modalita,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String dataOra,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String luogo,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String link,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String nomeReferente,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String cognomeReferente,
-        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String telefonoReferente) {
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String telefonoReferente,
+        @FormatoJson(AccordoJson.MESSAGGIO_REVISIONE) Integer revisione) {
 
     static final String MESSAGGIO_MODALITA = &quot;Seleziona IN_PRESENZA o A_DISTANZA&quot;;
     static final String MESSAGGIO_TESTO = &quot;Inserisci un valore testuale&quot;;
+    static final String MESSAGGIO_REVISIONE = &quot;Indica la revisione delle proposte come numero intero&quot;;
     private static final String MESSAGGIO_NON_PREVISTO = &quot;Campo non previsto per la modalità scelta&quot;;
 
     /** Modalità dell'incontro accettate nel corpo. */
-<span class="fc" id="L44">    enum Modalita { IN_PRESENZA, A_DISTANZA }</span>
+<span class="fc" id="L48">    enum Modalita { IN_PRESENZA, A_DISTANZA }</span>
 
     /**
      * Dettagli tipizzati della modalità scelta, da validare nel dominio.
@@ -51,32 +55,32 @@ import java.util.Map;
      *                                         compilati campi dell'altra modalità
      */
     DettagliAccordo dettagli() {
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (modalita == null) {</span>
-<span class="fc" id="L55">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, MESSAGGIO_MODALITA));</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (modalita == null) {</span>
+<span class="fc" id="L59">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, MESSAGGIO_MODALITA));</span>
         }
-<span class="fc" id="L57">        Errori errori = new Errori();</span>
-<span class="fc" id="L58">        Instant data = data(errori);</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">        DettagliAccordo accordo = switch (modalita) {</span>
+<span class="fc" id="L61">        Errori errori = new Errori();</span>
+<span class="fc" id="L62">        Instant data = data(errori);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        DettagliAccordo accordo = switch (modalita) {</span>
             case IN_PRESENZA -&gt; {
-<span class="fc" id="L61">                nonPrevisto(&quot;link&quot;, link, errori);</span>
-<span class="fc" id="L62">                yield new AccordoInPresenza(data, luogo, nomeReferente, cognomeReferente, telefonoReferente);</span>
+<span class="fc" id="L65">                nonPrevisto(&quot;link&quot;, link, errori);</span>
+<span class="fc" id="L66">                yield new AccordoInPresenza(data, luogo, nomeReferente, cognomeReferente, telefonoReferente);</span>
             }
             case A_DISTANZA -&gt; {
-<span class="fc" id="L65">                nonPrevisto(&quot;luogo&quot;, luogo, errori);</span>
-<span class="fc" id="L66">                nonPrevisto(&quot;nomeReferente&quot;, nomeReferente, errori);</span>
-<span class="fc" id="L67">                nonPrevisto(&quot;cognomeReferente&quot;, cognomeReferente, errori);</span>
-<span class="fc" id="L68">                nonPrevisto(&quot;telefonoReferente&quot;, telefonoReferente, errori);</span>
-<span class="fc" id="L69">                yield new AccordoADistanza(data, indirizzo(errori));</span>
+<span class="fc" id="L69">                nonPrevisto(&quot;luogo&quot;, luogo, errori);</span>
+<span class="fc" id="L70">                nonPrevisto(&quot;nomeReferente&quot;, nomeReferente, errori);</span>
+<span class="fc" id="L71">                nonPrevisto(&quot;cognomeReferente&quot;, cognomeReferente, errori);</span>
+<span class="fc" id="L72">                nonPrevisto(&quot;telefonoReferente&quot;, telefonoReferente, errori);</span>
+<span class="fc" id="L73">                yield new AccordoADistanza(data, indirizzo(errori));</span>
             }
         };
-<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
-<span class="fc" id="L73">            throw new DatiRichiestaNonValidiException(errori.perCampo());</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
+<span class="fc" id="L77">            throw new DatiRichiestaNonValidiException(errori.perCampo());</span>
         }
-<span class="fc" id="L75">        return accordo;</span>
+<span class="fc" id="L79">        return accordo;</span>
     }
 
     private Instant data(Errori errori) {
-<span class="fc" id="L79">        return dataOra(dataOra, errori);</span>
+<span class="fc" id="L83">        return dataOra(dataOra, errori);</span>
     }
 
     /**
@@ -87,33 +91,33 @@ import java.util.Map;
      * @return istante letto, {@code null} se manca o non si legge
      */
     static Instant dataOra(String testo, Errori errori) {
-<span class="pc bpc" id="L90" title="1 of 4 branches missed.">        if (testo == null || testo.isBlank()) {</span>
-<span class="fc" id="L91">            return null;</span>
+<span class="pc bpc" id="L94" title="1 of 4 branches missed.">        if (testo == null || testo.isBlank()) {</span>
+<span class="fc" id="L95">            return null;</span>
         }
         try {
-<span class="fc" id="L94">            return OraDiRoma.leggi(testo);</span>
-<span class="fc" id="L95">        } catch (DateTimeParseException ex) {</span>
-<span class="fc" id="L96">            errori.aggiungi(&quot;dataOra&quot;, &quot;Indica una data e un orario esistenti, in ora di Roma&quot;);</span>
-<span class="fc" id="L97">            return null;</span>
+<span class="fc" id="L98">            return OraDiRoma.leggi(testo);</span>
+<span class="fc" id="L99">        } catch (DateTimeParseException ex) {</span>
+<span class="fc" id="L100">            errori.aggiungi(&quot;dataOra&quot;, &quot;Indica una data e un orario esistenti, in ora di Roma&quot;);</span>
+<span class="fc" id="L101">            return null;</span>
         }
     }
 
     private URI indirizzo(Errori errori) {
-<span class="pc bpc" id="L102" title="1 of 4 branches missed.">        if (link == null || link.isBlank()) {</span>
-<span class="fc" id="L103">            return null;</span>
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">        if (link == null || link.isBlank()) {</span>
+<span class="fc" id="L107">            return null;</span>
         }
         try {
-<span class="fc" id="L106">            return URI.create(link.strip());</span>
-<span class="nc" id="L107">        } catch (IllegalArgumentException ex) {</span>
-<span class="nc" id="L108">            errori.aggiungi(&quot;link&quot;, &quot;Indica un link valido&quot;);</span>
-<span class="nc" id="L109">            return null;</span>
+<span class="fc" id="L110">            return URI.create(link.strip());</span>
+<span class="nc" id="L111">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L112">            errori.aggiungi(&quot;link&quot;, &quot;Indica un link valido&quot;);</span>
+<span class="nc" id="L113">            return null;</span>
         }
     }
 
     private static void nonPrevisto(String campo, String valore, Errori errori) {
-<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        if (valore != null &amp;&amp; !valore.isBlank()) {</span>
-<span class="fc" id="L115">            errori.aggiungi(campo, MESSAGGIO_NON_PREVISTO);</span>
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">        if (valore != null &amp;&amp; !valore.isBlank()) {</span>
+<span class="fc" id="L119">            errori.aggiungi(campo, MESSAGGIO_NON_PREVISTO);</span>
         }
-<span class="fc" id="L117">    }</span>
+<span class="fc" id="L121">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

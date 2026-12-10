@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PresentazionePratica.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.web</a> &gt; <span class="el_source">PresentazionePratica.java</span></div><h1>PresentazionePratica.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.web;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import org.springframework.validation.BindingResult;
+
+import it.unina.picus.catalogo.api.CatalogoApi.Comune;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.shared.OraDiRoma;
+
+/**
+ * Testi, date e impronta della pagina di una richiesta: la formattazione che le viste condividono, senza regole di
+ * stato, che restano alla pratica.
+ */
+final class PresentazionePratica {
+    /** «5 nov 2026, 18:20». */
+<span class="fc" id="L32">    static final DateTimeFormatter DATA = formato(&quot;d MMM uuuu, HH:mm&quot;);</span>
+    /** «5 nov 2026 alle 18:20» e le parti del tagliando dell'appuntamento: «giovedì», «17», «dicembre 2026», «10:30». */
+<span class="fc" id="L34">    static final DateTimeFormatter DATA_DISCORSIVA = formato(&quot;d MMM uuuu 'alle' HH:mm&quot;);</span>
+<span class="fc" id="L35">    static final DateTimeFormatter GIORNO = formato(&quot;d&quot;);</span>
+<span class="fc" id="L36">    static final DateTimeFormatter MESE_ANNO = formato(&quot;MMMM uuuu&quot;);</span>
+<span class="fc" id="L37">    static final DateTimeFormatter GIORNO_SETTIMANA = formato(&quot;EEEE&quot;);</span>
+<span class="fc" id="L38">    static final DateTimeFormatter ORA = formato(&quot;HH:mm&quot;);</span>
+    /** Attributi del modello che cambiano con l'ora della lettura e non con i dati: restano fuori dall'impronta. */
+<span class="fc" id="L40">    private static final Set&lt;String&gt; FUORI_IMPRONTA = Set.of(&quot;attesaInCoda&quot;);</span>
+
+    private PresentazionePratica() {}
+
+    /** {@return icona della fascia del prossimo passo: la richiesta, la ricerca, il calendario, la spunta o la croce} */
+    static String segnoPasso(StatoRichiesta stato) {
+<span class="fc bfc" id="L46" title="All 5 branches covered.">        return switch (stato) {</span>
+<span class="fc" id="L47">            case CREATA -&gt; &quot;requests&quot;;</span>
+<span class="fc" id="L48">            case PRESA_IN_CARICO -&gt; &quot;people&quot;;</span>
+<span class="fc" id="L49">            case IN_PROGRAMMAZIONE -&gt; &quot;calendar&quot;;</span>
+<span class="fc" id="L50">            case CONFERMATA -&gt; &quot;check&quot;;</span>
+<span class="fc" id="L51">            case RIFIUTATA, ANNULLATA -&gt; &quot;close&quot;;</span>
+        };
+    }
+
+    /**
+     * {@return «In presenza» o «A distanza»: dall'accordo se c'è, altrimenti dalla trattativa; {@code null} se la
+     * pagina non lo sa}
+     */
+    static String modalitaIncontro(DettagliAccordo accordo, Modalita trattativa) {
+<span class="fc bfc" id="L60" title="All 3 branches covered.">        return switch (accordo) {</span>
+<span class="fc" id="L61">            case AccordoInPresenza _ -&gt; &quot;In presenza&quot;;</span>
+<span class="fc" id="L62">            case AccordoADistanza _ -&gt; &quot;A distanza&quot;;</span>
+<span class="pc bpc" id="L63" title="1 of 3 branches missed.">            case null -&gt; switch (trattativa) {</span>
+<span class="fc" id="L64">                case IN_PRESENZA -&gt; &quot;In presenza&quot;;</span>
+<span class="nc" id="L65">                case A_DISTANZA -&gt; &quot;A distanza&quot;;</span>
+<span class="fc" id="L66">                case null -&gt; null;</span>
+            };
+        };
+    }
+
+    /**
+     * Titolo dell'esito per la OPT titolare, secondo chi ha annullato la richiesta.
+     *
+     * @param autore autore letto dallo storico; {@code null} se l'annullamento precede lo storico
+     * @return «Hai annullato la richiesta», «Il Banco ha annullato la richiesta» e così via; senza autore resta neutro
+     */
+    static String titoloAnnullata(AutoreAnnullamento autore) {
+<span class="fc bfc" id="L78" title="All 5 branches covered.">        return switch (autore) {</span>
+<span class="fc" id="L79">            case OPT_RICHIEDENTE -&gt; &quot;Hai annullato la richiesta&quot;;</span>
+<span class="fc" id="L80">            case BANCO -&gt; &quot;Il Banco ha annullato la richiesta&quot;;</span>
+<span class="fc" id="L81">            case EROGATORE -&gt; &quot;L’erogatore ha annullato la richiesta&quot;;</span>
+<span class="fc" id="L82">            case AUTOMATICO -&gt; &quot;Richiesta annullata automaticamente&quot;;</span>
+<span class="fc" id="L83">            case null -&gt; &quot;Richiesta annullata&quot;;</span>
+        };
+    }
+
+    /** {@return «il » davanti al giorno, «l’» davanti all'8 e all'11: «il 5 nov», «l’8 nov»} */
+    static String articolo(Instant istante) {
+<span class="fc" id="L89">        int giorno = istante.atZone(OraDiRoma.FUSO).getDayOfMonth();</span>
+<span class="fc bfc" id="L90" title="All 4 branches covered.">        return giorno == 8 || giorno == 11 ? &quot;l’&quot; : &quot;il &quot;;</span>
+    }
+
+    /** {@return «Persona», «Nucleo familiare» o «Nucleo familiare · N persone», come nella testata} */
+    static String destinatario(TipoDestinatario tipo, Integer persone) {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (tipo != TipoDestinatario.NUCLEO) {</span>
+<span class="fc" id="L96">            return &quot;Persona&quot;;</span>
+        }
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (persone == null) {</span>
+<span class="fc" id="L99">            return &quot;Nucleo familiare&quot;;</span>
+        }
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        return &quot;Nucleo familiare · &quot; + persone + (persone == 1 ? &quot; persona&quot; : &quot; persone&quot;);</span>
+    }
+
+    /** {@return «Napoli (NA)», oppure il solo nome se la provincia manca} */
+    static String comuneConProvincia(Comune comune) {
+<span class="pc bpc" id="L106" title="2 of 4 branches missed.">        return comune.siglaProvincia() == null || comune.siglaProvincia().isBlank() ? comune.nome()</span>
+<span class="fc" id="L107">                : comune.nome() + &quot; (&quot; + comune.siglaProvincia() + &quot;)&quot;;</span>
+    }
+
+    /**
+     * Impronta dei dati che la pagina mostra, scritta in {@code data-impronta} (#441). Riassume gli attributi del
+     * modello, tranne quelli che cambiano con l'ora della lettura come «In coda da 3 giorni»: due letture degli stessi
+     * dati danno la stessa impronta, senza token, orari della lettura o altri valori di una sola risposta. Il browser
+     * la confronta con quella di una rilettura in background per riallinearsi senza ricaricare una pagina che non è
+     * cambiata. Un attributo che dipende dall'ora va aggiunto a {@link #FUORI_IMPRONTA}.
+     *
+     * @param attributi attributi del modello della pagina
+     * @return impronta esadecimale
+     */
+    static String impronta(Map&lt;String, ?&gt; attributi) {
+        MessageDigest sintesi;
+        try {
+<span class="fc" id="L123">            sintesi = MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="nc" id="L124">        } catch (NoSuchAlgorithmException assente) {</span>
+<span class="nc" id="L125">            throw new IllegalStateException(&quot;SHA-256 non disponibile&quot;, assente);</span>
+<span class="fc" id="L126">        }</span>
+<span class="fc" id="L127">        new TreeMap&lt;&gt;(attributi).forEach((nome, valore) -&gt; {</span>
+<span class="fc bfc" id="L128" title="All 4 branches covered.">            if (!FUORI_IMPRONTA.contains(nome) &amp;&amp; !nome.startsWith(BindingResult.MODEL_KEY_PREFIX)) {</span>
+<span class="fc" id="L129">                sintesi.update((nome + '=' + valore + '\n').getBytes(StandardCharsets.UTF_8));</span>
+            }
+<span class="fc" id="L131">        });</span>
+<span class="fc" id="L132">        return HexFormat.of().formatHex(sintesi.digest());</span>
+    }
+
+    private static DateTimeFormatter formato(String schema) {
+<span class="fc" id="L136">        return DateTimeFormatter.ofPattern(schema, Locale.ITALIAN).withZone(OraDiRoma.FUSO);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

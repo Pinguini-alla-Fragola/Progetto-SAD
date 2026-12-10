@@ -14,29 +14,31 @@ import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
-import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
-import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.RicercaPratica;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.TrattativaAppuntamento;
+import it.unina.picus.richieste.interno.dominio.ProposteRepository;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
+import it.unina.picus.richieste.interno.dominio.BloccoRicerca;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi.Comando;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi.ComandiPratica;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /** Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori. */
 @Service
@@ -44,10 +46,12 @@ import java.util.stream.Collectors;
 class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
+    private final ProposteRepository proposte;
     private final RicercaErogatoriApi catalogo;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
     private final SegnaliRichieste segnali;
+    private final TransizioniPratica transizioni;
     private final UtenzeApi utenze;
     private final Clock clock;
 
@@ -56,6 +60,7 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
      *
      * @param richieste accesso alle pratiche e al loro lock
      * @param contatti accesso alle richieste di disponibilità
+     * @param proposte proposte di appuntamento, per confermare solo lo scambio visto
      * @param catalogo ricerca di erogatori compatibili
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi e delle notifiche di rifiuto e accordo
@@ -64,106 +69,104 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
      * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
-            RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
-<span class="fc" id="L68">            SegnaliRichieste segnali, UtenzeApi utenze, Clock clock) {</span>
-<span class="fc" id="L69">        this.richieste = richieste;</span>
-<span class="fc" id="L70">        this.contatti = contatti;</span>
-<span class="fc" id="L71">        this.catalogo = catalogo;</span>
-<span class="fc" id="L72">        this.proiezioni = new ProiezioniRichiesta(misure);</span>
-<span class="fc" id="L73">        this.avvisi = avvisi;</span>
-<span class="fc" id="L74">        this.segnali = segnali;</span>
-<span class="fc" id="L75">        this.utenze = utenze;</span>
-<span class="fc" id="L76">        this.clock = clock;</span>
-<span class="fc" id="L77">    }</span>
+            ProposteRepository proposte, RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
+<span class="fc" id="L73">            SegnaliRichieste segnali, UtenzeApi utenze, Clock clock) {</span>
+<span class="fc" id="L74">        this.richieste = richieste;</span>
+<span class="fc" id="L75">        this.contatti = contatti;</span>
+<span class="fc" id="L76">        this.proposte = proposte;</span>
+<span class="fc" id="L77">        this.catalogo = catalogo;</span>
+<span class="fc" id="L78">        this.proiezioni = new ProiezioniRichiesta(misure);</span>
+<span class="fc" id="L79">        this.avvisi = avvisi;</span>
+<span class="fc" id="L80">        this.segnali = segnali;</span>
+<span class="fc" id="L81">        this.transizioni = new TransizioniPratica(richieste, segnali);</span>
+<span class="fc" id="L82">        this.utenze = utenze;</span>
+<span class="fc" id="L83">        this.clock = clock;</span>
+<span class="fc" id="L84">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public ComandiPratica comandi(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L89">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="fc" id="L90">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L91">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
+<span class="fc" id="L92">        var stato = richiesta.statoPratica();</span>
+<span class="fc" id="L93">        var ricerca = ricerca(richiesta);</span>
+<span class="fc" id="L94">        var consentite = AzioniConsentite.per(attore, richiesta);</span>
+        // Le opzioni e i contatti si leggono solo se un comando proposto dipende dalla ricerca.
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        List&lt;Comando&gt; azioni = consentite.stream().map(azione -&gt; new Comando(azione, azione == AzioneRichiesta.RIFIUTA</span>
+<span class="fc" id="L97">                ? stato.bloccoRifiuto(ricerca).map(BloccoRicerca::suggerimento).orElse(null) : null)).toList();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        String bloccoDistanza = consentite.contains(AzioneRichiesta.INTERPELLA)</span>
+<span class="fc" id="L99">                ? ricerca.bloccoInterpelloADistanza().map(BloccoRicerca::suggerimento).orElse(null) : null;</span>
+<span class="fc" id="L100">        var tappa = richiesta.tappaRaggiunta();</span>
+<span class="fc" id="L101">        return new ComandiPratica(richiesta.stato(), EtichetteStato.di(richiesta.stato()), stato.esito(),</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                tappa.isPresent() ? tappa.getAsInt() : null, azioni, bloccoDistanza);</span>
+    }
 
     @Override
     public ContattoDisponibilita consultaContattoBanco(IdentitaAutenticata attore, UUID richiestaId, UUID contattoId) {
-<span class="fc" id="L81">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L82">        return contatti.cerca(contattoId).filter(c -&gt; c.richiestaId().equals(richiestaId))</span>
-<span class="fc" id="L83">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L107">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L108">        return contatti.cerca(contattoId).filter(c -&gt; c.richiestaId().equals(richiestaId))</span>
+<span class="fc" id="L109">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
     }
 
     @Override
     @Transactional
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L89">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);</span>
-<span class="fc" id="L90">        var richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L91">        var presa = richiesta.prendiInCarico();</span>
-<span class="fc" id="L92">        salva(attore, richiesta.stato(), presa);</span>
-<span class="fc" id="L93">        return proiezioni.sintesi(presa);</span>
+<span class="fc" id="L115">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);</span>
+<span class="fc" id="L116">        var richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L117">        var presa = richiesta.prendiInCarico();</span>
+<span class="fc" id="L118">        salva(attore, richiesta, presa);</span>
+<span class="fc" id="L119">        return proiezioni.sintesi(presa);</span>
     }
 
     @Override
     public List&lt;Candidato&gt; cercaErogatoriOrdinati(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L98">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L99">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L100">        richiesta.verificaCandidatiConsultabili();</span>
-<span class="fc" id="L101">        return OrdinamentoErogatori.ordina(compatibili(richiesta, contatti.storico(richiestaId)),</span>
-<span class="fc" id="L102">                richieste.carichiConfermati(clock.instant()));</span>
+<span class="fc" id="L124">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L125">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L126">        richiesta.verificaCandidatiConsultabili();</span>
+<span class="fc" id="L127">        return OrdinamentoErogatori.ordina(ricerca(richiesta).compatibili(),</span>
+<span class="fc" id="L128">                richieste.carichiConfermati(clock.instant()));</span>
     }
 
     @Override
     @Transactional
     public ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoContatto ambito) {
-<span class="fc" id="L109">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.INTERPELLA, attore);</span>
-<span class="fc bfc" id="L110" title="All 4 branches covered.">        if (erogatoreId == null || ambito == null) {</span>
-<span class="fc" id="L111">            throw new DatiRichiestaNonValidiException(Map.of(&quot;contatto&quot;, &quot;Erogatore e ambito obbligatori&quot;));</span>
+<span class="fc" id="L135">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.INTERPELLA, attore);</span>
+<span class="fc bfc" id="L136" title="All 4 branches covered.">        if (erogatoreId == null || ambito == null) {</span>
+<span class="fc" id="L137">            throw new DatiRichiestaNonValidiException(Map.of(&quot;contatto&quot;, &quot;Erogatore e ambito obbligatori&quot;));</span>
         }
-<span class="fc" id="L113">        var richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L114">        richiesta.verificaPresaInCarico();</span>
-<span class="fc" id="L115">        verificaAssenzaContattiInAttesa(richiestaId);</span>
-<span class="fc" id="L116">        var storico = contatti.storico(richiestaId);</span>
-<span class="fc" id="L117">        verificaNonRitirato(storico, erogatoreId);</span>
-<span class="fc" id="L118">        var opzioni = compatibili(richiesta, storico);</span>
-<span class="fc bfc" id="L119" title="All 6 branches covered.">        if (opzioni.stream().noneMatch(o -&gt; o.accountId().equals(erogatoreId) &amp;&amp; o.ambito() == ambito)) {</span>
-<span class="fc" id="L120">            throw new DatiRichiestaNonValidiException(Map.of(&quot;contatto&quot;, &quot;Erogatore non compatibile con la richiesta&quot;));</span>
-        }
-<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (ambito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA) {</span>
-<span class="fc" id="L123">            verificaEsaurimentoLocale(storico, opzioni);</span>
-        }
+<span class="fc" id="L139">        var richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L140">        richiesta.verificaInterpello(erogatoreId, ambito, ricerca(richiesta));</span>
         // La ricerca non blocca nulla: l'operatore può aver tolto nel frattempo il comune che lo rendeva compatibile.
         // Come all'assegnazione, l'opzione si ricontrolla sotto lock, dopo quello della pratica.
-<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(), erogatoreId,</span>
-<span class="fc" id="L128">                TraduzioneCatalogo.ambito(ambito))) {</span>
-<span class="fc" id="L129">            throw new ConflittoRichiestaException(&quot;L'erogatore non è più abilitato per questa opzione&quot;);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(), erogatoreId,</span>
+<span class="fc" id="L144">                TraduzioneCatalogo.ambito(ambito))) {</span>
+<span class="fc" id="L145">            throw new ConflittoRichiestaException(&quot;L'erogatore non è più abilitato per questa opzione&quot;);</span>
         }
-<span class="fc" id="L131">        String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();</span>
-<span class="fc" id="L132">        var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());</span>
-<span class="fc" id="L133">        avvisi.avvisaDisponibilita(richiestaId, contatto.id(), erogatoreId);</span>
-<span class="fc" id="L134">        segnali.contatto(contatto);</span>
-<span class="fc" id="L135">        return contatto;</span>
+<span class="fc" id="L147">        String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();</span>
+<span class="fc" id="L148">        var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());</span>
+<span class="fc" id="L149">        avvisi.avvisaDisponibilita(richiestaId, contatto.id(), erogatoreId);</span>
+<span class="fc" id="L150">        segnali.contatto(contatto);</span>
+<span class="fc" id="L151">        return contatto;</span>
     }
 
     @Override
     @Transactional
     public RichiestaSintesi assegnaErogatore(IdentitaAutenticata attore, UUID contattoId) {
-<span class="fc" id="L141">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.ASSEGNA, attore);</span>
-<span class="fc" id="L142">        var richiestaId = contatti.cercaRiferimento(contattoId).map(ContattiRepository.Riferimento::richiestaId)</span>
-<span class="fc" id="L143">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L144">        var richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L145">        richiesta.verificaPresaInCarico();</span>
-<span class="fc" id="L146">        var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.DISPONIBILE) {</span>
-<span class="fc" id="L148">            throw new ConflittoRichiestaException(&quot;Il contatto non attesta disponibilità&quot;);</span>
+<span class="fc" id="L157">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.ASSEGNA, attore);</span>
+<span class="fc" id="L158">        var richiestaId = contatti.cercaRiferimento(contattoId).map(ContattiRepository.Riferimento::richiestaId)</span>
+<span class="fc" id="L159">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L160">        var richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L161">        var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L162">        var assegnata = richiesta.assegna(contatto, ricerca(richiesta));</span>
+        // Come all'interpello, l'opzione si ricontrolla sotto lock, dopo quello della pratica.
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(),</span>
+<span class="fc" id="L165">                contatto.erogatoreId(), TraduzioneCatalogo.ambito(contatto.ambito()))) {</span>
+<span class="fc" id="L166">            throw new ConflittoRichiestaException(&quot;L'erogatore non è più abilitato per questa opzione&quot;);</span>
         }
-<span class="fc" id="L150">        var storico = contatti.storico(richiestaId);</span>
-<span class="fc" id="L151">        var ultimo = ultimiContatti(storico).get(new Opzione(contatto.erogatoreId(), contatto.ambito()));</span>
-<span class="pc bpc" id="L152" title="1 of 4 branches missed.">        if (ultimo == null || !ultimo.id().equals(contattoId)) {</span>
-<span class="fc" id="L153">            throw new ConflittoRichiestaException(&quot;La risposta è stata superata da un contatto successivo&quot;);</span>
-        }
-<span class="fc" id="L155">        verificaNonRitirato(storico, contatto.erogatoreId());</span>
-<span class="fc" id="L156">        verificaAssenzaContattiInAttesa(richiestaId);</span>
-<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (contatto.erogatoreId().equals(richiesta.titolareId())) {</span>
-<span class="fc" id="L158">            throw new ConflittoRichiestaException(&quot;La OPT titolare non può erogare la propria richiesta&quot;);</span>
-        }
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(),</span>
-<span class="fc" id="L161">                contatto.erogatoreId(), TraduzioneCatalogo.ambito(contatto.ambito()))) {</span>
-<span class="fc" id="L162">            throw new ConflittoRichiestaException(&quot;L'erogatore non è più abilitato per questa opzione&quot;);</span>
-        }
-<span class="fc" id="L164">        var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());</span>
-<span class="fc" id="L165">        salva(attore, richiesta.stato(), assegnata);</span>
-<span class="fc" id="L166">        return proiezioni.sintesi(assegnata);</span>
+<span class="fc" id="L168">        salva(attore, richiesta, assegnata);</span>
+<span class="fc" id="L169">        return proiezioni.sintesi(assegnata);</span>
     }
 
     /**
@@ -190,21 +193,34 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
     @Transactional
     public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
             DettagliAccordo accordo) {
-<span class="fc" id="L193">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);</span>
-<span class="fc" id="L194">        var richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L195">        var confermata = richiesta.conferma(accordo, clock.instant());</span>
-<span class="fc bfc" id="L196" title="All 2 branches covered.">        if (confermata.accordo() instanceof AccordoADistanza</span>
-<span class="fc bfc" id="L197" title="All 2 branches covered.">                &amp;&amp; !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {</span>
-<span class="fc" id="L198">            throw new ConflittoRichiestaException(&quot;L'abilitazione della misura impedisce la conferma a distanza&quot;);</span>
+<span class="fc" id="L196">        return confermaAccordo(attore, richiestaId, accordo, VersioneVista.QUALSIASI);</span>
+    }
+
+    @Override
+    @Transactional
+    public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
+            DettagliAccordo accordo, VersioneVista vista) {
+<span class="fc" id="L203">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);</span>
+<span class="fc" id="L204">        var richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L205">        richiesta.verificaStatoVisto(vista.stati());</span>
+        // Le proposte si leggono sotto il lock della pratica, che ogni proposta e ogni assenso prendono.
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        if (vista.revisioneProposte() != null &amp;&amp; vista.revisioneProposte()</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">                != new TrattativaAppuntamento(richiestaId, proposte.elenco(richiestaId)).revisione()) {</span>
+<span class="fc" id="L209">            throw new PraticaCambiataException();</span>
         }
-<span class="fc bfc" id="L200" title="All 2 branches covered.">        if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {</span>
-<span class="fc" id="L201">            throw new ConflittoRichiestaException(&quot;L'erogatore assegnato non è più disponibile&quot;);</span>
+<span class="fc" id="L211">        var confermata = richiesta.conferma(accordo, clock.instant());</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (confermata.accordo() instanceof AccordoADistanza</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">                &amp;&amp; !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {</span>
+<span class="fc" id="L214">            throw new ConflittoRichiestaException(&quot;L'abilitazione della misura impedisce la conferma a distanza&quot;);</span>
         }
-<span class="fc" id="L203">        var confermataIl = salva(attore, richiesta.stato(), confermata);</span>
-<span class="fc" id="L204">        var dettaglio = proiezioni.dettaglio(attore, confermata, confermataIl);</span>
-<span class="fc" id="L205">        avvisi.avvisaAccordo(riferimento(confermata, dettaglio.richiesta().nomeMisura()), confermata.titolareId(),</span>
-<span class="fc" id="L206">                confermata.erogatoreId());</span>
-<span class="fc" id="L207">        return dettaglio;</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {</span>
+<span class="fc" id="L217">            throw new ConflittoRichiestaException(&quot;L'erogatore assegnato non è più disponibile&quot;);</span>
+        }
+<span class="fc" id="L219">        var confermataIl = salva(attore, richiesta, confermata);</span>
+<span class="fc" id="L220">        var dettaglio = proiezioni.dettaglio(attore, confermata, confermataIl);</span>
+<span class="fc" id="L221">        avvisi.avvisaAccordo(riferimento(confermata, dettaglio.richiesta().nomeMisura()), confermata.titolareId(),</span>
+<span class="fc" id="L222">                confermata.erogatoreId());</span>
+<span class="fc" id="L223">        return dettaglio;</span>
     }
 
     /**
@@ -226,102 +242,52 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
     @Override
     @Transactional
     public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L229">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RIFIUTA, attore);</span>
-<span class="fc" id="L230">        var richiesta = blocca(richiestaId);</span>
-<span class="fc" id="L231">        var rifiutata = richiesta.rifiuta();</span>
-<span class="fc" id="L232">        verificaAssenzaContattiInAttesa(richiestaId);</span>
-<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()) {</span>
-<span class="fc" id="L234">            verificaOpzioniEsaurite(richiesta, contatti.storico(richiestaId));</span>
-        }
-<span class="fc" id="L236">        salva(attore, richiesta.stato(), rifiutata);</span>
-<span class="fc" id="L237">        var sintesi = proiezioni.sintesi(rifiutata);</span>
-<span class="fc" id="L238">        avvisi.avvisaRifiuto(riferimento(rifiutata, sintesi.nomeMisura()), rifiutata.titolareId());</span>
-<span class="fc" id="L239">        return sintesi;</span>
+<span class="fc" id="L245">        return rifiutaRichiesta(attore, richiestaId, VersioneVista.QUALSIASI);</span>
+    }
+
+    @Override
+    @Transactional
+    public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId, VersioneVista vista) {
+<span class="fc" id="L251">        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RIFIUTA, attore);</span>
+<span class="fc" id="L252">        var richiesta = blocca(richiestaId);</span>
+<span class="fc" id="L253">        richiesta.verificaStatoVisto(vista.stati());</span>
+<span class="fc" id="L254">        var rifiutata = richiesta.rifiuta(ricerca(richiesta));</span>
+<span class="fc" id="L255">        salva(attore, richiesta, rifiutata);</span>
+<span class="fc" id="L256">        var sintesi = proiezioni.sintesi(rifiutata);</span>
+<span class="fc" id="L257">        avvisi.avvisaRifiuto(riferimento(rifiutata, sintesi.nomeMisura()), rifiutata.titolareId());</span>
+<span class="fc" id="L258">        return sintesi;</span>
     }
 
     private static RiferimentoPratica riferimento(RichiestaDiMisura richiesta, String nomeMisura) {
-<span class="fc" id="L243">        return new RiferimentoPratica(richiesta.id(), nomeMisura, richiesta.comuneCodice());</span>
+<span class="fc" id="L262">        return new RiferimentoPratica(richiesta.id(), nomeMisura, richiesta.comuneCodice());</span>
     }
 
-    private void verificaOpzioniEsaurite(RichiestaDiMisura richiesta, List&lt;ContattoDisponibilita&gt; storico) {
-<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (haOpzioniNonDeclinate(storico, compatibili(richiesta, storico))) {</span>
-<span class="fc" id="L248">            throw new ConflittoRichiestaException(&quot;Restano opzioni compatibili da valutare&quot;);</span>
-        }
-<span class="fc" id="L250">    }</span>
-
     /**
-     * Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato,
-     * e la registra nello storico a nome dell'attore.
+     * Salva la transizione calcolata dalla pratica bloccata e la registra nello storico a nome dell'attore. Ogni
+     * comando di coordinamento cambia lo stato.
      *
      * @return istante registrato per la transizione
      */
-    private Instant salva(IdentitaAutenticata attore, StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
-<span class="fc" id="L259">        var origine = OrigineTransizione.comando(attore, clock.instant());</span>
-<span class="pc bpc" id="L260" title="1 of 2 branches missed.">        if (!richieste.aggiorna(statoAtteso, richiesta, origine)) {</span>
-<span class="nc" id="L261">            throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
-        }
-<span class="fc" id="L263">        segnali.pratica(richiesta);</span>
-<span class="fc" id="L264">        return origine.avvenutaIl();</span>
+    private Instant salva(IdentitaAutenticata attore, RichiestaDiMisura prima, RichiestaDiMisura dopo) {
+<span class="fc" id="L272">        return transizioni.applica(prima, dopo, OrigineTransizione.comando(attore, clock.instant()))</span>
+<span class="pc" id="L273">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Il comando non cambia lo stato della pratica&quot;));</span>
     }
 
     /**
-     * Erogatori compatibili con misura e comune della pratica, esclusi la OPT che l'ha inviata e gli
-     * erogatori a cui il Banco ha ritirato un contatto della stessa pratica.
+     * Contatti della pratica e opzioni compatibili su cui lo stato decide. Le opzioni sono gli erogatori compatibili
+     * con misura e comune della pratica, esclusa la OPT che l'ha inviata; contatti e Catalogo si leggono solo se lo
+     * stato ne ha bisogno.
      */
-    private List&lt;ErogatoreCandidato&gt; compatibili(RichiestaDiMisura richiesta, List&lt;ContattoDisponibilita&gt; storico) {
-<span class="fc" id="L272">        var ritirati = ritirati(storico);</span>
-<span class="fc" id="L273">        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()</span>
-<span class="fc bfc" id="L274" title="All 2 branches covered.">                .filter(opzione -&gt; !opzione.accountId().equals(richiesta.titolareId()))</span>
-<span class="fc bfc" id="L275" title="All 2 branches covered.">                .filter(opzione -&gt; !ritirati.contains(opzione.accountId()))</span>
-<span class="fc" id="L276">                .map(TraduzioneCatalogo::erogatore)</span>
-<span class="fc" id="L277">                .toList();</span>
+    private RicercaPratica ricerca(RichiestaDiMisura richiesta) {
+<span class="fc" id="L282">        return RicercaPratica.daLeggere(() -&gt; contatti.storico(richiesta.id()), () -&gt; catalogo</span>
+<span class="fc" id="L283">                .cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()</span>
+<span class="fc bfc" id="L284" title="All 2 branches covered.">                .filter(opzione -&gt; !opzione.accountId().equals(richiesta.titolareId()))</span>
+<span class="fc" id="L285">                .map(TraduzioneCatalogo::erogatore)</span>
+<span class="fc" id="L286">                .toList());</span>
     }
-
-    private static Set&lt;UUID&gt; ritirati(List&lt;ContattoDisponibilita&gt; storico) {
-<span class="fc bfc" id="L281" title="All 2 branches covered.">        return storico.stream().filter(c -&gt; c.esito() == EsitoContatto.RITIRATO)</span>
-<span class="fc" id="L282">                .map(ContattoDisponibilita::erogatoreId).collect(Collectors.toSet());</span>
-    }
-
-    private static void verificaNonRitirato(List&lt;ContattoDisponibilita&gt; storico, UUID erogatoreId) {
-<span class="fc bfc" id="L286" title="All 2 branches covered.">        if (ritirati(storico).contains(erogatoreId)) {</span>
-<span class="fc" id="L287">            throw new ConflittoRichiestaException(&quot;Il Banco ha ritirato un contatto con questo erogatore&quot;);</span>
-        }
-<span class="fc" id="L289">    }</span>
-
-    private void verificaEsaurimentoLocale(List&lt;ContattoDisponibilita&gt; storico, List&lt;ErogatoreCandidato&gt; opzioni) {
-<span class="fc bfc" id="L292" title="All 2 branches covered.">        var locali = opzioni.stream().filter(o -&gt; o.ambito() != AmbitoContatto.CENTRO_PICUS_A_DISTANZA).toList();</span>
-<span class="fc bfc" id="L293" title="All 2 branches covered.">        if (haOpzioniNonDeclinate(storico, locali)) {</span>
-<span class="fc" id="L294">            throw new ConflittoRichiestaException(&quot;Valutare prima la disponibilità degli erogatori locali&quot;);</span>
-        }
-<span class="fc" id="L296">    }</span>
-
-    private boolean haOpzioniNonDeclinate(List&lt;ContattoDisponibilita&gt; storico, List&lt;ErogatoreCandidato&gt; opzioni) {
-<span class="fc bfc" id="L299" title="All 2 branches covered.">        if (opzioni.isEmpty()) {</span>
-<span class="fc" id="L300">            return false;</span>
-        }
-<span class="fc" id="L302">        var ultimi = ultimiContatti(storico);</span>
-<span class="fc" id="L303">        return opzioni.stream().anyMatch(opzione -&gt; {</span>
-<span class="fc" id="L304">            var ultimo = ultimi.get(new Opzione(opzione.accountId(), opzione.ambito()));</span>
-<span class="pc bpc" id="L305" title="1 of 4 branches missed.">            return ultimo == null || ultimo.esito() != EsitoContatto.NON_DISPONIBILE;</span>
-        });
-    }
-
-    private static Map&lt;Opzione, ContattoDisponibilita&gt; ultimiContatti(List&lt;ContattoDisponibilita&gt; storico) {
-<span class="fc" id="L310">        Map&lt;Opzione, ContattoDisponibilita&gt; ultimi = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L311">        storico.forEach(c -&gt; ultimi.put(new Opzione(c.erogatoreId(), c.ambito()), c));</span>
-<span class="fc" id="L312">        return ultimi;</span>
-    }
-
-    private void verificaAssenzaContattiInAttesa(UUID richiestaId) {
-<span class="fc bfc" id="L316" title="All 2 branches covered.">        if (contatti.inAttesa(richiestaId)) {</span>
-<span class="fc" id="L317">            throw new ConflittoRichiestaException(&quot;Un contatto è ancora in attesa di risposta&quot;);</span>
-        }
-<span class="fc" id="L319">    }</span>
 
     private RichiestaDiMisura blocca(UUID richiestaId) {
-<span class="fc" id="L322">        return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L290">        return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
     }
-
-<span class="fc" id="L325">    private record Opzione(UUID accountId, AmbitoContatto ambito) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

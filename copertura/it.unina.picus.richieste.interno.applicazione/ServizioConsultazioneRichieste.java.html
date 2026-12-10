@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioConsultazioneRichieste.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ServizioConsultazioneRichieste.java</span></div><h1>ServizioConsultazioneRichieste.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
+import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Letture della #48: elenco della OPT, coda del Banco con il suo contatore e consultazione delle pratiche. La
+ * composizione delle risposte è di {@link ProiezioniRichiesta}, le regole di accesso di
+ * {@link RegoleAccessoRichiesta}.
+ */
+@Service
+@Transactional(readOnly = true)
+public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi {
+    private final RichiestaRepository repository;
+    private final ParoleCercate paroleCercate;
+    private final ProiezioniRichiesta proiezioni;
+    private final Clock clock;
+
+    /**
+     * Crea le letture delle richieste.
+     *
+     * @param repository persistenza delle richieste
+     * @param catalogo nomi di misure e comuni, per la ricerca e le risposte
+     * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
+     * @param clock istante dell'apertura della Coda
+     */
+    public ServizioConsultazioneRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
+<span class="fc" id="L47">            NomiAccountApi nomiAccount, Clock clock) {</span>
+<span class="fc" id="L48">        this.repository = repository;</span>
+<span class="fc" id="L49">        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);</span>
+<span class="fc" id="L50">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
+<span class="fc" id="L51">        this.clock = clock;</span>
+<span class="fc" id="L52">    }</span>
+
+    @Override
+    public Pagina&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+<span class="fc" id="L56">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L57">        FiltroRichieste filtro = filtro(ricerca, false);</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (filtro.senzaRisultati()) {</span>
+<span class="nc" id="L59">            return Pagina.vuota(ricerca.pagina());</span>
+        }
+<span class="fc" id="L61">        UUID titolare = attore.accountId();</span>
+<span class="fc" id="L62">        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="pc" id="L63">                () -&gt; repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);</span>
+    }
+
+    @Override
+    public Pagina&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+<span class="fc" id="L68">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L69">        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);</span>
+    }
+
+    @Override
+    public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+<span class="fc" id="L74">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L75">        return new CodaBanco(letturaCoda(ricerca).mapElenco(coda -&gt; proiezioni.vociCoda(attore, coda)), repository.contaCodaPerStato());</span>
+    }
+
+    @Override
+    public long contaRichiesteNuove(IdentitaAutenticata attore) {
+<span class="fc" id="L80">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L81">        return repository.contaArriviDopoAperturaCoda(attore.accountId());</span>
+    }
+
+    @Override
+    @Transactional
+    public void segnaCodaAperta(IdentitaAutenticata attore) {
+<span class="fc" id="L87">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L88">        repository.registraAperturaCoda(attore.accountId(), clock.instant());</span>
+<span class="fc" id="L89">    }</span>
+
+    private Pagina&lt;RichiestaDiMisura&gt; letturaCoda(RicercaRichieste ricerca) {
+<span class="fc" id="L92">        FiltroRichieste filtro = filtro(ricerca, true);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
+<span class="fc" id="L94">            return Pagina.vuota(ricerca.pagina());</span>
+        }
+<span class="fc" id="L96">        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="fc" id="L97">                () -&gt; repository.contaCodaBanco(filtro));</span>
+    }
+
+    /** Ricerca negli elenchi: OPT e comuni contano solo per la coda del Banco, che li mostra. */
+    private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
+<span class="fc" id="L102">        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),</span>
+<span class="fc" id="L103">                ricerca.piuRecentiPrima());</span>
+    }
+
+    @Override
+    public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L108">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
+<span class="nc" id="L110">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
+        }
+<span class="fc" id="L112">        var richiesta = repository.cercaPerId(richiestaId)</span>
+<span class="fc" id="L113">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
+<span class="fc" id="L114">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
+<span class="fc" id="L115">        return proiezioni.dettaglio(attore, richiesta);</span>
+    }
+
+    @Override
+    public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
+<span class="fc" id="L120">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="fc" id="L121">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,</span>
+                &quot;Troppe richieste in una sola consultazione&quot;);
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
+<span class="nc" id="L124">            return List.of();</span>
+        }
+<span class="fc" id="L126">        List&lt;RichiestaDiMisura&gt; consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,</span>
+<span class="fc" id="L127">                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,</span>
+<span class="fc" id="L128">                r -&gt; RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));</span>
+<span class="fc" id="L129">        return proiezioni.dettagli(attore, consultabili);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -15,36 +15,41 @@ import java.util.Set;
     }
 
     @Override
+    public Set&lt;StatoRichiesta&gt; successori() {
+<span class="fc" id="L19">        return Set.of(StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.ANNULLATA);</span>
+    }
+
+    @Override
     public Set&lt;AzioneRichiesta&gt; azioniAmmesse() {
-<span class="fc" id="L19">        return Set.of(AzioneRichiesta.PRENDI_IN_CARICO, AzioneRichiesta.ANNULLA);</span>
+<span class="fc" id="L24">        return Set.of(AzioneRichiesta.PRENDI_IN_CARICO, AzioneRichiesta.ANNULLA);</span>
     }
 
     @Override
     public RichiestaDiMisura prendiInCarico(RichiestaDiMisura pratica) {
-<span class="fc" id="L24">        return pratica.transita(StatoRichiesta.PRESA_IN_CARICO, pratica.erogatoreId(), pratica.erogatoreAmbito(),</span>
-<span class="fc" id="L25">                pratica.accordo());</span>
+<span class="fc" id="L29">        return pratica.transita(StatoRichiesta.PRESA_IN_CARICO, pratica.erogatoreId(), pratica.erogatoreAmbito(),</span>
+<span class="fc" id="L30">                pratica.accordo());</span>
     }
 
     /** Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare. */
     @Override
     public void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
         // Consultazione in sola lettura: interpello e assegnazione restano riservati alla presa in carico.
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L37">    }</span>
 
     /** Il motivo è facoltativo: nessuno ha ancora lavorato la pratica. */
     @Override
     public boolean motivoAnnullamentoObbligatorio() {
-<span class="fc" id="L37">        return false;</span>
+<span class="fc" id="L42">        return false;</span>
     }
 
     @Override
     public boolean inCodaBanco() {
-<span class="fc" id="L42">        return true;</span>
+<span class="fc" id="L47">        return true;</span>
     }
 
     @Override
     public OptionalInt tappa() {
-<span class="fc" id="L47">        return OptionalInt.of(0);</span>
+<span class="fc" id="L52">        return OptionalInt.of(0);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

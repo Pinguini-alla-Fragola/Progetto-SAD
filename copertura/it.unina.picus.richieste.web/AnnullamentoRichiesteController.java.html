@@ -32,14 +32,16 @@ public class AnnullamentoRichiesteController {
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param id identificativo della pratica
-     * @param richiesta richiesta HTTP con corpo JSON facoltativo e il solo campo testuale {@code motivo}
+     * @param richiesta richiesta HTTP con corpo JSON facoltativo e il solo campo testuale {@code motivo}, e
+     *                  l'intestazione facoltativa {@code If-Match} con lo stato visto
      * @return sintesi della richiesta Annullata
      */
     @PostMapping(value = &quot;/api/richieste/{id}/annullamento&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaSintesi annulla(IdentitaAutenticata attore, @PathVariable UUID id, HttpServletRequest richiesta) {
-<span class="fc" id="L40">        annullamento.verificaAccesso(attore, id);</span>
-<span class="fc" id="L41">        AnnullamentoJson corpo = json.leggiFacoltativo(richiesta, AnnullamentoJson.class);</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        return annullamento.annullaRichiesta(attore, id, corpo == null ? null : corpo.motivo());</span>
+<span class="fc" id="L41">        annullamento.verificaAccesso(attore, id);</span>
+<span class="fc" id="L42">        AnnullamentoJson corpo = json.leggiFacoltativo(richiesta, AnnullamentoJson.class);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        return annullamento.annullaRichiesta(attore, id, corpo == null ? null : corpo.motivo(),</span>
+<span class="fc" id="L44">                StatoVistoHttp.di(richiesta.getHeader(StatoVistoHttp.INTESTAZIONE)));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

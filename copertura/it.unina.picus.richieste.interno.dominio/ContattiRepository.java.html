@@ -51,8 +51,6 @@ public interface ContattiRepository {
     Optional&lt;ContattoDisponibilita&gt; cerca(UUID contattoId);
     /** Ricostruisce i tentativi nel loro ordine persistente. */
     List&lt;ContattoDisponibilita&gt; storico(UUID richiestaId);
-    /** Verifica i contatti ancora in attesa, sotto il lock della pratica. */
-    boolean inAttesa(UUID richiestaId);
     /** Registra un tentativo e rende visibile la riga nella transazione chiamante. */
     ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante);
@@ -63,6 +61,6 @@ public interface ContattiRepository {
      * @param richiestaId pratica associata al contatto
      * @param erogatoreId account destinatario
      */
-<span class="fc" id="L66">    record Riferimento(UUID richiestaId, UUID erogatoreId) {}</span>
+<span class="fc" id="L64">    record Riferimento(UUID richiestaId, UUID erogatoreId) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioVistaPratica.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ServizioVistaPratica.java</span></div><h1>ServizioVistaPratica.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.richieste.interno.dominio.ContattiRepository;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
+import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Tutto quello che la pagina di una richiesta mostra, calcolato da una sola lettura della pratica: lo stato, le azioni
+ * proposte, le tappe e la trattativa si riferiscono sempre alla stessa versione, anche se la pratica cambia mentre la
+ * pagina si compone. Le letture successive (contatti, trattativa, autore dell'annullamento) usano la stessa fotografia
+ * del database: con {@code READ COMMITTED} ogni query vedrebbe i commit avvenuti nel frattempo, per esempio i contatti
+ * già ritirati da un annullamento accanto allo stato precedente.
+ */
+@Service
+public class ServizioVistaPratica {
+    private final RichiestaRepository richieste;
+    private final ContattiRepository contatti;
+    private final ServizioProposteAppuntamento proposte;
+    private final ProiezioniRichiesta proiezioni;
+
+    /**
+     * Collega la vista alle letture della pratica, dei contatti e delle proposte.
+     *
+     * @param richieste lettura delle pratiche
+     * @param contatti storico dei contatti, che il Banco vede
+     * @param proposte trattativa tra Banco ed erogatore assegnato
+     * @param catalogo nomi delle misure
+     */
+    public ServizioVistaPratica(RichiestaRepository richieste, ContattiRepository contatti,
+<span class="fc" id="L53">            ServizioProposteAppuntamento proposte, ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L54">        this.richieste = richieste;</span>
+<span class="fc" id="L55">        this.contatti = contatti;</span>
+<span class="fc" id="L56">        this.proposte = proposte;</span>
+<span class="fc" id="L57">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
+<span class="fc" id="L58">    }</span>
+
+    /**
+     * Vista della pratica per l'attore, con gli stessi filtri della consultazione.
+     *
+     * @param attore identità verificata della sessione
+     * @param richiestaId identificativo della richiesta
+     * @return dati della pagina, tutti dalla stessa lettura
+     * @throws SecurityException se l'attore non può consultare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public VistaPratica vista(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L71">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
+<span class="nc" id="L73">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
+        }
+<span class="fc" id="L75">        RichiestaDiMisura pratica = richieste.cercaPerId(richiestaId)</span>
+<span class="fc" id="L76">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L77">        RegoleAccessoRichiesta.verificaConsultazione(attore, pratica.soggetti());</span>
+<span class="fc" id="L78">        var stato = pratica.statoPratica();</span>
+<span class="fc" id="L79">        var prima = pratica.statoPrimaAnnullamento();</span>
+<span class="fc" id="L80">        return new VistaPratica(proiezioni.dettaglio(attore, pratica),</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                attore.ruolo() == RuoloUtente.BANCO ? contatti.storico(richiestaId) : List.of(),</span>
+<span class="fc" id="L82">                AzioniConsentite.per(attore, pratica), trattativa(attore, pratica),</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                tappa(stato.tappa()), prima == null ? null : tappa(StatiPratica.di(prima).tappa()),</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                stato.tappa().isPresent() ? null : tappa(pratica.tappaRaggiunta()),</span>
+<span class="fc" id="L85">                stato.motivoAnnullamentoObbligatorio(), stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO),</span>
+<span class="fc" id="L86">                autore(pratica));</span>
+    }
+
+    /** Le proposte riguardano solo il Banco e l'erogatore assegnato, finché la trattativa è aperta (#398). */
+    private Trattativa trattativa(IdentitaAutenticata attore, RichiestaDiMisura pratica) {
+<span class="fc bfc" id="L91" title="All 4 branches covered.">        boolean parte = attore.ruolo() == RuoloUtente.BANCO || attore.accountId().equals(pratica.erogatoreId());</span>
+<span class="fc bfc" id="L92" title="All 4 branches covered.">        return parte &amp;&amp; pratica.trattativaAperta() ? proposte.consulta(attore, pratica) : null;</span>
+    }
+
+    private AutoreAnnullamento autore(RichiestaDiMisura pratica) {
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (pratica.stato() != StatoRichiesta.ANNULLATA) {</span>
+<span class="fc" id="L97">            return null;</span>
+        }
+<span class="fc" id="L99">        return richieste.origineIngresso(pratica.id(), StatoRichiesta.ANNULLATA)</span>
+<span class="fc" id="L100">                .map(origine -&gt; AutoreAnnullamento.di(origine, pratica.soggetti())).orElse(null);</span>
+    }
+
+    private static Integer tappa(OptionalInt tappa) {
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        return tappa.isPresent() ? tappa.getAsInt() : null;</span>
+    }
+
+    /**
+     * Pagina di una richiesta.
+     *
+     * @param dettaglio dati della pratica filtrati per l'attore
+     * @param contatti storico dei contatti in ordine di invio; vuoto per chi non è il Banco
+     * @param azioni comandi che l'attore può eseguire ora, non modificabile
+     * @param trattativa proposte di appuntamento; {@code null} se l'attore non vi partecipa o la trattativa è chiusa
+     * @param tappa tappa dello stato corrente; {@code null} per gli stati di chiusura
+     * @param tappaAnnullamento tappa dello stato da cui la pratica è stata annullata; {@code null} se non annullata o
+     *                          se lo stato precedente non è noto o non ha tappa
+     * @param tappaChiusura tappa a cui si è fermata una pratica chiusa senza appuntamento; {@code null} altrimenti
+     * @param motivoAnnullamentoObbligatorio se per annullare da questo stato serve un motivo
+     * @param inCodaDaPrendere se la pratica aspetta ancora la presa in carico del Banco
+     * @param autoreAnnullamento chi ha annullato; {@code null} se non annullata o se l'annullamento precede lo storico
+     */
+    public record VistaPratica(RichiestaDettaglio dettaglio, List&lt;ContattoDisponibilita&gt; contatti,
+            Set&lt;AzioneRichiesta&gt; azioni, Trattativa trattativa, Integer tappa, Integer tappaAnnullamento,
+            Integer tappaChiusura, boolean motivoAnnullamentoObbligatorio, boolean inCodaDaPrendere,
+            AutoreAnnullamento autoreAnnullamento) {
+
+        /** Copia immutabile dei contatti; le azioni arrivano già non modificabili e nell'ordine dei comandi. */
+<span class="fc" id="L128">        public VistaPratica {</span>
+<span class="fc" id="L129">            contatti = List.copyOf(contatti);</span>
+<span class="fc" id="L130">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

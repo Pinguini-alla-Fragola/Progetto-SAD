@@ -74,6 +74,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#validazione(it.unina.picus.richieste.api.DatiRichiestaNonValidiException)" tabindex="0">validazione(DatiRichiestaNonValidiException)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
+<li><a href="#praticaCambiata()" tabindex="0">praticaCambiata()</a></li>
 <li><a href="#conflitto()" tabindex="0">conflitto()</a></li>
 <li><a href="#richiestaNonRegistrata()" tabindex="0">richiestaNonRegistrata()</a></li>
 <li><a href="#invioNonDisponibile()" tabindex="0">invioNonDisponibile()</a></li>
@@ -154,13 +155,18 @@ del parser. Il formato illeggibile è gestito per tutte le API da <code>shared</
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaNonRegistrata()" class="member-name-link">richiestaNonRegistrata</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#praticaCambiata()" class="member-name-link">praticaCambiata</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione.</div>
+<div class="block">La pratica è cambiata dopo la lettura: il browser riconosce il codice e propone di ricaricare la pagina.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#validazione(it.unina.picus.richieste.api.DatiRichiestaNonValidiException)" class="member-name-link">validazione</a><wbr>(<a href="../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a>&nbsp;ex)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaNonRegistrata()" class="member-name-link">richiestaNonRegistrata</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#validazione(it.unina.picus.richieste.api.DatiRichiestaNonValidiException)" class="member-name-link">validazione</a><wbr>(<a href="../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -236,6 +242,16 @@ considerare la richiesta non creata.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a>.class)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="praticaCambiata()">
+<h3>praticaCambiata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/PraticaCambiataException.html" title="class in it.unina.picus.richieste.api">PraticaCambiataException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">praticaCambiata</span>()</div>
+<div class="block">La pratica è cambiata dopo la lettura: il browser riconosce il codice e propone di ricaricare la pagina.</div>
 </div>
 </section>
 </li>

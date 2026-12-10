@@ -21,8 +21,13 @@ import java.util.Set;
     }
 
     @Override
+    public Set&lt;StatoRichiesta&gt; successori() {
+<span class="fc" id="L25">        return Set.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);</span>
+    }
+
+    @Override
     public Set&lt;AzioneRichiesta&gt; azioniAmmesse() {
-<span class="fc" id="L25">        return Set.of(AzioneRichiesta.CONFERMA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);</span>
+<span class="fc" id="L30">        return Set.of(AzioneRichiesta.CONFERMA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);</span>
     }
 
     /**
@@ -33,43 +38,46 @@ import java.util.Set;
      */
     @Override
     public RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli, Instant ora) {
-<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (pratica.erogatoreId() == null) {</span>
-<span class="nc" id="L37">            throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (pratica.erogatoreId() == null) {</span>
+<span class="nc" id="L42">            throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
         }
-<span class="fc" id="L39">        var accordoValidato = ValidazioneAccordo.valida(dettagli, ora);</span>
-<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (pratica.accordoADistanza() != (accordoValidato instanceof AccordoADistanza)) {</span>
-<span class="fc" id="L41">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;,</span>
+<span class="fc" id="L44">        var accordoValidato = ValidazioneAccordo.valida(dettagli, ora);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (pratica.accordoADistanza() != (accordoValidato instanceof AccordoADistanza)) {</span>
+<span class="fc" id="L46">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;,</span>
                     &quot;La modalità dell'accordo deve corrispondere all'ambito dell'assegnazione&quot;));
         }
-<span class="fc" id="L44">        return pratica.transita(StatoRichiesta.CONFERMATA, pratica.erogatoreId(), pratica.erogatoreAmbito(),</span>
+<span class="fc" id="L49">        return pratica.transita(StatoRichiesta.CONFERMATA, pratica.erogatoreId(), pratica.erogatoreAmbito(),</span>
                 accordoValidato);
     }
 
-    /** Il rifiuto conserva l'erogatore registrato e scarta l'accordo non ancora confermato. */
+    /**
+     * Il rifiuto chiude una trattativa fallita: non dipende dai contatti, conserva l'erogatore registrato e scarta
+     * l'accordo non ancora confermato.
+     */
     @Override
-    public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
-<span class="fc" id="L51">        return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);</span>
+    public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica, RicercaPratica ricerca) {
+<span class="fc" id="L59">        return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);</span>
     }
 
     @Override
     public boolean inCodaBanco() {
-<span class="fc" id="L56">        return true;</span>
+<span class="fc" id="L64">        return true;</span>
     }
 
     /** Lo scambio di proposte precede la conferma e si chiude con essa. */
     @Override
     public boolean consenteTrattativa() {
-<span class="fc" id="L62">        return true;</span>
+<span class="fc" id="L70">        return true;</span>
     }
 
     @Override
     public boolean annullabilePerRevocaErogatore() {
-<span class="fc" id="L67">        return true;</span>
+<span class="fc" id="L75">        return true;</span>
     }
 
     @Override
     public OptionalInt tappa() {
-<span class="fc" id="L72">        return OptionalInt.of(2);</span>
+<span class="fc" id="L80">        return OptionalInt.of(2);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

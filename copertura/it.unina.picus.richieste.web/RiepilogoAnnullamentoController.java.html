@@ -8,16 +8,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
-import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -29,18 +27,15 @@ import it.unina.picus.utenze.api.UtenzeApi;
  */
 @RestController
 class RiepilogoAnnullamentoController {
-    private final InvioRichiesteApi richieste;
-    private final ServizioAnnullamentoRichieste annullamento;
+    private final ServizioVistaPratica viste;
     private final UtenzeApi utenze;
     private final ConsultazioneCatalogoApi catalogo;
 
-    RiepilogoAnnullamentoController(InvioRichiesteApi richieste, ServizioAnnullamentoRichieste annullamento,
-<span class="fc" id="L38">            UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {</span>
-<span class="fc" id="L39">        this.richieste = richieste;</span>
-<span class="fc" id="L40">        this.annullamento = annullamento;</span>
-<span class="fc" id="L41">        this.utenze = utenze;</span>
-<span class="fc" id="L42">        this.catalogo = catalogo;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L34">    RiepilogoAnnullamentoController(ServizioVistaPratica viste, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L35">        this.viste = viste;</span>
+<span class="fc" id="L36">        this.utenze = utenze;</span>
+<span class="fc" id="L37">        this.catalogo = catalogo;</span>
+<span class="fc" id="L38">    }</span>
 
     /**
      * Riepilogo della richiesta annullata.
@@ -52,38 +47,34 @@ class RiepilogoAnnullamentoController {
      */
     @GetMapping(value = &quot;/api/richieste/{id}/annullamento&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     RiepilogoAnnullamento riepilogo(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L55">        var dettaglio = richieste.consultaRichiesta(attore, id);</span>
-<span class="fc" id="L56">        var sintesi = dettaglio.richiesta();</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (sintesi.stato() != StatoRichiesta.ANNULLATA) {</span>
-<span class="fc" id="L58">            throw new ConflittoRichiestaException(&quot;La richiesta non è annullata&quot;);</span>
+<span class="fc" id="L50">        var vista = viste.vista(attore, id);</span>
+<span class="fc" id="L51">        var dettaglio = vista.dettaglio();</span>
+<span class="fc" id="L52">        var sintesi = dettaglio.richiesta();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (sintesi.stato() != StatoRichiesta.ANNULLATA) {</span>
+<span class="fc" id="L54">            throw new ConflittoRichiestaException(&quot;La richiesta non è annullata&quot;);</span>
         }
-<span class="fc" id="L60">        return new RiepilogoAnnullamento(sintesi.id(), sintesi.nomeMisura(), comune(dettaglio.comuneCodice()),</span>
-<span class="fc" id="L61">                dettaglio.tipoDestinatario(), dettaglio.personeNucleo(), sintesi.inviataIl(), dettaglio.esitoIl(),</span>
-<span class="fc" id="L62">                annullamento.autoreAnnullamento(attore, id).orElse(null), dettaglio.motivoAnnullamento(),</span>
-<span class="fc" id="L63">                dettaglio.statoPrimaAnnullamento(), nome(dettaglio.titolareId()),</span>
-<span class="fc" id="L64">                nome(dettaglio.erogatoreAssegnatoId()), appuntamento(dettaglio.accordo()));</span>
+<span class="fc" id="L56">        return new RiepilogoAnnullamento(sintesi.id(), sintesi.nomeMisura(), comune(dettaglio.comuneCodice()),</span>
+<span class="fc" id="L57">                dettaglio.tipoDestinatario(), dettaglio.personeNucleo(), sintesi.inviataIl(), dettaglio.esitoIl(),</span>
+<span class="fc" id="L58">                vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),</span>
+<span class="fc" id="L59">                dettaglio.statoPrimaAnnullamento(), nome(dettaglio.titolareId()),</span>
+<span class="fc" id="L60">                nome(dettaglio.erogatoreAssegnatoId()), appuntamento(dettaglio.accordo()), sintesi.tappa());</span>
     }
 
     /** {@return nome del comune con la sigla della provincia, oppure il codice se il catalogo non lo risolve} */
     private String comune(String codice) {
-<span class="fc" id="L69">        return catalogo.cercaComune(codice).map(RiepilogoAnnullamentoController::conProvincia).orElse(codice);</span>
-    }
-
-    private static String conProvincia(Comune comune) {
-<span class="pc bpc" id="L73" title="2 of 4 branches missed.">        return comune.siglaProvincia() == null || comune.siglaProvincia().isBlank() ? comune.nome()</span>
-<span class="fc" id="L74">                : comune.nome() + &quot; (&quot; + comune.siglaProvincia() + &quot;)&quot;;</span>
+<span class="fc" id="L65">        return catalogo.cercaComune(codice).map(PresentazionePratica::comuneConProvincia).orElse(codice);</span>
     }
 
     private String nome(UUID accountId) {
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        return accountId == null ? null</span>
-<span class="fc" id="L79">                : utenze.cercaAccount(accountId).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        return accountId == null ? null</span>
+<span class="fc" id="L70">                : utenze.cercaAccount(accountId).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null);</span>
     }
 
     private static Appuntamento appuntamento(DettagliAccordo accordo) {
-<span class="pc bpc" id="L83" title="1 of 3 branches missed.">        return switch (accordo) {</span>
-<span class="fc" id="L84">            case AccordoInPresenza presenza -&gt; new Appuntamento(presenza.dataOra(), presenza.luogo(), false);</span>
-<span class="nc" id="L85">            case AccordoADistanza distanza -&gt; new Appuntamento(distanza.dataOra(), null, true);</span>
-<span class="fc" id="L86">            case null -&gt; null;</span>
+<span class="pc bpc" id="L74" title="1 of 3 branches missed.">        return switch (accordo) {</span>
+<span class="fc" id="L75">            case AccordoInPresenza presenza -&gt; new Appuntamento(presenza.dataOra(), presenza.luogo(), false);</span>
+<span class="nc" id="L76">            case AccordoADistanza distanza -&gt; new Appuntamento(distanza.dataOra(), null, true);</span>
+<span class="fc" id="L77">            case null -&gt; null;</span>
         };
     }
 
@@ -103,10 +94,12 @@ class RiepilogoAnnullamentoController {
      * @param optRichiedente nome della OPT richiedente, solo per Banco e OPT titolare
      * @param erogatore nome dell'erogatore assegnato, se c'era
      * @param appuntamento appuntamento concordato che non vale più, se c'era
+     * @param tappa tappa raggiunta prima dell'annullamento, se lo stato di partenza è noto e ne ha una
      */
-<span class="fc" id="L107">    public record RiepilogoAnnullamento(UUID richiestaId, String nomeMisura, String comune, TipoDestinatario tipoDestinatario,</span>
+<span class="fc" id="L99">    public record RiepilogoAnnullamento(UUID richiestaId, String nomeMisura, String comune, TipoDestinatario tipoDestinatario,</span>
             Integer personeNucleo, Instant inviataIl, Instant annullataIl, AutoreAnnullamento autore, String motivo,
-            StatoRichiesta statoPrimaAnnullamento, String optRichiedente, String erogatore, Appuntamento appuntamento) {}
+            StatoRichiesta statoPrimaAnnullamento, String optRichiedente, String erogatore, Appuntamento appuntamento,
+            Integer tappa) {}
 
     /**
      * Appuntamento concordato.
@@ -115,6 +108,6 @@ class RiepilogoAnnullamentoController {
      * @param luogo luogo dell'incontro in presenza, {@code null} a distanza
      * @param aDistanza {@code true} per un incontro a distanza
      */
-<span class="fc" id="L118">    public record Appuntamento(Instant dataOra, String luogo, boolean aDistanza) {}</span>
+<span class="fc" id="L111">    public record Appuntamento(Instant dataOra, String luogo, boolean aDistanza) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

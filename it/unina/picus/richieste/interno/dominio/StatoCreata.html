@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#codice()" tabindex="0">codice()</a></li>
+<li><a href="#successori()" tabindex="0">successori()</a></li>
 <li><a href="#azioniAmmesse()" tabindex="0">azioniAmmesse()</a></li>
 <li><a href="#prendiInCarico(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">prendiInCarico(RichiestaDiMisura)</a></li>
 <li><a href="#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">verificaCandidatiConsultabili(RichiestaDiMisura)</a></li>
@@ -166,19 +167,24 @@ implements <a href="StatoPratica.html" title="interface in it.unina.picus.richie
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Esegue la presa in carico esplicita del Banco.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tappa()" class="member-name-link">tappa</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#successori()" class="member-name-link">successori</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Stati in cui la pratica può passare da questo, cioè gli archi del ciclo di vita (ADR-002).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tappa()" class="member-name-link">tappa</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Posizione nella barra di avanzamento (Creata, Presa in carico, In programmazione, Confermata).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaCandidatiConsultabili</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaCandidatiConsultabili</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare.</div>
 </div>
 </div>
@@ -189,7 +195,7 @@ implements <a href="StatoPratica.html" title="interface in it.unina.picus.richie
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-it.unina.picus.richieste.interno.dominio.StatoPratica">Methods inherited from interface&nbsp;<a href="StatoPratica.html#method-summary" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></h3>
-<code><a href="StatoPratica.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" title="annulla(RichiestaDiMisura, String)">annulla</a>, <a href="StatoPratica.html#annullabilePerRevocaErogatore()" title="annullabilePerRevocaErogatore()">annullabilePerRevocaErogatore</a>, <a href="StatoPratica.html#assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" title="assegna(RichiestaDiMisura, UUID, RichiesteApi.AmbitoContatto)">assegna</a>, <a href="StatoPratica.html#conferma(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" title="conferma(RichiestaDiMisura, RichiesteApi.DettagliAccordo, Instant)">conferma</a>, <a href="StatoPratica.html#consenteRispostaAiContatti()" title="consenteRispostaAiContatti()">consenteRispostaAiContatti</a>, <a href="StatoPratica.html#consenteTrattativa()" title="consenteTrattativa()">consenteTrattativa</a>, <a href="StatoPratica.html#esito()" title="esito()">esito</a>, <a href="StatoPratica.html#rifiuta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" title="rifiuta(RichiestaDiMisura)">rifiuta</a>, <a href="StatoPratica.html#rifiutoRichiedeOpzioniEsaurite()" title="rifiutoRichiedeOpzioniEsaurite()">rifiutoRichiedeOpzioniEsaurite</a>, <a href="StatoPratica.html#verificaRicercaAperta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" title="verificaRicercaAperta(RichiestaDiMisura)">verificaRicercaAperta</a></code></div>
+<code><a href="StatoPratica.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" title="annulla(RichiestaDiMisura, String)">annulla</a>, <a href="StatoPratica.html#annullabilePerRevocaErogatore()" title="annullabilePerRevocaErogatore()">annullabilePerRevocaErogatore</a>, <a href="StatoPratica.html#annullaPerRevocaErogatore(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" title="annullaPerRevocaErogatore(RichiestaDiMisura)">annullaPerRevocaErogatore</a>, <a href="StatoPratica.html#appuntamentoInVigore()" title="appuntamentoInVigore()">appuntamentoInVigore</a>, <a href="StatoPratica.html#assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,it.unina.picus.richieste.interno.dominio.RicercaPratica)" title="assegna(RichiestaDiMisura, RichiesteApi.ContattoDisponibilita, RicercaPratica)">assegna</a>, <a href="StatoPratica.html#bloccoRifiuto(it.unina.picus.richieste.interno.dominio.RicercaPratica)" title="bloccoRifiuto(RicercaPratica)">bloccoRifiuto</a>, <a href="StatoPratica.html#conferma(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" title="conferma(RichiestaDiMisura, RichiesteApi.DettagliAccordo, Instant)">conferma</a>, <a href="StatoPratica.html#consenteRispostaAiContatti()" title="consenteRispostaAiContatti()">consenteRispostaAiContatti</a>, <a href="StatoPratica.html#consenteTrattativa()" title="consenteTrattativa()">consenteTrattativa</a>, <a href="StatoPratica.html#esito()" title="esito()">esito</a>, <a href="StatoPratica.html#rifiuta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.RicercaPratica)" title="rifiuta(RichiestaDiMisura, RicercaPratica)">rifiuta</a>, <a href="StatoPratica.html#tappaRaggiunta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" title="tappaRaggiunta(RichiestaDiMisura)">tappaRaggiunta</a>, <a href="StatoPratica.html#verificaInterpello(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.interno.dominio.RicercaPratica)" title="verificaInterpello(RichiestaDiMisura, UUID, RichiesteApi.AmbitoContatto, RicercaPratica)">verificaInterpello</a>, <a href="StatoPratica.html#verificaRicercaAperta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" title="verificaRicercaAperta(RichiestaDiMisura)">verificaRicercaAperta</a></code></div>
 </section>
 </li>
 </ul>
@@ -230,6 +236,24 @@ implements <a href="StatoPratica.html" title="interface in it.unina.picus.richie
 <dd><code><a href="StatoPratica.html#codice()">codice</a></code>&nbsp;in interface&nbsp;<code><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></code></dd>
 <dt>Returns:</dt>
 <dd>valore persistito che corrisponde a questo stato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="successori()">
+<h3>successori</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&gt;</span>&nbsp;<span class="element-name">successori</span>()</div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="StatoPratica.html#successori()">StatoPratica</a></code></span></div>
+<div class="block">Stati in cui la pratica può passare da questo, cioè gli archi del ciclo di vita (ADR-002). Ogni transizione
+salvata deve seguirne uno: <a href="Transizione.html" title="class in it.unina.picus.richieste.interno.dominio"><code>Transizione</code></a> lo verifica prima della scrittura. La ripetizione
+dell'annullamento non cambia stato e non è un arco.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="StatoPratica.html#successori()">successori</a></code>&nbsp;in interface&nbsp;<code><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></code></dd>
+<dt>Returns:</dt>
+<dd>stati di arrivo ammessi, non modificabile; per difetto solo Annullata</dd>
 </dl>
 </div>
 </section>

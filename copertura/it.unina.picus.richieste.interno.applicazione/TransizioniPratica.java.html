@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransizioniPratica.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">TransizioniPratica.java</span></div><h1>TransizioniPratica.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
+import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
+import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.Transizione;
+
+import java.time.Instant;
+import java.util.Optional;
+
+/**
+ * Unico punto che salva un cambio di stato: verifica l'arco, scrive stato e storico se la pratica bloccata è ancora
+ * nello stato letto, altrimenti risponde con un conflitto, e prepara il segnale per i browser collegati.
+ */
+final class TransizioniPratica {
+    private final RichiestaRepository richieste;
+    private final SegnaliRichieste segnali;
+
+<span class="fc" id="L20">    TransizioniPratica(RichiestaRepository richieste, SegnaliRichieste segnali) {</span>
+<span class="fc" id="L21">        this.richieste = richieste;</span>
+<span class="fc" id="L22">        this.segnali = segnali;</span>
+<span class="fc" id="L23">    }</span>
+
+    /**
+     * Applica la transizione calcolata dal comando sulla pratica bloccata.
+     *
+     * @param prima pratica letta sotto lock
+     * @param dopo pratica calcolata dal comando
+     * @param origine chi ha dato il comando e quando
+     * @return istante registrato nello storico; vuoto se la pratica era già nello stato di arrivo
+     * @throws IllegalStateException se il cambio di stato non è un arco del ciclo di vita
+     * @throws ConflittoRichiestaException se nel frattempo la pratica ha cambiato stato
+     */
+    Optional&lt;Instant&gt; applica(RichiestaDiMisura prima, RichiestaDiMisura dopo, OrigineTransizione origine) {
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (!Transizione.tra(prima, dopo).cambiaStato()) {</span>
+<span class="fc" id="L37">            return Optional.empty();</span>
+        }
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (!richieste.aggiorna(prima.stato(), dopo, origine)) {</span>
+<span class="nc" id="L40">            throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
+        }
+<span class="fc" id="L42">        segnali.pratica(dopo);</span>
+<span class="fc" id="L43">        return Optional.of(origine.avvenutaIl());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

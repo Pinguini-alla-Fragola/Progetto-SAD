@@ -14,13 +14,14 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
+import it.unina.picus.richieste.interno.dominio.CodaAnnullamenti;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 
 /**
  * Annulla le pratiche assegnate all'erogatore revocato (#67) senza perdere il lavoro se un tentativo
  * fallisce.
  *
- * &lt;p&gt;La revoca registra l'erogatore in {@link CodaAnnullamentiRevoca} nella sua stessa transazione.
+ * &lt;p&gt;La revoca registra l'erogatore in {@link CodaAnnullamenti} nella sua stessa transazione.
  * Dopo il commit un primo tentativo annulla le pratiche in una transazione nuova; se fallisce, la riga
  * resta e {@link #riprendiDovuti()} la riprende con attese crescenti. L'annullamento tocca solo pratiche
  * ancora In programmazione o Confermate, quindi ripeterlo non cambia l'esito.&lt;/p&gt;
@@ -32,20 +33,20 @@ import it.unina.picus.utenze.api.UtenzaRevocata;
 @Component
 class AnnullamentoSuRevocaUtenza {
 
-<span class="fc" id="L35">    private static final Logger LOG = LoggerFactory.getLogger(AnnullamentoSuRevocaUtenza.class);</span>
+<span class="fc" id="L36">    private static final Logger LOG = LoggerFactory.getLogger(AnnullamentoSuRevocaUtenza.class);</span>
     private static final int REVOCHE_PER_CICLO = 50;
 
     private final AnnullamentoRevocaErogatoreApi annullamento;
-    private final CodaAnnullamentiRevoca coda;
+    private final CodaAnnullamenti coda;
     private final TransactionTemplate nuovaTransazione;
 
-    AnnullamentoSuRevocaUtenza(AnnullamentoRevocaErogatoreApi annullamento, CodaAnnullamentiRevoca coda,
-<span class="fc" id="L43">            PlatformTransactionManager transazioni) {</span>
-<span class="fc" id="L44">        this.annullamento = annullamento;</span>
-<span class="fc" id="L45">        this.coda = coda;</span>
-<span class="fc" id="L46">        this.nuovaTransazione = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L47">        this.nuovaTransazione.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);</span>
-<span class="fc" id="L48">    }</span>
+    AnnullamentoSuRevocaUtenza(AnnullamentoRevocaErogatoreApi annullamento, CodaAnnullamenti coda,
+<span class="fc" id="L44">            PlatformTransactionManager transazioni) {</span>
+<span class="fc" id="L45">        this.annullamento = annullamento;</span>
+<span class="fc" id="L46">        this.coda = coda;</span>
+<span class="fc" id="L47">        this.nuovaTransazione = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L48">        this.nuovaTransazione.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);</span>
+<span class="fc" id="L49">    }</span>
 
     /**
      * Registra l'annullamento da fare nella transazione della revoca: se la registrazione fallisce,
@@ -55,8 +56,8 @@ class AnnullamentoSuRevocaUtenza {
      */
     @EventListener
     void registraRevoca(UtenzaRevocata evento) {
-<span class="fc" id="L58">        coda.accoda(evento.accountId());</span>
-<span class="fc" id="L59">    }</span>
+<span class="fc" id="L59">        coda.accoda(evento.accountId());</span>
+<span class="fc" id="L60">    }</span>
 
     /**
      * Primo tentativo, subito dopo il commit della revoca.
@@ -65,15 +66,15 @@ class AnnullamentoSuRevocaUtenza {
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void suRevoca(UtenzaRevocata evento) {
-<span class="fc" id="L68">        elabora(evento.accountId());</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L69">        elabora(evento.accountId());</span>
+<span class="fc" id="L70">    }</span>
 
     /** Riprende gli annullamenti rimasti in coda dopo un fallimento o un riavvio. */
     @Scheduled(fixedDelayString = &quot;${picus.richieste.ripresa-annullamenti-revoca:PT1M}&quot;,
             initialDelayString = &quot;${picus.richieste.ripresa-annullamenti-revoca:PT1M}&quot;)
     void riprendiDovuti() {
-<span class="fc" id="L75">        coda.dovuti(REVOCHE_PER_CICLO).forEach(this::elabora);</span>
-<span class="fc" id="L76">    }</span>
+<span class="fc" id="L76">        coda.dovuti(REVOCHE_PER_CICLO).forEach(this::elabora);</span>
+<span class="fc" id="L77">    }</span>
 
     /**
      * Annulla le pratiche dell'erogatore e toglie la riga nella stessa transazione. Se fallisce, la
@@ -84,28 +85,28 @@ class AnnullamentoSuRevocaUtenza {
      */
     boolean elabora(UUID erogatoreId) {
         try {
-<span class="fc" id="L87">            return Boolean.TRUE.equals(nuovaTransazione.execute(stato -&gt; {</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">                if (!coda.prenota(erogatoreId)) {</span>
-<span class="fc" id="L89">                    return false;</span>
+<span class="fc" id="L88">            return Boolean.TRUE.equals(nuovaTransazione.execute(stato -&gt; {</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">                if (!coda.prenota(erogatoreId)) {</span>
+<span class="fc" id="L90">                    return false;</span>
                 }
-<span class="fc" id="L91">                annullamento.annullaRichiestePerRevocaErogatore(erogatoreId);</span>
-<span class="fc" id="L92">                coda.completa(erogatoreId);</span>
-<span class="fc" id="L93">                return true;</span>
+<span class="fc" id="L92">                annullamento.annullaRichiestePerRevocaErogatore(erogatoreId);</span>
+<span class="fc" id="L93">                coda.completa(erogatoreId);</span>
+<span class="fc" id="L94">                return true;</span>
             }));
-<span class="fc" id="L95">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L96">            LOG.error(&quot;Pratiche non annullate dopo la revoca dell'account {}: nuovo tentativo più tardi&quot;,</span>
+<span class="fc" id="L96">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L97">            LOG.error(&quot;Pratiche non annullate dopo la revoca dell'account {}: nuovo tentativo più tardi&quot;,</span>
                     erogatoreId, e);
-<span class="fc" id="L98">            rinvia(erogatoreId);</span>
-<span class="fc" id="L99">            return false;</span>
+<span class="fc" id="L99">            rinvia(erogatoreId);</span>
+<span class="fc" id="L100">            return false;</span>
         }
     }
 
     private void rinvia(UUID erogatoreId) {
         try {
-<span class="fc" id="L105">            nuovaTransazione.executeWithoutResult(stato -&gt; coda.rinvia(erogatoreId));</span>
-<span class="nc" id="L106">        } catch (RuntimeException e) {</span>
-<span class="nc" id="L107">            LOG.error(&quot;Nuovo tentativo non registrato per l'account {}: resta dovuto&quot;, erogatoreId, e);</span>
-<span class="fc" id="L108">        }</span>
-<span class="fc" id="L109">    }</span>
+<span class="fc" id="L106">            nuovaTransazione.executeWithoutResult(stato -&gt; coda.rinvia(erogatoreId));</span>
+<span class="nc" id="L107">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L108">            LOG.error(&quot;Nuovo tentativo non registrato per l'account {}: resta dovuto&quot;, erogatoreId, e);</span>
+<span class="fc" id="L109">        }</span>
+<span class="fc" id="L110">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

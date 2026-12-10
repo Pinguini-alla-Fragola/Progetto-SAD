@@ -19,19 +19,13 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * I nomi vivono nel Catalogo e in Utenze, così la ricerca usa gli stessi indici dell'elenco senza filtro.
  */
 final class ParoleCercate {
-    /** Etichette degli stati scritte negli elenchi delle richieste: la ricerca libera trova anche queste. */
-<span class="fc" id="L23">    private static final Map&lt;StatoRichiesta, String&gt; ETICHETTE_STATO = Map.of(</span>
-            StatoRichiesta.CREATA, &quot;Creata&quot;, StatoRichiesta.PRESA_IN_CARICO, &quot;Presa in carico&quot;,
-            StatoRichiesta.IN_PROGRAMMAZIONE, &quot;In programmazione&quot;, StatoRichiesta.CONFERMATA, &quot;Confermata&quot;,
-            StatoRichiesta.RIFIUTATA, &quot;Rifiutata&quot;, StatoRichiesta.ANNULLATA, &quot;Annullata&quot;);
-
     private final ConsultazioneCatalogoApi catalogo;
     private final NomiAccountApi nomiAccount;
 
-<span class="fc" id="L31">    ParoleCercate(ConsultazioneCatalogoApi catalogo, NomiAccountApi nomiAccount) {</span>
-<span class="fc" id="L32">        this.catalogo = catalogo;</span>
-<span class="fc" id="L33">        this.nomiAccount = nomiAccount;</span>
-<span class="fc" id="L34">    }</span>
+<span class="fc" id="L25">    ParoleCercate(ConsultazioneCatalogoApi catalogo, NomiAccountApi nomiAccount) {</span>
+<span class="fc" id="L26">        this.catalogo = catalogo;</span>
+<span class="fc" id="L27">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L28">    }</span>
 
     /**
      * Corrispondenze di ogni parola del testo. Dopo una parola senza corrispondenze le altre non servono: l'elenco è
@@ -42,25 +36,25 @@ final class ParoleCercate {
      * @return corrispondenze nell'ordine delle parole
      */
     List&lt;Corrispondenze&gt; corrispondenze(String testo, boolean conOptEComuni) {
-<span class="fc" id="L45">        List&lt;Corrispondenze&gt; parole = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L46" title="All 2 branches covered.">        for (String parola : RicercaTestuale.termini(testo)) {</span>
-<span class="fc" id="L47">            Corrispondenze corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(parola),</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">                    conOptEComuni ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">                    conOptEComuni ? catalogo.cercaComuniPerNome(parola) : Set.of(), statiPerEtichetta(parola));</span>
-<span class="fc" id="L50">            parole.add(corrispondenze);</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (corrispondenze.nessuna()) {</span>
-<span class="fc" id="L52">                break;</span>
+<span class="fc" id="L39">        List&lt;Corrispondenze&gt; parole = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (String parola : RicercaTestuale.termini(testo)) {</span>
+<span class="fc" id="L41">            Corrispondenze corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(parola),</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                    conOptEComuni ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">                    conOptEComuni ? catalogo.cercaComuniPerNome(parola) : Set.of(), statiPerEtichetta(parola));</span>
+<span class="fc" id="L44">            parole.add(corrispondenze);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (corrispondenze.nessuna()) {</span>
+<span class="fc" id="L46">                break;</span>
             }
-<span class="fc" id="L54">        }</span>
-<span class="fc" id="L55">        return parole;</span>
+<span class="fc" id="L48">        }</span>
+<span class="fc" id="L49">        return parole;</span>
     }
 
     /** Stati la cui etichetta, scritta nella riga dell'elenco, contiene la parola cercata. */
     private static Set&lt;StatoRichiesta&gt; statiPerEtichetta(String parola) {
-<span class="fc" id="L60">        return ETICHETTE_STATO.entrySet().stream()</span>
-<span class="fc" id="L61">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
-<span class="fc" id="L62">                .map(Map.Entry::getKey)</span>
-<span class="fc" id="L63">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc" id="L54">        return EtichetteStato.tutte().entrySet().stream()</span>
+<span class="fc" id="L55">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
+<span class="fc" id="L56">                .map(Map.Entry::getKey)</span>
+<span class="fc" id="L57">                .collect(Collectors.toUnmodifiableSet());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

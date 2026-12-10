@@ -3,31 +3,45 @@
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
+import java.util.OptionalInt;
 import java.util.Set;
 
 /** Stato terminale: ogni comando è in conflitto, tranne la ripetizione dell'annullamento. */
-<span class="fc" id="L9">record StatoAnnullata() implements StatoPratica {</span>
+<span class="fc" id="L10">record StatoAnnullata() implements StatoPratica {</span>
 
     @Override
     public StatoRichiesta codice() {
-<span class="fc" id="L13">        return StatoRichiesta.ANNULLATA;</span>
+<span class="fc" id="L14">        return StatoRichiesta.ANNULLATA;</span>
+    }
+
+    /** Stato terminale: nessun arco in uscita. */
+    @Override
+    public Set&lt;StatoRichiesta&gt; successori() {
+<span class="fc" id="L20">        return Set.of();</span>
     }
 
     /** Nessun comando: la ripetizione dell'annullamento è accettata ma non proposta. */
     @Override
     public Set&lt;AzioneRichiesta&gt; azioniAmmesse() {
-<span class="fc" id="L19">        return Set.of();</span>
+<span class="fc" id="L26">        return Set.of();</span>
     }
 
     /** La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo. */
     @Override
     public RichiestaDiMisura annulla(RichiestaDiMisura pratica, String motivo) {
-<span class="fc" id="L25">        return pratica;</span>
+<span class="fc" id="L32">        return pratica;</span>
     }
 
     @Override
     public boolean motivoAnnullamentoObbligatorio() {
-<span class="fc" id="L30">        return false;</span>
+<span class="fc" id="L37">        return false;</span>
+    }
+
+    /** La tappa dello stato da cui la pratica è stata annullata, se registrato. */
+    @Override
+    public OptionalInt tappaRaggiunta(RichiestaDiMisura pratica) {
+<span class="fc" id="L43">        var prima = pratica.statoPrimaAnnullamento();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        return prima == null ? OptionalInt.empty() : StatiPratica.di(prima).tappa();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
