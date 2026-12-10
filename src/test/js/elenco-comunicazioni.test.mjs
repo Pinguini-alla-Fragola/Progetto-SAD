@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { fuocoPersoAlBody } from './supporto/fuoco-finto.mjs';
 import { ElencoComunicazioni } from '../../main/resources/static/js/elenco-comunicazioni.js';
 
 /** Comunicazione inviata dal Banco, con dati sintetici. */
@@ -30,21 +31,11 @@ function prepara(t) {
     return server;
 }
 
-/** Come nel browser: togliere le righe con il fuoco lo riporta al body. */
-function comeNelBrowser(voci) {
-    const sostituisci = voci.replaceChildren.bind(voci);
-    voci.replaceChildren = (...nodi) => {
-        const perso = voci.contains(document.activeElement);
-        sostituisci(...nodi);
-        if (perso) document.activeElement = document.body;
-    };
-}
-
 test('chi passa a un’altra riga durante la rilettura automatica resta su quella riga ridisegnata', async t => {
     const server = prepara(t);
     const elenco = new ElencoComunicazioni(new NodoFinto('div', { id: 'messaggi' }), { banco: true, genere: 'comunicazioni' });
     await elenco.carica();
-    comeNelBrowser(elenco.voci);
+    fuocoPersoAlBody(elenco.voci);
     const collegamento = indice => elenco.voci.children[indice].querySelector('a');
 
     collegamento(0).focus();

@@ -7,19 +7,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { fuocoPersoAlBody } from './supporto/fuoco-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { ATTESA_AZIONE_MS, DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
     from '../../main/resources/static/js/elenco-paginato.js';
 
 /** Documento finto; {@code posti} associa un selettore al nodo che la pagina avrebbe in quel punto. */
 function installaDocumento(t, posti = {}) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = { activeElement: null, createElement: tag => new NodoFinto(tag),
-        querySelector: selettore => posti[selettore] ?? null };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
-    return documento;
+    return sostituisciGlobale(t, 'document', { activeElement: null, createElement: tag => new NodoFinto(tag),
+        querySelector: selettore => posti[selettore] ?? null });
 }
+
+/** sessionStorage in memoria per il test, con le voci iniziali date; restituisce la mappa delle voci. */
+function memoriaDiSessione(t, voci = []) {
+    const memoria = new Map(voci);
+    sostituisciGlobale(t, 'sessionStorage', {
+        getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore)
+    });
+    return memoria;
+}
+
+/** Attesa della ricerca dopo l'ultimo tasto, come ATTESA_RICERCA_MS in elenco-paginato.js. */
+const ATTESA_RICERCA_MS = 300;
 
 /** Righe da mostrare: un articolo per elemento, con il suo testo. */
 const righe = (...testi) => testi.map(testo => Object.assign(new NodoFinto('article'), { textContent: testo }));
@@ -75,8 +85,8 @@ test('pagina, testo, filtri e ordine diventano parametri della richiesta e la ri
     vista.ricerca.value = '  Rossi ';
     await vista.ricerca.dispatch('input');
     assert.equal(richieste.length, 3, 'la ricerca attende che si smetta di scrivere');
-    t.mock.timers.tick(300);
-    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(ATTESA_RICERCA_MS);
+    await prossimoGiro();
     assert.deepEqual(richieste.at(-1), { pagina: '0', testo: 'Rossi', ordine: 'recenti' });
 
     vista.filtri.get('stato').value = 'CHIUSA';
@@ -116,7 +126,7 @@ test('una pagina che non esiste più riporta all’ultima; un elenco vuoto disti
             dimensione: 2, totale: 3 }), { vuoto: 'Nessuna scheda inviata.' });
 
     await vista.vaiA(4);
-    await new Promise(resolve => setImmediate(resolve));
+    await prossimoGiro();
     assert.deepEqual(richieste.map(r => r.pagina), ['4', '1']);
     assert.deepEqual(testi(), ['A']);
     assert.equal(vista.etichettaPagina.textContent, 'Pagina 2 di 2');
@@ -158,13 +168,7 @@ test('un errore mostra il messaggio e Riprova; con la sessione scaduta anche il 
 });
 
 test('con una chiave di stato ricerca, filtro, ordine e pagina si ritrovano riaprendo la vista, solo se ancora ammessi', async t => {
-    const memoria = new Map();
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
-    Object.defineProperty(globalThis, 'sessionStorage', {
-        configurable: true,
-        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    const memoria = memoriaDiSessione(t);
 
     const { vista } = elenco(t, pagina45, { chiaveStato: 'prova.elenco' });
     vista.ricerca.value = 'Rossi';
@@ -231,13 +235,7 @@ test('un clic sull’altro ordine lo invia dalla prima pagina; sul pulsante già
 });
 
 test('i pulsanti dell’ordine seguono lo stato salvato e si nascondono quando non c’è nulla da ordinare', async t => {
-    const memoria = new Map([['prova.testata', JSON.stringify({ pagina: 0, ordine: 'recenti' })]]);
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
-    Object.defineProperty(globalThis, 'sessionStorage', {
-        configurable: true,
-        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    memoriaDiSessione(t, [['prova.testata', JSON.stringify({ pagina: 0, ordine: 'recenti' })]]);
 
     let totale = 1;
     const { vista, testata, richieste, premuti } = elencoConTestata(t, parametri => ({
@@ -256,13 +254,7 @@ test('i pulsanti dell’ordine seguono lo stato salvato e si nascondono quando n
 });
 
 test('con il periodo le date «Dal» e «Al» diventano parametri, si limitano a vicenda e si cancellano con i filtri', async t => {
-    const memoria = new Map();
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
-    Object.defineProperty(globalThis, 'sessionStorage', {
-        configurable: true,
-        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    const memoria = memoriaDiSessione(t);
 
     const { vista, richieste } = elenco(t, pagina45, { periodo: true, chiaveStato: 'prova.periodo' });
     const [dal, al] = ['dal', 'al'].map(chiave => vista.date.get(chiave));
@@ -348,13 +340,7 @@ test('un filtro a pillole sta sotto la ricerca, invia la voce premuta, mostra i 
 });
 
 test('un filtro a pillole si ritrova riaprendo la vista solo con un valore ancora ammesso', async t => {
-    const memoria = new Map();
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
-    Object.defineProperty(globalThis, 'sessionStorage', {
-        configurable: true,
-        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    const memoria = memoriaDiSessione(t);
     const opzioni = {
         chiaveStato: 'prova.pillole', ordine: null,
         filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperte']], pillole: true }]
@@ -415,11 +401,11 @@ test('chi si sposta su un altro controllo durante la rilettura automatica resta 
     });
     await vista.carica();
     const rileggiSpostandosi = async () => {
-        let rilascia;
-        trattieni = new Promise(resolve => { rilascia = resolve; });
+        const { risposta, consegna } = rispostaInSospeso();
+        trattieni = risposta;
         const lettura = vista.aggiorna();
         vista.ricerca.focus();
-        rilascia();
+        consegna();
         await lettura;
     };
 
@@ -442,20 +428,15 @@ test('chi passa a un’altra riga durante la rilettura automatica resta su quell
     await vista.carica();
     // Come nel browser: togliere le righe con il fuoco lo riporta al body.
     document.body = new NodoFinto('body');
-    const sostituisci = vista.voci.replaceChildren.bind(vista.voci);
-    vista.voci.replaceChildren = (...nodi) => {
-        const perso = vista.voci.contains(document.activeElement);
-        sostituisci(...nodi);
-        if (perso) document.activeElement = document.body;
-    };
+    fuocoPersoAlBody(vista.voci);
     const collegamento = indice => vista.voci.children[indice].children[0];
 
     collegamento(0).focus();
-    let rilascia;
-    trattieni = new Promise(resolve => { rilascia = resolve; });
+    const { risposta, consegna } = rispostaInSospeso();
+    trattieni = risposta;
     const lettura = vista.aggiorna();
     collegamento(1).focus();
-    rilascia();
+    consegna();
     await lettura;
     assert.equal(document.activeElement, collegamento(1), 'il fuoco resta sulla seconda richiesta, scelta durante l’attesa');
 });
@@ -483,12 +464,12 @@ test('con un’azione di una riga in corso la rilettura automatica aspetta che f
     await vista.aggiorna();
     assert.equal(richieste.length, 1, 'il pulsante disattivato aspetta il server o una conferma');
     t.mock.timers.tick(ATTESA_AZIONE_MS);
-    await new Promise(resolve => setImmediate(resolve));
+    await prossimoGiro();
     assert.equal(richieste.length, 1, 'ancora in corso: si aspetta di nuovo');
 
     azione.disabled = false;
     t.mock.timers.tick(ATTESA_AZIONE_MS);
-    await new Promise(resolve => setImmediate(resolve));
+    await prossimoGiro();
     assert.equal(richieste.length, 2);
 });
 
@@ -511,7 +492,7 @@ test('la rilettura automatica arriva come tale a leggi e a primaDiMostrare, anch
     await vista.aggiorna({ chiesta: false, automatica: true });
     azione.disabled = false;
     t.mock.timers.tick(ATTESA_AZIONE_MS);
-    await new Promise(resolve => setImmediate(resolve));
+    await prossimoGiro();
 
     const attese = [false, true, false, true].map(automatica => ({ automatica }));
     assert.deepEqual(letture, attese, 'la lettura iniziale e quella chiesta con «Ricarica» sono attività dell’utente');
@@ -595,6 +576,5 @@ test('leggiTutteLePagine segnala un elenco letto solo in parte invece di restitu
     assert.equal(letture, 200);
 
     assert.deepEqual(await leggiTutteLePagine('/elenco', {}, pagina([], 0)), []);
-    const errore = await leggiTutteLePagine('/elenco', {}, pagina([1], 2)).catch(causa => causa);
-    assert.match(errore.message, /elenco completo/);
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1], 2)), { name: 'ElencoIncompleto', message: /elenco completo/ });
 });
