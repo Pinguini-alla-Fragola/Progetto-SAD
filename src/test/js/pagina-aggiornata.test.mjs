@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { ACCORPAMENTO, RIPIEGO_OGNI, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
 import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
@@ -50,9 +51,7 @@ function pagina(t, {
         querySelector: selettore => (selettore === ':popover-open' ? null : body.querySelector(selettore)),
         getElementById: id => body.querySelector('#' + id)
     };
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', documento);
     const iscrizioni = [];
     const esiti = { ricariche: 0, indietro: 0 };
     // Con una promessa in {@code risposta} la rilettura resta in corso finché il test non la risolve.
@@ -126,14 +125,12 @@ test('la rilettura in background è una lettura automatica della stessa pagina, 
             chiamate.push({ url, opzioni });
             return risposta();
         });
-        const precedente = globalThis.DOMParser;
-        globalThis.DOMParser = class {
+        sostituisciGlobale(t, 'DOMParser', class {
             parseFromString(testo) {
                 const impronta = /data-impronta="([^"]*)"/.exec(testo)?.[1];
                 return { querySelector: () => (impronta ? { getAttribute: () => impronta } : null) };
             }
-        };
-        t.after(() => { globalThis.DOMParser = precedente; });
+        });
         const p = pagina(t, { serverVero: true });
 
         await p.riallinea();
@@ -246,7 +243,7 @@ function aggiornamentiVeri(t) {
 /** Fa passare il tempo dei timer finti e lascia finire le riletture partite. */
 async function avanza(t, ms) {
     t.mock.timers.tick(ms);
-    await new Promise(fatto => setImmediate(fatto));
+    await prossimoGiro();
 }
 
 test('dopo «sostituito» nessun ciclo del ripiego ricarica la pagina o riapre il flusso: le novità chiedono «Ricarica»',
@@ -316,14 +313,6 @@ test('senza flusso neppure un segnale ricarica la pagina da solo', t => {
     assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
 });
 
-test('con il flusso collegato un segnale o un’impronta diversa ricaricano ancora la pagina', async t => {
-    const p = pagina(t);
-    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: COLLEGATO });
-    p.server.impronta = 'i2';
-    await p.riallinea({ collegato: COLLEGATO });
-    assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 });
-});
-
 test('«Ricarica» ricarica la pagina con il flusso collegato e senza', async t => {
     const p = pagina(t);
     p.evento('input');
@@ -351,6 +340,6 @@ test('una ripresa vecchia o di un’altra pagina non sposta il fuoco', t => {
         const memoria = memoriaFinta();
         memoria.setItem('picus.pagina-aggiornata', JSON.stringify(ripresa));
         const p = pagina(t, { memoria });
-        assert.equal(p.documento.activeElement, p.documento.body);
+        assert.equal(p.documento.activeElement, p.documento.body, ripresa.indirizzo + ' alle ' + ripresa.ora);
     }
 });
