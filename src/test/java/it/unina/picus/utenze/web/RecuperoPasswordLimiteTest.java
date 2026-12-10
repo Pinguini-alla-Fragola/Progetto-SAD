@@ -35,6 +35,7 @@ class RecuperoPasswordLimiteTest {
     private final RecuperoPasswordController controller = new RecuperoPasswordController(
             recupero, mock(RichiestaRecuperoPassword.class),
             new ConfigurazioneLimitatori().limitatoreRecuperoPassword(OROLOGIO),
+            new ConfigurazioneLimitatori().limitatoreRecuperoPasswordGiornaliero(OROLOGIO, 10),
             new ConfigurazioneLimitatori().limitatoreUsoLinkRecupero(OROLOGIO, 2));
 
     @Test

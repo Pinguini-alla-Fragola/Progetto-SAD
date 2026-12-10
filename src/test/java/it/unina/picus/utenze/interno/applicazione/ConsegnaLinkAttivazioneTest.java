@@ -9,7 +9,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mail.MailSendException;
 
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 
 /** Esiti della consegna del link di attivazione e traccia nel log degli invii non riusciti, senza dati personali. */

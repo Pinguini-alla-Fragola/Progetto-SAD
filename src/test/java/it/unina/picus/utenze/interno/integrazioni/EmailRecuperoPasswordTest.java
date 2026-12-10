@@ -1,4 +1,4 @@
-package it.unina.picus.shared;
+package it.unina.picus.utenze.interno.integrazioni;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
+import it.unina.picus.shared.ModelloEmailLink.Contenuto;
+import it.unina.picus.shared.SpedizioneEmail;
+import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import jakarta.mail.Address;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Multipart;
@@ -38,7 +41,7 @@ class EmailRecuperoPasswordTest {
     @Test
     @DisplayName("Oggetto, link, durata di 15 minuti e indirizzo dell'account, in testo e in HTML")
     void contenutoDellEmail() {
-        ModelloEmailLink.Contenuto email = ModelloEmailLink.recuperoPassword("mario.rossi@picus.test", LINK);
+        Contenuto email = ModelloEmailUtenze.recuperoPassword("mario.rossi@picus.test", LINK, RecuperoPasswordService.DURATA_VALIDITA);
 
         assertEquals("Nuova password per PICUS", email.oggetto());
         for (String corpo : List.of(email.testo(), email.html())) {
@@ -57,7 +60,7 @@ class EmailRecuperoPasswordTest {
     @DisplayName("Indirizzo e link sono resi sicuri per l'HTML")
     void htmlSicuro() {
         String link = "https://picus.test/recupera#token=a&x=\"b\"";
-        ModelloEmailLink.Contenuto email = ModelloEmailLink.recuperoPassword("<script>alert(1)</script>", link);
+        Contenuto email = ModelloEmailUtenze.recuperoPassword("<script>alert(1)</script>", link, RecuperoPasswordService.DURATA_VALIDITA);
 
         assertFalse(email.html().contains("<script>"));
         assertTrue(email.html().contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
@@ -70,8 +73,8 @@ class EmailRecuperoPasswordTest {
     @DisplayName("L'adattatore spedisce all'indirizzo dell'account il link a /recupera con il token codificato")
     void spedizioneSmtp() throws Exception {
         PostaTrattenuta posta = new PostaTrattenuta();
-        InvioEmailSmtpAdapter adattatore =
-                new InvioEmailSmtpAdapter(posta, "https://picus.test/", "noreply@picus.test", "PICUS", Duration.ofHours(72));
+        InvioEmailSmtp adattatore =
+                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test/", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
 
         adattatore.inviaLinkResetPassword("utente@picus.test", "Mario", "a+b/c=");
 
@@ -93,8 +96,8 @@ class EmailRecuperoPasswordTest {
     @DisplayName("Anche il link di attivazione porta il token nel frammento dell'URL, mai nella query string")
     void linkDiAttivazioneNelFrammento() throws Exception {
         PostaTrattenuta posta = new PostaTrattenuta();
-        InvioEmailSmtpAdapter adattatore =
-                new InvioEmailSmtpAdapter(posta, "https://picus.test", "noreply@picus.test", "PICUS", Duration.ofHours(72));
+        InvioEmailSmtp adattatore =
+                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
 
         adattatore.inviaLinkAttivazione("utente@picus.test", "Mario", "a+b/c=");
 
@@ -108,8 +111,8 @@ class EmailRecuperoPasswordTest {
     void spedizioneFallita() {
         PostaTrattenuta posta = new PostaTrattenuta();
         posta.guasta = true;
-        InvioEmailSmtpAdapter adattatore =
-                new InvioEmailSmtpAdapter(posta, "https://picus.test", "noreply@picus.test", "PICUS", Duration.ofHours(72));
+        InvioEmailSmtp adattatore =
+                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
 
         IllegalStateException errore = assertThrows(IllegalStateException.class,
                 () -> adattatore.inviaLinkResetPassword("utente@picus.test", "Mario", "token-segreto"));

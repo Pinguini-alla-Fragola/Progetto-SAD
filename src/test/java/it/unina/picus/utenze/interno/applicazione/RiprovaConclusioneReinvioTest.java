@@ -37,7 +37,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.web.OperatoriDiProva;
 import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
