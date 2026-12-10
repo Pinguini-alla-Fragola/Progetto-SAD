@@ -20,9 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,10 +28,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -46,9 +40,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
@@ -70,17 +63,16 @@ consegnata alla posta finta (il token non esce mai nella risposta HTTP). Gli Ope
 scelgono la password con quel token. I link di recupero si emettono con RecuperoPasswordService, come
 farebbe l'elaborazione asincrona di /api/auth/recupera.
 
-PostaDiProva sostituisce InvioEmail e serve anche a dimostrare che dopo la revoca non parte nessuna email. È un
-fake scritto a mano e non un mock di Mockito: registrare e verificare invocazioni sullo stesso mock da più thread
-non è affidabile, mentre qui le email arrivano anche dagli esecutori in secondo piano e i test possono girare in
-parallelo. Per lo stesso motivo la posta non viene mai azzerata: ogni verifica riguarda solo l'indirizzo, unico,
-del proprio account.
+PostaDiProva, la posta di prova comune a tutti i contesti, sostituisce InvioEmail e serve anche a dimostrare che
+dopo la revoca non parte nessuna email. È un fake scritto a mano e non un mock di Mockito: registrare e verificare
+invocazioni sullo stesso mock da più thread non è affidabile, mentre qui le email arrivano anche dagli esecutori in
+secondo piano. Ogni verifica riguarda solo l'indirizzo, unico, del proprio account.
 
 Le richieste pubbliche di recupero e di nuovo link lavorano in secondo piano, ciascuna su un esecutore proprio.
 Qui entrambi gli esecutori hanno un solo thread, quindi le richieste sono elaborate nell'ordine in cui arrivano:
 quando arriva l'email della richiesta di controllo, accodata dopo quella per l'account revocato, anche
-quest'ultima è finita e le verifiche sull'assenza di email non hanno bisogno di attese fisse. Con la posta finta
-e questa proprietà il contesto è diverso da quello degli altri test di integrazione e Spring ne avvia uno in
+quest'ultima è finita e le verifiche sull'assenza di email non hanno bisogno di attese fisse. Con questa
+proprietà il contesto è diverso da quello degli altri test di integrazione e Spring ne avvia uno in
 più, sullo stesso container.
 
 Gli attori dei dinieghi sono utenti registrati come in produzione: le OPT con RegistrazioneOptService, quindi
@@ -97,7 +89,6 @@ Ogni test usa email e codici fiscali unici e azzera il limitatore dei login: i t
 dall'ordine di esecuzione.
 */
 @DisplayName("Revoca manuale dell'account di un Operatore su PostgreSQL (#30)")
-@Import(RevocaManualeAccountPostgresTest.PostaDiProvaConfig.class)
 @TestPropertySource(properties = {
     "picus.utenze.recupero.esecutore.thread=1",
     "picus.utenze.attivazione.reinvio.esecutore.thread=1"})
@@ -318,7 +309,7 @@ class RevocaManualeAccountPostgresTest {
         assertEquals(0, linkDiAttivazioneAperti(operatore.id()));
         assertEquals("REVOCATO", statoAccount(operatore.id()));
         // L'unica email di attivazione resta quella della creazione.
-        assertEquals(1, posta.inviateA(operatore.email(), Tipo.ATTIVAZIONE).size());
+        assertEquals(1, posta.attivazioniConsegnate(operatore.email()).size());
     }
 
     @ParameterizedTest(name = "revocato da {0}")
@@ -336,8 +327,8 @@ class RevocaManualeAccountPostgresTest {
         int attivazionePrima = linkDiAttivazioneTotali(revocato.id());
         int recuperoPrima = linkDiRecuperoTotali(revocato.id());
         // Il controllo in attesa ha già l'email della creazione: si aspetta quella successiva.
-        int recuperoControllo = posta.inviateA(controlloAttivo.email(), Tipo.RECUPERO).size();
-        int attivazioneControllo = posta.inviateA(controlloInAttesa.email(), Tipo.ATTIVAZIONE).size();
+        int recuperoControllo = posta.recuperiConsegnati(controlloAttivo.email()).size();
+        int attivazioneControllo = posta.attivazioniConsegnate(controlloInAttesa.email()).size();
 
         // La risposta pubblica è la stessa per l'account revocato e per quelli idonei. L'ordine conta: prima la
         // richiesta per l'account revocato, poi quella di controllo sullo stesso esecutore.
@@ -346,11 +337,11 @@ class RevocaManualeAccountPostgresTest {
         String rispostaReinvio = richiestaPubblica("/api/auth/attiva/reinvio", revocato.email());
         assertEquals(rispostaReinvio, richiestaPubblica("/api/auth/attiva/reinvio", controlloInAttesa.email()));
 
-        posta.attendi(controlloAttivo.email(), Tipo.RECUPERO, recuperoControllo + 1, ATTESA_MASSIMA);
-        posta.attendi(controlloInAttesa.email(), Tipo.ATTIVAZIONE, attivazioneControllo + 1, ATTESA_MASSIMA);
-        assertEquals(List.of(), posta.inviateA(revocato.email(), Tipo.RECUPERO));
+        posta.attendiRecuperi(controlloAttivo.email(), recuperoControllo + 1, ATTESA_MASSIMA);
+        posta.attendiAttivazioniConsegnate(controlloInAttesa.email(), attivazioneControllo + 1, ATTESA_MASSIMA);
+        assertEquals(List.of(), posta.recuperiConsegnati(revocato.email()));
         // L'unica email di attivazione resta quella della creazione.
-        assertEquals(1, posta.inviateA(revocato.email(), Tipo.ATTIVAZIONE).size());
+        assertEquals(1, posta.attivazioniConsegnate(revocato.email()).size());
 
         // Nessun link creato, neanche chiedendolo direttamente ai servizi che quelle richieste usano.
         assertTrue(recupero.preparaLink(revocato.email()).isEmpty());
@@ -511,7 +502,7 @@ class RevocaManualeAccountPostgresTest {
         UUID id = UUID.fromString(JsonPath.read(risposta, "$.id"));
 
         // La creazione consegna il link prima di rispondere: l'email è già nella posta.
-        List<PostaDiProva.Email> inviate = posta.inviateA(email, Tipo.ATTIVAZIONE);
+        List<PostaDiProva.Email> inviate = posta.attivazioniConsegnate(email);
         assertEquals(1, inviate.size(), "email di attivazione per " + email);
         return new Operatore(id, email, inviate.get(0).token());
     }
@@ -685,64 +676,5 @@ class RevocaManualeAccountPostgresTest {
     private static boolean autenticata(MockHttpSession sessione) {
         return sessione != null && !sessione.isInvalid()
             && sessione.getAttribute(SPRING_SECURITY_CONTEXT_KEY) != null;
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class PostaDiProvaConfig {
-
-        /* Prevale sull'adattatore di InvioEmail scelto da ConfigurazioneInvioEmail. */
-        @Bean
-        @Primary
-        PostaDiProva postaDiProva() {
-            return new PostaDiProva();
-        }
-    }
-
-    enum Tipo { ATTIVAZIONE, RECUPERO }
-
-    /* Fake manuale e thread-safe della posta: registra le email consegnate, con il token in chiaro. */
-    static final class PostaDiProva implements InvioEmail {
-
-        record Email(Tipo tipo, String destinatario, String token) { }
-
-        private final List<Email> inviate = new CopyOnWriteArrayList<>();
-
-        @Override
-        public void inviaLinkAttivazione(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-            registra(new Email(Tipo.ATTIVAZIONE, emailDestinatario, tokenInChiaro));
-        }
-
-        @Override
-        public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-            registra(new Email(Tipo.RECUPERO, emailDestinatario, tokenInChiaro));
-        }
-
-        @Override
-        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
-            // gli avvisi non portano link: non servono alle verifiche della revoca
-        }
-
-        private synchronized void registra(Email email) {
-            inviate.add(email);
-            notifyAll();
-        }
-
-        List<Email> inviateA(String indirizzo, Tipo tipo) {
-            return inviate.stream().filter(e -> e.tipo() == tipo && e.destinatario().equals(indirizzo)).toList();
-        }
-
-        /* Aspetta che l'indirizzo abbia ricevuto almeno {@code quante} email del tipo indicato, senza attese fisse. */
-        synchronized void attendi(String indirizzo, Tipo tipo, int quante, Duration massimo)
-            throws InterruptedException {
-            long limite = System.nanoTime() + massimo.toNanos();
-            while (inviateA(indirizzo, tipo).size() < quante) {
-                long resta = limite - System.nanoTime();
-                if (resta <= 0) {
-                    throw new AssertionError("Meno di " + quante + " email " + tipo + " per " + indirizzo
-                        + " entro " + massimo);
-                }
-                TimeUnit.NANOSECONDS.timedWait(this, resta);
-            }
-        }
     }
 }

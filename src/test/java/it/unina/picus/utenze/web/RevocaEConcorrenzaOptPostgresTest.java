@@ -1,18 +1,13 @@
 package it.unina.picus.utenze.web;
 
 import it.unina.picus.shared.IntegrazionePostgresql;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,14 +37,13 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import javax.sql.DataSource;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -105,14 +99,15 @@ class RevocaEConcorrenzaOptPostgresTest {
     @Autowired
     private AmministrazioneUtenze amministrazione;
 
-    @MockitoBean
-    private InvioEmail invioEmail;
+    /** La posta risponde come un server SMTP vero: le email accettate risultano inviate. */
+    @Autowired
+    private PostaDiProva posta;
 
     private MockHttpSession sessioneBanco;
 
     @BeforeEach
     void preparaSessioneBanco() throws Exception {
-        doNothing().when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        posta.simulata(false);
         sessioneBanco = creaEAccedi("BANCO");
         attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
@@ -154,14 +149,13 @@ class RevocaEConcorrenzaOptPostgresTest {
 
         int dopo = jdbc.queryForObject("select count(*) from utenze_account", Integer.class);
         assertEquals(prima, dopo);
-        verify(invioEmail, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 
     @Test
     @DisplayName("Con errore SMTP restituisce invitoInviato=false e consente il reinvio successivo")
     void creaOpt_conErroreSmtp_segnalaInvitoNonInviatoEConsenteReinvio() throws Exception {
-        doThrow(new IllegalStateException("SMTP timeout"))
-                .when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        posta.rifiutaTutte();
 
         String codice = "OPT-SMTP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String emailOpt = "smtp-" + UUID.randomUUID() + "@picus.test";
@@ -187,7 +181,7 @@ class RevocaEConcorrenzaOptPostgresTest {
         assertTrue(matcher.find());
         String accountId = matcher.group(1);
 
-        doNothing().when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        posta.accettaTutte();
 
         mvc.perform(post("/api/opt/" + accountId + "/reinvia-invito")
                         .session(sessioneBanco)
@@ -211,7 +205,7 @@ class RevocaEConcorrenzaOptPostgresTest {
                         .with(csrf()))
                 .andExpect(status().isConflict());
 
-        verify(invioEmail, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 
     @Test
@@ -224,12 +218,6 @@ class RevocaEConcorrenzaOptPostgresTest {
         ));
         UUID accountId = reg.accountId();
         String tokenIniziale = reg.datiInvio().tokenInChiaro();
-
-        List<String> tokenInviati = new CopyOnWriteArrayList<>();
-        doAnswer(inv -> {
-            tokenInviati.add(inv.getArgument(2, String.class));
-            return null;
-        }).when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
 
         CountDownLatch pronti = new CountDownLatch(2);
         CountDownLatch via = new CountDownLatch(1);
@@ -260,7 +248,8 @@ class RevocaEConcorrenzaOptPostgresTest {
         assertEquals(1, tokenAttivi);
         assertFalse(attivazioneUtenzaService.isTokenValido(tokenIniziale));
 
-        String tokenSopravvissuto = tokenInviati.stream()
+        String tokenSopravvissuto = posta.attivazioniTentate(emailOpt).stream()
+                .map(PostaDiProva.Email::token)
                 .filter(attivazioneUtenzaService::isTokenValido)
                 .findFirst()
                 .orElseThrow();

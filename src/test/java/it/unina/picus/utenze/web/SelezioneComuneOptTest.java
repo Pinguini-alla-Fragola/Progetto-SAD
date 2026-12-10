@@ -3,11 +3,6 @@ package it.unina.picus.utenze.web;
 import static it.unina.picus.utenze.web.OperatoriDiProva.json;
 import static it.unina.picus.utenze.web.OperatoriDiProva.ultimoLink;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +30,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -46,7 +40,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
 
@@ -55,7 +49,7 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
  sul codice consegnato con la #250 (task di sviluppo #278). Gira su PostgreSQL 17 in Docker con il catalogo completo
  della migrazione V27, quindi i comuni sono quelli veri della Campania e non un campione.
  Come in CreazioneManualeOptTest, il Banco entra con il login JSON reale e ogni richiesta passa dalla catena di
- sicurezza; lo spy di InvioEmail è dichiarato allo stesso modo per riusare lo stesso contesto Spring.
+ sicurezza; le email arrivano a PostaDiProva, la posta di prova comune, così il contesto Spring è lo stesso.
  Ogni tentativo respinto confronta i conteggi di account, profili OPT e link prima e dopo la richiesta e verifica
  che non sia partita alcuna email: «nessuna utenza viene creata» vale anche per i dati collegati.
  La parte da interfaccia (ricerca per nome, testo digitato senza selezione) è coperta dai test JavaScript
@@ -89,8 +83,8 @@ class SelezioneComuneOptTest {
     @Autowired
     private RiferimentiCatalogo catalogo;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private MockHttpSession banco;
 
@@ -503,7 +497,7 @@ class SelezioneComuneOptTest {
     }
 
     private void invitoSpeditoUnaVolta(String email, String nome) {
-        verify(posta, times(1)).inviaLinkAttivazione(eq(email), eq(nome), anyString());
+        assertThat(posta.attivazioniTentate(email)).filteredOn(inviata -> inviata.nome().equals(nome)).hasSize(1);
         String link = ultimoLink(posta, email, 1);
         assertThat(link).isNotBlank();
         assertThat(conta("""
@@ -578,6 +572,6 @@ class SelezioneComuneOptTest {
     /* Il tentativo respinto non ha salvato account, profili o link e non ha spedito email. */
     private void nessunEffetto(Conteggi prima) {
         assertThat(conteggi()).as("account, profili OPT e link dopo il tentativo respinto").isEqualTo(prima);
-        verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 }

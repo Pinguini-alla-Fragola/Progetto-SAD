@@ -54,4 +54,13 @@ public class PostgresqlDiProva {
         return new GeocodificatoreDiProva();
     }
 
+    /**
+     * Nessuna prova spedisce email: i link arrivano a {@link PostaDiProva}, che li registra per i test. Un solo bean
+     * per tutti i contesti, al posto dei mock di Mockito che ne creerebbero uno per ogni combinazione.
+     */
+    @Bean
+    @Primary
+    PostaDiProva postaDiProva() {
+        return new PostaDiProva();
+    }
 }

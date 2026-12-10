@@ -11,7 +11,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -37,7 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.web.OperatoriDiProva;
 import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
@@ -50,9 +49,10 @@ import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
  * dell'accesso ai dati si ripete solo la registrazione, senza rispedire l'email, fino a 3 tentativi; con un errore
  * permanente il tentativo è uno solo. Vale sia per il nuovo link chiesto con l'email, elaborato in secondo piano, sia
  * per il reinvio del Banco. Gli errori sono simulati da uno spy di {@link ConclusioneReinvio}, che per i tentativi
- * non simulati esegue il codice reale; il link inviato si legge dallo spy di {@link InvioEmail}.</p>
+ * non simulati esegue il codice reale; il link inviato si legge da {@link PostaDiProva}, la posta di prova comune.</p>
  *
- * <p>Lo spy in più rende diversa la configurazione: questa classe ha un contesto Spring, e un container, propri.
+ * <p>Lo spy rende diversa la configurazione: questa classe ha un contesto Spring proprio. Resta perché la
+ * conclusione è un servizio interno al pacchetto, senza una porta da sostituire con un fake comune.
  * Prima di ogni verifica sul lavoro in secondo piano si attende che tutte le richieste accodate siano concluse.</p>
  */
 @IntegrazionePostgresql
@@ -68,8 +68,8 @@ class RiprovaConclusioneReinvioTest {
     @Autowired
     private ReinvioLinkSuRichiesta reinvio;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     @MockitoSpyBean
     private ConclusioneReinvio conclusione;
@@ -81,7 +81,8 @@ class RiprovaConclusioneReinvioTest {
     @BeforeEach
     void prepara() {
         attendiReinviiConclusi(reinvio);
-        clearInvocations(posta, conclusione);
+        posta.dimenticaEmail();
+        clearInvocations(conclusione);
         DatiSintetici dati = new DatiSintetici(jdbc);
         dati.svuota();
         operatori = new OperatoriDiProva(mvc, jdbc);
@@ -103,7 +104,7 @@ class RiprovaConclusioneReinvioTest {
             richiediNuovoLink(operatore);
 
             String nuovo = ultimoLink(posta, operatore.email(), 2);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(operatore.email()), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(operatore.email())).hasSize(2);
             assertConclusioniDelLink(operatore, nuovo, 2);
             assertSoloIlNuovoLinkValido(operatore, nuovo);
         }
@@ -117,7 +118,7 @@ class RiprovaConclusioneReinvioTest {
             richiediNuovoLink(operatore);
 
             String nuovo = ultimoLink(posta, operatore.email(), 2);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(operatore.email()), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(operatore.email())).hasSize(2);
             assertConclusioniDelLink(operatore, nuovo, 1);
             assertEntrambiILinkValidi(operatore, nuovo);
         }
@@ -131,7 +132,7 @@ class RiprovaConclusioneReinvioTest {
             richiediNuovoLink(operatore);
 
             String nuovo = ultimoLink(posta, operatore.email(), 2);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(operatore.email()), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(operatore.email())).hasSize(2);
             assertConclusioniDelLink(operatore, nuovo, 3);
             assertEntrambiILinkValidi(operatore, nuovo);
         }
@@ -162,7 +163,7 @@ class RiprovaConclusioneReinvioTest {
                     .andExpect(jsonPath("$.erroreInvio").value(false));
 
             String nuovo = ultimoLink(posta, operatore.email(), 2);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(operatore.email()), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(operatore.email())).hasSize(2);
             assertConclusioniDelLink(operatore, nuovo, 2);
             assertSoloIlNuovoLinkValido(operatore, nuovo);
         }
@@ -177,7 +178,7 @@ class RiprovaConclusioneReinvioTest {
                     .hasRootCauseExactlyInstanceOf(DataIntegrityViolationException.class);
 
             String nuovo = ultimoLink(posta, operatore.email(), 2);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(operatore.email()), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(operatore.email())).hasSize(2);
             assertConclusioniDelLink(operatore, nuovo, 1);
             assertEntrambiILinkValidi(operatore, nuovo);
         }
@@ -192,7 +193,7 @@ class RiprovaConclusioneReinvioTest {
                     .hasRootCauseExactlyInstanceOf(TransientDataAccessResourceException.class);
 
             String nuovo = ultimoLink(posta, operatore.email(), 2);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(operatore.email()), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(operatore.email())).hasSize(2);
             assertConclusioniDelLink(operatore, nuovo, 3);
             assertEntrambiILinkValidi(operatore, nuovo);
         }
