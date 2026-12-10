@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api, ErroreHttp } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
@@ -207,6 +208,27 @@ class ModuloScheda {
             if (richiesta !== this.progressivo) return;
             mostraEsito(nodi.stato, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
         }
+    }
+
+    /**
+     * Rilettura automatica dello stesso trimestre, per un invio da un altro dispositivo o le rettifiche aperte o chiuse
+     * dal Banco. Non tocca un modulo che si sta usando: numeri scritti e non inviati, rettifica aperta, salvataggio in
+     * corso o un campo con il fuoco; in quei casi il modulo resta com'è e la prossima novità lo rilegge.
+     */
+    async rileggi({ automatica = false } = {}) {
+        if (!this.modulo || !this.fermo()) return;
+        const { trimestre } = this.modulo;
+        const richiesta = this.progressivo;
+        const modulo = await api(`${SCHEDE}/modulo?anno=${trimestre.anno}&trimestre=${trimestre.numero}`,
+            { condividi: false, automatica });
+        if (richiesta !== this.progressivo || !this.fermo()) return;
+        this.mostra(modulo);
+    }
+
+    fermo() {
+        const attivo = this.form.ownerDocument?.activeElement;
+        return !this.modificato && !this.inCorso && !this.rettifica && !this.modificaInquadramento
+            && !(attivo && attivo !== this.nodi.periodo && this.form.contains?.(attivo));
     }
 
     mostra(modulo) {
@@ -422,11 +444,15 @@ function rigaInviata(scheda, apri) {
 
 /**
  * Collega modulo e schede inviate di operatori e OPT. Il modulo si legge la prima volta che la sezione si vede,
- * l'elenco la prima volta che si apre la sua scheda; dopo un invio l'elenco già letto si aggiorna.
+ * l'elenco la prima volta che si apre la sua scheda; dopo un invio l'elenco già letto si aggiorna. Le novità del
+ * monitoraggio (un invio da un altro dispositivo, le rettifiche aperte o chiuse dal Banco) rileggono da sole quello
+ * già letto, senza toccare un modulo che si sta compilando.
  *
+ * @param {Document} [documento]
+ * @param {{segui?: typeof iscrivi}} [dipendenze] per i test
  * @returns {ModuloScheda|undefined} il modulo, se la pagina lo contiene
  */
-export function initSchedaTrimestrale(documento = document) {
+export function initSchedaTrimestrale(documento = document, { segui = iscrivi } = {}) {
     const form = documento.getElementById('scheda-trimestrale');
     if (!form) return undefined;
     const tipo = form.dataset.tipo === 'OPT' ? 'OPT' : 'OPERATORE';
@@ -440,8 +466,8 @@ export function initSchedaTrimestrale(documento = document) {
         void modulo.apri(trimestre);
     };
     const elenco = new ElencoPaginato(contenitore, {
-        leggi: async parametri => {
-            const pagina = await api(`${SCHEDE}/mie?${parametri}`);
+        leggi: async (parametri, { automatica = false } = {}) => {
+            const pagina = await api(`${SCHEDE}/mie?${parametri}`, { automatica });
             return { ...pagina, righe: pagina.elementi.map(scheda => rigaInviata(scheda, apri)) };
         },
         filtri: [{ chiave: 'anno', etichetta: 'Anno', voci: [] }],
@@ -467,5 +493,9 @@ export function initSchedaTrimestrale(documento = document) {
         }
     };
     for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(evento, mostraSeVisibile, { documento });
+    segui('monitoraggio', ({ automatica } = {}) => Promise.all([
+        moduloLetto ? modulo.rileggi({ automatica }) : null,
+        elencoLetto ? elenco.aggiorna({ automatica }) : null
+    ]));
     return modulo;
 }

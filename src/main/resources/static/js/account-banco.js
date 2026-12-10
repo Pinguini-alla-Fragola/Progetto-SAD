@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
@@ -406,9 +407,10 @@ class VistaAccountBanco {
 
 /**
  * Collega l'elenco Account del Banco: righe compatte che aprono il dettaglio in un pannello laterale, dove stanno le
- * azioni (rinvio del link, revoca, riattivazione, cambio email). Le pagine arrivano da {@code GET /api/utenze/account},
- * la prima subito. Revoche, reinvii ed esiti restano allineati anche quando una rilettura sostituisce le righe o
- * arriva in ritardo.
+ * azioni (rinvio del link, revoca, riattivazione, cambio email). Le pagine arrivano da {@code GET /api/utenze/account}:
+ * la prima quando il server segue già la pagina, le altre da sole quando un account cambia, anche se lo attiva chi
+ * ha ricevuto il link o lo cambia un altro account del Banco. Revoche, reinvii ed esiti restano allineati anche quando
+ * una rilettura sostituisce le righe o arriva in ritardo.
  *
  * @param {HTMLElement | null} utenti contenitore dell'elenco
  * @returns {() => Promise<void>} rilegge la pagina mostrata, per chi crea o importa account
@@ -419,11 +421,14 @@ export function collegaElencoAccountBanco(
         conferma = confermaOperazione,
         leggiAccount = leggiPaginaAccount,
         aggiornaOfferte = () => aggiornaOptOfferteBanco(),
-        adesso = () => new Date()
+        adesso = () => new Date(),
+        segui = iscrivi
     } = {}
 ) {
     if (!utenti) return async () => {};
     const vista = new VistaAccountBanco(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso });
-    void vista.elenco.carica();
+    segui('utenze', occasione => vista.elenco.aggiorna(occasione), {
+        primaLettura: ({ rilancia } = {}) => vista.elenco.carica(false, { rilancia })
+    });
     return vista.aggiornaAccountBanco;
 }

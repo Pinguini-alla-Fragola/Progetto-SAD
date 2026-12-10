@@ -19,7 +19,8 @@ import { registraErrore } from './registro-errori.js';
 /** Flusso degli aggiornamenti della sessione. */
 export const PERCORSO_EVENTI = '/api/eventi';
 /** Argomenti dei segnali del server: ogni vista si iscrive a quelli dei dati che mostra. */
-export const ARGOMENTI = Object.freeze(['richieste', 'contatti', 'notifiche', 'comunicazioni']);
+export const ARGOMENTI = Object.freeze(['richieste', 'contatti', 'notifiche', 'comunicazioni', 'utenze', 'catalogo',
+    'monitoraggio', 'impostazioni', 'registro']);
 
 /** Segnali che arrivano insieme diventano una sola lettura per vista. */
 export const ACCORPAMENTO = 150;

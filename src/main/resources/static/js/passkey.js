@@ -111,4 +111,5 @@ export const rimuoviPasskey = (id, password) =>
     api(`${API_GESTIONE}/${encodeURIComponent(id)}/rimozione`, { method: 'POST', body: { password }, sblocco: true });
 
 /** Passkey dell'account corrente: [{ id, etichetta, creataIl, ultimoUsoIl }]. */
-export const elencoPasskey = () => api(API_GESTIONE, { condividi: false, sblocco: true });
+export const elencoPasskey = ({ automatica = false } = {}) =>
+    api(API_GESTIONE, { condividi: false, sblocco: true, automatica });

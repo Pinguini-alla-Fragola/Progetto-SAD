@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
@@ -150,17 +151,19 @@ const valoriEditor = form => ({
 
 /**
  * Catalogo delle misure nella dashboard del Banco: elenco con modifica in linea, disattivazione e creazione.
- * Le bozze delle modifiche sopravvivono ai ridisegni dell'elenco; il focus torna dove si trovava.
+ * L'elenco si rilegge da solo quando un altro account del Banco cambia una misura. Le bozze delle modifiche
+ * sopravvivono ai ridisegni dell'elenco; il focus torna dove si trovava.
  */
 class CatalogoBanco {
-    constructor({ lista, esitoLista, btnAggiorna, formNuova, conferma = confermaDisattivazione }) {
-        Object.assign(this, { lista, esitoLista, btnAggiorna, formNuova, conferma });
+    constructor({ lista, esitoLista, formNuova, conferma = confermaDisattivazione, segui = iscrivi }) {
+        Object.assign(this, { lista, esitoLista, formNuova, conferma, segui });
         this.esitoNuova = document.getElementById('nuova-misura-esito') || formNuova.querySelector('.picus-esito');
         this.misure = [];
         this.letture = new LetturaRecente();
         this.modificaApertaId = null;
         this.bozze = new Map();
         this.primaLettura = true;
+        this.inCaricamento = false;
         this.creazioneInCorso = false;
     }
 
@@ -187,16 +190,22 @@ class CatalogoBanco {
         return null;
     }
 
-    /** Il focus torna sul controllo di prima; se è sparito, sulla ricerca o sul pulsante Aggiorna. */
+    /** Il focus torna sul controllo di prima; se è sparito, sulla ricerca o sul titolo della vista. */
     ripristinaFocus(target) {
         if (!target) return;
         const focusabile = nodo => Boolean(nodo && !nodo.hidden && !nodo.disabled && !nodo.closest?.('[hidden]'));
         let destinazione = this.destinazioneFocus(target);
         if (!focusabile(destinazione)) {
             const ricerca = document.getElementById('catalogo-lista-search');
-            destinazione = focusabile(ricerca) ? ricerca : this.btnAggiorna;
+            destinazione = focusabile(ricerca) ? ricerca : this.titolo();
         }
         if (focusabile(destinazione)) destinazione.focus({ preventScroll: true });
+    }
+
+    titolo() {
+        const titolo = this.lista.closest?.('[role="tabpanel"]')?.querySelector('h2') ?? null;
+        if (titolo) titolo.tabIndex = -1;
+        return titolo;
     }
 
     focusInternoOPagina() {
@@ -377,46 +386,55 @@ class CatalogoBanco {
      * La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite e si
      * annullano quando ne parte un'altra.
      */
-    leggi(signal) {
+    leggi(signal, automatica) {
         if (this.primaLettura) return leggiElenco(URL_CATALOGO);
-        return api(URL_CATALOGO, { signal }).then(elenco => {
+        return api(URL_CATALOGO, { signal, automatica }).then(elenco => {
             ricordaElenco(URL_CATALOGO, elenco);
             return elenco;
         });
     }
 
     /**
+     * Una rilettura automatica (#441) lascia com'è l'esito mostrato, per esempio la conferma di un salvataggio, e
+     * se non riesce lascia com'è anche l'elenco già letto; con {@code rilancia} l'errore torna agli aggiornamenti, che
+     * ripetono la lettura al ritorno sulla scheda.
+     *
      * @returns {Promise<boolean>} false se la lettura non è riuscita; true anche se un'altra lettura l'ha sostituita,
      *     perché l'esito lo mostra quella
      */
-    async carica({ messaggioSuccesso = '' } = {}) {
+    async carica({ messaggioSuccesso = '', automatica = false, rilancia = false } = {}) {
         const lettura = this.letture.avvia();
-        const { lista, btnAggiorna } = this;
+        const { lista } = this;
+        const rilettura = automatica && this.misure.length > 0 && !this.inCaricamento;
         lista.setAttribute('aria-busy', 'true');
-        if (btnAggiorna) btnAggiorna.disabled = true;
-        if (!this.misure.length) this.mostraEsito('Caricamento del catalogo in corso…');
+        if (!this.misure.length) {
+            this.inCaricamento = true;
+            this.mostraEsito('Caricamento del catalogo in corso…');
+        }
         try {
-            const dati = await this.leggi(lettura.signal);
+            const dati = await this.leggi(lettura.signal, automatica);
             this.primaLettura = false;
             if (!lettura.attuale()) return true;
             this.misure = Array.isArray(dati) ? dati : [];
             pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
             this.mostra();
-            this.mostraEsito(messaggioSuccesso);
+            if (!rilettura) this.mostraEsito(messaggioSuccesso);
+            this.inCaricamento = false;
             return true;
         } catch (causa) {
             if (!lettura.attuale()) return true;
-            this.mostraEsito(messaggioCatalogo(causa, messaggioRete('Riprova a caricare il catalogo.')), {
-                errore: true,
-                mostraLogin: causa?.stato === 401,
-                azioneRiprova: () => this.carica()
-            });
+            if (!rilettura) {
+                this.inCaricamento = false;
+                this.mostraEsito(messaggioCatalogo(causa, messaggioRete('Riprova a caricare il catalogo.')), {
+                    errore: true,
+                    mostraLogin: causa?.stato === 401,
+                    azioneRiprova: () => this.carica()
+                });
+            }
+            if (rilancia) throw causa;
             return false;
         } finally {
-            if (lettura.attuale()) {
-                lista.setAttribute('aria-busy', 'false');
-                if (btnAggiorna) btnAggiorna.disabled = false;
-            }
+            if (lettura.attuale()) lista.setAttribute('aria-busy', 'false');
         }
     }
 
@@ -468,21 +486,36 @@ class CatalogoBanco {
         }
     }
 
+    /** La prima lettura parte quando il server segue già la pagina; le altre quando cambia una misura. */
     collega() {
-        this.btnAggiorna?.addEventListener('click', () => this.carica());
         this.formNuova.addEventListener('submit', event => {
             event.preventDefault();
             return this.crea();
         });
-        return this.carica();
+        let prima;
+        const fatta = new Promise(risolvi => { prima = risolvi; });
+        this.segui('catalogo', ({ automatica, rilancia } = {}) => this.carica({ automatica, rilancia }), {
+            primaLettura: async ({ automatica, rilancia } = {}) => {
+                try {
+                    return await this.carica({ automatica, rilancia });
+                } finally {
+                    prima();
+                }
+            }
+        });
+        return fatta;
     }
 }
 
-export function initCatalogoBanco() {
+/**
+ * @param {{segui?: typeof iscrivi, conferma?: Function}} [dipendenze] iscrizione agli aggiornamenti e conferma della
+ *     disattivazione, sostituibili nei test
+ * @returns {Promise<void> | undefined} la prima lettura del catalogo, se la sezione c'è
+ */
+export function initCatalogoBanco(dipendenze = {}) {
     const lista = document.getElementById('catalogo-lista');
     const esitoLista = document.getElementById('catalogo-esito');
-    const btnAggiorna = document.getElementById('catalogo-aggiorna');
     const formNuova = document.getElementById('nuova-misura');
     if (!lista || !esitoLista || !formNuova) return undefined;
-    return new CatalogoBanco({ lista, esitoLista, btnAggiorna, formNuova }).collega();
+    return new CatalogoBanco({ lista, esitoLista, formNuova, ...dipendenze }).collega();
 }

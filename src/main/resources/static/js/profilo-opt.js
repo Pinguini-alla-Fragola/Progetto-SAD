@@ -3,6 +3,7 @@
  * OpenStreetMap, suggeriti mentre si scrive: il testo libero non si salva, così la sede finisce nel punto giusto della
  * mappa del Banco. La foto si carica appena scelta e diventa l'icona dell'OPT sulla mappa.
  */
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
@@ -203,9 +204,15 @@ function blocca(modulo, campi, bloccati) {
 
 /**
  * @param {Document} [doc]
- * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout}} [dipendenze] per i test
+ * Un profilo cambiato altrove (un'altra scheda, un altro dispositivo) si rilegge da solo, ma solo se qui il modulo è
+ * fermo: nessun campo diverso dall'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso. Quello che si
+ * sta scrivendo non si perde mai.
+ *
+ * @param {Document} [doc]
+ * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout, segui?: typeof iscrivi}}
+ *     [dipendenze] per i test
  */
-export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi, annulla } = {}) {
+export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi, annulla, segui = iscrivi } = {}) {
     collegaFotoOpt(doc, chiamata);
     const modulo = doc.getElementById('modulo-profilo-opt');
     if (!modulo) return;
@@ -214,6 +221,8 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
     const invio = modulo.querySelector('button[type="submit"]');
     const campiModificabili = [campoIndirizzo, ...CAMPI_PROFILO.map(nome => modulo.elements.namedItem(nome))];
     let sedeSalvata = campoIndirizzo.value.trim();
+    const valori = () => Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, modulo.elements.namedItem(nome).value]));
+    let salvati = valori();
     const sede = collegaSceltaIndirizzo(campoIndirizzo, modulo.querySelector('[data-suggerimenti]'), {
         cerca: valore => chiamata(`${URL_INDIRIZZI}?testo=${encodeURIComponent(valore)}`, { condividi: false }),
         ...(attendi ? { attendi } : {}),
@@ -242,6 +251,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             sedeSalvata = campoIndirizzo.value;
             sede.ricomincia();
             for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = salvato?.[nome] ?? '';
+            salvati = valori();
             mostraEsito(esito, 'Profilo salvato.');
         } catch (causa) {
             if (Object.keys(causa?.campi ?? {}).length) {
@@ -255,6 +265,21 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             blocca(modulo, campiModificabili, false);
             invio.disabled = false;
         }
+    });
+
+    const fermo = () => !invio.disabled && !modulo.contains?.(doc.activeElement)
+        && campoIndirizzo.value.trim() === sedeSalvata
+        && CAMPI_PROFILO.every(nome => modulo.elements.namedItem(nome).value === salvati[nome]);
+    segui('utenze', async ({ automatica } = {}) => {
+        if (!fermo()) return;
+        const letto = await chiamata(URL_PROFILO, { automatica });
+        // La risposta arriva dopo: se nel frattempo si è cominciato a scrivere, vince quello che si scrive.
+        if (!letto || !fermo()) return;
+        campoIndirizzo.value = letto.sede ?? '';
+        sedeSalvata = campoIndirizzo.value.trim();
+        sede.ricomincia();
+        for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = letto[nome] ?? '';
+        salvati = valori();
     });
 }
 

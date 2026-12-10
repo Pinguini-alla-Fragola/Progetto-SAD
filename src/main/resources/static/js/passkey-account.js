@@ -3,6 +3,7 @@
  * nuovo nome e rimozione. La password resta sempre valida; senza supporto del browser la sezione lo dice e non offre
  * l'aggiunta. Aggiungere e rimuovere chiedono la password dell'account, cambiare nome no.
  */
+import { iscrivi } from './aggiornamenti.js';
 import { collegaOcchio } from './campo-password.js';
 import { el, elSvg } from './dom.js';
 import { mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
@@ -101,7 +102,14 @@ function chiedi(dialogo, { titolo, testo = '', azione, nome = null, password = f
     });
 }
 
-export function collegaPasskeyAccount(sezione) {
+/**
+ * Una passkey aggiunta, rinominata o tolta da un altro dispositivo compare da sola: l'elenco si rilegge senza messaggi,
+ * ma non durante un'operazione o con la finestra aperta, e al Banco solo con le impostazioni aperte.
+ *
+ * @param {Element} sezione
+ * @param {{segui?: typeof iscrivi}} [dipendenze] per i test
+ */
+export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
     const parte = nome => sezione.querySelector(`[data-passkey-${nome}]`);
     const elenco = parte('elenco');
     const vuoto = parte('vuoto');
@@ -117,6 +125,7 @@ export function collegaPasskeyAccount(sezione) {
     let occupato = true;
     /** Pulsante «Rinomina» di ogni passkey nell'elenco attuale, per tornarci dopo il nuovo nome. */
     let pulsantiRinomina = new Map();
+    let letto = false;
 
     async function rinomina(passkey, pulsante) {
         if (occupato) return;
@@ -170,14 +179,18 @@ export function collegaPasskeyAccount(sezione) {
      * Rilegge l'elenco. Un'operazione riuscita si vede nell'elenco stesso e non ha messaggio: il testo di
      * {@code riuscita} compare solo se l'elenco non si rilegge, per dire che l'operazione è comunque avvenuta.
      */
-    async function carica(riuscita = '') {
+    async function carica(riuscita = '', { automatica = false } = {}) {
         elenco.setAttribute('aria-busy', 'true');
         try {
-            const voci = await elencoPasskey();
+            const voci = await elencoPasskey({ automatica });
+            // Un'operazione cominciata mentre arrivava la rilettura automatica rilegge l'elenco da sé alla fine.
+            if (automatica && (occupato || dialogo.open)) return;
             pulsantiRinomina = new Map();
             elenco.replaceChildren(...voci.map(riga));
             vuoto.hidden = voci.length > 0;
+            letto = true;
         } catch (causa) {
+            if (automatica) return;
             mostraEsito(esito, `${riuscita} Elenco non aggiornato. ${causa.message}`.trim(),
                 { errore: true, mostraLogin: causa?.stato === 401 });
         } finally {
@@ -229,6 +242,11 @@ export function collegaPasskeyAccount(sezione) {
         }
     });
 
+    segui('utenze', ({ automatica } = {}) => {
+        const visibile = !sezione.closest('[hidden]');
+        if (!letto || occupato || dialogo.open || !visibile) return undefined;
+        return carica('', { automatica });
+    });
     aggiungi.disabled = true;
     if (!passkeySupportate('create')) mostraEsito(esito, NON_SUPPORTATE);
     return leggiQuandoSbloccate(sezione, carica).finally(() => {
