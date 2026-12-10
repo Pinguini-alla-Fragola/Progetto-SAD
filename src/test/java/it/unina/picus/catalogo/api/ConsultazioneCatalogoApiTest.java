@@ -11,8 +11,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 @DisplayName("Letture in blocco predefinite della consultazione del Catalogo")
 class ConsultazioneCatalogoApiTest {
 
@@ -58,8 +60,8 @@ class ConsultazioneCatalogoApiTest {
         Map<Long, Misura> trovate = catalogo.cercaMisure(Arrays.asList(1L, 2L, null, 1L, 99L));
 
         assertThat(trovate).containsOnlyKeys(1L, 2L);
-        assertThat(trovate.get(2L).attiva()).isFalse();
-        assertThat(letture).containsExactly(1L, 2L, 99L);
+        assertThat(trovate.get(2L).attiva()).as("la misura 2 non è più attiva ma si legge").isFalse();
+        assertThat(letture).as("una lettura per identificativo distinto").containsExactly(1L, 2L, 99L);
     }
 
     @Test
@@ -69,6 +71,6 @@ class ConsultazioneCatalogoApiTest {
 
         assertThat(trovati).containsOnlyKeys("napoli");
         assertThat(trovati.get("napoli").nome()).isEqualTo("NAPOLI");
-        assertThat(letture).containsExactly("napoli", "ignoto");
+        assertThat(letture).as("una lettura per codice distinto").containsExactly("napoli", "ignoto");
     }
 }

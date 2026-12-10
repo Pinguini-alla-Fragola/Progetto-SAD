@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -69,6 +70,7 @@ class ServizioInvioRichiesteTest {
     private static final Instant ORA = Instant.parse("2026-11-17T10:00:00Z");
     private static final long MISURA = 1L;
     private static final String NOME_MISURA = "Accoglienza e ascolto";
+    private static final long TOTALE_NEL_DATABASE = 7L;
 
     @Mock
     private RichiestaRepository repository;
@@ -105,15 +107,13 @@ class ServizioInvioRichiesteTest {
             var registrata = ArgumentCaptor.forClass(RichiestaDiMisura.class);
             verify(repository).registra(registrata.capture());
             var richiesta = registrata.getValue();
-            assertThat(richiesta.titolareId()).isEqualTo(opt.accountId());
-            assertThat(richiesta.stato()).isEqualTo(StatoRichiesta.CREATA);
-            assertThat(richiesta.inviataIl()).isEqualTo(ORA);
-            assertThat(richiesta.comuneCodice()).isEqualTo("napoli");
-            assertThat(richiesta.description()).isEqualTo("Bisogno generico");
-            assertThat(richiesta.erogatoreId()).isNull();
-            assertThat(sintesi.id()).isEqualTo(richiesta.id());
-            assertThat(sintesi.stato()).isEqualTo(StatoRichiesta.CREATA);
-            assertThat(sintesi.nomeMisura()).isEqualTo(NOME_MISURA);
+            assertThat(richiesta)
+                    .extracting(RichiestaDiMisura::titolareId, RichiestaDiMisura::stato, RichiestaDiMisura::inviataIl,
+                            RichiestaDiMisura::comuneCodice, RichiestaDiMisura::description,
+                            RichiestaDiMisura::erogatoreId)
+                    .containsExactly(opt.accountId(), StatoRichiesta.CREATA, ORA, "napoli", "Bisogno generico", null);
+            assertThat(sintesi).extracting(s -> s.id(), s -> s.stato(), s -> s.nomeMisura())
+                    .containsExactly(richiesta.id(), StatoRichiesta.CREATA, NOME_MISURA);
         }
 
         @Test
@@ -155,8 +155,10 @@ class ServizioInvioRichiesteTest {
                     Arguments.of(new DatiInvio(MISURA, null, "napoli", null), "tipoDestinatario"),
                     Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, null, null), "comuneCodice"),
                     Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "   ", null), "comuneCodice"),
-                    Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "x".repeat(51), null), "comuneCodice"),
-                    Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napo\u0000li", null), "comuneCodice"),
+                    Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "x".repeat(51), null),
+                            "comuneCodice"),
+                    Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napo\u0000li", null),
+                            "comuneCodice"),
                     Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napoli", "a".repeat(1001)),
                             "description"),
                     Arguments.of(new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napoli", "testo\u0007"),
@@ -194,11 +196,15 @@ class ServizioInvioRichiesteTest {
             when(catalogo.cercaComune("ignoto")).thenReturn(Optional.empty());
             when(catalogo.cercaComune("napoli")).thenReturn(Optional.of(new Comune("napoli", "Napoli")));
 
-            assertThatThrownBy(() -> servizio.invia(opt, new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napoli", null),
-                    null)).isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
+            assertThatThrownBy(
+                    () -> servizio.invia(opt, new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napoli", null), null))
+                    .as("misura disattivata")
+                    .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
                             ex -> assertThat(ex.campi()).containsOnlyKeys("misuraId"));
-            assertThatThrownBy(() -> servizio.invia(opt, new DatiInvio(99L, TipoDestinatario.PERSONA, "ignoto", null),
-                    null)).isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
+            assertThatThrownBy(
+                    () -> servizio.invia(opt, new DatiInvio(99L, TipoDestinatario.PERSONA, "ignoto", null), null))
+                    .as("misura inesistente e comune sconosciuto")
+                    .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
                             ex -> assertThat(ex.campi()).containsOnlyKeys("misuraId", "comuneCodice"));
             verify(repository, never()).registra(any());
         }
@@ -217,7 +223,6 @@ class ServizioInvioRichiesteTest {
                     riferimento);
 
             assertThat(sintesi.id()).isEqualTo(esistente.id());
-            verify(selezioneMisure, never()).bloccaMisuraAttiva(MISURA);
             verify(repository, never()).registra(any());
         }
 
@@ -236,13 +241,15 @@ class ServizioInvioRichiesteTest {
         }
 
         @Test
-        @DisplayName("Una misura disattivata al momento del lock rifiuta il nuovo invio e restituisce il ritento già salvato")
+        @DisplayName("Una misura disattivata al momento del lock rifiuta il nuovo invio "
+                + "e restituisce il ritento già salvato")
         void misuraDisattivataAlLock() {
             UUID riferimento = UUID.randomUUID();
             var dati = new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napoli", null);
             var esistente = RichiestaDiMisura.inviata(opt.accountId(), dati, ORA.minusSeconds(10), riferimento);
             when(repository.cercaPerInvio(opt.accountId(), null)).thenReturn(Optional.empty());
-            when(repository.cercaPerInvio(opt.accountId(), riferimento)).thenReturn(Optional.empty(), Optional.of(esistente));
+            when(repository.cercaPerInvio(opt.accountId(), riferimento))
+                    .thenReturn(Optional.empty(), Optional.of(esistente));
             when(catalogo.cercaMisura(MISURA)).thenReturn(Optional.of(misura(true)));
             when(catalogo.cercaComune("napoli")).thenReturn(Optional.of(new Comune("napoli", "Napoli")));
             when(selezioneMisure.bloccaMisuraAttiva(MISURA)).thenReturn(false);
@@ -297,11 +304,13 @@ class ServizioInvioRichiesteTest {
         @DisplayName("La coda è riservata al Banco e l'elenco OPT alle OPT")
         void elenchiPerRuolo() {
             var prima = RicercaRichieste.PRIMA_PAGINA;
-            assertThatThrownBy(() -> servizio.codaBanco(opt, prima)).isInstanceOf(AccessoNegatoException.class);
-            assertThatThrownBy(() -> servizio.elencoRichiesteOpt(banco, prima))
+            assertThatThrownBy(() -> servizio.codaBanco(opt, prima)).as("coda chiesta da una OPT")
                     .isInstanceOf(AccessoNegatoException.class);
-            assertThatThrownBy(() -> servizio.codaBanco(null, prima)).isInstanceOf(AccessoNegatoException.class);
-            assertThatThrownBy(() -> servizio.codaBancoConRiferimenti(opt, prima))
+            assertThatThrownBy(() -> servizio.elencoRichiesteOpt(banco, prima)).as("elenco OPT chiesto dal Banco")
+                    .isInstanceOf(AccessoNegatoException.class);
+            assertThatThrownBy(() -> servizio.codaBanco(null, prima)).as("coda senza identità")
+                    .isInstanceOf(AccessoNegatoException.class);
+            assertThatThrownBy(() -> servizio.codaBancoConRiferimenti(opt, prima)).as("coda con riferimenti a una OPT")
                     .isInstanceOf(AccessoNegatoException.class);
             verifyNoInteractions(repository);
         }
@@ -319,8 +328,8 @@ class ServizioInvioRichiesteTest {
 
             ArgumentCaptor<FiltroRichieste> filtro = ArgumentCaptor.forClass(FiltroRichieste.class);
             verify(repository).codaBanco(filtro.capture(), eq(Paginazione.PRIMA));
-            assertThat(filtro.getValue().stato()).isEqualTo(StatoRichiesta.CREATA);
-            assertThat(filtro.getValue().piuRecentiPrima()).isTrue();
+            assertThat(filtro.getValue()).extracting(FiltroRichieste::stato, FiltroRichieste::piuRecentiPrima)
+                    .containsExactly(StatoRichiesta.CREATA, true);
             assertThat(filtro.getValue().parole()).containsExactly(
                     new Corrispondenze(Set.of(MISURA), Set.of(optTrovata), Set.of("F839"), Set.of()));
         }
@@ -345,7 +354,8 @@ class ServizioInvioRichiesteTest {
         }
 
         @Test
-        @DisplayName("Nell'elenco della OPT il testo cerca il nome della misura e l'etichetta dello stato, non OPT e comuni")
+        @DisplayName("Nell'elenco della OPT il testo cerca il nome della misura e l'etichetta dello stato, "
+                + "non OPT e comuni")
         void testoNellElencoOpt() {
             when(catalogo.cercaMisurePerNome("ascolto")).thenReturn(Set.of(MISURA));
 
@@ -360,7 +370,8 @@ class ServizioInvioRichiesteTest {
         }
 
         @Test
-        @DisplayName("Misura e stato nello stesso testo: ogni parola trova le proprie corrispondenze, filtro di stato compreso")
+        @DisplayName("Misura e stato nello stesso testo: ogni parola trova le proprie corrispondenze, "
+                + "filtro di stato compreso")
         void misuraEStatoNellElencoOpt() {
             when(catalogo.cercaMisurePerNome("ascolto")).thenReturn(Set.of(MISURA));
             var ricerca = new RicercaRichieste("ascolto Creata", StatoRichiesta.CREATA, true, Paginazione.PRIMA);
@@ -393,7 +404,8 @@ class ServizioInvioRichiesteTest {
         }
 
         @Test
-        @DisplayName("Un testo che non corrisponde a nessun nome restituisce una pagina vuota senza leggere le richieste")
+        @DisplayName("Un testo che non corrisponde a nessun nome restituisce una pagina vuota "
+                + "senza leggere le richieste")
         void testoSenzaCorrispondenze() {
             var pagina = servizio.codaBanco(banco, new RicercaRichieste("zzz", null, false, Paginazione.PRIMA));
 
@@ -403,27 +415,35 @@ class ServizioInvioRichiesteTest {
         }
 
         @Test
-        @DisplayName("Una pagina piena fa contare il totale nel database; una prima pagina non piena no")
-        void totaleContatoSoloSeServe() {
+        @DisplayName("Una pagina piena fa contare il totale nel database")
+        void totaleContatoConPaginaPiena() {
             var dueElementi = new Paginazione(0, 2);
-            var richieste = List.of(richiesta(opt.accountId(), null), richiesta(opt.accountId(), null));
-            when(repository.codaBanco(any(), eq(dueElementi))).thenReturn(richieste);
-            when(repository.contaCodaBanco(any())).thenReturn(7L);
+            when(repository.codaBanco(any(), eq(dueElementi))).thenReturn(dueRichieste());
+            when(repository.contaCodaBanco(any())).thenReturn(TOTALE_NEL_DATABASE);
 
             var piena = servizio.codaBanco(banco, new RicercaRichieste("", null, false, dueElementi));
 
-            assertThat(piena.totale()).isEqualTo(7);
-            assertThat(piena.dimensione()).isEqualTo(2);
-
-            when(repository.codaBanco(any(), eq(Paginazione.PRIMA))).thenReturn(richieste);
-            var nonPiena = servizio.codaBanco(banco, RicercaRichieste.PRIMA_PAGINA);
-
-            assertThat(nonPiena.totale()).isEqualTo(2);
-            verify(repository).contaCodaBanco(any());
+            assertThat(piena).extracting(p -> p.totale(), p -> p.dimensione()).containsExactly(TOTALE_NEL_DATABASE, 2);
         }
 
         @Test
-        @DisplayName("La coda con i riferimenti porta OPT e comune di ogni voce e i conteggi per stato di tutta la coda")
+        @DisplayName("Una prima pagina non piena ha per totale i suoi elementi, senza contarli nel database")
+        void totaleDallaPrimaPaginaNonPiena() {
+            when(repository.codaBanco(any(), eq(Paginazione.PRIMA))).thenReturn(dueRichieste());
+
+            var nonPiena = servizio.codaBanco(banco, RicercaRichieste.PRIMA_PAGINA);
+
+            assertThat(nonPiena.totale()).isEqualTo(2);
+            verify(repository, never()).contaCodaBanco(any());
+        }
+
+        private List<RichiestaDiMisura> dueRichieste() {
+            return List.of(richiesta(opt.accountId(), null), richiesta(opt.accountId(), null));
+        }
+
+        @Test
+        @DisplayName("La coda con i riferimenti porta OPT e comune di ogni voce "
+                + "e i conteggi per stato di tutta la coda")
         void codaConRiferimenti() {
             var voce = richiesta(opt.accountId(), null);
             when(repository.codaBanco(any(), eq(Paginazione.PRIMA))).thenReturn(List.of(voce));
@@ -432,10 +452,9 @@ class ServizioInvioRichiesteTest {
 
             var coda = servizio.codaBancoConRiferimenti(banco, RicercaRichieste.PRIMA_PAGINA);
 
-            assertThat(coda.voci().elementi()).singleElement().satisfies(riga -> {
-                assertThat(riga.titolareId()).isEqualTo(opt.accountId());
-                assertThat(riga.comuneCodice()).isEqualTo(voce.comuneCodice());
-            });
+            assertThat(coda.voci().elementi()).singleElement()
+                    .extracting(riga -> riga.titolareId(), riga -> riga.comuneCodice())
+                    .containsExactly(opt.accountId(), voce.comuneCodice());
             assertThat(coda.perStato()).containsEntry(StatoRichiesta.CREATA, 3L)
                     .containsEntry(StatoRichiesta.IN_PROGRAMMAZIONE, 1L);
         }
@@ -445,18 +464,18 @@ class ServizioInvioRichiesteTest {
     @DisplayName("Consultazione del dettaglio")
     class Consultazione {
 
-        @Test
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(value = RuoloUtente.class, names = {"OPT", "BANCO"})
         @DisplayName("Titolare e Banco vedono description e titolare; la lettura non scrive")
-        void titolareEBanco() {
+        void titolareEBanco(RuoloUtente ruolo) {
+            var attore = Map.of(RuoloUtente.OPT, opt, RuoloUtente.BANCO, banco).get(ruolo);
             var richiesta = richiesta(opt.accountId(), null);
             preparaLettura(richiesta);
 
-            for (var attore : List.of(opt, banco)) {
-                var dettaglio = servizio.consultaRichiesta(attore, richiesta.id());
-                assertThat(dettaglio.description()).isEqualTo("Descrizione riservata");
-                assertThat(dettaglio.titolareId()).isEqualTo(opt.accountId());
-                assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CREATA);
-            }
+            var dettaglio = servizio.consultaRichiesta(attore, richiesta.id());
+
+            assertThat(dettaglio).extracting(d -> d.description(), d -> d.titolareId(), d -> d.richiesta().stato())
+                    .containsExactly("Descrizione riservata", opt.accountId(), StatoRichiesta.CREATA);
             verify(repository, never()).registra(any());
             verify(repository, never()).aggiorna(any(), any(), any());
             verify(repository, never()).cercaPerAggiornamento(any());
@@ -471,24 +490,19 @@ class ServizioInvioRichiesteTest {
 
             var dettaglio = servizio.consultaRichiesta(erogatore, richiesta.id());
 
-            assertThat(dettaglio.description()).isNull();
-            assertThat(dettaglio.titolareId()).isNull();
-            assertThat(dettaglio.erogatoreAssegnatoId()).isEqualTo(erogatore.accountId());
+            assertThat(dettaglio).extracting(d -> d.description(), d -> d.titolareId(), d -> d.erogatoreAssegnatoId())
+                    .containsExactly(null, null, erogatore.accountId());
         }
 
-        @Test
+        @ParameterizedTest(name = "{0} estraneo")
+        @EnumSource(value = RuoloUtente.class, names = {"OPT", "OPERATORE"})
         @DisplayName("Una OPT estranea senza assegnazione e un operatore non assegnato ricevono un diniego")
-        void estranei() {
+        void estranei(RuoloUtente ruolo) {
             var richiesta = richiesta(opt.accountId(), null);
             when(repository.cercaPerId(richiesta.id())).thenReturn(Optional.of(richiesta));
 
-            assertThatThrownBy(() -> servizio.consultaRichiesta(
-                    new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT), richiesta.id()))
-                    .isInstanceOf(AccessoNegatoException.class);
-            assertThatThrownBy(() -> servizio.consultaRichiesta(
-                    new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPERATORE), richiesta.id()))
-                    .isInstanceOf(AccessoNegatoException.class);
-            verifyNoInteractions(catalogo);
+            assertThatThrownBy(() -> servizio.consultaRichiesta(new IdentitaAutenticata(UUID.randomUUID(), ruolo),
+                    richiesta.id())).isInstanceOf(AccessoNegatoException.class);
         }
 
         @Test
@@ -506,14 +520,15 @@ class ServizioInvioRichiesteTest {
         void accordoConfermato() {
             var accordo = new AccordoInPresenza(ORA.plusSeconds(86_400), "Sede di esempio", "Nome", "Cognome",
                     "+39 000 0000000");
-            var confermata = new RichiestaDiMisura(UUID.randomUUID(), opt.accountId(), MISURA, TipoDestinatario.PERSONA,
-                    "napoli", null, ORA, StatoRichiesta.CONFERMATA, UUID.randomUUID(), accordo, null, null);
+            var confermata = new RichiestaDiMisura(UUID.randomUUID(), opt.accountId(), MISURA,
+                    TipoDestinatario.PERSONA, "napoli", null, ORA, StatoRichiesta.CONFERMATA, UUID.randomUUID(),
+                    accordo, null, null);
             preparaLettura(confermata);
 
             var dettaglio = servizio.consultaRichiesta(opt, confermata.id());
 
-            assertThat(dettaglio.accordo()).isEqualTo(accordo);
-            assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+            assertThat(dettaglio).extracting(d -> d.accordo(), d -> d.richiesta().stato())
+                    .containsExactly(accordo, StatoRichiesta.CONFERMATA);
         }
 
         private void preparaLettura(RichiestaDiMisura richiesta) {

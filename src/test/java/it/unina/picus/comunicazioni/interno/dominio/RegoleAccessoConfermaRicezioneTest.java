@@ -20,7 +20,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Test della regola sui ruoli usata dalla conferma. L'appartenenza alla singola comunicazione
  * è verificata dalla porta dei riscontri e dai test di integrazione.
  */
-@Tag("issue-145")
 @DisplayName("#145 Regola di accesso alla conferma di ricezione")
 @Tag("unit")
 class RegoleAccessoConfermaRicezioneTest {
@@ -50,7 +49,7 @@ class RegoleAccessoConfermaRicezioneTest {
                 new IdentitaAutenticata(ACCOUNT, null));
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "Identità incompleta {0}: diniego")
     @MethodSource("identitaIncomplete")
     void negaLeIdentitaIncomplete(IdentitaAutenticata attore) {
         assertThatThrownBy(() -> RegoleAccessoComunicazione.verificaPossibileDestinatario(attore))

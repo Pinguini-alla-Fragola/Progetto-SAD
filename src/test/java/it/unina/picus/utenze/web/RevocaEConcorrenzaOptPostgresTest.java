@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -61,7 +62,8 @@ import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoR
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
 
 @DisplayName("Registrazione, reinvio e revoca concorrente OPT e Operatore su PostgreSQL (#26, #30, #44)")
-class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RevocaEConcorrenzaOptPostgresTest {
 
     private static final String PASSWORD_TEST = "Password-Test-123";
     private static final Pattern PATTERN_ACCOUNT_ID = Pattern.compile("\"accountId\"\\s*:\\s*\"([^\"]+)\"");

@@ -11,13 +11,17 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -58,7 +62,11 @@ class FileExcelMonitoraggioTest {
     private static final String FOGLIO = "xl/worksheets/sheet1.xml";
     private static final Pattern CELLA = Pattern.compile(
             "<c r=\"([A-Z]{1,3}[0-9]{1,7})\"([^>]*?)(?:/>|>(.*?)</c>)", Pattern.DOTALL);
+    private static final String MODELLO_OPERATORE = "/modelli/monitoraggio/scheda-operatore.xlsx";
+    /** Prima riga delle caselle dei livelli nella scheda di un operatore. */
+    private static final int PRIMA_RIGA_LIVELLI = 34;
     private static final Trimestre TERZO = new Trimestre(2026, 3);
+    private static final LocalDate NATO_NEL_1985 = LocalDate.of(1985, 8, 1);
     private static final Attivita ATTIVITA = new Attivita(new Nuclei(24, 9, 3), new Destinatari(31, 27),
             new FasceEta(12, 9, 29, 8), new DiCui(4, 6, 9, 2));
 
@@ -70,7 +78,7 @@ class FileExcelMonitoraggioTest {
     }
 
     private static Scheda operatore(String luogo, String ore) {
-        Inquadramento inquadramento = new Inquadramento(luogo, LocalDate.of(1985, 8, 1),
+        Inquadramento inquadramento = new Inquadramento(luogo, NATO_NEL_1985,
                 TipologiaOperatore.ASSISTENTE_SOCIALE, TipologiaContratto.PART_TIME_INDETERMINATO, Livello.D1,
                 new BigDecimal("18.40"));
         return scheda(TipoScheda.OPERATORE, new Anagrafica("Marco", "Esposito", "SPSMRC85M01F839K"),
@@ -82,11 +90,8 @@ class FileExcelMonitoraggioTest {
     void schedaOperatore() {
         Map<String, String> celle = celle(excel.schedaOperatore(operatore("Napoli", "126.50")));
 
-        assertThat(testo(celle, "B3")).isEqualTo("Marco");
-        assertThat(testo(celle, "B4")).isEqualTo("Esposito");
-        assertThat(testo(celle, "B5")).isEqualTo("Napoli");
-        assertThat(testo(celle, "B6")).isEqualTo("01/08/1985");
-        assertThat(testo(celle, "B7")).isEqualTo("SPSMRC85M01F839K");
+        assertThat(testi(celle, "B3", "B4", "B5", "B6", "B7")).as("anagrafica")
+                .containsExactly("Marco", "Esposito", "Napoli", "01/08/1985", "SPSMRC85M01F839K");
         assertThat(testo(celle, "B12")).as("assistente sociale").isEqualTo("X");
         assertThat(celle.get("B14")).as("psicologo").isEqualTo("<c r=\"B14\" s=\"15\"/>");
         assertThat(testo(celle, "B23")).as("part time indeterminato").isEqualTo("X");
@@ -95,12 +100,9 @@ class FileExcelMonitoraggioTest {
         assertThat(celle.get("B45")).as("ore con decimali: stile a due decimali")
                 .isEqualTo("<c r=\"B45\" s=\"21\"><v>126.5</v></c>");
         assertThat(testo(celle, "B48")).isEqualTo("LUGLIO - AGOSTO - SETTEMBRE 2026");
-        assertThat(numero(celle, "B51")).as("nuclei incontrati").isEqualTo("24");
-        assertThat(numero(celle, "B53")).as("destinatari finali").isEqualTo("58");
-        assertThat(numero(celle, "B55")).as("donne").isEqualTo("31");
-        assertThat(numero(celle, "B62")).as("minori").isEqualTo("12");
-        assertThat(numero(celle, "B79")).as("senza dimora").isEqualTo("2");
-        assertThat(numero(celle, "B82")).as("nuclei verso servizi pubblici").isEqualTo("9");
+        assertThat(numeri(celle, "B51", "B53", "B55", "B62", "B79", "B82"))
+                .as("nuclei incontrati, destinatari finali, donne, minori, senza dimora, nuclei verso servizi pubblici")
+                .containsExactly("24", "58", "31", "12", "2", "9");
         assertThat(celle.get("B59")).as("formula del modello con il risultato")
                 .isEqualTo("<c r=\"B59\" s=\"8\"><f>SUM(B55:B57)</f><v>58</v></c>");
         assertThat(celle.get("B70")).isEqualTo("<c r=\"B70\" s=\"8\"><f>SUM(B62:B68)</f><v>58</v></c>");
@@ -109,7 +111,7 @@ class FileExcelMonitoraggioTest {
     @Test
     @DisplayName("Ore intere con lo stile del modello; senza livello nessuna X tra i livelli")
     void oreIntereESenzaLivello() {
-        Inquadramento collaborazione = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1),
+        Inquadramento collaborazione = new Inquadramento("Napoli", NATO_NEL_1985,
                 TipologiaOperatore.PSICOLOGO, TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
         Scheda scheda = scheda(TipoScheda.OPERATORE, new Anagrafica("Anna", "Russo", "RSSNNA90A41F839X"),
                 new DatiScheda(collaborazione, new BigDecimal("40.00"), ATTIVITA));
@@ -119,9 +121,9 @@ class FileExcelMonitoraggioTest {
         assertThat(celle.get("B45")).isEqualTo("<c r=\"B45\" s=\"8\"><v>40</v></c>");
         assertThat(testo(celle, "B14")).isEqualTo("X");
         assertThat(testo(celle, "B26")).as("co.co.co.").isEqualTo("X");
-        for (int riga = 34; riga < 34 + Livello.values().length; riga++) {
-            assertThat(celle.get("B" + riga)).doesNotContain("<is>");
-        }
+        assertThat(IntStream.range(PRIMA_RIGA_LIVELLI, PRIMA_RIGA_LIVELLI + Livello.values().length)
+                .mapToObj(riga -> celle.get("B" + riga))).as("nessuna X tra i livelli")
+                .allSatisfy(cella -> assertThat(cella).doesNotContain("<is>"));
     }
 
     @Test
@@ -138,14 +140,12 @@ class FileExcelMonitoraggioTest {
     void restoDelModello() {
         byte[] file = excel.schedaOperatore(operatore("Napoli", "126.50"));
         Map<String, byte[]> parti = parti(new ByteArrayInputStream(file));
-        Map<String, byte[]> modello = parti(getClass().getResourceAsStream("/modelli/monitoraggio/scheda-operatore.xlsx"));
+        Map<String, byte[]> modello = parti(getClass().getResourceAsStream(MODELLO_OPERATORE));
 
         assertThat(parti.keySet()).containsExactlyElementsOf(modello.keySet());
-        modello.forEach((nome, contenuto) -> {
-            if (!FOGLIO.equals(nome)) {
-                assertThat(parti.get(nome)).as(nome).isEqualTo(contenuto);
-            }
-        });
+        parti.remove(FOGLIO);
+        modello.remove(FOGLIO);
+        assertThat(parti).as("parti diverse dal foglio dei dati").usingRecursiveComparison().isEqualTo(modello);
         assertThat(excel.schedaOperatore(operatore("Napoli", "126.50"))).isEqualTo(file);
     }
 
@@ -167,12 +167,8 @@ class FileExcelMonitoraggioTest {
     @Test
     @DisplayName("I totali hanno operatori, OPT e la loro somma, più ore e costo per tipologia")
     void totali() {
-        Map<Voce, Long> operatori = new HashMap<>();
-        Map<Voce, Long> opt = new HashMap<>();
-        for (Voce voce : Voce.values()) {
-            operatori.put(voce, (long) voce.di(ATTIVITA));
-            opt.put(voce, 1L);
-        }
+        Map<Voce, Long> operatori = perVoce(voce -> voce.di(ATTIVITA));
+        Map<Voce, Long> opt = perVoce(voce -> 1L);
         TotaliTrimestre somme = new TotaliTrimestre(
                 Map.of(TipoScheda.OPERATORE, new Somme(1, operatori), TipoScheda.OPT, new Somme(2, opt)),
                 List.of(new OreTipologia(TipologiaOperatore.ASSISTENTE_SOCIALE, 1, new BigDecimal("126.50"),
@@ -181,12 +177,10 @@ class FileExcelMonitoraggioTest {
         Map<String, String> celle = celle(excel.totali(TERZO, somme));
 
         assertThat(testo(celle, "B3")).isEqualTo("LUGLIO - AGOSTO - SETTEMBRE 2026");
-        assertThat(List.of(numero(celle, "B6"), numero(celle, "C6"), numero(celle, "D6")))
-                .containsExactly("1", "2", "3");
-        assertThat(List.of(numero(celle, "B8"), numero(celle, "C8"), numero(celle, "D8")))
-                .containsExactly("24", "1", "25");
+        assertThat(numeri(celle, "B6", "C6", "D6")).as("schede").containsExactly("1", "2", "3");
+        assertThat(numeri(celle, "B8", "C8", "D8")).as("nuclei incontrati").containsExactly("24", "1", "25");
         assertThat(celle.get("D16")).isEqualTo("<c r=\"D16\" s=\"8\"><f>SUM(D12:D14)</f><v>60</v></c>");
-        assertThat(List.of(numero(celle, "B46"), numero(celle, "C46"), numero(celle, "D46")))
+        assertThat(numeri(celle, "B46", "C46", "D46")).as("assistenti sociali: schede, ore e costo")
                 .containsExactly("1", "126.5", "2327.6");
         assertThat(numero(celle, "B47")).as("tipologia senza schede").isEqualTo("0");
         assertThat(celle.get("D49")).isEqualTo("<c r=\"D49\" s=\"18\"><f>SUM(D46:D48)</f><v>2327.6</v></c>");
@@ -211,6 +205,18 @@ class FileExcelMonitoraggioTest {
             celle.put(cella.group(1), cella.group());
         }
         return celle;
+    }
+
+    private static Map<Voce, Long> perVoce(ToLongFunction<Voce> valore) {
+        return Arrays.stream(Voce.values()).collect(Collectors.toMap(voce -> voce, valore::applyAsLong));
+    }
+
+    private static List<String> testi(Map<String, String> celle, String... riferimenti) {
+        return Arrays.stream(riferimenti).map(riferimento -> testo(celle, riferimento)).toList();
+    }
+
+    private static List<String> numeri(Map<String, String> celle, String... riferimenti) {
+        return Arrays.stream(riferimenti).map(riferimento -> numero(celle, riferimento)).toList();
     }
 
     private static String testo(Map<String, String> celle, String riferimento) {

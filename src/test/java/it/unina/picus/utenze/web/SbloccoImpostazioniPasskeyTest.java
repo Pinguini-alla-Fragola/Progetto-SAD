@@ -1,9 +1,7 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -21,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -63,15 +63,30 @@ class SbloccoImpostazioniPasskeyTest {
     }
 
     @Test
-    @DisplayName("Lo stato offre la passkey solo con protezione attiva e una passkey dell'account")
+    @DisplayName("Lo stato offre la passkey con protezione attiva e una passkey dell'account")
     void passkeyNelloStato() {
         when(passkey.disponibile(BANCO)).thenReturn(true);
         accediCome(BANCO.toString());
 
-        assertTrue(sblocco(PASSWORD).stato(richiesta()).passkey());
-        assertFalse(sblocco("").stato(richiesta()).passkey(), "senza protezione non serve sbloccare");
+        assertThat(sblocco(PASSWORD).stato(richiesta()).passkey()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Con la protezione spenta lo stato non offre la passkey: non serve sbloccare")
+    void passkeyNelloStatoSenzaProtezione() {
+        when(passkey.disponibile(BANCO)).thenReturn(true);
+        accediCome(BANCO.toString());
+
+        assertThat(sblocco("").stato(richiesta()).passkey()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Senza una passkey dell'account lo stato non la offre")
+    void passkeyNelloStatoSenzaPasskey() {
         when(passkey.disponibile(BANCO)).thenReturn(false);
-        assertFalse(sblocco(PASSWORD).stato(richiesta()).passkey());
+        accediCome(BANCO.toString());
+
+        assertThat(sblocco(PASSWORD).stato(richiesta()).passkey()).isFalse();
     }
 
     @Test
@@ -79,7 +94,7 @@ class SbloccoImpostazioniPasskeyTest {
     void nomeNonValido() {
         accediCome("non-un-identificativo");
 
-        assertFalse(sblocco(PASSWORD).stato(richiesta()).passkey());
+        assertThat(sblocco(PASSWORD).stato(richiesta()).passkey()).isFalse();
         verifyNoInteractions(passkey);
     }
 
@@ -89,63 +104,81 @@ class SbloccoImpostazioniPasskeyTest {
         var controller = controller("");
         var banco = new IdentitaAutenticata(BANCO, RuoloUtente.BANCO);
 
-        assertThrows(SbloccoImpostazioniController.ProtezioneSpentaException.class,
-                () -> controller.opzioniPasskey(banco, richiesta()));
-        assertThrows(SbloccoImpostazioniController.ProtezioneSpentaException.class,
-                () -> controller.conPasskey(banco, risposta(), richiesta()));
+        assertThatThrownBy(() -> controller.opzioniPasskey(banco, richiesta())).as("opzioni")
+                .isInstanceOf(SbloccoImpostazioniController.ProtezioneSpentaException.class);
+        assertThatThrownBy(() -> controller.conPasskey(banco, risposta(), richiesta())).as("conferma")
+                .isInstanceOf(SbloccoImpostazioniController.ProtezioneSpentaException.class);
         verifyNoInteractions(passkey);
     }
 
     @Test
-    @DisplayName("Account senza passkey: 409; ogni altro rifiuto: 400 sul campo passkey, con lo stesso testo")
-    void rifiutiTradotti() {
-        var controller = controller(PASSWORD);
+    @DisplayName("Account senza passkey: 409 con il suo messaggio")
+    void accountSenzaPasskey() {
+        var senza = controller(PASSWORD).passkeyNonRiuscita(new PasskeyException(Motivo.NON_TROVATA));
 
-        var senza = controller.passkeyNonRiuscita(new PasskeyException(Motivo.NON_TROVATA));
-        assertEquals(HttpStatus.CONFLICT, senza.getStatusCode());
-        assertEquals(SbloccoImpostazioniController.MESSAGGIO_SENZA_PASSKEY, corpo(senza).messaggio());
+        assertThat(senza.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(corpo(senza).messaggio()).isEqualTo(SbloccoImpostazioniController.MESSAGGIO_SENZA_PASSKEY);
+    }
 
-        for (Motivo motivo : List.of(Motivo.ACCESSO_NON_RIUSCITO, Motivo.SFIDA_NON_VALIDA)) {
-            var rifiuto = controller.passkeyNonRiuscita(new PasskeyException(motivo));
-            assertEquals(HttpStatus.BAD_REQUEST, rifiuto.getStatusCode());
-            assertEquals(Map.of("passkey", SbloccoImpostazioniController.MESSAGGIO_PASSKEY_NON_RICONOSCIUTA),
-                    corpo(rifiuto).campi());
-        }
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Motivo.class, names = {"ACCESSO_NON_RIUSCITO", "SFIDA_NON_VALIDA"})
+    @DisplayName("Ogni altro rifiuto: 400 sul campo passkey, con lo stesso testo")
+    void rifiutiTradotti(Motivo motivo) {
+        var rifiuto = controller(PASSWORD).passkeyNonRiuscita(new PasskeyException(motivo));
+
+        assertThat(rifiuto.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(corpo(rifiuto).campi()).containsExactly(
+                Map.entry("passkey", SbloccoImpostazioniController.MESSAGGIO_PASSKEY_NON_RICONOSCIUTA));
     }
 
     @Test
-    @DisplayName("La passkey giusta dà la chiave dell'apertura; il rifiuto del servizio lascia bloccato")
+    @DisplayName("La passkey giusta dà la chiave dell'apertura, che serve a ogni richiesta")
     void sbloccoConPasskey() {
         var sblocco = sblocco(PASSWORD);
-        var controller = new SbloccoImpostazioniController(sblocco, new PasswordImpostazioni(encoder, PASSWORD),
-                passkey, new LimitatoreAccessi(OROLOGIO));
+        var controller = controllerCon(sblocco);
         var banco = new IdentitaAutenticata(BANCO, RuoloUtente.BANCO);
         accediCome(BANCO.toString());
         var sessione = new MockHttpSession();
         when(passkey.avviaConferma(banco)).thenReturn(new SfidaPasskey(
                 "{\"publicKey\":{}}", "{}", BANCO, null, OROLOGIO.instant().plusSeconds(60)));
 
-        assertEquals("{\"publicKey\":{}}", controller.opzioniPasskey(banco, richiesta(sessione)).getBody());
+        assertThat(controller.opzioniPasskey(banco, richiesta(sessione)).getBody()).isEqualTo("{\"publicKey\":{}}");
         String chiave = controller.conPasskey(banco, risposta(), richiesta(sessione)).chiave();
-        assertTrue(sblocco.consente(conChiave(sessione, chiave)));
-        assertFalse(sblocco.consente(richiesta(sessione)), "senza la chiave la sessione resta bloccata");
+        assertThat(sblocco.consente(conChiave(sessione, chiave))).as("con la chiave").isTrue();
+        assertThat(sblocco.consente(richiesta(sessione))).as("senza la chiave la sessione resta bloccata").isFalse();
+    }
 
+    @Test
+    @DisplayName("Il rifiuto del servizio delle passkey lascia bloccato")
+    void passkeyRifiutata() {
+        var sblocco = sblocco(PASSWORD);
+        var controller = controllerCon(sblocco);
+        var banco = new IdentitaAutenticata(BANCO, RuoloUtente.BANCO);
+        accediCome(BANCO.toString());
+        when(passkey.avviaConferma(banco)).thenReturn(new SfidaPasskey(
+                "{\"publicKey\":{}}", "{}", BANCO, null, OROLOGIO.instant().plusSeconds(60)));
         doThrow(new PasskeyException(Motivo.ACCESSO_NON_RIUSCITO)).when(passkey)
                 .concludiConferma(any(), any(), any());
-        var altra = new MockHttpSession();
-        controller.opzioniPasskey(banco, richiesta(altra));
-        assertThrows(PasskeyException.class,
-                () -> controller.conPasskey(banco, risposta(), richiesta(altra)));
-        assertFalse(sblocco.consente(richiesta(altra)));
+        var sessione = new MockHttpSession();
+        controller.opzioniPasskey(banco, richiesta(sessione));
+
+        assertThatThrownBy(() -> controller.conPasskey(banco, risposta(), richiesta(sessione)))
+                .isInstanceOf(PasskeyException.class);
+        assertThat(sblocco.consente(richiesta(sessione))).isFalse();
     }
 
     private SbloccoImpostazioniBanco sblocco(String password) {
-        return new SbloccoImpostazioniBanco(new PasswordImpostazioni(encoder, password), passkey);
+        return new SbloccoImpostazioniBanco(impostazioni(password), passkey);
     }
 
     private SbloccoImpostazioniController controller(String password) {
-        PasswordImpostazioni impostazioni = new PasswordImpostazioni(encoder, password);
+        PasswordImpostazioni impostazioni = impostazioni(password);
         return new SbloccoImpostazioniController(sblocco(password), impostazioni, passkey,
+                new LimitatoreAccessi(OROLOGIO));
+    }
+
+    private SbloccoImpostazioniController controllerCon(SbloccoImpostazioniBanco sblocco) {
+        return new SbloccoImpostazioniController(sblocco, impostazioni(PASSWORD), passkey,
                 new LimitatoreAccessi(OROLOGIO));
     }
 
@@ -176,5 +209,10 @@ class SbloccoImpostazioniPasskeyTest {
     private static void accediCome(String account) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 account, null, List.of(new SimpleGrantedAuthority("ROLE_BANCO"))));
+    }
+
+    /** Senza password la protezione è spenta per scelta esplicita, come nei profili demo e mailpit. */
+    private PasswordImpostazioni impostazioni(String password) {
+        return new PasswordImpostazioni(encoder, password, password.isEmpty() ? "spenta" : "attiva");
     }
 }

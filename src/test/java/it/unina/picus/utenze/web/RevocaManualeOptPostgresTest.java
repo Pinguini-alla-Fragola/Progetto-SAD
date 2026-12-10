@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -37,7 +38,6 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -64,7 +64,8 @@ Ogni test usa email e codici struttura unici e azzera il limitatore dei login, c
 dipendono dall'ordine. La classe non aggiunge @MockitoBean: riusa il contesto condiviso della suite.
 */
 @DisplayName("Revoca manuale dell'utenza di una OPT su PostgreSQL (#26)")
-class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RevocaManualeOptPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-26";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-26";
@@ -316,52 +317,51 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("La OPT revocata resta nell'elenco Account del Banco, con il suo identificativo e stato REVOCATO")
+    @DisplayName("La OPT revocata resta tra le organizzazioni del Banco, con il suo identificativo e stato REVOCATO")
     void optRevocataResta_nellElencoAccountDelBanco() throws Exception {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
+        // La scelta della OPT nelle offerte legge la rubrica: la dashboard non porta più l'elenco completo.
+        mvc.perform(get("/api/utenze/rubrica").param("ruolo", "OPT").param("dimensione", "100")
+                        .session(sessioneBanco))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + opt.id() + "')].stato").value("REVOCATO"));
         MvcResult pagina = mvc.perform(get("/banco/dashboard").session(sessioneBanco))
                 .andExpect(status().isOk())
                 .andReturn();
-
-        @SuppressWarnings("unchecked")
-        List<AccountAmministrativo> elenco =
-                (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("optElenco");
-        AccountAmministrativo voce = elenco.stream()
-                .filter(a -> a.id().equals(opt.id()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("OPT revocata assente dall'elenco Account"));
-        assertEquals("REVOCATO", voce.stato().name());
-        assertEquals(opt.email(), voce.email());
+        assertFalse(pagina.getModelAndView().getModel().containsKey("optElenco"),
+                "la dashboard non legge tutte le OPT");
     }
 
     @Test
-    @DisplayName("Il frammento Account del Banco riporta la OPT revocata con la conservazione del profilo")
-    void frammentoAccount_mostraLaOptRevocata() throws Exception {
+    @DisplayName("L'elenco Account del Banco riporta la OPT revocata con la conservazione del profilo")
+    void elencoAccount_mostraLaOptRevocata() throws Exception {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
         // L'elenco mostra una pagina alla volta: la OPT si cerca per email su tutti gli account.
-        String html = mvc.perform(get("/banco/dashboard/account").param("testo", opt.email()).session(sessioneBanco))
+        String voce = "$.elementi[?(@.id == '" + opt.id() + "')]";
+        mvc.perform(get("/api/utenze/account").param("testo", opt.email()).session(sessioneBanco))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-
-        assertTrue(html.startsWith("<div class=\"picus-list\" id=\"account\""), "atteso il solo elenco Account");
-        int riga = html.indexOf("data-id=\"" + opt.id() + "\"");
-        assertTrue(riga >= 0, "OPT revocata assente dal frammento");
-        String dati = html.substring(riga, html.indexOf('>', riga));
-        assertTrue(dati.contains("data-stato=\"REVOCATO\""));
-        assertTrue(dati.contains("data-conservato-fino=\""), "il dettaglio dice fino a quando resta il profilo");
-        assertFalse(html.contains("id=\"nuova-opt\""), "il frammento non deve includere il resto della pagina");
+                .andExpect(jsonPath(voce + ".stato").value("REVOCATO"))
+                // Il dettaglio dice fino a quando resta il profilo.
+                .andExpect(jsonPath(voce + ".conservatoFino").isNotEmpty())
+                .andExpect(jsonPath(voce + ".profiloConservato").value(true));
     }
 
     @Test
-    @DisplayName("Il frammento Account del Banco è riservato al Banco")
-    void frammentoAccount_riservatoAlBanco() throws Exception {
+    @DisplayName("L'elenco Account è riservato al Banco e la dashboard non lo scrive più nella pagina")
+    void elencoAccount_riservatoAlBanco() throws Exception {
         Opt opt = optAttiva();
-        mvc.perform(get("/banco/dashboard/account").session(accedi(opt.email())))
+        mvc.perform(get("/api/utenze/account").session(accedi(opt.email())))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/banco/dashboard/account").session(sessioneBanco))
+                .andExpect(status().isNotFound());
+        String dashboard = mvc.perform(get("/banco/dashboard").session(sessioneBanco))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(dashboard.contains("data-id=\"" + opt.id() + "\""), "le righe arrivano dall'API");
     }
 
     //AC4 – revoca negata senza permesso Banco, senza modifiche

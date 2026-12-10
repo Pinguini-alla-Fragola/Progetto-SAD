@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -27,7 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import it.unina.picus.utenze.web.IntegrazionePostgresBase;
 import java.net.URI;
 
 import jakarta.servlet.http.Cookie;
@@ -37,7 +37,8 @@ import jakarta.servlet.http.Cookie;
 Ogni test usa email uniche e azzera il limitatore, così i test non dipendono dall'ordine.
 */
 @DisplayName("Login dal form, logout e pagine HTML su PostgreSQL (#25)")
-class LoginFormELogoutPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class LoginFormELogoutPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final BCryptPasswordEncoder BCRYPT_VELOCE = new BCryptPasswordEncoder(4);

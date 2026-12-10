@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 
@@ -14,13 +16,10 @@ import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 @DisplayName("Filtro sul genere delle comunicazioni")
 class NormalizzatoreFiltroTest {
 
-    @Test
-    @DisplayName("Lo slug della pagina diventa il genere salvato")
-    void slugDelGenere() {
-        assertThat(NormalizzatoreFiltro.normalizza(richiesta("promemoria")).genere())
-                .isEqualTo(GenereComunicazione.PROMEMORIA);
-        assertThat(NormalizzatoreFiltro.normalizza(richiesta("comunicazioni")).genere())
-                .isEqualTo(GenereComunicazione.COMUNICAZIONE);
+    @ParameterizedTest(name = "Lo slug «{0}» della pagina diventa il genere salvato {1}")
+    @CsvSource({"promemoria, PROMEMORIA", "comunicazioni, COMUNICAZIONE"})
+    void slugDelGenere(String slug, GenereComunicazione genere) {
+        assertThat(NormalizzatoreFiltro.normalizza(richiesta(slug)).genere()).isEqualTo(genere);
     }
 
     @Test

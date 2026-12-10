@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -67,6 +68,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -100,7 +102,8 @@ questi test devono fallire.
 @DisplayName("Recupero autonomo della password e nuovo accesso su PostgreSQL (#33, #162)")
 @Import(RecuperoPasswordPostgresTest.PostaEOrologioDiProva.class)
 @TestPropertySource(properties = "picus.utenze.recupero.esecutore.thread=1")
-class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RecuperoPasswordPostgresTest {
 
     private static final String PASSWORD_VECCHIA = "Password-vecchia-1";
     private static final String PASSWORD_NUOVA = "Password-nuova-2026";
@@ -187,6 +190,10 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         assertTrue(messaggio(riuso).contains(INVITO_NUOVA_RICHIESTA));
         assertFalse(linkValido(token));
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+
+        // Il titolare riceve l'avviso del cambio, senza link d'azione
+        assertEquals(List.of(new PostaFinta.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)),
+                posta.avvisiA(account.email()));
     }
 
     @Test
@@ -277,6 +284,8 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                 Arguments.of("solo spazi", "\"            \"", "obbligatoria"),
                 Arguments.of("11 caratteri", "\"Abcdefghi-1\"", "almeno 12 caratteri"),
                 Arguments.of("6 simboli fuori dal piano base (12 unità UTF-16)", "\"😀😀😀😀😀😀\"", "almeno 12 caratteri"),
+                Arguments.of("con il nome dell'account", "\"Utente-di-fiducia-26\"", "non deve contenere il tuo nome"),
+                Arguments.of("con il nome del servizio", "\"la-mia-picus-2026\"", "non deve contenere il tuo nome"),
                 Arguments.of("73 byte ASCII", "\"" + "a".repeat(73) + "\"", "72 byte"),
                 Arguments.of("37 caratteri da 2 byte (74 byte)", "\"" + "è".repeat(37) + "\"", "72 byte"),
                 Arguments.of("numero invece di testo", "123456789012345", "Inserisci la nuova password"),
@@ -565,7 +574,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                     "riprova-verifica", "pulsante-riprova-verifica");
     /** Elementi che recupero.js cerca per id nel modulo di cambio password. */
     private static final List<String> ID_MODULO_CAMBIO =
-            List.of("errore-password", "errore-conferma-password", "nuova-richiesta");
+            List.of("errore-password", "robustezza", "verifica-password", "nuova-richiesta");
     private static final String AVVISO_LINK_NON_VALIDO =
             "Il link di recupero non è valido, è scaduto oppure è già stato utilizzato.";
 
@@ -622,7 +631,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
         assertCaricaLoScript(pagina);
         assertFalse(html.contains(token), "il token non passa dal server con la pagina");
-        assertTrue(testo(pagina).contains("Usa almeno 12 caratteri."));
+        assertTrue(testo(pagina).contains("almeno 12 caratteri"));
         Element modulo = modulo(pagina, "cambio-password");
         assertContiene(modulo, "il modulo #cambio-password", ID_MODULO_CAMBIO);
         assertEquals(1, elementi(modulo, "fieldset").size(), "lo script disattiva il fieldset del modulo");
@@ -905,8 +914,11 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
         record Email(String destinatario, String nome, String token) { }
 
+        record Avviso(String destinatario, AvvisoSicurezza avviso) { }
+
         private final List<Email> inviate = new CopyOnWriteArrayList<>();
         private final List<Email> tentate = new CopyOnWriteArrayList<>();
+        private final List<Avviso> avvisi = new CopyOnWriteArrayList<>();
         private final Set<String> rifiutate = ConcurrentHashMap.newKeySet();
         private final Set<String> sentinelle = ConcurrentHashMap.newKeySet();
 
@@ -928,7 +940,17 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
             }
         }
 
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            avvisi.add(new Avviso(emailDestinatario, avviso));
+        }
+
+        List<Avviso> avvisiA(String indirizzo) {
+            return avvisi.stream().filter(a -> a.destinatario().equals(indirizzo)).toList();
+        }
+
         void azzera() {
+            avvisi.clear();
             inviate.clear();
             tentate.clear();
             rifiutate.clear();

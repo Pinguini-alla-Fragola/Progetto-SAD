@@ -49,7 +49,7 @@ import org.junit.jupiter.api.Tag;
  *
  * <h2>Esecuzione</h2>
  * <p>{@code ./mvnw test -Dtest='*AccessiTest'}; tag JUnit {@code blackbox} e {@code US-28}. Il database
- * di prova è il PostgreSQL 17 di {@link #POSTGRES}, dichiarato qui come nel test della #110: serve
+ * di prova è il PostgreSQL 17 di {@link PostgresqlCondiviso}, dichiarato qui come nel test della #110: serve
  * Docker attivo e i dati di prova non toccano il database di sviluppo.</p>
  */
 @Tag("US-28")

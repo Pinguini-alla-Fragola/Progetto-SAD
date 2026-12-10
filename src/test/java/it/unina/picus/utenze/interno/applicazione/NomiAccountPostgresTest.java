@@ -19,6 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.NomeERuolo;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Test black box di {@link NomiAccountApi#nomiVisualizzati} e {@link NomiAccountApi#comuni} su PostgreSQL (#145,
@@ -65,6 +67,16 @@ class NomiAccountPostgresTest {
     void nomiInBlocco() {
         assertThat(nomiAccount.nomiVisualizzati(Set.of(opt, operatore)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(opt, "OPT Centro Ascolto", operatore, "Operatore Rossi"));
+    }
+
+    @Test
+    @DisplayName("Nome e ruolo insieme, con una sola lettura per il calendario degli appuntamenti")
+    void nomiERuoliInBlocco() {
+        assertThat(nomiAccount.nomiERuoli(Set.of(opt, operatore, UUID.randomUUID())))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        opt, new NomeERuolo("OPT Centro Ascolto", RuoloUtente.OPT),
+                        operatore, new NomeERuolo("Operatore Rossi", RuoloUtente.OPERATORE)));
+        assertThat(nomiAccount.nomiERuoli(Set.of())).isEmpty();
     }
 
     @Test

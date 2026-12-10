@@ -1,7 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.time.Instant;
@@ -16,7 +16,6 @@ import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 
 /** Link dell'accordo a distanza (#120): solo un indirizzo HTTP o HTTPS che si può aprire. */
 @Tag("unit")
-@Tag("issue-120")
 @DisplayName("Validazione del link dell'accordo a distanza")
 class ValidazioneAccordoTest {
 
@@ -27,11 +26,9 @@ class ValidazioneAccordoTest {
     @ValueSource(strings = {"https://meet.example.org:99999/picus", "https://meet.example.org:65536/picus"})
     @DisplayName("Una porta esplicita fuori intervallo è un errore sul campo link")
     void portaFuoriIntervallo(String link) {
-        Throwable errore = catchThrowable(
-                () -> ValidazioneAccordo.valida(new AccordoADistanza(DATA, URI.create(link)), ORA));
-
-        assertThat(errore).isInstanceOf(DatiRichiestaNonValidiException.class);
-        assertThat(((DatiRichiestaNonValidiException) errore).campi()).containsOnlyKeys("link");
+        assertThatThrownBy(() -> ValidazioneAccordo.valida(new AccordoADistanza(DATA, URI.create(link)), ORA))
+                .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
+                        errore -> assertThat(errore.campi()).containsOnlyKeys("link"));
     }
 
     @ParameterizedTest(name = "{0}")

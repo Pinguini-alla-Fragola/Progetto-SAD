@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,7 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import it.unina.picus.utenze.web.IntegrazionePostgresBase;
 
 /*Robustezza del login JSON {@code POST /api/auth/login} (#25, #104) con la catena di sicurezza
 reale e PostgreSQL reale: qualunque corpo o formato non valido produce lo stesso {@code 401}
@@ -36,7 +36,8 @@ che copre gli esiti per ruolo, la revoca, il blocco e il CSRF.
 Ogni test usa email uniche e azzera il limitatore, così i test non dipendono dall'ordine.
 */
 @DisplayName("Robustezza del login JSON su PostgreSQL (#25)")
-class LoginJsonPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class LoginJsonPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";
@@ -168,6 +169,20 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
         assertFalse(autenticata(bloccato));
     }
 
+    @Test
+    @DisplayName("Gli errori da un indirizzo non bloccano il titolare che accede da un altro")
+    void bloccoPerIndirizzo() throws Exception {
+        String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);
+        for (int i = 0; i < LimitatoreAccessi.MAX_FALLIMENTI; i++) {
+            assertErroreGenerico(accediDa("198.51.100.1", email, "x"));
+        }
+
+        assertEquals(429, accediDa("198.51.100.1", email, PASSWORD).getResponse().getStatus());
+        MvcResult titolare = accediDa("203.0.113.7", email, PASSWORD);
+        assertEquals(204, titolare.getResponse().getStatus());
+        assertTrue(autenticata(titolare));
+    }
+
     // bug noti, da riattivare quando saranno corretti
 
     @Test
@@ -201,6 +216,13 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
     private MvcResult accedi(String email, String password) throws Exception {
         return mvc.perform(login().contentType(MediaType.APPLICATION_JSON).content(credenziali(email, password)))
                 .andReturn();
+    }
+
+    private MvcResult accediDa(String indirizzo, String email, String password) throws Exception {
+        return mvc.perform(login().with(r -> {
+            r.setRemoteAddr(indirizzo);
+            return r;
+        }).contentType(MediaType.APPLICATION_JSON).content(credenziali(email, password))).andReturn();
     }
 
     private void assertErroreGenerico(MvcResult esito) throws Exception {

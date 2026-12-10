@@ -5,11 +5,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.ApplicationContext;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Base comune dei test black box della User Story
@@ -60,25 +57,15 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  *
  * <h2>Esecuzione</h2>
  * <p>{@code ./mvnw test -Dgroups=US-55}; tag JUnit {@code blackbox} e {@code US-55}. Il database di prova è il
- * PostgreSQL 17 di {@link #POSTGRES}: serve Docker attivo e i dati di prova non toccano il database di
+ * PostgreSQL 17 di {@link PostgresqlCondiviso}: serve Docker attivo e i dati di prova non toccano il database di
  * sviluppo. MockMvc non applica i limiti multipart di {@code application.yml}: il limite di 5 MB osservato è
  * quello della regola di dominio sugli allegati.</p>
  */
-@SpringBootTest
+@IntegrazionePostgresql
 @Tag("blackbox")
 @Tag("US-55")
 public abstract class ComunicazioniBlackBoxTest {
 
-    /**
-     * PostgreSQL 17 usa e getta, condiviso da tutte le classi della suite e avviato una sola volta.
-     * {@link ServiceConnection} imposta la datasource del contesto.
-     */
-    @ServiceConnection
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17");
-
-    static {
-        POSTGRES.start();
-    }
 
     /** Costruttore per le sottoclassi di test; il contesto Spring è iniettato da JUnit. */
     protected ComunicazioniBlackBoxTest() {

@@ -62,6 +62,7 @@ class RubricaBancoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + op1 + "')].nome").value("Mario Rossi"))
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + op2 + "')].stato").value("REVOCATO"))
+                .andExpect(jsonPath("$.elementi[*].omonimo", contains(true, true)))
                 .andExpect(jsonPath("$.totale").value(2))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
@@ -150,26 +151,39 @@ class RubricaBancoControllerTest {
     }
 
     @Test
-    @DisplayName("La pagina Account del Banco scrive pagina, totale e conteggi di tutti gli account nell'elenco")
-    void paginaAccountDelBanco() throws Exception {
-        String html = mvc.perform(get("/banco/dashboard/account").param("ruolo", "operatore").param("dimensione", "1")
+    @DisplayName("L'elenco Account del Banco in JSON: pagina, totale, conteggi di tutti gli account e omonimi")
+    void elencoAccountDelBanco() throws Exception {
+        mvc.perform(get("/api/utenze/account").param("ruolo", "operatore").param("dimensione", "1")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.dimensione").value(1))
+                .andExpect(jsonPath("$.totale").value(2))
+                .andExpect(jsonPath("$.perStato.ATTIVO").value(2))
+                .andExpect(jsonPath("$.perStato.REVOCATO").value(1))
+                .andExpect(jsonPath("$.perStato.IN_ATTESA_DI_ATTIVAZIONE").value(0))
+                .andExpect(jsonPath("$.elementi.length()").value(1))
+                .andExpect(jsonPath("$.elementi[0].ruolo").value("OPERATORE"))
+                .andExpect(jsonPath("$.elementi[0].nome").value("Mario Rossi"))
+                .andExpect(jsonPath("$.elementi[0].altriComuni").isArray())
+                // L'omonimo sta nell'altra pagina: lo segna il server, non chi legge una pagina sola.
+                .andExpect(jsonPath("$.elementi[0].omonimo").value(true));
 
-        assertThat(html).contains("data-pagina=\"0\"", "data-dimensione=\"1\"", "data-totale=\"2\"",
-                "data-account-attivo=\"2\"", "data-account-revocato=\"1\"",
-                "data-account-in-attesa-di-attivazione=\"0\"");
-        assertThat(html.split("<div hidden data-id=", -1)).hasSize(2);
-        // I due operatori hanno lo stesso nome: nella pagina da una riga ne compare uno dei due, mai la OPT.
-        assertThat(html).containsAnyOf("data-id=\"" + op1 + "\"", "data-id=\"" + op2 + "\"")
-                .doesNotContain("data-id=\"" + opt + "\"");
+        mvc.perform(get("/api/utenze/account").param("ruolo", "opt")
+                        .with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[*].id", contains(opt.toString())))
+                .andExpect(jsonPath("$.elementi[0].omonimo").value(false));
 
-        mvc.perform(get("/banco/dashboard/account").param("ruolo", "banco").param("pagina", "x")
+        mvc.perform(get("/api/utenze/account").param("ruolo", "banco").param("pagina", "x")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.ruolo").value("Filtro non valido"))
                 .andExpect(jsonPath("$.campi.pagina").isString());
+
+        mvc.perform(get("/api/utenze/account").with(user(opt.toString()).roles("OPT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/utenze/account")).andExpect(status().isUnauthorized());
     }
 
     @Test

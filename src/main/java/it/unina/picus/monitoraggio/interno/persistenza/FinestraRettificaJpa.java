@@ -12,7 +12,7 @@ import jakarta.persistence.Version;
  * rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.
  */
 @MappedSuperclass
-public abstract class FinestraRettificaJpa {
+abstract class FinestraRettificaJpa {
 
     @Column(name = "correzioni_abilitate", nullable = false)
     private boolean correzioniAbilitate;

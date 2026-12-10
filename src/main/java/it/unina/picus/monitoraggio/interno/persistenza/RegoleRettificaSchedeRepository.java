@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /** Accesso all'unica riga delle regole sulle rettifiche delle schede; la sua assenza è un errore tecnico. */
-public interface RegoleRettificaSchedeRepository extends JpaRepository<RegoleRettificaSchedeJpa, Short> {
+interface RegoleRettificaSchedeRepository extends JpaRepository<RegoleRettificaSchedeJpa, Short> {
 
     /** {@return la riga unica delle regole} */
     default RegoleRettificaSchedeJpa unica() {

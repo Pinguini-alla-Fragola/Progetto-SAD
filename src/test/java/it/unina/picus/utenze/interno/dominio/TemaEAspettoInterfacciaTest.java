@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -33,15 +34,18 @@ class TemaEAspettoInterfacciaTest {
         assertThat(AspettoInterfaccia.PREDEFINITO).isEqualTo(AspettoInterfaccia.CHIARO);
     }
 
-    @Test
-    @DisplayName("Ogni codice dell'elenco si legge com'è")
-    void codiciEsatti() {
-        for (TemaInterfaccia tema : TemaInterfaccia.values()) {
-            assertThat(TemaInterfaccia.conCodice(tema.name())).contains(tema);
-        }
-        for (AspettoInterfaccia aspetto : AspettoInterfaccia.values()) {
-            assertThat(AspettoInterfaccia.conCodice(aspetto.name())).contains(aspetto);
-        }
+    @ParameterizedTest(name = "tema {0}")
+    @EnumSource(TemaInterfaccia.class)
+    @DisplayName("Ogni codice di tema dell'elenco si legge com'è")
+    void codiceDiTemaEsatto(TemaInterfaccia tema) {
+        assertThat(TemaInterfaccia.conCodice(tema.name())).contains(tema);
+    }
+
+    @ParameterizedTest(name = "aspetto {0}")
+    @EnumSource(AspettoInterfaccia.class)
+    @DisplayName("Ogni codice d'aspetto dell'elenco si legge com'è")
+    void codiceDiAspettoEsatto(AspettoInterfaccia aspetto) {
+        assertThat(AspettoInterfaccia.conCodice(aspetto.name())).contains(aspetto);
     }
 
     @ParameterizedTest(name = "«{0}»")

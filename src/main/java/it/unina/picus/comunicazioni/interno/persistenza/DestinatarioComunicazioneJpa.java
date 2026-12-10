@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 /** Account che ha ricevuto una comunicazione, registrato al momento dell'invio. */
 @Entity
 @Table(name = "comunicazioni_destinatari")
-public class DestinatarioComunicazioneJpa {
+class DestinatarioComunicazioneJpa {
     @EmbeddedId
     private Chiave id;
     /** Vuota finché il destinatario non conferma la ricezione. */

@@ -12,11 +12,10 @@ public interface Geocodificatore {
      *
      * @param testo parte di via e numero civico, già ripulita
      * @param comune nome ufficiale del comune
-     * @param provincia provincia del comune, se nota
      * @return indirizzi trovati nel comune, dal più pertinente; vuoto se non ce ne sono
      * @throws LocalizzazioneNonDisponibileException se il servizio non risponde
      */
-    List<IndirizzoTrovato> suggerisci(String testo, String comune, String provincia);
+    List<IndirizzoTrovato> suggerisci(String testo, String comune);
 
     /**
      * Indirizzo esistente, come lo conosce OpenStreetMap.
@@ -42,9 +41,35 @@ public interface Geocodificatore {
      * @param longitudine gradi di longitudine
      */
     record Coordinate(double latitudine, double longitudine) {
-        /** Riquadro che contiene la Campania, isole comprese: un risultato fuori è un omonimo di un'altra regione. */
+        /** Dentro il riquadro della Campania: un risultato fuori è un omonimo di un'altra regione. */
         public boolean inCampania() {
-            return latitudine >= 39.9 && latitudine <= 41.6 && longitudine >= 13.6 && longitudine <= 15.9;
+            return Riquadro.CAMPANIA.contiene(this);
+        }
+    }
+
+    /**
+     * Riquadro geografico, l'unica fonte dei confini usati sia per chiedere i suggerimenti sia per scartarli.
+     *
+     * @param latitudineMinima confine sud
+     * @param longitudineMinima confine ovest
+     * @param latitudineMassima confine nord
+     * @param longitudineMassima confine est
+     */
+    record Riquadro(double latitudineMinima, double longitudineMinima, double latitudineMassima,
+            double longitudineMassima) {
+
+        /** Riquadro che contiene la Campania, isole comprese. */
+        public static final Riquadro CAMPANIA = new Riquadro(39.9, 13.6, 41.6, 15.9);
+
+        /** {@return vero se il punto cade nel riquadro, bordi compresi} */
+        public boolean contiene(Coordinate punto) {
+            return punto.latitudine() >= latitudineMinima && punto.latitudine() <= latitudineMassima
+                    && punto.longitudine() >= longitudineMinima && punto.longitudine() <= longitudineMassima;
+        }
+
+        /** {@return riquadro nel formato {@code bbox} di Photon: longitudine e latitudine minime, poi massime} */
+        public String comeBbox() {
+            return longitudineMinima + "," + latitudineMinima + "," + longitudineMassima + "," + latitudineMassima;
         }
     }
 }

@@ -1,5 +1,5 @@
 name: Java 25 per PICUS
-description: Configura Temurin 25 per i workflow di PICUS, con la cache Maven basata sui pom.xml.
+description: Configura Temurin 25 per i workflow di PICUS, con la cache del repository Maven locale e del Maven Wrapper.
 
 inputs:
   cache:
@@ -15,5 +15,16 @@ runs:
       with:
         distribution: temurin
         java-version: '25'
-        cache: ${{ inputs.cache }}
-        cache-dependency-path: '**/pom.xml'
+
+    # Chiave sui pom.xml, ma con restore-keys: quando un pom cambia si riparte dalla cache precedente e si
+    # scaricano solo le dipendenze nuove, invece di tutto da Maven Central (che risponde 429, P-12).
+    - name: Cache del repository Maven
+      if: inputs.cache == 'maven'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: |
+          maven-${{ runner.os }}-${{ runner.arch }}-

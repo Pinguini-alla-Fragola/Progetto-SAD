@@ -6,10 +6,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -20,7 +22,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
@@ -29,12 +30,12 @@ import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository
  * I servizi amministrativi degli account controllano da sé che l'attore sia il Banco, senza contare sul solo
  * controllo delle rotte HTTP: un'altra identità è respinta prima di leggere o scrivere qualcosa.
  */
+@Tag("unit")
 @DisplayName("Servizi amministrativi degli account riservati al Banco")
 class AccessoBancoAmministrazioneTest {
 
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profiliOpt = mock(ProfiloOptRepository.class);
-    private final ProfiloOperatoreRepository profiliOperatore = mock(ProfiloOperatoreRepository.class);
     private final TokenAttivazioneRepository tokensAttivazione = mock(TokenAttivazioneRepository.class);
     private final TokenRecuperoPasswordRepository tokensRecupero = mock(TokenRecuperoPasswordRepository.class);
     private final AttivazioneUtenzaService attivazione = mock(AttivazioneUtenzaService.class);
@@ -44,7 +45,8 @@ class AccessoBancoAmministrazioneTest {
     private final RiferimentiCatalogo catalogo = mock(RiferimentiCatalogo.class);
 
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
-            accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, mock(PasskeyRepository.class), null);
+            accounts, profiliOpt, new AccountBloccati(accounts, tokensAttivazione, tokensRecupero),
+            mock(PasskeyRepository.class), null, Clock.systemUTC());
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);
     private final ReinvioInvitoBanco reinvio = new ReinvioInvitoBanco(attivazione, consegna, conclusione);
@@ -58,7 +60,7 @@ class AccessoBancoAmministrazioneTest {
                 null);
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "attore: {0}")
     @MethodSource("attoriNonBanco")
     @DisplayName("Revoca di OPT e operatori respinta per chi non è il Banco")
     void revocaRiservataAlBanco(IdentitaAutenticata attore) {
@@ -72,7 +74,7 @@ class AccessoBancoAmministrazioneTest {
         verifyNoInteractions(accounts, tokensAttivazione, tokensRecupero);
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "attore: {0}")
     @MethodSource("attoriNonBanco")
     @DisplayName("Registrazione, reinvio dell'invito e importazione delle OPT respinti per chi non è il Banco")
     void registrazioneEImportazioneRiservateAlBanco(IdentitaAutenticata attore) {

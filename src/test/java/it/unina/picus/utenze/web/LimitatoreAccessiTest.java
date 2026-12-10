@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -239,6 +240,103 @@ class LimitatoreAccessiTest {
         }
     }
 
+    /** Accesso con password: blocco stretto per (email, origine) e soglia larga sull'email da tutte le origini. */
+    @Nested
+    @DisplayName("Origine dei tentativi")
+    class OrigineDeiTentativi {
+
+        private static final String ORIGINE_A = "198.51.100.1";
+        private static final String ORIGINE_B = "203.0.113.7";
+
+        @Test
+        @DisplayName("Gli errori da un'origine non bloccano l'accesso al titolare da un'altra")
+        void erroriDaUnOrigineNonBloccanoLAltra() {
+            ammettiDaN(EMAIL, ORIGINE_A, MAX);
+
+            assertFalse(limitatore.ammettiDa(EMAIL, ORIGINE_A, true));
+            assertTrue(limitatore.ammettiDa(EMAIL, ORIGINE_B, true));
+        }
+
+        @Test
+        @DisplayName("L'origine che ha sbagliato resta bloccata per l'attesa, poi riprova")
+        void origineBloccataPerLAttesa() {
+            ammettiDaN(EMAIL, ORIGINE_A, MAX);
+
+            orologio.imposta(T0.plus(ATTESA).minus(UN_MS));
+            assertFalse(limitatore.ammettiDa(EMAIL, ORIGINE_A, true));
+            orologio.imposta(T0.plus(ATTESA));
+            assertTrue(limitatore.ammettiDa(EMAIL, ORIGINE_A, true));
+        }
+
+        @Test
+        @DisplayName("Oltre la soglia larga i tentativi da ogni origine rallentano, con attesa crescente")
+        void sogliaLargaRallentaTutteLeOrigini() {
+            for (int i = 0; i < LimitatoreAccessi.SOGLIA_LARGA; i++) {
+                assertTrue(limitatore.ammettiDa(EMAIL, "10.0.0." + i, true), "origine " + i);
+            }
+
+            assertFalse(limitatore.ammettiDa(EMAIL, ORIGINE_B, true), "subito dopo la soglia");
+            orologio.imposta(T0.plusSeconds(1));
+            assertTrue(limitatore.ammettiDa(EMAIL, ORIGINE_B, true), "dopo un secondo");
+            orologio.imposta(T0.plusSeconds(2));
+            assertFalse(limitatore.ammettiDa(EMAIL, ORIGINE_A, true), "l'attesa è raddoppiata");
+            orologio.imposta(T0.plusSeconds(3));
+            assertTrue(limitatore.ammettiDa(EMAIL, ORIGINE_A, true));
+        }
+
+        @Test
+        @DisplayName("L'attesa della soglia larga non supera il massimo")
+        void attesaLargaMassima() {
+            Instant ora = T0;
+            for (int i = 0; i < LimitatoreAccessi.SOGLIA_LARGA + 20; i++) {
+                orologio.imposta(ora);
+                assertTrue(limitatore.ammettiDa(EMAIL, "10.0.1." + i, true), "tentativo " + (i + 1));
+                ora = ora.plus(LimitatoreAccessi.ATTESA_LARGA_MASSIMA);
+            }
+        }
+
+        @Test
+        @DisplayName("La soglia larga dimentica i tentativi fuori dalla sua finestra")
+        void sogliaLargaScade() {
+            for (int i = 0; i < LimitatoreAccessi.SOGLIA_LARGA; i++) {
+                assertTrue(limitatore.ammettiDa(EMAIL, "10.0.2." + i, true));
+            }
+
+            orologio.imposta(T0.plus(LimitatoreAccessi.FINESTRA_LARGA).plus(UN_MS));
+            for (int i = 0; i < MAX; i++) {
+                assertTrue(limitatore.ammettiDa(EMAIL, "10.0.3." + i, true));
+            }
+        }
+
+        @Test
+        @DisplayName("Un accesso riuscito azzera la coppia dell'origine e la soglia larga dell'email")
+        void azzeraDaAzzeraEntrambi() {
+            for (int i = 0; i < LimitatoreAccessi.SOGLIA_LARGA - MAX; i++) {
+                assertTrue(limitatore.ammettiDa(EMAIL, "10.0.4." + i, true));
+            }
+            ammettiDaN(EMAIL, ORIGINE_A, MAX);
+            limitatore.azzeraDa(EMAIL, ORIGINE_A);
+
+            ammettiDaN(EMAIL, ORIGINE_A, MAX);
+            assertFalse(limitatore.ammettiDa(EMAIL, ORIGINE_A, true), "la coppia riparte da zero");
+        }
+
+        @Test
+        @DisplayName("I tentativi con origine non toccano il blocco stretto sulla sola email dello sblocco")
+        void separatiDalBloccoSenzaOrigine() {
+            ammettiDaN(EMAIL, ORIGINE_A, MAX);
+
+            ammettiN(EMAIL, MAX);
+            assertFalse(limitatore.ammetti(EMAIL, true));
+        }
+
+        private void ammettiDaN(String chiave, String origine, int n) {
+            for (int i = 0; i < n; i++) {
+                assertTrue(limitatore.ammettiDa(chiave, origine, true), "tentativo " + (i + 1) + " di " + n);
+            }
+        }
+    }
+
     /**
      * Le email registrate hanno contatori esatti, mai dimenticati dentro la finestra (#25); il limite di memoria vale
      * solo per le email che non appartengono a un account, dove dimenticare un contatore non protegge meno nessuno.
@@ -395,9 +493,10 @@ class LimitatoreAccessiTest {
      */
     @Nested
     @NestedTestConfiguration(NestedTestConfiguration.EnclosingConfiguration.OVERRIDE)
+    @IntegrazionePostgresql
     @Import(OrologioDelContesto.class)
     @DisplayName("Scadenza del blocco attraverso il login su PostgreSQL")
-    class AttraversoIlLogin extends IntegrazionePostgresBase {
+    class AttraversoIlLogin {
 
         private static final String PASSWORD = "Password-di-prova-1";
 

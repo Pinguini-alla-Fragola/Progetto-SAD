@@ -91,7 +91,8 @@ class ServizioSollecitoLetturaTest {
     void soloAgliScelti() {
         UUID primo = UUID.randomUUID();
         UUID secondo = UUID.randomUUID();
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, Set.of(primo, secondo), ORA)).thenReturn(OptionalInt.of(2));
+        when(archivio.sollecitaChiNonHaLetto(comunicazione, Set.of(primo, secondo), ORA))
+                .thenReturn(OptionalInt.of(2));
 
         int sollecitati = servizio.sollecita(banco, comunicazione,
                 List.of(primo.toString(), " " + secondo + " ", primo.toString()));

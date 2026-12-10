@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -19,7 +20,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
-import it.unina.picus.utenze.web.IntegrazionePostgresBase;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -31,7 +31,8 @@ Gli hash degli account di prova usano BCrypt a costo 4 per velocità: il servizi
 costo di produzione al primo accesso riuscito, e un test lo verifica.
 */
 @DisplayName("Verifica delle credenziali nel modulo Utenze su PostgreSQL")
-class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class UtenzeServicePostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final BCryptPasswordEncoder BCRYPT_VELOCE = new BCryptPasswordEncoder(4);

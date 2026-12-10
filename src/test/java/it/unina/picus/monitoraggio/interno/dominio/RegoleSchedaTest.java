@@ -7,11 +7,13 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -26,7 +28,8 @@ class RegoleSchedaTest {
     private static final LocalDate OGGI = LocalDate.of(2026, 12, 8);
     private static final Attivita ATTIVITA = new Attivita(new Nuclei(24, 9, 3), new Destinatari(31, 27),
             new FasceEta(12, 9, 29, 8), new DiCui(4, 6, 9, 2));
-    private static final Inquadramento INQUADRAMENTO = new Inquadramento("  Napoli ", LocalDate.of(1985, 8, 1),
+    private static final LocalDate NATO_NEL_1985 = LocalDate.of(1985, 8, 1);
+    private static final Inquadramento INQUADRAMENTO = new Inquadramento("  Napoli ", NATO_NEL_1985,
             TipologiaOperatore.ASSISTENTE_SOCIALE, TipologiaContratto.PART_TIME_INDETERMINATO, Livello.D1,
             new BigDecimal("18.4"));
 
@@ -37,6 +40,12 @@ class RegoleSchedaTest {
 
     private static DatiScheda operatore(Inquadramento inquadramento, String ore) {
         return new DatiScheda(inquadramento, ore == null ? null : new BigDecimal(ore), ATTIVITA);
+    }
+
+    /** Inquadramento di uno psicologo in collaborazione, che non richiede il livello. */
+    private static Inquadramento collaborazione(String luogo, LocalDate nascita, BigDecimal costoOrario) {
+        return new Inquadramento(luogo, nascita, TipologiaOperatore.PSICOLOGO, TipologiaContratto.CO_CO_CO, null,
+                costoOrario);
     }
 
     @Test
@@ -110,46 +119,57 @@ class RegoleSchedaTest {
     @Test
     @DisplayName("Con un contratto da dipendente il livello serve; per gli altri contratti no")
     void livello() {
-        Inquadramento senzaLivello = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1),
+        Inquadramento senzaLivello = new Inquadramento("Napoli", NATO_NEL_1985,
                 TipologiaOperatore.PSICOLOGO, TipologiaContratto.FULL_TIME_DETERMINATO, null, BigDecimal.TEN);
         assertThat(errori(TipoScheda.OPERATORE, operatore(senzaLivello, "10")))
                 .containsOnlyKeys("inquadramento.livello");
 
-        Inquadramento collaborazione = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1),
-                TipologiaOperatore.PSICOLOGO, TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
+        Inquadramento collaborazione = collaborazione("Napoli", NATO_NEL_1985, BigDecimal.TEN);
         assertThat(RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(collaborazione, "10"), OGGI)
                 .inquadramento().livello()).isNull();
     }
 
+    @ParameterizedTest(name = "{0} ore non sono ammesse")
+    @ValueSource(strings = {"2208.01", "-1", "10.125"})
+    @DisplayName("Ore fino a 2.208, con al massimo due decimali e mai negative")
+    void oreNonAmmesse(String ore) {
+        assertThat(errori(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, ore))).containsOnlyKeys("ore");
+    }
+
     @Test
-    @DisplayName("Ore fino a 2.208 e costo fino a 9.999,99 €, con al massimo due decimali e mai negativi")
-    void oreECosto() {
-        for (String ore : new String[] {"2208.01", "-1", "10.125"}) {
-            assertThat(errori(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, ore))).containsOnlyKeys("ore");
-        }
+    @DisplayName("Le ore al limite di 2.208 sono accettate; il costo orario va fino a 9.999,99 €")
+    void oreAlLimiteECosto() {
         assertThat(RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "2208.000"), OGGI).ore())
                 .isEqualTo(new BigDecimal("2208.00"));
-        Inquadramento caro = new Inquadramento("Napoli", LocalDate.of(1985, 8, 1), TipologiaOperatore.PSICOLOGO,
-                TipologiaContratto.CO_CO_CO, null, new BigDecimal("10000"));
+        Inquadramento caro = collaborazione("Napoli", NATO_NEL_1985, new BigDecimal("10000"));
         assertThat(errori(TipoScheda.OPERATORE, operatore(caro, "10")))
                 .containsOnlyKeys("inquadramento.costoOrario");
     }
 
-    @Test
-    @DisplayName("La data di nascita va dal 1900 a sedici anni fa; il luogo ha al massimo 100 caratteri leggibili")
-    void nascita() {
-        for (LocalDate data : new LocalDate[] {LocalDate.of(1899, 12, 31), OGGI.minusYears(16).plusDays(1)}) {
-            Inquadramento inquadramento = new Inquadramento("Napoli", data, TipologiaOperatore.PSICOLOGO,
-                    TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
-            assertThat(errori(TipoScheda.OPERATORE, operatore(inquadramento, "10")))
-                    .containsOnlyKeys("inquadramento.dataNascita");
-        }
-        for (String luogo : new String[] {"x".repeat(101), "Napoli\u0007", "   "}) {
-            Inquadramento inquadramento = new Inquadramento(luogo, OGGI.minusYears(16), TipologiaOperatore.PSICOLOGO,
-                    TipologiaContratto.CO_CO_CO, null, BigDecimal.TEN);
-            assertThat(errori(TipoScheda.OPERATORE, operatore(inquadramento, "10")))
-                    .containsOnlyKeys("inquadramento.luogoNascita");
-        }
+    static Stream<LocalDate> nascitaFuoriIntervallo() {
+        return Stream.of(LocalDate.of(1899, 12, 31), OGGI.minusYears(16).plusDays(1));
+    }
+
+    @ParameterizedTest(name = "Nato il {0}: data rifiutata")
+    @MethodSource("nascitaFuoriIntervallo")
+    @DisplayName("La data di nascita va dal 1900 a sedici anni fa")
+    void dataDiNascita(LocalDate data) {
+        assertThat(errori(TipoScheda.OPERATORE, operatore(collaborazione("Napoli", data, BigDecimal.TEN), "10")))
+                .containsOnlyKeys("inquadramento.dataNascita");
+    }
+
+    static Stream<String> luoghiNonValidi() {
+        return Stream.of("x".repeat(101), "Napoli\u0007", "   ");
+    }
+
+    @ParameterizedTest(name = "Luogo «{0}»: rifiutato")
+    @MethodSource("luoghiNonValidi")
+    @DisplayName("Il luogo di nascita ha al massimo 100 caratteri leggibili")
+    void luogoDiNascita(String luogo) {
+        Inquadramento inquadramento = collaborazione(luogo, OGGI.minusYears(16), BigDecimal.TEN);
+
+        assertThat(errori(TipoScheda.OPERATORE, operatore(inquadramento, "10")))
+                .containsOnlyKeys("inquadramento.luogoNascita");
     }
 
     @Test

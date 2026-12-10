@@ -2,12 +2,12 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.assertj.core.api.Assumptions.assumeThatCode;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
@@ -25,10 +25,11 @@ import org.junit.jupiter.api.io.TempDir;
  * intero, estensione e numero della copia compresi, resta entro i 255 byte che un filesystem Linux ammette.
  */
 @Tag("unit")
-@Tag("issue-481")
 @DisplayName("Nomi dei file delle schede esportate")
 class NomeFileEsportazioneTest {
 
+    /** Lunghezza massima, in byte, del nome di un file su un filesystem Linux. */
+    private static final int MASSIMO_BYTE_NOME = 255;
     private static final String LETTERA_SUPPLEMENTARE = "𐐀";
     private static final String CINQUANTA = LETTERA_SUPPLEMENTARE.repeat(50);
     private static final String INTESTATARIO_LUNGO = CINQUANTA + " " + CINQUANTA;
@@ -69,7 +70,7 @@ class NomeFileEsportazioneTest {
         String nome = EsportazioneSchede.nomeFile(SCHEDA_LUNGA, ".xlsx");
 
         assertThat(nome).isEqualTo("Scheda " + CINQUANTA + " " + LETTERA_SUPPLEMENTARE.repeat(10) + ".xlsx");
-        assertThat(nome.getBytes(StandardCharsets.UTF_8)).hasSizeLessThanOrEqualTo(255);
+        assertThat(nome.getBytes(StandardCharsets.UTF_8)).hasSizeLessThanOrEqualTo(MASSIMO_BYTE_NOME);
     }
 
     @Test
@@ -83,14 +84,15 @@ class NomeFileEsportazioneTest {
 
         assertThat(secondo).isNotEqualTo(primo).startsWith("operatori/").endsWith(" (2).xlsx");
         assertThat(inAltraCartella).isEqualTo("opt/" + primo.substring("operatori/".length()));
-        assertThat(List.of(primo, secondo)).allSatisfy(voce -> assertThat(
-                voce.substring("operatori/".length()).getBytes(StandardCharsets.UTF_8)).hasSizeLessThanOrEqualTo(255));
+        assertThat(List.of(primo, secondo)).allSatisfy(voce -> assertThat(voce.substring("operatori/".length())
+                .getBytes(StandardCharsets.UTF_8)).hasSizeLessThanOrEqualTo(MASSIMO_BYTE_NOME));
     }
 
     @Test
     @DisplayName("I file con questi nomi si creano davvero, anche il secondo omonimo")
-    void siCreanoSulFilesystem() throws Exception {
-        assumeTrue(nomiUnicodeAmmessi(), "La JVM di prova non codifica i nomi dei file in Unicode");
+    void siCreanoSulFilesystem() throws IOException {
+        assumeThatCode(() -> cartella.resolve(LETTERA_SUPPLEMENTARE))
+                .as("La JVM di prova non codifica i nomi dei file in Unicode").doesNotThrowAnyException();
         Set<String> usati = new HashSet<>();
         EsportazioneSchede.unico("", INTESTATARIO_LUNGO, usati);
 
@@ -99,16 +101,7 @@ class NomeFileEsportazioneTest {
                 .exists();
     }
 
-    private boolean nomiUnicodeAmmessi() {
-        try {
-            cartella.resolve(LETTERA_SUPPLEMENTARE);
-            return true;
-        } catch (InvalidPathException e) {
-            return false;
-        }
-    }
-
-    private static void scriviVoce(String nome) throws Exception {
+    private static void scriviVoce(String nome) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(new ByteArrayOutputStream())) {
             zip.putNextEntry(new ZipEntry(nome));
             zip.closeEntry();

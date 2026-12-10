@@ -44,7 +44,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * all'invio (anche in attesa) con il comune e l'eventuale istante di conferma, in ordine di nome.
  */
 @ExtendWith(MockitoExtension.class)
-@Tag("issue-145")
+@Tag("unit")
 @DisplayName("#145 Servizio di consultazione dei riscontri del Banco")
 class ServizioConsultazioneRiscontriTest {
 
@@ -67,6 +67,7 @@ class ServizioConsultazioneRiscontriTest {
 
     // ------------------------------------------------------------------ accesso
 
+    /** Il diniego viene prima della lettura: un non Banco non scopre nemmeno se la comunicazione esiste. */
     @ParameterizedTest(name = "Un account {0} non consulta i riscontri e l'archivio non viene letto")
     @EnumSource(value = RuoloUtente.class, names = {"OPT", "OPERATORE"})
     void soloIlBanco(RuoloUtente ruolo) {
@@ -90,16 +91,6 @@ class ServizioConsultazioneRiscontriTest {
         assertThatThrownBy(() -> consultazione.elencoRiscontri(attore, comunicazione))
                 .isInstanceOf(SecurityException.class);
         verifyNoInteractions(archivio, nomiAccount);
-    }
-
-    @Test
-    @DisplayName("Un non Banco riceve il diniego anche per una comunicazione inesistente, senza scoprire se esiste")
-    void diniegoPrimaDellEsistenza() {
-        var opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
-
-        assertThatThrownBy(() -> consultazione.elencoRiscontri(opt, UUID.randomUUID()))
-                .isInstanceOf(SecurityException.class);
-        verifyNoInteractions(archivio);
     }
 
     @Test

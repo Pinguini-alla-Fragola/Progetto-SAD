@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- true nei job del CI che eseguono solo una parte dei test: niente report né soglia di copertura. -->
+        <picus.copertura.parziale>false</picus.copertura.parziale>
     </properties>
 
     <dependencies>
@@ -169,6 +171,12 @@
                     <!-- Due JVM in parallelo, ciascuna con i propri contesti Spring e i propri container. -->
                     <forkCount>2</forkCount>
                     <reuseForks>true</reuseForks>
+                    <!-- La console mostra solo riepiloghi e fallimenti; l'uscita completa resta in target/surefire-reports. -->
+                    <redirectTestOutputToFile>true</redirectTestOutputToFile>
+                    <environmentVariables>
+                        <!-- Ordinamenti e formati non dipendono dalla lingua della macchina che esegue i test. -->
+                        <LC_ALL>C.UTF-8</LC_ALL>
+                    </environmentVariables>
                 </configuration>
             </plugin>
         </plugins>
@@ -209,10 +217,60 @@
                                 <id>report-copertura</id>
                                 <configuration>
                                     <title>PICUS - Copertura dei test</title>
+                                    <skip>${picus.copertura.parziale}</skip>
                                 </configuration>
                                 <phase>verify</phase>
                                 <goals>
                                     <goal>report</goal>
+                                </goals>
+                            </execution>
+                            <!-- Soglia sul totale: i valori misurati il 10 dicembre 2026 (95,2% righe, 83,8% rami),
+                                 arrotondati per difetto. Il refactor dei test non deve far scendere la copertura. -->
+                            <execution>
+                                <id>soglia-copertura</id>
+                                <configuration>
+                                    <skip>${picus.copertura.parziale}</skip>
+                                    <rules>
+                                        <rule>
+                                            <element>BUNDLE</element>
+                                            <limits>
+                                                <limit>
+                                                    <counter>LINE</counter>
+                                                    <value>COVEREDRATIO</value>
+                                                    <minimum>0.95</minimum>
+                                                </limit>
+                                                <limit>
+                                                    <counter>BRANCH</counter>
+                                                    <value>COVEREDRATIO</value>
+                                                    <minimum>0.83</minimum>
+                                                </limit>
+                                            </limits>
+                                        </rule>
+                                    </rules>
+                                </configuration>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
+                            </execution>
+                            <!-- Il CI divide i test fra più job: ognuno misura una parte con -Dpicus.copertura.parziale=true
+                                 e l'ultimo job unisce le parti con jacoco:merge@unisci-copertura prima di report e soglia. -->
+                            <execution>
+                                <id>unisci-copertura</id>
+                                <phase>none</phase>
+                                <configuration>
+                                    <fileSets>
+                                        <fileSet>
+                                            <directory>${project.build.directory}/copertura-parti</directory>
+                                            <includes>
+                                                <include>**/*.exec</include>
+                                            </includes>
+                                        </fileSet>
+                                    </fileSets>
+                                    <destFile>${project.build.directory}/jacoco.exec</destFile>
+                                </configuration>
+                                <goals>
+                                    <goal>merge</goal>
                                 </goals>
                             </execution>
                         </executions>

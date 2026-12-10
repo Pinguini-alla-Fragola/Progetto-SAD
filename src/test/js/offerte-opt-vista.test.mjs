@@ -23,6 +23,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
+import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const CSRF = { headerName: 'X-CSRF-TOKEN', token: 'csrf-168' };
 const MISURE = [
@@ -55,7 +56,12 @@ function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {
         offerte: Object.fromEntries(Object.entries(offerte).map(([opt, voci]) => [opt, new Map(
             voci.map(v => [String(v.misuraId), { ...v }]))])),
         chiamate: [],
-        trattieni: new Map()
+        trattieni: new Map(),
+        // Rubrica delle OPT come la restituisce /api/utenze/rubrica.
+        rubricaOpt: [
+            { id: 'opt-a', nome: 'OPT Alfa', riferimento: '', stato: 'ATTIVO', omonimo: false },
+            { id: 'opt-b', nome: 'OPT Beta', riferimento: '', stato: 'ATTIVO', omonimo: false }
+        ]
     };
     const json = (dati, status = 200) => Response.json(dati, { status });
     stato.fetch = async (url, opzioni = {}) => {
@@ -72,6 +78,14 @@ function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {
         if (metodo === 'GET' && url.startsWith('/api/catalogo/misure?ids=')) {
             const ids = decodeURIComponent(url.split('=')[1]).split(',');
             return json(stato.misure.filter(m => ids.includes(String(m.id))));
+        }
+        if (metodo === 'GET' && url.startsWith('/api/utenze/rubrica?') && stato.rubricaNonDisponibile) {
+            return json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile', campi: {} }, 503);
+        }
+        if (metodo === 'GET' && url.startsWith('/api/utenze/rubrica?')) {
+            const parametri = new URLSearchParams(url.split('?')[1]);
+            const voci = parametri.get('ruolo') === 'OPT' ? stato.rubricaOpt : [];
+            return json({ elementi: voci, totale: voci.length, pagina: 0, dimensione: 100 });
         }
         const lettura = url.match(/^\/api\/catalogo\/offerte-opt\/([^/]+)$/);
         if (metodo === 'GET' && lettura) {
@@ -111,10 +125,13 @@ function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {
 
 /** Installa document, Option e fetch per la durata del test e ripristina tutto alla fine. */
 function installaAmbiente(t, { body, nodi, server }) {
+    // Gli eventi tra i moduli della pagina passano dal documento, come nel browser.
+    const eventi = new EventTarget();
     const doc = {
         body,
         activeElement: null,
-        addEventListener() {},
+        addEventListener: (...argomenti) => eventi.addEventListener(...argomenti),
+        dispatchEvent: evento => eventi.dispatchEvent(evento),
         getElementById: id => nodi.get(id) ?? body.querySelector('#' + id),
         querySelector: selettore => body.querySelector(selettore),
         querySelectorAll: selettore => body.querySelectorAll(selettore),
@@ -390,10 +407,8 @@ function costruisciVistaBanco() {
     const etichetta = new NodoFinto('label', { classe: 'campo' });
     const select = new SelectFinto('select');
     select.name = 'optId';
-    // Opzioni come le scrive il server in banco/dashboard.html, con nome e stato di ogni organizzazione.
-    const opzioneOpt = (nome, id) => Object.assign(new OpzioneFinta(nome, id), { dataset: { nome, stato: 'ATTIVO' } });
-    select.append(new OpzioneFinta('Seleziona un’organizzazione', ''),
-        opzioneOpt('OPT Alfa', 'opt-a'), opzioneOpt('OPT Beta', 'opt-b'));
+    // Come in banco/dashboard.html: solo la voce vuota, le organizzazioni arrivano dalla rubrica.
+    select.append(new OpzioneFinta('Seleziona un’organizzazione', ''));
     etichetta.append(select);
     const consulta = new NodoFinto('button');
     consulta.type = 'submit';
@@ -425,15 +440,69 @@ function interfacciaBanco(dom) {
     };
 }
 
-async function preparaVistaBanco(t, server) {
+/** La scheda delle offerte è visibile: chi si iscrive dopo riceve l'ultimo valore pubblicato. */
+function mostraSchedaOfferte(doc) {
+    pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: { id: 'catalogo-view-offerte' } }, doc);
+}
+
+async function preparaVistaBanco(t, server, { schedaVisibile = true } = {}) {
     const dom = costruisciVistaBanco();
-    installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
+    const doc = installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
+    if (schedaVisibile) mostraSchedaOfferte(doc);
     const { initOfferteLatoBanco } = await import(
         '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
     );
     initOfferteLatoBanco();
+    await attendiCoda();
     return interfacciaBanco(dom);
 }
+
+test('lato Banco: le organizzazioni si leggono dalla rubrica solo quando la scheda delle offerte è visibile', async t => {
+    const server = serverFinto();
+    server.rubricaOpt = [
+        { id: 'opt-b', nome: 'OPT Beta', riferimento: 'B-1', stato: 'REVOCATO', omonimo: false },
+        { id: 'opt-a', nome: 'OPT Alfa', riferimento: '', stato: 'ATTIVO', omonimo: false }
+    ];
+    const ui = await preparaVistaBanco(t, server, { schedaVisibile: false });
+
+    assert.equal(server.chiamate.filter(c => c.url.startsWith('/api/utenze/rubrica')).length, 0,
+        'nessuna lettura con la scheda nascosta');
+    assert.deepEqual(ui.select.options.map(o => o.value), ['']);
+
+    mostraSchedaOfferte(globalThis.document);
+    await attendiCoda();
+
+    assert.deepEqual(server.chiamate.filter(c => c.url.startsWith('/api/utenze/rubrica')).map(c => c.url),
+        ['/api/utenze/rubrica?ruolo=OPT&pagina=0&dimensione=100']);
+    assert.deepEqual(ui.select.options.map(o => [o.value, o.textContent]), [
+        ['', 'Seleziona un’organizzazione'],
+        ['opt-a', 'OPT Alfa'],
+        ['opt-b', 'OPT Beta · B-1 · Account revocato']
+    ]);
+});
+
+test('lato Banco: senza la rubrica l’errore è mostrato, e gli omonimi arrivano segnati dal server', async t => {
+    const server = serverFinto();
+    server.rubricaNonDisponibile = true;
+    const ui = await preparaVistaBanco(t, server);
+
+    assert.equal(ui.esito.classList.contains('picus-errore'), true);
+    assert.match(ui.esito.textContent, /Impossibile leggere l’elenco delle organizzazioni/);
+    assert.deepEqual(ui.select.options.map(o => o.value), [''], 'nessun elenco ricavato dalla pagina');
+
+    server.rubricaNonDisponibile = false;
+    // L'omonima di OPT Alfa sta in un'altra pagina della rubrica: lo sa solo il server.
+    server.rubricaOpt = [
+        { id: 'opt-a', nome: 'OPT Alfa', riferimento: 'A-1', stato: 'ATTIVO', omonimo: true },
+        { id: 'opt-c', nome: 'OPT Gamma', riferimento: '', stato: 'ATTIVO', omonimo: false }
+    ];
+    mostraSchedaOfferte(globalThis.document);
+    await attendiCoda();
+
+    assert.equal(ui.esito.textContent, '');
+    assert.deepEqual(ui.select.options.map(o => o.textContent),
+        ['Seleziona un’organizzazione', 'OPT Alfa · A-1 · ID opt-a', 'OPT Gamma']);
+});
 
 test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizzazione', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [
@@ -561,10 +630,11 @@ function installaBrowser(t) {
     t.mock.timers.enable({ apis: ['setInterval'] });
 }
 
-async function avviaDashboardDi(t, dom, server, area, sezione) {
+async function avviaDashboardDi(t, dom, server, area, sezione, primaDellAvvio = () => {}) {
     aggiungiCorniceDashboard(dom.body, area, sezione);
     const doc = installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
     installaBrowser(t);
+    primaDellAvvio(doc);
     const { avviaDashboard } = await import('../../main/resources/static/js/avvio-dashboard.js');
     avviaDashboard();
     await attendiGiri(20);
@@ -597,7 +667,7 @@ test('avvio della dashboard OPT: il modulo dell’offerta si attiva e la dichiar
 test('avvio della dashboard Banco: la consultazione dell’offerta di un’organizzazione è collegata', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [{ misuraId: 1, tramiteProfessionista: true }] }, altreLetture: true });
     const dom = costruisciVistaBanco();
-    await avviaDashboardDi(t, dom, server, 'banco', 'catalogo');
+    await avviaDashboardDi(t, dom, server, 'banco', 'catalogo', mostraSchedaOfferte);
     const ui = interfacciaBanco(dom);
 
     await ui.scegli('opt-a');

@@ -14,13 +14,13 @@ import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 const OPT = { id: 'opt-1', nome: 'OPT Alfa', ruolo: 'OPT', stato: 'ATTIVO', email: 'alfa@picus.test' };
 
 test('conservazione: cosa ritrova l’account riattivato, entro e oltre il periodo, per OPT e operatori', () => {
-    const ENTRO = { conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: 'true' };
-    const OLTRE = { conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: 'false' };
+    const ENTRO = { conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: true };
+    const OLTRE = { conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: false };
     const casi = [
         ['OPT entro il periodo', { ruolo: 'OPT', ...ENTRO },
             'Profilo conservato fino al 7 dicembre 2031: riattivata, l’organizzazione lo ritroverà.'],
         ['OPT oltre il periodo', { ruolo: 'OPT', ...OLTRE }, /finita il 1 marzo 2021: .*sede, foto e referente vuoti/],
-        ['OPT oltre il periodo, data ignota', { ruolo: 'OPT', profiloConservato: 'false' },
+        ['OPT oltre il periodo, data ignota', { ruolo: 'OPT', profiloConservato: false },
             /^La conservazione del profilo è finita: /],
         ['OPT senza dati di conservazione', { ruolo: 'OPT' }, 'Riattivata, l’organizzazione ritroverà il suo profilo.'],
         ['operatore senza dati di conservazione', { ruolo: 'OPERATORE' }, 'L’operatore tornerà a entrare con un nuovo accesso.'],
@@ -28,7 +28,7 @@ test('conservazione: cosa ritrova l’account riattivato, entro e oltre il perio
         ['operatore oltre il periodo', { ruolo: 'OPERATORE', ...OLTRE },
             'La conservazione dei dati è finita il 1 marzo 2021: riattivato, l’operatore tornerà a entrare con un nuovo '
             + 'accesso e ripartirà dal solo comune scelto dal Banco.'],
-        ['operatore oltre il periodo, data ignota', { ruolo: 'OPERATORE', profiloConservato: 'false' },
+        ['operatore oltre il periodo, data ignota', { ruolo: 'OPERATORE', profiloConservato: false },
             /^La conservazione dei dati è finita: riattivato, /]
     ];
     for (const [caso, account, atteso] of casi) {
