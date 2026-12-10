@@ -338,7 +338,7 @@ class ContattiViewController {
 <span class="fc bfc" id="L338" title="All 2 branches covered.">        if (stato == StatoRichiesta.CREATA) {</span>
 <span class="fc" id="L339">            long giorni = ChronoUnit.DAYS.between(inviataIl.atZone(ROMA).toLocalDate(),</span>
 <span class="fc" id="L340">                    orologio.instant().atZone(ROMA).toLocalDate());</span>
-<span class="pc bpc" id="L341" title="1 of 2 branches missed.">            modello.addAttribute(&quot;attesaInCoda&quot;, giorni &lt;= 0 ? &quot;In coda da oggi&quot;</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">            modello.addAttribute(&quot;attesaInCoda&quot;, giorni &lt;= 0 ? &quot;In coda da oggi&quot;</span>
 <span class="pc bpc" id="L342" title="1 of 2 branches missed.">                    : giorni == 1 ? &quot;In coda da ieri&quot; : &quot;In coda da &quot; + giorni + &quot; giorni&quot;);</span>
         }
 <span class="fc" id="L344">    }</span>
