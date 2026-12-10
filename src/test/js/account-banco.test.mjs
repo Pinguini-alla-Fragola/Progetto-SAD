@@ -194,11 +194,14 @@ test('un operatore che lavora in più comuni: «+N» nella riga, tutti i comuni 
 });
 
 test('i comuni dell’account: solo il comune del Banco se non ce ne sono altri', () => {
-    assert.equal(comuniAccount({ comune: 'Caserta' }), 'Caserta');
-    assert.equal(comuniAccount({ comune: 'Caserta', altriComuni: ['Aversa'] }), 'Caserta e Aversa');
-    assert.equal(comuniAccount({ comune: undefined, altriComuni: ['Aversa'] }), undefined);
-    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: [] }), 'Caserta');
-    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: ['Aversa'] }), 'Caserta +1');
+    const casi = [
+        ['dettaglio senza altri comuni', comuniAccount, { comune: 'Caserta' }, 'Caserta'],
+        ['dettaglio con un altro comune', comuniAccount, { comune: 'Caserta', altriComuni: ['Aversa'] }, 'Caserta e Aversa'],
+        ['dettaglio senza comune del Banco', comuniAccount, { comune: undefined, altriComuni: ['Aversa'] }, undefined],
+        ['riga con altri comuni vuoti', comuneRiga, { comune: 'Caserta', altriComuni: [] }, 'Caserta'],
+        ['riga con un altro comune', comuneRiga, { comune: 'Caserta', altriComuni: ['Aversa'] }, 'Caserta +1']
+    ];
+    for (const [caso, comuni, account, atteso] of casi) assert.equal(comuni(account), atteso, caso);
 });
 
 test('il dettaglio di una OPT senza referente non mostra voci vuote', async t => {
@@ -228,19 +231,24 @@ test('chiuso il dettaglio, il fuoco torna alla riga che lo ha aperto e la riga n
 
     const pulsante = ui.riga('opt-1').querySelector('button');
     assert.equal(ui.pannello().open, false);
-    assert.equal(ui.documento.activeElement, pulsante);
-    assert.equal(pulsante.hasAttribute('aria-current'), false);
+    assert.equal(ui.documento.activeElement, pulsante, 'il fuoco torna alla riga');
+    assert.equal(pulsante.hasAttribute('aria-current'), false, 'la riga non è più segnata');
 });
 
 test('riquadro dello stato: link scaduto, nessun link valido, nessun riquadro per un account attivo', t => {
     sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) });
-    const dopo = new Date('2026-12-20T10:00:00Z');
-    assert.match(riquadroStato(OPT_DA_ATTIVARE, dopo).textContent, /È scaduto il 12 dic\.$/);
-    const senzaLink = riquadroStato({ stato: 'IN_ATTESA_DI_ATTIVAZIONE' }, ORA);
-    assert.equal(senzaLink.dataset.tono, 'attesa');
-    assert.match(senzaLink.textContent, /Nessun link valido: inviane uno nuovo\.$/);
-    assert.equal(riquadroStato(OPERATORE_ATTIVO, ORA), null);
-    assert.equal(riquadroStato(OPT_REVOCATA, ORA).dataset.tono, 'no');
+    const DOPO_LA_SCADENZA = new Date('2026-12-20T10:00:00Z');
+    const casi = [
+        ['link scaduto', OPT_DA_ATTIVARE, DOPO_LA_SCADENZA, 'attesa', /È scaduto il 12 dic\.$/],
+        ['nessun link valido', { stato: 'IN_ATTESA_DI_ATTIVAZIONE' }, ORA, 'attesa', /Nessun link valido: inviane uno nuovo\.$/],
+        ['revocato', OPT_REVOCATA, ORA, 'no', /^Accesso revocato/]
+    ];
+    for (const [caso, account, ora, tono, testo] of casi) {
+        const riquadro = riquadroStato(account, ora);
+        assert.equal(riquadro.dataset.tono, tono, caso);
+        assert.match(riquadro.textContent, testo, caso);
+    }
+    assert.equal(riquadroStato(OPERATORE_ATTIVO, ORA), null, 'un account attivo non ha riquadro');
 });
 
 test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura con la nuova scadenza', async t => {
