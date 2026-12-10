@@ -208,3 +208,52 @@ test('a elenco chiuso Freccia su evidenzia l’ultimo comune e Freccia giù il p
     input.dispatchEvent({ type: 'keydown', key: 'Enter' });
     assert.equal(select.value, 'napoli');
 });
+
+// iPhone: il tocco su una voce toglie il focus al campo prima del click, anche con pointerdown annullato.
+
+const premi = nodo => nodo.dispatchEvent({ type: 'pointerdown' });
+
+test('su iPhone il comune toccato si sceglie anche se il campo perde il focus prima del click', t => {
+    const { select, input, elenco, cambi } = preparaCampo(t);
+    input.dispatchEvent({ type: 'click' });
+    const aversa = voci(elenco).find(voce => voce.children[0].textContent === 'Aversa');
+
+    premi(aversa);
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(elenco.hidden, false, 'l’elenco resta sotto il dito fino al click');
+
+    aversa.dispatchEvent({ type: 'click' });
+    assert.deepEqual([select.value, input.value, elenco.hidden], ['061005', 'Aversa', true]);
+    assert.deepEqual(cambi, ['061005']);
+});
+
+test('scorrere l’elenco o uscirne con il mouse premuto non è una scelta: uscendo dal campo si chiude', t => {
+    const { select, input, elenco } = preparaCampo(t);
+    scrivi(input, 'San Nicola');
+
+    premi(voci(elenco)[1]);
+    elenco.dispatchEvent({ type: 'pointercancel' });
+    input.dispatchEvent({ type: 'blur' });
+    assert.deepEqual([elenco.hidden, select.value, input.value], [true, '', 'San Nicola'], 'scorrendo con il dito');
+
+    scrivi(input, 'San Nicola');
+    premi(voci(elenco)[1]);
+    elenco.dispatchEvent({ type: 'pointerleave', pointerType: 'touch' });
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(elenco.hidden, false, 'il dito sollevato lascia l’elenco prima del click: si aspetta il click');
+
+    scrivi(input, 'San Nicola');
+    premi(voci(elenco)[1]);
+    elenco.dispatchEvent({ type: 'pointerleave', pointerType: 'mouse' });
+    input.dispatchEvent({ type: 'blur' });
+    assert.deepEqual([elenco.hidden, select.value], [true, ''], 'premuto su un comune e rilasciato fuori');
+});
+
+test('dopo una pressione su un comune la tastiera torna al campo: Tab esce e chiude l’elenco', t => {
+    const { select, input, elenco } = preparaCampo(t);
+    input.dispatchEvent({ type: 'click' });
+    premi(voci(elenco)[0]);
+    input.dispatchEvent({ type: 'keydown', key: 'Tab' });
+    input.dispatchEvent({ type: 'blur' });
+    assert.deepEqual([elenco.hidden, select.value], [true, '']);
+});

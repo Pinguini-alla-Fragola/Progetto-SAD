@@ -210,6 +210,38 @@ test('nessun risultato, servizio non disponibile, Esc e uscita dal campo', async
     assert.equal(c.riquadro.hidden, true);
 });
 
+// iPhone: il tocco su un suggerimento toglie il focus al campo prima del click, anche con pointerdown annullato.
+
+const premi = nodo => nodo.dispatchEvent({ type: 'pointerdown', preventDefault() {} });
+
+test('su iPhone l’indirizzo toccato si sceglie anche se il campo perde il focus prima del click', async t => {
+    const c = combobox(t);
+    const sede = collegaSceltaIndirizzo(c.campo, c.riquadro, { cerca: async () => [CON_CIVICO, SENZA_CIVICO], ...c.orologio });
+    scrivi(c.campo, 'via tol');
+    await c.orologio.scadi();
+    const [conCivico] = c.elenco.children;
+
+    premi(conCivico);
+    c.campo.dispatchEvent({ type: 'blur' });
+    assert.equal(c.riquadro.hidden, false, 'l’elenco resta sotto il dito fino al click');
+
+    conCivico.dispatchEvent({ type: 'click' });
+    assert.deepEqual([c.campo.value, sede.scelta(), c.riquadro.hidden], ['Via Toledo 156', 'firma-156', true]);
+});
+
+test('scorrere i suggerimenti o uscirne con il mouse premuto non sceglie, e uscendo dal campo l’elenco si chiude', async t => {
+    const c = combobox(t);
+    const sede = collegaSceltaIndirizzo(c.campo, c.riquadro, { cerca: async () => [CON_CIVICO], ...c.orologio });
+    for (const [testo, fine] of [['via tol', { type: 'pointercancel' }], ['via tole', { type: 'pointerleave', pointerType: 'mouse' }]]) {
+        scrivi(c.campo, testo);
+        await c.orologio.scadi();
+        premi(c.elenco.children[0]);
+        c.elenco.dispatchEvent(fine);
+        c.campo.dispatchEvent({ type: 'blur' });
+        assert.deepEqual([c.riquadro.hidden, sede.scelta(), c.campo.value], [true, null, testo], fine.type);
+    }
+});
+
 /** Modulo del profilo come lo scrive il server, con la sede già salvata. */
 function moduloProfilo(t, valori = {}) {
     const c = combobox(t, { valore: valori.indirizzo ?? 'Via Roma 1' });
