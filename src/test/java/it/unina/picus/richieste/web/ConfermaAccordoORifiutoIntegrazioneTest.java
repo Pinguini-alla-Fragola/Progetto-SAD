@@ -426,7 +426,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("STATE-105 - un If-Match con il solo tag debole non conferma né rifiuta: il confronto è forte")
+    @DisplayName("STATE-105 - If-Match confronta solo i tag forti: deboli e sconosciuti non corrispondono")
     void tagDeboleNonCorrisponde() throws Exception {
         UUID richiestaId = richiestaInProgrammazione(erogatrice);
         HttpHeaders debole = new HttpHeaders();
@@ -440,8 +440,15 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
         assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
 
+        HttpHeaders nessuno = new HttpHeaders();
+        nessuno.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"sconosciuto\", \"PRESA_IN_CARICO\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, nessuno, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
         HttpHeaders anche = new HttpHeaders();
-        anche.set(HttpHeaders.IF_MATCH, "W/\"IN_PROGRAMMAZIONE\", \"IN_PROGRAMMAZIONE\"");
+        anche.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"sconosciuto\", \"IN_PROGRAMMAZIONE\"");
         come(banco).post("/api/richieste/{id}/rifiuta", null, anche, richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("RIFIUTATA"));
