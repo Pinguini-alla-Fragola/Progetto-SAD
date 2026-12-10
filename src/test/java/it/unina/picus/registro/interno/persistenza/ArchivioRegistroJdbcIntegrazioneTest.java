@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -51,7 +52,9 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     private ArchivioRegistro archivio;
     @Autowired
     private JdbcTemplate jdbc;
+    /** Orologio dell'applicazione (ConfigurazioneTempo), non quelli di prova di altre suite. */
     @Autowired
+    @Qualifier("clock")
     private Clock clock;
 
     /**

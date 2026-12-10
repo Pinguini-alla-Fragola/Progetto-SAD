@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -66,7 +67,9 @@ class RegistroOperazioniIntegrazioneTest {
     private RegistroOperazioni registro;
     @Autowired
     private PeriodoDiConservazione periodo;
+    /** Orologio dell'applicazione (ConfigurazioneTempo), non quelli di prova di altre suite. */
     @Autowired
+    @Qualifier("clock")
     private Clock clock;
     @Autowired
     private ApplicationContext contesto;

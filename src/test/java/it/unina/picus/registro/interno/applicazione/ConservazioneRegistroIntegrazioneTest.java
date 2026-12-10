@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
@@ -41,7 +42,9 @@ class ConservazioneRegistroIntegrazioneTest {
     private RegistroOperazioni registro;
     @Autowired
     private PeriodoDiConservazione periodo;
+    /** Orologio dell'applicazione (ConfigurazioneTempo), non quelli di prova di altre suite. */
     @Autowired
+    @Qualifier("clock")
     private Clock clock;
     @Autowired
     private JdbcTemplate jdbc;
