@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { sostituisciGlobali } from './supporto/ambiente.mjs';
-import { paginaDopoAccesso } from '../../main/resources/static/js/login.js';
 
 // Pagina /login dopo il recupero della password (#281): il server mostra la conferma del cambio e lo script le dà
 // il fuoco, così chi usa un lettore di schermo la sente subito. Il DOM è quello finto condiviso.
@@ -102,7 +101,9 @@ test('senza una pagina da riprendere la passkey apre la dashboard con la sezione
     assert.deepEqual(aperte, [`${ORIGINE}/#comunicazioni`]);
 });
 
-test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibile porta alla dashboard', () => {
+test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibile porta alla dashboard', async () => {
+    const { paginaDopoAccesso } = await import('../../main/resources/static/js/login.js');
+
     assert.equal(paginaDopoAccesso('/comunicazioni/42', '', ORIGINE), `${ORIGINE}/comunicazioni/42`);
     assert.equal(paginaDopoAccesso('/opt/dashboard?vista=archivio', '#avvisi', ORIGINE), `${ORIGINE}/opt/dashboard?vista=archivio#avvisi`);
     for (const altrove of ['//altro.example/x', '/\\altro.example/x', 'https://altro.example/x', 'comunicazioni/42', '//[', null, 42]) {
@@ -110,7 +111,9 @@ test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibi
     }
 });
 
-test('un percorso che normalizzato comincia con due barre apre comunque una pagina di PICUS', () => {
+test('un percorso che normalizzato comincia con due barre apre comunque una pagina di PICUS', async () => {
+    const { paginaDopoAccesso } = await import('../../main/resources/static/js/login.js');
+
     for (const percorso of ['/.//altro.example/x', '/a/..//altro.example/x']) {
         // Il browser risolve rispetto alla pagina di accesso quello che riceve location.assign.
         const aperta = new URL(paginaDopoAccesso(percorso, '#comunicazioni', ORIGINE), `${ORIGINE}/login`);
