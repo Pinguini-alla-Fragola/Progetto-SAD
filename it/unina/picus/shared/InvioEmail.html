@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviaLinkAttivazione(String, String, String)</a></li>
 <li><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviaLinkResetPassword(String, String, String)</a></li>
+<li><a href="#inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)" tabindex="0">inviaAvvisoSicurezza(String, AvvisoSicurezza)</a></li>
 <li><a href="#isSimulato()" tabindex="0">isSimulato()</a></li>
 </ol>
 </li>
@@ -96,18 +97,24 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)" class="member-name-link">inviaAvvisoSicurezza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="AvvisoSicurezza.html" title="enum class in it.unina.picus.shared">AvvisoSicurezza</a>&nbsp;avviso)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Avvisa il titolare di un cambio delle credenziali, senza link d'azione.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkResetPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#isSimulato()" class="member-name-link">isSimulato</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkResetPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#isSimulato()" class="member-name-link">isSimulato</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -139,6 +146,21 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">inviaLinkResetPassword</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)">
+<h3>inviaAvvisoSicurezza</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">inviaAvvisoSicurezza</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="AvvisoSicurezza.html" title="enum class in it.unina.picus.shared">AvvisoSicurezza</a>&nbsp;avviso)</span></div>
+<div class="block">Avvisa il titolare di un cambio delle credenziali, senza link d'azione.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>emailDestinatario</code> - indirizzo dell'account; per il cambio di email, quello di prima</dd>
+<dd><code>avviso</code> - cambio avvenuto</dd>
+</dl>
 </div>
 </section>
 </li>

@@ -61,7 +61,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">elencoAccountPerRuolo(RuoloUtente)</a></li>
 <li><a href="#consultaPropriaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaPropriaOpt(IdentitaAutenticata)</a></li>
 <li><a href="#revocaUtenzaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">revocaUtenzaOpt(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#revocaUtenzaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">revocaUtenzaOperatore(IdentitaAutenticata, UUID)</a></li>
@@ -140,21 +139,16 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">elencoAccountPerRuolo</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#revocaUtenzaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOperatore</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#revocaUtenzaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOperatore</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreAccountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Revoca l'accesso di un operatore attivo o in attesa di attivazione e invalida gli inviti pendenti.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#revocaUtenzaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOpt</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#revocaUtenzaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOpt</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optAccountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Revoca l'accesso di una OPT attiva o in attesa di attivazione e invalida gli inviti pendenti.</div>
 </div>
 </div>
@@ -171,21 +165,6 @@ loadScripts(document, 'script');</script>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
-<li>
-<section class="detail" id="elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)">
-<h3>elencoAccountPerRuolo</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</span>&nbsp;<span class="element-name">elencoAccountPerRuolo</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
-<div class="block">Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>ruolo</code> - ruolo degli account da elencare</dd>
-<dt>Returns:</dt>
-<dd>account amministrativi del ruolo richiesto, eventualmente nessuno</dd>
-</dl>
-</div>
-</section>
-</li>
 <li>
 <section class="detail" id="consultaPropriaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>consultaPropriaOpt</h3>

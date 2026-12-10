@@ -81,7 +81,12 @@ loadScripts(document, 'script');</script>
 @EnableScheduling
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConfigurazioneScheduling</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Abilita una sola volta, per tutta l'applicazione, i lavori periodici dei moduli (<code>@Scheduled</code>).</div>
+<div class="block">Abilita una sola volta, per tutta l'applicazione, i lavori periodici dei moduli (<code>@Scheduled</code>).
+
+<p>Il pianificatore ha più thread (<code>spring.task.scheduling.pool.size</code> in <code>application.yml</code>): i lavori
+sincroni e lunghi, come la conservazione del registro o la ripresa degli annullamenti dopo una revoca, non devono
+ritardare il battito dei flussi SSE, che tiene aperte le connessioni dietro il proxy. Le consegne delle email e
+degli inviti girano invece su un thread virtuale proprio (<a href="LavoroSvegliabile.html" title="class in it.unina.picus.shared"><code>LavoroSvegliabile</code></a>).</p></div>
 </div>
 </section>
 <section class="summary">

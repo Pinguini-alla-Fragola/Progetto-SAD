@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccessiImpostazioniBanco.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">AccessiImpostazioniBanco.java</span></div><h1>AccessiImpostazioniBanco.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.stereotype.Component;
+
+/**
+ * Regole di accesso dei percorsi che il Banco usa solo con le impostazioni sbloccate ({@link SbloccoImpostazioni}).
+ * Ogni modulo le applica ai propri percorsi nelle sue {@link RegoleHttpModulo}, prima delle regole per ruolo: così
+ * {@code SecurityConfig} non conosce gli URL dei moduli. Il Banco respinto da queste regole riceve il codice
+ * {@value SbloccoImpostazioni#CODICE_BLOCCATE}, e l'interfaccia chiede lo sblocco.
+ */
+@Component
+public class AccessiImpostazioniBanco {
+
+    private static final String RUOLO_BANCO = &quot;ROLE_BANCO&quot;;
+<span class="fc" id="L23">    private static final AuthenticationTrustResolver FIDUCIA = new AuthenticationTrustResolverImpl();</span>
+
+    private final SbloccoImpostazioni sblocco;
+
+<span class="fc" id="L27">    AccessiImpostazioniBanco(SbloccoImpostazioni sblocco) {</span>
+<span class="fc" id="L28">        this.sblocco = sblocco;</span>
+<span class="fc" id="L29">    }</span>
+
+    /**
+     * Impostazioni del Banco e registro delle operazioni: solo il Banco, e solo con la chiave dello sblocco
+     * dell'apertura in corso.
+     *
+     * @return la regola da passare ad {@code access(...)}
+     */
+    public AuthorizationManager&lt;RequestAuthorizationContext&gt; soloBancoSbloccato() {
+<span class="fc" id="L38">        return (autenticazione, contesto) -&gt;</span>
+<span class="fc bfc" id="L39" title="All 4 branches covered.">                new DecisioneSblocco(banco(autenticazione.get()) &amp;&amp; sblocco.consente(contesto.getRequest()));</span>
+    }
+
+    /**
+     * Dati di ogni account, come le passkey: ogni account autenticato, il Banco solo con la chiave dello sblocco
+     * dell'apertura in corso. Una passkey del Banco apre le impostazioni: senza questo vincolo chi conosce solo la
+     * password dell'account ne registrerebbe una e salterebbe la password delle impostazioni.
+     *
+     * @return la regola da passare ad {@code access(...)}
+     */
+    public AuthorizationManager&lt;RequestAuthorizationContext&gt; ogniAccountBancoSbloccato() {
+<span class="fc" id="L50">        return (autenticazione, contesto) -&gt; {</span>
+<span class="fc" id="L51">            Authentication account = autenticazione.get();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            return new DecisioneSblocco(FIDUCIA.isAuthenticated(account)</span>
+<span class="fc bfc" id="L53" title="All 4 branches covered.">                    &amp;&amp; (!banco(account) || sblocco.consente(contesto.getRequest())));</span>
+        };
+    }
+
+    /** Se l'accesso è stato negato da una delle regole dello sblocco. */
+    static boolean negatoDalloSblocco(AccessDeniedException eccezione) {
+<span class="fc" id="L59">        return eccezione instanceof AuthorizationDeniedException negato</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">                &amp;&amp; negato.getAuthorizationResult() instanceof DecisioneSblocco;</span>
+    }
+
+    static boolean banco(Authentication autenticazione) {
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        return autenticazione != null &amp;&amp; autenticazione.isAuthenticated()</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">                &amp;&amp; autenticazione.getAuthorities().stream().anyMatch(a -&gt; RUOLO_BANCO.equals(a.getAuthority()));</span>
+    }
+
+    /** Decisione delle regole dello sblocco: il gestore degli accessi negati la riconosce dal tipo. */
+    static final class DecisioneSblocco extends AuthorizationDecision {
+
+        DecisioneSblocco(boolean concessa) {
+<span class="fc" id="L72">            super(concessa);</span>
+<span class="fc" id="L73">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

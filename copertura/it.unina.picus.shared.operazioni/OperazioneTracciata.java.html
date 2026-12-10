@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OperazioneTracciata.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared.operazioni</a> &gt; <span class="el_source">OperazioneTracciata.java</span></div><h1>OperazioneTracciata.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared.operazioni;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
+
+import org.springframework.http.HttpMethod;
+
+/**
+ * Un comando HTTP che il registro delle operazioni annota: metodo e percorso, codice e nome dell'operazione e, se
+ * serve, la variabile del percorso con l'identificativo della risorsa coinvolta. Ogni modulo dichiara i propri comandi
+ * con {@link OperazioniTracciate}; più comandi possono avere lo stesso codice, per esempio il login da modulo e quello
+ * JSON.
+ *
+ * &lt;p&gt;La risorsa si indica solo per variabili che contengono identificativi, con la loro forma: un token o un link
+ * monouso nel percorso non va mai indicato.&lt;/p&gt;
+ *
+ * @param gruppo gruppo in cui l'operazione compare nel registro
+ * @param codice codice stabile dell'operazione, in maiuscolo con trattini bassi
+ * @param etichetta nome dell'operazione da mostrare
+ * @param metodo metodo HTTP del comando
+ * @param percorso modello del percorso, per esempio {@code /api/richieste/{id}/annullamento}
+ * @param tracciamento quando e per chi la voce si scrive
+ * @param risorsa variabile del percorso da annotare come risorsa, con la sua forma; {@code null} per nessuna
+ */
+public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String etichetta, HttpMethod metodo,
+        String percorso, Tracciamento tracciamento, Risorsa risorsa) {
+
+<span class="fc" id="L29">    private static final Pattern FORMA_CODICE = Pattern.compile(&quot;[A-Z][A-Z_]{1,59}&quot;);</span>
+
+<span class="fc" id="L31">    public OperazioneTracciata {</span>
+<span class="fc" id="L32">        Objects.requireNonNull(gruppo, &quot;gruppo&quot;);</span>
+<span class="fc" id="L33">        Objects.requireNonNull(etichetta, &quot;etichetta&quot;);</span>
+<span class="fc" id="L34">        Objects.requireNonNull(metodo, &quot;metodo&quot;);</span>
+<span class="fc" id="L35">        Objects.requireNonNull(percorso, &quot;percorso&quot;);</span>
+<span class="fc" id="L36">        Objects.requireNonNull(tracciamento, &quot;tracciamento&quot;);</span>
+<span class="pc bpc" id="L37" title="2 of 4 branches missed.">        if (codice == null || !FORMA_CODICE.matcher(codice).matches()) {</span>
+<span class="nc" id="L38">            throw new IllegalArgumentException(&quot;Codice dell'operazione non valido: &quot; + codice);</span>
+        }
+<span class="pc bpc" id="L40" title="1 of 4 branches missed.">        if (risorsa != null &amp;&amp; !percorso.contains(&quot;{&quot; + risorsa.variabile() + &quot;}&quot;)) {</span>
+<span class="nc" id="L41">            throw new IllegalArgumentException(</span>
+<span class="nc" id="L42">                    &quot;La variabile &quot; + risorsa.variabile() + &quot; non è nel percorso &quot; + percorso);</span>
+        }
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Comando di un utente autenticato: senza una sessione la richiesta viene respinta e non si annota.
+     *
+     * @param gruppo gruppo dell'operazione
+     * @param codice codice stabile dell'operazione
+     * @param etichetta nome da mostrare
+     * @param metodo metodo HTTP
+     * @param percorso modello del percorso
+     * @return operazione senza risorsa
+     */
+    public static OperazioneTracciata comando(GruppoOperazioni gruppo, String codice, String etichetta,
+            HttpMethod metodo, String percorso) {
+<span class="fc" id="L58">        return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso, Tracciamento.CON_SESSIONE, null);</span>
+    }
+
+    /**
+     * La stessa operazione con l'identificativo della risorsa letto dal percorso.
+     *
+     * @param variabile nome della variabile del percorso, che deve contenere solo un identificativo
+     * @param forma forma dell'identificativo, la stessa che il controller accetta
+     * @return copia dell'operazione con la risorsa
+     */
+    public OperazioneTracciata conRisorsa(String variabile, FormaRisorsa forma) {
+<span class="fc" id="L69">        return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso, tracciamento,</span>
+                new Risorsa(variabile, forma));
+    }
+
+    /**
+     * Identificativo della risorsa coinvolta, letto dalle variabili del percorso.
+     *
+     * @param variabili variabili del percorso della richiesta
+     * @return identificativo in forma canonica; {@code null} se l'operazione non indica risorse o se il valore non ha
+     *         la forma dichiarata
+     */
+    public String risorsaDa(Map&lt;String, String&gt; variabili) {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        return risorsa == null ? null : risorsa.forma().normalizza(variabili.get(risorsa.variabile()));</span>
+    }
+
+    /**
+     * La stessa operazione annotata anche senza sessione, per i comandi pubblici: recupero della password e
+     * attivazione. Questi percorsi hanno già un limite per indirizzo IP, così un'ondata di richieste anonime non
+     * riempie il registro.
+     *
+     * @return copia dell'operazione
+     */
+    public OperazioneTracciata ancheSenzaSessione() {
+<span class="fc" id="L92">        return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso,</span>
+                Tracciamento.ANCHE_SENZA_SESSIONE, risorsa);
+    }
+
+    /**
+     * La stessa operazione come accesso: riesce solo se la richiesta termina con una nuova autenticazione, e l'account
+     * annotato è quello appena autenticato. Un accesso non riuscito non annota l'email digitata.
+     *
+     * @return copia dell'operazione
+     */
+    public OperazioneTracciata accesso() {
+<span class="fc" id="L103">        return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso, Tracciamento.ACCESSO, risorsa);</span>
+    }
+
+    /**
+     * Variabile del percorso che contiene l'identificativo della risorsa.
+     *
+     * @param variabile nome della variabile
+     * @param forma forma dell'identificativo
+     */
+    public record Risorsa(String variabile, FormaRisorsa forma) {
+
+<span class="fc" id="L114">        public Risorsa {</span>
+<span class="fc" id="L115">            Objects.requireNonNull(variabile, &quot;variabile&quot;);</span>
+<span class="fc" id="L116">            Objects.requireNonNull(forma, &quot;forma&quot;);</span>
+<span class="fc" id="L117">        }</span>
+    }
+
+    /** Quando si scrive la voce e quale account indica. */
+<span class="fc" id="L121">    public enum Tracciamento {</span>
+        /** Solo con un utente autenticato, che è l'account annotato. */
+<span class="fc" id="L123">        CON_SESSIONE,</span>
+        /** Sempre; l'account è quello della sessione, se c'è. */
+<span class="fc" id="L125">        ANCHE_SENZA_SESSIONE,</span>
+        /** Sempre; l'account è quello appena autenticato, se l'accesso riesce. */
+<span class="fc" id="L127">        ACCESSO</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UtenzeDemo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.persistenza</a> &gt; <span class="el_source">UtenzeDemo.java</span></div><h1>UtenzeDemo.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,94 +24,96 @@ class UtenzeDemo implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final TokenRecuperoPasswordRepository recuperi;
     private final AccountRepository accounts;
+    private final Clock clock;
 
     UtenzeDemo(JdbcTemplate jdbc, PasswordEncoder encoder, TokenRecuperoPasswordRepository recuperi,
             AccountRepository accounts,
-<span class="fc" id="L29">            @Value(&quot;${PICUS_DEMO_PASSWORD}&quot;) String password) {</span>
-<span class="fc" id="L30">        this.jdbc = jdbc;</span>
-<span class="fc" id="L31">        this.encoder = encoder;</span>
-<span class="fc" id="L32">        this.recuperi = recuperi;</span>
-<span class="fc" id="L33">        this.accounts = accounts;</span>
-<span class="fc" id="L34">        this.password = password;</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L31">            @Value(&quot;${PICUS_DEMO_PASSWORD}&quot;) String password, Clock clock) {</span>
+<span class="fc" id="L32">        this.jdbc = jdbc;</span>
+<span class="fc" id="L33">        this.encoder = encoder;</span>
+<span class="fc" id="L34">        this.recuperi = recuperi;</span>
+<span class="fc" id="L35">        this.accounts = accounts;</span>
+<span class="fc" id="L36">        this.clock = clock;</span>
+<span class="fc" id="L37">        this.password = password;</span>
+<span class="fc" id="L38">    }</span>
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         // La fixture della simulazione usa lo stesso lock mentre copia gli hash degli account di prova.
-<span class="fc" id="L41">        jdbc.execute(&quot;select pg_advisory_xact_lock(250, 230000)&quot;);</span>
-<span class="fc" id="L42">        jdbc.execute((ConnectionCallback&lt;Void&gt;) connessione -&gt; {</span>
-<span class="fc" id="L43">            new ResourceDatabasePopulator(new ClassPathResource(&quot;db/demo/prepara.sql&quot;)).populate(connessione);</span>
-<span class="fc" id="L44">            return null;</span>
+<span class="fc" id="L44">        jdbc.execute(&quot;select pg_advisory_xact_lock(250, 230000)&quot;);</span>
+<span class="fc" id="L45">        jdbc.execute((ConnectionCallback&lt;Void&gt;) connessione -&gt; {</span>
+<span class="fc" id="L46">            new ResourceDatabasePopulator(new ClassPathResource(&quot;db/demo/prepara.sql&quot;)).populate(connessione);</span>
+<span class="fc" id="L47">            return null;</span>
         });
 
-<span class="fc" id="L47">        String precedente = jdbc.query(&quot;select password_hash from picus_demo.credenziali&quot;,</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">                rs -&gt; rs.next() ? rs.getString(1) : null);</span>
-<span class="fc bfc" id="L49" title="All 4 branches covered.">        boolean cambiata = precedente == null || !encoder.matches(password, precedente);</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">        String hash = cambiata ? encoder.encode(password) : precedente;</span>
+<span class="fc" id="L50">        String precedente = jdbc.query(&quot;select password_hash from picus_demo.credenziali&quot;,</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                rs -&gt; rs.next() ? rs.getString(1) : null);</span>
+<span class="fc bfc" id="L52" title="All 4 branches covered.">        boolean cambiata = precedente == null || !encoder.matches(password, precedente);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        String hash = cambiata ? encoder.encode(password) : precedente;</span>
 
-<span class="fc" id="L52">        creaAccount(&quot;banco@picus.test&quot;, &quot;Banco Demo&quot;, &quot;BANCO&quot;, hash);</span>
-<span class="fc" id="L53">        creaOpt(&quot;opt-a@picus.test&quot;, &quot;OPT A&quot;, &quot;OPT-01&quot;, &quot;napoli&quot;, hash);</span>
-<span class="fc" id="L54">        creaOpt(&quot;opt-b@picus.test&quot;, &quot;OPT B&quot;, &quot;OPT-02&quot;, &quot;pozzuoli&quot;, hash);</span>
+<span class="fc" id="L55">        creaAccount(&quot;banco@picus.test&quot;, &quot;Banco Demo&quot;, &quot;BANCO&quot;, hash);</span>
+<span class="fc" id="L56">        creaOpt(&quot;opt-a@picus.test&quot;, &quot;OPT A&quot;, &quot;OPT-01&quot;, &quot;napoli&quot;, hash);</span>
+<span class="fc" id="L57">        creaOpt(&quot;opt-b@picus.test&quot;, &quot;OPT B&quot;, &quot;OPT-02&quot;, &quot;pozzuoli&quot;, hash);</span>
 
-<span class="fc" id="L56">        String operatore = &quot;operatore@picus.test&quot;;</span>
-<span class="fc" id="L57">        creaAccount(operatore, &quot;Operatore Demo&quot;, &quot;OPERATORE&quot;, hash);</span>
+<span class="fc" id="L59">        String operatore = &quot;operatore@picus.test&quot;;</span>
+<span class="fc" id="L60">        creaAccount(operatore, &quot;Operatore Demo&quot;, &quot;OPERATORE&quot;, hash);</span>
         // Con il codice fiscale l'operatore della demo può inviare la scheda trimestrale; un codice già registrato resta.
-<span class="fc" id="L59">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L62">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_profili_operatore (account_id, tipologia, comune_codice, codice_fiscale)
                 select id, 'INTERNO_BANCO', 'napoli', 'DMOPTR80A01F839O'
                 from utenze_account where email = ? and ruolo = 'OPERATORE'
                 on conflict (account_id) do update set codice_fiscale = coalesce(
                     utenze_profili_operatore.codice_fiscale, excluded.codice_fiscale)
                 &quot;&quot;&quot;, operatore);
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (cambiata) {</span>
-<span class="fc" id="L67">            allineaPassword(hash);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (cambiata) {</span>
+<span class="fc" id="L70">            allineaPassword(hash);</span>
         }
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L72">    }</span>
 
     private void creaOpt(String email, String nome, String codiceStruttura, String comune, String hash) {
-<span class="fc" id="L72">        creaAccount(email, nome, &quot;OPT&quot;, hash);</span>
-<span class="fc" id="L73">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L75">        creaAccount(email, nome, &quot;OPT&quot;, hash);</span>
+<span class="fc" id="L76">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
                 select id, ?, ?
                 from utenze_account where email = ? and ruolo = 'OPT'
                 on conflict (account_id) do nothing
                 &quot;&quot;&quot;, codiceStruttura, comune, email);
-<span class="fc" id="L79">    }</span>
+<span class="fc" id="L82">    }</span>
 
     private void creaAccount(String email, String nome, String ruolo, String hash) {
-<span class="fc" id="L82">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L85">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
                 values (?, ?, ?, ?, ?, 'ATTIVO')
                 on conflict ((lower(email))) do nothing
-<span class="fc" id="L86">                &quot;&quot;&quot;, UUID.randomUUID(), email, hash, nome, ruolo);</span>
-<span class="fc" id="L87">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L89">                &quot;&quot;&quot;, UUID.randomUUID(), email, hash, nome, ruolo);</span>
+<span class="fc" id="L90">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into picus_demo.account_di_prova (account_id)
                 select id from utenze_account where email = ? and ruolo = ?
                 on conflict do nothing
                 &quot;&quot;&quot;, email, ruolo);
-<span class="fc" id="L92">    }</span>
+<span class="fc" id="L95">    }</span>
 
     private void allineaPassword(String nuovoHash) {
-<span class="fc" id="L95">        var accountDemo = jdbc.query(&quot;&quot;&quot;</span>
+<span class="fc" id="L98">        var accountDemo = jdbc.query(&quot;&quot;&quot;</span>
                 select a.id, a.password_hash from picus_demo.account_di_prova d
                 join utenze_account a on a.id = d.account_id
                 where a.password_hash is not null or a.stato = 'ATTIVO'
                 order by a.id for update of a
-<span class="fc" id="L100">                &quot;&quot;&quot;, (rs, i) -&gt; new Credenziali(rs.getObject(&quot;id&quot;, UUID.class), rs.getString(&quot;password_hash&quot;)));</span>
-<span class="fc" id="L101">        Instant ora = Instant.now();</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        for (Credenziali account : accountDemo) {</span>
-<span class="pc bpc" id="L103" title="2 of 6 branches missed.">            if (account.hash() == null || (!nuovoHash.equals(account.hash()) &amp;&amp; !encoder.matches(password, account.hash()))) {</span>
-<span class="fc" id="L104">                accounts.aggiornaHash(account.id(), nuovoHash);</span>
-<span class="fc" id="L105">                recuperi.invalidaTokenAttiviPerAccount(account.id(), ora);</span>
+<span class="fc" id="L103">                &quot;&quot;&quot;, (rs, i) -&gt; new Credenziali(rs.getObject(&quot;id&quot;, UUID.class), rs.getString(&quot;password_hash&quot;)));</span>
+<span class="fc" id="L104">        Instant ora = Instant.now(clock);</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        for (Credenziali account : accountDemo) {</span>
+<span class="pc bpc" id="L106" title="2 of 6 branches missed.">            if (account.hash() == null || (!nuovoHash.equals(account.hash()) &amp;&amp; !encoder.matches(password, account.hash()))) {</span>
+<span class="fc" id="L107">                accounts.aggiornaHash(account.id(), nuovoHash);</span>
+<span class="fc" id="L108">                recuperi.invalidaTokenAttiviPerAccount(account.id(), ora);</span>
             }
-<span class="fc" id="L107">        }</span>
-<span class="fc" id="L108">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into picus_demo.credenziali (singleton, password_hash) values (true, ?)
                 on conflict (singleton) do update set password_hash = excluded.password_hash
                 &quot;&quot;&quot;, nuovoHash);
-<span class="fc" id="L112">    }</span>
+<span class="fc" id="L115">    }</span>
 
-<span class="fc" id="L114">    private record Credenziali(UUID id, String hash) {}</span>
+<span class="fc" id="L117">    private record Credenziali(UUID id, String hash) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

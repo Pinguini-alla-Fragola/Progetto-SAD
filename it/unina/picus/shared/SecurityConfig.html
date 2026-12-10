@@ -57,15 +57,8 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#IMPOSTAZIONI_BANCO" tabindex="0">IMPOSTAZIONI_BANCO</a></li>
-<li><a href="#PASSKEY_ACCOUNT" tabindex="0">PASSKEY_ACCOUNT</a></li>
-</ol>
-</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">SecurityConfig()</a></li>
@@ -74,8 +67,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" tabindex="0">controlloSessioneSoloNellaCatena(ControlloSessione)</a></li>
-<li><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.RegistrazioneOperazioni)" tabindex="0">registrazioneOperazioniSoloNellaCatena(RegistrazioneOperazioni)</a></li>
-<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, RegistrazioneOperazioni, SbloccoImpostazioni, JsonMapper, ObjectProvider, ObjectProvider)</a></li>
+<li><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.operazioni.RegistrazioneOperazioni)" tabindex="0">registrazioneOperazioniSoloNellaCatena(RegistrazioneOperazioni)</a></li>
+<li><a href="#contestiDiSicurezza()" tabindex="0">contestiDiSicurezza()</a></li>
+<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, SecurityContextRepository, RegistrazioneOperazioni, JsonMapper, ObjectProvider, ObjectProvider)</a></li>
 <li><a href="#politicaContenuti(java.util.List)" tabindex="0">politicaContenuti(List)</a></li>
 <li><a href="#passwordEncoder()" tabindex="0">passwordEncoder()</a></li>
 </ol>
@@ -98,36 +92,15 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SecurityConfig</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi e non ne conosce gli URL:
-il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo, i ruoli richiesti dai
-percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared"><code>RegoleHttpModulo</code></a> e gli host esterni letti dalle pagine dalle sue
-<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared"><code>ConnessioniEsterne</code></a>.</div>
+il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo, le regole dei percorsi
+di ogni modulo, comprese quelle delle impostazioni del Banco (<a href="AccessiImpostazioniBanco.html" title="class in it.unina.picus.shared"><code>AccessiImpostazioniBanco</code></a>), arrivano dalle sue
+<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared"><code>RegoleHttpModulo</code></a> e gli host esterni letti dalle pagine dalle sue <a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared"><code>ConnessioniEsterne</code></a>. Qui restano
+solo i percorsi tecnici (login, uscita, risorse statiche, stato di salute) e le regole trasversali delle aree di
+ciascun ruolo (<code>/banco/**</code>, <code>/opt/**</code>, <code>/operatore/**</code>), applicate dopo quelle dei moduli.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final org.springframework.security.web.util.matcher.RequestMatcher</code></div>
-<div class="col-second even-row-color"><code><a href="#IMPOSTAZIONI_BANCO" class="member-name-link">IMPOSTAZIONI_BANCO</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
-con la password delle impostazioni o con una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>).</div>
-</div>
-<div class="col-first odd-row-color"><code>(package private) static final org.springframework.security.web.util.matcher.RequestMatcher</code></div>
-<div class="col-second odd-row-color"><code><a href="#PASSKEY_ACCOUNT" class="member-name-link">PASSKEY_ACCOUNT</a></code></div>
-<div class="col-last odd-row-color">
-<div class="block">Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -152,34 +125,40 @@ con la password delle impostazioni o con una passkey (<a href="SbloccoImpostazio
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" class="member-name-link">controlloSessioneSoloNellaCatena</a><wbr>(<a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controllo)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.context.SecurityContextRepository</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contestiDiSicurezza()" class="member-name-link">contestiDiSicurezza</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dove si salva il contesto di sicurezza: lo stesso del predefinito di Spring Security, condiviso tra il login
+con password e le sessioni aperte o riallineate dai controller (accesso e gestione delle passkey).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" class="member-name-link">controlloSessioneSoloNellaCatena</a><wbr>(<a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controllo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Il controllo sessione vive solo nella catena di sicurezza: niente seconda registrazione come filtro servlet.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.crypto.password.PasswordEncoder</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passwordEncoder()" class="member-name-link">passwordEncoder</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#politicaContenuti(java.util.List)" class="member-name-link">politicaContenuti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&gt;&nbsp;esterni)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.crypto.password.PasswordEncoder</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passwordEncoder()" class="member-name-link">passwordEncoder</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#politicaContenuti(java.util.List)" class="member-name-link">politicaContenuti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&gt;&nbsp;esterni)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Content Security Policy delle risposte: senza indirizzi esterni le connessioni restano sullo stesso host
 (<code>default-src 'self'</code>); con indirizzi esterni <code>connect-src</code> aggiunge solo la loro origine.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.RegistrazioneOperazioni)" class="member-name-link">registrazioneOperazioniSoloNellaCatena</a><wbr>(<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazione)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.operazioni.RegistrazioneOperazioni)" class="member-name-link">registrazioneOperazioniSoloNellaCatena</a><wbr>(<a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&nbsp;registrazione)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
- <a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
- <a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a>&nbsp;sbloccoImpostazioni,
+ org.springframework.security.web.context.SecurityContextRepository&nbsp;contestiDiSicurezza,
+ <a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a>&gt;&nbsp;connessioni)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -192,36 +171,6 @@ con la password delle impostazioni o con una passkey (<a href="SbloccoImpostazio
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="IMPOSTAZIONI_BANCO">
-<h3>IMPOSTAZIONI_BANCO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">org.springframework.security.web.util.matcher.RequestMatcher</span>&nbsp;<span class="element-name">IMPOSTAZIONI_BANCO</span></div>
-<div class="block">Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
-con la password delle impostazioni o con una passkey (<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>). Il registro delle operazioni,
-con indirizzi IP e account, si legge allo stesso modo.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="PASSKEY_ACCOUNT">
-<h3>PASSKEY_ACCOUNT</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">org.springframework.security.web.util.matcher.RequestMatcher</span>&nbsp;<span class="element-name">PASSKEY_ACCOUNT</span></div>
-<div class="block">Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate. Una passkey
-del Banco apre le impostazioni: senza questo vincolo chi conosce solo la password dell'account ne registrerebbe
-una e salterebbe la password delle impostazioni.</div>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -254,24 +203,35 @@ una e salterebbe la password delle impostazioni.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.RegistrazioneOperazioni)">
+<section class="detail" id="registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.operazioni.RegistrazioneOperazioni)">
 <h3>registrazioneOperazioniSoloNellaCatena</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
-</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&gt;</span>&nbsp;<span class="element-name">registrazioneOperazioniSoloNellaCatena</span><wbr><span class="parameters">(<a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazione)</span></div>
+</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&gt;</span>&nbsp;<span class="element-name">registrazioneOperazioniSoloNellaCatena</span><wbr><span class="parameters">(<a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&nbsp;registrazione)</span></div>
 <div class="block">Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore.</div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RegistrazioneOperazioni,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)">
+<section class="detail" id="contestiDiSicurezza()">
+<h3>contestiDiSicurezza</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="return-type">org.springframework.security.web.context.SecurityContextRepository</span>&nbsp;<span class="element-name">contestiDiSicurezza</span>()</div>
+<div class="block">Dove si salva il contesto di sicurezza: lo stesso del predefinito di Spring Security, condiviso tra il login
+con password e le sessioni aperte o riallineate dai controller (accesso e gestione delle passkey).</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)">
 <h3>securityFilterChain</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type">org.springframework.security.web.SecurityFilterChain</span>&nbsp;<span class="element-name">securityFilterChain</span><wbr><span class="parameters">(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
- <a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
- <a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a>&nbsp;sbloccoImpostazioni,
+ org.springframework.security.web.context.SecurityContextRepository&nbsp;contestiDiSicurezza,
+ <a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a>&gt;&nbsp;connessioni)</span>

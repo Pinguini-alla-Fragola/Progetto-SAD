@@ -67,7 +67,6 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#getOrdineEmissione()" tabindex="0">getOrdineEmissione()</a></li>
 <li><a href="#isDaImportazioneOpt()" tabindex="0">isDaImportazioneOpt()</a></li>
 </ol>
 </li>
@@ -89,8 +88,7 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Entity
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">TokenAttivazioneJpa</span>
 <span class="extends-implements">extends <a href="TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></span></div>
-<div class="block">Link monouso di attivazione: oltre alla parte comune ricorda se nasce da un'importazione di OPT e l'ordine di
-emissione, che distingue il link più recente.</div>
+<div class="block">Link monouso di attivazione: oltre alla parte comune ricorda se nasce da un'importazione di OPT.</div>
 </div>
 </section>
 <section class="summary">
@@ -130,18 +128,15 @@ emissione, che distingue il link più recente.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getOrdineEmissione()" class="member-name-link">getOrdineEmissione</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isDaImportazioneOpt()" class="member-name-link">isDaImportazioneOpt</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isDaImportazioneOpt()" class="member-name-link">isDaImportazioneOpt</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-it.unina.picus.utenze.interno.persistenza.TokenMonousoJpa">Methods inherited from class&nbsp;<a href="TokenMonousoJpa.html#method-summary" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></h3>
-<code><a href="TokenMonousoJpa.html#getAccountId()" title="getAccountId()">getAccountId</a>, <a href="TokenMonousoJpa.html#getCreatoIl()" title="getCreatoIl()">getCreatoIl</a>, <a href="TokenMonousoJpa.html#getId()" title="getId()">getId</a>, <a href="TokenMonousoJpa.html#getScadenza()" title="getScadenza()">getScadenza</a>, <a href="TokenMonousoJpa.html#getTokenHash()" title="getTokenHash()">getTokenHash</a>, <a href="TokenMonousoJpa.html#getUsatoIl()" title="getUsatoIl()">getUsatoIl</a>, <a href="TokenMonousoJpa.html#isScaduto(java.time.Instant)" title="isScaduto(Instant)">isScaduto</a>, <a href="TokenMonousoJpa.html#isUsato()" title="isUsato()">isUsato</a>, <a href="TokenMonousoJpa.html#segnaComeUsato(java.time.Instant)" title="segnaComeUsato(Instant)">segnaComeUsato</a></code></div>
+<code><a href="TokenMonousoJpa.html#getAccountId()" title="getAccountId()">getAccountId</a>, <a href="TokenMonousoJpa.html#getCreatoIl()" title="getCreatoIl()">getCreatoIl</a>, <a href="TokenMonousoJpa.html#getId()" title="getId()">getId</a>, <a href="TokenMonousoJpa.html#getOrdineEmissione()" title="getOrdineEmissione()">getOrdineEmissione</a>, <a href="TokenMonousoJpa.html#getScadenza()" title="getScadenza()">getScadenza</a>, <a href="TokenMonousoJpa.html#getTokenHash()" title="getTokenHash()">getTokenHash</a>, <a href="TokenMonousoJpa.html#getUsatoIl()" title="getUsatoIl()">getUsatoIl</a>, <a href="TokenMonousoJpa.html#isScaduto(java.time.Instant)" title="isScaduto(Instant)">isScaduto</a>, <a href="TokenMonousoJpa.html#isUsato()" title="isUsato()">isUsato</a>, <a href="TokenMonousoJpa.html#segnaComeUsato(java.time.Instant)" title="segnaComeUsato(Instant)">segnaComeUsato</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
@@ -186,14 +181,6 @@ emissione, che distingue il link più recente.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
-<li>
-<section class="detail" id="getOrdineEmissione()">
-<h3>getOrdineEmissione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">getOrdineEmissione</span>()</div>
-</div>
-</section>
-</li>
 <li>
 <section class="detail" id="isDaImportazioneOpt()">
 <h3>isDaImportazioneOpt</h3>

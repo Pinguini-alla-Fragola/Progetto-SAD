@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#cerca(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.FiltroAccount,it.unina.picus.shared.Paginazione)" tabindex="0">cerca(ElencoAccountJpa.FiltroAccount, Paginazione)</a></li>
 <li><a href="#conta(it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.FiltroAccount)" tabindex="0">conta(ElencoAccountJpa.FiltroAccount)</a></li>
 <li><a href="#contaPerStato(java.util.Set)" tabindex="0">contaPerStato(Set)</a></li>
+<li><a href="#omonimi(java.util.Set)" tabindex="0">omonimi(Set)</a></li>
 <li><a href="#nominativi(java.util.Set)" tabindex="0">nominativi(Set)</a></li>
 <li><a href="#codiciComune(java.util.Set)" tabindex="0">codiciComune(Set)</a></li>
 <li><a href="#altriComuni(java.util.Set)" tabindex="0">altriComuni(Set)</a></li>
@@ -188,6 +189,12 @@ maiuscole e accenti.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Nominativi degli account indicati, in qualsiasi stato.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#omonimi(java.util.Set)" class="member-name-link">omonimi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Account indicati che hanno un omonimo: un altro account dello stesso ruolo, in qualsiasi stato, con lo stesso
+nome senza contare le maiuscole.</div>
+</div>
 </div>
 </div>
 </div>
@@ -264,6 +271,22 @@ maiuscole e accenti.</div>
 <dd><code>ruoli</code> - ruoli da contare</dd>
 <dt>Returns:</dt>
 <dd>numero di account per ogni stato, zero compreso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="omonimi(java.util.Set)">
+<h3>omonimi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">omonimi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
+<div class="block">Account indicati che hanno un omonimo: un altro account dello stesso ruolo, in qualsiasi stato, con lo stesso
+nome senza contare le maiuscole.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ids</code> - account da controllare</dd>
+<dt>Returns:</dt>
+<dd>identificativi degli account con un omonimo</dd>
 </dl>
 </div>
 </section>

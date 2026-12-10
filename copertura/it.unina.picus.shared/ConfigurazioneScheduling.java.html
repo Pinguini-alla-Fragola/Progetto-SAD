@@ -3,9 +3,16 @@
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/** Abilita una sola volta, per tutta l'applicazione, i lavori periodici dei moduli ({@code @Scheduled}). */
+/**
+ * Abilita una sola volta, per tutta l'applicazione, i lavori periodici dei moduli ({@code @Scheduled}).
+ *
+ * &lt;p&gt;Il pianificatore ha più thread ({@code spring.task.scheduling.pool.size} in {@code application.yml}): i lavori
+ * sincroni e lunghi, come la conservazione del registro o la ripresa degli annullamenti dopo una revoca, non devono
+ * ritardare il battito dei flussi SSE, che tiene aperte le connessioni dietro il proxy. Le consegne delle email e
+ * degli inviti girano invece su un thread virtuale proprio ({@link LavoroSvegliabile}).&lt;/p&gt;
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-<span class="fc" id="L9">class ConfigurazioneScheduling {</span>
+<span class="fc" id="L16">class ConfigurazioneScheduling {</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

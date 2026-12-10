@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Transactional(readOnly = true)
-public class ServizioRitiroContatti implements RitiroContattiApi {
+class ServizioRitiroContatti implements RitiroContattiApi {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final AvvisiOperativiApi avvisi;

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.RicercaTestuale;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
@@ -25,6 +26,7 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
+import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.ConservazioneAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
@@ -41,11 +43,11 @@ import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.RigaAccount;
 class ServizioElencoAccountBanco implements ElencoAccountBanco {
 
     /** Gli account del Banco non compaiono nell'elenco. */
-<span class="fc" id="L44">    private static final Set&lt;RuoloUtente&gt; RUOLI_ELENCATI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L46">    private static final Set&lt;RuoloUtente&gt; RUOLI_ELENCATI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
     /** Etichette di ruolo e stato scritte nell'elenco della dashboard. */
-<span class="fc" id="L46">    private static final Map&lt;RuoloUtente, String&gt; ETICHETTE_RUOLO =</span>
-<span class="fc" id="L47">            Map.of(RuoloUtente.OPT, &quot;OPT&quot;, RuoloUtente.OPERATORE, &quot;Operatore&quot;);</span>
-<span class="fc" id="L48">    private static final Map&lt;StatoUtenza, String&gt; ETICHETTE_STATO = Map.of(StatoUtenza.ATTIVO, &quot;Attivo&quot;,</span>
+<span class="fc" id="L48">    private static final Map&lt;RuoloUtente, String&gt; ETICHETTE_RUOLO =</span>
+<span class="fc" id="L49">            Map.of(RuoloUtente.OPT, &quot;OPT&quot;, RuoloUtente.OPERATORE, &quot;Operatore&quot;);</span>
+<span class="fc" id="L50">    private static final Map&lt;StatoUtenza, String&gt; ETICHETTE_STATO = Map.of(StatoUtenza.ATTIVO, &quot;Attivo&quot;,</span>
             StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, &quot;Da attivare&quot;, StatoUtenza.REVOCATO, &quot;Revocato&quot;);
 
     private final ElencoAccountJpa elenco;
@@ -55,23 +57,24 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     private final Clock clock;
 
     ServizioElencoAccountBanco(ElencoAccountJpa elenco, AccountRepository accounts, RiferimentiCatalogo catalogo,
-<span class="fc" id="L58">            FinestraRipristino finestra, Clock clock) {</span>
-<span class="fc" id="L59">        this.elenco = elenco;</span>
-<span class="fc" id="L60">        this.accounts = accounts;</span>
-<span class="fc" id="L61">        this.catalogo = catalogo;</span>
-<span class="fc" id="L62">        this.finestra = finestra;</span>
-<span class="fc" id="L63">        this.clock = clock;</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L60">            FinestraRipristino finestra, Clock clock) {</span>
+<span class="fc" id="L61">        this.elenco = elenco;</span>
+<span class="fc" id="L62">        this.accounts = accounts;</span>
+<span class="fc" id="L63">        this.catalogo = catalogo;</span>
+<span class="fc" id="L64">        this.finestra = finestra;</span>
+<span class="fc" id="L65">        this.clock = clock;</span>
+<span class="fc" id="L66">    }</span>
 
     @Override
-    public Pagina&lt;AccountAmministrativo&gt; cerca(RicercaAccount ricerca) {
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        Set&lt;RuoloUtente&gt; ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());</span>
-<span class="fc" id="L69">        List&lt;ParolaAccount&gt; parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();</span>
-<span class="fc" id="L70">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L71">        FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole,</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">                parole.isEmpty() ? Set.of() : conservazioneFinita(ora));</span>
-<span class="fc" id="L73">        return Pagina.letta(elenco.cerca(filtro, ricerca.pagina()), ricerca.pagina(), () -&gt; elenco.conta(filtro))</span>
-<span class="fc" id="L74">                .map(riga -&gt; account(riga, ora));</span>
+    public Pagina&lt;AccountAmministrativo&gt; cerca(IdentitaAutenticata attore, RicercaAccount ricerca) {
+<span class="fc" id="L70">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        Set&lt;RuoloUtente&gt; ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());</span>
+<span class="fc" id="L72">        List&lt;ParolaAccount&gt; parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();</span>
+<span class="fc" id="L73">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L74">        FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole,</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                parole.isEmpty() ? Set.of() : conservazioneFinita(ora));</span>
+<span class="fc" id="L76">        return Pagina.letta(elenco.cerca(filtro, ricerca.pagina()), ricerca.pagina(), () -&gt; elenco.conta(filtro))</span>
+<span class="fc" id="L77">                .map(riga -&gt; account(riga, ora));</span>
     }
 
     /**
@@ -80,64 +83,72 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
      * cancellati.
      */
     private Set&lt;UUID&gt; conservazioneFinita(Instant ora) {
-<span class="fc" id="L83">        return accounts.findConservazioni().stream()</span>
-<span class="pc bpc" id="L84" title="1 of 2 branches missed.">                .filter(account -&gt; account.getRevocatoIl() != null</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">                        &amp;&amp; !finestra.datiConservati(account.getRevocatoIl(), ora))</span>
-<span class="fc" id="L86">                .map(ConservazioneAccount::getId)</span>
-<span class="fc" id="L87">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc" id="L86">        return accounts.findConservazioni().stream()</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">                .filter(account -&gt; account.getRevocatoIl() != null</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                        &amp;&amp; !finestra.datiConservati(account.getRevocatoIl(), ora))</span>
+<span class="fc" id="L89">                .map(ConservazioneAccount::getId)</span>
+<span class="fc" id="L90">                .collect(Collectors.toUnmodifiableSet());</span>
     }
 
     /** Una parola trova anche il comune per nome e le etichette di ruolo e stato che l'elenco mostra. */
     private ParolaAccount parola(String parola) {
-<span class="fc" id="L92">        return new ParolaAccount(parola, catalogo.cercaComuniPerNome(parola),</span>
-<span class="fc" id="L93">                corrispondenti(ETICHETTE_RUOLO, parola), corrispondenti(ETICHETTE_STATO, parola));</span>
+<span class="fc" id="L95">        return new ParolaAccount(parola, catalogo.cercaComuniPerNome(parola),</span>
+<span class="fc" id="L96">                corrispondenti(ETICHETTE_RUOLO, parola), corrispondenti(ETICHETTE_STATO, parola));</span>
     }
 
     private static &lt;T&gt; Set&lt;T&gt; corrispondenti(Map&lt;T, String&gt; etichette, String parola) {
-<span class="fc" id="L97">        return etichette.entrySet().stream()</span>
-<span class="fc" id="L98">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
-<span class="fc" id="L99">                .map(Map.Entry::getKey)</span>
-<span class="fc" id="L100">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc" id="L100">        return etichette.entrySet().stream()</span>
+<span class="fc" id="L101">                .filter(voce -&gt; RicercaTestuale.contieneParola(voce.getValue(), parola))</span>
+<span class="fc" id="L102">                .map(Map.Entry::getKey)</span>
+<span class="fc" id="L103">                .collect(Collectors.toUnmodifiableSet());</span>
     }
 
     @Override
-    public Map&lt;StatoUtenza, Long&gt; contaPerStato() {
-<span class="fc" id="L105">        return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));</span>
+    public Map&lt;StatoUtenza, Long&gt; contaPerStato(IdentitaAutenticata attore) {
+<span class="fc" id="L108">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L109">        return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));</span>
     }
 
     @Override
-    public Map&lt;UUID, List&lt;String&gt;&gt; altriComuni(Set&lt;UUID&gt; accountIds) {
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (accountIds.isEmpty()) {</span>
-<span class="fc" id="L111">            return Map.of();</span>
+    public Map&lt;UUID, List&lt;String&gt;&gt; altriComuni(IdentitaAutenticata attore, Set&lt;UUID&gt; accountIds) {
+<span class="fc" id="L114">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (accountIds.isEmpty()) {</span>
+<span class="fc" id="L116">            return Map.of();</span>
         }
-<span class="fc" id="L113">        Set&lt;UUID&gt; scaduti = conservazioneFinita(Instant.now(clock));</span>
-<span class="fc bfc" id="L114" title="All 2 branches covered.">        Set&lt;UUID&gt; conservati = accountIds.stream().filter(id -&gt; !scaduti.contains(id))</span>
-<span class="fc" id="L115">                .collect(Collectors.toUnmodifiableSet());</span>
-<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (conservati.isEmpty()) {</span>
-<span class="nc" id="L117">            return Map.of();</span>
+<span class="fc" id="L118">        Set&lt;UUID&gt; scaduti = conservazioneFinita(Instant.now(clock));</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        Set&lt;UUID&gt; conservati = accountIds.stream().filter(id -&gt; !scaduti.contains(id))</span>
+<span class="fc" id="L120">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        if (conservati.isEmpty()) {</span>
+<span class="nc" id="L122">            return Map.of();</span>
         }
-<span class="fc" id="L119">        Map&lt;UUID, List&lt;String&gt;&gt; codici = elenco.altriComuni(conservati);</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
-<span class="fc" id="L121">            return Map.of();</span>
+<span class="fc" id="L124">        Map&lt;UUID, List&lt;String&gt;&gt; codici = elenco.altriComuni(conservati);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
+<span class="fc" id="L126">            return Map.of();</span>
         }
-<span class="fc" id="L123">        Map&lt;String, String&gt; nomi = catalogo.nomiComuni(codici.values().stream().flatMap(List::stream)</span>
-<span class="fc" id="L124">                .collect(Collectors.toSet()));</span>
-<span class="fc" id="L125">        Collator ordine = Collator.getInstance(Locale.ITALIAN);</span>
-<span class="fc" id="L126">        return codici.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,</span>
-<span class="fc" id="L127">                voce -&gt; voce.getValue().stream().map(codice -&gt; nomi.getOrDefault(codice, codice))</span>
-<span class="fc" id="L128">                        .sorted(ordine).toList()));</span>
+<span class="fc" id="L128">        Map&lt;String, String&gt; nomi = catalogo.nomiComuni(codici.values().stream().flatMap(List::stream)</span>
+<span class="fc" id="L129">                .collect(Collectors.toSet()));</span>
+<span class="fc" id="L130">        Collator ordine = Collator.getInstance(Locale.ITALIAN);</span>
+<span class="fc" id="L131">        return codici.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,</span>
+<span class="fc" id="L132">                voce -&gt; voce.getValue().stream().map(codice -&gt; nomi.getOrDefault(codice, codice))</span>
+<span class="fc" id="L133">                        .sorted(ordine).toList()));</span>
+    }
+
+    @Override
+    public Set&lt;UUID&gt; omonimi(IdentitaAutenticata attore, Set&lt;UUID&gt; accountIds) {
+<span class="fc" id="L138">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L139">        return elenco.omonimi(accountIds);</span>
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
-<span class="fc bfc" id="L132" title="All 2 branches covered.">        ReferenteOpt referente = riga.referenteNome() == null ? null</span>
-<span class="fc" id="L133">                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO</span>
-<span class="fc" id="L135">                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;</span>
-<span class="fc bfc" id="L136" title="All 2 branches covered.">        Invito invito = riga.invitoInviatoIl() == null ? null</span>
-<span class="fc" id="L137">                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());</span>
-<span class="fc" id="L138">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
-<span class="fc" id="L139">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,</span>
-<span class="fc" id="L140">                new Creazione(riga.creatoIl(), riga.autore()), invito);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        ReferenteOpt referente = riga.referenteNome() == null ? null</span>
+<span class="fc" id="L144">                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO</span>
+<span class="fc" id="L146">                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        Invito invito = riga.invitoInviatoIl() == null ? null</span>
+<span class="fc" id="L148">                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());</span>
+<span class="fc" id="L149">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
+<span class="fc" id="L150">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,</span>
+<span class="fc" id="L151">                new Creazione(riga.creatoIl(), riga.autore()), invito);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

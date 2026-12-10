@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
+<li><a href="#LIMITE_CORPO_PASSKEY" tabindex="0">LIMITE_CORPO_PASSKEY</a></li>
 <li><a href="#RECUPERO_PASSWORD" tabindex="0">RECUPERO_PASSWORD</a></li>
 <li><a href="#USO_LINK_RECUPERO" tabindex="0">USO_LINK_RECUPERO</a></li>
 <li><a href="#USO_LINK_ATTIVAZIONE" tabindex="0">USO_LINK_ATTIVAZIONE</a></li>
@@ -97,7 +98,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#limitatoreIngressiPerIp(java.time.Clock,int)" tabindex="0">limitatoreIngressiPerIp(Clock, int)</a></li>
 <li><a href="#limitatoreGestionePasskey(java.time.Clock,int)" tabindex="0">limitatoreGestionePasskey(Clock, int)</a></li>
 <li><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" tabindex="0">limitatoreIngressiFilter(LimitatoreRichieste, JsonMapper)</a></li>
-<li><a href="#limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)" tabindex="0">limiteCorpoPasskeyFilter(JsonMapper)</a></li>
+<li><a href="#limiteCorpoPasskey()" tabindex="0">limiteCorpoPasskey()</a></li>
 </ol>
 </li>
 </ol>
@@ -155,32 +156,37 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color"><code><a href="#INGRESSI_PER_IP" class="member-name-link">INGRESSI_PER_IP</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#MAX_INDIRIZZI_RICORDATI" class="member-name-link">MAX_INDIRIZZI_RICORDATI</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#RECUPERI_FINESTRA" class="member-name-link">RECUPERI_FINESTRA</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><code>(package private) static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#RECUPERI_MAX_RICHIESTE" class="member-name-link">RECUPERI_MAX_RICHIESTE</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#RECUPERO_PASSWORD" class="member-name-link">RECUPERO_PASSWORD</a></code></div>
+<div class="col-second even-row-color"><code><a href="#LIMITE_CORPO_PASSKEY" class="member-name-link">LIMITE_CORPO_PASSKEY</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Byte ammessi nel corpo delle richieste passkey.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final int</code></div>
+<div class="col-second odd-row-color"><code><a href="#MAX_INDIRIZZI_RICORDATI" class="member-name-link">MAX_INDIRIZZI_RICORDATI</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
-<div class="col-second even-row-color"><code><a href="#REINVII_FINESTRA" class="member-name-link">REINVII_FINESTRA</a></code></div>
+<div class="col-second even-row-color"><code><a href="#RECUPERI_FINESTRA" class="member-name-link">RECUPERI_FINESTRA</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#REINVIO_ATTIVAZIONE" class="member-name-link">REINVIO_ATTIVAZIONE</a></code></div>
+<div class="col-first odd-row-color"><code>(package private) static final int</code></div>
+<div class="col-second odd-row-color"><code><a href="#RECUPERI_MAX_RICHIESTE" class="member-name-link">RECUPERI_MAX_RICHIESTE</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#USO_LINK_ATTIVAZIONE" class="member-name-link">USO_LINK_ATTIVAZIONE</a></code></div>
+<div class="col-second even-row-color"><code><a href="#RECUPERO_PASSWORD" class="member-name-link">RECUPERO_PASSWORD</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#USO_LINK_FINESTRA" class="member-name-link">USO_LINK_FINESTRA</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#REINVII_FINESTRA" class="member-name-link">REINVII_FINESTRA</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#USO_LINK_RECUPERO" class="member-name-link">USO_LINK_RECUPERO</a></code></div>
+<div class="col-second even-row-color"><code><a href="#REINVIO_ATTIVAZIONE" class="member-name-link">REINVIO_ATTIVAZIONE</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#USO_LINK_ATTIVAZIONE" class="member-name-link">USO_LINK_ATTIVAZIONE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color"><code><a href="#USO_LINK_FINESTRA" class="member-name-link">USO_LINK_FINESTRA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#USO_LINK_RECUPERO" class="member-name-link">USO_LINK_RECUPERO</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -268,10 +274,10 @@ indirizzo IP, come per i link di recupero.</div>
 <div class="block">Verifica del link di recupero e scelta della nuova password: al massimo <code>maxRichieste</code> ogni 5 minuti
 per indirizzo IP.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)" class="member-name-link">limiteCorpoPasskeyFilter</a><wbr>(tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../../shared/LimiteCorpo.html" title="class in it.unina.picus.shared">LimiteCorpo</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limiteCorpoPasskey()" class="member-name-link">limiteCorpoPasskey</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco.</div>
+<div class="block">Corpo delle richieste passkey: la risposta del dispositivo, al massimo 16 KB di testo, più l'involucro JSON.</div>
 </div>
 </div>
 </div>
@@ -290,6 +296,23 @@ per indirizzo IP.</div>
 <section class="field-details" id="field-detail">
 <h2>Field Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="LIMITE_CORPO_PASSKEY">
+<h3>LIMITE_CORPO_PASSKEY</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LIMITE_CORPO_PASSKEY</span></div>
+<div class="block">Byte ammessi nel corpo delle richieste passkey.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ConfigurazioneLimitatori.LIMITE_CORPO_PASSKEY">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="RECUPERO_PASSWORD">
 <h3>RECUPERO_PASSWORD</h3>
@@ -650,12 +673,13 @@ restituiscono il loro posto (<code>PasskeyController</code>).</div>
 </section>
 </li>
 <li>
-<section class="detail" id="limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)">
-<h3>limiteCorpoPasskeyFilter</h3>
+<section class="detail" id="limiteCorpoPasskey()">
+<h3>limiteCorpoPasskey</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
-</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a>&gt;</span>&nbsp;<span class="element-name">limiteCorpoPasskeyFilter</span><wbr><span class="parameters">(tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
-<div class="block">Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco.</div>
+</span><span class="return-type"><a href="../../shared/LimiteCorpo.html" title="class in it.unina.picus.shared">LimiteCorpo</a></span>&nbsp;<span class="element-name">limiteCorpoPasskey</span>()</div>
+<div class="block">Corpo delle richieste passkey: la risposta del dispositivo, al massimo 16 KB di testo, più l'involucro JSON.
+Vale anche per l'accesso con passkey, oltre il limite comune delle richieste anonime.</div>
 </div>
 </section>
 </li>

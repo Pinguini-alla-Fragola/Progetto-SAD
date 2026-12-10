@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccountBancoController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">AccountBancoController.java</span></div><h1>AccountBancoController.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
+
+/**
+ * Elenco Account del Banco, una pagina alla volta: la scheda Account lo legge all'apertura e dopo ogni creazione,
+ * importazione, revoca o reinvio. Ricerca e filtri valgono su tutti gli account; un parametro non ammesso riceve
+ * {@code 400} sul suo campo.
+ */
+@RestController
+@RequestMapping(value = &quot;/api/utenze/account&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+class AccountBancoController {
+
+    private final ElencoAccountBanco elenco;
+    private final RiferimentiCatalogo catalogo;
+
+<span class="fc" id="L37">    AccountBancoController(ElencoAccountBanco elenco, RiferimentiCatalogo catalogo) {</span>
+<span class="fc" id="L38">        this.elenco = elenco;</span>
+<span class="fc" id="L39">        this.catalogo = catalogo;</span>
+<span class="fc" id="L40">    }</span>
+
+    /**
+     * Legge una pagina di account di OPT e operatori, con i conteggi per stato di tutti gli account.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param testo parole cercate in nome, email, codice struttura, tipologia, comune, ruolo e stato; facoltativo
+     * @param ruolo {@code OPT} o {@code OPERATORE}; facoltativo
+     * @param stato stato degli account; facoltativo
+     * @param pagina numero della pagina, da zero; facoltativo
+     * @param dimensione voci per pagina, da 1 a 100; facoltativo
+     * @return pagina di account con i conteggi per stato
+     */
+    @GetMapping
+    PaginaAccountJson elenca(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
+            @RequestParam(required = false) String ruolo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
+<span class="fc" id="L57">        Pagina&lt;AccountAmministrativo&gt; letta = elenco.cerca(attore,</span>
+<span class="fc" id="L58">                ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));</span>
+<span class="fc" id="L59">        Set&lt;UUID&gt; ids = letta.elementi().stream().map(AccountAmministrativo::id).collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        Set&lt;UUID&gt; operatori = letta.elementi().stream().filter(account -&gt; account.ruolo() == RuoloUtente.OPERATORE)</span>
+<span class="fc" id="L61">                .map(AccountAmministrativo::id).collect(Collectors.toSet());</span>
+<span class="fc" id="L62">        Map&lt;UUID, List&lt;String&gt;&gt; altriComuni = elenco.altriComuni(attore, operatori);</span>
+<span class="fc" id="L63">        Set&lt;UUID&gt; omonimi = elenco.omonimi(attore, ids);</span>
+<span class="fc" id="L64">        Map&lt;String, String&gt; nomiComuni = catalogo.nomiComuni(letta.elementi().stream()</span>
+<span class="fc" id="L65">                .map(AccountAmministrativo::comuneCodice).filter(Objects::nonNull).collect(Collectors.toSet()));</span>
+<span class="fc" id="L66">        List&lt;AccountJson&gt; elementi = letta.elementi().stream().map(account -&gt; AccountJson.da(account,</span>
+<span class="fc" id="L67">                nomiComuni.getOrDefault(account.comuneCodice(), account.comuneCodice()),</span>
+<span class="fc" id="L68">                altriComuni.getOrDefault(account.id(), List.of()), omonimi.contains(account.id()))).toList();</span>
+<span class="fc" id="L69">        return new PaginaAccountJson(elementi, letta.pagina(), letta.dimensione(), letta.totale(),</span>
+<span class="fc" id="L70">                elenco.contaPerStato(attore));</span>
+    }
+
+    /**
+     * Pagina dell'elenco Account.
+     *
+     * @param elementi account della pagina, prima le OPT e poi gli operatori, ciascun gruppo per nome
+     * @param pagina numero della pagina, da zero
+     * @param dimensione numero massimo di account per pagina
+     * @param totale account che rispettano la ricerca
+     * @param perStato account di OPT e operatori per stato, senza filtri, zero compreso
+     */
+<span class="fc" id="L82">    record PaginaAccountJson(List&lt;AccountJson&gt; elementi, int pagina, int dimensione, long totale,</span>
+            Map&lt;StatoUtenza, Long&gt; perStato) {}
+
+    /**
+     * Account come lo mostra la scheda Account del Banco.
+     *
+     * @param id identificativo dell'account
+     * @param nome denominazione dell'OPT o nome e cognome dell'operatore
+     * @param email email di accesso
+     * @param riferimento codice struttura per un'OPT, tipologia per un operatore
+     * @param comune nome del comune della sede o del territorio, {@code null} se non indicato
+     * @param ruolo {@code OPT} o {@code OPERATORE}
+     * @param stato stato dell'account
+     * @param referente nome e cognome del referente dell'OPT, {@code null} se non indicato
+     * @param referenteTelefono telefono del referente, {@code null} se non indicato
+     * @param conservatoFino per un account revocato, primo istante in cui i dati sono scaduti
+     * @param profiloConservato per un account revocato, {@code true} se riattivato ritrova il profilo
+     * @param creatoIl istante della creazione, {@code null} se non registrato
+     * @param creatoDa nome dell'account del Banco che lo ha creato, {@code null} se non registrato
+     * @param invitoInviatoIl istante dell'ultimo link di attivazione non ancora usato
+     * @param invitoScadenza scadenza di quel link
+     * @param altriComuni comuni in cui un operatore lavora oltre a quello scelto dal Banco, in ordine alfabetico
+     * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, in qualsiasi pagina
+     */
+<span class="fc" id="L106">    record AccountJson(UUID id, String nome, String email, String riferimento, String comune, String ruolo,</span>
+            String stato, String referente, String referenteTelefono, Instant conservatoFino,
+            Boolean profiloConservato, Instant creatoIl, String creatoDa, Instant invitoInviatoIl,
+            Instant invitoScadenza, List&lt;String&gt; altriComuni, boolean omonimo) {
+
+        static AccountJson da(AccountAmministrativo account, String comune, List&lt;String&gt; altriComuni,
+                boolean omonimo) {
+<span class="fc" id="L113">            var referente = account.referente();</span>
+<span class="fc" id="L114">            var revoca = account.revoca();</span>
+<span class="fc" id="L115">            var creazione = account.creazione();</span>
+<span class="fc" id="L116">            var invito = account.invito();</span>
+<span class="fc" id="L117">            return new AccountJson(account.id(), account.nomeVisualizzato(), account.email(), account.riferimento(),</span>
+<span class="fc" id="L118">                    comune, account.ruolo().name(), account.stato().name(),</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">                    referente == null ? null : referente.nomeCompleto(),</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">                    referente == null ? null : referente.telefono(),</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">                    revoca == null ? null : revoca.conservatoFinoAl(),</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                    revoca == null ? null : revoca.profiloConservato(),</span>
+<span class="pc bpc" id="L123" title="2 of 4 branches missed.">                    creazione == null ? null : creazione.il(), creazione == null ? null : creazione.autore(),</span>
+<span class="fc bfc" id="L124" title="All 4 branches covered.">                    invito == null ? null : invito.inviatoIl(), invito == null ? null : invito.scadenza(),</span>
+                    altriComuni, omonimo);
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioGestionePasskey.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ServizioGestionePasskey.java</span></div><h1>ServizioGestionePasskey.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.shared.AvvisoSicurezza;
+import it.unina.picus.utenze.api.CredenzialiAggiornate;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.PasskeyJpa;
+import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
+
+/**
+ * Registrazione, rinomina e rimozione delle passkey da un account autenticato. Si salva solo la parte pubblica
+ * della credenziale. Registrare e rimuovere richiedono la password dell'account, verificata a ogni richiesta e fuori
+ * dalla transazione di scrittura: BCrypt dura centinaia di millisecondi e non deve tenere connessione o lock.
+ */
+@Service
+class ServizioGestionePasskey implements GestionePasskey {
+
+<span class="fc" id="L41">    private static final Logger LOG = LoggerFactory.getLogger(ServizioGestionePasskey.class);</span>
+
+    private final CerimonieWebAuthn cerimonie;
+    private final RegolePasskey regole;
+    private final AccountRepository accounts;
+    private final PasskeyRepository passkey;
+    private final UserHandlePasskeyRepository handles;
+    private final PasswordEncoder encoder;
+    private final ApplicationEventPublisher eventi;
+    private final Clock clock;
+    private final TransactionTemplate transazione;
+    private final int massimoPerAccount;
+
+    ServizioGestionePasskey(CerimonieWebAuthn cerimonie, RegolePasskey regole, AccountRepository accounts,
+            PasskeyRepository passkey, UserHandlePasskeyRepository handles, PasswordEncoder encoder,
+            ApplicationEventPublisher eventi, Clock clock, PlatformTransactionManager transazioni,
+<span class="fc" id="L57">            @Value(&quot;${picus.utenze.passkey.massimo-per-account}&quot;) int massimoPerAccount) {</span>
+<span class="fc" id="L58">        this.cerimonie = cerimonie;</span>
+<span class="fc" id="L59">        this.regole = regole;</span>
+<span class="fc" id="L60">        this.accounts = accounts;</span>
+<span class="fc" id="L61">        this.passkey = passkey;</span>
+<span class="fc" id="L62">        this.handles = handles;</span>
+<span class="fc" id="L63">        this.encoder = encoder;</span>
+<span class="fc" id="L64">        this.eventi = eventi;</span>
+<span class="fc" id="L65">        this.clock = clock;</span>
+<span class="fc" id="L66">        this.transazione = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L67">        this.massimoPerAccount = massimoPerAccount;</span>
+<span class="fc" id="L68">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public List&lt;PasskeyRegistrata&gt; elenca(IdentitaAutenticata identita) {
+<span class="fc" id="L73">        AccountJpa account = regole.accountAttivo(identita);</span>
+<span class="fc" id="L74">        return passkey.findByAccountIdOrderByCreataIlAsc(account.getId()).stream().map(RegolePasskey::vista).toList();</span>
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta) {
+        // Il nome si controlla prima della password: un nome dimenticato non consuma un tentativo.
+<span class="fc" id="L81">        String nome = RegolePasskey.etichetta(etichetta);</span>
+<span class="fc" id="L82">        AccountJpa account = regole.accountAttivo(identita);</span>
+<span class="fc" id="L83">        confermaIdentita(account, password);</span>
+<span class="fc" id="L84">        UUID accountId = account.getId();</span>
+        // La versione è quella delle credenziali con cui la password è stata appena confermata.
+<span class="fc" id="L86">        return transazione.execute(stato -&gt; {</span>
+<span class="fc" id="L87">            rifiutaOltreIlLimite(accountId);</span>
+<span class="fc" id="L88">            return cerimonie.sfidaRegistrazione(accountId, account.getEmail(), account.getNome(),</span>
+<span class="fc" id="L89">                    regole.userHandle(accountId), nome, account.getVersioneCredenziali());</span>
+        });
+    }
+
+    @Override
+    @Transactional
+    public PasskeyRegistrata concludiRegistrazione(IdentitaAutenticata identita, SfidaPasskey sfida,
+            String risposta) {
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        UUID accountId = identita == null ? null : identita.accountId();</span>
+<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        if (accountId == null || !cerimonie.valida(sfida, accountId)) {</span>
+<span class="fc" id="L99">            throw new PasskeyException(Motivo.SFIDA_NON_VALIDA);</span>
+        }
+        // Prima l'account, poi le sue passkey: serializza registrazioni, rimozioni e revoche dello stesso account.
+<span class="fc" id="L102">        AccountJpa account = accounts.findByIdForUpdate(accountId).filter(AccountJpa::isAttivo).orElse(null);</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        ControlloAccesso.richiedi(account != null, &quot;Gestione delle passkey riservata a un account attivo&quot;);</span>
+<span class="fc" id="L104">        richiediCredenzialiInvariate(sfida, account);</span>
+<span class="fc" id="L105">        rifiutaOltreIlLimite(accountId);</span>
+<span class="fc" id="L106">        CredenzialeRegistrata credenziale = cerimonie.verificaRegistrazione(sfida, risposta);</span>
+<span class="fc" id="L107">        richiediUserHandleDellAccount(accountId, credenziale);</span>
+<span class="fc" id="L108">        PasskeyRegistrata registrata = salva(new PasskeyJpa(accountId, credenziale.credentialId(),</span>
+<span class="fc" id="L109">                credenziale.chiavePubblica(), credenziale.contatore(), sfida.etichetta(), Instant.now(clock),</span>
+<span class="fc" id="L110">                credenziale.backupIdoneo(), credenziale.backupAttivo()));</span>
+<span class="fc" id="L111">        eventi.publishEvent(new CambioCredenziali(account.getEmail(), AvvisoSicurezza.PASSKEY_AGGIUNTA));</span>
+<span class="fc" id="L112">        return registrata;</span>
+    }
+
+    @Override
+    @Transactional
+    public PasskeyRegistrata rinomina(IdentitaAutenticata identita, UUID passkeyId, String etichetta) {
+<span class="fc" id="L118">        String nome = RegolePasskey.etichetta(etichetta);</span>
+<span class="fc" id="L119">        AccountJpa account = regole.accountAttivo(identita);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        PasskeyJpa registrata = passkeyId == null ? null</span>
+<span class="fc" id="L121">                : passkey.findByIdAndAccountId(passkeyId, account.getId()).orElse(null);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (registrata == null) {</span>
+<span class="fc" id="L123">            throw new PasskeyException(Motivo.NON_TROVATA);</span>
+        }
+<span class="fc" id="L125">        registrata.rinomina(nome);</span>
+<span class="fc" id="L126">        return RegolePasskey.vista(registrata);</span>
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password, long versioneSessione) {
+<span class="fc" id="L132">        AccountJpa account = regole.accountAttivo(identita);</span>
+<span class="fc" id="L133">        confermaIdentita(account, password);</span>
+<span class="fc" id="L134">        return transazione.execute(stato -&gt; rimuoviConfermata(account, passkeyId, versioneSessione));</span>
+    }
+
+    private long rimuoviConfermata(AccountJpa account, UUID passkeyId, long versioneSessione) {
+<span class="fc" id="L138">        UUID accountId = account.getId();</span>
+        // Prima l'account, poi le sue passkey, come revoca e recupero della password: con l'ordine opposto una
+        // rimozione e una revoca concorrenti si bloccherebbero a vicenda. L'aggiornamento della versione blocca la
+        // riga dell'account dopo BCrypt e riesce solo se le credenziali sono ancora quelle della sessione: se nel
+        // frattempo sono cambiate (password, recupero, un'altra rimozione), la sessione non va riallineata.
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (accounts.incrementaVersioneCredenzialiSeInvariata(accountId, versioneSessione) != 1) {</span>
+<span class="fc" id="L144">            throw new PasskeyException(Motivo.SESSIONE_NON_VALIDA);</span>
+        }
+        // L'eccezione annulla anche l'aumento della versione. Una revoca confermata nel frattempo ha già eliminato
+        // le passkey: qui non si rimuove nulla e la risposta è 404.
+<span class="pc bpc" id="L148" title="1 of 4 branches missed.">        if (passkeyId == null || passkey.rimuoviDellAccount(passkeyId, accountId) == 0) {</span>
+<span class="fc" id="L149">            throw new PasskeyException(Motivo.NON_TROVATA);</span>
+        }
+        // Le sessioni aperte con la versione di prima si chiudono, comprese quelle aperte con la passkey tolta.
+<span class="fc" id="L152">        eventi.publishEvent(new CredenzialiAggiornate(accountId));</span>
+<span class="fc" id="L153">        eventi.publishEvent(new CambioCredenziali(account.getEmail(), AvvisoSicurezza.PASSKEY_RIMOSSA));</span>
+<span class="fc" id="L154">        return versioneSessione + 1;</span>
+    }
+
+    /** La password dell'account va ripetuta a ogni registrazione o rimozione: la sessione da sola non basta. */
+    private void confermaIdentita(AccountJpa account, String password) {
+<span class="fc" id="L159">        String hash = account.getPasswordHash();</span>
+<span class="pc bpc" id="L160" title="1 of 6 branches missed.">        if (!PoliticaPassword.confrontabile(password) || hash == null || !encoder.matches(password, hash)) {</span>
+<span class="fc" id="L161">            throw new PasskeyException(Motivo.CONFERMA_IDENTITA);</span>
+        }
+<span class="fc" id="L163">    }</span>
+
+    private void rifiutaOltreIlLimite(UUID accountId) {
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (passkey.countByAccountId(accountId) &gt;= massimoPerAccount) {</span>
+<span class="fc" id="L167">            throw new PasskeyException(Motivo.LIMITE_RAGGIUNTO);</span>
+        }
+<span class="fc" id="L169">    }</span>
+
+    /**
+     * La password confermata all'avvio vale per le credenziali di allora: dopo un recupero o un cambio di password
+     * la sfida, già consumata, non autorizza più la registrazione.
+     */
+    private static void richiediCredenzialiInvariate(SfidaPasskey sfida, AccountJpa account) {
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">        if (!Objects.equals(sfida.versioneCredenziali(), account.getVersioneCredenziali())) {</span>
+<span class="nc" id="L177">            LOG.info(&quot;Registrazione della passkey non riuscita (causa=credenziali-cambiate)&quot;);</span>
+<span class="nc" id="L178">            throw new PasskeyException(Motivo.SFIDA_NON_VALIDA);</span>
+        }
+<span class="fc" id="L180">    }</span>
+
+    /** Lo user handle delle opzioni deve essere quello dell'account: lo conserva il dispositivo con la passkey. */
+    private void richiediUserHandleDellAccount(UUID accountId, CredenzialeRegistrata credenziale) {
+<span class="fc" id="L184">        String handleAccount = handles.findById(accountId).map(UserHandlePasskeyJpa::getUserHandle).orElse(null);</span>
+<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        if (handleAccount == null || !handleAccount.equals(credenziale.userHandle())) {</span>
+<span class="nc" id="L186">            LOG.info(&quot;Registrazione della passkey non riuscita (causa=user-handle)&quot;);</span>
+<span class="nc" id="L187">            throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);</span>
+        }
+<span class="fc" id="L189">    }</span>
+
+    private PasskeyRegistrata salva(PasskeyJpa nuova) {
+        try {
+<span class="fc" id="L193">            return RegolePasskey.vista(passkey.saveAndFlush(nuova));</span>
+<span class="nc" id="L194">        } catch (DataIntegrityViolationException e) {</span>
+            // Credenziale già registrata: la libreria esclude quelle note, resta solo una corsa tra due richieste.
+<span class="nc" id="L196">            throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

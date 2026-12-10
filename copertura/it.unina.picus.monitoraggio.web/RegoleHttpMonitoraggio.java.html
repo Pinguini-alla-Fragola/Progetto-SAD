@@ -5,29 +5,37 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli richiesti dai percorsi del monitoraggio. Operatori e OPT compilano e rettificano la propria scheda; il Banco
  * legge e scarica le schede, riepiloga i trimestri e decide le regole delle rettifiche. Che una scheda sia di chi la
- * chiede lo controllano i casi d'uso.
+ * chiede lo controllano i casi d'uso. Le regole delle rettifiche sono impostazioni del Banco: servono le impostazioni
+ * sbloccate.
  */
 @Component
-<span class="fc" id="L16">class RegoleHttpMonitoraggio implements RegoleHttpModulo {</span>
+class RegoleHttpMonitoraggio implements RegoleHttpModulo {
+
+    private final AccessiImpostazioniBanco impostazioni;
+
+<span class="fc" id="L22">    RegoleHttpMonitoraggio(AccessiImpostazioniBanco impostazioni) {</span>
+<span class="fc" id="L23">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L24">    }</span>
 
     private static final String SCHEDE = SchedeController.PERCORSO;
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
-<span class="fc" id="L23">        regole.requestMatchers(&quot;/api/monitoraggio/configurazione-opt&quot;,</span>
-                        &quot;/api/monitoraggio/configurazione-schede&quot;,
-<span class="fc" id="L25">                        &quot;/api/monitoraggio/trimestri/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L26">                .requestMatchers(HttpMethod.POST, SCHEDE).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(HttpMethod.PUT, SCHEDE + &quot;/*&quot;).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
-<span class="fc" id="L28">                .requestMatchers(HttpMethod.GET, SCHEDE + &quot;/modulo&quot;, SCHEDE + &quot;/mie&quot;).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
-<span class="fc" id="L29">                .requestMatchers(HttpMethod.GET, SCHEDE + &quot;/*&quot;, SCHEDE + &quot;/*/excel&quot;)</span>
-<span class="fc" id="L30">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPERATORE&quot;, &quot;OPT&quot;);</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L31">        regole.requestMatchers(&quot;/api/monitoraggio/configurazione-opt&quot;, &quot;/api/monitoraggio/configurazione-schede&quot;)</span>
+<span class="fc" id="L32">                .access(impostazioni.soloBancoSbloccato())</span>
+<span class="fc" id="L33">                .requestMatchers(&quot;/api/monitoraggio/trimestri/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L34">                .requestMatchers(HttpMethod.POST, SCHEDE).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
+<span class="fc" id="L35">                .requestMatchers(HttpMethod.PUT, SCHEDE + &quot;/*&quot;).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
+<span class="fc" id="L36">                .requestMatchers(HttpMethod.GET, SCHEDE + &quot;/modulo&quot;, SCHEDE + &quot;/mie&quot;).hasAnyRole(&quot;OPERATORE&quot;, &quot;OPT&quot;)</span>
+<span class="fc" id="L37">                .requestMatchers(HttpMethod.GET, SCHEDE + &quot;/*&quot;, SCHEDE + &quot;/*/excel&quot;)</span>
+<span class="fc" id="L38">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPERATORE&quot;, &quot;OPT&quot;);</span>
+<span class="fc" id="L39">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

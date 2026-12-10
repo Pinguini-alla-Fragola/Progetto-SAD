@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,org.springframework.security.crypto.password.PasswordEncoder)" tabindex="0">ServizioAutenticazioneUtenze(AccountRepository, PasswordEncoder)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager)" tabindex="0">ServizioAutenticazioneUtenze(AccountRepository, PasswordEncoder, PlatformTransactionManager)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -90,14 +90,16 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Transactional
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioAutenticazioneUtenze</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a></span></div>
 <div class="block">Accesso con email e password e verifica dell'account a ogni richiesta di una sessione aperta.
 
 <p>Un indirizzo sconosciuto, un account senza password o una password troppo lunga costano quanto una password
-sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice quali indirizzi sono registrati.</p></div>
+sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice quali indirizzi sono registrati.</p>
+
+<p>BCrypt dura centinaia di millisecondi: il confronto avviene fuori da ogni transazione, senza tenere una
+connessione del pool. Solo l'eventuale aggiornamento dell'hash ne apre una, breve.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -119,8 +121,9 @@ sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice q
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,org.springframework.security.crypto.password.PasswordEncoder)" class="member-name-link">ServizioAutenticazioneUtenze</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">ServizioAutenticazioneUtenze</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+ org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
+ org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -171,11 +174,12 @@ sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice q
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,org.springframework.security.crypto.password.PasswordEncoder)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager)">
 <h3>ServizioAutenticazioneUtenze</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioAutenticazioneUtenze</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder)</span></div>
+ org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
+ org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni)</span></div>
 </div>
 </section>
 </li>
@@ -191,7 +195,8 @@ sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice q
 <section class="detail" id="verificaAccesso(java.lang.String,java.lang.String)">
 <h3>verificaAccesso</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&gt;</span>&nbsp;<span class="element-name">verificaAccesso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+<div class="member-signature"><span class="annotations">@Transactional(propagation=SUPPORTS)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&gt;</span>&nbsp;<span class="element-name">verificaAccesso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="AutenticazioneUtenze.html#verificaAccesso(java.lang.String,java.lang.String)">AutenticazioneUtenze</a></code></span></div>
 <div class="block">Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.</div>

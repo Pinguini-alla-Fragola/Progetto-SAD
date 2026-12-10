@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#reinvia(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">reinvia(IdentitaAutenticata, UUID, RuoloUtente)</a></li>
+<li><a href="#reinviaSeInAttesa(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">reinviaSeInAttesa(IdentitaAutenticata, UUID, RuoloUtente)</a></li>
 </ol>
 </li>
 </ol>
@@ -128,6 +129,14 @@ l'email parte fra le due, dopo il commit del nuovo link.</p></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Reinvia il link all'account indicato.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConsegnaLinkAttivazione.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione.Esito</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#reinviaSeInAttesa(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">reinviaSeInAttesa</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruoloAtteso)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Come <a href="#reinvia(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)"><code>reinvia(IdentitaAutenticata, UUID, RuoloUtente)</code></a>, per l'account appena riportato in attesa di attivazione: se nel frattempo è stato
+attivato o revocato non ha più bisogno del link e non se ne invia nessuno.</div>
+</div>
 </div>
 </div>
 </div>
@@ -183,6 +192,22 @@ l'email parte fra le due, dopo il commit del nuovo link.</p></div>
 <dd><code><a href="../../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a></code> - se il ruolo è diverso o l'account
         non è più in attesa di attivazione</dd>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="reinviaSeInAttesa(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)">
+<h3>reinviaSeInAttesa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="ConsegnaLinkAttivazione.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione.Esito</a></span>&nbsp;<span class="element-name">reinviaSeInAttesa</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruoloAtteso)</span></div>
+<div class="block">Come <a href="#reinvia(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)"><code>reinvia(IdentitaAutenticata, UUID, RuoloUtente)</code></a>, per l'account appena riportato in attesa di attivazione: se nel frattempo è stato
+attivato o revocato non ha più bisogno del link e non se ne invia nessuno.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>esito della consegna, oppure <code>null</code> se l'account non è più in attesa di attivazione</dd>
 </dl>
 </div>
 </section>

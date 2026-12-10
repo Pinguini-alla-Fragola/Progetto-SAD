@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CerimonieWebAuthn.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">CerimonieWebAuthn.java</span></div><h1>CerimonieWebAuthn.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.yubico.webauthn.AssertionRequest;
+import com.yubico.webauthn.AssertionResult;
+import com.yubico.webauthn.FinishAssertionOptions;
+import com.yubico.webauthn.FinishRegistrationOptions;
+import com.yubico.webauthn.RegistrationResult;
+import com.yubico.webauthn.RelyingParty;
+import com.yubico.webauthn.StartAssertionOptions;
+import com.yubico.webauthn.StartRegistrationOptions;
+import com.yubico.webauthn.data.AuthenticatorSelectionCriteria;
+import com.yubico.webauthn.data.ByteArray;
+import com.yubico.webauthn.data.PublicKeyCredential;
+import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
+import com.yubico.webauthn.data.ResidentKeyRequirement;
+import com.yubico.webauthn.data.UserIdentity;
+import com.yubico.webauthn.data.UserVerificationRequirement;
+import com.yubico.webauthn.exception.AssertionFailedException;
+import com.yubico.webauthn.exception.RegistrationFailedException;
+
+import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
+
+/**
+ * Cerimonie WebAuthn con la libreria Yubico: crea e serializza le sfide, verifica le risposte del dispositivo. Non
+ * usa il database. Payload del browser e messaggi della libreria non vanno nei log, solo il tipo dell'errore.
+ */
+@Component
+class CerimonieWebAuthn {
+
+    static final int LUNGHEZZA_MAX_RISPOSTA = 16 * 1024;
+    private static final String REGISTRAZIONE_NON_RIUSCITA = &quot;Registrazione della passkey non riuscita&quot;;
+<span class="fc" id="L47">    private static final Logger LOG = LoggerFactory.getLogger(CerimonieWebAuthn.class);</span>
+
+    private final RelyingParty rp;
+    private final Clock clock;
+    private final Duration durataSfida;
+
+    CerimonieWebAuthn(RelyingParty rp, Clock clock,
+<span class="fc" id="L54">            @Value(&quot;${picus.utenze.passkey.durata-sfida}&quot;) Duration durataSfida) {</span>
+<span class="fc" id="L55">        this.rp = rp;</span>
+<span class="fc" id="L56">        this.clock = clock;</span>
+<span class="fc" id="L57">        this.durataSfida = durataSfida;</span>
+<span class="fc" id="L58">    }</span>
+
+    SfidaPasskey sfidaRegistrazione(UUID accountId, String email, String nome, String userHandle, String etichetta,
+            long versioneCredenziali) {
+<span class="fc" id="L62">        PublicKeyCredentialCreationOptions opzioni = rp.startRegistration(StartRegistrationOptions.builder()</span>
+<span class="fc" id="L63">                .user(UserIdentity.builder().name(email).displayName(nome).id(byteArray(userHandle)).build())</span>
+<span class="fc" id="L64">                .authenticatorSelection(AuthenticatorSelectionCriteria.builder()</span>
+<span class="fc" id="L65">                        .residentKey(ResidentKeyRequirement.REQUIRED)</span>
+<span class="fc" id="L66">                        .userVerification(UserVerificationRequirement.REQUIRED)</span>
+<span class="fc" id="L67">                        .build())</span>
+<span class="fc" id="L68">                .timeout(durataSfida.toMillis())</span>
+<span class="fc" id="L69">                .build());</span>
+<span class="fc" id="L70">        return serializza(() -&gt; new SfidaPasskey(opzioni.toCredentialsCreateJson(), opzioni.toJson(), accountId,</span>
+<span class="fc" id="L71">                etichetta, scadenza(), versioneCredenziali));</span>
+    }
+
+    SfidaPasskey sfidaAccesso() {
+<span class="fc" id="L75">        AssertionRequest richiesta = rp.startAssertion(opzioniAsserzione().build());</span>
+<span class="fc" id="L76">        return serializza(() -&gt; new SfidaPasskey(richiesta.toCredentialsGetJson(), richiesta.toJson(), null, null,</span>
+<span class="fc" id="L77">                scadenza()));</span>
+    }
+
+    /** Con lo user handle dell'account la libreria propone solo le sue passkey e, alla conclusione, rifiuta le altre. */
+    SfidaPasskey sfidaConferma(UUID accountId, String userHandle) {
+<span class="fc" id="L82">        AssertionRequest richiesta = rp.startAssertion(opzioniAsserzione().userHandle(byteArray(userHandle)).build());</span>
+<span class="fc" id="L83">        return serializza(() -&gt; new SfidaPasskey(richiesta.toCredentialsGetJson(), richiesta.toJson(), accountId,</span>
+<span class="fc" id="L84">                null, scadenza()));</span>
+    }
+
+    /** La sfida esiste, non è scaduta ed è dell'account atteso ({@code null} per un accesso senza sessione). */
+    boolean valida(SfidaPasskey sfida, UUID accountAtteso) {
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        return sfida != null &amp;&amp; Objects.equals(sfida.accountId(), accountAtteso)</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                &amp;&amp; sfida.scadenza().isAfter(Instant.now(clock));</span>
+    }
+
+    /** Verifica credenziale, contesto, origine e attestazione; ogni rifiuto è {@code REGISTRAZIONE_NON_RIUSCITA}. */
+    CredenzialeRegistrata verificaRegistrazione(SfidaPasskey sfida, String risposta) {
+<span class="fc" id="L95">        rifiutaSeIllegibile(risposta, new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA));</span>
+        try {
+<span class="fc" id="L97">            var richiesta = PublicKeyCredentialCreationOptions.fromJson(sfida.stato());</span>
+<span class="fc" id="L98">            var credenziale = PublicKeyCredential.parseRegistrationResponseJson(risposta);</span>
+<span class="fc" id="L99">            var dati = credenziale.getResponse().getAttestation().getAuthenticatorData();</span>
+            // finishRegistration (step 16) legge i dati della credenziale senza controllarli: li verifichiamo prima.
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (dati.getAttestedCredentialData().isEmpty()) {</span>
+<span class="fc" id="L102">                throw registrazioneRifiutata(&quot;senza-credenziale&quot;);</span>
+            }
+<span class="fc bfc" id="L104" title="All 2 branches covered.">            if (!ContestoBrowserPasskey.primoLivello(credenziale.getResponse().getClientDataJSON())) {</span>
+<span class="fc" id="L105">                throw registrazioneRifiutata(&quot;contesto-non-di-primo-livello&quot;);</span>
+            }
+<span class="fc" id="L107">            RegistrationResult esito = rp.finishRegistration(FinishRegistrationOptions.builder()</span>
+<span class="fc" id="L108">                    .request(richiesta).response(credenziale).build());</span>
+<span class="fc" id="L109">            return new CredenzialeRegistrata(esito.getKeyId().getId().getBase64Url(),</span>
+<span class="fc" id="L110">                    esito.getPublicKeyCose().getBase64Url(), dati.getSignatureCounter(),</span>
+<span class="fc" id="L111">                    richiesta.getUser().getId().getBase64Url(), esito.isBackupEligible(), esito.isBackedUp());</span>
+<span class="fc" id="L112">        } catch (IOException | RegistrationFailedException e) {</span>
+<span class="fc" id="L113">            throw registrazioneRifiutata(e.getClass().getSimpleName());</span>
+        }
+    }
+
+    /** Verifica origine, contesto, firma, utente e contatore; ogni rifiuto è {@code ACCESSO_NON_RIUSCITO}. */
+    UsoVerificato verificaUso(SfidaPasskey sfida, String risposta, String esitoNegativo) {
+<span class="fc" id="L119">        rifiutaSeIllegibile(risposta, nonRiuscito());</span>
+        AssertionResult esito;
+        try {
+<span class="fc" id="L122">            AssertionRequest richiesta = AssertionRequest.fromJson(sfida.stato());</span>
+<span class="fc" id="L123">            var credenziale = PublicKeyCredential.parseAssertionResponseJson(risposta);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (!ContestoBrowserPasskey.primoLivello(credenziale.getResponse().getClientDataJSON())) {</span>
+<span class="fc" id="L125">                throw usoRifiutato(esitoNegativo, &quot;contesto-non-di-primo-livello&quot;);</span>
+            }
+<span class="fc" id="L127">            esito = rp.finishAssertion(FinishAssertionOptions.builder().request(richiesta).response(credenziale).build());</span>
+<span class="fc" id="L128">        } catch (IOException | AssertionFailedException e) {</span>
+<span class="fc" id="L129">            throw usoRifiutato(esitoNegativo, e.getClass().getSimpleName());</span>
+<span class="fc" id="L130">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L131">            throw firmaNonLeggibile(e, esitoNegativo);</span>
+<span class="fc" id="L132">        }</span>
+<span class="pc bpc" id="L133" title="1 of 4 branches missed.">        if (!esito.isSuccess() || !esito.isSignatureCounterValid()) {</span>
+<span class="fc" id="L134">            throw nonRiuscito();</span>
+        }
+<span class="fc" id="L136">        return new UsoVerificato(esito.getCredential().getCredentialId().getBase64Url(), esito.getSignatureCount(),</span>
+<span class="fc" id="L137">                esito.isBackupEligible(), esito.isBackedUp());</span>
+    }
+
+    static PasskeyException nonRiuscito() {
+<span class="fc" id="L141">        return new PasskeyException(Motivo.ACCESSO_NON_RIUSCITO);</span>
+    }
+
+    private StartAssertionOptions.StartAssertionOptionsBuilder opzioniAsserzione() {
+<span class="fc" id="L145">        return StartAssertionOptions.builder()</span>
+<span class="fc" id="L146">                .userVerification(UserVerificationRequirement.REQUIRED)</span>
+<span class="fc" id="L147">                .timeout(durataSfida.toMillis());</span>
+    }
+
+    private Instant scadenza() {
+<span class="fc" id="L151">        return Instant.now(clock).plus(durataSfida);</span>
+    }
+
+    private static void rifiutaSeIllegibile(String risposta, PasskeyException rifiuto) {
+<span class="fc bfc" id="L155" title="All 4 branches covered.">        if (risposta == null || risposta.length() &gt; LUNGHEZZA_MAX_RISPOSTA) {</span>
+<span class="fc" id="L156">            throw rifiuto;</span>
+        }
+<span class="fc" id="L158">    }</span>
+
+    /**
+     * Crypto.verifySignature (webauthn-server-core 2.9.0) avvolge in una RuntimeException una firma che il JDK non sa
+     * leggere: solo quel caso è un rifiuto, il resto risale. Il messaggio contiene la firma: non va nel log.
+     */
+    private static RuntimeException firmaNonLeggibile(RuntimeException e, String esitoNegativo) {
+<span class="pc bpc" id="L165" title="1 of 4 branches missed.">        if (!(e.getCause() instanceof GeneralSecurityException || e.getCause() instanceof IllegalArgumentException)) {</span>
+<span class="fc" id="L166">            return e;</span>
+        }
+<span class="fc" id="L168">        return usoRifiutato(esitoNegativo, &quot;firma-non-leggibile&quot;);</span>
+    }
+
+    private static PasskeyException registrazioneRifiutata(String causa) {
+<span class="fc" id="L172">        LOG.info(&quot;{} (causa={})&quot;, REGISTRAZIONE_NON_RIUSCITA, causa);</span>
+<span class="fc" id="L173">        return new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);</span>
+    }
+
+    private static PasskeyException usoRifiutato(String esitoNegativo, String causa) {
+<span class="fc" id="L177">        LOG.info(&quot;{} (causa={})&quot;, esitoNegativo, causa);</span>
+<span class="fc" id="L178">        return nonRiuscito();</span>
+    }
+
+    private static ByteArray byteArray(String base64Url) {
+<span class="fc" id="L182">        return new ByteArray(Base64.getUrlDecoder().decode(base64Url));</span>
+    }
+
+    private static SfidaPasskey serializza(Serializzazione sfida) {
+        try {
+<span class="fc" id="L187">            return sfida.crea();</span>
+<span class="nc" id="L188">        } catch (JsonProcessingException e) {</span>
+<span class="nc" id="L189">            throw new IllegalStateException(&quot;Opzioni WebAuthn non serializzabili&quot;, e);</span>
+        }
+    }
+
+    @FunctionalInterface
+    private interface Serializzazione {
+        SfidaPasskey crea() throws JsonProcessingException;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

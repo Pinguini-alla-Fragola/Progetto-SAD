@@ -65,6 +65,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#MAX_FALLIMENTI" tabindex="0">MAX_FALLIMENTI</a></li>
 <li><a href="#FINESTRA" tabindex="0">FINESTRA</a></li>
 <li><a href="#ATTESA" tabindex="0">ATTESA</a></li>
+<li><a href="#SOGLIA_LARGA" tabindex="0">SOGLIA_LARGA</a></li>
+<li><a href="#FINESTRA_LARGA" tabindex="0">FINESTRA_LARGA</a></li>
+<li><a href="#ATTESA_LARGA_MASSIMA" tabindex="0">ATTESA_LARGA_MASSIMA</a></li>
 <li><a href="#MAX_CHIAVI" tabindex="0">MAX_CHIAVI</a></li>
 </ol>
 </li>
@@ -78,7 +81,9 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#chiave(java.lang.String)" tabindex="0">chiave(String)</a></li>
 <li><a href="#ammetti(java.lang.String,boolean)" tabindex="0">ammetti(String, boolean)</a></li>
+<li><a href="#ammettiDa(java.lang.String,java.lang.String,boolean)" tabindex="0">ammettiDa(String, String, boolean)</a></li>
 <li><a href="#azzera(java.lang.String)" tabindex="0">azzera(String)</a></li>
+<li><a href="#azzeraDa(java.lang.String,java.lang.String)" tabindex="0">azzeraDa(String, String)</a></li>
 <li><a href="#numeroChiavi()" tabindex="0">numeroChiavi()</a></li>
 <li><a href="#azzeraTutto()" tabindex="0">azzeraTutto()</a></li>
 </ol>
@@ -99,8 +104,12 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Component
 </span><span class="modifiers">class </span><span class="element-name type-name-label">LimitatoreAccessi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Limita i tentativi di accesso per email: dopo <a href="#MAX_FALLIMENTI">5</a> tentativi falliti in
-<code>FINESTRA</code> il tentativo successivo, se arriva entro <code>ATTESA</code> dall'ultimo, è rifiutato.
+<div class="block">Limita i tentativi di accesso. Il blocco stretto vale per la coppia (email, origine): dopo <a href="#MAX_FALLIMENTI">5</a>
+tentativi falliti in <code>FINESTRA</code> il tentativo successivo dalla stessa origine, se arriva entro <code>ATTESA</code>
+dall'ultimo, è rifiutato. Chi conosce l'email di un account non può quindi tenerne bloccato il login da un'altra
+origine. Sull'email sola vale una soglia larga, <a href="#SOGLIA_LARGA">50</a> tentativi in <code>FINESTRA_LARGA</code>: oltre,
+i tentativi da tutte le origini rallentano con un'attesa breve e crescente, fino a <code>ATTESA_LARGA_MASSIMA</code>,
+contro chi prova la stessa email da molti indirizzi.
 
 <p>La chiave è l'email digitata, esista o no l'account: così il messaggio di attesa non permette di
 scoprire quali account esistono. Ogni tentativo viene registrato <em>prima</em> della verifica
@@ -109,12 +118,13 @@ scoprire quali account esistono. Ogni tentativo viene registrato <em>prima</em> 
 
 <p>Chi chiama dice se l'email appartiene a un account. I contatori delle email registrate sono esatti: non si
 dimenticano mai finché hanno tentativi nella finestra, così il criterio della #25 vale per ogni account anche
-sotto un'ondata di indirizzi inventati. Sono limitati dal numero degli account; quelli fuori dalla finestra si
-liberano quando ne superano <a href="#MAX_CHIAVI">10000</a>. Le email che non appartengono a un account restano invece al
-massimo <a href="#MAX_CHIAVI">10000</a>: a mappa piena si dimenticano prima le scadute, poi la meno usata di recente, e
-un'email nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il
-contatore di un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso
-indirizzo è fermato prima, dal limite per IP (<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web"><code>LimitatoreIngressiFilter</code></a>).</p>
+sotto un'ondata di indirizzi inventati. Sono limitati dal numero degli account, e le coppie di un account dalla
+soglia larga, che ferma chi cambia origine a ogni tentativo; quelli fuori dalla finestra si liberano quando ne
+superano <a href="#MAX_CHIAVI">10000</a>. Le email che non appartengono a un account restano invece al massimo
+<a href="#MAX_CHIAVI">10000</a>: a mappa piena si dimenticano prima le scadute, poi la meno usata di recente, e una chiave
+nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il contatore di
+un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso indirizzo è fermato
+prima, dal limite per IP (<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web"><code>LimitatoreIngressiFilter</code></a>).</p>
 
 <p>Conteggio, pulizia e rimozione avvengono sotto un unico lock: una pulizia non può togliere la
 coda di una chiave mentre un tentativo sta per registrarvisi. La verifica BCrypt avviene
@@ -136,7 +146,13 @@ fuori dal lock.</p></div>
 <div class="col-second even-row-color"><code><a href="#ATTESA" class="member-name-link">ATTESA</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#FINESTRA" class="member-name-link">FINESTRA</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#ATTESA_LARGA_MASSIMA" class="member-name-link">ATTESA_LARGA_MASSIMA</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color"><code><a href="#FINESTRA" class="member-name-link">FINESTRA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#FINESTRA_LARGA" class="member-name-link">FINESTRA_LARGA</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#MAX_CHIAVI" class="member-name-link">MAX_CHIAVI</a></code></div>
@@ -144,6 +160,9 @@ fuori dal lock.</p></div>
 <div class="col-first odd-row-color"><code>(package private) static final int</code></div>
 <div class="col-second odd-row-color"><code><a href="#MAX_FALLIMENTI" class="member-name-link">MAX_FALLIMENTI</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#SOGLIA_LARGA" class="member-name-link">SOGLIA_LARGA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -176,11 +195,27 @@ fuori dal lock.</p></div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammetti(java.lang.String,boolean)" class="member-name-link">ammetti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
  boolean&nbsp;registrata)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#azzera(java.lang.String)" class="member-name-link">azzera</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Blocco stretto su una sola chiave, senza origine: lo usa lo sblocco delle impostazioni, dove la chiave è
+l'account del Banco già autenticato.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammettiDa(java.lang.String,java.lang.String,boolean)" class="member-name-link">ammettiDa</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origine,
+ boolean&nbsp;registrata)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Tentativo di accesso con password: blocco stretto per (email, origine) e soglia larga per l'email.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#azzera(java.lang.String)" class="member-name-link">azzera</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Accesso riuscito: i tentativi precedenti non contano più.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#azzeraDa(java.lang.String,java.lang.String)" class="member-name-link">azzeraDa</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origine)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Accesso con password riuscito: azzera la coppia dell'origine e la soglia larga dell'email.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#azzeraTutto()" class="member-name-link">azzeraTutto</a>()</code></div>
@@ -241,6 +276,38 @@ fuori dal lock.</p></div>
 <h3>ATTESA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">ATTESA</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="SOGLIA_LARGA">
+<h3>SOGLIA_LARGA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">SOGLIA_LARGA</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.LimitatoreAccessi.SOGLIA_LARGA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="FINESTRA_LARGA">
+<h3>FINESTRA_LARGA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">FINESTRA_LARGA</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ATTESA_LARGA_MASSIMA">
+<h3>ATTESA_LARGA_MASSIMA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">ATTESA_LARGA_MASSIMA</span></div>
 </div>
 </section>
 </li>
@@ -307,9 +374,30 @@ fuori dal lock.</p></div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">ammetti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
  boolean&nbsp;registrata)</span></div>
+<div class="block">Blocco stretto su una sola chiave, senza origine: lo usa lo sblocco delle impostazioni, dove la chiave è
+l'account del Banco già autenticato.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>chiave</code> - email normalizzata con <a href="#chiave(java.lang.String)"><code>chiave(String)</code></a>, o identificativo dell'account</dd>
+<dd><code>registrata</code> - se la chiave appartiene a un account, in qualsiasi stato</dd>
+<dt>Returns:</dt>
+<dd>false se il tentativo va rifiutato; altrimenti lo registra e lo ammette</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ammettiDa(java.lang.String,java.lang.String,boolean)">
+<h3>ammettiDa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">ammettiDa</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origine,
+ boolean&nbsp;registrata)</span></div>
+<div class="block">Tentativo di accesso con password: blocco stretto per (email, origine) e soglia larga per l'email.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>chiave</code> - email normalizzata con <a href="#chiave(java.lang.String)"><code>chiave(String)</code></a></dd>
+<dd><code>origine</code> - indirizzo da cui arriva la richiesta</dd>
 <dd><code>registrata</code> - se l'email appartiene a un account, in qualsiasi stato</dd>
 <dt>Returns:</dt>
 <dd>false se il tentativo va rifiutato; altrimenti lo registra e lo ammette</dd>
@@ -323,6 +411,16 @@ fuori dal lock.</p></div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">azzera</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</span></div>
 <div class="block">Accesso riuscito: i tentativi precedenti non contano più.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="azzeraDa(java.lang.String,java.lang.String)">
+<h3>azzeraDa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">azzeraDa</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origine)</span></div>
+<div class="block">Accesso con password riuscito: azzera la coppia dell'origine e la soglia larga dell'email.</div>
 </div>
 </section>
 </li>

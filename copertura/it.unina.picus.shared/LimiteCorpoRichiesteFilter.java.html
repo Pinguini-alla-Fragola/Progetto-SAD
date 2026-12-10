@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LimiteCorpoRichiesteFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">LimiteCorpoRichiesteFilter.java</span></div><h1>LimiteCorpoRichiesteFilter.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Limite in byte del corpo di ogni richiesta che non sia un modulo HTML o un caricamento multipart, applicato mentre
+ * si legge e prima della deserializzazione JSON: un corpo oltre il limite riceve {@code 413} con il corpo comune
+ * degli errori e non arriva mai a Jackson. Senza limite un corpo enorme, anche anonimo, occuperebbe memoria e CPU
+ * dell'unica istanza.
+ *
+ * &lt;p&gt;Vale il primo limite dichiarato dai moduli ({@link LimiteCorpo}) che corrisponde alla richiesta; poi
+ * {@value #LIMITE_ANONIMO} byte per accesso e link ({@code /login}, {@code /api/auth/**}) e {@value #LIMITE_COMUNE}
+ * byte per tutte le altre. I moduli HTML li limita Tomcat; i caricamenti, {@code spring.servlet.multipart}.&lt;/p&gt;
+ */
+class LimiteCorpoRichiesteFilter extends OncePerRequestFilter {
+
+    static final int LIMITE_ANONIMO = 16 * 1024;
+    static final int LIMITE_COMUNE = 256 * 1024;
+    static final String MESSAGGIO = &quot;La richiesta è troppo grande.&quot;;
+
+<span class="fc" id="L43">    private static final Set&lt;String&gt; SENZA_CORPO = Set.of(&quot;GET&quot;, &quot;HEAD&quot;, &quot;OPTIONS&quot;, &quot;TRACE&quot;);</span>
+<span class="fc" id="L44">    private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();</span>
+<span class="fc" id="L45">    private static final RequestMatcher ANONIME = new OrRequestMatcher(</span>
+<span class="fc" id="L46">            PERCORSO.matcher(&quot;/login&quot;), PERCORSO.matcher(&quot;/api/auth/**&quot;));</span>
+
+    private final List&lt;LimiteCorpo&gt; limitiDeiModuli;
+    private final JsonMapper json;
+
+<span class="fc" id="L51">    LimiteCorpoRichiesteFilter(List&lt;LimiteCorpo&gt; limitiDeiModuli, JsonMapper json) {</span>
+<span class="fc" id="L52">        this.limitiDeiModuli = List.copyOf(limitiDeiModuli);</span>
+<span class="fc" id="L53">        this.json = json;</span>
+<span class="fc" id="L54">    }</span>
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+<span class="fc bfc" id="L58" title="All 4 branches covered.">        return SENZA_CORPO.contains(request.getMethod()) || moduloOCaricamento(request.getContentType());</span>
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+<span class="fc" id="L64">        int limite = limite(request);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (request.getContentLengthLong() &gt; limite) {</span>
+<span class="fc" id="L66">            rifiuta(response);</span>
+<span class="fc" id="L67">            return;</span>
+        }
+<span class="fc" id="L69">        byte[] corpo = request.getInputStream().readNBytes(limite + 1);</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (corpo.length &gt; limite) {</span>
+<span class="nc" id="L71">            rifiuta(response);</span>
+<span class="nc" id="L72">            return;</span>
+        }
+<span class="fc" id="L74">        chain.doFilter(new RichiestaInMemoria(request, corpo), response);</span>
+<span class="fc" id="L75">    }</span>
+
+    private int limite(HttpServletRequest request) {
+<span class="fc" id="L78">        return limitiDeiModuli.stream()</span>
+<span class="fc" id="L79">                .filter(limite -&gt; limite.richieste().matches(request))</span>
+<span class="fc" id="L80">                .findFirst()</span>
+<span class="fc" id="L81">                .map(LimiteCorpo::massimoByte)</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                .orElse(ANONIME.matches(request) ? LIMITE_ANONIMO : LIMITE_COMUNE);</span>
+    }
+
+    /**
+     * I parametri di un modulo HTML li legge Tomcat dalla richiesta originale: il corpo non va consumato qui. Lo
+     * stesso per i caricamenti multipart.
+     */
+    private static boolean moduloOCaricamento(String contentType) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (contentType == null) {</span>
+<span class="fc" id="L91">            return false;</span>
+        }
+        try {
+<span class="fc" id="L94">            MediaType tipo = MediaType.parseMediaType(contentType);</span>
+<span class="fc bfc" id="L95" title="All 4 branches covered.">            return MediaType.APPLICATION_FORM_URLENCODED.includes(tipo) || MediaType.MULTIPART_FORM_DATA.includes(tipo);</span>
+<span class="nc" id="L96">        } catch (InvalidMediaTypeException e) {</span>
+<span class="nc" id="L97">            return false;</span>
+        }
+    }
+
+    private void rifiuta(HttpServletResponse response) throws IOException {
+<span class="fc" id="L102">        response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());</span>
+<span class="fc" id="L103">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L104">        json.writeValue(response.getOutputStream(),</span>
+<span class="fc" id="L105">                ErroreApi.risposta(HttpStatus.PAYLOAD_TOO_LARGE, MESSAGGIO).getBody());</span>
+<span class="fc" id="L106">    }</span>
+
+    /** Ripropone il corpo già letto, così il resto della catena lo legge normalmente. */
+    private static final class RichiestaInMemoria extends HttpServletRequestWrapper {
+
+        private final byte[] corpo;
+
+        RichiestaInMemoria(HttpServletRequest request, byte[] corpo) {
+<span class="fc" id="L114">            super(request);</span>
+<span class="fc" id="L115">            this.corpo = corpo;</span>
+<span class="fc" id="L116">        }</span>
+
+        @Override
+        public ServletInputStream getInputStream() {
+<span class="fc" id="L120">            ByteArrayInputStream origine = new ByteArrayInputStream(corpo);</span>
+<span class="fc" id="L121">            return new ServletInputStream() {</span>
+                @Override
+                public int read() {
+<span class="fc" id="L124">                    return origine.read();</span>
+                }
+
+                @Override
+                public boolean isFinished() {
+<span class="nc bnc" id="L129" title="All 2 branches missed.">                    return origine.available() == 0;</span>
+                }
+
+                @Override
+                public boolean isReady() {
+<span class="nc" id="L134">                    return true;</span>
+                }
+
+                @Override
+                public void setReadListener(ReadListener listener) {
+<span class="nc" id="L139">                    throw new UnsupportedOperationException();</span>
+                }
+            };
+        }
+
+        @Override
+        public BufferedReader getReader() throws IOException {
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            String codifica = getCharacterEncoding() == null ? &quot;UTF-8&quot; : getCharacterEncoding();</span>
+<span class="nc" id="L147">            return new BufferedReader(new InputStreamReader(getInputStream(), codifica));</span>
+        }
+
+        @Override
+        public int getContentLength() {
+<span class="fc" id="L152">            return corpo.length;</span>
+        }
+
+        @Override
+        public long getContentLengthLong() {
+<span class="nc" id="L157">            return corpo.length;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

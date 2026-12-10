@@ -4,7 +4,6 @@ import java.text.Normalizer;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
 
 /** Via e numero civico della sede di un'OPT, già ripuliti e pronti per la ricerca delle coordinate. */
 public final class IndirizzoSede {
@@ -16,10 +15,10 @@ public final class IndirizzoSede {
     /** Caratteri da scrivere prima di ricevere suggerimenti: con meno, quasi ogni via corrisponde. */
     public static final int LUNGHEZZA_MINIMA_RICERCA = 3;
 
-<span class="fc" id="L19">    private static final Pattern SPAZI = Pattern.compile(&quot;\\s+&quot;);</span>
+<span class="fc" id="L18">    private static final Pattern SPAZI = Pattern.compile(&quot;\\s+&quot;);</span>
     /** Lettere di ogni alfabeto, cifre, spazi e la punteggiatura usata negli indirizzi. */
-<span class="fc" id="L21">    private static final Pattern CARATTERI_AMMESSI = Pattern.compile(&quot;[\\p{L}\\p{M}\\p{N} .,'’/°ª\\-()]+&quot;);</span>
-<span class="fc" id="L22">    private static final Pattern CIVICO = Pattern.compile(&quot;\\p{N}&quot;);</span>
+<span class="fc" id="L20">    private static final Pattern CARATTERI_AMMESSI = Pattern.compile(&quot;[\\p{L}\\p{M}\\p{N} .,'’/°ª\\-()]+&quot;);</span>
+<span class="fc" id="L21">    private static final Pattern CIVICO = Pattern.compile(&quot;\\p{N}&quot;);</span>
 
     private IndirizzoSede() {
     }
@@ -31,13 +30,13 @@ public final class IndirizzoSede {
      * @return testo ripulito, oppure vuoto se è troppo corto o lungo o contiene caratteri che nessun indirizzo ha
      */
     public static Optional&lt;String&gt; testoDiRicerca(String testo) {
-<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (testo == null) {</span>
-<span class="fc" id="L35">            return Optional.empty();</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (testo == null) {</span>
+<span class="fc" id="L34">            return Optional.empty();</span>
         }
-<span class="fc" id="L37">        String pulito = SPAZI.matcher(Normalizer.normalize(testo, Normalizer.Form.NFC)).replaceAll(&quot; &quot;).strip();</span>
-<span class="fc bfc" id="L38" title="All 4 branches covered.">        boolean ammesso = pulito.length() &gt;= LUNGHEZZA_MINIMA_RICERCA &amp;&amp; pulito.length() &lt;= LUNGHEZZA_MASSIMA</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">                &amp;&amp; CARATTERI_AMMESSI.matcher(pulito).matches();</span>
-<span class="fc bfc" id="L40" title="All 2 branches covered.">        return ammesso ? Optional.of(pulito) : Optional.empty();</span>
+<span class="fc" id="L36">        String pulito = SPAZI.matcher(Normalizer.normalize(testo, Normalizer.Form.NFC)).replaceAll(&quot; &quot;).strip();</span>
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        boolean ammesso = pulito.length() &gt;= LUNGHEZZA_MINIMA_RICERCA &amp;&amp; pulito.length() &lt;= LUNGHEZZA_MASSIMA</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">                &amp;&amp; CARATTERI_AMMESSI.matcher(pulito).matches();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        return ammesso ? Optional.of(pulito) : Optional.empty();</span>
     }
 
     /**
@@ -48,21 +47,21 @@ public final class IndirizzoSede {
      * @throws SedeOptNonValidaException se l'indirizzo manca, è troppo corto o lungo, o contiene caratteri non ammessi
      */
     public static String normalizza(String indirizzo) {
-<span class="pc bpc" id="L51" title="1 of 4 branches missed.">        if (indirizzo == null || indirizzo.isBlank()) {</span>
-<span class="fc" id="L52">            throw new SedeOptNonValidaException(CAMPO, &quot;Indica via e numero civico della sede&quot;);</span>
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">        if (indirizzo == null || indirizzo.isBlank()) {</span>
+<span class="fc" id="L51">            throw new SedeOptNonValidaException(CAMPO, &quot;Indica via e numero civico della sede&quot;);</span>
         }
-<span class="fc" id="L54">        String testo = SPAZI.matcher(Normalizer.normalize(indirizzo, Normalizer.Form.NFC)).replaceAll(&quot; &quot;).strip();</span>
-<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (testo.length() &lt; LUNGHEZZA_MINIMA || testo.length() &gt; LUNGHEZZA_MASSIMA) {</span>
-<span class="fc" id="L56">            throw new SedeOptNonValidaException(CAMPO,</span>
+<span class="fc" id="L53">        String testo = SPAZI.matcher(Normalizer.normalize(indirizzo, Normalizer.Form.NFC)).replaceAll(&quot; &quot;).strip();</span>
+<span class="fc bfc" id="L54" title="All 4 branches covered.">        if (testo.length() &lt; LUNGHEZZA_MINIMA || testo.length() &gt; LUNGHEZZA_MASSIMA) {</span>
+<span class="fc" id="L55">            throw new SedeOptNonValidaException(CAMPO,</span>
                     &quot;L'indirizzo deve avere tra &quot; + LUNGHEZZA_MINIMA + &quot; e &quot; + LUNGHEZZA_MASSIMA + &quot; caratteri&quot;);
         }
-<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!CARATTERI_AMMESSI.matcher(testo).matches()) {</span>
-<span class="fc" id="L60">            throw new SedeOptNonValidaException(CAMPO, &quot;L'indirizzo contiene caratteri non ammessi&quot;);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!CARATTERI_AMMESSI.matcher(testo).matches()) {</span>
+<span class="fc" id="L59">            throw new SedeOptNonValidaException(CAMPO, &quot;L'indirizzo contiene caratteri non ammessi&quot;);</span>
         }
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (!CIVICO.matcher(testo).find()) {</span>
-<span class="fc" id="L63">            throw new SedeOptNonValidaException(CAMPO, &quot;Aggiungi il numero civico&quot;);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (!CIVICO.matcher(testo).find()) {</span>
+<span class="fc" id="L62">            throw new SedeOptNonValidaException(CAMPO, &quot;Aggiungi il numero civico&quot;);</span>
         }
-<span class="fc" id="L65">        return testo;</span>
+<span class="fc" id="L64">        return testo;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -69,7 +69,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" tabindex="0">ServizioCambioEmailAccount(AccountRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, ReinvioInvitoBanco, PlatformTransactionManager, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">ServizioCambioEmailAccount(AccountRepository, AccountBloccati, ReinvioInvitoBanco, PlatformTransactionManager, ApplicationEventPublisher, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -141,11 +141,11 @@ account in attesa parte dopo il commit, senza tenere il lock durante l'invio.</d
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" class="member-name-link">ServizioCambioEmailAccount</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokensAttivazione,
- <a href="../persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a>&nbsp;tokensRecupero,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioCambioEmailAccount</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+ <a href="AccountBloccati.html" title="class in it.unina.picus.utenze.interno.applicazione">AccountBloccati</a>&nbsp;bloccati,
  <a href="ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -228,14 +228,14 @@ account in attesa parte dopo il commit, senza tenere il lock durante l'invio.</d
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)">
 <h3>ServizioCambioEmailAccount</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioCambioEmailAccount</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokensAttivazione,
- <a href="../persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a>&nbsp;tokensRecupero,
+ <a href="AccountBloccati.html" title="class in it.unina.picus.utenze.interno.applicazione">AccountBloccati</a>&nbsp;bloccati,
  <a href="ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>

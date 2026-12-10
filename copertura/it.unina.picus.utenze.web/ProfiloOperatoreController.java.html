@@ -2,23 +2,18 @@
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore.ProfiloOperatore;
-import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
 
 /**
  * Profilo dell'operatore autenticato: nome, cognome e comuni in cui lavora oltre a quello del Banco. Il percorso non
@@ -30,23 +25,18 @@ class ProfiloOperatoreController {
 
     private final ProfiliOperatore profili;
 
-<span class="fc" id="L33">    ProfiloOperatoreController(ProfiliOperatore profili) {</span>
-<span class="fc" id="L34">        this.profili = profili;</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L28">    ProfiloOperatoreController(ProfiliOperatore profili) {</span>
+<span class="fc" id="L29">        this.profili = profili;</span>
+<span class="fc" id="L30">    }</span>
 
     @GetMapping
     ProfiloOperatore profilo(IdentitaAutenticata operatore) {
-<span class="fc" id="L39">        return profili.consulta(operatore);</span>
+<span class="fc" id="L34">        return profili.consulta(operatore);</span>
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ProfiloOperatore aggiorna(IdentitaAutenticata operatore, @RequestBody CorpoProfilo corpo) {
-<span class="fc" id="L44">        return profili.aggiorna(operatore, corpo.nome(), corpo.cognome(), corpo.comuni());</span>
-    }
-
-    @ExceptionHandler(ProfiloNonValidoException.class)
-    ResponseEntity&lt;ErroreApi&gt; nonValido(ProfiloNonValidoException ex) {
-<span class="fc" id="L49">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
+<span class="fc" id="L39">        return profili.aggiorna(operatore, corpo.nome(), corpo.cognome(), corpo.comuni());</span>
     }
 
     /**
@@ -57,7 +47,7 @@ class ProfiloOperatoreController {
      * @param comuni codici dei comuni in cui lavora oltre a quello del Banco; assente per lasciarli come sono
      */
     @JsonRigoroso(campo = &quot;profilo&quot;, messaggio = CorpoProfilo.SOLO_TESTO)
-<span class="fc" id="L60">    record CorpoProfilo(</span>
+<span class="fc" id="L50">    record CorpoProfilo(</span>
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String nome,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String cognome,
             @FormatoJson(CorpoProfilo.COMUNI_COME_CODICI) List&lt;String&gt; comuni) {

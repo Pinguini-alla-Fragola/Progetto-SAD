@@ -57,8 +57,17 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#MASSIMO_DOCUMENTO" tabindex="0">MASSIMO_DOCUMENTO</a></li>
+<li><a href="#MASSIMO_TOKEN" tabindex="0">MASSIMO_TOKEN</a></li>
+<li><a href="#MASSIMO_TESTO" tabindex="0">MASSIMO_TESTO</a></li>
+<li><a href="#MASSIMA_PROFONDITA" tabindex="0">MASSIMA_PROFONDITA</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.shared.LettoreJsonRigoroso)" tabindex="0">ConfigurazioneJson(LettoreJsonRigoroso)</a></li>
@@ -67,6 +76,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#jsonSenzaAmbiguita()" tabindex="0">jsonSenzaAmbiguita()</a></li>
+<li><a href="#jsonConLimiti()" tabindex="0">jsonConLimiti()</a></li>
+<li><a href="#limiteCorpoRichiesteFilter(org.springframework.beans.factory.ObjectProvider,tools.jackson.databind.json.JsonMapper)" tabindex="0">limiteCorpoRichiesteFilter(ObjectProvider, JsonMapper)</a></li>
 <li><a href="#configureMessageConverters(org.springframework.http.converter.HttpMessageConverters.ServerBuilder)" tabindex="0">configureMessageConverters(HttpMessageConverters.ServerBuilder)</a></li>
 </ol>
 </li>
@@ -94,11 +105,38 @@ implements org.springframework.web.servlet.config.annotation.WebMvcConfigurer</s
 <div class="block">Regole di lettura JSON valide per tutta l'applicazione. Un oggetto con due volte la stessa chiave, o con altro
 contenuto dopo la chiusura, è un corpo non valido: altrimenti il parser terrebbe in silenzio l'ultimo valore e
 due componenti potrebbero leggere la stessa richiesta in modi diversi. I record <a href="JsonRigoroso.html" title="annotation interface in it.unina.picus.shared"><code>JsonRigoroso</code></a> passano
-dal convertitore rigoroso, che viene prima di quello predefinito.</div>
+dal convertitore rigoroso, che viene prima di quello predefinito.
+
+<p>Il corpo delle richieste ha un limite in byte prima di arrivare al parser (<a href="LimiteCorpoRichiesteFilter.html" title="class in it.unina.picus.shared"><code>LimiteCorpoRichiesteFilter</code></a>);
+il parser ha comunque i suoi limiti, che valgono anche per ogni altro documento letto con questo mapper.</p></div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#MASSIMA_PROFONDITA" class="member-name-link">MASSIMA_PROFONDITA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final long</code></div>
+<div class="col-second odd-row-color"><code><a href="#MASSIMO_DOCUMENTO" class="member-name-link">MASSIMO_DOCUMENTO</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#MASSIMO_TESTO" class="member-name-link">MASSIMO_TESTO</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final long</code></div>
+<div class="col-second odd-row-color"><code><a href="#MASSIMO_TOKEN" class="member-name-link">MASSIMO_TOKEN</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -126,10 +164,21 @@ dal convertitore rigoroso, che viene prima di quello predefinito.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#configureMessageConverters(org.springframework.http.converter.HttpMessageConverters.ServerBuilder)" class="member-name-link">configureMessageConverters</a><wbr>(org.springframework.http.converter.HttpMessageConverters.ServerBuilder&nbsp;converters)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#jsonSenzaAmbiguita()" class="member-name-link">jsonSenzaAmbiguita</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#jsonConLimiti()" class="member-name-link">jsonConLimiti</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Difesa in profondità: oltre questi valori il parser si ferma, qualunque sia l'origine del documento.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#jsonSenzaAmbiguita()" class="member-name-link">jsonSenzaAmbiguita</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Statico: il mapper che lo usa serve già per costruire questa configurazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="LimiteCorpoRichiesteFilter.html" title="class in it.unina.picus.shared">LimiteCorpoRichiesteFilter</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limiteCorpoRichiesteFilter(org.springframework.beans.factory.ObjectProvider,tools.jackson.databind.json.JsonMapper)" class="member-name-link">limiteCorpoRichiesteFilter</a><wbr>(org.springframework.beans.factory.ObjectProvider&lt;<a href="LimiteCorpo.html" title="class in it.unina.picus.shared">LimiteCorpo</a>&gt;&nbsp;limitiDeiModuli,
+ tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Prima della sicurezza e del limitatore per IP: un corpo oltre il limite non viene letto oltre.</div>
 </div>
 </div>
 </div>
@@ -146,6 +195,78 @@ dal convertitore rigoroso, che viene prima di quello predefinito.</div>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="MASSIMO_DOCUMENTO">
+<h3>MASSIMO_DOCUMENTO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">MASSIMO_DOCUMENTO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#it.unina.picus.shared.ConfigurazioneJson.MASSIMO_DOCUMENTO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MASSIMO_TOKEN">
+<h3>MASSIMO_TOKEN</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">MASSIMO_TOKEN</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#it.unina.picus.shared.ConfigurazioneJson.MASSIMO_TOKEN">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MASSIMO_TESTO">
+<h3>MASSIMO_TESTO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">MASSIMO_TESTO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#it.unina.picus.shared.ConfigurazioneJson.MASSIMO_TESTO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MASSIMA_PROFONDITA">
+<h3>MASSIMA_PROFONDITA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">MASSIMA_PROFONDITA</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#it.unina.picus.shared.ConfigurazioneJson.MASSIMA_PROFONDITA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -174,6 +295,27 @@ dal convertitore rigoroso, che viene prima di quello predefinito.</div>
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="modifiers">static</span>&nbsp;<span class="return-type">org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer</span>&nbsp;<span class="element-name">jsonSenzaAmbiguita</span>()</div>
 <div class="block">Statico: il mapper che lo usa serve già per costruire questa configurazione.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="jsonConLimiti()">
+<h3>jsonConLimiti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="modifiers">static</span>&nbsp;<span class="return-type">org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer</span>&nbsp;<span class="element-name">jsonConLimiti</span>()</div>
+<div class="block">Difesa in profondità: oltre questi valori il parser si ferma, qualunque sia l'origine del documento.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="limiteCorpoRichiesteFilter(org.springframework.beans.factory.ObjectProvider,tools.jackson.databind.json.JsonMapper)">
+<h3>limiteCorpoRichiesteFilter</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="LimiteCorpoRichiesteFilter.html" title="class in it.unina.picus.shared">LimiteCorpoRichiesteFilter</a>&gt;</span>&nbsp;<span class="element-name">limiteCorpoRichiesteFilter</span><wbr><span class="parameters">(org.springframework.beans.factory.ObjectProvider&lt;<a href="LimiteCorpo.html" title="class in it.unina.picus.shared">LimiteCorpo</a>&gt;&nbsp;limitiDeiModuli,
+ tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
+<div class="block">Prima della sicurezza e del limitatore per IP: un corpo oltre il limite non viene letto oltre.</div>
 </div>
 </section>
 </li>

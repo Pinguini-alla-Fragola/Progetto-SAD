@@ -19,9 +19,9 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
-import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi.SedeOpt;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 
@@ -67,36 +67,31 @@ class SedeOptController {
 <span class="fc" id="L67">        return sedi.rimuoviFoto(opt);</span>
     }
 
-    @ExceptionHandler(SedeOptNonValidaException.class)
-    ResponseEntity&lt;ErroreApi&gt; nonValida(SedeOptNonValidaException ex) {
-<span class="fc" id="L72">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));</span>
-    }
-
     /** Caricamenti della foto oltre il limite per account. */
     static final class TroppiCaricamentiException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
         TroppiCaricamentiException() {
-<span class="fc" id="L80">            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);</span>
-<span class="fc" id="L81">        }</span>
+<span class="fc" id="L75">            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);</span>
+<span class="fc" id="L76">        }</span>
     }
 
     @ExceptionHandler(TroppiCaricamentiException.class)
     ResponseEntity&lt;ErroreApi&gt; troppiCaricamenti() {
-<span class="fc" id="L86">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,</span>
-<span class="fc" id="L87">                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));</span>
+<span class="fc" id="L81">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,</span>
+<span class="fc" id="L82">                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));</span>
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity&lt;ErroreApi&gt; troppoGrande() {
-<span class="nc" id="L92">        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;</span>
-<span class="nc" id="L93">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
+<span class="nc" id="L87">        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;</span>
+<span class="nc" id="L88">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
     }
 
     @ExceptionHandler(MultipartException.class)
     ResponseEntity&lt;ErroreApi&gt; multipartNonValido() {
-<span class="nc" id="L98">        String messaggio = &quot;Impossibile leggere l'immagine caricata&quot;;</span>
-<span class="nc" id="L99">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
+<span class="nc" id="L93">        String messaggio = &quot;Impossibile leggere l'immagine caricata&quot;;</span>
+<span class="nc" id="L94">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#values()" tabindex="0">values()</a></li>
 <li><a href="#valueOf(java.lang.String)" tabindex="0">valueOf(String)</a></li>
 <li><a href="#da(java.lang.String)" tabindex="0">da(String)</a></li>
+<li><a href="#tipo()" tabindex="0">tipo()</a></li>
 <li><a href="#consenteCentroPicus()" tabindex="0">consenteCentroPicus()</a></li>
 </ol>
 </li>
@@ -93,9 +94,10 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">enum </span><span class="element-name type-name-label">TipologiaOperatore</span>
+<div class="type-signature"><span class="modifiers">public enum </span><span class="element-name type-name-label">TipologiaOperatore</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html" title="class or interface in java.lang" class="external-link">Enum</a>&lt;<a href="TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a>&gt;</span></div>
-<div class="block">Le due tipologie di Operatore che il Banco può creare.</div>
+<div class="block">Le due tipologie di Operatore che il Banco può creare: il sottoinsieme di <a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api"><code>UtenzeApi.TipoErogatore</code></a> valido per un
+Operatore, che si salva e si pubblica sempre come <a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api"><code>UtenzeApi.TipoErogatore</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -143,14 +145,19 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(java.lang.String)" class="member-name-link">da</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns tipo di erogatore con cui l'Operatore si salva e si pubblica.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a>[]</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a>[]</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </div>
@@ -243,6 +250,19 @@ not permitted.)</div>
 <dd><code>valore</code> - testo ricevuto dal modulo</dd>
 <dt>Returns:</dt>
 <dd>la tipologia corrispondente, oppure vuoto se il testo non è nel catalogo</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="tipo()">
+<h3>tipo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></span>&nbsp;<span class="element-name">tipo</span>()</div>
+<div class="block">Returns tipo di erogatore con cui l'Operatore si salva e si pubblica.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>tipo di erogatore con cui l'Operatore si salva e si pubblica</dd>
 </dl>
 </div>
 </section>

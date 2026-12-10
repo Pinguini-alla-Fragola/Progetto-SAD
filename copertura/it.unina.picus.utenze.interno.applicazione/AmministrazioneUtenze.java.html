@@ -17,14 +17,6 @@ import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 public interface AmministrazioneUtenze {
 
     /**
-     * Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.
-     *
-     * @param ruolo ruolo degli account da elencare
-     * @return account amministrativi del ruolo richiesto, eventualmente nessuno
-     */
-    List&lt;AccountAmministrativo&gt; elencoAccountPerRuolo(RuoloUtente ruolo);
-
-    /**
      * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
      *
      * @param identita identità ricavata dal server, senza identificativi forniti dal client
@@ -63,7 +55,7 @@ public interface AmministrazioneUtenze {
      * @param referente persona di riferimento, oppure {@code null} se l'OPT non l'ha ancora indicata
      * @param sede via e numero civico della sede, oppure {@code null} se l'OPT non l'ha ancora scelta
      */
-<span class="fc" id="L66">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente,</span>
+<span class="fc" id="L58">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, ReferenteOpt referente,</span>
             String sede) {}
 
     /**
@@ -82,7 +74,7 @@ public interface AmministrazioneUtenze {
      * @param invito link di attivazione ancora da usare, oppure {@code null} se non ce n'è o se l'elenco non lo
      *               riporta
      */
-<span class="fc" id="L85">    record AccountAmministrativo(</span>
+<span class="fc" id="L77">    record AccountAmministrativo(</span>
             UUID id,
             String nomeVisualizzato,
             String email,
@@ -102,7 +94,7 @@ public interface AmministrazioneUtenze {
      * @param il istante della creazione, oppure {@code null} se non registrato
      * @param autore nome dell'account del Banco che lo ha creato, oppure {@code null} se non registrato
      */
-<span class="fc" id="L105">    record Creazione(Instant il, String autore) {}</span>
+<span class="fc" id="L97">    record Creazione(Instant il, String autore) {}</span>
 
     /**
      * Ultimo link di attivazione emesso e non ancora usato.
@@ -110,7 +102,7 @@ public interface AmministrazioneUtenze {
      * @param inviatoIl istante in cui è stato emesso
      * @param scadenza istante in cui smette di valere
      */
-<span class="fc" id="L113">    record Invito(Instant inviatoIl, Instant scadenza) {}</span>
+<span class="fc" id="L105">    record Invito(Instant inviatoIl, Instant scadenza) {}</span>
 
     /**
      * Revoca di un account, per dire al Banco che cosa ritrova chi viene riattivato.
@@ -120,7 +112,7 @@ public interface AmministrazioneUtenze {
      * @param profiloConservato {@code true} se l'account riattivato ritrova i dati del profilo: sede, foto e
      *                          referente di un'OPT, i comuni di lavoro di un operatore
      */
-<span class="fc" id="L123">    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {</span>
+<span class="fc" id="L115">    record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {</span>
 
         /**
          * @param revocatoIl istante della revoca, oppure {@code null} se non registrato
@@ -129,8 +121,8 @@ public interface AmministrazioneUtenze {
          * @return la revoca con le scadenze calcolate
          */
         static RevocaAccount di(Instant revocatoIl, FinestraRipristino finestra, Instant ora) {
-<span class="fc bfc" id="L132" title="All 2 branches covered.">            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);</span>
-<span class="fc" id="L133">            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);</span>
+<span class="fc" id="L125">            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));</span>
         }
     }
 }

@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 /** Adattatore di lettura: restituisce DTO senza esporre le entità JPA. */
 @Repository
 @Transactional(readOnly = true)
-public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
+class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
     private final EntityManager entityManager;
 
 <span class="fc" id="L29">    public ConsultazioneCatalogoJpa(EntityManager entityManager) {</span>

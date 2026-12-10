@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SessioniPicus.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">SessioniPicus.java</span></div><h1>SessioniPicus.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.stereotype.Component;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
+/**
+ * Apre e riallinea la sessione di chi si autentica fuori dai filtri di login di Spring Security, con lo stesso
+ * {@link SecurityContextRepository} del login con password (bean di {@code SecurityConfig}).
+ */
+@Component
+class SessioniPicus {
+
+    private final SecurityContextRepository contesti;
+
+<span class="fc" id="L22">    SessioniPicus(SecurityContextRepository contesti) {</span>
+<span class="fc" id="L23">        this.contesti = contesti;</span>
+<span class="fc" id="L24">    }</span>
+
+    /**
+     * Chiude la sessione precedente e ne apre una nuova: nuovo identificativo e nuovo token CSRF, come dopo il login
+     * con password. Più forte del solo cambio d'identificativo: nessun attributo della sessione anonima sopravvive.
+     */
+    void apri(Authentication autenticazione, HttpServletRequest richiesta, HttpServletResponse risposta) {
+<span class="fc" id="L31">        HttpSession precedente = richiesta.getSession(false);</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (precedente != null) {</span>
+<span class="fc" id="L33">            precedente.invalidate();</span>
+        }
+<span class="fc" id="L35">        richiesta.getSession(true);</span>
+<span class="fc" id="L36">        salva(autenticazione, richiesta, risposta);</span>
+<span class="fc" id="L37">    }</span>
+
+    /** Sostituisce l'autenticazione della sessione corrente, per esempio dopo un aumento della versione. */
+    void riallinea(Authentication autenticazione, HttpServletRequest richiesta, HttpServletResponse risposta) {
+<span class="fc" id="L41">        salva(autenticazione, richiesta, risposta);</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Come i filtri di login di Spring Security, anche nel contesto della richiesta in corso: il registro delle
+     * operazioni vi riconosce un accesso riuscito.
+     */
+    private void salva(Authentication autenticazione, HttpServletRequest richiesta, HttpServletResponse risposta) {
+<span class="fc" id="L49">        SecurityContext contesto = SecurityContextHolder.createEmptyContext();</span>
+<span class="fc" id="L50">        contesto.setAuthentication(autenticazione);</span>
+<span class="fc" id="L51">        SecurityContextHolder.setContext(contesto);</span>
+<span class="fc" id="L52">        contesti.saveContext(contesto, richiesta, risposta);</span>
+<span class="fc" id="L53">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

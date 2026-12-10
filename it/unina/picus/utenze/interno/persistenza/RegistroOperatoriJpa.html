@@ -76,7 +76,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#disponibilitaEmail(java.lang.String)" tabindex="0">disponibilitaEmail(String)</a></li>
 <li><a href="#codiceFiscaleInUso(java.lang.String)" tabindex="0">codiceFiscaleInUso(String)</a></li>
-<li><a href="#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.lang.String)" tabindex="0">registra(DatiOperatore, String)</a></li>
+<li><a href="#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.util.UUID)" tabindex="0">registra(DatiOperatore, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -172,8 +172,8 @@ implements <a href="../dominio/RegistroOperatori.html" title="interface in it.un
 <div class="block">Controlla gli account di qualsiasi stato, anche revocati.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/RegistroOperatori.OperatoreRegistrato.html" title="class in it.unina.picus.utenze.interno.dominio">RegistroOperatori.OperatoreRegistrato</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.lang.String)" class="member-name-link">registra</a><wbr>(<a href="../dominio/DatiOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">DatiOperatore</a>&nbsp;dati,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hashPassword)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.util.UUID)" class="member-name-link">registra</a><wbr>(<a href="../dominio/DatiOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">DatiOperatore</a>&nbsp;dati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Salva account, profilo e misure, tutti insieme.</div>
 </div>
@@ -283,19 +283,20 @@ implements <a href="../dominio/RegistroOperatori.html" title="interface in it.un
 </section>
 </li>
 <li>
-<section class="detail" id="registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.lang.String)">
+<section class="detail" id="registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.util.UUID)">
 <h3>registra</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/RegistroOperatori.OperatoreRegistrato.html" title="class in it.unina.picus.utenze.interno.dominio">RegistroOperatori.OperatoreRegistrato</a></span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="../dominio/DatiOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">DatiOperatore</a>&nbsp;dati,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hashPassword)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/RegistroOperatori.html#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.lang.String)">RegistroOperatori</a></code></span></div>
-<div class="block">Salva account, profilo e misure, tutti insieme.</div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autore)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/RegistroOperatori.html#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.util.UUID)">RegistroOperatori</a></code></span></div>
+<div class="block">Salva account, profilo e misure, tutti insieme. L'account nasce in attesa di attivazione e senza password,
+come quello di un'OPT: la sceglierà l'Operatore dal link di attivazione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/RegistroOperatori.html#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.lang.String)">registra</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/RegistroOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">RegistroOperatori</a></code></dd>
+<dd><code><a href="../dominio/RegistroOperatori.html#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.util.UUID)">registra</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/RegistroOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">RegistroOperatori</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>dati</code> - i dati già controllati</dd>
-<dd><code>hashPassword</code> - password già codificata, da salvare così com'è</dd>
+<dd><code>autore</code> - account del Banco che crea l'Operatore</dd>
 </dl>
 </div>
 </section>

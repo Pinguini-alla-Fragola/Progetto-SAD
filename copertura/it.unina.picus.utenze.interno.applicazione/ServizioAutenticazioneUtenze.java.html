@@ -5,7 +5,10 @@ import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
@@ -17,75 +20,83 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  *
  * &lt;p&gt;Un indirizzo sconosciuto, un account senza password o una password troppo lunga costano quanto una password
  * sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice quali indirizzi sono registrati.&lt;/p&gt;
+ *
+ * &lt;p&gt;BCrypt dura centinaia di millisecondi: il confronto avviene fuori da ogni transazione, senza tenere una
+ * connessione del pool. Solo l'eventuale aggiornamento dell'hash ne apre una, breve.&lt;/p&gt;
  */
 @Service
-@Transactional
 class ServizioAutenticazioneUtenze implements AutenticazioneUtenze {
 
     private final AccountRepository accounts;
     private final PasswordEncoder encoder;
+    private final TransactionTemplate transazione;
     private final String hashFittizio;
 
-<span class="fc" id="L29">    ServizioAutenticazioneUtenze(AccountRepository accounts, PasswordEncoder encoder) {</span>
-<span class="fc" id="L30">        this.accounts = accounts;</span>
-<span class="fc" id="L31">        this.encoder = encoder;</span>
-<span class="fc" id="L32">        this.hashFittizio = encoder.encode(UUID.randomUUID().toString());</span>
-<span class="fc" id="L33">    }</span>
+    ServizioAutenticazioneUtenze(AccountRepository accounts, PasswordEncoder encoder,
+<span class="fc" id="L36">            PlatformTransactionManager transazioni) {</span>
+<span class="fc" id="L37">        this.accounts = accounts;</span>
+<span class="fc" id="L38">        this.encoder = encoder;</span>
+<span class="fc" id="L39">        this.transazione = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L40">        this.hashFittizio = encoder.encode(UUID.randomUUID().toString());</span>
+<span class="fc" id="L41">    }</span>
 
     @Override
+    @Transactional(propagation = Propagation.SUPPORTS)
     public Optional&lt;AccessoVerificato&gt; verificaAccesso(String email, String password) {
-<span class="fc" id="L37">        String chiave = FormatoEmail.chiave(email);</span>
-<span class="fc bfc" id="L38" title="All 4 branches covered.">        if (chiave == null || !PoliticaPassword.confrontabile(password)) {</span>
-<span class="fc" id="L39">            confrontoFittizio();</span>
-<span class="fc" id="L40">            return Optional.empty();</span>
+<span class="fc" id="L46">        String chiave = FormatoEmail.chiave(email);</span>
+<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (chiave == null || !PoliticaPassword.confrontabile(password)) {</span>
+<span class="fc" id="L48">            confrontoFittizio();</span>
+<span class="fc" id="L49">            return Optional.empty();</span>
         }
 
-<span class="fc" id="L43">        Optional&lt;AccountJpa&gt; trovato = accounts.findByEmailIgnoreCase(chiave);</span>
-<span class="fc" id="L44">        String passwordHash = trovato.map(AccountJpa::getPasswordHash).orElse(null);</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (passwordHash == null) {</span>
-<span class="fc" id="L46">            confrontoFittizio();</span>
-<span class="fc" id="L47">            return Optional.empty();</span>
+<span class="fc" id="L52">        Optional&lt;AccountJpa&gt; trovato = accounts.findByEmailIgnoreCase(chiave);</span>
+<span class="fc" id="L53">        String passwordHash = trovato.map(AccountJpa::getPasswordHash).orElse(null);</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (passwordHash == null) {</span>
+<span class="fc" id="L55">            confrontoFittizio();</span>
+<span class="fc" id="L56">            return Optional.empty();</span>
         }
 
-<span class="fc" id="L50">        AccountJpa account = trovato.get();</span>
-<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (!encoder.matches(password, passwordHash) || !account.isAttivo()) {</span>
-<span class="fc" id="L52">            return Optional.empty();</span>
+<span class="fc" id="L59">        AccountJpa account = trovato.get();</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">        if (!encoder.matches(password, passwordHash) || !account.isAttivo()) {</span>
+<span class="fc" id="L61">            return Optional.empty();</span>
         }
 
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (encoder.upgradeEncoding(passwordHash)) {</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (encoder.upgradeEncoding(passwordHash)) {</span>
             // Solo se l'hash è ancora quello verificato: un cambio password concorrente non va annullato.
-<span class="fc" id="L57">            accounts.aggiornaHashSeInvariato(account.getId(), passwordHash, encoder.encode(password));</span>
+<span class="fc" id="L66">            String aggiornato = encoder.encode(password);</span>
+<span class="fc" id="L67">            transazione.executeWithoutResult(</span>
+<span class="fc" id="L68">                    stato -&gt; accounts.aggiornaHashSeInvariato(account.getId(), passwordHash, aggiornato));</span>
         }
-<span class="fc" id="L59">        return Optional.of(new AccessoVerificato(identita(account), account.getVersioneCredenziali()));</span>
+<span class="fc" id="L70">        return Optional.of(new AccessoVerificato(identita(account), account.getVersioneCredenziali()));</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;IdentitaAutenticata&gt; verificaAccountAttivo(UUID accountId) {
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (accountId == null) {</span>
-<span class="fc" id="L66">            return Optional.empty();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (accountId == null) {</span>
+<span class="fc" id="L77">            return Optional.empty();</span>
         }
-<span class="fc" id="L68">        return accounts.findById(accountId).filter(AccountJpa::isAttivo).map(ServizioAutenticazioneUtenze::identita);</span>
+<span class="fc" id="L79">        return accounts.findById(accountId).filter(AccountJpa::isAttivo).map(ServizioAutenticazioneUtenze::identita);</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;IdentitaAutenticata&gt; verificaAccountSessione(UUID accountId, long versioneCredenziali) {
-<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L75">            return Optional.empty();</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L86">            return Optional.empty();</span>
         }
         // Una password cambiata dopo l'accesso chiude la sessione, come una revoca.
-<span class="fc" id="L78">        return accounts.findById(accountId).filter(AccountJpa::isAttivo)</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">                .filter(account -&gt; account.getVersioneCredenziali() == versioneCredenziali)</span>
-<span class="fc" id="L80">                .map(ServizioAutenticazioneUtenze::identita);</span>
+<span class="fc" id="L89">        return accounts.findById(accountId).filter(AccountJpa::isAttivo)</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                .filter(account -&gt; account.getVersioneCredenziali() == versioneCredenziali)</span>
+<span class="fc" id="L91">                .map(ServizioAutenticazioneUtenze::identita);</span>
     }
 
     private void confrontoFittizio() {
-<span class="fc" id="L84">        encoder.matches(UUID.randomUUID().toString(), hashFittizio);</span>
-<span class="fc" id="L85">    }</span>
+<span class="fc" id="L95">        encoder.matches(UUID.randomUUID().toString(), hashFittizio);</span>
+<span class="fc" id="L96">    }</span>
 
     private static IdentitaAutenticata identita(AccountJpa account) {
-<span class="fc" id="L88">        return new IdentitaAutenticata(account.getId(), account.getRuolo());</span>
+<span class="fc" id="L99">        return new IdentitaAutenticata(account.getId(), account.getRuolo());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

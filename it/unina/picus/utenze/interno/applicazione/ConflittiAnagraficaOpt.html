@@ -64,6 +64,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#EMAIL_GIA_USATA" tabindex="0">EMAIL_GIA_USATA</a></li>
 <li><a href="#CODICE_STRUTTURA_GIA_USATO" tabindex="0">CODICE_STRUTTURA_GIA_USATO</a></li>
 <li><a href="#COMUNE_NON_VALIDO" tabindex="0">COMUNE_NON_VALIDO</a></li>
+<li><a href="#VINCOLO_EMAIL" tabindex="0">VINCOLO_EMAIL</a></li>
+<li><a href="#VINCOLO_CODICE_STRUTTURA" tabindex="0">VINCOLO_CODICE_STRUTTURA</a></li>
+<li><a href="#VINCOLO_COMUNE" tabindex="0">VINCOLO_COMUNE</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -111,6 +114,21 @@ altro errore tecnico si propaga.</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#EMAIL_GIA_USATA" class="member-name-link">EMAIL_GIA_USATA</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#VINCOLO_CODICE_STRUTTURA" class="member-name-link">VINCOLO_CODICE_STRUTTURA</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Unicità del codice struttura, con il nome che PostgreSQL le ha dato nella V1.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#VINCOLO_COMUNE" class="member-name-link">VINCOLO_COMUNE</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Riferimento al catalogo dei comuni, con il nome che PostgreSQL gli ha dato nella V1.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#VINCOLO_EMAIL" class="member-name-link">VINCOLO_EMAIL</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Indice unico dell'email senza maiuscole (V43), con il nome del vincolo della V1.</div>
+</div>
 </div>
 </section>
 </li>
@@ -189,6 +207,57 @@ altro errore tecnico si propaga.</div>
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.ConflittiAnagraficaOpt.COMUNE_NON_VALIDO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="VINCOLO_EMAIL">
+<h3>VINCOLO_EMAIL</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">VINCOLO_EMAIL</span></div>
+<div class="block">Indice unico dell'email senza maiuscole (V43), con il nome del vincolo della V1.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.ConflittiAnagraficaOpt.VINCOLO_EMAIL">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="VINCOLO_CODICE_STRUTTURA">
+<h3>VINCOLO_CODICE_STRUTTURA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">VINCOLO_CODICE_STRUTTURA</span></div>
+<div class="block">Unicità del codice struttura, con il nome che PostgreSQL le ha dato nella V1.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.ConflittiAnagraficaOpt.VINCOLO_CODICE_STRUTTURA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="VINCOLO_COMUNE">
+<h3>VINCOLO_COMUNE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">VINCOLO_COMUNE</span></div>
+<div class="block">Riferimento al catalogo dei comuni, con il nome che PostgreSQL gli ha dato nella V1.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.ConflittiAnagraficaOpt.VINCOLO_COMUNE">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>

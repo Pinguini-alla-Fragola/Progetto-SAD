@@ -3,7 +3,9 @@
 import java.io.Serial;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,7 +26,6 @@ import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
-import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
  * Espone al Banco l'elenco aggiornato di OPT o Operatori senza ricaricare la pagina,
@@ -38,9 +39,9 @@ class RubricaBancoController {
 
     private final ElencoAccountBanco elenco;
 
-<span class="fc" id="L41">    RubricaBancoController(ElencoAccountBanco elenco) {</span>
-<span class="fc" id="L42">        this.elenco = elenco;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L42">    RubricaBancoController(ElencoAccountBanco elenco) {</span>
+<span class="fc" id="L43">        this.elenco = elenco;</span>
+<span class="fc" id="L44">    }</span>
 
     /**
      * Restituisce una pagina degli account del ruolo richiesto ({@code OPT} o {@code OPERATORE}) in qualsiasi stato,
@@ -60,7 +61,6 @@ class RubricaBancoController {
     public Pagina&lt;VoceRubricaJson&gt; elenca(IdentitaAutenticata attore, @RequestParam String ruolo,
             @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L63">        RegoleAccessoUtenze.verificaBanco(attore);</span>
 <span class="fc bfc" id="L64" title="All 3 branches covered.">        RuoloUtente target = switch (ruolo.strip().toUpperCase(Locale.ROOT)) {</span>
 <span class="fc" id="L65">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
 <span class="fc" id="L66">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
@@ -71,12 +71,16 @@ class RubricaBancoController {
 <span class="fc" id="L71">        StatoUtenza filtroStato = parametri.scelta(&quot;stato&quot;, stato, ParametriAccount.STATI);</span>
 <span class="fc" id="L72">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
 <span class="fc" id="L73">        parametri.verifica();</span>
-<span class="fc" id="L74">        return elenco.cerca(new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);</span>
+<span class="fc" id="L74">        Pagina&lt;AccountAmministrativo&gt; letta = elenco.cerca(attore,</span>
+                new RicercaAccount(cercato, target, filtroStato, paginazione));
+<span class="fc" id="L76">        Set&lt;UUID&gt; omonimi = elenco.omonimi(attore, letta.elementi().stream().map(AccountAmministrativo::id)</span>
+<span class="fc" id="L77">                .collect(Collectors.toSet()));</span>
+<span class="fc" id="L78">        return letta.map(account -&gt; VoceRubricaJson.da(account, omonimi.contains(account.id())));</span>
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)
     ResponseEntity&lt;ErroreApi&gt; ruoloNonValido() {
-<span class="fc" id="L79">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RUOLO, Map.of(&quot;ruolo&quot;, MESSAGGIO_RUOLO));</span>
+<span class="fc" id="L83">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RUOLO, Map.of(&quot;ruolo&quot;, MESSAGGIO_RUOLO));</span>
     }
 
     private static final class RuoloRubricaNonValidoException extends RuntimeException {
@@ -93,12 +97,14 @@ class RubricaBancoController {
      * @param stato stato corrente dell'account
      * @param referente nome e cognome della persona che il Banco contatta per l'OPT, {@code null} se non indicato
      *                  o per un operatore
+     * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, in qualsiasi pagina
      */
-<span class="fc" id="L97">    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato, String referente) {</span>
-        static VoceRubricaJson da(AccountAmministrativo account) {
-<span class="fc bfc" id="L99" title="All 2 branches covered.">            String referente = account.referente() == null ? null : account.referente().nomeCompleto();</span>
-<span class="fc" id="L100">            return new VoceRubricaJson(account.id(), account.nomeVisualizzato(), account.riferimento(),</span>
-<span class="fc" id="L101">                    account.stato().name(), referente);</span>
+<span class="fc" id="L102">    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato, String referente,</span>
+            boolean omonimo) {
+        static VoceRubricaJson da(AccountAmministrativo account, boolean omonimo) {
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            String referente = account.referente() == null ? null : account.referente().nomeCompleto();</span>
+<span class="fc" id="L106">            return new VoceRubricaJson(account.id(), account.nomeVisualizzato(), account.riferimento(),</span>
+<span class="fc" id="L107">                    account.stato().name(), referente, omonimo);</span>
         }
     }
 }

@@ -2,33 +2,22 @@
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
 
 /** Elenco e revoca degli account per il Banco, e anagrafica della propria organizzazione per le OPT. */
 @Service
@@ -37,127 +26,68 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
-    private final ProfiloOperatoreRepository profiliOperatore;
-    private final TokenAttivazioneRepository tokensAttivazione;
-    private final TokenRecuperoPasswordRepository tokensRecupero;
+    private final AccountBloccati bloccati;
     private final PasskeyRepository passkey;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    @Autowired
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-            ProfiloOperatoreRepository profiliOperatore, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, PasskeyRepository passkey,
-            ApplicationEventPublisher eventi) {
-<span class="fc" id="L52">        this(accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, passkey, eventi, Clock.systemUTC());</span>
-<span class="fc" id="L53">    }</span>
-
-    ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-            ProfiloOperatoreRepository profiliOperatore, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, PasskeyRepository passkey,
-<span class="fc" id="L58">            ApplicationEventPublisher eventi, Clock clock) {</span>
-<span class="fc" id="L59">        this.accounts = accounts;</span>
-<span class="fc" id="L60">        this.profiliOpt = profiliOpt;</span>
-<span class="fc" id="L61">        this.profiliOperatore = profiliOperatore;</span>
-<span class="fc" id="L62">        this.tokensAttivazione = tokensAttivazione;</span>
-<span class="fc" id="L63">        this.tokensRecupero = tokensRecupero;</span>
-<span class="fc" id="L64">        this.passkey = passkey;</span>
-<span class="fc" id="L65">        this.eventi = eventi;</span>
-<span class="fc" id="L66">        this.clock = Objects.requireNonNull(clock);</span>
-<span class="fc" id="L67">    }</span>
-
-    @Override
-    @Transactional(readOnly = true)
-    public List&lt;AccountAmministrativo&gt; elencoAccountPerRuolo(RuoloUtente ruolo) {
-<span class="fc" id="L72">        List&lt;AccountJpa&gt; lista = accounts.findByRuolo(ruolo);</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (lista.isEmpty()) {</span>
-<span class="fc" id="L74">            return List.of();</span>
-        }
-<span class="fc" id="L76">        Map&lt;UUID, Riferimenti&gt; riferimenti = riferimenti(ruolo, lista.stream().map(AccountJpa::getId).toList());</span>
-<span class="fc" id="L77">        return lista.stream().map(account -&gt; {</span>
-<span class="fc" id="L78">            Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);</span>
-<span class="fc" id="L79">            return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),</span>
-<span class="fc" id="L80">                    profilo.riferimento(), profilo.comune(), account.getRuolo(),</span>
-<span class="fc" id="L81">                    account.getStato(), null, null, null, null);</span>
-<span class="fc" id="L82">        }).toList();</span>
-    }
-
-    /** Codice struttura e comune per le OPT, tipologia e comune per gli Operatori, niente per il Banco. */
-    private Map&lt;UUID, Riferimenti&gt; riferimenti(RuoloUtente ruolo, List&lt;UUID&gt; ids) {
-<span class="fc bfc" id="L87" title="All 3 branches covered.">        return switch (ruolo) {</span>
-<span class="fc" id="L88">            case OPT -&gt; profiliOpt.findAllById(ids).stream().collect(Collectors.toMap(ProfiloOptJpa::getAccountId,</span>
-<span class="fc" id="L89">                    p -&gt; new Riferimenti(p.getCodiceStruttura(), p.getComuneCodice())));</span>
-<span class="fc" id="L90">            case OPERATORE -&gt; profiliOperatore.findAllById(ids).stream().collect(Collectors.toMap(</span>
-<span class="fc" id="L91">                    ProfiloOperatoreJpa::getAccountId, p -&gt; new Riferimenti(p.getTipologia(), p.getComuneCodice())));</span>
-<span class="fc" id="L92">            case BANCO -&gt; Map.of();</span>
-        };
-    }
-
-<span class="fc" id="L96">    private record Riferimenti(String riferimento, String comune) {</span>
-<span class="fc" id="L97">        static final Riferimenti NESSUNO = new Riferimenti(null, null);</span>
-    }
+            AccountBloccati bloccati, PasskeyRepository passkey,
+<span class="fc" id="L36">            ApplicationEventPublisher eventi, Clock clock) {</span>
+<span class="fc" id="L37">        this.accounts = accounts;</span>
+<span class="fc" id="L38">        this.profiliOpt = profiliOpt;</span>
+<span class="fc" id="L39">        this.bloccati = bloccati;</span>
+<span class="fc" id="L40">        this.passkey = passkey;</span>
+<span class="fc" id="L41">        this.eventi = eventi;</span>
+<span class="fc" id="L42">        this.clock = Objects.requireNonNull(clock);</span>
+<span class="fc" id="L43">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;ProfiloOrganizzazione&gt; consultaPropriaOpt(IdentitaAutenticata identita) {
-<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (identita.ruolo() != RuoloUtente.OPT) {</span>
-<span class="fc" id="L104">            return Optional.empty();</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (identita.ruolo() != RuoloUtente.OPT) {</span>
+<span class="fc" id="L49">            return Optional.empty();</span>
         }
-<span class="fc" id="L106">        UUID id = identita.accountId();</span>
-<span class="fc" id="L107">        return accounts.findById(id)</span>
-<span class="fc" id="L108">                .filter(AccountJpa::isAttivo)</span>
-<span class="fc" id="L109">                .filter(account -&gt; account.haRuolo(RuoloUtente.OPT))</span>
-<span class="fc" id="L110">                .flatMap(account -&gt; profiliOpt.findById(id).map(profilo -&gt;</span>
-<span class="fc" id="L111">                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),</span>
-<span class="fc" id="L112">                                profilo.getComuneCodice(), profilo.referente().orElse(null),</span>
-<span class="fc" id="L113">                                profilo.getSedeIndirizzo())));</span>
+<span class="fc" id="L51">        UUID id = identita.accountId();</span>
+<span class="fc" id="L52">        return accounts.findById(id)</span>
+<span class="fc" id="L53">                .filter(AccountJpa::isAttivo)</span>
+<span class="fc" id="L54">                .filter(account -&gt; account.haRuolo(RuoloUtente.OPT))</span>
+<span class="fc" id="L55">                .flatMap(account -&gt; profiliOpt.findById(id).map(profilo -&gt;</span>
+<span class="fc" id="L56">                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),</span>
+<span class="fc" id="L57">                                profilo.getComuneCodice(), profilo.referente().orElse(null),</span>
+<span class="fc" id="L58">                                profilo.getSedeIndirizzo())));</span>
     }
 
     @Override
     public void revocaUtenzaOpt(IdentitaAutenticata attore, UUID optAccountId) {
-<span class="fc" id="L118">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L119">        revocaAccount(optAccountId, RuoloUtente.OPT,</span>
+<span class="fc" id="L63">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L64">        revocaAccount(optAccountId, RuoloUtente.OPT,</span>
                 &quot;La revoca manuale è consentita solo per account con ruolo OPT.&quot;);
-<span class="fc" id="L121">    }</span>
+<span class="fc" id="L66">    }</span>
 
     @Override
     public void revocaUtenzaOperatore(IdentitaAutenticata attore, UUID operatoreAccountId) {
-<span class="fc" id="L125">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L126">        revocaAccount(operatoreAccountId, RuoloUtente.OPERATORE,</span>
+<span class="fc" id="L70">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L71">        revocaAccount(operatoreAccountId, RuoloUtente.OPERATORE,</span>
                 &quot;La revoca manuale è consentita solo per account con ruolo OPERATORE.&quot;);
-<span class="fc" id="L128">    }</span>
+<span class="fc" id="L73">    }</span>
 
     private void revocaAccount(UUID accountId, RuoloUtente ruoloAtteso, String messaggioErroreRuolo) {
-<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L132">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
-        }
+        // 1. Lock dell'account, poi ruolo e stato sotto lock (ordine: account -&gt; token -&gt; passkey)
+<span class="fc" id="L77">        AccountJpa account = bloccati.perOperazione(accountId, ruoloAtteso, messaggioErroreRuolo,</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                a -&gt; !a.isRevocato(), &quot;L'account è già stato revocato.&quot;);</span>
 
-        // 1. Punto unico di serializzazione: prima AccountJpa, poi TokenAttivazioneJpa
-<span class="fc" id="L136">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
-<span class="fc" id="L137">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
-
-        // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (!account.haRuolo(ruoloAtteso)) {</span>
-<span class="fc" id="L141">            throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);</span>
-        }
-
-<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (account.isRevocato()) {</span>
-<span class="fc" id="L145">            throw new OperazioneUtenzaNonConsentitaException(&quot;L'account è già stato revocato.&quot;);</span>
-        }
-
-        // 3. Invalida i token ancora attivi dopo il lock dell'account (ordine: account -&gt; token)
-<span class="fc" id="L149">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L150">        account.revoca(ora);</span>
-<span class="fc" id="L151">        accounts.flush();</span>
-<span class="fc" id="L152">        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);</span>
-        // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
-<span class="fc" id="L154">        tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);</span>
+        // 2. Revoca, poi chiusura dei link di attivazione e di recupero password ancora validi
+<span class="fc" id="L81">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L82">        account.revoca(ora);</span>
+<span class="fc" id="L83">        accounts.flush();</span>
+<span class="fc" id="L84">        bloccati.invalidaLink(accountId, ora);</span>
         // Anche le passkey sono credenziali: si eliminano come i link, così un account riattivato in futuro non
         // ritrova passkey vecchie ancora valide. Resta solo lo user handle, casuale e senza dati personali.
-<span class="fc" id="L157">        passkey.rimuoviTutteDellAccount(accountId);</span>
-        // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
+<span class="fc" id="L87">        passkey.rimuoviTutteDellAccount(accountId);</span>
+        // 3. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
         //    senza tenere il lock dell'account (BUG-001).
-<span class="fc" id="L160">        eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));</span>
-<span class="fc" id="L161">    }</span>
+<span class="fc" id="L90">        eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));</span>
+<span class="fc" id="L91">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

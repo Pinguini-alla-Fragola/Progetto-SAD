@@ -61,9 +61,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#cerca(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" tabindex="0">cerca(ElencoAccountBanco.RicercaAccount)</a></li>
-<li><a href="#contaPerStato()" tabindex="0">contaPerStato()</a></li>
-<li><a href="#altriComuni(java.util.Set)" tabindex="0">altriComuni(Set)</a></li>
+<li><a href="#cerca(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" tabindex="0">cerca(IdentitaAutenticata, ElencoAccountBanco.RicercaAccount)</a></li>
+<li><a href="#contaPerStato(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">contaPerStato(IdentitaAutenticata)</a></li>
+<li><a href="#altriComuni(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" tabindex="0">altriComuni(IdentitaAutenticata, Set)</a></li>
+<li><a href="#omonimi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" tabindex="0">omonimi(IdentitaAutenticata, Set)</a></li>
 </ol>
 </li>
 </ol>
@@ -116,20 +117,29 @@ filtri valgono su tutto l'elenco e non solo sulla pagina mostrata.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#altriComuni(java.util.Set)" class="member-name-link">altriComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#altriComuni(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" class="member-name-link">altriComuni</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
 dell'account.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cerca(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" class="member-name-link">cerca</a><wbr>(<a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a>&nbsp;ricerca)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cerca(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)" class="member-name-link">cerca</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a>&nbsp;ricerca)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaPerStato()" class="member-name-link">contaPerStato</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contaPerStato(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">contaPerStato</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Conta gli account di OPT e operatori per stato, senza filtri.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#omonimi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" class="member-name-link">omonimi</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Account indicati che hanno un omonimo fra tutti quelli dello stesso ruolo, in qualsiasi stato e in qualsiasi
+pagina: chi li mostra aggiunge l'identificativo per distinguerli.</div>
 </div>
 </div>
 </div>
@@ -146,46 +156,78 @@ dell'account.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="cerca(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)">
+<section class="detail" id="cerca(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount)">
 <h3>cerca</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</span>&nbsp;<span class="element-name">cerca</span><wbr><span class="parameters">(<a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a>&nbsp;ricerca)</span></div>
+<div class="member-signature"><span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</span>&nbsp;<span class="element-name">cerca</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a>&nbsp;ricerca)</span></div>
 <div class="block">Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
+<dd><code>attore</code> - identità ricavata dal server: solo il Banco legge l'elenco</dd>
 <dd><code>ricerca</code> - testo, ruolo, stato e pagina</dd>
 <dt>Returns:</dt>
 <dd>pagina degli account, eventualmente vuota</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="contaPerStato()">
+<section class="detail" id="contaPerStato(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>contaPerStato</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</span>&nbsp;<span class="element-name">contaPerStato</span>()</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</span>&nbsp;<span class="element-name">contaPerStato</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Conta gli account di OPT e operatori per stato, senza filtri.</div>
 <dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità ricavata dal server: solo il Banco legge i conteggi</dd>
 <dt>Returns:</dt>
 <dd>numero di account per ogni stato, zero compreso</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="altriComuni(java.util.Set)">
+<section class="detail" id="altriComuni(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)">
 <h3>altriComuni</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;</span>&nbsp;<span class="element-name">altriComuni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;</span>&nbsp;<span class="element-name">altriComuni</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
 <div class="block">Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
 dell'account. Per un operatore revocato valgono solo finché dura la conservazione (#42).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
+<dd><code>attore</code> - identità ricavata dal server: solo il Banco legge i comuni</dd>
 <dd><code>accountIds</code> - account della pagina mostrata</dd>
 <dt>Returns:</dt>
 <dd>nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati o è revocato
         oltre la conservazione</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="omonimi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)">
+<h3>omonimi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">omonimi</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block">Account indicati che hanno un omonimo fra tutti quelli dello stesso ruolo, in qualsiasi stato e in qualsiasi
+pagina: chi li mostra aggiunge l'identificativo per distinguerli.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità ricavata dal server: solo il Banco legge gli omonimi</dd>
+<dd><code>accountIds</code> - account della pagina mostrata</dd>
+<dt>Returns:</dt>
+<dd>identificativi degli account con un omonimo</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
 </dl>
 </div>
 </section>

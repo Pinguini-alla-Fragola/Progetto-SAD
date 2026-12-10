@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SediOptApi.PosizioneOpt;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi.PosizioneOpt;
 
 /** Dati con cui la mappa del Banco colloca le OPT: posizione della sede e foto profilo. */
 @RestController

@@ -11,7 +11,8 @@ import jakarta.persistence.MappedSuperclass;
 /**
  * Parte comune dei link monouso inviati per email, di attivazione e di recupero della password: si conserva solo
  * l'impronta del token, valida fino alla scadenza e utilizzabile una volta. Ogni tipo di link ha la sua tabella,
- * con le stesse colonne.
+ * con le stesse colonne. L'ordine di emissione, strettamente crescente per account, dice quale link è il più
+ * recente: il timestamp da solo non basta, perché due link possono avere lo stesso istante.
  */
 @MappedSuperclass
 public abstract class TokenMonousoJpa {
@@ -34,54 +35,63 @@ public abstract class TokenMonousoJpa {
     @Column(name = &quot;usato_il&quot;)
     private Instant usatoIl;
 
-<span class="fc" id="L37">    protected TokenMonousoJpa() {</span>
-<span class="fc" id="L38">    }</span>
+    @Column(name = &quot;ordine_emissione&quot;, nullable = false, updatable = false)
+    private long ordineEmissione;
 
-<span class="fc" id="L40">    protected TokenMonousoJpa(UUID id, UUID accountId, String tokenHash, Instant scadenza, Instant creatoIl) {</span>
-<span class="fc" id="L41">        this.id = Objects.requireNonNull(id, &quot;id obbligatorio&quot;);</span>
-<span class="fc" id="L42">        this.accountId = Objects.requireNonNull(accountId, &quot;accountId obbligatorio&quot;);</span>
-<span class="fc" id="L43">        this.tokenHash = Objects.requireNonNull(tokenHash, &quot;tokenHash obbligatorio&quot;);</span>
-<span class="fc" id="L44">        this.scadenza = Objects.requireNonNull(scadenza, &quot;scadenza obbligatoria&quot;);</span>
-<span class="fc" id="L45">        this.creatoIl = Objects.requireNonNull(creatoIl, &quot;creatoIl obbligatorio&quot;);</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L41">    protected TokenMonousoJpa() {</span>
+<span class="fc" id="L42">    }</span>
+
+    protected TokenMonousoJpa(UUID id, UUID accountId, String tokenHash, Instant scadenza, Instant creatoIl,
+<span class="fc" id="L45">            long ordineEmissione) {</span>
+<span class="fc" id="L46">        this.id = Objects.requireNonNull(id, &quot;id obbligatorio&quot;);</span>
+<span class="fc" id="L47">        this.accountId = Objects.requireNonNull(accountId, &quot;accountId obbligatorio&quot;);</span>
+<span class="fc" id="L48">        this.tokenHash = Objects.requireNonNull(tokenHash, &quot;tokenHash obbligatorio&quot;);</span>
+<span class="fc" id="L49">        this.scadenza = Objects.requireNonNull(scadenza, &quot;scadenza obbligatoria&quot;);</span>
+<span class="fc" id="L50">        this.creatoIl = Objects.requireNonNull(creatoIl, &quot;creatoIl obbligatorio&quot;);</span>
+<span class="fc" id="L51">        this.ordineEmissione = ordineEmissione;</span>
+<span class="fc" id="L52">    }</span>
 
     public boolean isUsato() {
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        return usatoIl != null;</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        return usatoIl != null;</span>
     }
 
     public boolean isScaduto(Instant ora) {
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        return !scadenza.isAfter(ora);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        return !scadenza.isAfter(ora);</span>
     }
 
     public void segnaComeUsato(Instant ora) {
-<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (usatoIl != null) {</span>
-<span class="nc" id="L58">            throw new IllegalStateException(&quot;Token già utilizzato&quot;);</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (usatoIl != null) {</span>
+<span class="nc" id="L64">            throw new IllegalStateException(&quot;Token già utilizzato&quot;);</span>
         }
-<span class="fc" id="L60">        this.usatoIl = Objects.requireNonNull(ora, &quot;ora obbligatoria&quot;);</span>
-<span class="fc" id="L61">    }</span>
+<span class="fc" id="L66">        this.usatoIl = Objects.requireNonNull(ora, &quot;ora obbligatoria&quot;);</span>
+<span class="fc" id="L67">    }</span>
 
     public UUID getId() {
-<span class="fc" id="L64">        return id;</span>
+<span class="fc" id="L70">        return id;</span>
     }
 
     public UUID getAccountId() {
-<span class="fc" id="L68">        return accountId;</span>
+<span class="fc" id="L74">        return accountId;</span>
     }
 
     public String getTokenHash() {
-<span class="fc" id="L72">        return tokenHash;</span>
+<span class="fc" id="L78">        return tokenHash;</span>
     }
 
     public Instant getScadenza() {
-<span class="nc" id="L76">        return scadenza;</span>
+<span class="nc" id="L82">        return scadenza;</span>
     }
 
     public Instant getCreatoIl() {
-<span class="fc" id="L80">        return creatoIl;</span>
+<span class="nc" id="L86">        return creatoIl;</span>
     }
 
     public Instant getUsatoIl() {
-<span class="nc" id="L84">        return usatoIl;</span>
+<span class="nc" id="L90">        return usatoIl;</span>
+    }
+
+    public long getOrdineEmissione() {
+<span class="fc" id="L94">        return ordineEmissione;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

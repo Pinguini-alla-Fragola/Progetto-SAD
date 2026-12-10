@@ -25,6 +25,7 @@ import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.NomeERuolo;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /** Calendario degli appuntamenti di operatori e OPT, letto dalla sezione «Calendario» della dashboard. */
@@ -37,11 +38,11 @@ class CalendarioAppuntamentiController {
     private final ConsultazioneCatalogoApi catalogo;
 
     CalendarioAppuntamentiController(CalendarioAppuntamentiApi calendario, NomiAccountApi utenze,
-<span class="fc" id="L40">            ConsultazioneCatalogoApi catalogo) {</span>
-<span class="fc" id="L41">        this.calendario = calendario;</span>
-<span class="fc" id="L42">        this.utenze = utenze;</span>
-<span class="fc" id="L43">        this.catalogo = catalogo;</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L41">            ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L42">        this.calendario = calendario;</span>
+<span class="fc" id="L43">        this.utenze = utenze;</span>
+<span class="fc" id="L44">        this.catalogo = catalogo;</span>
+<span class="fc" id="L45">    }</span>
 
     /**
      * Appuntamenti dell'account nei giorni indicati, con i nomi di comuni ed erogatori letti in blocco. Un parametro
@@ -55,30 +56,29 @@ class CalendarioAppuntamentiController {
     @GetMapping(value = &quot;/api/richieste/appuntamenti&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     List&lt;RigaAppuntamento&gt; appuntamenti(IdentitaAutenticata attore, @RequestParam(required = false) String dal,
             @RequestParam(required = false) String al) {
-<span class="pc bpc" id="L58" title="1 of 4 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.OPT || attore.ruolo() == RuoloUtente.OPERATORE,</span>
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.OPT || attore.ruolo() == RuoloUtente.OPERATORE,</span>
                 &quot;Calendario riservato a OPT e operatori&quot;);
-<span class="fc" id="L60">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="fc" id="L61">        LocalDate primoGiorno = parametri.data(&quot;dal&quot;, dal);</span>
-<span class="fc" id="L62">        LocalDate ultimoGiorno = parametri.data(&quot;al&quot;, al);</span>
-<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (dal == null || dal.isBlank()) {</span>
-<span class="fc" id="L64">            parametri.segnala(&quot;dal&quot;, &quot;Indica il primo giorno&quot;);</span>
+<span class="fc" id="L61">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L62">        LocalDate primoGiorno = parametri.data(&quot;dal&quot;, dal);</span>
+<span class="fc" id="L63">        LocalDate ultimoGiorno = parametri.data(&quot;al&quot;, al);</span>
+<span class="pc bpc" id="L64" title="1 of 4 branches missed.">        if (dal == null || dal.isBlank()) {</span>
+<span class="fc" id="L65">            parametri.segnala(&quot;dal&quot;, &quot;Indica il primo giorno&quot;);</span>
         }
-<span class="pc bpc" id="L66" title="1 of 4 branches missed.">        if (al == null || al.isBlank()) {</span>
-<span class="fc" id="L67">            parametri.segnala(&quot;al&quot;, &quot;Indica l'ultimo giorno&quot;);</span>
+<span class="pc bpc" id="L67" title="1 of 4 branches missed.">        if (al == null || al.isBlank()) {</span>
+<span class="fc" id="L68">            parametri.segnala(&quot;al&quot;, &quot;Indica l'ultimo giorno&quot;);</span>
         }
-<span class="fc" id="L69">        parametri.verifica();</span>
-<span class="fc" id="L70">        List&lt;Appuntamento&gt; appuntamenti = calendario.appuntamenti(attore, primoGiorno, ultimoGiorno);</span>
+<span class="fc" id="L70">        parametri.verifica();</span>
+<span class="fc" id="L71">        List&lt;Appuntamento&gt; appuntamenti = calendario.appuntamenti(attore, primoGiorno, ultimoGiorno);</span>
 
-<span class="fc" id="L72">        Set&lt;UUID&gt; erogatori = appuntamenti.stream().map(Appuntamento::erogatoreId).filter(Objects::nonNull)</span>
-<span class="fc" id="L73">                .collect(Collectors.toSet());</span>
-<span class="fc" id="L74">        Set&lt;String&gt; codici = appuntamenti.stream().map(Appuntamento::comuneCodice).filter(Objects::nonNull)</span>
-<span class="fc" id="L75">                .collect(Collectors.toSet());</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        Map&lt;UUID, String&gt; nomi = erogatori.isEmpty() ? Map.of() : utenze.nomiVisualizzati(erogatori);</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        Map&lt;UUID, RuoloUtente&gt; ruoli = erogatori.isEmpty() ? Map.of() : utenze.ruoli(erogatori);</span>
+<span class="fc" id="L73">        Set&lt;UUID&gt; erogatori = appuntamenti.stream().map(Appuntamento::erogatoreId).filter(Objects::nonNull)</span>
+<span class="fc" id="L74">                .collect(Collectors.toSet());</span>
+<span class="fc" id="L75">        Set&lt;String&gt; codici = appuntamenti.stream().map(Appuntamento::comuneCodice).filter(Objects::nonNull)</span>
+<span class="fc" id="L76">                .collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        Map&lt;UUID, NomeERuolo&gt; nomi = erogatori.isEmpty() ? Map.of() : utenze.nomiERuoli(erogatori);</span>
 <span class="fc bfc" id="L78" title="All 2 branches covered.">        Map&lt;String, Comune&gt; comuni = codici.isEmpty() ? Map.of() : catalogo.cercaComuni(codici);</span>
 <span class="fc" id="L79">        return appuntamenti.stream().map(a -&gt; new RigaAppuntamento(a.richiestaId(), a.ruolo(), a.stato(),</span>
 <span class="fc" id="L80">                a.dataOra(), a.modalita(), a.nomeMisura(), a.tipoDestinatario(),</span>
-<span class="fc" id="L81">                nomeComune(a.comuneCodice(), comuni), a.luogo(), erogatore(a.erogatoreId(), nomi, ruoli),</span>
+<span class="fc" id="L81">                nomeComune(a.comuneCodice(), comuni), a.luogo(), erogatore(a.erogatoreId(), nomi),</span>
 <span class="fc" id="L82">                a.referente())).toList();</span>
     }
 
@@ -88,11 +88,12 @@ class CalendarioAppuntamentiController {
 <span class="pc bpc" id="L88" title="1 of 2 branches missed.">        return comune == null ? codice : comune.nome();</span>
     }
 
-    private static Erogatore erogatore(UUID id, Map&lt;UUID, String&gt; nomi, Map&lt;UUID, RuoloUtente&gt; ruoli) {
+    private static Erogatore erogatore(UUID id, Map&lt;UUID, NomeERuolo&gt; nomi) {
 <span class="fc bfc" id="L92" title="All 2 branches covered.">        if (id == null) {</span>
 <span class="fc" id="L93">            return null;</span>
         }
-<span class="fc" id="L95">        return new Erogatore(nomi.getOrDefault(id, EROGATORE_NON_DISPONIBILE), ruoli.get(id));</span>
+<span class="fc" id="L95">        NomeERuolo nome = nomi.get(id);</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        return nome == null ? new Erogatore(EROGATORE_NON_DISPONIBILE, null) : new Erogatore(nome.nome(), nome.ruolo());</span>
     }
 
     /**
@@ -110,7 +111,7 @@ class CalendarioAppuntamentiController {
      * @param erogatore chi eroga, solo per la OPT richiedente
      * @param referente referente in presenza, solo per la OPT richiedente
      */
-<span class="fc" id="L113">    public record RigaAppuntamento(UUID richiestaId, Ruolo ruolo, Stato stato, Instant dataOra, Modalita modalita,</span>
+<span class="fc" id="L114">    public record RigaAppuntamento(UUID richiestaId, Ruolo ruolo, Stato stato, Instant dataOra, Modalita modalita,</span>
             String misura, TipoDestinatario tipoDestinatario, String comune, String luogo, Erogatore erogatore,
             Referente referente) {}
 
@@ -120,6 +121,6 @@ class CalendarioAppuntamentiController {
      * @param nome nome visualizzato
      * @param ruolo {@code OPT} oppure {@code OPERATORE}, {@code null} se l'account non è più risolto
      */
-<span class="fc" id="L123">    public record Erogatore(String nome, RuoloUtente ruolo) {}</span>
+<span class="fc" id="L124">    public record Erogatore(String nome, RuoloUtente ruolo) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

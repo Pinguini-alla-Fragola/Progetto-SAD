@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)" tabindex="0">RegistrazioneOptController(RegistrazioneOptService, ConsegnaLinkAttivazione, ReinvioInvitoBanco, AmministrazioneUtenze)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.CreazioneConInvito,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)" tabindex="0">RegistrazioneOptController(CreazioneConInvito, ReinvioInvitoBanco, AmministrazioneUtenze)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -103,8 +103,13 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="RegistrazioneOptController.RichiestaCreazioneOpt.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a></code></div>
+<div class="col-second even-row-color"><code><a href="RegistrazioneOptController.OptCreataJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.OptCreataJson</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Risposta alla registrazione della OPT.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="RegistrazioneOptController.RichiestaCreazioneOpt.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Campi del modulo di registrazione della OPT, tutti testi: il tipo lo controlla il lettore rigoroso condiviso.</div>
 </div>
 </div>
@@ -118,8 +123,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)" class="member-name-link">RegistrazioneOptController</a><wbr>(<a href="../interno/applicazione/RegistrazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService</a>&nbsp;registrazioneService,
- <a href="../interno/applicazione/ConsegnaLinkAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione</a>&nbsp;consegna,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.CreazioneConInvito,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)" class="member-name-link">RegistrazioneOptController</a><wbr>(<a href="../interno/applicazione/CreazioneConInvito.html" title="class in it.unina.picus.utenze.interno.applicazione">CreazioneConInvito</a>&nbsp;creazione,
  <a href="../interno/applicazione/ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio,
  <a href="../interno/applicazione/AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a>&nbsp;utenze)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -137,15 +141,15 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="RegistrazioneOptController.OptCreataJson.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.OptCreataJson</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RegistrazioneOptController.RichiestaCreazioneOpt)" class="member-name-link">creaOpt</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegistrazioneOptController.RichiestaCreazioneOpt.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a>&nbsp;body)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="EsitoReinvioJson.html" title="class in it.unina.picus.utenze.web">EsitoReinvioJson</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#reinviaInvito(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">reinviaInvito</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="AccountRevocatoJson.html" title="class in it.unina.picus.utenze.web">AccountRevocatoJson</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revocaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaOpt</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -167,11 +171,10 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.CreazioneConInvito,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)">
 <h3>RegistrazioneOptController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">RegistrazioneOptController</span><wbr><span class="parameters">(<a href="../interno/applicazione/RegistrazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService</a>&nbsp;registrazioneService,
- <a href="../interno/applicazione/ConsegnaLinkAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione</a>&nbsp;consegna,
+<div class="member-signature"><span class="element-name">RegistrazioneOptController</span><wbr><span class="parameters">(<a href="../interno/applicazione/CreazioneConInvito.html" title="class in it.unina.picus.utenze.interno.applicazione">CreazioneConInvito</a>&nbsp;creazione,
  <a href="../interno/applicazione/ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio,
  <a href="../interno/applicazione/AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a>&nbsp;utenze)</span></div>
 </div>
@@ -190,7 +193,7 @@ loadScripts(document, 'script');</script>
 <h3>creaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">creaOpt</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="RegistrazioneOptController.OptCreataJson.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.OptCreataJson</a>&gt;</span>&nbsp;<span class="element-name">creaOpt</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestBody
  <a href="RegistrazioneOptController.RichiestaCreazioneOpt.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a>&nbsp;body)</span></div>
 </div>
@@ -201,7 +204,7 @@ loadScripts(document, 'script');</script>
 <h3>reinviaInvito</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/{id}/reinvia-invito")
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">reinviaInvito</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="EsitoReinvioJson.html" title="class in it.unina.picus.utenze.web">EsitoReinvioJson</a>&gt;</span>&nbsp;<span class="element-name">reinviaInvito</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
 </div>
@@ -212,7 +215,7 @@ loadScripts(document, 'script');</script>
 <h3>revocaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/{id}/revoca")
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">revocaOpt</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type"><a href="AccountRevocatoJson.html" title="class in it.unina.picus.utenze.web">AccountRevocatoJson</a></span>&nbsp;<span class="element-name">revocaOpt</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
 </div>

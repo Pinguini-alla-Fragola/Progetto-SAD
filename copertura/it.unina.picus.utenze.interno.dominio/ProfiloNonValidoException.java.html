@@ -3,7 +3,7 @@
 import java.util.Map;
 
 /** Dati del profilo da correggere: indica i campi e il motivo, mai il valore inserito. */
-public class ProfiloNonValidoException extends RuntimeException {
+public class ProfiloNonValidoException extends RuntimeException implements ErroreDiCampo {
 
     private static final long serialVersionUID = 1L;
 
@@ -19,8 +19,9 @@ public class ProfiloNonValidoException extends RuntimeException {
 <span class="fc" id="L19">    }</span>
 
     /** @return campi da correggere con il loro messaggio */
+    @Override
     public Map&lt;String, String&gt; campi() {
-<span class="fc" id="L23">        return campi;</span>
+<span class="fc" id="L24">        return campi;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">SedeOptController(SediOptApi, LimitatoreRichieste)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">SedeOptController(SediOptApi, LimitatoreRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -76,7 +76,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#sede(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">sede(IdentitaAutenticata)</a></li>
 <li><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" tabindex="0">aggiornaFoto(IdentitaAutenticata, MultipartFile)</a></li>
 <li><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">rimuoviFoto(IdentitaAutenticata)</a></li>
-<li><a href="#nonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" tabindex="0">nonValida(SedeOptNonValidaException)</a></li>
 <li><a href="#troppiCaricamenti()" tabindex="0">troppiCaricamenti()</a></li>
 <li><a href="#troppoGrande()" tabindex="0">troppoGrande()</a></li>
 <li><a href="#multipartNonValido()" tabindex="0">multipartNonValido()</a></li>
@@ -145,7 +144,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">SedeOptController</a><wbr>(<a href="../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a>&nbsp;sedi,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">SedeOptController</a><wbr>(<a href="../interno/applicazione/SediOptApi.html" title="interface in it.unina.picus.utenze.interno.applicazione">SediOptApi</a>&nbsp;sedi,
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreFoto)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -162,28 +161,25 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" class="member-name-link">aggiornaFoto</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  org.springframework.web.multipart.MultipartFile&nbsp;file)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#multipartNonValido()" class="member-name-link">multipartNonValido</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" class="member-name-link">nonValida</a><wbr>(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">sede</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">sede</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppiCaricamenti()" class="member-name-link">troppiCaricamenti</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppiCaricamenti()" class="member-name-link">troppiCaricamenti</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppoGrande()" class="member-name-link">troppoGrande</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppoGrande()" class="member-name-link">troppoGrande</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -226,10 +222,10 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)">
 <h3>SedeOptController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">SedeOptController</span><wbr><span class="parameters">(<a href="../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a>&nbsp;sedi,
+<div class="member-signature"><span class="element-name">SedeOptController</span><wbr><span class="parameters">(<a href="../interno/applicazione/SediOptApi.html" title="interface in it.unina.picus.utenze.interno.applicazione">SediOptApi</a>&nbsp;sedi,
  @Qualifier("limitatoreFotoProfilo")
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreFoto)</span></div>
 </div>
@@ -248,7 +244,7 @@ loadScripts(document, 'script');</script>
 <h3>sede</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/sede")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">sede</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
+</span><span class="return-type"><a href="../interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">sede</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
 </div>
 </section>
 </li>
@@ -258,7 +254,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(value="/foto",
             consumes="multipart/form-data")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaFoto</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
+</span><span class="return-type"><a href="../interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaFoto</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  @RequestPart("foto")
  org.springframework.web.multipart.MultipartFile&nbsp;file)</span></div>
 </div>
@@ -269,16 +265,7 @@ loadScripts(document, 'script');</script>
 <h3>rimuoviFoto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@DeleteMapping("/foto")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">rimuoviFoto</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="nonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)">
-<h3>nonValida</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonValida</span><wbr><span class="parameters">(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</span></div>
+</span><span class="return-type"><a href="../interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">rimuoviFoto</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
 </div>
 </section>
 </li>

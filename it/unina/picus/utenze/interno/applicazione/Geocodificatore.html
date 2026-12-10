@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#suggerisci(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">suggerisci(String, String, String)</a></li>
+<li><a href="#suggerisci(java.lang.String,java.lang.String)" tabindex="0">suggerisci(String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -103,6 +103,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color">
 <div class="block">Indirizzo esistente, come lo conosce OpenStreetMap.</div>
 </div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="Geocodificatore.Riquadro.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.Riquadro</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Riquadro geografico, l'unica fonte dei confini usati sia per chiedere i suggerimenti sia per scartarli.</div>
+</div>
 </div>
 </section>
 </li>
@@ -118,9 +123,8 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="Geocodificatore.IndirizzoTrovato.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.IndirizzoTrovato</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#suggerisci(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">suggerisci</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provincia)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#suggerisci(java.lang.String,java.lang.String)" class="member-name-link">suggerisci</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Suggerisce vie e numeri civici di un comune campano che corrispondono al testo scritto finora.</div>
 </div>
@@ -139,18 +143,16 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="suggerisci(java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="suggerisci(java.lang.String,java.lang.String)">
 <h3>suggerisci</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="Geocodificatore.IndirizzoTrovato.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.IndirizzoTrovato</a>&gt;</span>&nbsp;<span class="element-name">suggerisci</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provincia)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</span></div>
 <div class="block">Suggerisce vie e numeri civici di un comune campano che corrispondono al testo scritto finora.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>testo</code> - parte di via e numero civico, già ripulita</dd>
 <dd><code>comune</code> - nome ufficiale del comune</dd>
-<dd><code>provincia</code> - provincia del comune, se nota</dd>
 <dt>Returns:</dt>
 <dd>indirizzi trovati nel comune, dal più pertinente; vuoto se non ce ne sono</dd>
 <dt>Throws:</dt>

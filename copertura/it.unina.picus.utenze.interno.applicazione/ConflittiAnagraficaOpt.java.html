@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConflittiAnagraficaOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ConflittiAnagraficaOpt.java</span></div><h1>ConflittiAnagraficaOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 import org.hibernate.exception.ConstraintViolationException;
@@ -18,11 +17,18 @@ final class ConflittiAnagraficaOpt {
     static final String CODICE_STRUTTURA_GIA_USATO = &quot;Esiste già una OPT registrata con questo codice struttura.&quot;;
     static final String COMUNE_NON_VALIDO = &quot;Il comune selezionato non è valido.&quot;;
 
-    /** Conflitti riconosciuti, nell'ordine in cui si cercano nel nome del vincolo. */
-<span class="fc" id="L22">    private static final List&lt;Conflitto&gt; CONFLITTI = List.of(</span>
-            new Conflitto(&quot;email&quot;, &quot;email&quot;, EMAIL_GIA_USATA),
-            new Conflitto(&quot;codice_struttura&quot;, &quot;codiceStruttura&quot;, CODICE_STRUTTURA_GIA_USATO),
-            new Conflitto(&quot;comune&quot;, &quot;comuneCodice&quot;, COMUNE_NON_VALIDO));
+    /** Indice unico dell'email senza maiuscole (V43), con il nome del vincolo della V1. */
+    static final String VINCOLO_EMAIL = &quot;utenze_account_email_key&quot;;
+    /** Unicità del codice struttura, con il nome che PostgreSQL le ha dato nella V1. */
+    static final String VINCOLO_CODICE_STRUTTURA = &quot;utenze_profili_opt_codice_struttura_key&quot;;
+    /** Riferimento al catalogo dei comuni, con il nome che PostgreSQL gli ha dato nella V1. */
+    static final String VINCOLO_COMUNE = &quot;utenze_profili_opt_comune_codice_fkey&quot;;
+
+    /** Conflitti riconosciuti, per nome esatto del vincolo come per gli Operatori. */
+<span class="fc" id="L28">    private static final List&lt;Conflitto&gt; CONFLITTI = List.of(</span>
+            new Conflitto(VINCOLO_EMAIL, &quot;email&quot;, EMAIL_GIA_USATA),
+            new Conflitto(VINCOLO_CODICE_STRUTTURA, &quot;codiceStruttura&quot;, CODICE_STRUTTURA_GIA_USATO),
+            new Conflitto(VINCOLO_COMUNE, &quot;comune&quot;, COMUNE_NON_VALIDO));
 
     private ConflittiAnagraficaOpt() {
     }
@@ -35,31 +41,31 @@ final class ConflittiAnagraficaOpt {
      * @throws DataIntegrityViolationException la stessa violazione, se non è un conflitto anagrafico noto
      */
     static DatiOptNonValidiException classifica(DataIntegrityViolationException ex) {
-<span class="fc" id="L38">        String vincolo = nomeVincolo(ex).toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L39">        return CONFLITTI.stream()</span>
-<span class="fc bfc" id="L40" title="All 4 branches covered.">                .filter(conflitto -&gt; !vincolo.isBlank() &amp;&amp; vincolo.contains(conflitto.frammento()))</span>
-<span class="fc" id="L41">                .findFirst()</span>
-<span class="fc" id="L42">                .map(conflitto -&gt; new DatiOptNonValidiException(conflitto.campo(), conflitto.messaggio()))</span>
-<span class="fc" id="L43">                .orElseThrow(() -&gt; ex);</span>
+<span class="fc" id="L44">        String vincolo = nomeVincolo(ex);</span>
+<span class="fc" id="L45">        return CONFLITTI.stream()</span>
+<span class="fc" id="L46">                .filter(conflitto -&gt; conflitto.vincolo().equalsIgnoreCase(vincolo))</span>
+<span class="fc" id="L47">                .findFirst()</span>
+<span class="fc" id="L48">                .map(conflitto -&gt; new DatiOptNonValidiException(conflitto.campo(), conflitto.messaggio()))</span>
+<span class="fc" id="L49">                .orElseThrow(() -&gt; ex);</span>
     }
 
     private static String nomeVincolo(DataIntegrityViolationException ex) {
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (causa instanceof ConstraintViolationException violazione) {</span>
-<span class="fc" id="L49">                return Objects.requireNonNullElse(violazione.getConstraintName(), &quot;&quot;);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (causa instanceof ConstraintViolationException violazione) {</span>
+<span class="fc" id="L55">                return Objects.requireNonNullElse(violazione.getConstraintName(), &quot;&quot;);</span>
             }
         }
-<span class="fc" id="L52">        return &quot;&quot;;</span>
+<span class="fc" id="L58">        return &quot;&quot;;</span>
     }
 
     /**
      * Conflitto riconoscibile dal nome del vincolo.
      *
-     * @param frammento parte del nome del vincolo, in minuscolo
+     * @param vincolo nome del vincolo nello schema
      * @param campo campo dell'errore
      * @param messaggio messaggio per l'utente
      */
-<span class="fc" id="L62">    private record Conflitto(String frammento, String campo, String messaggio) {</span>
+<span class="fc" id="L68">    private record Conflitto(String vincolo, String campo, String messaggio) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

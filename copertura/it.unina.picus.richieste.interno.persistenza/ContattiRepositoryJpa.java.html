@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 
 /** Applica il pattern &lt;em&gt;Data Mapper&lt;/em&gt; per condividere le proiezioni dei contatti. */
 @Repository
-public class ContattiRepositoryJpa implements ContattiRepository {
+class ContattiRepositoryJpa implements ContattiRepository {
     private final ContattoDisponibilitaRepository contatti;
     private final EntityManager em;
 

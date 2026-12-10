@@ -9,6 +9,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -21,7 +22,8 @@ import it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati;
  *
  * &lt;p&gt;Prima di ogni tentativo dice al limitatore se l'email appartiene a un account, così il contatore di un
  * account non si perde sotto un'ondata di indirizzi inventati (#25). La consultazione avviene per ogni email,
- * esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi.&lt;/p&gt;
+ * esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi. Il blocco stretto vale per l'email
+ * e l'indirizzo da cui arriva la richiesta, così chi sbaglia da un'altra origine non blocca il titolare.&lt;/p&gt;
  */
 @Component
 class AutenticazionePicus implements AuthenticationProvider {
@@ -33,37 +35,44 @@ class AutenticazionePicus implements AuthenticationProvider {
     @Autowired
     AutenticazionePicus(AutenticazioneUtenze utenze, LimitatoreAccessi limitatore,
             IndirizziRegistrati indirizzi) {
-<span class="fc" id="L36">        this(utenze, limitatore, indirizzi::registrato);</span>
-<span class="fc" id="L37">    }</span>
+<span class="fc" id="L38">        this(utenze, limitatore, indirizzi::registrato);</span>
+<span class="fc" id="L39">    }</span>
 
-<span class="fc" id="L39">    AutenticazionePicus(AutenticazioneUtenze utenze, LimitatoreAccessi limitatore, Predicate&lt;String&gt; registrata) {</span>
-<span class="fc" id="L40">        this.utenze = utenze;</span>
-<span class="fc" id="L41">        this.limitatore = limitatore;</span>
-<span class="fc" id="L42">        this.registrata = registrata;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L41">    AutenticazionePicus(AutenticazioneUtenze utenze, LimitatoreAccessi limitatore, Predicate&lt;String&gt; registrata) {</span>
+<span class="fc" id="L42">        this.utenze = utenze;</span>
+<span class="fc" id="L43">        this.limitatore = limitatore;</span>
+<span class="fc" id="L44">        this.registrata = registrata;</span>
+<span class="fc" id="L45">    }</span>
 
     @Override
     public Authentication authenticate(Authentication richiesta) throws AuthenticationException {
-<span class="fc" id="L47">        String email = richiesta.getName();</span>
-<span class="fc" id="L48">        Object credenziale = richiesta.getCredentials();</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        String password = credenziale == null ? null : credenziale.toString();</span>
+<span class="fc" id="L49">        String email = richiesta.getName();</span>
+<span class="fc" id="L50">        Object credenziale = richiesta.getCredentials();</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        String password = credenziale == null ? null : credenziale.toString();</span>
 
-<span class="fc" id="L51">        String chiave = LimitatoreAccessi.chiave(email);</span>
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!limitatore.ammetti(chiave, registrata.test(email))) {</span>
-<span class="fc" id="L53">            throw new LockedException(&quot;Troppi tentativi&quot;); // gestita come messaggio generico di attesa</span>
+<span class="fc" id="L53">        String chiave = LimitatoreAccessi.chiave(email);</span>
+<span class="fc" id="L54">        String origine = origine(richiesta);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (!limitatore.ammettiDa(chiave, origine, registrata.test(email))) {</span>
+<span class="fc" id="L56">            throw new LockedException(&quot;Troppi tentativi&quot;); // gestita come messaggio generico di attesa</span>
         }
 
-<span class="fc" id="L56">        var accesso = utenze.verificaAccesso(email, password)</span>
-<span class="fc" id="L57">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Credenziali non valide&quot;));</span>
-<span class="fc" id="L58">        limitatore.azzera(chiave);</span>
+<span class="fc" id="L59">        var accesso = utenze.verificaAccesso(email, password)</span>
+<span class="fc" id="L60">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Credenziali non valide&quot;));</span>
+<span class="fc" id="L61">        limitatore.azzeraDa(chiave, origine);</span>
 
-<span class="fc" id="L60">        IdentitaAutenticata identita = accesso.identita();</span>
-<span class="fc" id="L61">        return PrincipalePicus.autenticazione(identita, accesso.versioneCredenziali(), richiesta.getDetails());</span>
+<span class="fc" id="L63">        IdentitaAutenticata identita = accesso.identita();</span>
+<span class="fc" id="L64">        return PrincipalePicus.autenticazione(identita, accesso.versioneCredenziali(), richiesta.getDetails());</span>
+    }
+
+    /** Indirizzo della richiesta, che i login form e JSON mettono nei dettagli; vuoto se mancano. */
+    private static String origine(Authentication richiesta) {
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        return richiesta.getDetails() instanceof WebAuthenticationDetails dettagli</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">                &amp;&amp; dettagli.getRemoteAddress() != null ? dettagli.getRemoteAddress() : &quot;&quot;;</span>
     }
 
     @Override
     public boolean supports(Class&lt;?&gt; authentication) {
-<span class="fc" id="L66">        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);</span>
+<span class="fc" id="L75">        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -4,8 +4,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import it.unina.picus.utenze.interno.dominio.ErroreDiCampo;
+
 /** Indica quali campi del modulo vanno corretti, con un messaggio per ciascuno. */
-public class DatiOperatoreNonValidiException extends IllegalArgumentException {
+public class DatiOperatoreNonValidiException extends IllegalArgumentException implements ErroreDiCampo {
 
     private final Map&lt;String, String&gt; campi;
 
@@ -13,16 +15,17 @@ public class DatiOperatoreNonValidiException extends IllegalArgumentException {
      * @param campi per ogni campo sbagliato, il messaggio da mostrare all'utente
      */
     public DatiOperatoreNonValidiException(Map&lt;String, String&gt; campi) {
-<span class="fc" id="L16">        super(&quot;Controlla i campi del modulo&quot;);</span>
-<span class="fc" id="L17">        this.campi = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(campi));</span>
-<span class="fc" id="L18">    }</span>
+<span class="fc" id="L18">        super(&quot;Controlla i campi del modulo&quot;);</span>
+<span class="fc" id="L19">        this.campi = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(campi));</span>
+<span class="fc" id="L20">    }</span>
 
     /**
      * @return i campi da correggere, nello stesso ordine in cui sono stati controllati, ciascuno con il suo
      *         messaggio; non contiene i valori inseriti
      */
+    @Override
     public Map&lt;String, String&gt; campi() {
-<span class="fc" id="L25">        return campi;</span>
+<span class="fc" id="L28">        return campi;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

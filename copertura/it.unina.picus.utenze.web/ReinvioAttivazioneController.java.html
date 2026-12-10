@@ -66,7 +66,7 @@ class ReinvioAttivazioneController {
 <span class="nc" id="L66">            limitatore.rilascia(ammissione.get());</span>
 <span class="nc" id="L67">            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);</span>
         }
-<span class="fc" id="L69">        return ResponseEntity.ok(Map.of(&quot;messaggio&quot;, MESSAGGIO_CONFERMA));</span>
+<span class="fc" id="L69">        return ResponseEntity.ok(new MessaggioJson(MESSAGGIO_CONFERMA));</span>
     }
 
     private static ResponseEntity&lt;ErroreApi&gt; emailNonValida() {

@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional(readOnly = true)
-public class ServizioInvioRichieste implements InvioRichiesteApi {
+class ServizioInvioRichieste implements InvioRichiesteApi {
     /** Richieste inviate e non ancora prese in carico: il lavoro nuovo del Banco. */
 
     private final RichiestaRepository repository;

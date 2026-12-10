@@ -31,5 +31,10 @@ public class InvioEmailLogAdapter implements InvioEmail {
     public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
 <span class="fc" id="L32">        LOG.info(&quot;Link di reset generato in modalità simulata (trasporto=LOG, baseUrl={})&quot;, baseUrl);</span>
 <span class="fc" id="L33">    }</span>
+
+    @Override
+    public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+<span class="fc" id="L37">        LOG.info(&quot;Avviso di sicurezza in modalità simulata (trasporto=LOG, avviso={})&quot;, avviso);</span>
+<span class="fc" id="L38">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

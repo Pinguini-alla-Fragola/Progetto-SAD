@@ -68,7 +68,7 @@ class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor 
 
     /** I frammenti ({@code vista :: frammento}) e i redirect non hanno una testata da riempire. */
     private static boolean paginaIntera(String nomeVista) {
-<span class="pc bpc" id="L71" title="1 of 6 branches missed.">        return nomeVista != null &amp;&amp; !nomeVista.startsWith(&quot;redirect:&quot;) &amp;&amp; !nomeVista.contains(&quot;::&quot;);</span>
+<span class="pc bpc" id="L71" title="2 of 6 branches missed.">        return nomeVista != null &amp;&amp; !nomeVista.startsWith(&quot;redirect:&quot;) &amp;&amp; !nomeVista.contains(&quot;::&quot;);</span>
     }
 
     /** Account che il controllo della sessione ha appena verificato per questa richiesta. */

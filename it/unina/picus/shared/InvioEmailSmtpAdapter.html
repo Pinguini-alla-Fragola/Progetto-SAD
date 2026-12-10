@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviaLinkAttivazione(String, String, String)</a></li>
 <li><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviaLinkResetPassword(String, String, String)</a></li>
+<li><a href="#inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)" tabindex="0">inviaAvvisoSicurezza(String, AvvisoSicurezza)</a></li>
 </ol>
 </li>
 </ol>
@@ -90,7 +91,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">InvioEmailSmtpAdapter</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></span></div>
-<div class="block">Spedisce via SMTP le email con un link monouso, con testi e impaginazione di <a href="ModelloEmailLink.html" title="class in it.unina.picus.shared"><code>ModelloEmailLink</code></a>.</div>
+<div class="block">Spedisce via SMTP le email con un link monouso e gli avvisi dopo un cambio delle credenziali, con l'impaginazione
+di <a href="ModelloEmailLink.html" title="class in it.unina.picus.shared"><code>ModelloEmailLink</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -126,15 +128,21 @@ implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)" class="member-name-link">inviaAvvisoSicurezza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="AvvisoSicurezza.html" title="enum class in it.unina.picus.shared">AvvisoSicurezza</a>&nbsp;avviso)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Avvisa il titolare di un cambio delle credenziali, senza link d'azione.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkResetPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkResetPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -208,6 +216,24 @@ implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="InvioEmail.html#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)">inviaLinkResetPassword</a></code>&nbsp;in interface&nbsp;<code><a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)">
+<h3>inviaAvvisoSicurezza</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">inviaAvvisoSicurezza</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="AvvisoSicurezza.html" title="enum class in it.unina.picus.shared">AvvisoSicurezza</a>&nbsp;avviso)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="InvioEmail.html#inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)">InvioEmail</a></code></span></div>
+<div class="block">Avvisa il titolare di un cambio delle credenziali, senza link d'azione.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="InvioEmail.html#inviaAvvisoSicurezza(java.lang.String,it.unina.picus.shared.AvvisoSicurezza)">inviaAvvisoSicurezza</a></code>&nbsp;in interface&nbsp;<code><a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>emailDestinatario</code> - indirizzo dell'account; per il cambio di email, quello di prima</dd>
+<dd><code>avviso</code> - cambio avvenuto</dd>
 </dl>
 </div>
 </section>

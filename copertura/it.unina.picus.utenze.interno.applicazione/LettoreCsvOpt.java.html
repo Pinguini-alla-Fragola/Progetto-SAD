@@ -106,8 +106,8 @@ final class LettoreCsvOpt {
 <span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (!record.isConsistent()) {</span>
 <span class="nc" id="L107">            errori.add(&quot;Il numero di campi non corrisponde all'intestazione.&quot;);</span>
         }
-<span class="pc bpc" id="L109" title="2 of 4 branches missed.">        if (record.stream().anyMatch(campo -&gt; campo.indexOf(0) &gt;= 0)) {</span>
-<span class="nc" id="L110">            errori.add(&quot;La riga contiene caratteri non validi.&quot;);</span>
+<span class="fc bfc" id="L109" title="All 4 branches covered.">        if (record.stream().anyMatch(campo -&gt; campo.indexOf(0) &gt;= 0)) {</span>
+<span class="fc" id="L110">            errori.add(&quot;La riga contiene caratteri non validi.&quot;);</span>
         }
 <span class="fc" id="L112">        return new Riga(numero, dati, errori);</span>
     }

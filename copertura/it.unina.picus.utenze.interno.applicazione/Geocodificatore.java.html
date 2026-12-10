@@ -12,11 +12,10 @@ public interface Geocodificatore {
      *
      * @param testo parte di via e numero civico, già ripulita
      * @param comune nome ufficiale del comune
-     * @param provincia provincia del comune, se nota
      * @return indirizzi trovati nel comune, dal più pertinente; vuoto se non ce ne sono
      * @throws LocalizzazioneNonDisponibileException se il servizio non risponde
      */
-    List&lt;IndirizzoTrovato&gt; suggerisci(String testo, String comune, String provincia);
+    List&lt;IndirizzoTrovato&gt; suggerisci(String testo, String comune);
 
     /**
      * Indirizzo esistente, come lo conosce OpenStreetMap.
@@ -27,11 +26,11 @@ public interface Geocodificatore {
      * @param zona quartiere o frazione, se nota
      * @param punto posizione del civico o, senza civico noto, della via
      */
-<span class="fc" id="L30">    record IndirizzoTrovato(String via, String civico, String cap, String zona, Coordinate punto) {</span>
+<span class="fc" id="L29">    record IndirizzoTrovato(String via, String civico, String cap, String zona, Coordinate punto) {</span>
 
         /** @return via e numero civico, come si salvano nella sede */
         public String indirizzo() {
-<span class="fc bfc" id="L34" title="All 2 branches covered.">            return civico == null ? via : via + &quot; &quot; + civico;</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">            return civico == null ? via : via + &quot; &quot; + civico;</span>
         }
     }
 
@@ -41,10 +40,36 @@ public interface Geocodificatore {
      * @param latitudine gradi di latitudine
      * @param longitudine gradi di longitudine
      */
-<span class="fc" id="L44">    record Coordinate(double latitudine, double longitudine) {</span>
-        /** Riquadro che contiene la Campania, isole comprese: un risultato fuori è un omonimo di un'altra regione. */
+<span class="fc" id="L43">    record Coordinate(double latitudine, double longitudine) {</span>
+        /** Dentro il riquadro della Campania: un risultato fuori è un omonimo di un'altra regione. */
         public boolean inCampania() {
-<span class="pc bpc" id="L47" title="3 of 8 branches missed.">            return latitudine &gt;= 39.9 &amp;&amp; latitudine &lt;= 41.6 &amp;&amp; longitudine &gt;= 13.6 &amp;&amp; longitudine &lt;= 15.9;</span>
+<span class="fc" id="L46">            return Riquadro.CAMPANIA.contiene(this);</span>
+        }
+    }
+
+    /**
+     * Riquadro geografico, l'unica fonte dei confini usati sia per chiedere i suggerimenti sia per scartarli.
+     *
+     * @param latitudineMinima confine sud
+     * @param longitudineMinima confine ovest
+     * @param latitudineMassima confine nord
+     * @param longitudineMassima confine est
+     */
+<span class="fc" id="L58">    record Riquadro(double latitudineMinima, double longitudineMinima, double latitudineMassima,</span>
+            double longitudineMassima) {
+
+        /** Riquadro che contiene la Campania, isole comprese. */
+<span class="fc" id="L62">        public static final Riquadro CAMPANIA = new Riquadro(39.9, 13.6, 41.6, 15.9);</span>
+
+        /** {@return vero se il punto cade nel riquadro, bordi compresi} */
+        public boolean contiene(Coordinate punto) {
+<span class="fc bfc" id="L66" title="All 4 branches covered.">            return punto.latitudine() &gt;= latitudineMinima &amp;&amp; punto.latitudine() &lt;= latitudineMassima</span>
+<span class="pc bpc" id="L67" title="2 of 4 branches missed.">                    &amp;&amp; punto.longitudine() &gt;= longitudineMinima &amp;&amp; punto.longitudine() &lt;= longitudineMassima;</span>
+        }
+
+        /** {@return riquadro nel formato {@code bbox} di Photon: longitudine e latitudine minime, poi massime} */
+        public String comeBbox() {
+<span class="fc" id="L72">            return longitudineMinima + &quot;,&quot; + latitudineMinima + &quot;,&quot; + longitudineMassima + &quot;,&quot; + latitudineMassima;</span>
         }
     }
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
@@ -27,11 +28,11 @@ public class ReinvioInvitoBanco {
     private final ConclusioneReinvio conclusione;
 
     ReinvioInvitoBanco(AttivazioneUtenzaService attivazione, ConsegnaLinkAttivazione consegna,
-<span class="fc" id="L30">            ConclusioneReinvio conclusione) {</span>
-<span class="fc" id="L31">        this.attivazione = Objects.requireNonNull(attivazione);</span>
-<span class="fc" id="L32">        this.consegna = Objects.requireNonNull(consegna);</span>
-<span class="fc" id="L33">        this.conclusione = Objects.requireNonNull(conclusione);</span>
-<span class="fc" id="L34">    }</span>
+<span class="fc" id="L31">            ConclusioneReinvio conclusione) {</span>
+<span class="fc" id="L32">        this.attivazione = Objects.requireNonNull(attivazione);</span>
+<span class="fc" id="L33">        this.consegna = Objects.requireNonNull(consegna);</span>
+<span class="fc" id="L34">        this.conclusione = Objects.requireNonNull(conclusione);</span>
+<span class="fc" id="L35">    }</span>
 
     /**
      * Reinvia il link all'account indicato.
@@ -46,12 +47,26 @@ public class ReinvioInvitoBanco {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public Esito reinvia(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruoloAtteso) {
-<span class="fc" id="L49">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L50">        DatiInvioAttivazione invito = attivazione.preparaReinvio(accountId, ruoloAtteso);</span>
-<span class="fc" id="L51">        Esito esito = consegna.consegna(invito);</span>
+<span class="fc" id="L50">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L51">        DatiInvioAttivazione invito = attivazione.preparaReinvio(accountId, ruoloAtteso);</span>
+<span class="fc" id="L52">        Esito esito = consegna.consegna(invito);</span>
         // la email è già partita: se la registrazione dell'esito ha un errore transitorio si ripete solo quella
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        RiprovaTransitoria.esegui(() -&gt; conclusione.concludi(accountId, invito, esito != Esito.NON_RIUSCITO));</span>
-<span class="fc" id="L54">        return esito;</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        RiprovaTransitoria.esegui(() -&gt; conclusione.concludi(accountId, invito, esito != Esito.NON_RIUSCITO));</span>
+<span class="fc" id="L55">        return esito;</span>
+    }
+
+    /**
+     * Come {@link #reinvia}, per l'account appena riportato in attesa di attivazione: se nel frattempo è stato
+     * attivato o revocato non ha più bisogno del link e non se ne invia nessuno.
+     *
+     * @return esito della consegna, oppure {@code null} se l'account non è più in attesa di attivazione
+     */
+    Esito reinviaSeInAttesa(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruoloAtteso) {
+        try {
+<span class="fc" id="L66">            return reinvia(attore, accountId, ruoloAtteso);</span>
+<span class="nc" id="L67">        } catch (OperazioneUtenzaNonConsentitaException e) {</span>
+<span class="nc" id="L68">            return null;</span>
+        }
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -9,10 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,7 +38,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @RequestMapping(value = &quot;/api/utenze/passkey&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class PasskeyController {
 
-<span class="fc" id="L44">    static final String ATTRIBUTO_SFIDA = PasskeyController.class.getName() + &quot;.sfida&quot;;</span>
+<span class="fc" id="L41">    static final String ATTRIBUTO_SFIDA = PasskeyController.class.getName() + &quot;.sfida&quot;;</span>
 
     /**
      * Avvio della registrazione.
@@ -50,11 +47,11 @@ class PasskeyController {
      * @param etichetta nome della passkey
      */
     @JsonRigoroso(campo = &quot;password&quot;, messaggio = &quot;Indica la password e un nome per la passkey&quot;)
-<span class="fc" id="L53">    record NuovaPasskeyJson(@FormatoJson(&quot;La password deve essere un testo&quot;) String password,</span>
+<span class="fc" id="L50">    record NuovaPasskeyJson(@FormatoJson(&quot;La password deve essere un testo&quot;) String password,</span>
             @FormatoJson(&quot;Il nome della passkey deve essere un testo&quot;) String etichetta) {
         @Override
         public String toString() {
-<span class="nc" id="L57">            return &quot;NuovaPasskeyJson[...]&quot;;</span>
+<span class="nc" id="L54">            return &quot;NuovaPasskeyJson[...]&quot;;</span>
         }
     }
 
@@ -64,7 +61,7 @@ class PasskeyController {
      * @param etichetta nome della passkey
      */
     @JsonRigoroso(campo = &quot;etichetta&quot;, messaggio = &quot;Indica il nome della passkey, come testo&quot;)
-<span class="fc" id="L67">    record NomePasskeyJson(@FormatoJson(&quot;Il nome della passkey deve essere un testo&quot;) String etichetta) {}</span>
+<span class="fc" id="L64">    record NomePasskeyJson(@FormatoJson(&quot;Il nome della passkey deve essere un testo&quot;) String etichetta) {}</span>
 
     /**
      * Conferma dell'identità per la rimozione.
@@ -72,57 +69,59 @@ class PasskeyController {
      * @param password password dell'account
      */
     @JsonRigoroso(campo = &quot;password&quot;, messaggio = &quot;Indica la password dell'account&quot;)
-<span class="fc" id="L75">    record ConfermaPasswordJson(@FormatoJson(&quot;La password deve essere un testo&quot;) String password) {</span>
+<span class="fc" id="L72">    record ConfermaPasswordJson(@FormatoJson(&quot;La password deve essere un testo&quot;) String password) {</span>
         @Override
         public String toString() {
-<span class="nc" id="L78">            return &quot;ConfermaPasswordJson[...]&quot;;</span>
+<span class="nc" id="L75">            return &quot;ConfermaPasswordJson[...]&quot;;</span>
         }
     }
 
     private final GestionePasskey passkey;
     private final LimitatoreRichieste limitatore;
-<span class="fc" id="L84">    private final SecurityContextRepository contesti = new HttpSessionSecurityContextRepository();</span>
+    private final SessioniPicus sessioni;
 
     PasskeyController(GestionePasskey passkey,
-<span class="fc" id="L87">            @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore) {</span>
-<span class="fc" id="L88">        this.passkey = passkey;</span>
-<span class="fc" id="L89">        this.limitatore = limitatore;</span>
-<span class="fc" id="L90">    }</span>
+            @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore,
+<span class="fc" id="L85">            SessioniPicus sessioni) {</span>
+<span class="fc" id="L86">        this.passkey = passkey;</span>
+<span class="fc" id="L87">        this.limitatore = limitatore;</span>
+<span class="fc" id="L88">        this.sessioni = sessioni;</span>
+<span class="fc" id="L89">    }</span>
 
     @GetMapping
     List&lt;PasskeyRegistrata&gt; elenca(IdentitaAutenticata identita) {
-<span class="fc" id="L94">        return passkey.elenca(identita);</span>
+<span class="fc" id="L93">        return passkey.elenca(identita);</span>
     }
 
     @PostMapping(value = &quot;/registrazione/opzioni&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;String&gt; avviaRegistrazione(IdentitaAutenticata identita, @RequestBody NuovaPasskeyJson corpo,
             HttpServletRequest richiesta) {
-<span class="fc" id="L100">        SfidaPasskey sfida = limitata(identita,</span>
-<span class="fc" id="L101">                () -&gt; passkey.avviaRegistrazione(identita, corpo.password(), corpo.etichetta()));</span>
-<span class="fc" id="L102">        SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);</span>
-<span class="fc" id="L103">        return ResponseEntity.ok(sfida.opzioni());</span>
+<span class="fc" id="L99">        SfidaPasskey sfida = limitata(identita,</span>
+<span class="fc" id="L100">                () -&gt; passkey.avviaRegistrazione(identita, corpo.password(), corpo.etichetta()));</span>
+<span class="fc" id="L101">        SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);</span>
+<span class="fc" id="L102">        return ResponseEntity.ok(sfida.opzioni());</span>
     }
 
     @PostMapping(value = &quot;/registrazione/conferma&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;PasskeyRegistrata&gt; concludiRegistrazione(IdentitaAutenticata identita,
             @RequestBody RispostaPasskeyJson corpo, HttpServletRequest richiesta) {
-<span class="fc" id="L109">        SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);</span>
-<span class="fc" id="L110">        PasskeyRegistrata registrata = passkey.concludiRegistrazione(identita, sfida, corpo.testo());</span>
-<span class="fc" id="L111">        return ResponseEntity.status(HttpStatus.CREATED).body(registrata);</span>
+<span class="fc" id="L108">        SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);</span>
+<span class="fc" id="L109">        PasskeyRegistrata registrata = passkey.concludiRegistrazione(identita, sfida, corpo.testo());</span>
+<span class="fc" id="L110">        return ResponseEntity.status(HttpStatus.CREATED).body(registrata);</span>
     }
 
     @PutMapping(value = &quot;/{id}/etichetta&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     PasskeyRegistrata rinomina(IdentitaAutenticata identita, @PathVariable UUID id, @RequestBody NomePasskeyJson corpo) {
-<span class="fc" id="L116">        return passkey.rinomina(identita, id, corpo.etichetta());</span>
+<span class="fc" id="L115">        return passkey.rinomina(identita, id, corpo.etichetta());</span>
     }
 
     @PostMapping(value = &quot;/{id}/rimozione&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;Void&gt; rimuovi(IdentitaAutenticata identita, @PathVariable UUID id,
             @RequestBody ConfermaPasswordJson corpo, HttpServletRequest richiesta, HttpServletResponse risposta) {
-<span class="fc" id="L122">        long versioneSessione = versioneSessione();</span>
-<span class="fc" id="L123">        long versione = limitata(identita, () -&gt; passkey.rimuovi(identita, id, corpo.password(), versioneSessione));</span>
-<span class="fc" id="L124">        mantieniSessioneCorrente(identita, versione, richiesta, risposta);</span>
-<span class="fc" id="L125">        return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L121">        long versioneSessione = versioneSessione();</span>
+<span class="fc" id="L122">        long versione = limitata(identita, () -&gt; passkey.rimuovi(identita, id, corpo.password(), versioneSessione));</span>
+<span class="fc" id="L123">        mantieniSessioneCorrente(identita, versione, richiesta, risposta);</span>
+<span class="fc" id="L124">        return ResponseEntity.noContent().build();</span>
     }
 
     /**
@@ -130,11 +129,11 @@ class PasskeyController {
      * {@code VerificaSessioneFilter} all'inizio della richiesta.
      */
     private static long versioneSessione() {
-<span class="fc" id="L133">        Authentication corrente = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="pc bpc" id="L134" title="2 of 4 branches missed.">        if (corrente != null &amp;&amp; corrente.getPrincipal() instanceof PrincipalePicus principale) {</span>
-<span class="fc" id="L135">            return principale.versioneCredenziali();</span>
+<span class="fc" id="L132">        Authentication corrente = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L133" title="2 of 4 branches missed.">        if (corrente != null &amp;&amp; corrente.getPrincipal() instanceof PrincipalePicus principale) {</span>
+<span class="fc" id="L134">            return principale.versioneCredenziali();</span>
         }
-<span class="nc" id="L137">        throw new PasskeyException(Motivo.SESSIONE_NON_VALIDA);</span>
+<span class="nc" id="L136">        throw new PasskeyException(Motivo.SESSIONE_NON_VALIDA);</span>
     }
 
     /**
@@ -144,13 +143,10 @@ class PasskeyController {
      */
     private void mantieniSessioneCorrente(IdentitaAutenticata identita, long versione,
             HttpServletRequest richiesta, HttpServletResponse risposta) {
-<span class="fc" id="L147">        Authentication corrente = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        Object dettagli = corrente == null ? null : corrente.getDetails();</span>
-<span class="fc" id="L149">        SecurityContext contesto = SecurityContextHolder.createEmptyContext();</span>
-<span class="fc" id="L150">        contesto.setAuthentication(PrincipalePicus.autenticazione(identita, versione, dettagli));</span>
-<span class="fc" id="L151">        SecurityContextHolder.setContext(contesto);</span>
-<span class="fc" id="L152">        contesti.saveContext(contesto, richiesta, risposta);</span>
-<span class="fc" id="L153">    }</span>
+<span class="fc" id="L146">        Authentication corrente = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        Object dettagli = corrente == null ? null : corrente.getDetails();</span>
+<span class="fc" id="L148">        sessioni.riallinea(PrincipalePicus.autenticazione(identita, versione, dettagli), richiesta, risposta);</span>
+<span class="fc" id="L149">    }</span>
 
     /**
      * Esegue un'operazione confermata con la password dentro il limite dell'account. Il limite conta solo le
@@ -158,17 +154,17 @@ class PasskeyController {
      * posto, così chi gestisce le proprie passkey non viene bloccato, mentre chi prova password a caso sì.
      */
     private &lt;T&gt; T limitata(IdentitaAutenticata identita, Supplier&lt;T&gt; operazione) {
-<span class="fc" id="L161">        LimitatoreRichieste.Ammissione ammissione = limitatore.ammetti(identita.accountId().toString())</span>
-<span class="pc" id="L162">                .orElseThrow(() -&gt; new PasskeyException(Motivo.TROPPI_TENTATIVI));</span>
-<span class="fc" id="L163">        boolean passwordErrata = false;</span>
+<span class="fc" id="L157">        LimitatoreRichieste.Ammissione ammissione = limitatore.ammetti(identita.accountId().toString())</span>
+<span class="pc" id="L158">                .orElseThrow(() -&gt; new PasskeyException(Motivo.TROPPI_TENTATIVI));</span>
+<span class="fc" id="L159">        boolean passwordErrata = false;</span>
         try {
-<span class="fc" id="L165">            return operazione.get();</span>
-<span class="fc" id="L166">        } catch (PasskeyException e) {</span>
-<span class="fc bfc" id="L167" title="All 2 branches covered.">            passwordErrata = e.motivo() == Motivo.CONFERMA_IDENTITA;</span>
-<span class="fc" id="L168">            throw e;</span>
+<span class="fc" id="L161">            return operazione.get();</span>
+<span class="fc" id="L162">        } catch (PasskeyException e) {</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            passwordErrata = e.motivo() == Motivo.CONFERMA_IDENTITA;</span>
+<span class="fc" id="L164">            throw e;</span>
         } finally {
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            if (!passwordErrata) {</span>
-<span class="fc" id="L171">                limitatore.rilascia(ammissione);</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">            if (!passwordErrata) {</span>
+<span class="fc" id="L167">                limitatore.rilascia(ammissione);</span>
             }
         }
     }

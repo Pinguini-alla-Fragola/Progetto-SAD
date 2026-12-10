@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
@@ -21,27 +22,44 @@ public interface ElencoAccountBanco {
     /**
      * Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.
      *
+     * @param attore identità ricavata dal server: solo il Banco legge l'elenco
      * @param ricerca testo, ruolo, stato e pagina
      * @return pagina degli account, eventualmente vuota
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    Pagina&lt;AccountAmministrativo&gt; cerca(RicercaAccount ricerca);
+    Pagina&lt;AccountAmministrativo&gt; cerca(IdentitaAutenticata attore, RicercaAccount ricerca);
 
     /**
      * Conta gli account di OPT e operatori per stato, senza filtri.
      *
+     * @param attore identità ricavata dal server: solo il Banco legge i conteggi
      * @return numero di account per ogni stato, zero compreso
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    Map&lt;StatoUtenza, Long&gt; contaPerStato();
+    Map&lt;StatoUtenza, Long&gt; contaPerStato(IdentitaAutenticata attore);
 
     /**
      * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
      * dell'account. Per un operatore revocato valgono solo finché dura la conservazione (#42).
      *
+     * @param attore identità ricavata dal server: solo il Banco legge i comuni
      * @param accountIds account della pagina mostrata
      * @return nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati o è revocato
      *         oltre la conservazione
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    Map&lt;UUID, List&lt;String&gt;&gt; altriComuni(Set&lt;UUID&gt; accountIds);
+    Map&lt;UUID, List&lt;String&gt;&gt; altriComuni(IdentitaAutenticata attore, Set&lt;UUID&gt; accountIds);
+
+    /**
+     * Account indicati che hanno un omonimo fra tutti quelli dello stesso ruolo, in qualsiasi stato e in qualsiasi
+     * pagina: chi li mostra aggiunge l'identificativo per distinguerli.
+     *
+     * @param attore identità ricavata dal server: solo il Banco legge gli omonimi
+     * @param accountIds account della pagina mostrata
+     * @return identificativi degli account con un omonimo
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    Set&lt;UUID&gt; omonimi(IdentitaAutenticata attore, Set&lt;UUID&gt; accountIds);
 
     /**
      * Ricerca nell'elenco degli account.
@@ -55,15 +73,15 @@ public interface ElencoAccountBanco {
     record RicercaAccount(String testo, RuoloUtente ruolo, StatoUtenza stato, Paginazione pagina) {
 
         /** Prima pagina di OPT e operatori, senza filtri. */
-<span class="fc" id="L58">        public static final RicercaAccount PRIMA_PAGINA = new RicercaAccount(&quot;&quot;, null, null, Paginazione.PRIMA);</span>
+<span class="fc" id="L76">        public static final RicercaAccount PRIMA_PAGINA = new RicercaAccount(&quot;&quot;, null, null, Paginazione.PRIMA);</span>
 
-<span class="fc" id="L60">        public RicercaAccount {</span>
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
-<span class="fc" id="L62">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (ruolo == RuoloUtente.BANCO) {</span>
-<span class="fc" id="L64">                throw new IllegalArgumentException(&quot;Gli account del Banco non compaiono nell'elenco&quot;);</span>
+<span class="fc" id="L78">        public RicercaAccount {</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
+<span class="fc" id="L80">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (ruolo == RuoloUtente.BANCO) {</span>
+<span class="fc" id="L82">                throw new IllegalArgumentException(&quot;Gli account del Banco non compaiono nell'elenco&quot;);</span>
             }
-<span class="fc" id="L66">        }</span>
+<span class="fc" id="L84">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

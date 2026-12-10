@@ -5,36 +5,44 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli dei percorsi di richieste: invio della OPT, coordinamento, archivio e privacy del Banco, risposte ai contatti
- * e proposte di appuntamento tra Banco ed erogatori, calendario degli appuntamenti di OPT e operatori.
+ * e proposte di appuntamento tra Banco ed erogatori, calendario degli appuntamenti di OPT e operatori. La privacy
+ * delle descrizioni è un'impostazione del Banco: servono le impostazioni sbloccate.
  */
 @Component
-<span class="fc" id="L15">class RegoleHttpRichieste implements RegoleHttpModulo {</span>
+class RegoleHttpRichieste implements RegoleHttpModulo {
+
+    private final AccessiImpostazioniBanco impostazioni;
+
+<span class="fc" id="L21">    RegoleHttpRichieste(AccessiImpostazioniBanco impostazioni) {</span>
+<span class="fc" id="L22">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L23">    }</span>
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
-<span class="fc" id="L20">        regole.requestMatchers(HttpMethod.POST, &quot;/api/richieste&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L21">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/mie&quot;, &quot;/api/richieste/modulo&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L22">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/appuntamenti&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L23">                .requestMatchers(&quot;/api/richieste/privacy&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L24">                .requestMatchers(HttpMethod.GET, &quot;/api/contatti-disponibilita&quot;, &quot;/api/contatti-disponibilita/*&quot;)</span>
-<span class="fc" id="L25">                        .hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L26">                .requestMatchers(HttpMethod.POST, &quot;/api/contatti-disponibilita/*/risposta&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
+<span class="fc" id="L28">        regole.requestMatchers(&quot;/api/richieste/privacy&quot;).access(impostazioni.soloBancoSbloccato())</span>
+<span class="fc" id="L29">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L30">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/mie&quot;, &quot;/api/richieste/modulo&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L31">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/appuntamenti&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L32">                .requestMatchers(HttpMethod.GET, &quot;/api/contatti-disponibilita&quot;, &quot;/api/contatti-disponibilita/*&quot;)</span>
+<span class="fc" id="L33">                        .hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L34">                .requestMatchers(HttpMethod.POST, &quot;/api/contatti-disponibilita/*/risposta&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L35">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
                         &quot;/api/richieste/*/contatti&quot;, &quot;/api/contatti-disponibilita/*/assegnazione&quot;,
                         &quot;/api/richieste/*/conferma&quot;, &quot;/api/richieste/*/rifiuta&quot;,
-<span class="fc" id="L30">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;, &quot;/api/richieste/coda/apertura&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L31">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/coda/nuove&quot;,</span>
+<span class="fc" id="L38">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;, &quot;/api/richieste/coda/apertura&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L39">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/coda/nuove&quot;,</span>
                         &quot;/api/richieste/archivio&quot;, &quot;/api/richieste/*/esito&quot;,
                         &quot;/api/richieste/*/candidati&quot;, &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;)
-<span class="fc" id="L34">                        .hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L35">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/*/proposte&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L36">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/proposte&quot;, &quot;/api/richieste/*/proposte/*/assenso&quot;)</span>
-<span class="fc" id="L37">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc" id="L42">                        .hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L43">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/*/proposte&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L44">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/proposte&quot;, &quot;/api/richieste/*/proposte/*/assenso&quot;)</span>
+<span class="fc" id="L45">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L46">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

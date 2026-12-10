@@ -16,9 +16,9 @@ import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.ComandoCreaOperatore;
-import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
+import it.unina.picus.utenze.interno.applicazione.CreazioneConInvito;
+import it.unina.picus.utenze.interno.applicazione.CreazioneConInvito.OperatoreInvitato;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
-import it.unina.picus.utenze.interno.applicazione.CreazioneOperatori;
 import it.unina.picus.utenze.interno.applicazione.OperatoreCreato;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 
@@ -71,19 +71,19 @@ class OperatoriController {
 <span class="fc" id="L71">    public record OperatoreCreatoJson(UUID id, String nomeVisualizzato, String email, String stato,</span>
             boolean invitoInviato, boolean erroreInvio, String messaggio) {
 
-        static OperatoreCreatoJson da(OperatoreCreato creato, Esito esito) {
-<span class="fc" id="L75">            return new OperatoreCreatoJson(creato.id(), creato.nomeVisualizzato(), creato.email(),</span>
-<span class="fc bfc" id="L76" title="All 4 branches covered.">                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name(), esito == Esito.INVIATO, esito == Esito.NON_RIUSCITO,</span>
-<span class="fc" id="L77">                    MessaggiInvito.allaCreazione(esito, &quot;Operatore creato&quot;));</span>
+        static OperatoreCreatoJson da(OperatoreInvitato invitato) {
+<span class="fc" id="L75">            OperatoreCreato creato = invitato.creato();</span>
+<span class="fc" id="L76">            Esito esito = invitato.esito();</span>
+<span class="fc" id="L77">            return new OperatoreCreatoJson(creato.id(), creato.nomeVisualizzato(), creato.email(),</span>
+<span class="fc bfc" id="L78" title="All 4 branches covered.">                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name(), esito == Esito.INVIATO, esito == Esito.NON_RIUSCITO,</span>
+<span class="fc" id="L79">                    MessaggiInvito.allaCreazione(esito, &quot;Operatore creato&quot;));</span>
         }
     }
 
-    private final CreazioneOperatori creazione;
-    private final ConsegnaLinkAttivazione consegna;
+    private final CreazioneConInvito creazione;
 
-<span class="fc" id="L84">    public OperatoriController(CreazioneOperatori creazione, ConsegnaLinkAttivazione consegna) {</span>
-<span class="fc" id="L85">        this.creazione = creazione;</span>
-<span class="fc" id="L86">        this.consegna = consegna;</span>
+<span class="fc" id="L85">    public OperatoriController(CreazioneConInvito creazione) {</span>
+<span class="fc" id="L86">        this.creazione = creazione;</span>
 <span class="fc" id="L87">    }</span>
 
     /**
@@ -94,9 +94,8 @@ class OperatoriController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;OperatoreCreatoJson&gt; crea(IdentitaAutenticata attore,
             @RequestBody NuovoOperatoreJson corpo) {
-<span class="fc" id="L97">        OperatoreCreato creato = creazione.crea(attore, corpo.comando());</span>
-<span class="fc" id="L98">        Esito esito = consegna.consegna(creato.invito());</span>
-<span class="fc" id="L99">        return ResponseEntity.status(HttpStatus.CREATED).body(OperatoreCreatoJson.da(creato, esito));</span>
+<span class="fc" id="L97">        return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L98">                .body(OperatoreCreatoJson.da(creazione.creaOperatore(attore, corpo.comando())));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -60,12 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#findByTokenHash(java.lang.String)" tabindex="0">findByTokenHash(String)</a></li>
-<li><a href="#findAccountIdByTokenHash(java.lang.String)" tabindex="0">findAccountIdByTokenHash(String)</a></li>
-<li><a href="#ultimoOrdineEmissione(java.util.UUID)" tabindex="0">ultimoOrdineEmissione(UUID)</a></li>
-<li><a href="#findByTokenHashForUpdate(java.lang.String)" tabindex="0">findByTokenHashForUpdate(String)</a></li>
 <li><a href="#findAttiviByAccountIdForUpdate(java.util.UUID)" tabindex="0">findAttiviByAccountIdForUpdate(UUID)</a></li>
-<li><a href="#invalidaTokenAttiviPerAccount(java.util.UUID,java.time.Instant)" tabindex="0">invalidaTokenAttiviPerAccount(UUID, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -78,12 +73,12 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Superinterfaces:</dt>
-<dd><code>org.springframework.data.repository.CrudRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.ListCrudRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.ListPagingAndSortingRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.PagingAndSortingRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.query.QueryByExampleExecutor&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;, org.springframework.data.repository.Repository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></dd>
+<dd><code>org.springframework.data.repository.CrudRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.ListCrudRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.ListPagingAndSortingRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.PagingAndSortingRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, org.springframework.data.repository.query.QueryByExampleExecutor&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;, org.springframework.data.repository.Repository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;, <a href="TokenMonousoRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenMonousoRepository</a>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">TokenAttivazioneRepository</span><span class="extends-implements">
-extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span></div>
+extends <a href="TokenMonousoRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenMonousoRepository</a>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</span></div>
 </div>
 </section>
 <section class="summary">
@@ -99,25 +94,9 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenA
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findAccountIdByTokenHash(java.lang.String)" class="member-name-link">findAccountIdByTokenHash</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hash)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findAttiviByAccountIdForUpdate(java.util.UUID)" class="member-name-link">findAttiviByAccountIdForUpdate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findAttiviByAccountIdForUpdate(java.util.UUID)" class="member-name-link">findAttiviByAccountIdForUpdate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByTokenHash(java.lang.String)" class="member-name-link">findByTokenHash</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenHash)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByTokenHashForUpdate(java.lang.String)" class="member-name-link">findByTokenHashForUpdate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hash)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#invalidaTokenAttiviPerAccount(java.util.UUID,java.time.Instant)" class="member-name-link">invalidaTokenAttiviPerAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>long</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ultimoOrdineEmissione(java.util.UUID)" class="member-name-link">ultimoOrdineEmissione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -139,6 +118,9 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenA
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-org.springframework.data.repository.query.QueryByExampleExecutor">Methods inherited from interface&nbsp;org.springframework.data.repository.query.QueryByExampleExecutor</h3>
 <code>count, exists, findAll, findBy, findOne</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-it.unina.picus.utenze.interno.persistenza.TokenMonousoRepository">Methods inherited from interface&nbsp;<a href="TokenMonousoRepository.html#method-summary" title="interface in it.unina.picus.utenze.interno.persistenza">TokenMonousoRepository</a></h3>
+<code><a href="TokenMonousoRepository.html#findAccountIdByTokenHash(java.lang.String)" title="findAccountIdByTokenHash(String)">findAccountIdByTokenHash</a>, <a href="TokenMonousoRepository.html#findByTokenHash(java.lang.String)" title="findByTokenHash(String)">findByTokenHash</a>, <a href="TokenMonousoRepository.html#findByTokenHashForUpdate(java.lang.String)" title="findByTokenHashForUpdate(String)">findByTokenHashForUpdate</a>, <a href="TokenMonousoRepository.html#invalidaTokenAttiviPerAccount(java.util.UUID,java.time.Instant)" title="invalidaTokenAttiviPerAccount(UUID, Instant)">invalidaTokenAttiviPerAccount</a>, <a href="TokenMonousoRepository.html#ultimoOrdineEmissione(java.util.UUID)" title="ultimoOrdineEmissione(UUID)">ultimoOrdineEmissione</a></code></div>
 </section>
 </li>
 </ul>
@@ -151,45 +133,6 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenA
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="findByTokenHash(java.lang.String)">
-<h3>findByTokenHash</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</span>&nbsp;<span class="element-name">findByTokenHash</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenHash)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="findAccountIdByTokenHash(java.lang.String)">
-<h3>findAccountIdByTokenHash</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select t.accountId from TokenAttivazioneJpa t where t.tokenHash = :hash")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">findAccountIdByTokenHash</span><wbr><span class="parameters">(@Param("hash")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hash)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="ultimoOrdineEmissione(java.util.UUID)">
-<h3>ultimoOrdineEmissione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select coalesce(max(t.ordineEmissione), 0) from TokenAttivazioneJpa t where t.accountId = :accountId")
-</span><span class="return-type">long</span>&nbsp;<span class="element-name">ultimoOrdineEmissione</span><wbr><span class="parameters">(@Param("accountId")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="findByTokenHashForUpdate(java.lang.String)">
-<h3>findByTokenHashForUpdate</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Lock(PESSIMISTIC_WRITE)
-@Query("select t from TokenAttivazioneJpa t where t.tokenHash = :hash")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</span>&nbsp;<span class="element-name">findByTokenHashForUpdate</span><wbr><span class="parameters">(@Param("hash")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hash)</span></div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="findAttiviByAccountIdForUpdate(java.util.UUID)">
 <h3>findAttiviByAccountIdForUpdate</h3>
 <div class="horizontal-scroll">
@@ -197,19 +140,6 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="TokenA
 @Query("select t from TokenAttivazioneJpa t\n where t.accountId = :accountId\n   and t.usatoIl is null\n order by t.id\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a>&gt;</span>&nbsp;<span class="element-name">findAttiviByAccountIdForUpdate</span><wbr><span class="parameters">(@Param("accountId")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="invalidaTokenAttiviPerAccount(java.util.UUID,java.time.Instant)">
-<h3>invalidaTokenAttiviPerAccount</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Modifying
-@Query("update TokenAttivazioneJpa t\n   set t.usatoIl = :ora\n where t.accountId = :accountId\n   and t.usatoIl is null\n")
-</span><span class="return-type">int</span>&nbsp;<span class="element-name">invalidaTokenAttiviPerAccount</span><wbr><span class="parameters">(@Param("accountId")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- @Param("ora")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 </div>
 </section>
 </li>

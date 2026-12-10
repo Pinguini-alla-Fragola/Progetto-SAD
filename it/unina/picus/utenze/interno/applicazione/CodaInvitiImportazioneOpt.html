@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher)" tabindex="0">CodaInvitiImportazioneOpt(JdbcClient, AccountRepository, AttivazioneUtenzaService, ApplicationEventPublisher)</a></li>
+<li><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">CodaInvitiImportazioneOpt(JdbcClient, AccountRepository, AttivazioneUtenzaService, ApplicationEventPublisher, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -138,10 +138,11 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">CodaInvitiImportazioneOpt</a><wbr>(org.springframework.jdbc.core.simple.JdbcClient&nbsp;jdbc,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">CodaInvitiImportazioneOpt</a><wbr>(org.springframework.jdbc.core.simple.JdbcClient&nbsp;jdbc,
  <a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</code></div>
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -168,7 +169,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="CodaInvitiImportazioneOpt.Consegna.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt.Consegna</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prenota()" class="member-name-link">prenota</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dopo il commit il link è valido e, se la consegna si interrompe, la riga torna disponibile.</div>
+<div class="block">Prenota il prossimo invito da consegnare.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuovi(java.util.UUID)" class="member-name-link">rimuovi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
@@ -215,13 +216,14 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher)">
+<section class="detail" id="&lt;init&gt;(org.springframework.jdbc.core.simple.JdbcClient,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,org.springframework.context.ApplicationEventPublisher,java.time.Clock)">
 <h3>CodaInvitiImportazioneOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">CodaInvitiImportazioneOpt</span><wbr><span class="parameters">(org.springframework.jdbc.core.simple.JdbcClient&nbsp;jdbc,
  <a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</span></div>
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
 </li>
@@ -249,7 +251,14 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="CodaInvitiImportazioneOpt.Consegna.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt.Consegna</a>&gt;</span>&nbsp;<span class="element-name">prenota</span>()</div>
-<div class="block">Dopo il commit il link è valido e, se la consegna si interrompe, la riga torna disponibile.</div>
+<div class="block">Prenota il prossimo invito da consegnare. Le righe di account non più in attesa (attivati o revocati) si
+tolgono e si passa alla successiva nello stesso giro. Dopo il commit il link è valido e, se la consegna si
+interrompe, la riga torna disponibile; l'ultimo tentativo automatico toglie la riga, perché il Banco può
+sempre reinviare l'invito con un nuovo link.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>invito da consegnare, vuoto solo se la coda non ha inviti disponibili</dd>
+</dl>
 </div>
 </section>
 </li>

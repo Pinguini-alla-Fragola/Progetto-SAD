@@ -3,21 +3,20 @@
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Limita i tentativi di accesso per email: dopo {@value #MAX_FALLIMENTI} tentativi falliti in
- * {@code FINESTRA} il tentativo successivo, se arriva entro {@code ATTESA} dall'ultimo, è rifiutato.
+ * Limita i tentativi di accesso. Il blocco stretto vale per la coppia (email, origine): dopo {@value #MAX_FALLIMENTI}
+ * tentativi falliti in {@code FINESTRA} il tentativo successivo dalla stessa origine, se arriva entro {@code ATTESA}
+ * dall'ultimo, è rifiutato. Chi conosce l'email di un account non può quindi tenerne bloccato il login da un'altra
+ * origine. Sull'email sola vale una soglia larga, {@value #SOGLIA_LARGA} tentativi in {@code FINESTRA_LARGA}: oltre,
+ * i tentativi da tutte le origini rallentano con un'attesa breve e crescente, fino a {@code ATTESA_LARGA_MASSIMA},
+ * contro chi prova la stessa email da molti indirizzi.
  *
  * &lt;p&gt;La chiave è l'email digitata, esista o no l'account: così il messaggio di attesa non permette di
  * scoprire quali account esistono. Ogni tentativo viene registrato &lt;em&gt;prima&lt;/em&gt; della verifica
@@ -26,12 +25,13 @@ import org.springframework.stereotype.Component;
  *
  * &lt;p&gt;Chi chiama dice se l'email appartiene a un account. I contatori delle email registrate sono esatti: non si
  * dimenticano mai finché hanno tentativi nella finestra, così il criterio della #25 vale per ogni account anche
- * sotto un'ondata di indirizzi inventati. Sono limitati dal numero degli account; quelli fuori dalla finestra si
- * liberano quando ne superano {@value #MAX_CHIAVI}. Le email che non appartengono a un account restano invece al
- * massimo {@value #MAX_CHIAVI}: a mappa piena si dimenticano prima le scadute, poi la meno usata di recente, e
- * un'email nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il
- * contatore di un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso
- * indirizzo è fermato prima, dal limite per IP ({@link LimitatoreIngressiFilter}).&lt;/p&gt;
+ * sotto un'ondata di indirizzi inventati. Sono limitati dal numero degli account, e le coppie di un account dalla
+ * soglia larga, che ferma chi cambia origine a ogni tentativo; quelli fuori dalla finestra si liberano quando ne
+ * superano {@value #MAX_CHIAVI}. Le email che non appartengono a un account restano invece al massimo
+ * {@value #MAX_CHIAVI}: a mappa piena si dimenticano prima le scadute, poi la meno usata di recente, e una chiave
+ * nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il contatore di
+ * un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso indirizzo è fermato
+ * prima, dal limite per IP ({@link LimitatoreIngressiFilter}).&lt;/p&gt;
  *
  * &lt;p&gt;Conteggio, pulizia e rimozione avvengono sotto un unico lock: una pulizia non può togliere la
  * coda di una chiave mentre un tentativo sta per registrarvisi. La verifica BCrypt avviene
@@ -43,102 +43,116 @@ class LimitatoreAccessi {
     static final int MAX_FALLIMENTI = 5;
 <span class="fc" id="L44">    static final Duration FINESTRA = Duration.ofMinutes(5);</span>
 <span class="fc" id="L45">    static final Duration ATTESA = Duration.ofSeconds(60);</span>
+    static final int SOGLIA_LARGA = 50;
+<span class="fc" id="L47">    static final Duration FINESTRA_LARGA = Duration.ofHours(1);</span>
+<span class="fc" id="L48">    static final Duration ATTESA_LARGA_MASSIMA = Duration.ofSeconds(30);</span>
     static final int MAX_CHIAVI = 10_000;
     private static final int LUNGHEZZA_MAX_CHIAVE = 254;
+    // Oltre la soglia larga bastano gli ultimi tentativi per l'attesa: la coda di un'email resta corta.
+    private static final int MAX_TENTATIVI_LARGHI = SOGLIA_LARGA + 6;
 
     private final Clock clock;
-    // Email che appartengono a un account; protetta da this.
-<span class="fc" id="L51">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; registrate = new HashMap&lt;&gt;();</span>
-    // Email senza account, in ordine di accesso dalla meno recente; protetta da this.
-<span class="fc" id="L53">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; sconosciute = new LinkedHashMap&lt;&gt;(16, 0.75f, true);</span>
+<span class="fc" id="L55">    private final ContatoriTentativi stretti = new ContatoriTentativi(FINESTRA, Integer.MAX_VALUE);</span>
+<span class="fc" id="L56">    private final ContatoriTentativi larghi = new ContatoriTentativi(FINESTRA_LARGA, MAX_TENTATIVI_LARGHI);</span>
 
     @Autowired
     LimitatoreAccessi(ObjectProvider&lt;Clock&gt; clock) {
-<span class="fc" id="L57">        this(clock.getIfAvailable(Clock::systemUTC));</span>
-<span class="fc" id="L58">    }</span>
+<span class="fc" id="L60">        this(clock.getIfAvailable(Clock::systemUTC));</span>
+<span class="fc" id="L61">    }</span>
 
-<span class="fc" id="L60">    LimitatoreAccessi(Clock clock) {</span>
-<span class="fc" id="L61">        this.clock = clock;</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L63">    LimitatoreAccessi(Clock clock) {</span>
+<span class="fc" id="L64">        this.clock = clock;</span>
+<span class="fc" id="L65">    }</span>
 
     static String chiave(String email) {
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        String e = email == null ? &quot;&quot; : email.strip().toLowerCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        return e.length() &gt; LUNGHEZZA_MAX_CHIAVE ? e.substring(0, LUNGHEZZA_MAX_CHIAVE) : e;</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        String e = email == null ? &quot;&quot; : email.strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        return e.length() &gt; LUNGHEZZA_MAX_CHIAVE ? e.substring(0, LUNGHEZZA_MAX_CHIAVE) : e;</span>
     }
 
     /**
-     * @param chiave email normalizzata con {@link #chiave(String)}
-     * @param registrata se l'email appartiene a un account, in qualsiasi stato
+     * Blocco stretto su una sola chiave, senza origine: lo usa lo sblocco delle impostazioni, dove la chiave è
+     * l'account del Banco già autenticato.
+     *
+     * @param chiave email normalizzata con {@link #chiave(String)}, o identificativo dell'account
+     * @param registrata se la chiave appartiene a un account, in qualsiasi stato
      * @return false se il tentativo va rifiutato; altrimenti lo registra e lo ammette
      */
     synchronized boolean ammetti(String chiave, boolean registrata) {
-<span class="fc" id="L75">        Instant ora = clock.instant();</span>
-<span class="fc" id="L76">        Instant limite = ora.minus(FINESTRA);</span>
-<span class="fc" id="L77">        Deque&lt;Instant&gt; d = coda(chiave, registrata, limite);</span>
-<span class="fc bfc" id="L78" title="All 4 branches covered.">        while (!d.isEmpty() &amp;&amp; d.peekFirst().isBefore(limite)) {</span>
-<span class="fc" id="L79">            d.removeFirst();</span>
+<span class="fc" id="L81">        Instant ora = clock.instant();</span>
+<span class="fc" id="L82">        Deque&lt;Instant&gt; d = stretti.coda(chiave, registrata, ora);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (bloccata(d, ora)) {</span>
+<span class="fc" id="L84">            return false;</span>
         }
-<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (d.size() &gt;= MAX_FALLIMENTI &amp;&amp; ora.isBefore(d.peekLast().plus(ATTESA))) {</span>
-<span class="fc" id="L82">            return false;</span>
-        }
-<span class="fc" id="L84">        d.addLast(ora);</span>
-<span class="fc" id="L85">        return true;</span>
+<span class="fc" id="L86">        d.addLast(ora);</span>
+<span class="fc" id="L87">        return true;</span>
     }
 
     /**
-     * Coda dei tentativi della chiave, creata se manca. Un'email che nel frattempo ha ottenuto un account passa tra
-     * le registrate con i tentativi che aveva.
+     * Tentativo di accesso con password: blocco stretto per (email, origine) e soglia larga per l'email.
+     *
+     * @param chiave email normalizzata con {@link #chiave(String)}
+     * @param origine indirizzo da cui arriva la richiesta
+     * @param registrata se l'email appartiene a un account, in qualsiasi stato
+     * @return false se il tentativo va rifiutato; altrimenti lo registra e lo ammette
      */
-    private Deque&lt;Instant&gt; coda(String chiave, boolean registrata, Instant limite) {
-<span class="fc" id="L93">        Deque&lt;Instant&gt; d = registrate.get(chiave);</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (d != null) {</span>
-<span class="fc" id="L95">            return d;</span>
+    synchronized boolean ammettiDa(String chiave, String origine, boolean registrata) {
+<span class="fc" id="L99">        Instant ora = clock.instant();</span>
+<span class="fc" id="L100">        Deque&lt;Instant&gt; perEmail = larghi.coda(chiave, registrata, ora);</span>
+        // prima la soglia larga: limita anche quante coppie nuove può aprire chi cambia origine
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (rallentata(perEmail, ora)) {</span>
+<span class="fc" id="L103">            return false;</span>
         }
-<span class="fc bfc" id="L97" title="All 2 branches covered.">        d = registrata ? sconosciute.remove(chiave) : sconosciute.get(chiave);</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (d == null) {</span>
-<span class="fc" id="L99">            d = new ArrayDeque&lt;&gt;();</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">            liberaSpazio(registrata ? registrate : sconosciute, registrata, limite);</span>
+<span class="fc" id="L105">        Deque&lt;Instant&gt; perOrigine = stretti.coda(coppia(chiave, origine), registrata, ora);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (bloccata(perOrigine, ora)) {</span>
+<span class="fc" id="L107">            return false;</span>
         }
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (registrata) {</span>
-<span class="fc" id="L103">            registrate.put(chiave, d);</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        } else if (!sconosciute.containsKey(chiave)) {</span>
-<span class="fc" id="L105">            sconosciute.put(chiave, d);</span>
-        }
-<span class="fc" id="L107">        return d;</span>
+<span class="fc" id="L109">        perOrigine.addLast(ora);</span>
+<span class="fc" id="L110">        larghi.registra(perEmail, ora);</span>
+<span class="fc" id="L111">        return true;</span>
     }
 
-    /**
-     * Prima di aggiungere una chiave a una mappa piena toglie quelle scadute; tra le sconosciute, se non basta,
-     * anche la meno recente. Le registrate con tentativi nella finestra restano tutte.
-     */
-    private static void liberaSpazio(Map&lt;String, Deque&lt;Instant&gt;&gt; mappa, boolean registrata, Instant limite) {
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (mappa.size() &lt; MAX_CHIAVI) {</span>
-<span class="fc" id="L116">            return;</span>
+    private static boolean bloccata(Deque&lt;Instant&gt; d, Instant ora) {
+<span class="fc bfc" id="L115" title="All 4 branches covered.">        return d.size() &gt;= MAX_FALLIMENTI &amp;&amp; ora.isBefore(d.peekLast().plus(ATTESA));</span>
+    }
+
+    /** Oltre la soglia larga l'attesa raddoppia a ogni tentativo, da un secondo fino al massimo. */
+    private static boolean rallentata(Deque&lt;Instant&gt; d, Instant ora) {
+<span class="fc" id="L120">        int oltre = d.size() - SOGLIA_LARGA;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (oltre &lt; 0) {</span>
+<span class="fc" id="L122">            return false;</span>
         }
-        // ogni coda memorizzata contiene almeno un tentativo
-<span class="fc" id="L119">        mappa.values().removeIf(q -&gt; q.peekLast().isBefore(limite));</span>
-<span class="fc bfc" id="L120" title="All 4 branches covered.">        if (!registrata &amp;&amp; mappa.size() &gt;= MAX_CHIAVI) {</span>
-<span class="fc" id="L121">            Iterator&lt;Deque&lt;Instant&gt;&gt; menoRecente = mappa.values().iterator();</span>
-<span class="fc" id="L122">            menoRecente.next();</span>
-<span class="fc" id="L123">            menoRecente.remove();</span>
+<span class="fc" id="L124">        Duration attesa = Duration.ofSeconds(1L &lt;&lt; Math.min(oltre, 5));</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (attesa.compareTo(ATTESA_LARGA_MASSIMA) &gt; 0) {</span>
+<span class="fc" id="L126">            attesa = ATTESA_LARGA_MASSIMA;</span>
         }
-<span class="fc" id="L125">    }</span>
+<span class="fc" id="L128">        return ora.isBefore(d.peekLast().plus(attesa));</span>
+    }
+
+    // L'origine è un indirizzo IP e non contiene '|': la coppia non si confonde con un'altra.
+    private static String coppia(String chiave, String origine) {
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        return (origine == null ? &quot;&quot; : origine) + '|' + chiave;</span>
+    }
 
     /** Accesso riuscito: i tentativi precedenti non contano più. */
     synchronized void azzera(String chiave) {
-<span class="fc" id="L129">        registrate.remove(chiave);</span>
-<span class="fc" id="L130">        sconosciute.remove(chiave);</span>
-<span class="fc" id="L131">    }</span>
+<span class="fc" id="L138">        stretti.rimuovi(chiave);</span>
+<span class="fc" id="L139">    }</span>
+
+    /** Accesso con password riuscito: azzera la coppia dell'origine e la soglia larga dell'email. */
+    synchronized void azzeraDa(String chiave, String origine) {
+<span class="fc" id="L143">        stretti.rimuovi(coppia(chiave, origine));</span>
+<span class="fc" id="L144">        larghi.rimuovi(chiave);</span>
+<span class="fc" id="L145">    }</span>
 
     /** Solo per i test. */
     synchronized int numeroChiavi() {
-<span class="fc" id="L135">        return registrate.size() + sconosciute.size();</span>
+<span class="fc" id="L149">        return stretti.numero() + larghi.numero();</span>
     }
 
     /** Solo per i test. */
     synchronized void azzeraTutto() {
-<span class="fc" id="L140">        registrate.clear();</span>
-<span class="fc" id="L141">        sconosciute.clear();</span>
-<span class="fc" id="L142">    }</span>
+<span class="fc" id="L154">        stretti.svuota();</span>
+<span class="fc" id="L155">        larghi.svuota();</span>
+<span class="fc" id="L156">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
