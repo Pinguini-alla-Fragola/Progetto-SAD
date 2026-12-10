@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -61,7 +60,7 @@ public class RecuperoPasswordService {
     }
 
     /** Durata fissata dalla US #33 e ripetuta nei testi di email e pagina: non è configurabile. */
-    static final Duration DURATA_VALIDITA = Duration.ofMinutes(15);
+    public static final Duration DURATA_VALIDITA = Duration.ofMinutes(15);
 
     private final AccountRepository accounts;
     private final TokenRecuperoPasswordRepository tokens;

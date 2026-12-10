@@ -30,7 +30,8 @@ class MigrazioneSchedeTrimestraliTest {
     private static final String[] TABELLE_RIMOSSE = {
         "monitoraggio_conteggi_scheda", "monitoraggio_schede_operatore", "monitoraggio_conteggi_opt",
         "monitoraggio_configurazioni_trimestre", "monitoraggio_voci_versione_categorie",
-        "monitoraggio_versioni_categorie", "monitoraggio_categorie"
+        "monitoraggio_versioni_categorie", "monitoraggio_categorie", "monitoraggio_configurazione",
+        "monitoraggio_rettifiche_schede"
     };
 
     @Container
@@ -70,8 +71,9 @@ class MigrazioneSchedeTrimestraliTest {
                     aggiornato_il)
                 values (?, ?, 2026, 3, ?, 'NUCLEI', 7, now())
                 """, UUID.randomUUID(), opt, misura);
-        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = true where id = 1");
-        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = true where id = 1");
+        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = true, versione_record = 3 where id = 1");
+        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = true, versione_record = 5"
+                + " where id = 1");
 
         assertThat(flyway(url, null).migrate().success).isTrue();
 
@@ -81,11 +83,13 @@ class MigrazioneSchedeTrimestraliTest {
         }
         assertThat(jdbc.queryForObject("select count(*) from monitoraggio_schede", Long.class)).isZero();
         Map<String, Object> regoleOpt = jdbc.queryForMap(
-                "select correzioni_abilitate from monitoraggio_configurazione");
-        Map<String, Object> regoleOperatori = jdbc.queryForMap(
-                "select correzioni_abilitate from monitoraggio_rettifiche_schede");
-        assertThat(regoleOpt.get("correzioni_abilitate")).isEqualTo(true);
-        assertThat(regoleOperatori.get("correzioni_abilitate")).isEqualTo(true);
+                "select correzioni_abilitate, versione_record from monitoraggio_finestre_rettifica where tipo = 'OPT'");
+        Map<String, Object> regoleOperatori = jdbc.queryForMap("select correzioni_abilitate, versione_record"
+                + " from monitoraggio_finestre_rettifica where tipo = 'OPERATORE'");
+        assertThat(regoleOpt).containsEntry("correzioni_abilitate", true).containsEntry("versione_record", 3L);
+        assertThat(regoleOperatori).containsEntry("correzioni_abilitate", true).containsEntry("versione_record", 5L);
+        assertThat(jdbc.queryForObject("select count(*) from monitoraggio_finestre_rettifica", Long.class))
+                .isEqualTo(2L);
         jdbc.update("""
                 insert into monitoraggio_schede (id, autore_id, tipo, anno, trimestre, inviata_il,
                     nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini, eta_minori,

@@ -84,15 +84,16 @@ public interface ArchivioAvvisi {
      * stessa transazione.
      *
      * @param comunicazioneId comunicazione registrata
+     * @param destinatari destinatari registrati con la comunicazione
      * @param tipo {@link TipoAvviso#COMUNICAZIONE_RICEVUTA} o {@link TipoAvviso#PROMEMORIA_RICEVUTO}
      * @param istante istante dell'invio
      */
-    void registraComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante);
+    void registraComunicazione(UUID comunicazioneId, Set<UUID> destinatari, TipoAvviso tipo, Instant istante);
 
     /**
      * Rimette da leggere, con l'istante del promemoria del Banco, la notifica della comunicazione per ogni destinatario
-     * indicato che non ne ha ancora confermato la lettura; se la notifica manca, la registra. Il chiamante ha già
-     * bloccato le righe di quei destinatari, così una conferma concorrente non ritrova la notifica da leggere.
+     * indicato; se la notifica manca, la registra. Il chiamante ha già bloccato le righe di quei destinatari, che non
+     * hanno ancora confermato la lettura, così una conferma concorrente non ritrova la notifica da leggere.
      *
      * @param comunicazioneId comunicazione da ricordare
      * @param destinatari account a cui ricordarla, almeno uno
@@ -101,6 +102,17 @@ public interface ArchivioAvvisi {
      * @return quanti destinatari ricevono di nuovo la notifica
      */
     int sollecitaComunicazione(UUID comunicazioneId, Set<UUID> destinatari, TipoAvviso tipo, Instant istante);
+
+    /**
+     * Tra i destinatari indicati, quelli che hanno ricevuto un promemoria della comunicazione da {@code dal} in poi.
+     * La notifica di un promemoria ha un istante successivo all'invio della comunicazione.
+     *
+     * @param comunicazioneId comunicazione ricordata
+     * @param destinatari account da controllare
+     * @param dal inizio dell'intervallo
+     * @return gli account già sollecitati nell'intervallo
+     */
+    Set<UUID> sollecitatiDal(UUID comunicazioneId, Set<UUID> destinatari, Instant dal);
 
     /**
      * Segna come letta la notifica di una comunicazione quando il destinatario ne conferma la ricezione: la conferma
@@ -112,12 +124,25 @@ public interface ArchivioAvvisi {
      */
     void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante);
 
+    /** Avvisi restituiti al massimo da {@link #elencoPer(UUID)}: i più recenti. */
+    int MASSIMO_ELENCO = 500;
+
     /**
-     * Elenca gli avvisi di disponibilità, ritiro, risposta tardiva e annullamento di un account in ordine di
-     * registrazione.
+     * Elenca gli avvisi di disponibilità, ritiro e risposta tardiva di un account in ordine di registrazione, solo i
+     * {@value #MASSIMO_ELENCO} più recenti.
      *
      * @param destinatarioId account destinatario
-     * @return avvisi dell'account
+     * @return avvisi dell'account, al massimo {@value #MASSIMO_ELENCO}
      */
     List<AvvisoOperativo> elencoPer(UUID destinatarioId);
+
+    /**
+     * Le notifiche di richiesta di disponibilità dei contatti indicati, in ordine di registrazione: completano
+     * {@link #elencoPer(UUID)} con i contatti ancora in attesa la cui notifica è rimasta fuori dal tetto.
+     *
+     * @param destinatarioId account destinatario
+     * @param contattoIds contatti cercati
+     * @return una notifica per ciascun contatto dell'account che ne ha una
+     */
+    List<AvvisoOperativo> richiesteDisponibilita(UUID destinatarioId, Collection<UUID> contattoIds);
 }

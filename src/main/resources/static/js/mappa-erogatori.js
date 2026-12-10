@@ -12,7 +12,11 @@ import { costruisciElencoComuni, evidenziaComune, selezionaComune } from './mapp
 import { collocaSedi, disegnaComuni, disegnaConfini } from './mappa-comuni.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
-const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json';
+/**
+ * Il browser tiene i dati cartografici per una settimana: la versione cambia quando cambia la forma del file, così una
+ * copia vecchia non arriva al codice nuovo. La 2 porta adiacenze e confini scritti dal generatore.
+ */
+const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json?versione=2';
 
 const MESSAGGIO_SENZA_CARTOGRAFIA = 'La cartografia non è disponibile al momento. L’elenco territoriale e le opzioni di '
     + 'coordinamento restano utilizzabili qui sotto.';

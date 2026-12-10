@@ -55,7 +55,7 @@ public final class ParametriElenco {
      */
     public String testo(String valore) {
         String testo = valore == null ? "" : valore.strip();
-        if (testo.length() > LUNGHEZZA_MASSIMA_TESTO) {
+        if (Testo.lunghezza(testo) > LUNGHEZZA_MASSIMA_TESTO) {
             errori.put(TESTO, "Cerca al massimo " + LUNGHEZZA_MASSIMA_TESTO + " caratteri");
             return "";
         }

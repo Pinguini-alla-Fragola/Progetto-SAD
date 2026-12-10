@@ -1,4 +1,4 @@
-package it.unina.picus.shared;
+package it.unina.picus.utenze.interno.integrazioni;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -16,6 +16,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
+import it.unina.picus.shared.ModelloEmailLink;
+import it.unina.picus.shared.SpedizioneEmail;
+import it.unina.picus.utenze.interno.applicazione.AvvisoSicurezza;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 
@@ -77,8 +80,8 @@ class EmailAvvisoSicurezzaTest {
     @DisplayName("L'adattatore SMTP spedisce l'avviso all'indirizzo, con la pagina di accesso dell'applicazione")
     void spedizioneSmtp() throws Exception {
         PostaTrattenuta posta = new PostaTrattenuta();
-        InvioEmailSmtpAdapter adattatore =
-                new InvioEmailSmtpAdapter(posta, "https://picus.test/", "noreply@picus.test", "PICUS", Duration.ofHours(72));
+        InvioEmailSmtp adattatore = new InvioEmailSmtp(
+                new SpedizioneEmail(posta, "https://picus.test/", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
 
         adattatore.inviaAvvisoSicurezza("mario.rossi@picus.test", AvvisoSicurezza.PASSWORD_REIMPOSTATA);
 
@@ -93,8 +96,8 @@ class EmailAvvisoSicurezzaTest {
     void erroreSmtp() {
         PostaTrattenuta posta = new PostaTrattenuta();
         posta.guasta = true;
-        InvioEmailSmtpAdapter adattatore =
-                new InvioEmailSmtpAdapter(posta, "https://picus.test", "noreply@picus.test", "PICUS", Duration.ofHours(72));
+        InvioEmailSmtp adattatore = new InvioEmailSmtp(
+                new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
 
         assertThrows(IllegalStateException.class,
                 () -> adattatore.inviaAvvisoSicurezza("a@picus.test", AvvisoSicurezza.PASSKEY_AGGIUNTA));

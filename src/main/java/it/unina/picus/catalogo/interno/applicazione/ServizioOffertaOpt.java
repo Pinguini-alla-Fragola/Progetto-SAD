@@ -3,11 +3,11 @@ package it.unina.picus.catalogo.interno.applicazione;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
+import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
-import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -80,7 +80,7 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     }
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {
-        utenze.bloccaProfiloPerMisura(optId, misuraId).filter(profilo -> profilo.tipo() == TipoErogatore.OPT)
-                .orElseThrow(() -> new AccessoNegatoException("Profilo OPT non abilitato"));
+        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)
+                .filter(profilo -> profilo.tipo() == TipoErogatore.OPT).isPresent());
     }
 }

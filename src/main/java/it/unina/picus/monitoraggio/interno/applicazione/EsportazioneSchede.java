@@ -10,7 +10,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -20,7 +19,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
@@ -52,11 +53,19 @@ public class EsportazioneSchede {
     private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);
 
     private final ArchivioSchede archivio;
+    private final ConsultazioneSchede consultazione;
     private final NomiAccountApi nomi;
     private final FileExcelMonitoraggio excel;
+    private final CalendarioMonitoraggio calendario;
+    private final TransactionTemplate solaLettura;
 
-    EsportazioneSchede(ArchivioSchede archivio, NomiAccountApi nomi, FileExcelMonitoraggio excel) {
+    EsportazioneSchede(ArchivioSchede archivio, ConsultazioneSchede consultazione, NomiAccountApi nomi,
+            FileExcelMonitoraggio excel, CalendarioMonitoraggio calendario, PlatformTransactionManager transazioni) {
+        this.calendario = calendario;
+        this.solaLettura = new TransactionTemplate(transazioni);
+        this.solaLettura.setReadOnly(true);
         this.archivio = archivio;
+        this.consultazione = consultazione;
         this.nomi = nomi;
         this.excel = excel;
     }
@@ -70,10 +79,7 @@ public class EsportazioneSchede {
      */
     @Transactional(readOnly = true)
     public FileScaricabile scheda(IdentitaAutenticata attore, UUID schedaId) {
-        Optional<Scheda> trovata = archivio.cerca(schedaId);
-        RegoleAccessoMonitoraggio.verificaConsultazione(attore,
-                trovata.map(scheda -> scheda.sintesi().autoreId()).orElse(null));
-        Scheda scheda = trovata.orElseThrow(() -> new RisorsaMonitoraggioNonTrovataException("La scheda non esiste."));
+        Scheda scheda = consultazione.scheda(attore, schedaId);
         UUID autore = scheda.sintesi().autoreId();
         Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);
         String trimestre = periodo(scheda.sintesi().trimestre());
@@ -84,21 +90,20 @@ public class EsportazioneSchede {
     /**
      * @param attore identità verificata del Banco
      * @param trimestre trimestre delle schede
-     * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt»
+     * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt». Le schede si leggono
+     *     in una transazione; i file Excel e l'archivio si scrivono dopo, senza tenere una connessione al database.
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
-    @Transactional(readOnly = true)
     public FileScaricabile tutte(IdentitaAutenticata attore, Trimestre trimestre) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        List<Scheda> schede = new ArrayList<>(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));
-        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));
-        Map<UUID, Nominativo> nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(
-                schede.stream().map(scheda -> scheda.sintesi().autoreId()).collect(Collectors.toSet()));
+        calendario.concluso(trimestre);
+        SchedeLette lette = solaLettura.execute(stato -> leggi(trimestre));
         ByteArrayOutputStream uscita = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(uscita)) {
             Set<String> usati = new HashSet<>();
-            for (Scheda scheda : schede) {
-                Nominativo nominativo = nominativi.get(scheda.sintesi().autoreId());
+            for (Scheda scheda : lette.schede()) {
+                Nominativo nominativo = lette.nominativi().get(scheda.sintesi().autoreId());
                 String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? "operatori/" : "opt/";
                 aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati), excel(scheda, nominativo));
             }
@@ -109,15 +114,28 @@ public class EsportazioneSchede {
                 uscita.toByteArray());
     }
 
+    private SchedeLette leggi(Trimestre trimestre) {
+        List<Scheda> schede = new ArrayList<>(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));
+        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));
+        Map<UUID, Nominativo> nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(
+                schede.stream().map(scheda -> scheda.sintesi().autoreId()).collect(Collectors.toSet()));
+        return new SchedeLette(schede, nominativi);
+    }
+
+    /** Le schede di un trimestre con i nomi dei loro autori, lette insieme. */
+    private record SchedeLette(List<Scheda> schede, Map<UUID, Nominativo> nominativi) {}
+
     /**
      * @param attore identità verificata del Banco
      * @param trimestre trimestre dei totali
      * @return i totali del trimestre in Excel
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public FileScaricabile totali(IdentitaAutenticata attore, Trimestre trimestre) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
+        calendario.concluso(trimestre);
         return new FileScaricabile(nomeFile("Totali " + periodo(trimestre), XLSX), FileScaricabile.XLSX,
                 excel.totali(trimestre, archivio.totali(trimestre)));
     }

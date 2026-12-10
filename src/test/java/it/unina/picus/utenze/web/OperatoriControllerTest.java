@@ -59,7 +59,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 
 /**
  * Verifica via HTTP, su PostgreSQL 17 in Docker, dei criteri 1, 2, 3, 4 e 9 della storia #27 (task #154):

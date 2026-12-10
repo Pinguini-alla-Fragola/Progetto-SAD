@@ -1,4 +1,4 @@
-package it.unina.picus.shared;
+package it.unina.picus.utenze.interno.applicazione;
 
 /** Cambio delle credenziali di un account che il titolare riceve per email, senza link d'azione. */
 public enum AvvisoSicurezza {

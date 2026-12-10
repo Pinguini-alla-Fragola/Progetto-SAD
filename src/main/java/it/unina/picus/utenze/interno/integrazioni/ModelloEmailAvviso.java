@@ -1,11 +1,13 @@
-package it.unina.picus.shared;
+package it.unina.picus.utenze.interno.integrazioni;
 
 import java.util.List;
 
+import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.shared.ModelloEmailLink.Dato;
 import it.unina.picus.shared.ModelloEmailLink.Introduzione;
 import it.unina.picus.shared.ModelloEmailLink.Testi;
+import it.unina.picus.utenze.interno.applicazione.AvvisoSicurezza;
 
 /**
  * Testi delle email di avviso dopo un cambio delle credenziali. Il pulsante porta solo alla pagina di accesso: nessun

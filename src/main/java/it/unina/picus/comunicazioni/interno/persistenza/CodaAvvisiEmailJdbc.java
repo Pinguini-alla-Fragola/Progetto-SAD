@@ -36,47 +36,39 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     }
 
     /**
-     * Accoda un avviso per ogni destinatario registrato della comunicazione, con una sola istruzione. Va chiamato
-     * nella transazione che registra la comunicazione, dopo che i destinatari sono stati scritti.
-     *
-     * @param comunicazioneId comunicazione appena registrata
-     * @param istante istante dell'invio, da cui gli avvisi sono dovuti
+     * Un avviso per ogni destinatario, con una sola istruzione. I destinatari arrivano dal chiamante: questa classe non
+     * legge la tabella dei destinatari.
      */
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    void accoda(UUID comunicazioneId, Instant istante) {
+    public void accoda(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+        if (destinatari.isEmpty()) {
+            return;
+        }
         jdbc.sql("""
                 insert into comunicazioni_avvisi_email
                     (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il)
-                select comunicazione_id, destinatario_id, :istante, :istante
-                  from comunicazioni_destinatari
-                 where comunicazione_id = :comunicazione
+                select :comunicazione, destinatario, :istante, :istante
+                  from unnest(array[:destinatari]) destinatario
                 """)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", comunicazioneId)
+                .param("destinatari", destinatari)
                 .update();
     }
 
-    /**
-     * Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari indicati che non
-     * hanno ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
-     * invio. Una comunicazione inviata senza avvisi email resta senza.
-     *
-     * @param comunicazioneId comunicazione da ricordare
-     * @param destinatari account a cui ricordarla, almeno uno
-     * @param istante istante del promemoria, da cui gli avvisi sono dovuti
-     * @return avvisi rimessi in coda
-     */
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+    public int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+        if (destinatari.isEmpty()) {
+            return 0;
+        }
         return jdbc.sql("""
-                update comunicazioni_avvisi_email a
+                update comunicazioni_avvisi_email
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
                        aggiornato_il = :istante, motivo = 'SOLLECITO'
-                  from comunicazioni_destinatari d
-                 where a.comunicazione_id = :comunicazione and a.stato <> 'IN_CODA'
-                   and a.destinatario_id in (:destinatari)
-                   and d.comunicazione_id = a.comunicazione_id and d.destinatario_id = a.destinatario_id
-                   and d.confermata_il is null
+                 where comunicazione_id = :comunicazione and stato <> 'IN_CODA'
+                   and destinatario_id in (:destinatari)
                 """)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", comunicazioneId)
@@ -87,18 +79,18 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     /** La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga. */
     @Override
     @Transactional
-    public Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {
+    public List<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi, int quanti) {
         return jdbc.sql("""
                 with riservato as (
                     update comunicazioni_avvisi_email a
                        set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(),
                            disponibile_dal = :fineRiserva, aggiornato_il = :ora
-                     where (a.comunicazione_id, a.destinatario_id) = (
+                     where (a.comunicazione_id, a.destinatario_id) in (
                             select d.comunicazione_id, d.destinatario_id
                               from comunicazioni_avvisi_email d
                              where d.stato = 'IN_CODA' and d.disponibile_dal <= :ora and d.tentativi < :massimo
                              order by d.disponibile_dal, d.comunicazione_id, d.destinatario_id
-                             fetch first 1 row only
+                             fetch first :quanti rows only
                                for update skip locked)
                     returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi, a.motivo)
                 select r.prenotazione_id, r.comunicazione_id, r.destinatario_id, r.tentativi, r.motivo, c.genere,
@@ -109,12 +101,13 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("fineRiserva", istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("massimo", massimoTentativi)
+                .param("quanti", quanti)
                 .query((riga, numero) -> new AvvisoPrenotato(riga.getObject("prenotazione_id", UUID.class),
                         riga.getObject("comunicazione_id", UUID.class), riga.getObject("destinatario_id", UUID.class),
                         riga.getInt("tentativi"), GenereComunicazione.valueOf(riga.getString("genere")),
                         riga.getObject("inviata_il", OffsetDateTime.class).toInstant(),
                         MotivoAvvisoEmail.valueOf(riga.getString("motivo"))))
-                .optional();
+                .list();
     }
 
     @Override
