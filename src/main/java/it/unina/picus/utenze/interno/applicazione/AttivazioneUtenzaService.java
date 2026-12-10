@@ -36,6 +36,7 @@ public class AttivazioneUtenzaService {
     private final PasswordEncoder passwordEncoder;
     private final Duration durataValidita;
     private final Clock clock;
+    private final ConsumoTokenMonouso consumo;
 
     @Autowired
     public AttivazioneUtenzaService(
@@ -60,6 +61,7 @@ public class AttivazioneUtenzaService {
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
         this.durataValidita = Objects.requireNonNull(durataValidita);
         this.clock = Objects.requireNonNull(clock);
+        this.consumo = new ConsumoTokenMonouso(accounts, clock);
     }
 
     /** Dati per consegnare il link. Il token in chiaro non compare mai nel testo del record, così non finisce nei log. */
@@ -184,60 +186,31 @@ public class AttivazioneUtenzaService {
      */
     @Transactional(readOnly = true)
     public Optional<String> emailDaAttivare(String tokenInChiaro) {
-        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            return Optional.empty();
-        }
-        Instant ora = Instant.now(clock);
-        return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
-                .filter(t -> !t.isUsato() && !t.isScaduto(ora))
-                .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(AccountJpa::isInAttesaDiAttivazione)
+        return consumo.leggiValido(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione)
                 .map(AccountJpa::getEmail);
     }
 
     /**
-     * Consuma il token monouso in modo atomico (ordine lock: prima account, poi token),
-     * rilegge stato e scadenza sotto lock, imposta l'hash BCrypt della nuova password
-     * e attiva l'account.
+     * Consuma il token monouso in modo atomico (ordine lock: prima account, poi token, vedi
+     * {@link ConsumoTokenMonouso}), imposta l'hash BCrypt della nuova password e attiva l'account.
      */
     public void attivaAccount(String tokenInChiaro, String nuovaPassword) {
         PoliticaPassword.verifica(nuovaPassword);
+        var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
+                AttivazioneUtenzaService::linkNonValido);
+        ConsumoTokenMonouso.consuma(link, tokens);
+        link.account().attivaConPassword(passwordEncoder.encode(nuovaPassword));
+        accounts.saveAndFlush(link.account());
+    }
 
-        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            throw new TokenAttivazioneNonValidoException("Link di attivazione non valido o mancante.");
-        }
-
-        String hash = TokenMonouso.impronta(tokenInChiaro.strip());
-
-        // 1. Risoluzione senza lock per individuare l'account da serializzare. Si legge solo l'identificativo: se il
-        //    token fosse già caricato, la lettura con lock restituirebbe la copia in memoria con lo stato di prima e
-        //    un link appena sostituito da un reinvio attiverebbe comunque l'account.
-        UUID accountId = tokens.findAccountIdByTokenHash(hash)
-                .orElseThrow(() -> new TokenAttivazioneNonValidoException("Link di attivazione non valido."));
-
-        // 2. Ordine unico di lock: prima AccountJpa, poi TokenAttivazioneJpa
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new TokenAttivazioneNonValidoException("Account associato non trovato."));
-
-        TokenAttivazioneJpa token = tokens.findByTokenHashForUpdate(hash)
-                .orElseThrow(() -> new TokenAttivazioneNonValidoException("Link di attivazione non valido."));
-
-        // 3. Rilegge l'istante corrente dopo aver acquisito entrambi i lock
-        Instant ora = Instant.now(clock);
-
-        // 4. Verifica stato account, validità, scadenza e uso sotto lock
-        if (!account.isInAttesaDiAttivazione()) {
-            throw new TokenAttivazioneNonValidoException("L'account non è più attivabile.");
-        }
-
-        if (token.isUsato() || token.isScaduto(ora)) {
-            throw new TokenAttivazioneNonValidoException("Il link di attivazione è scaduto o è già stato utilizzato.");
-        }
-
-        token.segnaComeUsato(ora);
-        account.attivaConPassword(passwordEncoder.encode(nuovaPassword));
-        tokens.saveAndFlush(token);
-        accounts.saveAndFlush(account);
+    private static TokenAttivazioneNonValidoException linkNonValido(ConsumoTokenMonouso.Rifiuto rifiuto) {
+        return new TokenAttivazioneNonValidoException(switch (rifiuto) {
+            case MANCANTE -> "Link di attivazione non valido o mancante.";
+            case SCONOSCIUTO -> "Link di attivazione non valido.";
+            case SENZA_ACCOUNT -> "Account associato non trovato.";
+            case ACCOUNT_NON_IDONEO -> "L'account non è più attivabile.";
+            case SCADUTO_O_USATO -> "Il link di attivazione è scaduto o è già stato utilizzato.";
+        });
     }
 
     /**

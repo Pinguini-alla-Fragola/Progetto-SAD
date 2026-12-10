@@ -105,6 +105,7 @@ entity utenze_token_recupero_password <<Utenze>> {
   scadenza : timestamptz
   creato_il : timestamptz
   usato_il : timestamptz [facoltativo]
+  ordine_emissione : bigint
 }
 
 entity catalogo_comuni <<Catalogo>>

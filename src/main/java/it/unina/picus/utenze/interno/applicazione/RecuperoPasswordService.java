@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,6 +65,7 @@ public class RecuperoPasswordService {
     private final PasskeyRepository passkey;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
+    private final ConsumoTokenMonouso consumo;
 
     @Autowired
     public RecuperoPasswordService(AccountRepository accounts, TokenRecuperoPasswordRepository tokens,
@@ -76,6 +76,7 @@ public class RecuperoPasswordService {
         this.passkey = Objects.requireNonNull(passkey);
         this.eventi = Objects.requireNonNull(eventi);
         this.clock = Objects.requireNonNull(clock);
+        this.consumo = new ConsumoTokenMonouso(accounts, clock);
     }
 
     /**
@@ -104,7 +105,7 @@ public class RecuperoPasswordService {
 
     /**
      * La posta ha accettato l'email: da ora il link nuovo sostituisce quelli emessi prima. Si invalidano solo i
-     * link più vecchi di questo, così due richieste ravvicinate non si annullano a vicenda e resta valido l'ultimo.
+     * link emessi prima di questo, così due richieste ravvicinate non si annullano a vicenda e resta valido l'ultimo.
      * Se l'account nel frattempo non è più attivo non si fa nulla: la revoca ha già invalidato tutti i link.
      *
      * @param idLink link appena consegnato
@@ -113,7 +114,7 @@ public class RecuperoPasswordService {
         tokens.findById(idLink).ifPresent(link -> {
             Optional<AccountJpa> account = accounts.findByIdForUpdate(link.getAccountId());
             if (account.filter(AccountJpa::isAttivo).isPresent()) {
-                tokens.invalidaPrecedenti(link.getAccountId(), link.getCreatoIl(), Instant.now(clock));
+                tokens.invalidaPrecedenti(link.getAccountId(), link.getOrdineEmissione(), Instant.now(clock));
             }
         });
     }
@@ -134,9 +135,7 @@ public class RecuperoPasswordService {
      * stessa transazione, sotto il lock dell'account: o succedono entrambi o nessuno dei due. Il link non vale più, e
      * con lui nessun altro link ancora aperto dello stesso account.
      *
-     * <p>Si legge prima solo l'account del link e lo stato del link si legge dopo il lock: se il link fosse già
-     * caricato, la lettura con lock restituirebbe la copia in memoria con lo stato di prima, e un link appena
-     * consumato o sostituito potrebbe essere usato una seconda volta.</p>
+     * <p>L'ordine dei lock e i controlli sotto lock sono quelli comuni ai link monouso ({@link ConsumoTokenMonouso}).</p>
      *
      * <p>La password si controlla dopo il link: con un link valido e una password da correggere la transazione
      * non cambia nulla, quindi l'utente può riprovare con lo stesso link.</p>
@@ -147,31 +146,15 @@ public class RecuperoPasswordService {
      * @throws PasswordNonValidaException se la password non rispetta la regola concordata
      */
     public void cambiaPassword(String tokenInChiaro, String nuovaPassword) {
-        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            throw new LinkRecuperoNonValidoException();
-        }
-        String impronta = TokenMonouso.impronta(tokenInChiaro.strip());
-
-        // 1. Senza lock si individua solo l'account da serializzare
-        UUID accountId = tokens.findAccountIdByTokenHash(impronta).orElseThrow(LinkRecuperoNonValidoException::new);
-
-        // 2. Ordine unico di lock: prima l'account, poi il suo link
-        AccountJpa account = accounts.findByIdForUpdate(accountId).orElseThrow(LinkRecuperoNonValidoException::new);
-        TokenRecuperoPasswordJpa link = tokens.findByTokenHashForUpdate(impronta)
-                .orElseThrow(LinkRecuperoNonValidoException::new);
-
-        // 3. Con entrambi i lock si rileggono stato, uso e scadenza
-        Instant ora = Instant.now(clock);
-        if (!account.isAttivo() || link.isUsato() || link.isScaduto(ora)) {
-            throw new LinkRecuperoNonValidoException();
-        }
+        var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isAttivo,
+                rifiuto -> new LinkRecuperoNonValidoException());
         PoliticaPassword.verifica(nuovaPassword);
 
-        // 4. Link consumato e nuova password nella stessa transazione; poi si chiudono gli altri link aperti
-        link.segnaComeUsato(ora);
-        tokens.saveAndFlush(link);
+        // Link consumato e nuova password nella stessa transazione; poi si chiudono gli altri link aperti
+        ConsumoTokenMonouso.consuma(link, tokens);
+        UUID accountId = link.account().getId();
         accounts.aggiornaHash(accountId, passwordEncoder.encode(nuovaPassword));
-        tokens.invalidaTokenAttiviPerAccount(accountId, ora);
+        tokens.invalidaTokenAttiviPerAccount(accountId, link.ora());
         // Il recupero si usa soprattutto quando qualcuno ha preso l'account, e può aver registrato una sua
         // passkey: si eliminano tutte, nella stessa transazione. Registrarne una nuova richiede pochi secondi.
         passkey.rimuoviTutteDellAccount(accountId);
@@ -187,40 +170,25 @@ public class RecuperoPasswordService {
      */
     @Transactional(readOnly = true)
     public boolean isLinkValido(String tokenInChiaro) {
-        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            return false;
-        }
-        Instant ora = Instant.now(clock);
-        return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
-                .filter(t -> !t.isUsato() && !t.isScaduto(ora))
-                .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(AccountJpa::isAttivo)
-                .isPresent();
+        return consumo.leggiValido(tokenInChiaro, tokens, AccountJpa::isAttivo).isPresent();
     }
 
     /**
-     * Istante di emissione del prossimo link dell'account. Ogni link ha un istante strettamente maggiore di quelli
-     * già emessi: l'orologio può restituire lo stesso valore due volte e il database conserva solo i microsecondi,
-     * quindi il timestamp da solo non direbbe quale link è il precedente. Il valore si assegna sotto il lock
-     * dell'account, e la sostituzione ({@link #confermaConsegna}) confronta proprio questo ordine.
+     * Crea il token per l'account, bloccato dal chiamante. Ogni link ha un numero di emissione strettamente maggiore
+     * dei precedenti dell'account, assegnato sotto il lock dell'account: la sostituzione ({@link #confermaConsegna})
+     * confronta questo ordine, non il timestamp, che può ripetersi.
      */
-    private Instant prossimaEmissione(UUID accountId) {
-        Instant adesso = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
-        return tokens.ultimaEmissione(accountId)
-                .map(ultima -> ultima.isBefore(adesso) ? adesso : ultima.plus(1, ChronoUnit.MICROS))
-                .orElse(adesso);
-    }
-
-    /** Crea il token per l'account, bloccato dal chiamante. */
     private DatiInvioRecupero creaLink(AccountJpa account) {
-        Instant ora = prossimaEmissione(account.getId());
+        Instant ora = Instant.now(clock);
+        long ordineEmissione = tokens.ultimoOrdineEmissione(account.getId()) + 1;
         String tokenInChiaro = TokenMonouso.genera();
         TokenRecuperoPasswordJpa link = tokens.saveAndFlush(new TokenRecuperoPasswordJpa(
                 UUID.randomUUID(),
                 account.getId(),
                 TokenMonouso.impronta(tokenInChiaro),
                 ora.plus(DURATA_VALIDITA),
-                ora));
+                ora,
+                ordineEmissione));
         return new DatiInvioRecupero(link.getId(), account.getEmail(), account.getNome(), tokenInChiaro);
     }
 }
