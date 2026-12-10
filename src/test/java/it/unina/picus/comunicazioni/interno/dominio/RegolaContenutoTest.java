@@ -4,41 +4,53 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.shared.Errori;
 
 /** Limiti di oggetto e testo (#491): contano i caratteri Unicode, non le unità UTF-16. */
 @Tag("unit")
-@Tag("issue-491")
 @DisplayName("Regola su oggetto e testo delle comunicazioni")
 class RegolaContenutoTest {
 
     private static final String EMOJI = "📅";
+    private static final int MASSIMO_OGGETTO = 150;
+    private static final int MASSIMO_TESTO = 10_000;
 
-    @Test
-    @DisplayName("Un oggetto di 150 caratteri con un'emoji finale è accettato, come 150 lettere")
-    void oggettoConEmoji() {
-        assertThat(verifica("A".repeat(149) + EMOJI, "Testo").vuoto()).isTrue();
-        assertThat(verifica("A".repeat(150), "Testo").vuoto()).isTrue();
+    static Stream<Arguments> alLimite() {
+        return Stream.of(
+                Arguments.of("oggetto di 150 caratteri con un'emoji finale", "A".repeat(MASSIMO_OGGETTO - 1) + EMOJI,
+                        "Testo"),
+                Arguments.of("oggetto di 150 lettere", "A".repeat(MASSIMO_OGGETTO), "Testo"),
+                Arguments.of("testo di 10.000 caratteri con un'emoji finale", null,
+                        "A".repeat(MASSIMO_TESTO - 1) + EMOJI));
+    }
+
+    @ParameterizedTest(name = "Al limite è accettato: {0}")
+    @MethodSource("alLimite")
+    void alLimiteAccettato(String caso, String titolo, String contenuto) {
+        assertThat(verifica(titolo, contenuto).perCampo()).isEmpty();
     }
 
     @Test
     @DisplayName("Oltre i 150 caratteri l'oggetto è respinto, anche se l'ultimo è un'emoji")
     void oggettoTroppoLungo() {
-        assertThat(verifica("A".repeat(150) + EMOJI, "Testo").perCampo())
+        assertThat(verifica("A".repeat(MASSIMO_OGGETTO) + EMOJI, "Testo").perCampo())
                 .containsEntry(CampoComunicazione.TITOLO, "L'oggetto può avere al massimo 150 caratteri");
     }
 
     @Test
-    @DisplayName("Il testo segue la stessa regola sui 10.000 caratteri")
-    void testoConEmoji() {
-        assertThat(verifica(null, "A".repeat(9_999) + EMOJI).vuoto()).isTrue();
-        assertThat(verifica(null, "A".repeat(10_000) + EMOJI).perCampo())
+    @DisplayName("Oltre i 10.000 caratteri il testo è respinto, anche se l'ultimo è un'emoji")
+    void testoTroppoLungo() {
+        assertThat(verifica(null, "A".repeat(MASSIMO_TESTO) + EMOJI).perCampo())
                 .containsKey(CampoComunicazione.CONTENUTO);
     }
 

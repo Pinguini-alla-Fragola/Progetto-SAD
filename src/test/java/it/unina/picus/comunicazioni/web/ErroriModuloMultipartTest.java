@@ -18,9 +18,11 @@ import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 
 /** Messaggi dei limiti che Tomcat applica al modulo prima delle regole (#490): ognuno dice la causa vera. */
 @Tag("unit")
-@Tag("issue-490")
 @DisplayName("Limiti del modulo multipart delle comunicazioni")
 class ErroriModuloMultipartTest {
+
+    /** Limite di peso dell'intera richiesta multipart, più largo di quello del singolo file. */
+    private static final long LIMITE_RICHIESTA = 26L * 1024 * 1024;
 
     private final ErroriComunicazioni errori = new ErroriComunicazioni();
 
@@ -38,11 +40,11 @@ class ErroriModuloMultipartTest {
     @DisplayName("Un file o una richiesta oltre il limite di peso restano un allegato troppo pesante")
     void pesoTroppoAlto() {
         var file = new FileSizeLimitExceededException("file", 6_000_000, RegolaAllegati.DIMENSIONE_MASSIMA_BYTE);
-        var richiesta = new SizeLimitExceededException("request", 30_000_000, 26L * 1024 * 1024);
+        var richiesta = new SizeLimitExceededException("request", 30_000_000, LIMITE_RICHIESTA);
 
         assertThat(messaggio(new MaxUploadSizeExceededException(RegolaAllegati.DIMENSIONE_MASSIMA_BYTE,
                 new IllegalStateException(file)))).isEqualTo(RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE);
-        assertThat(messaggio(new MaxUploadSizeExceededException(26L * 1024 * 1024,
+        assertThat(messaggio(new MaxUploadSizeExceededException(LIMITE_RICHIESTA,
                 new IllegalStateException(new FileUploadIOException(richiesta)))))
                 .isEqualTo(RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE);
     }
@@ -51,7 +53,8 @@ class ErroriModuloMultipartTest {
     @DisplayName("Troppe parti restano troppi allegati")
     void troppeParti() {
         assertThat(messaggio(new MultipartException("parti", new IllegalStateException(
-                new FileCountLimitExceededException("attachment", 10))))).isEqualTo(RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI);
+                new FileCountLimitExceededException("attachment", 10)))))
+                .isEqualTo(RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI);
     }
 
     private String messaggio(MultipartException causa) {

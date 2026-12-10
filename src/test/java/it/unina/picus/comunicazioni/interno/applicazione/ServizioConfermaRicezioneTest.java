@@ -33,7 +33,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Test del comando di conferma sul contratto puntuale della porta introdotto con la #194.
  */
 @ExtendWith(MockitoExtension.class)
-@Tag("issue-145")
 @DisplayName("#145 Servizio di conferma di ricezione")
 @Tag("unit")
 class ServizioConfermaRicezioneTest {
