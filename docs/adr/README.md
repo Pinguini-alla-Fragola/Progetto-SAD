@@ -15,3 +15,4 @@ Qui trovi le decisioni di PICUS e il problema che ciascuna risolve. Le nuove voc
 | [ADR-009](ADR-009-inviti-dopo-importazione-opt.md) | Spedire gli inviti dopo l’importazione delle OPT | Proposta |
 | [ADR-010](ADR-010-coordinate-sede-opt.md) | Calcolare le coordinate quando l’OPT salva la sede | Proposta |
 | [ADR-011](ADR-011-aggiornamenti-sse.md) | Avvisare i browser con un flusso di eventi | Proposta |
+| [ADR-012](ADR-012-app-desktop-e-mobile.md) | App desktop e mobile che aprono il sito di PICUS | Proposta |
