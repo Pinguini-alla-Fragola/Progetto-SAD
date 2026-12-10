@@ -359,3 +359,24 @@ test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li
     assert.match(pagina.chiamate.at(-1).url, /trimestre=2$/);
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
 });
+
+test('per il primo invio il menu propone tutti i trimestri conclusi, per anno, fino al 2000 (#484)', async t => {
+    const pagina = paginaScheda(t, 'OPT', {
+        GET: url => Response.json(modulo('OPT', url.includes('anno=2024') ? { trimestre: { anno: 2024, numero: 3 } } : {}))
+    });
+    await pagina.mostra();
+    const periodo = pagina.controllo('periodo');
+    const anni = periodo.children.map(gruppo => gruppo.label);
+    assert.ok(periodo.children.every(gruppo => gruppo.tagName === 'OPTGROUP'), 'un gruppo per anno');
+    assert.deepEqual(anni, [...anni].sort((primo, secondo) => secondo - primo), 'dal più recente');
+    assert.equal(anni.at(-1), '2000');
+    assert.deepEqual(periodo.children.at(-1).children.map(voce => voce.value), ['2000-4', '2000-3', '2000-2', '2000-1']);
+    assert.ok(periodo.querySelector('option[value="2024-3"]'), 'anche un trimestre di due anni prima');
+
+    periodo.value = '2024-3';
+    await periodo.dispatch('change');
+    await attendi();
+    assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/modulo?anno=2024&trimestre=3`);
+    assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 3º trimestre 2024');
+    assert.equal(periodo.value, '2024-3');
+});

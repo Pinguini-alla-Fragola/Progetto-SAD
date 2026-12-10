@@ -6,19 +6,37 @@ const QUANDO = new Intl.DateTimeFormat('it-IT', {
     weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'
 });
 
+/** Istante con fuso, come lo restituisce il server per una proposta: per esempio `2027-10-31T01:30:45Z`. */
+const ISO_CON_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function istanteConFuso(testo) {
+    if (!ISO_CON_FUSO.test(testo ?? '')) return null;
+    const istante = new Date(testo);
+    return Number.isNaN(istante.getTime()) ? null : istante;
+}
+
 /**
- * Data e ora partono come sono state scritte, in ora di Roma: le converte il server, qualunque sia il fuso del
- * dispositivo. Il controllo evita di inviare date inesistenti, come il 30 febbraio o l'ora saltata dall'ora legale.
+ * Con una proposta accettata parte il suo istante, com'è: secondi e fuso compresi, così l'ora che si ripete quando
+ * torna l'ora solare resta quella accettata. Altrimenti data e ora partono come il Banco le ha scritte, in ora di
+ * Roma: le converte il server, qualunque sia il fuso del dispositivo. Il controllo evita di inviare date inesistenti,
+ * come il 30 febbraio o l'ora saltata dall'ora legale.
  */
 export function preparaAccordo(dati) {
-    if (!istanteDaOraDiRoma(dati.dataOra)) {
-        throw Object.assign(new Error('Controlla data e ora dell’appuntamento.'), {
-            campi: { dataOra: 'Inserisci una data e un orario esistenti, in ora di Roma.' }
-        });
+    const dataOra = dati.istante || dati.dataOra;
+    const campi = {};
+    if (!(dati.istante ? istanteConFuso(dati.istante) : istanteDaOraDiRoma(dati.dataOra))) {
+        campi.dataOra = 'Inserisci una data e un orario esistenti, in ora di Roma.';
     }
-    const corpo = { modalita: dati.modalita, dataOra: dati.dataOra };
-    const campi = dati.modalita === 'A_DISTANZA' ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente'];
-    for (const campo of campi) corpo[campo] = (dati[campo] || '').trim();
+    const corpo = { modalita: dati.modalita, dataOra };
+    const remoto = dati.modalita === 'A_DISTANZA';
+    for (const campo of remoto ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente']) {
+        corpo[campo] = (dati[campo] || '').trim();
+    }
+    // Il luogo compare nel dialog di conferma: senza, il riassunto resterebbe a metà.
+    if (!remoto && !corpo.luogo) campi.luogo = 'Indica il luogo dell’incontro.';
+    if (Object.keys(campi).length) {
+        throw Object.assign(new Error('Controlla i dati dell’appuntamento.'), { campi });
+    }
     return corpo;
 }
 
@@ -51,14 +69,15 @@ export function aggiornaRifiuto(contatti, candidati, documento = document) {
 
 /** «Giovedì 10 dic, 10:30 in via Toledo 112.» o «… a distanza.»: la riga del dialog che conferma l'accordo. */
 export function riassuntoAccordo(corpo) {
-    const istante = istanteDaOraDiRoma(corpo.dataOra);
+    const istante = istanteDaOraDiRoma(corpo.dataOra) ?? istanteConFuso(corpo.dataOra);
     const quando = istante ? QUANDO.format(istante).replace(/^./, iniziale => iniziale.toUpperCase()) : corpo.dataOra;
     return quando + (corpo.modalita === 'A_DISTANZA' ? ' a distanza.' : ' in ' + corpo.luogo + '.');
 }
 
 /**
  * Rifiuto dal menu «Altre azioni» e conferma dell'accordo dal tagliando della proposta, solo per il Banco. Il modulo
- * dell'accordo prende modalità, data e luogo dalla proposta accettata: il Banco aggiunge il referente o il link.
+ * dell'accordo prende modalità, data e luogo dalla proposta accettata, se c'è, altrimenti dal Banco: il Banco aggiunge
+ * il referente o il link.
  */
 export function avviaEsitoRichiesta(pagina) {
     if (pagina.dataset.banco !== 'true') return;

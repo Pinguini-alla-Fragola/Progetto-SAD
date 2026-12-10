@@ -189,3 +189,22 @@ test('senza un segnaposto per la ricerca il campo dice sempre lo stesso', t => {
     input.dispatchEvent({ type: 'blur' });
     assert.equal(input.placeholder, 'Scrivi o scegli il comune');
 });
+
+test('a elenco chiuso Freccia su evidenzia l’ultimo comune e Freccia giù il primo (#494)', t => {
+    const { select, input, elenco } = preparaCampo(t);
+
+    input.dispatchEvent({ type: 'keydown', key: 'ArrowUp' });
+    assert.equal(elenco.hidden, false);
+    const elencate = voci(elenco);
+    assert.equal(elencate.at(-1).getAttribute('aria-selected'), 'true');
+    assert.equal(elencate.filter(voce => voce.getAttribute('aria-selected') === 'true').length, 1);
+    input.dispatchEvent({ type: 'keydown', key: 'Enter' });
+    assert.equal(select.value, '063074');
+
+    input.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    input.value = '';
+    select.value = '';
+    input.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
+    input.dispatchEvent({ type: 'keydown', key: 'Enter' });
+    assert.equal(select.value, 'napoli');
+});

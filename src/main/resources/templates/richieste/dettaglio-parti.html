@@ -171,7 +171,13 @@
                 </div>
                 <div id="proposte-azioni" class="tagliando-coda tagliando-azioni" hidden></div>
                 <form id="form-accordo" class="tagliando-coda biglietto-accordo" th:if="${banco}" novalidate>
-                    <input type="hidden" name="modalita"><input type="hidden" name="dataOra"><input type="hidden" name="luogo">
+                    <input type="hidden" name="modalita"><input type="hidden" name="istante">
+                    <fieldset id="accordo-quando" class="accordo-referente" hidden>
+                        <legend class="etichetta-sezione">Data e luogo concordati</legend>
+                        <label class="campo" for="accordo-data"><span class="campo-testa">Data e ora <span class="facoltativo">ora di Roma</span></span><input id="accordo-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" required aria-describedby="errore-dataOra"></label>
+                        <label class="campo" id="accordo-campo-luogo" for="accordo-luogo"><span>Luogo dell’incontro</span><input id="accordo-luogo" name="luogo" class="form-control" type="text" maxlength="500" autocomplete="off" required aria-describedby="errore-luogo"></label>
+                    </fieldset>
+                    <p id="errore-dataOra" class="field-error"></p><p id="errore-luogo" class="field-error"></p>
                     <fieldset id="accordo-referente" class="accordo-referente" hidden disabled>
                         <legend class="etichetta-sezione">Referente sul posto</legend>
                         <div class="due-campi">
@@ -187,9 +193,8 @@
                         <label class="campo" for="accordo-link-campo"><span>Link dell’incontro</span><input id="accordo-link-campo" name="link" class="form-control" type="url" maxlength="500" autocomplete="off" required aria-describedby="errore-link"></label>
                         <p id="errore-link" class="field-error"></p>
                     </fieldset>
-                    <p id="errore-dataOra" class="field-error"></p>
                     <button id="conferma-accordo" type="submit" class="btn btn-primary btn-blocco" aria-disabled="true" aria-describedby="accordo-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Conferma l’accordo</button>
-                    <p id="accordo-nota" class="nota">Si conferma dopo l’assenso dell’erogatore.</p>
+                    <p id="accordo-nota" class="nota">Se avete concordato i dettagli fuori dall’app, scrivili qui e conferma l’accordo.</p>
                     <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
                 </form>
             </article>

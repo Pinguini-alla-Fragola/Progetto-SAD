@@ -44,4 +44,18 @@ class TestoTest {
                     .isTrue();
         }
     }
+
+    @ParameterizedTest
+    @EnumSource(Impaginazione.class)
+    @DisplayName("#207 - Un surrogato spaiato non è ammesso; una coppia completa sì")
+    void surrogati(Impaginazione impaginazione) {
+        String alto = String.valueOf((char) 0xD800);
+        String basso = String.valueOf((char) 0xDC00);
+
+        assertThat(Testo.contieneCaratteriDiControllo("nome" + alto, impaginazione)).isTrue();
+        assertThat(Testo.contieneCaratteriDiControllo(basso + "nome", impaginazione)).isTrue();
+        assertThat(Testo.contieneCaratteriDiControllo("a" + basso + alto + "b", impaginazione)).isTrue();
+        assertThat(Testo.contieneCaratteriDiControllo("Misura 😀 𐐀", impaginazione)).isFalse();
+        assertThat(Testo.contieneCaratteriDiControllo(alto + basso, impaginazione)).isFalse();
+    }
 }
