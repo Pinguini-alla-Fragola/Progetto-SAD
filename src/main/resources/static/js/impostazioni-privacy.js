@@ -94,7 +94,7 @@ export function initPrivacyBanco() {
         esito.textContent = '';
         riprova.hidden = true;
         try {
-            const letta = await api(ENDPOINT, { condividi: false });
+            const letta = await api(ENDPOINT, { condividi: false, sblocco: true });
             if (attuale()) mostra(letta);
         } catch (errore) {
             if (attuale()) nonLetta(errore.message);
@@ -106,7 +106,7 @@ export function initPrivacyBanco() {
     /** Dopo un 409 mostra l'impostazione in vigore e lo dice, se nel frattempo non è cominciata un'altra lettura. */
     const rileggiDopoConflitto = async attuale => {
         try {
-            const letta = await api(ENDPOINT, { condividi: false });
+            const letta = await api(ENDPOINT, { condividi: false, sblocco: true });
             if (!attuale()) return;
             mostra(letta);
             esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
@@ -122,6 +122,7 @@ export function initPrivacyBanco() {
         try {
             const salvata = await api(ENDPOINT, {
                 method: 'PUT',
+                sblocco: true,
                 // La revisione letta: se un altro account del Banco l'ha cambiata nel frattempo, il server risponde 409.
                 body: { oscuramentoAttivo: attivare, versioneRecord: impostazione.versioneRecord }
             });

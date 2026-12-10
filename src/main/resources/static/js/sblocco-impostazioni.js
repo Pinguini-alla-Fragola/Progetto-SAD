@@ -3,8 +3,9 @@
  * con una passkey.
  *
  * Le impostazioni bloccate restano nascoste dietro il pannello di sblocco. Uno sblocco riuscito dà una chiave che vale
- * solo per questa apertura: resta in memoria e parte con ogni richiesta ({@link usaChiaveSblocco}); i moduli delle
- * impostazioni ricevono {@link EVENTI.IMPOSTAZIONI_SBLOCCATE} e leggono i dati. Uscendo dalla sezione, o dalla pagina,
+ * solo per questa apertura: resta in memoria e parte con le chiamate che la chiedono con {@code sblocco: true}
+ * ({@link usaChiaveSblocco}), cioè quelle delle impostazioni e delle passkey dell'account; i moduli delle impostazioni
+ * ricevono {@link EVENTI.IMPOSTAZIONI_SBLOCCATE} e leggono i dati. Uscendo dalla sezione, o dalla pagina,
  * la chiave si dimentica e il server la annulla: al ritorno si conferma di nuovo. Un 403 delle impostazioni bloccate
  * su una richiesta partita dopo lo sblocco (per esempio dopo uno sblocco in un'altra scheda) riporta il pannello;
  * il pannello nasconde le impostazioni senza toglierle, così quello che non era salvato resta lì dopo il nuovo sblocco.

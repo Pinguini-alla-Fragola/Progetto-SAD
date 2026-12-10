@@ -143,7 +143,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         esito.textContent = '';
         riprova.hidden = true;
         try {
-            const letta = await api(endpoint, { condividi: false });
+            const letta = await api(endpoint, { condividi: false, sblocco: true });
             if (attuale()) mostra(letta);
         } catch (errore) {
             if (attuale()) nonLetta(errore.message);
@@ -156,7 +156,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     const rileggiDopoConflitto = async attuale => {
         try {
             campo.value = giornoDiRoma(regola.scadenzaCorrezioni);
-            const letta = await api(endpoint, { condividi: false });
+            const letta = await api(endpoint, { condividi: false, sblocco: true });
             if (!attuale()) return;
             mostra(letta);
             esito.textContent = CONFLITTO;
@@ -173,6 +173,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         try {
             const salvata = await api(endpoint, {
                 method: 'PUT',
+                sblocco: true,
                 body: { ...corpo, versioneRecord: regola.versioneRecord }
             });
             if (!attuale()) return false;
