@@ -105,7 +105,7 @@ class ConfigurazioneMonitoraggioController {
                 return OraDiRoma.leggi(scadenzaCorrezioni);
             } catch (DateTimeParseException ex) {
                 throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA,
-                    Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti, in ora di Roma."));
+                    Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti."));
             }
         }
     }
