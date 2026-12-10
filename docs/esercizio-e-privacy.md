@@ -33,14 +33,30 @@ massimo 24 ore di dati e di riprendere il servizio entro 8 ore.
 sh scripts/db/backup.sh /percorso/dei/backup
 ```
 
-Lo script esegue `pg_dump --format=custom` dentro il container del database,
-quindi non legge password, e controlla con `pg_restore --list` che il dump sia
-leggibile prima di tenerlo. Se `picus-stato` è avviato copia anche il suo
-storico. Cancella i backup della cartella più vecchi di `PICUS_BACKUP_GIORNI`
-giorni (14 se non è impostata; 0 li conserva tutti). Equivale a:
+Sul VPS demo lo stack si comanda con `/opt/picus-demo/compose`, che lo script
+usa al posto di `docker compose` se lo indica `PICUS_COMPOSE`:
 
 ```console
-docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=picus > picus-AAAAMMGG.dump
+PICUS_COMPOSE=/opt/picus-demo/compose sh scripts/db/backup.sh /percorso/dei/backup
+```
+
+Lo script ricava il database attivo dalla configurazione effettiva di Compose:
+`PICUS_HEALTH_DATABASE` di `picus-db`, che sul VPS demo è il database scelto al
+rilascio (`PICUS_VPS_DB_NAME`), altrimenti `picus`. Si ferma se il container
+avviato usa un database diverso da quello della configurazione. Esegue
+`pg_dump --format=custom` dentro il container del database, quindi non legge
+password, e controlla con `pg_restore --list` che il dump sia leggibile prima di
+tenerlo. Il nome del dump contiene il database, per esempio
+`picus-picus-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è avviato copia anche il
+suo storico. Cartella e file sono leggibili solo dall'utente che esegue lo
+script, il lavoro in corso sta in una cartella temporanea che sparisce anche se
+lo script si interrompe, e la cartella riceve un `.gitignore` che esclude tutto
+(`/backup/`, la cartella predefinita, è comunque escluso dal repository).
+Cancella i backup della cartella più vecchi di `PICUS_BACKUP_GIORNI` giorni (14
+se non è impostata; 0 li conserva tutti). Equivale a:
+
+```console
+docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=DATABASE > picus-DATABASE-AAAAMMGG.dump
 docker compose cp picus-stato:/var/lib/picus-stato storico-stato-AAAAMMGG
 ```
 
@@ -52,13 +68,16 @@ contengono dati personali e vanno protetti come il database. Il backup va fatto
 anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 [migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).
 
-**Ripristino.** Si ripristina su un database vuoto, con la webapp ferma:
+**Ripristino.** Si ripristina su un database vuoto, con la webapp ferma.
+`DATABASE` è il database attivo, quello che il backup stampa e mette nel nome
+del dump (`picus` nello stack standard; sul VPS demo usare
+`/opt/picus-demo/compose` al posto di `docker compose`):
 
 ```console
 docker compose stop picus-webapp
-docker compose exec -T picus-db dropdb --username=picus --force picus
-docker compose exec -T picus-db createdb --username=picus picus
-docker compose exec -T picus-db pg_restore --username=picus --dbname=picus --no-owner --exit-on-error < picus-AAAAMMGG.dump
+docker compose exec -T picus-db dropdb --username=picus --force DATABASE
+docker compose exec -T picus-db createdb --username=picus DATABASE
+docker compose exec -T picus-db pg_restore --username=picus --dbname=DATABASE --no-owner --exit-on-error < picus-DATABASE-AAAAMMGG.dump
 docker compose up -d
 ```
 

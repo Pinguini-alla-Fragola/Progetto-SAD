@@ -3,26 +3,61 @@
 # Uso, dalla radice del repository e con lo stack avviato (COMPOSE_FILE indica gli override usati):
 #   scripts/db/backup.sh [cartella]
 # La cartella predefinita è ./backup. Nessuna password passa da qui: pg_dump gira nel container del database.
+# PICUS_COMPOSE è il comando Compose dello stack (predefinito «docker compose»; sul VPS demo /opt/picus-demo/compose).
 # PICUS_BACKUP_GIORNI (predefinito 14) è per quanti giorni restano i backup nella cartella; 0 li conserva tutti.
 # Procedura di ripristino: docs/esercizio-e-privacy.md, «Backup e ripristino».
 set -eu
 
+# I backup contengono dati personali: cartelle e file leggibili solo dal proprietario.
+umask 077
+
+compose=${PICUS_COMPOSE:-docker compose}
 cartella=${1:-backup}
 giorni=${PICUS_BACKUP_GIORNI:-14}
 istante=$(date -u +%Y%m%dT%H%M%SZ)
-mkdir -p "$cartella"
 
-dump="$cartella/picus-$istante.dump"
-docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=picus > "$dump.parziale"
-# Un dump che pg_restore non sa elencare non vale come backup.
-docker compose exec -T picus-db pg_restore --list < "$dump.parziale" > /dev/null
-mv "$dump.parziale" "$dump"
-echo "Database: $dump"
-
-if docker compose ps --services --status running | grep -qx picus-stato; then
-    docker compose cp picus-stato:/var/lib/picus-stato "$cartella/storico-stato-$istante"
-    echo "Storico del servizio di stato: $cartella/storico-stato-$istante"
+# Il database attivo è quello della configurazione effettiva di Compose: lo stack del VPS demo lo sceglie al
+# rilascio (PICUS_VPS_DB_NAME, esposto a picus-db come PICUS_HEALTH_DATABASE), lo stack standard usa picus.
+database=$($compose config picus-db | sed -n 's/^ *PICUS_HEALTH_DATABASE: *//p' | tr -d "\"'" | head -n 1)
+database=${database:-picus}
+case $database in
+    *[!A-Za-z0-9_]*) echo "Nome del database non valido: $database" >&2; exit 1 ;;
+esac
+# Se il container avviato usa un altro database la configurazione è cambiata dopo l'avvio: meglio fermarsi.
+in_uso=$($compose exec -T picus-db sh -c 'printf %s "${PICUS_HEALTH_DATABASE:-}"')
+if [ -n "$in_uso" ] && [ "$in_uso" != "$database" ]; then
+    echo "picus-db usa il database $in_uso ma la configurazione indica $database: riavvia lo stack o correggi la configurazione." >&2
+    exit 1
 fi
+
+mkdir -p "$cartella"
+chmod 700 "$cartella"
+# La cartella predefinita sta dentro il repository: Git non deve mai proporre i dump.
+[ -e "$cartella/.gitignore" ] || printf '*\n' > "$cartella/.gitignore"
+
+temporaneo=$(mktemp -d "$cartella/.in-corso-XXXXXX")
+trap 'rm -rf "$temporaneo"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+dump="picus-$database-$istante.dump"
+$compose exec -T picus-db pg_dump --format=custom --username=picus --dbname="$database" > "$temporaneo/$dump"
+# Un dump che pg_restore non sa elencare non vale come backup.
+$compose exec -T picus-db pg_restore --list < "$temporaneo/$dump" > /dev/null
+mv "$temporaneo/$dump" "$cartella/$dump"
+echo "Database $database: $cartella/$dump"
+
+if $compose ps --services --status running | grep -qx picus-stato; then
+    storico="storico-stato-$istante"
+    $compose cp picus-stato:/var/lib/picus-stato "$temporaneo/$storico"
+    # docker cp conserva i permessi del container: si tolgono quelli di gruppo e degli altri.
+    chmod -R go-rwx "$temporaneo/$storico"
+    mv "$temporaneo/$storico" "$cartella/$storico"
+    echo "Storico del servizio di stato: $cartella/$storico"
+fi
+
+# Resti di un backup interrotto in modo brusco (kill -9, spegnimento).
+find "$cartella" -maxdepth 1 -name '.in-corso-*' -mtime +0 -exec rm -rf {} +
 
 if [ "$giorni" -gt 0 ]; then
     find "$cartella" -maxdepth 1 \( -name 'picus-*.dump' -o -name 'storico-stato-*' \) -mtime "+$giorni" \
