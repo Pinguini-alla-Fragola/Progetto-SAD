@@ -798,7 +798,17 @@ test('strade della vista: si caricano con lo zoom, quattro per volta, e restano 
             features: [{ type: 'Feature', properties: { c: 'p', n: 'Via di prova' }, geometry: { type: 'LineString', coordinates: [[14.2, 40.9], [14.21, 40.91]] } }]
         });
     };
-    const pausa = ms => new Promise(resolve => setTimeout(resolve, ms));
+    // Timer finti: il tempo avanza un millisecondo alla volta, lasciando a ogni passo un giro di eventi a fetch e promesse.
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    // I timer finti mettono in coda male setTimeout senza ritardo (lo trattano come NaN): qui vale 0, come nel browser.
+    const setTimeoutFinto = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms = 0, ...argomenti) => setTimeoutFinto(fn, ms, ...argomenti);
+    const pausa = async ms => {
+        for (let trascorso = 0; trascorso < ms; trascorso++) {
+            t.mock.timers.tick(1);
+            await new Promise(resolve => setImmediate(resolve));
+        }
+    };
     const svg = idMap.get('mappa-campania-svg');
     const zoom = (deltaY, volte) => {
         for (let i = 0; i < volte; i++) {
