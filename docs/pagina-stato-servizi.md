@@ -10,7 +10,8 @@ al servizio, che al suo interno serve ancora `/stato/`, e reindirizza i vecchi i
 ## Pubblicazione indipendente
 
 Per pubblicare la pagina su un host statico, copiare i file da `servizio-stato/src/main/resources/`
-nella directory `stato/` dell'host e aggiungere il file dei dati.
+nella directory `stato/` dell'host e aggiungere il file dei dati. `stato.js` importa `andamento.js` (barre dei 90
+giorni) e `vista.js` (costruttori comuni, usati anche dalla pagina di gestione): vanno copiati tutti.
 
 | Sorgente | Destinazione |
 | --- | --- |
@@ -18,6 +19,8 @@ nella directory `stato/` dell'host e aggiungere il file dei dati.
 | `static/stato/picus.svg` | `stato/picus.svg` |
 | `static/stato/stato.css` | `stato/stato.css` |
 | `static/stato/stato.js` | `stato/stato.js` |
+| `static/stato/andamento.js` | `stato/andamento.js` |
+| `static/stato/vista.js` | `stato/vista.js` |
 | il file dei dati | `stato/stato.json` |
 
 L'attributo `data-sorgente` del `<body>` indica dove leggere i dati. Il valore predefinito è `stato.json`
@@ -36,7 +39,7 @@ dal controller che inserisce il link di accesso configurato. Serve anche i dati 
 
 | Percorso | Contenuto |
 | --- | --- |
-| `/stato/index.html` | la pagina, con `stato.css` e `stato.js` |
+| `/stato/index.html` | la pagina, con `stato.css` e `stato.js`, che importa `andamento.js` e `vista.js` |
 | `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
 | `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
 
