@@ -62,7 +62,7 @@ public final class ValidazioneInvio {
 <span class="fc bfc" id="L62" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; !descrizioneValida(descrizione)) {</span>
 <span class="fc" id="L63">            errori.put(&quot;description&quot;, ERRORE_DESCRIZIONE);</span>
         }
-<span class="pc" id="L65">        errorePersoneNucleo(ricevuti).ifPresent(errore -&gt; errori.put(&quot;personeNucleo&quot;, errore));</span>
+<span class="fc" id="L65">        errorePersoneNucleo(ricevuti).ifPresent(errore -&gt; errori.put(&quot;personeNucleo&quot;, errore));</span>
 <span class="fc bfc" id="L66" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
 <span class="fc" id="L67">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
@@ -79,10 +79,10 @@ public final class ValidazioneInvio {
 <span class="fc bfc" id="L79" title="All 2 branches covered.">        if (persone == null) {</span>
 <span class="fc" id="L80">            return Optional.empty();</span>
         }
-<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        if (dati.tipoDestinatario() == TipoDestinatario.PERSONA) {</span>
-<span class="nc" id="L83">            return Optional.of(ERRORE_PERSONE_PERSONA);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (dati.tipoDestinatario() == TipoDestinatario.PERSONA) {</span>
+<span class="fc" id="L83">            return Optional.of(ERRORE_PERSONE_PERSONA);</span>
         }
-<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        return persone &lt; 1 ? Optional.of(ERRORE_PERSONE_NUCLEO) : Optional.empty();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        return persone &lt; 1 ? Optional.of(ERRORE_PERSONE_NUCLEO) : Optional.empty();</span>
     }
 
     private static String senzaSpazi(String testo) {

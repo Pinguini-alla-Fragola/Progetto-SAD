@@ -124,14 +124,14 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
 <span class="fc" id="L124">                return true;</span>
             }
 <span class="fc" id="L126">            LOG.warn(&quot;Servizio di oscuramento non disponibile: risposta HTTP {}&quot;, stato);</span>
-<span class="nc" id="L127">        } catch (TimeoutException e) {</span>
-<span class="nc" id="L128">            risposta.cancel(true);</span>
-<span class="nc" id="L129">            LOG.warn(&quot;Servizio di oscuramento non disponibile: {}&quot;, scaduto(attesa));</span>
+<span class="fc" id="L127">        } catch (TimeoutException e) {</span>
+<span class="fc" id="L128">            risposta.cancel(true);</span>
+<span class="fc" id="L129">            LOG.warn(&quot;Servizio di oscuramento non disponibile: {}&quot;, scaduto(attesa));</span>
 <span class="fc" id="L130">        } catch (ExecutionException e) {</span>
 <span class="fc" id="L131">            LOG.warn(&quot;Servizio di oscuramento non disponibile: {}&quot;, motivo(e.getCause(), attesa));</span>
 <span class="nc" id="L132">        } catch (InterruptedException e) {</span>
 <span class="nc" id="L133">            Thread.currentThread().interrupt();</span>
-<span class="pc" id="L134">        }</span>
+<span class="fc" id="L134">        }</span>
 <span class="fc" id="L135">        return false;</span>
     }
 
@@ -186,8 +186,8 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
      * del timeout.
      */
     private static String motivo(Throwable causa, Duration attesa) {
-<span class="fc bfc" id="L189" title="All 2 branches covered.">        return causa instanceof HttpTimeoutException</span>
-<span class="fc" id="L190">                ? scaduto(attesa)</span>
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        return causa instanceof HttpTimeoutException</span>
+<span class="nc" id="L190">                ? scaduto(attesa)</span>
 <span class="fc" id="L191">                : &quot;servizio non raggiungibile (&quot; + causa.getClass().getSimpleName() + &quot;)&quot;;</span>
     }
 
