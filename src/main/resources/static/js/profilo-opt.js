@@ -6,7 +6,7 @@
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
-import { urlFotoOpt } from './mappa-sedi.js';
+import { urlFotoOpt } from './foto-opt.js';
 
 const URL_PROFILO = '/api/opt/profilo';
 const URL_INDIRIZZI = '/api/opt/profilo/indirizzi';
