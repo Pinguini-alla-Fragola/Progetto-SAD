@@ -466,7 +466,7 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = presaInCaricoDiProva();
 
             interpella(banco, BANCO, richiesta, optEstranea, STESSO_COMUNE).andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.contatto").exists());
+                    .andExpect(jsonPath("$.campi.contatto").isString());
             interpella(banco, BANCO, richiesta, optLocale, COMUNE_LIMITROFO).andExpect(status().isBadRequest());
             interpella(banco, BANCO, richiesta, optLimitrofa, STESSO_COMUNE).andExpect(status().isBadRequest());
             interpella(banco, BANCO, richiesta, banco, STESSO_COMUNE).andExpect(status().isBadRequest());

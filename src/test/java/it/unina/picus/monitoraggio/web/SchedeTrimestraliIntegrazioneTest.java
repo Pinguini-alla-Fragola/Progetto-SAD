@@ -152,8 +152,8 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.campi.trimestre").value("Scegli un trimestre già concluso."));
         come(marco, json(post(SCHEDE), schedaOperatore(25)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.anno").exists())
-                .andExpect(jsonPath("$.campi.trimestre").exists());
+                .andExpect(jsonPath("$.campi.anno").isString())
+                .andExpect(jsonPath("$.campi.trimestre").isString());
         come(marco, get(SCHEDE + "/modulo").param("anno", "2099").param("trimestre", "1"))
                 .andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("select count(*) from monitoraggio_schede", Integer.class)).isEqualTo(1);
@@ -169,14 +169,14 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi['attivita.eta']")
                         .value("Le fasce d'età fanno 57: devono fare 58, come donne più uomini."))
-                .andExpect(jsonPath("$.campi['attivita.diCui.senzaDimora']").exists());
+                .andExpect(jsonPath("$.campi['attivita.diCui.senzaDimora']").isString());
         come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), "{" + INQUADRAMENTO + "}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi['attivita.nuclei.incontrati']").value("Indica un numero, anche 0."));
         come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"),
                 "{\"firma\":\"Marco\"," + schedaOperatore(24).substring(1)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.scheda").exists());
+                .andExpect(jsonPath("$.campi.scheda").isString());
         come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"),
                 schedaOperatore(24).replace("\"incontrati\":24", "\"incontrati\":2.5")))
                 .andExpect(status().isBadRequest())
@@ -213,8 +213,8 @@ class SchedeTrimestraliIntegrazioneTest {
     void optInviaIConteggi() throws Exception {
         come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), schedaOperatore(24)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.inquadramento").exists())
-                .andExpect(jsonPath("$.campi.ore").exists());
+                .andExpect(jsonPath("$.campi.inquadramento").isString())
+                .andExpect(jsonPath("$.campi.ore").isString());
 
         come(optA, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "2"))
                 .andExpect(jsonPath("$.tipo").value("OPT"))
@@ -265,7 +265,7 @@ class SchedeTrimestraliIntegrazioneTest {
 
         come(marco, json(put(SCHEDE + "/" + scheda), schedaOperatore(30)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.versione").exists());
+                .andExpect(jsonPath("$.campi.versione").isString());
         come(anna, json(put(SCHEDE + "/" + scheda).param("versione", "1"), schedaOperatore(30)))
                 .andExpect(status().isForbidden());
         come(banco, json(put(SCHEDE + "/" + scheda).param("versione", "1"), schedaOperatore(30)))
@@ -326,7 +326,7 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.elementi[0].nome").value("Marco Esposito"));
         come(banco, get(TRIMESTRE + "/invii").param("tipo", "banco"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.tipo").exists());
+                .andExpect(jsonPath("$.campi.tipo").isString());
         come(banco, get("/api/monitoraggio/trimestri/2026/5")).andExpect(status().isBadRequest());
     }
 

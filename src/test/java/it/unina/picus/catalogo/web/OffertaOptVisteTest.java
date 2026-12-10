@@ -115,7 +115,7 @@ class OffertaOptVisteTest {
 
             mvc.perform(get("/api/catalogo/misure").with(user(optA.toString()).roles("OPT")))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[?(@.id == %d)]".formatted(m01)).exists())
+                    .andExpect(jsonPath("$[?(@.id == %d)]".formatted(m01)).isNotEmpty())
                     .andExpect(jsonPath("$[?(@.id == %d)]".formatted(m02)).doesNotExist());
 
             mvc.perform(get("/api/catalogo/offerte-opt/{id}", optA).with(user(optA.toString()).roles("OPT")))

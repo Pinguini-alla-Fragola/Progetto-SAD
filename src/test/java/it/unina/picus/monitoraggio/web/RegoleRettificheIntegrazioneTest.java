@@ -88,7 +88,7 @@ class RegoleRettificheIntegrazioneTest {
         banco.put(regole, "{\"correzioniAbilitate\":true,\"versioneRecord\":null}").andExpect(status().isConflict());
         for (String revisione : List.of("\"uno\"", "-1", "1.5")) {
             banco.put(regole, "{\"correzioniAbilitate\":true,\"versioneRecord\":" + revisione + "}")
-                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").exists());
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").isString());
         }
         assertDiniegoSenzaCorpo(opt.put(regole, senzaRevisione).andReturn().getResponse());
         assertDiniegoSenzaCorpo(opt.get(regole).andReturn().getResponse());
@@ -100,15 +100,15 @@ class RegoleRettificheIntegrazioneTest {
     void formato(String regole) throws Exception {
         for (String corpo : List.of("{}", "{\"correzioniAbilitate\":\"si\"}")) {
             banco.put(regole, corpo).andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.correzioniAbilitate").exists());
+                    .andExpect(jsonPath("$.campi.correzioniAbilitate").isString());
         }
         for (String scadenza : List.of("\"\"", "42", "\"domani\"")) {
             banco.put(regole, "{\"correzioniAbilitate\":true,\"scadenzaCorrezioni\":" + scadenza + "}")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.scadenzaCorrezioni").exists());
+                    .andExpect(jsonPath("$.campi.scadenzaCorrezioni").isString());
         }
         banco.put(regole, "{\"correzioniAbilitate\":true,\"categorie\":[]}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.regole").exists());
+                .andExpect(jsonPath("$.campi.regole").isString());
         long letta = revisione(banco.get(regole));
         banco.put(regole, "{\"correzioniAbilitate\":true,\"scadenzaCorrezioni\":\" 2031-03-31T22:00:00Z \","
                         + "\"versioneRecord\":" + letta + "}")
