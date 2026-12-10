@@ -402,6 +402,10 @@ intestazioni, dal thread della richiesta. Gli eventi sono:
 - `richieste`, `contatti`, `notifiche` e `comunicazioni`, con il dato
   `{"id":"…"}` quando la modifica riguarda una sola risorsa e `{}` quando ne
   riguarda più d’una;
+- `utenze` (account, profili e passkey), `catalogo` (misure e offerte delle
+  OPT), `monitoraggio` (schede inviate e rettifiche aperte o chiuse),
+  `impostazioni` (impostazioni del Banco) e `registro` (registro delle
+  operazioni, solo al Banco), con lo stesso dato;
 - `battito`, ogni 25 secondi, solo per tenere aperta la connessione;
 - `sostituito`, con id `sostituito`, quando un flusso più recente della stessa
   sessione o dello stesso account supera il limite e prende il posto di questo.
