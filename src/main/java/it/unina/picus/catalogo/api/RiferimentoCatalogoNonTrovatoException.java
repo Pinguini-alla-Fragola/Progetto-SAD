@@ -12,6 +12,8 @@ public final class RiferimentoCatalogoNonTrovatoException extends NoSuchElementE
     private static final long serialVersionUID = 1L;
 
     /**
+     * Segnala il riferimento che manca.
+     *
      * @param messaggio quale riferimento manca, senza il valore cercato
      */
     public RiferimentoCatalogoNonTrovatoException(String messaggio) {
