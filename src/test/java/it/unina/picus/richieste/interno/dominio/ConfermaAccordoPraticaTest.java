@@ -26,7 +26,9 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 /**
  * Test di unità della #327 sulla conferma dell'accordo nel dominio della pratica (story #264, criteri 3, 4 e 5).
  *
- * Con la PR #443 le fasce di disponibilità delle OPT sono state tolte: il Banco scrive a mano data e ora
+ * La #264 è stata chiusa come non pianificata il 09/12/2026 e la PR #443 ha tolto le fasce di disponibilità delle
+ * OPT: i criteri della #264 restano solo come riferimento per ciò che è ancora verificabile. Il Banco scrive a mano
+ * data e ora
  * dell'appuntamento e le conferma. Restano da collaudare le regole che la #327 cita nei rischi: la data è libera
  * (nessun giorno o orario imposto da un calendario), la modalità segue quella già consentita per l'erogatore
  * assegnato (a distanza solo per il Centro PICUS, finché la regola sul remoto non viene estesa) e solo una pratica
@@ -34,8 +36,9 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
  * più e non hanno test.
  *
  * Tecniche. Classi di equivalenza su stato della pratica, ambito dell'assegnazione e modalità dell'accordo
- * (tabella decisionale ambito x modalità); valori limite sulla data, uguale all'istante della conferma o un
- * microsecondo prima; giorni e orari che nessuna fascia settimanale avrebbe previsto.
+ * (tabella decisionale ambito x modalità); valori limite sulla data intorno all'istante della conferma, al
+ * nanosecondo, perché il confronto avviene prima del troncamento al microsecondo; giorni e orari che nessuna fascia
+ * settimanale avrebbe previsto.
  */
 @Tag("task-327")
 @Tag("unit")
@@ -124,13 +127,22 @@ class ConfermaAccordoPraticaTest {
     }
 
     @Test
-    @DisplayName("Valore limite - una data un microsecondo prima della conferma è già passata")
-    void dataUnMicrosecondoPrima() {
+    @DisplayName("Valore limite - una data un nanosecondo prima della conferma è già passata")
+    void dataUnNanosecondoPrima() {
         var pratica = inProgrammazione(AmbitoContatto.STESSO_COMUNE);
 
-        assertThatThrownBy(() -> pratica.conferma(inPresenza(ORA.minusNanos(1_000)), ORA))
+        assertThatThrownBy(() -> pratica.conferma(inPresenza(ORA.minusNanos(1)), ORA))
             .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
                 errore -> assertThat(errore.campi()).containsOnlyKeys("dataOra"));
+    }
+
+    @Test
+    @DisplayName("Valore limite - una data un nanosecondo dopo la conferma è ammessa e si salva troncata all'istante della conferma")
+    void dataUnNanosecondoDopo() {
+        var confermata = inProgrammazione(AmbitoContatto.STESSO_COMUNE).conferma(inPresenza(ORA.plusNanos(1)), ORA);
+
+        assertThat(confermata.stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(((AccordoInPresenza) confermata.accordo()).dataOra()).isEqualTo(ORA);
     }
 
     @Test

@@ -9,8 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,14 +40,18 @@ import tools.jackson.databind.json.JsonMapper;
  * Test black box della #327 "Collaudare ricorrenze, autorizzazioni e conferma dell'accordo", sotto-task della
  * User Story #264 "Pubblicare le fasce di disponibilità delle misure offerte da una OPT".
  *
- * Fonti. Gli esiti attesi vengono dai criteri della #264 e dai criteri di completamento della #327, riletti dopo la
- * PR #443, che ha tolto le fasce: la OPT dichiara solo le misure offerte e la modalità di erogazione, il Banco scrive
- * a mano data e ora nel modulo "Registra l'accordo". Nei nomi dei test CA-nn indica l'n-esimo criterio della #264
- * ancora verificabile: CA-03 solo il Banco conferma l'accordo, con data e ora scritte da lui; CA-04 senza calendario
- * il Banco conferma comunque, a qualunque data e ora futura; CA-05 le modifiche successive all'offerta o al
- * catalogo non toccano l'accordo già confermato; CA-06 un account estraneo non cambia la disponibilità dichiarata
- * da un'altra OPT. I criteri 1 e 2 (pubblicazione delle fasce e occorrenze delle ricorrenze) non hanno più un
- * comportamento da provare: la loro assenza è verificata da RimozioneFasceTest. I permessi sulla conferma e
+ * Fonti. La #264 è stata chiusa come non pianificata il 09/12/2026 e la PR #443 ha tolto le fasce: la OPT dichiara
+ * solo le misure offerte e la modalità di erogazione, il Banco scrive a mano data e ora nel modulo "Registra
+ * l'accordo". Gli esiti attesi vengono dai criteri della #264 e dai criteri di completamento della #327 ancora
+ * verificabili dopo la #443; il tag US-264 resta solo per la tracciabilità verso quei criteri. Nei nomi dei test
+ * CA-nn indica l'n-esimo criterio della #264: CA-03 solo il Banco conferma l'accordo, con data e ora scritte da lui;
+ * CA-04 senza calendario il Banco conferma comunque, a qualunque data e ora futura, letta in ora di Roma se scritta
+ * senza fuso; CA-05 le modifiche successive all'offerta o al catalogo non toccano l'accordo già confermato; CA-06 un
+ * account estraneo non cambia la disponibilità dichiarata da un'altra OPT. I test con prefisso #443 non vengono da
+ * un criterio della #264: verificano che il corpo della conferma non accetti più i campi delle fasce. I criteri 1 e
+ * 2 (pubblicazione delle fasce e occorrenze delle ricorrenze) non hanno più un comportamento da provare: la loro
+ * assenza è verificata da RimozioneFasceTest e da MigrazioneRimozioneFasceTest. L'orario saltato al passaggio
+ * all'ora legale è già coperto da ConfermaAccordoORifiutoIntegrazioneTest (#52). I permessi sulla conferma e
  * sull'offerta sono già coperti, caso per caso, da ConfermaAccordoORifiutoIntegrazioneTest (#52) e da
  * OffertaOptIntegrazioneTest (#168); qui si provano solo nell'intreccio tra offerta e accordo.
  *
@@ -58,7 +61,8 @@ import tools.jackson.databind.json.JsonMapper;
  * L'accordo si osserva come lo leggono Banco, OPT titolare ed erogatore da GET /api/richieste/{id}.
  *
  * Tecniche. Classi di equivalenza su giorno e orario dell'appuntamento (fine settimana, mezzanotte, festivo, con
- * secondi), su chi modifica dopo la conferma (OPT erogatrice, OPT estranea, Banco) e su cosa modifica (offerta,
+ * secondi, orario ripetuto al ritorno dell'ora solare, fuso esplicito), con gli istanti attesi scritti in chiaro e
+ * non ricalcolati con lo stesso algoritmo del server; su chi modifica dopo la conferma (OPT erogatrice, OPT estranea, Banco) e su cosa modifica (offerta,
  * stato della misura, erogabilità a distanza); ogni caso negativo è affiancato da quello positivo.
  *
  * Esecuzione: tag blackbox, US-264 e task-327; richiede Docker attivo per PostgreSQL 17.
@@ -70,7 +74,8 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("#327 Black box: conferma dell'accordo senza fasce di disponibilità (US #264)")
 class AccordoSenzaFasceBlackBoxTest {
 
-    private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
+    /** Messaggio di AccordoJson per un campo che la conferma non prevede. */
+    private static final String CAMPO_NON_PREVISTO = "Usa solo i campi della conferma";
     private static final String DATA_ORA = "2030-03-14T10:30";
     private static final String LUOGO = "Sede di prova, via Sintetica 1";
     private static final String LINK = "https://videochiamata.example/stanza-327";
@@ -110,16 +115,18 @@ class AccordoSenzaFasceBlackBoxTest {
 
     // ------------------------------------------------------------------ CA-04 e CA-03
 
-    @ParameterizedTest(name = "CA-04 - il Banco scrive {0}: l''accordo è confermato con quell''orario per tutte le parti")
-    @ValueSource(strings = {
-        "2030-03-17T06:47", // domenica mattina presto
-        "2030-03-16T23:59", // sabato, l'ultimo minuto
-        "2030-03-18T00:00", // lunedì, mezzanotte
-        "2030-08-15T13:13:27" // Ferragosto, con i secondi
+    @ParameterizedTest(name = "CA-04 - il Banco scrive {0}: tutte le parti leggono {1}")
+    @CsvSource({
+        "2030-03-17T06:47,          2030-03-17T05:47:00Z", // domenica mattina presto, ora solare
+        "2030-03-16T23:59,          2030-03-16T22:59:00Z", // sabato, l'ultimo minuto
+        "2030-03-18T00:00,          2030-03-17T23:00:00Z", // lunedì, mezzanotte
+        "2030-08-15T13:13:27,       2030-08-15T11:13:27Z", // Ferragosto, ora legale e secondi
+        "2030-10-27T02:30,          2030-10-27T00:30:00Z", // orario ripetuto al ritorno dell'ora solare: vale il primo
+        "2030-03-14T10:30+01:00,    2030-03-14T09:30:00Z", // fuso esplicito, letto così com'è
+        "2030-03-14T09:30:00Z,      2030-03-14T09:30:00Z"  // UTC esplicito, letto così com'è
     })
-    void ca04_dataOraScrittaAMano(String dataOra) throws Exception {
+    void ca04_dataOraScrittaAMano(String dataOra, Instant atteso) throws Exception {
         UUID richiesta = inProgrammazione(misura, erogatrice, "STESSO_COMUNE");
-        Instant atteso = LocalDateTime.parse(dataOra).atZone(ROMA).toInstant();
 
         conferma(richiesta, inPresenza(dataOra))
             .andExpect(status().isOk())
@@ -133,16 +140,17 @@ class AccordoSenzaFasceBlackBoxTest {
         }
     }
 
-    @ParameterizedTest(name = "CA-03 - il campo {0} delle fasce rimosse è rifiutato e la pratica resta senza accordo")
+    @ParameterizedTest(name = "#443 - il campo {0} delle fasce rimosse è rifiutato come non previsto e la pratica resta senza accordo")
     @ValueSource(strings = {"fasciaId", "istanteFascia", "occorrenza"})
-    void ca03_campiDelleFasceRifiutati(String campo) throws Exception {
+    void rimozione443_campiDelleFasceRifiutati(String campo) throws Exception {
         UUID richiesta = inProgrammazione(misura, erogatrice, "STESSO_COMUNE");
         Map<String, Object> corpo = inPresenza(DATA_ORA);
         corpo.put(campo, "1");
 
         conferma(richiesta, corpo)
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.codice").value("BAD_REQUEST"));
+            .andExpect(jsonPath("$.campi.accordo").value(CAMPO_NON_PREVISTO))
+            .andExpect(jsonPath("$.campi.length()").value(1));
 
         assertSenzaAccordo(richiesta);
         // lo stesso corpo senza il campo è accettato

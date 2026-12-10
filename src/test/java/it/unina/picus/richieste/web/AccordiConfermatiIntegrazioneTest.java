@@ -38,12 +38,13 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * Test di integrazione della #327 sulla conferma e sulla conservazione degli accordi (story #264, criteri 3, 4 e
  * 5), con le API HTTP, la catena di sicurezza e PostgreSQL 17.
  *
- * A differenza dei test black box, qui si osservano le righe di PostgreSQL. Dopo la PR #443 la migrazione V66 ha
- * tolto la tabella delle fasce e la PR dichiara che gli accordi confermati non la riferivano: i test lo verificano
- * sullo schema migrato e su un accordo scritto come se fosse stato confermato prima della rimozione. Poi provano
- * che le operazioni successive su offerta e catalogo non scrivono sulla riga della richiesta, che una conferma
- * respinta non lascia scritture parziali né avvisi e che i vincoli della V14 impediscono a PostgreSQL di tenere un
- * accordo incoerente con lo stato o con la modalità.
+ * A differenza dei test black box, qui si osservano le righe di PostgreSQL. I test provano che nessuna colonna dello
+ * schema migrato parla ancora di fasce o ricorrenze, che la data scritta dal Banco si salva come istante esatto, che
+ * le operazioni successive su offerta e catalogo non scrivono sulla riga della richiesta, che una conferma respinta
+ * non lascia scritture parziali né avvisi, che quella accettata avvisa titolare ed erogatore, e che i vincoli della
+ * V14 impediscono a PostgreSQL di tenere un accordo incoerente con lo stato o con la modalità. L'aggiornamento di un
+ * database che aveva ancora le fasce (passaggio da V65 a V66) è provato a parte da MigrazioneRimozioneFasceTest;
+ * l'eliminazione della tabella da RimozioneFasceTest (#443).
  *
  * La pratica In programmazione si prepara direttamente nel database, perché il flusso completo dall'invio
  * all'assegnazione è già percorso nei test black box; l'account è simulato con l'UUID del proprio utente, che
@@ -88,22 +89,18 @@ class AccordiConfermatiIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Dopo le migrazioni nessuna tabella o colonna parla di fasce e la richiesta non ha riferimenti al calendario")
-    void schemaSenzaFasce() {
+    @DisplayName("Dopo le migrazioni nessuna colonna, accordo compreso, riferisce fasce, ricorrenze od occorrenze")
+    void colonneSenzaFasce() {
         assertThat(jdbc.queryForList("""
-                select table_name from information_schema.tables
-                where table_schema = current_schema() and table_name like '%fasc%'
-                """, String.class)).isEmpty();
+                select column_name from information_schema.columns
+                where table_schema = current_schema() and table_name = 'richieste'
+                  and column_name like 'accordo\\_%' escape '\\'
+                """, String.class)).as("colonne dell'accordo presenti").isNotEmpty();
         assertThat(jdbc.queryForList("""
                 select table_name || '.' || column_name from information_schema.columns
                 where table_schema = current_schema()
                   and (column_name like '%fasc%' or column_name like '%occorrenz%' or column_name like '%ricorrenz%')
                 """, String.class)).isEmpty();
-        assertThat(jdbc.queryForList("""
-                select column_name from information_schema.columns
-                where table_schema = current_schema() and table_name = 'richieste' and column_name like 'accordo_%'
-                """, String.class)).containsExactlyInAnyOrder("accordo_modalita", "accordo_data_ora", "accordo_luogo",
-            "accordo_nome_referente", "accordo_cognome_referente", "accordo_telefono_referente", "accordo_link");
     }
 
     @Test
@@ -133,17 +130,21 @@ class AccordiConfermatiIntegrazioneTest {
         int avvisiPrima = avvisi(richiesta);
 
         conferma(richiesta, inPresenza("2030-03-17T06:47").replace("{", "{\"" + campo + "\": 1, "))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campi.accordo").value("Usa solo i campi della conferma"))
+            .andExpect(jsonPath("$.campi.length()").value(1));
 
         assertThat(riga(richiesta)).isEqualTo(prima);
         assertThat(avvisi(richiesta)).isEqualTo(avvisiPrima);
+        assertThat(destinatariAccordoConfermato(richiesta)).isEmpty();
         conferma(richiesta, inPresenza("2030-03-17T06:47")).andExpect(status().isOk());
-        assertThat(avvisi(richiesta)).as("la conferma accettata avvisa le parti").isGreaterThan(avvisiPrima);
+        assertThat(destinatariAccordoConfermato(richiesta)).as("la conferma accettata avvisa titolare ed erogatrice")
+            .containsExactlyInAnyOrder(titolare, erogatrice);
     }
 
     @Test
-    @DisplayName("Un accordo confermato prima della rimozione delle fasce resta identico dopo ritiro, nuova dichiarazione e disattivazione")
-    void accordoPrecedenteConservato() throws Exception {
+    @DisplayName("Un accordo confermato resta identico dopo ritiro, nuova dichiarazione dell'offerta e disattivazione della misura")
+    void accordoConfermatoConservato() throws Exception {
         UUID richiesta = dati.appuntamento(titolare, misura, erogatrice, Instant.parse("2030-04-02T08:00:00Z"),
             "CONFERMATA");
         Map<String, Object> approvato = riga(richiesta);
@@ -222,6 +223,14 @@ class AccordiConfermatiIntegrazioneTest {
             erogatrice, misura);
         assertThat(righe).as("una sola riga di offerta per OPT e misura").hasSize(1);
         return righe.getFirst();
+    }
+
+    /** Destinatari degli avvisi ACCORDO_CONFERMATO della pratica, una voce per riga. */
+    private List<UUID> destinatariAccordoConfermato(UUID richiesta) {
+        return jdbc.queryForList("""
+                select destinatario_id from comunicazioni_avvisi_operativi
+                where richiesta_id = ? and tipo = 'ACCORDO_CONFERMATO'
+                """, UUID.class, richiesta);
     }
 
     private int avvisi(UUID richiesta) {
