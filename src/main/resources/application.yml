@@ -131,6 +131,12 @@ picus:
       # picus.utenze.passkey.rp-id e picus.utenze.passkey.origin, ma l'rp-id deve restare l'host dell'origine.
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
+  app-android:
+    # App Android di PICUS (app/mobile): pacchetto e impronte SHA-256 dei certificati di firma, separate da virgole,
+    # nel formato di keytool. Collegano l'app al sito in /.well-known/assetlinks.json e abilitano le sue passkey.
+    # Vuote: nessuna app collegata.
+    pacchetto: "${PICUS_APP_ANDROID_PACCHETTO:it.unina.picus.app}"
+    impronte: "${PICUS_APP_ANDROID_IMPRONTE:}"
   stato-servizi:
     # Indirizzo pubblico della pagina di stato, quello del servizio indipendente (#298), per il link nella pagina di
     # accesso. Vuoto: il link porta a /stato/ di questo host, che il reverse proxy instrada al servizio di stato.

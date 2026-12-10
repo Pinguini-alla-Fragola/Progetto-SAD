@@ -456,6 +456,21 @@ richiede ancora la password. Le passkey di
 un account si eliminano alla revoca e al recupero della password; il cambio della
 password da una sessione aperta non le elimina (regole confermate dal PO).
 
+## App desktop e mobile
+
+Le app di [app/](../app/README.md) caricano questo sito: non hanno dati propri e seguono
+le stesse regole di accesso. Per collegare l'app Android al sito, così che
+possa usare le passkey, imposta `PICUS_APP_ANDROID_IMPRONTE` con l'impronta
+SHA-256 del certificato che firma l'APK (più impronte separate da virgole; il
+pacchetto è `it.unina.picus.app`, modificabile con
+`PICUS_APP_ANDROID_PACCHETTO`). PICUS pubblica allora
+`/.well-known/assetlinks.json` e accetta le passkey con l'origine
+`android:apk-key-hash:...` dell'app, sempre con lo stesso `rp-id` del sito.
+Senza la variabile il file è una lista vuota. Il file deve essere raggiungibile
+senza accesso né redirect: se davanti a PICUS c'è un proxy con un login, quel
+percorso va lasciato passare. Installazione, rilascio e chiave di firma sono in
+[App desktop e mobile](app-desktop-e-mobile.md).
+
 ## Registro delle operazioni
 
 PICUS annota ogni comando che cambia dati o accessi: login con password o con
