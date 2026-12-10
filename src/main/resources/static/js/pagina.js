@@ -1,5 +1,12 @@
 import { collegaCampiTesto } from './campi-testo.js';
 
+/*
+ * Un solo modello di avvio. Ogni pagina ha una sola entry, che importa i moduli senza effetti e chiama le loro funzioni
+ * di avvio attraverso avviaSezioni: le dashboard direttamente (avvio-dashboard.js), per dare un nome a ogni sezione e
+ * avvisare nel riquadro dell'esito; le altre pagine con avviaPagina. Fanno eccezione solo le entry dei frammenti della
+ * testata (avvio-menu-account.js e avvio-centro-notifiche.js), che servono tutte le pagine dell'area riservata.
+ */
+
 /**
  * Avvia le sezioni insieme: una che non parte, anche per un errore immediato, non ferma le altre. Il guasto resta
  * nella console con il nome della sezione e, se c'è dove scriverlo, la pagina chiede di ricaricare.

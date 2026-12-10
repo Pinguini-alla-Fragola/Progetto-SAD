@@ -11,11 +11,11 @@
     <script th:src="@{/js/area.js}" type="module"></script>
     <th:block th:replace="~{fragments/precarica :: dashboard}"></th:block>
     <th:block th:replace="~{fragments/precarica :: dashboard-banco}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: testata}"></th:block>
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
-    <script th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="banco" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>

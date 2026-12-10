@@ -7,6 +7,7 @@ import { avviaSezioni } from './pagina.js';
 import { avviaComunicazioni } from './comunicazioni.js';
 import { collegaTutteLeScelte } from './scelte.js';
 import { collegaCampiTesto } from './campi-testo.js';
+import { collegaPasskeyDellaPagina } from './passkey-account.js';
 
 /**
  * Le sezioni proprie del ruolo, in un modulo separato: ogni dashboard scarica solo il suo. Le pagine lo precaricano
@@ -34,7 +35,7 @@ export async function avviaDashboard() {
     const { sezioniArea } = await sezioniDelRuolo(area);
     const { sezioni, rifiniture } = sezioniArea(area);
     const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento], ...sezioni,
-        ['comunicazioni', avviaComunicazioni],
+        ['comunicazioni', avviaComunicazioni], ['passkey dell’account', () => collegaPasskeyDellaPagina()],
         // Scelte, comuni e campi di testo arricchiscono i controlli che le sezioni hanno appena preparato.
         ['scelte', collegaTutteLeScelte], ...rifiniture, ['campi di testo', collegaCampiTesto]];
     return avviaSezioni(lavori, document.getElementById('area-esito'));
