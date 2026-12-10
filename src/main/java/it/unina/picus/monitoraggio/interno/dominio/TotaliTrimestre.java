@@ -63,6 +63,24 @@ public record TotaliTrimestre(Map<TipoScheda, Somme> perTipo, List<OreTipologia>
         public long di(Voce voce) {
             return voci.get(voce);
         }
+
+        /** {@return i destinatari finali, donne più uomini, come il totale del modello del committente} */
+        public long destinatari() {
+            return di(Voce.DONNE) + di(Voce.UOMINI);
+        }
+    }
+
+    /** {@return schede, ore e costo di tutte le figure professionali insieme} */
+    public OreTipologia.Complessive complessive() {
+        long schede = 0;
+        BigDecimal ore = BigDecimal.ZERO;
+        BigDecimal costo = BigDecimal.ZERO;
+        for (OreTipologia riga : perTipologia) {
+            schede += riga.schede();
+            ore = ore.add(riga.ore());
+            costo = costo.add(riga.costo());
+        }
+        return new OreTipologia.Complessive(schede, ore, costo);
     }
 
     /**
@@ -80,5 +98,14 @@ public record TotaliTrimestre(Map<TipoScheda, Somme> perTipo, List<OreTipologia>
         public static OreTipologia nessuna(TipologiaOperatore tipologia) {
             return new OreTipologia(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO);
         }
+
+        /**
+         * Somma di tutte le figure professionali.
+         *
+         * @param schede schede degli operatori
+         * @param ore ore prestate nel trimestre
+         * @param costo costo lordo in euro
+         */
+        public record Complessive(long schede, BigDecimal ore, BigDecimal costo) {}
     }
 }

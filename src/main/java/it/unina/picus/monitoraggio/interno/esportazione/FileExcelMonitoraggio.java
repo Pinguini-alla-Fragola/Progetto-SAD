@@ -125,19 +125,14 @@ public class FileExcelMonitoraggio {
     }
 
     private static void scriviTipologie(ModelloXlsx.Compilazione file, TotaliTrimestre somme) {
-        long schede = 0;
-        BigDecimal ore = BigDecimal.ZERO;
-        BigDecimal costo = BigDecimal.ZERO;
         for (OreTipologia riga : somme.perTipologia()) {
             int numero = RIGHE_TIPOLOGIA_TOTALI.get(riga.tipologia());
             file.numero("B" + numero, riga.schede()).numero("C" + numero, riga.ore()).numero("D" + numero, riga.costo());
-            schede += riga.schede();
-            ore = ore.add(riga.ore());
-            costo = costo.add(riga.costo());
         }
-        file.numero("B" + RIGA_TOTALE_TIPOLOGIE, schede)
-                .numero("C" + RIGA_TOTALE_TIPOLOGIE, ore)
-                .numero("D" + RIGA_TOTALE_TIPOLOGIE, costo);
+        OreTipologia.Complessive complessive = somme.complessive();
+        file.numero("B" + RIGA_TOTALE_TIPOLOGIE, complessive.schede())
+                .numero("C" + RIGA_TOTALE_TIPOLOGIE, complessive.ore())
+                .numero("D" + RIGA_TOTALE_TIPOLOGIE, complessive.costo());
     }
 
     private static boolean conDecimali(BigDecimal numero) {

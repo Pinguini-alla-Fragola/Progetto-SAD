@@ -64,8 +64,8 @@ export function trimestreNellAnno(anno, numero, ultimo) {
 }
 
 /**
- * Righe della tabella dei totali di un gruppo, nell'ordine del modello; dopo donne e uomini il totale dei destinatari.
- * Una voce che manca vale zero.
+ * Righe della tabella dei totali di un gruppo, nell'ordine del modello; dopo donne e uomini il totale dei destinatari,
+ * sommato dal server. Una voce che manca vale zero.
  *
  * @param {(typeof GRUPPI)[number]} gruppo il gruppo della tabella
  * @returns {{tipo: 'voce'|'tot', etichetta: string, operatori: number, opt: number}[]}
@@ -75,7 +75,7 @@ export function righeTotali({ operatori, opt }, { gruppo, voci }) {
     const righe = voci.map(({ etichetta, voce }) =>
         ({ tipo: 'voce', etichetta, operatori: valore(operatori, voce), opt: valore(opt, voce) }));
     if (gruppo === 'destinatari') {
-        const destinatari = somme => valore(somme, 'DONNE') + valore(somme, 'UOMINI');
+        const destinatari = somme => Number(somme?.destinatari ?? 0);
         righe.push({ tipo: 'tot', etichetta: 'Totale', operatori: destinatari(operatori), opt: destinatari(opt) });
     }
     return righe;
@@ -342,8 +342,7 @@ export function initMonitoraggioBanco(documento = document, { periodo } = {}) {
             radice.querySelector(`.segmenti [data-tipo="${tipo}"]`).textContent =
                 `${etichetta} · ${formattaNumero(ricevute)} di ${formattaNumero(attese)}`;
         }
-        const ore = riepilogo.tipologie.reduce((totale, riga) => totale + Number(riga.ore ?? 0), 0);
-        const costo = riepilogo.tipologie.reduce((totale, riga) => totale + Number(riga.costo ?? 0), 0);
+        const { ore, costo } = riepilogo.complessive;
         nodo('[data-kpi="costo"]').replaceChildren(formattaNumero(ore), ' ', el('small', 'ore'),
             ` · ${formattaImporto(costo)} `, el('small', '€'));
         mostraPromemoria();
