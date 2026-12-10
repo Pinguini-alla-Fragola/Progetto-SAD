@@ -54,9 +54,11 @@ public class EsportazioneSchede {
     private final ConsultazioneSchede consultazione;
     private final NomiAccountApi nomi;
     private final FileExcelMonitoraggio excel;
+    private final CalendarioMonitoraggio calendario;
 
     EsportazioneSchede(ArchivioSchede archivio, ConsultazioneSchede consultazione, NomiAccountApi nomi,
-            FileExcelMonitoraggio excel) {
+            FileExcelMonitoraggio excel, CalendarioMonitoraggio calendario) {
+        this.calendario = calendario;
         this.archivio = archivio;
         this.consultazione = consultazione;
         this.nomi = nomi;
@@ -85,10 +87,12 @@ public class EsportazioneSchede {
      * @param trimestre trimestre delle schede
      * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt»
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public FileScaricabile tutte(IdentitaAutenticata attore, Trimestre trimestre) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
+        calendario.concluso(trimestre);
         List<Scheda> schede = new ArrayList<>(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));
         schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));
         Map<UUID, Nominativo> nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(
@@ -113,10 +117,12 @@ public class EsportazioneSchede {
      * @param trimestre trimestre dei totali
      * @return i totali del trimestre in Excel
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public FileScaricabile totali(IdentitaAutenticata attore, Trimestre trimestre) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
+        calendario.concluso(trimestre);
         return new FileScaricabile(nomeFile("Totali " + periodo(trimestre), XLSX), FileScaricabile.XLSX,
                 excel.totali(trimestre, archivio.totali(trimestre)));
     }

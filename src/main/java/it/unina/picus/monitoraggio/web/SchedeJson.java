@@ -98,13 +98,16 @@ final class SchedeJson {
      * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
      * @param inviata scheda già inviata; {@code null} se manca
      * @param rettifica se ora le schede inviate si possono rettificare
+     * @param primo primo trimestre che si può inviare
+     * @param ultimoConcluso trimestre concluso più recente, l'ultimo che si può inviare
      */
     record ModuloJson(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,
-            SchedaJson inviata, DisponibilitaRettificaJson rettifica) {
+            SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre primo, Trimestre ultimoConcluso) {
 
         static ModuloJson da(ModuloScheda modulo) {
             return new ModuloJson(modulo.tipo(), modulo.trimestre(), modulo.anagrafica(), modulo.inquadramento(),
-                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()));
+                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),
+                    modulo.primo(), modulo.ultimoConcluso());
         }
     }
 

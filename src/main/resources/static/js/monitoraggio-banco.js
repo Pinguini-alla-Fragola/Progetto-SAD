@@ -4,7 +4,7 @@ import { ElencoPaginato } from './elenco-paginato.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { linkScarica } from './monitoraggio-dom.js';
-import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { registraErrore } from './registro-errori.js';
 import {
     GRUPPI, TIPOLOGIE, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero, mesiTrimestre,
@@ -12,8 +12,6 @@ import {
 } from './scheda-voci.js';
 
 const TRIMESTRI = '/api/monitoraggio/trimestri';
-/** Primo anno dei trimestri, come sul server. */
-const ANNO_MINIMO = 2000;
 const SCHEDE = '/api/monitoraggio/schede';
 const RAPPORTI = Object.freeze({ INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAGATO_BANCO: 'Esterno pagato dal Banco' });
 const TIPI = Object.freeze({
@@ -41,6 +39,23 @@ export function anniProposti(anniConSchede, ultimo) {
 /** Un trimestre si sceglie solo se è concluso. */
 export const trimestreConcluso = ({ anno, numero }, ultimo) =>
     anno < ultimo.anno || (anno === ultimo.anno && numero <= ultimo.trimestre);
+
+/**
+ * Un trimestre chiesto da fuori, per esempio da una notifica, se si può scegliere: tra il primo ammesso e l'ultimo
+ * concluso, entrambi dati dal server; altrimenti nessuno.
+ *
+ * @param {{anno: number, numero: number} | null} periodo trimestre chiesto
+ * @param {{anno: number, trimestre: number}} ultimo ultimo trimestre concluso
+ * @param {{anno: number, trimestre: number}} primo primo trimestre ammesso
+ * @returns {{anno: number, numero: number} | null}
+ */
+export function periodoAmmesso(periodo, ultimo, primo) {
+    if (!periodo) return null;
+    const { anno, numero } = periodo;
+    if (!Number.isInteger(anno) || ![1, 2, 3, 4].includes(numero)) return null;
+    const dopoIlPrimo = anno > primo.anno || (anno === primo.anno && numero >= primo.trimestre);
+    return dopoIlPrimo && trimestreConcluso({ anno, numero }, ultimo) ? { anno, numero } : null;
+}
 
 /** Il trimestre mostrato dopo aver cambiato anno: lo stesso numero se è concluso, altrimenti l'ultimo concluso. */
 export function trimestreNellAnno(anno, numero, ultimo) {
@@ -88,19 +103,16 @@ export function colonneInvio(invio, tipo) {
 }
 
 /**
- * Il trimestre chiesto dall'indirizzo, per esempio da una notifica (`?anno=2025&trimestre=2`), se è un trimestre
- * concluso; altrimenti nessuno.
+ * Il trimestre chiesto dall'indirizzo, per esempio da una notifica (`?anno=2025&trimestre=2`), così come è scritto: se
+ * si può scegliere lo dice poi {@link periodoAmmesso}, quando arrivano i periodi del server.
  *
  * @param {string} ricerca parte dell'indirizzo dopo «?»
- * @param {{anno: number, trimestre: number}} ultimo ultimo trimestre concluso
  * @returns {{anno: number, numero: number} | null}
  */
-export function periodoDaIndirizzo(ricerca, ultimo) {
+export function periodoDaIndirizzo(ricerca) {
     const parametri = new URLSearchParams(ricerca ?? '');
-    const anno = Number(parametri.get('anno'));
-    const numero = Number(parametri.get('trimestre'));
-    if (!Number.isInteger(anno) || anno < ANNO_MINIMO || ![1, 2, 3, 4].includes(numero)) return null;
-    return trimestreConcluso({ anno, numero }, ultimo) ? { anno, numero } : null;
+    if (!parametri.has('anno') || !parametri.has('trimestre')) return null;
+    return { anno: Number(parametri.get('anno')), numero: Number(parametri.get('trimestre')) };
 }
 
 function cella(tag, testo, classe) {
@@ -187,11 +199,11 @@ function apriPromemoria(documento, tipo, trimestre) {
  * notifica, anche dello stesso trimestre, riapre la pagina invece di restare sul periodo scelto nel frattempo. Gli altri
  * parametri, come la `vista` di un'altra sezione, e il frammento restano.
  */
-function periodoDellaPagina(ultimo) {
+function periodoDellaPagina() {
     const posizione = globalThis.location;
     const parametri = new URLSearchParams(posizione?.search ?? '');
     if (!parametri.has('anno') && !parametri.has('trimestre')) return null;
-    const periodo = periodoDaIndirizzo(posizione.search, ultimo);
+    const periodo = periodoDaIndirizzo(posizione.search);
     parametri.delete('anno');
     parametri.delete('trimestre');
     const resto = parametri.toString();
@@ -206,11 +218,14 @@ function periodoDellaPagina(ultimo) {
  * la sezione si vede; quando si torna nella sezione il quadro si rilegge, perché nel frattempo possono essere arrivate
  * altre schede.
  *
+ * <p>I trimestri che si possono scegliere, dal primo all'ultimo concluso, li dà il server: finché non arrivano non si
+ * legge nessun trimestre, e se la lettura non riesce lo dice un avviso con «Riprova».
+ *
  * @param {Document} documento pagina della dashboard
- * @param {{oggi?: Date, periodo?: {anno: number, numero: number} | null}} opzioni il giorno da cui contare l'ultimo
- *     trimestre concluso e il trimestre da aprire, per esempio quello di una notifica; senza, l'ultimo concluso
+ * @param {{periodo?: {anno: number, numero: number} | null}} opzioni il trimestre da aprire, per esempio quello di
+ *     una notifica; senza, quello dell'indirizzo o l'ultimo concluso
  */
-export function initMonitoraggioBanco(documento = document, { oggi = new Date(), periodo } = {}) {
+export function initMonitoraggioBanco(documento = document, { periodo } = {}) {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
     if (!radice || !sezione) return undefined;
@@ -223,11 +238,9 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date(),
     const promemoria = nodo('[data-promemoria]');
     const avvisoAnni = documento.getElementById('monitoraggio-anni-avviso');
     const riprovaAnni = avvisoAnni.querySelector('[data-anni-riprova]');
-    const ultimo = ultimoTrimestreConcluso(oggi);
-    const iniziale = periodo === undefined ? periodoDellaPagina(ultimo) : periodo;
+    const richiesto = periodo === undefined ? periodoDellaPagina() : periodo;
     const stato = {
-        trimestre: iniziale ?? { anno: ultimo.anno, numero: ultimo.trimestre }, anni: [], anniLetti: false,
-        leggendoAnni: false,
+        trimestre: null, anni: [], ultimo: null, primo: null, leggendoAnni: false,
         tipo: 'operatori', mancano: {}, mostrata: false, riepilogo: 0, scheda: 0
     };
     const indirizzo = (trimestre = stato.trimestre) => `${TRIMESTRI}/${trimestre.anno}/${trimestre.numero}`;
@@ -253,6 +266,7 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date(),
 
     /** Anni nel menu e trimestri premibili per il trimestre mostrato: quelli non ancora conclusi restano spenti. */
     function mostraPeriodo() {
+        const { ultimo } = stato;
         anno.replaceChildren(...anniProposti([...stato.anni, stato.trimestre.anno], ultimo).map(valore => {
             const voce = el('option', String(valore));
             voce.value = String(valore);
@@ -267,18 +281,23 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date(),
     }
 
     /**
-     * Gli anni con schede. Finché non arrivano il menu ha solo l'anno dell'ultimo trimestre concluso; se la lettura
-     * non riesce lo dice un avviso con «Riprova», e si riprova anche riaprendo la sezione. Il trimestre non cambia.
+     * I periodi del server: anni con schede, primo trimestre e ultimo concluso. Alla prima lettura riuscita si apre il
+     * trimestre chiesto, se si può scegliere, altrimenti l'ultimo concluso. Se la lettura non riesce lo dice un avviso
+     * con «Riprova», e si riprova anche riaprendo la sezione.
      */
-    async function caricaAnni() {
+    async function caricaPeriodi() {
         if (stato.leggendoAnni) return;
         stato.leggendoAnni = true;
         riprovaAnni.disabled = true;
         try {
-            stato.anni = (await api(TRIMESTRI)).anni ?? [];
-            stato.anniLetti = true;
+            const { anni, primo, ultimo } = await leggiPeriodi();
+            const primaLettura = !stato.ultimo;
+            Object.assign(stato, { anni, primo, ultimo });
             avvisoAnni.hidden = true;
-            mostraPeriodo();
+            if (primaLettura) {
+                stato.trimestre = periodoAmmesso(richiesto, ultimo, primo) ?? { anno: ultimo.anno, numero: ultimo.trimestre };
+                void carica();
+            } else mostraPeriodo();
         } catch (causa) {
             registraErrore('Anni del monitoraggio non disponibili', causa);
             avvisoAnni.hidden = false;
@@ -352,6 +371,7 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date(),
      * frattempo, e l'elenco resta sulla pagina e sui filtri scelti.
      */
     async function aggiorna() {
+        if (!stato.trimestre) return;
         const richiesta = ++stato.riepilogo;
         const invii = elenco.aggiorna().catch(causa => registraErrore('Invii del monitoraggio non aggiornati', causa));
         try {
@@ -422,13 +442,14 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date(),
         if (!dentro) pannello.close();
     });
     anno.addEventListener('change', () => {
-        stato.trimestre = trimestreNellAnno(Number(anno.value), stato.trimestre.numero, ultimo);
+        if (!stato.trimestre) return;
+        stato.trimestre = trimestreNellAnno(Number(anno.value), stato.trimestre.numero, stato.ultimo);
         void carica();
     });
     for (const pulsante of trimestri) {
         pulsante.addEventListener('click', () => {
             const numero = Number(pulsante.dataset.trimestre);
-            if (pulsante.disabled || numero === stato.trimestre.numero) return;
+            if (!stato.trimestre || pulsante.disabled || numero === stato.trimestre.numero) return;
             stato.trimestre = { anno: stato.trimestre.anno, numero };
             void carica();
         });
@@ -441,23 +462,22 @@ export function initMonitoraggioBanco(documento = document, { oggi = new Date(),
             Object.assign(elenco, { nomi: TIPI[stato.tipo].nomi, testoVuoto: TIPI[stato.tipo].vuoto });
             elenco.colonne.replaceChildren(...TIPI[stato.tipo].colonne.map(testo => el('span', testo)));
             mostraPromemoria();
-            void elenco.vaiA(0);
+            if (stato.trimestre) void elenco.vaiA(0);
         });
     }
     promemoria.addEventListener('click', () => apriPromemoria(documento, stato.tipo, stato.trimestre));
-    riprovaAnni.addEventListener('click', () => void caricaAnni());
+    riprovaAnni.addEventListener('click', () => void caricaPeriodi());
 
-    // Il quadro si legge la prima volta che la sezione si vede e si rilegge a ogni ritorno; gli anni anche alle
-    // riaperture, finché non arrivano.
+    // Il quadro si legge la prima volta che la sezione si vede, appena arrivano i periodi, e si rilegge a ogni
+    // ritorno; i periodi si rileggono alle riaperture finché non arrivano.
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== sezione) return;
-        if (!stato.anniLetti) void caricaAnni();
-        if (stato.mostrata) {
-            void aggiorna();
+        stato.mostrata = true;
+        if (!stato.ultimo) {
+            void caricaPeriodi();
             return;
         }
-        stato.mostrata = true;
-        void carica();
+        void aggiorna();
     }, { documento });
     return { carica, aggiorna };
 }
