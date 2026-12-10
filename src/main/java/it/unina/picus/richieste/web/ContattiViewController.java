@@ -285,10 +285,29 @@ class ContattiViewController {
             case COMUNE_LIMITROFO -> "Vicino alla tua sede";
             case null, default -> null;
         });
+        boolean daRispondere = dettaglio.rispondibile() && contatto.esito() == EsitoContatto.IN_ATTESA;
         modello.addAttribute("esito", contatto.esito().name());
-        modello.addAttribute("daRispondere", dettaglio.rispondibile() && contatto.esito() == EsitoContatto.IN_ATTESA);
+        modello.addAttribute("daRispondere", daRispondere);
         modello.addAttribute("assegnato", dettaglio.assegnato());
+        modello.addAttribute("passo", passoContatto(daRispondere, dettaglio.assegnato(), contatto.esito()));
         return "richieste/rispondi";
+    }
+
+    /**
+     * Chiave del passo mostrato in alto nella pagina del contatto. I testi di ogni passo sono in {@code disponibilita.js}
+     * ({@code PASSI_CONTATTO}), che li aggiorna dopo una risposta senza ricaricare la pagina.
+     */
+    static String passoContatto(boolean daRispondere, boolean assegnato, EsitoContatto esito) {
+        if (assegnato) {
+            return "assegnato";
+        }
+        if (daRispondere) {
+            return "daRispondere";
+        }
+        return switch (esito) {
+            case DISPONIBILE, NON_DISPONIBILE, RITIRATO -> esito.name();
+            case IN_ATTESA -> "chiuso";
+        };
     }
 
     @GetMapping("/banco/richieste/{richiestaId}/contatti")
