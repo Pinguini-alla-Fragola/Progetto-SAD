@@ -11,8 +11,8 @@ public struct CapacitorView: UIViewControllerRepresentable {
     public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
 }
 
-/// Apre PICUS e aggiunge quello che il sito da solo non può fare in una WebView:
-/// il gesto per tornare indietro e il download di allegati e file .ics.
+/// Apre PICUS e aggiunge quello che il sito da solo non può fare in una WebView: il download di allegati e
+/// file .ics. Lo scorrimento dal bordo sinistro non torna indietro come in Safari: apre il menu laterale del sito.
 final class PicusViewController: CAPBridgeViewController {
     private var scaricamenti: Scaricamenti?
 
@@ -21,7 +21,6 @@ final class PicusViewController: CAPBridgeViewController {
         guard let webView = webView else {
             return
         }
-        webView.allowsBackForwardNavigationGestures = true
         // La WebView tiene il delegato con un riferimento debole: lo conserva questo controller.
         let scaricamenti = Scaricamenti(originale: webView.navigationDelegate, controller: self)
         webView.navigationDelegate = scaricamenti
