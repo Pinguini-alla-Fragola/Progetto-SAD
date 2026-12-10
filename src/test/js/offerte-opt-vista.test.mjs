@@ -61,6 +61,7 @@ function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {
             voci.map(v => [String(v.misuraId), { ...v }]))])),
         chiamate: [],
         trattieni: new Map(),
+        rifiuta: new Map(),
         // Rubrica delle OPT come la restituisce /api/utenze/rubrica.
         rubricaOpt: [
             { id: 'opt-a', nome: 'OPT Alfa', riferimento: '', stato: 'ATTIVO', omonimo: false },
@@ -74,6 +75,8 @@ function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {
         stato.chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, body: opzioni.body });
         const attesa = stato.trattieni.get(url);
         if (attesa) await attesa;
+        const rifiuto = metodo !== 'GET' && stato.rifiuta.get(url);
+        if (rifiuto) return json({ codice: 'NON_DISPONIBILE', messaggio: 'Servizio momentaneamente non disponibile', campi: {} }, rifiuto);
 
         if (metodo === 'GET' && url === '/api/catalogo/misure') {
             return json(stato.misure.filter(m => m.attiva));
@@ -354,6 +357,58 @@ test('lato OPT: più misure spuntate partono insieme in un solo comando con la s
     assert.deepEqual(ui.ordineRighe(), ['1', '2']);
     assert.deepEqual(ui.scelte().map(([id, , spuntata, spenta]) => [id, spuntata, spenta]),
         [['1', true, true], ['2', true, true]], 'tutte e due sono ora nell’offerta, grigie');
+});
+
+test('lato OPT: durante il salvataggio il modulo è fermo e una spunta arrivata nell’attesa non va persa', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [] } });
+    const ui = await preparaVistaOpt(t, server);
+    let rilascia;
+    server.trattieni.set('/api/catalogo/offerte-opt/misure', new Promise(resolve => { rilascia = resolve; }));
+
+    await ui.spunta('1');
+    const invio = ui.invia();
+    await attendiCoda();
+    assert.equal(ui.campi.disabled, true, 'caselle, modalità e pulsante sono fermi finché il server non risponde');
+    assert.equal(ui.form.getAttribute('aria-busy'), 'true');
+    assert.equal(ui.salva.disabled, true);
+    // Una spunta che arriva comunque durante l'attesa, come nella prova di revisione: il comando è già partito.
+    await ui.spunta('2');
+    rilascia();
+    await invio;
+
+    assert.deepEqual(server.comandi().map(c => c.body), ['{"misure":[1],"tramiteProfessionista":false}'],
+        'parte soltanto ciò che era scelto al momento del salvataggio');
+    assert.deepEqual(ui.scelte().map(([id, , spuntata, spenta]) => [id, spuntata, spenta]),
+        [['1', true, true], ['2', true, false]], 'la misura salvata è nell’offerta, l’altra resta scelta');
+    assert.equal(ui.campi.disabled, false);
+    assert.equal(ui.form.getAttribute('aria-busy'), 'false');
+    assert.equal(ui.conteggio.textContent, '1 misura selezionata');
+    assert.equal(ui.salva.disabled, false, 'la misura rimasta si può salvare subito');
+});
+
+test('lato OPT: se il salvataggio non riesce le misure scelte restano spuntate per riprovare', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [] } });
+    const ui = await preparaVistaOpt(t, server);
+    server.rifiuta.set('/api/catalogo/offerte-opt/misure', 503);
+
+    await ui.spunta('1', '2');
+    await ui.invia();
+
+    assert.equal(ui.esitoForm.textContent, 'Servizio momentaneamente non disponibile');
+    assert.equal(ui.esitoForm.classList.contains('picus-errore'), true);
+    assert.deepEqual(ui.scelte().map(([id, , spuntata, spenta]) => [id, spuntata, spenta]),
+        [['1', true, false], ['2', true, false]], 'le scelte non si perdono');
+    assert.equal(ui.campi.disabled, false, 'il modulo torna utilizzabile');
+    assert.equal(ui.salva.disabled, false);
+    assert.equal(ui.salva.textContent, 'Salva 2 misure nell’offerta');
+
+    server.rifiuta.clear();
+    await ui.invia();
+    assert.deepEqual(server.comandi().map(c => c.body), [
+        '{"misure":[1,2],"tramiteProfessionista":false}',
+        '{"misure":[1,2],"tramiteProfessionista":false}'
+    ], 'riprovando parte lo stesso comando');
+    assert.deepEqual(ui.ordineRighe(), ['1', '2']);
 });
 
 test('lato OPT: senza misura selezionata non parte nessun comando e il campo è segnalato', async t => {
