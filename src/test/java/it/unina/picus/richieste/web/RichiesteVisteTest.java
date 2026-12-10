@@ -29,6 +29,11 @@ import org.springframework.http.MediaType;
 /**
  * Verifica le viste renderizzate con dati e permessi reali del backend. Ogni prova parte dal database
  * svuotato e annulla le proprie modifiche alla fine.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
  */
 @IntegrazionePostgresql
 @Transactional
