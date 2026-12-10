@@ -115,17 +115,22 @@ def controlla_contenuto(file, testo):
                 segnala("error", file, riga(inizio + len(clausola) - len(clausola.lstrip())),
                         f"indice senza nome conforme ({' o '.join(prefissi)}<tabella>_<colonne>): {nome if nome and nome != 'on' else 'assente'}")
             continue
-        nome = re.search(r"\bconstraint\s+(\w+)", clausola)
+        # Una colonna può dichiarare più vincoli: ognuno prende il `constraint <nome>` che lo precede
+        # dopo il vincolo precedente, altrimenti è senza nome.
+        nomi = [(trovato.start(), trovato.group(1)) for trovato in re.finditer(r"\bconstraint\s+(\w+)", clausola)]
+        dopo = 0
         for trovato in VINCOLO.finditer(clausola):
             tipo = re.sub(r"\s+", " ", next(g for g in trovato.groups() if g))
             posizione = riga(inizio + trovato.start())
+            nome = next((n for p, n in reversed(nomi) if dopo <= p < trovato.start()), None)
+            dopo = trovato.end()
             if nome is None:
                 if tipo != "primary key":
                     segnala("error", file, posizione,
                             f"vincolo {tipo} senza nome: usare constraint {PREFISSI[tipo]}<tabella>_<...>")
-            elif not nome.group(1).startswith(PREFISSI[tipo]):
+            elif not nome.startswith(PREFISSI[tipo]):
                 segnala("error", file, posizione,
-                        f"il vincolo {tipo} si chiama {nome.group(1)}: il nome inizia con {PREFISSI[tipo]}")
+                        f"il vincolo {tipo} si chiama {nome}: il nome inizia con {PREFISSI[tipo]}")
             if tipo == "foreign key":
                 break  # la references che segue appartiene allo stesso vincolo
     for trovato in DISTRUTTIVA.finditer(pulito):
