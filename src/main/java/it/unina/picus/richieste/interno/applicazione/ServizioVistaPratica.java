@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
@@ -29,7 +30,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
 /**
  * Tutto quello che la pagina di una richiesta mostra, calcolato da una sola lettura della pratica: lo stato, le azioni
  * proposte, le tappe e la trattativa si riferiscono sempre alla stessa versione, anche se la pratica cambia mentre la
- * pagina si compone.
+ * pagina si compone. Le letture successive (contatti, trattativa, autore dell'annullamento) usano la stessa fotografia
+ * del database: con {@code READ COMMITTED} ogni query vedrebbe i commit avvenuti nel frattempo, per esempio i contatti
+ * già ritirati da un annullamento accanto allo stato precedente.
  */
 @Service
 public class ServizioVistaPratica {
@@ -63,7 +66,7 @@ public class ServizioVistaPratica {
      * @throws SecurityException se l'attore non può consultare la richiesta
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VistaPratica vista(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.verificaIdentita(attore);
         if (richiestaId == null) {
