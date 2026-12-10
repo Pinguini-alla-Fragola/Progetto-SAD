@@ -42,6 +42,8 @@ xattr -dr com.apple.quarantine /Applications/PICUS.app
 
 Quando esce una nuova versione, PICUS lo dice e apre il download del nuovo
 `.dmg`: si installa come la prima volta e chiede di nuovo «Apri comunque».
+Nell’app per Mac si entra con la password: le passkey richiederebbero
+l’account Apple Developer a pagamento.
 
 ### Linux
 
