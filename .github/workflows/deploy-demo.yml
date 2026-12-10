@@ -1,6 +1,9 @@
 # Su main gira solo richiedi. I job che usano gli script del VPS girano su ops/demo-vps.
 # Modificare questo file su main e integrarlo nel branch demo con allinea.
 # Modifiche indipendenti sui due branch possono causare un conflitto e fermare allinea.
+# Sul branch demo vanno solo file di esercizio (script, override Compose, proxy): il codice
+# dell'applicazione (src/, servizio-stato/src/, pom.xml) passa da main, altrimenti il collaudo
+# prova un codice che la CI di main non ha mai visto.
 name: Deploy demo VPS
 
 on:
@@ -46,6 +49,16 @@ jobs:
         shell: bash
         run: |
           repo="repos/$GITHUB_REPOSITORY"
+          # Segnala il codice applicativo presente solo sul branch demo (deriva da riportare su main).
+          if deriva=$(gh api "$repo/compare/main...ops/demo-vps" --jq '.files[].filename' \
+            | grep -E '^(src|servizio-stato/src)/|(^|/)pom\.xml$'); then
+            echo "::warning::ops/demo-vps contiene codice applicativo che main non ha. Riportalo su main: ogni merge su main può entrare in conflitto o rompere il collaudo."
+            {
+              printf 'Codice applicativo presente solo su `ops/demo-vps`:\n\n'
+              printf -- '- `%s`\n' $deriva
+              printf '\n'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
           main=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
           if ! release=$(gh api --method POST "$repo/merges" \
             -f base=ops/demo-vps -f head="$main" \
@@ -102,6 +115,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions: {}
+    # Una sola esecuzione resta in attesa di approvazione: quando ne arriva una nuova, quella
+    # in attesa viene annullata e non si può più approvare per errore uno SHA superato.
+    concurrency:
+      group: deploy-demo-vps
+      cancel-in-progress: false
     environment:
       name: demo-vps
       url: https://demo.picus.strawberrypenguin.it/

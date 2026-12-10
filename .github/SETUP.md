@@ -144,10 +144,18 @@ collauda il commit risultante e usa gli script di rilascio della demo.
 
 In **Settings → Environments → demo-vps** configura un revisore obbligatorio,
 consenti il deploy da `ops/demo-vps` e imposta le variabili `DEMO_VPS_HOST` e
-`DEMO_VPS_KNOWN_HOSTS` e il secret `DEMO_VPS_SSH_KEY`. Approva l'esecuzione più
-recente collaudata il cui SHA nel job **Pubblica sul VPS** coincide con la testa
-di `ops/demo-vps`. Le esecuzioni superate possono essere annullate da Actions
-mentre sono ancora in attesa di approvazione.
+`DEMO_VPS_KNOWN_HOSTS` e il secret `DEMO_VPS_SSH_KEY`. Il job **Pubblica sul
+VPS** ha un gruppo di concorrenza: resta in attesa di approvazione solo
+l'esecuzione più recente e GitHub annulla quella che aspettava, così non si
+può approvare uno SHA superato.
+
+Su `ops/demo-vps` vanno solo file di esercizio: script, override Compose e
+configurazione del proxy. Il codice dell'applicazione (`src/`,
+`servizio-stato/src/`, i `pom.xml`) arriva da `main`, dove lo prova la CI; una
+modifica presente solo sul branch demo può far fallire il collaudo o il merge
+automatico al primo merge su `main` che tocca gli stessi file. Il job di
+allineamento elenca nel riepilogo, con un avviso, i file applicativi che il
+branch demo ha in più rispetto a `main`: vanno riportati su `main`.
 [Guida operativa sul branch demo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/ops/demo-vps/docs/deploy-demo/README.md).
 
 In **Settings → Actions → General** mantenere il token di default in sola
