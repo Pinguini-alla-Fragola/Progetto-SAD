@@ -229,7 +229,9 @@ test('AC2 - la lettura dopo la nuova richiesta conta il nuovo contatto una volta
 
 // ------------------------------------------------------------------ AC3
 
-test('AC3 - riaprire scheda e dettaglio, cioè rileggere gli stessi dati, lascia invariato il numero', async t => {
+// L'apertura della scheda e del dettaglio non tocca il badge: la lettura dei dati è la stessa. Il passo con
+// la richiesta HTTP del dettaglio e della pagina è provato dal test Java ac3_consultareNonCambiaIlTotale.
+test('AC3 - rileggere gli stessi dati lascia invariati numero, visibilità e testo del badge', async t => {
     const { badge, attesa } = installaDocumento(t);
     const contatti = inAttesa('d', 2);
     serverFinto(t, { avvisi: avvisiDi(contatti), contatti });

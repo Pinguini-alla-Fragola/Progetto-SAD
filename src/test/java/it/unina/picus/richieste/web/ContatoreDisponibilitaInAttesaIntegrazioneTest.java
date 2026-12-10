@@ -275,7 +275,7 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
                 richiestaDelContatto.get(chiuso)).andExpect(status().isOk());
 
         assertTotale(optA, 1);
-        assertFalse("IN_ATTESA".equals(dati.esitoContatto(chiuso)), "il contatto chiuso non è più in attesa");
+        assertEquals("RITIRATO", dati.esitoContatto(chiuso), "l'annullamento ritira il contatto in attesa");
         come(optA).get("/api/contatti-disponibilita/{id}", chiuso)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rispondibile").value(false));
@@ -338,38 +338,69 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
                     .andExpect(jsonPath("$[?(@.contattoId == '" + contatto + "')]", hasSize(0)));
             assertTotale(estraneo, 0);
         }
-        come(banco).get("/api/contatti-disponibilita?ids={ids}", contatto).andExpect(status().is4xxClientError());
+        come(banco).get("/api/contatti-disponibilita?ids={ids}", contatto).andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("AC4 - un contatto è contato una sola volta, anche con più avvisi e con un secondo interpello")
-    void ac4_unContattoSiContaUnaSolaVolta() throws Exception {
+    @DisplayName("AC4 - un contatto con più avvisi è contato per contatto, non per avviso")
+    void ac4_unContattoConPiuAvvisiSiContaUnaSolaVolta() throws Exception {
+        UUID contatto = contattoPer(optA);
+        UUID richiesta = richiestaDelContatto.get(contatto);
+        contattoPer(optA);
+
+        assertEquals(1, avvisiDiDisponibilita(optA, contatto), "un solo avviso di richiesta per il contatto");
+        assertEquals(1, dati.avvisi(richiesta), "un solo avviso registrato su PostgreSQL per la pratica");
+        assertTotale(optA, 2);
+
+        ritira(contatto);
+        rispondi(come(optA), contatto, true).andExpect(status().isConflict());
+
+        assertEquals(3, dati.avvisi(richiesta), "richiesta, ritiro e risposta tardiva dello stesso contatto");
+        assertTotale(optA, 1);
+    }
+
+    @Test
+    @DisplayName("AC4 - con un contatto già in attesa un secondo interpello riceve 409 e non crea contatti")
+    void ac4_unSecondoInterpelloConUnContattoInAttesaEConflitto() throws Exception {
         UUID contatto = contattoPer(optA);
         UUID richiesta = richiestaDelContatto.get(contatto);
 
-        come(banco).post("/api/richieste/{id}/contatti",
-                        "{\"erogatoreId\": \"" + optA + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
-                .andExpect(status().isConflict());
+        for (UUID erogatore : List.of(optA, optB)) {
+            come(banco).post("/api/richieste/{id}/contatti",
+                            "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.codice").value("CONFLICT"))
+                    .andExpect(jsonPath("$.messaggio").value(containsString("ancora in attesa di risposta")));
+        }
 
-        assertEquals(1, dati.contatti(richiesta), "il secondo interpello non crea un altro contatto");
+        assertEquals(1, dati.contatti(richiesta), "gli interpelli respinti non creano contatti");
         assertEquals(1, dati.contattiInAttesa(richiesta));
         assertTotale(optA, 1);
+        assertTotale(optB, 0);
     }
 
     @Test
-    @DisplayName("AC4 - la risposta di una OPT non cambia il totale di un'altra OPT sulla stessa richiesta")
+    @DisplayName("AC4 - sulla stessa richiesta la risposta di una OPT non cambia il totale dell'altra")
     void ac4_laRispostaDiUnaOptNonCambiaIlTotaleDellAltra() throws Exception {
         UUID richiesta = inviaEPrendiInCarico(titolare);
+
         UUID perA = interpella(richiesta, optA);
-        UUID perB = interpella(richiesta, optB);
         assertTotale(optA, 1);
-        assertTotale(optB, 1);
+        assertTotale(optB, 0);
 
         rispondi(come(optA), perA, false).andExpect(status().isOk());
+        assertTotale(optA, 0);
+        assertTotale(optB, 0);
 
+        UUID perB = interpella(richiesta, optB);
         assertTotale(optA, 0);
         assertTotale(optB, 1);
-        assertEquals("IN_ATTESA", dati.esitoContatto(perB));
+
+        rispondi(come(optB), perB, true).andExpect(status().isOk());
+        assertTotale(optA, 0);
+        assertTotale(optB, 0);
+        assertEquals("NON_DISPONIBILE", dati.esitoContatto(perA));
+        assertEquals("DISPONIBILE", dati.esitoContatto(perB));
     }
 
     // ------------------------------------------------------------------ AC5
