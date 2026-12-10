@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -478,6 +479,43 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         rifiuta(richiestaId, null).andExpect(status().isOk());
 
         assertRifiutataPerLaTitolare(richiestaId);
+    }
+
+    @Test
+    @DisplayName("STATE-103 - i comandi della pratica dicono perché rifiuto e distanza non sono ancora possibili")
+    void comandiConIMotiviDeiBlocchi() throws Exception {
+        long misuraRemota = dati.misura("M03");
+        dati.abilitaADistanza(misuraRemota);
+        UUID locale = optErogatrice("OPT erogatrice locale", misuraRemota);
+        UUID centroPicus = centroPicus(misuraRemota);
+        UUID richiestaId = inviaEPrendiInCarico(misuraRemota);
+
+        come(banco).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"))
+                .andExpect(jsonPath("$.etichettaStato").value("Presa in carico"))
+                .andExpect(jsonPath("$.esito").value(false))
+                .andExpect(jsonPath("$.tappa").value(1))
+                .andExpect(jsonPath("$.azioni[?(@.azione == 'RIFIUTA')].motivoBlocco",
+                        contains("Valuta tutte le opzioni compatibili, comprese quelle a distanza, prima del rifiuto"
+                                + " definitivo.")))
+                .andExpect(jsonPath("$.bloccoInterpelloADistanza")
+                        .value("Si sblocca dopo aver sentito gli erogatori locali."));
+
+        rispondi(locale, interpella(richiestaId, locale, "STESSO_COMUNE"), false);
+        come(banco).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(jsonPath("$.bloccoInterpelloADistanza").doesNotExist());
+        rispondi(centroPicus, interpella(richiestaId, centroPicus, "CENTRO_PICUS_A_DISTANZA"), false);
+        come(banco).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(jsonPath("$.azioni[?(@.azione == 'RIFIUTA')].motivoBlocco", contains(nullValue())));
+
+        rifiuta(richiestaId, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.etichettaStato").value("Rifiutata"))
+                .andExpect(jsonPath("$.esito").value(true))
+                .andExpect(jsonPath("$.tappa").value(1));
+        come(titolare).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.azioni[*].azione", contains("ANNULLA")));
     }
 
     @Test
