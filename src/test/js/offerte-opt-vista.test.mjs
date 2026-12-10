@@ -20,6 +20,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 
@@ -42,11 +43,6 @@ class OpzioneFinta extends NodoFinto {
         this.textContent = testo;
         this.value = String(valore);
     }
-}
-
-/** Attende che le promesse avviate senza attesa (gestori di change) abbiano finito. */
-async function attendiCoda(giri = 10) {
-    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
 }
 
 /**
@@ -125,15 +121,7 @@ function installaAmbiente(t, { body, nodi, server }) {
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
     };
-    const precedenti = ['document', 'Option'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
-    Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
-    Object.defineProperty(globalThis, 'Option', { value: OpzioneFinta, configurable: true });
-    t.after(() => {
-        for (const [nome, descrittore] of precedenti) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { document: doc, Option: OpzioneFinta });
     t.mock.method(globalThis, 'fetch', server.fetch);
     // Elenchi e token sono memorizzati dai moduli condivisi: ogni test parte da una pagina nuova.
     dimenticaElenchi();
@@ -431,7 +419,7 @@ function interfacciaBanco(dom) {
         scegli: async valore => {
             select.value = valore;
             await select.dispatch('change');
-            await attendiCoda();
+            await attendiGiri();
         },
         consulta: () => form.dispatch('submit', { preventDefault() {} })
     };
@@ -515,15 +503,15 @@ test('lato Banco: una risposta tardiva non sostituisce l’offerta dell’organi
         'opt-a': [{ misuraId: 1, tramiteProfessionista: false }],
         'opt-b': [{ misuraId: 2, tramiteProfessionista: true }]
     } });
-    let rilascia;
-    server.trattieni.set('/api/catalogo/offerte-opt/opt-a', new Promise(resolve => { rilascia = resolve; }));
+    const { risposta: lettaTardi, consegna: rilascia } = rispostaInSospeso();
+    server.trattieni.set('/api/catalogo/offerte-opt/opt-a', lettaTardi);
     const ui = await preparaVistaBanco(t, server);
 
     ui.select.value = 'opt-a';
     await ui.select.dispatch('change');
     await ui.scegli('opt-b');
     rilascia();
-    await attendiCoda();
+    await attendiGiri();
 
     assert.deepEqual(ui.codiciVoci(), ['M02']);
     assert.equal(ui.esito.textContent, 'OPT Beta: 1 misura dichiarata.');
@@ -565,20 +553,10 @@ function aggiungiCorniceDashboard(body, area, sezione) {
 
 /** window, location e history minimi per la navigazione; il promemoria periodico non parte davvero. */
 function installaBrowser(t) {
-    const valori = {
+    sostituisciGlobali(t, {
         window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), scrollTo() {} },
         location: { hash: '' },
         history: { pushState() {} }
-    };
-    const precedenti = Object.keys(valori).map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
-    for (const [nome, valore] of Object.entries(valori)) {
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-    }
-    t.after(() => {
-        for (const [nome, descrittore] of precedenti) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
     t.mock.timers.enable({ apis: ['setInterval'] });
 }
@@ -589,7 +567,7 @@ async function avviaDashboardDi(t, dom, server, area, sezione) {
     installaBrowser(t);
     const { avviaDashboard } = await import('../../main/resources/static/js/avvio-dashboard.js');
     avviaDashboard();
-    await attendiCoda(20);
+    await attendiGiri(20);
     return doc;
 }
 
