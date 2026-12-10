@@ -217,9 +217,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android.apk"
 
-      # L'impronta va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito e abilita le passkey.
-      # Anche quella dell'APK di prova: aggiunta all'elenco di un ambiente di prova, permette di provare
-      # le passkey prima del rilascio.
+      # L'impronta della chiave del team va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito
+      # e abilita le passkey. L'APK di prova ha una chiave di debug nuova a ogni esecuzione: la sua impronta
+      # non serve per le passkey.
       - name: Mostra l'impronta del certificato
         working-directory: ${{ runner.temp }}/android
         run: |
