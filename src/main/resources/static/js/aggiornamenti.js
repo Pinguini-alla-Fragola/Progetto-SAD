@@ -116,7 +116,9 @@ class Aggiornamenti {
                 // Solo la prima lettura, che fa parte dell'apertura della pagina, e la rilettura chiesta con «Ricarica»
                 // sono attività di chi usa la pagina.
                 const automatica = !chiesta && !prima;
-                await (prima ?? iscrizione.aggiorna)({ chiesta, segnale, automatica, collegato: this.#collegato });
+                // Con {@code rilancia} la vista rilancia l'errore dopo averlo mostrato: così una lettura non riuscita si ripete
+                // al ritorno sulla scheda.
+                await (prima ?? iscrizione.aggiorna)({ chiesta, segnale, automatica, rilancia: true, collegato: this.#collegato });
                 iscrizione.fallita = false;
             } catch (causa) {
                 // Una lettura annullata da una più recente non è un errore: quella nuova porta i dati.

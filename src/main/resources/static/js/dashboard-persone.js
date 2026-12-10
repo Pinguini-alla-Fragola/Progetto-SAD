@@ -19,7 +19,7 @@ export function sezioniArea(area) {
         ['notifiche delle comunicazioni', avviaNotificheComunicazioni]];
     if (area === 'opt') {
         iscrivi('richieste', occasione => aggiornaRichieste(area, occasione),
-            { primaLettura: () => caricaRichieste(area) });
+            { primaLettura: ({ rilancia }) => caricaRichieste(area, { rilancia }) });
         sezioni.push(['offerte', () => initOfferteLatoOpt()], ['profilo', collegaProfiloOpt]);
     }
     sezioni.push(['scheda trimestrale', () => import('./scheda-trimestrale.js')

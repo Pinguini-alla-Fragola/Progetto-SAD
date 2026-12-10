@@ -232,9 +232,14 @@ export class AvvisiAnnullamento {
         return this.#pannello;
     }
 
-    /** Rilegge la pagina mostrata con gli stessi filtri. */
-    carica() {
-        return this.#elenco.carica();
+    /**
+     * Rilegge la pagina mostrata con gli stessi filtri.
+     *
+     * @param {{rilancia?: boolean}} [opzioni] con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi
+     *     chiama
+     */
+    carica({ rilancia = false } = {}) {
+        return this.#elenco.carica(false, { rilancia });
     }
 
     /**
@@ -406,6 +411,6 @@ export function caricaAvvisiAnnullamento(documento = globalThis.document) {
         documento
     });
     avvisi = vista;
-    iscrivi('notifiche', occasione => vista.aggiorna(occasione), { primaLettura: () => vista.carica() });
+    iscrivi('notifiche', occasione => vista.aggiorna(occasione), { primaLettura: ({ rilancia }) => vista.carica({ rilancia }) });
     return undefined;
 }

@@ -34,15 +34,17 @@ const ERRORE_AGGIORNAMENTO = 'Impossibile aggiornare i contatti. Ricarica la pag
 /**
  * Legge le richieste di disponibilità, o si unisce alla lettura in corso.
  *
- * @param {{automatica?: boolean}} [occasione] con {@code automatica} la lettura è una di quelle che la pagina fa da
- *     sola (#441); un evento del DOM vale come richiesta di chi usa la pagina
+ * @param {{automatica?: boolean, rilancia?: boolean}} [occasione] con {@code automatica} la lettura è una di quelle
+ *     che la pagina fa da sola (#441); un evento del DOM vale come richiesta di chi usa la pagina. Con
+ *     {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
  */
-export function caricaAvvisi({ automatica = false } = {}) {
+export async function caricaAvvisi({ automatica = false, rilancia = false } = {}) {
     const box = document.getElementById('assegnazioni');
     if (!box) return;
     aggiornamentoDisponibilita ??= aggiornaDisponibilita(box, { automatica: automatica === true })
         .finally(() => { aggiornamentoDisponibilita = null; });
-    return aggiornamentoDisponibilita;
+    const errore = await aggiornamentoDisponibilita;
+    if (errore && rilancia === true) throw errore;
 }
 
 /**
@@ -59,9 +61,9 @@ async function ricaricaDopoRisposta() {
  * Rilettura automatica (#441): una lettura in corso può essere partita prima del cambiamento, quindi si aspetta che
  * finisca e se ne fa una nuova.
  */
-async function rileggiAvvisi({ automatica = false } = {}) {
+async function rileggiAvvisi({ automatica = false, rilancia = false } = {}) {
     while (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
-    await caricaAvvisi({ automatica });
+    await caricaAvvisi({ automatica, rilancia });
 }
 
 /**
@@ -70,7 +72,7 @@ async function rileggiAvvisi({ automatica = false } = {}) {
  */
 export function avviaAggiornamentoDisponibilita() {
     if (document.getElementById('assegnazioni')) {
-        iscrivi(['contatti', 'notifiche'], rileggiAvvisi, { primaLettura: () => caricaAvvisi() });
+        iscrivi(['contatti', 'notifiche'], rileggiAvvisi, { primaLettura: ({ rilancia }) => caricaAvvisi({ rilancia }) });
     }
 }
 
@@ -257,6 +259,11 @@ function mostraContatti(box, contatti, comuni) {
     }
 }
 
+/**
+ * Legge e mostra le richieste di disponibilità.
+ *
+ * @returns {Promise<unknown>} l'errore della lettura, già mostrato, se non è riuscita; altrimenti nulla
+ */
 async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     const stato = document.getElementById('stato-disponibilita');
     const primaLettura = firmaDisponibilita == null;
@@ -286,6 +293,7 @@ async function aggiornaDisponibilita(box, { automatica = false } = {}) {
         const errore = primaLettura ? '' : ERRORE_AGGIORNAMENTO;
         if (stato.textContent !== errore) stato.textContent = errore;
         if (primaLettura) mostraErroreLista(box, causa, caricaAvvisi);
+        return causa;
     } finally {
         if (primaLettura) box.setAttribute('aria-busy', 'false');
     }

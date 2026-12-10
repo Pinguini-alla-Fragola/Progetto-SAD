@@ -424,9 +424,12 @@ export class ElencoPaginato {
      * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa si annulla e la sua risposta, o
      * il suo errore, si scarta. Una rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica}
      * arriva a {@code leggi} e a {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441).
-     * {@code primaDelRidisegno} si chiama quando la risposta è arrivata, subito prima di mostrarla.
+     * {@code primaDelRidisegno} si chiama quando la risposta è arrivata, subito prima di mostrarla. Con
+     * {@code rilancia} l'errore, dopo essere stato mostrato, torna a chi chiama: gli aggiornamenti automatici ripetono
+     * così la lettura al ritorno sulla scheda.
      */
-    async carica(fuocoRiepilogo = false, { rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
+    async carica(fuocoRiepilogo = false,
+        { rilettura = false, automatica = false, rilancia = false, primaDelRidisegno = null } = {}) {
         const lettura = this.letture.avvia();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
@@ -435,12 +438,16 @@ export class ElencoPaginato {
             primaDelRidisegno?.();
             this.mostra(risposta, fuocoRiepilogo, { automatica });
         } catch (causa) {
-            if (!lettura.attuale()) return;
-            if (rilettura) throw causa;
-            this.mostraProblema(causa);
+            if (lettura.attuale()) this.nonRiuscita(causa, { rilettura, rilancia });
         } finally {
             if (lettura.attuale()) this.contenitore.setAttribute('aria-busy', 'false');
         }
+    }
+
+    /** Una rilettura lascia l'elenco com'è, le altre letture mostrano il problema; l'errore torna se richiesto. */
+    nonRiuscita(causa, { rilettura, rilancia }) {
+        if (!rilettura) this.mostraProblema(causa);
+        if (rilettura || rilancia) throw causa;
     }
 
     /**

@@ -463,7 +463,7 @@ export function avviaComunicazioni(contenitore = document.getElementById('messag
     // Una comunicazione nuova, una conferma di lettura o un ritiro (#441): gli elenchi si rileggono da soli.
     // Il primo caricamento parte quando il server segue già la pagina, così all'apertura ogni elenco si legge una volta.
     iscrivi('comunicazioni', occasione => Promise.all(elenchi.map(voce => voce.aggiorna(occasione))), {
-        primaLettura: () => Promise.all(elenchi.map(voce => voce.carica()))
+        primaLettura: ({ rilancia }) => Promise.all(elenchi.map(voce => voce.carica(false, { rilancia })))
     });
     if (banco) {
         const form = document.getElementById('comunicazione');

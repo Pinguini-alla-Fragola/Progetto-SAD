@@ -334,14 +334,16 @@ export class CalendarioAppuntamenti {
     /**
      * Rilegge gli appuntamenti del mese mostrato.
      *
-     * @param {{automatica?: boolean}} [opzioni] con {@code automatica} la lettura segue un segnale del server
+     * @param {{automatica?: boolean, rilancia?: boolean}} [opzioni] con {@code automatica} la lettura segue un segnale
+     *     del server; con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
      */
-    async aggiorna({ automatica = false } = {}) {
+    async aggiorna({ automatica = false, rilancia } = {}) {
         const periodo = periodoDelMese(this.#scelto);
         const lettura = this.#letture.avvia();
         this.#inCorso = periodo;
         const tabella = this.#parte('giorni');
         tabella?.setAttribute('aria-busy', 'true');
+        let errore = null;
         try {
             const righe = await this.#leggi(PERCORSO + '?dal=' + periodo.dal + '&al=' + periodo.al,
                 { condividi: false, automatica, signal: lettura.signal });
@@ -353,15 +355,22 @@ export class CalendarioAppuntamenti {
             this.#esito('');
         } catch (causa) {
             if (!lettura.attuale()) return;
-            this.#nonLetto = true;
-            // L'avviso vale per il mese non letto; una sessione scaduta invece vale per tutti i mesi.
-            this.#fallito = causa?.stato === 401 ? null : periodo;
-            registraErrore('Calendario degli appuntamenti non disponibile', causa);
-            this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
+            this.#meseNonLetto(periodo, causa, rilancia);
+            errore = causa;
         } finally {
             if (lettura.attuale()) this.#fineLettura();
         }
         this.disegna();
+        if (errore && rilancia) throw errore;
+    }
+
+    /** L'avviso vale per il mese non letto; una sessione scaduta invece vale per tutti i mesi. */
+    #meseNonLetto(periodo, causa, rilancia) {
+        this.#nonLetto = true;
+        this.#fallito = causa?.stato === 401 ? null : periodo;
+        // Chi chiede di rilanciare l'errore lo registra da sé.
+        if (!rilancia) registraErrore('Calendario degli appuntamenti non disponibile', causa);
+        this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
     }
 
     #fineLettura() {
@@ -540,6 +549,6 @@ export function avviaCalendario(documento = document) {
     if (!radice) return;
     const calendario = new CalendarioAppuntamenti(radice);
     calendario.disegna();
-    iscrivi('richieste', ({ automatica }) => calendario.aggiorna({ automatica }),
-        { primaLettura: () => calendario.aggiorna() });
+    iscrivi('richieste', ({ automatica, rilancia }) => calendario.aggiorna({ automatica, rilancia }),
+        { primaLettura: true });
 }
