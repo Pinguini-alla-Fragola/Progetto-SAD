@@ -19,8 +19,10 @@ spring:
     resources:
       cache:
         # Senza una politica esplicita le risorse statiche ereditano "no-store" dagli header di sicurezza
-        # e vengono riscaricate per intero a ogni pagina. I moduli JS non hanno nomi con hash, quindi
-        # il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di usarli.
+        # e vengono riscaricate per intero a ogni pagina. Immagini, font e modello CSV non hanno la versione
+        # nel percorso, quindi il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di
+        # usarli. Moduli JS, fogli di stile e dati cartografici hanno una politica propria
+        # (ConfigurazioneRisorseStatiche).
         cachecontrol:
           no-cache: true
         use-last-modified: true
