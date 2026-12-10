@@ -21,7 +21,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
@@ -35,7 +34,6 @@ class AccessoBancoAmministrazioneTest {
 
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profiliOpt = mock(ProfiloOptRepository.class);
-    private final ProfiloOperatoreRepository profiliOperatore = mock(ProfiloOperatoreRepository.class);
     private final TokenAttivazioneRepository tokensAttivazione = mock(TokenAttivazioneRepository.class);
     private final TokenRecuperoPasswordRepository tokensRecupero = mock(TokenRecuperoPasswordRepository.class);
     private final AttivazioneUtenzaService attivazione = mock(AttivazioneUtenzaService.class);
@@ -45,7 +43,7 @@ class AccessoBancoAmministrazioneTest {
     private final RiferimentiCatalogo catalogo = mock(RiferimentiCatalogo.class);
 
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
-            accounts, profiliOpt, profiliOperatore, new AccountBloccati(accounts, tokensAttivazione, tokensRecupero),
+            accounts, profiliOpt, new AccountBloccati(accounts, tokensAttivazione, tokensRecupero),
             mock(PasskeyRepository.class), null, Clock.systemUTC());
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);

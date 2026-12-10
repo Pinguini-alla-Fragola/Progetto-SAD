@@ -23,7 +23,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
@@ -37,7 +36,7 @@ class RevocaAccountPasskeyTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
-            accounts, mock(ProfiloOptRepository.class), mock(ProfiloOperatoreRepository.class),
+            accounts, mock(ProfiloOptRepository.class),
             new AccountBloccati(accounts, mock(TokenAttivazioneRepository.class),
                     mock(TokenRecuperoPasswordRepository.class)), passkey,
             mock(ApplicationEventPublisher.class), Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC));

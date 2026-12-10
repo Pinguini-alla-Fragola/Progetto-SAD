@@ -37,7 +37,6 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -316,24 +315,21 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("La OPT revocata resta nell'elenco Account del Banco, con il suo identificativo e stato REVOCATO")
+    @DisplayName("La OPT revocata resta tra le organizzazioni del Banco, con il suo identificativo e stato REVOCATO")
     void optRevocataResta_nellElencoAccountDelBanco() throws Exception {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
+        // La scelta della OPT nelle offerte legge la rubrica: la dashboard non porta più l'elenco completo.
+        mvc.perform(get("/api/utenze/rubrica").param("ruolo", "OPT").param("dimensione", "100")
+                        .session(sessioneBanco))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + opt.id() + "')].stato").value("REVOCATO"));
         MvcResult pagina = mvc.perform(get("/banco/dashboard").session(sessioneBanco))
                 .andExpect(status().isOk())
                 .andReturn();
-
-        @SuppressWarnings("unchecked")
-        List<AccountAmministrativo> elenco =
-                (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("optElenco");
-        AccountAmministrativo voce = elenco.stream()
-                .filter(a -> a.id().equals(opt.id()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("OPT revocata assente dall'elenco Account"));
-        assertEquals("REVOCATO", voce.stato().name());
-        assertEquals(opt.email(), voce.email());
+        assertFalse(pagina.getModelAndView().getModel().containsKey("optElenco"),
+                "la dashboard non legge tutte le OPT");
     }
 
     @Test

@@ -27,7 +27,7 @@ class ProfiloOrganizzazioneTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profili = mock(ProfiloOptRepository.class);
     private final ServizioAmministrazioneUtenze servizio = new ServizioAmministrazioneUtenze(
-            accounts, profili, null, null, null, null, Clock.systemUTC());
+            accounts, profili, null, null, null, Clock.systemUTC());
 
     private static AccountJpa opt(boolean attiva) {
         AccountJpa account = AccountJpa.inAttesaDiAttivazione("ente@picus.test", "Organizzazione demo", RuoloUtente.OPT);
