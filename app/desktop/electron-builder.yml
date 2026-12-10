@@ -1,0 +1,58 @@
+# Installer dell'app desktop. Li costruisce il workflow «App desktop e mobile» (.github/workflows/app.yml).
+appId: it.unina.picus.app
+productName: PICUS
+copyright: Pinguini alla Fragola
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**/*
+  - pagine/**/*
+  - build/icon.png
+  - package.json
+npmRebuild: false
+# Gli aggiornamenti arrivano dalla release fissa «app-ultima»: electron-updater legge latest.yml da qui.
+publish:
+  provider: generic
+  url: https://github.com/Pinguini-alla-Fragola/Progetto-SAD/releases/download/app-ultima
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: PICUS
+  artifactName: PICUS-${version}-windows-${arch}.${ext}
+
+mac:
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  # Senza account Apple Developer: firma ad hoc. Senza firma del pacchetto, macOS dice che l'app
+  # scaricata è «danneggiata» e non offre «Apri comunque».
+  identity: "-"
+  # La firma ad hoc non ha un Team ID: Electron ha bisogno di questi permessi per caricare le sue librerie.
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+dmg:
+  artifactName: PICUS-${version}-mac-${arch}.${ext}
+
+linux:
+  category: Office
+  synopsis: PICUS, la piattaforma dei Pinguini alla Fragola
+  maintainer: Pinguini alla Fragola
+  executableName: picus
+  syncDesktopName: true
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+appImage:
+  artifactName: PICUS-${version}-linux-${arch}.${ext}
+deb:
+  artifactName: PICUS-${version}-linux-${arch}.${ext}

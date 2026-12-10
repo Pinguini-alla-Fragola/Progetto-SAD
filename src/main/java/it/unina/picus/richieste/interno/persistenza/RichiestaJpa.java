@@ -28,7 +28,7 @@ import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
  */
 @Entity
 @Table(name = "richieste")
-public class RichiestaJpa {
+class RichiestaJpa {
     @Id
     private UUID id;
     private UUID titolareId;

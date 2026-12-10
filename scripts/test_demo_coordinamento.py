@@ -213,7 +213,8 @@ class Prerequisiti(unittest.TestCase):
         self.assertIn("OK      Porta locale 8025", uscita.getvalue())
 
     def test_solo_avvio_rifiuta_una_porta_occupata_da_un_altro_progetto(self):
-        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", None]),
+        # In esercizio doctor legge anche le variabili della webapp (qui illeggibili: nessun controllo in più).
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", None, None]),
               mock.patch.object(doctor, "porta_libera", return_value=False), redirect_stdout(StringIO()) as uscita):
             self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(), solo_avvio=True), 1)
         self.assertIn("ERRORE  Porta locale 8080", uscita.getvalue())

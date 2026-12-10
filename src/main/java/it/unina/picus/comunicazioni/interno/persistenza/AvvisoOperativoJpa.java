@@ -15,7 +15,7 @@ import java.util.UUID;
 /** Avviso persistente destinato a un singolo account. */
 @Entity
 @Table(name = "comunicazioni_avvisi_operativi")
-public class AvvisoOperativoJpa {
+class AvvisoOperativoJpa {
     @Id
     private UUID id;
     private UUID richiestaId;

@@ -1,0 +1,551 @@
+name: App desktop e mobile
+
+# Installer delle app che aprono PICUS: app/desktop (Electron: Windows, macOS, Linux) e app/mobile
+# (Capacitor: Android, iOS). Le app caricano il sito, quindi un aggiornamento di PICUS non richiede
+# nuovi installer: servono solo quando cambia il codice in app/.
+#
+# - Pull request che tocca app/: costruisce tutto e lascia gli installer come artefatti da provare.
+# - Tag app-vX.Y.Z (numeri da 0 a 99): pubblica la release app-vX.Y.Z e aggiorna la release fissa
+#   «app-ultima», da cui le app installate controllano e scaricano gli aggiornamenti. Il canale si
+#   aggiorna una versione alla volta e mai all'indietro; ogni passo si può rieseguire sullo stesso tag.
+#   L'APK si firma con la chiave del team: secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD (vedi docs/app-desktop-e-mobile.md).
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/app.yml'
+  push:
+    tags: ['app-v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  versione:
+    name: Versione delle app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      versione: ${{ steps.versione.outputs.versione }}
+      rilascio: ${{ steps.versione.outputs.rilascio }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ricava la versione dal tag o da package.json
+        id: versione
+        shell: bash
+        env:
+          RIFERIMENTO: ${{ github.ref }}
+        run: |
+          if [[ "$RIFERIMENTO" == refs/tags/app-v* ]]; then
+            versione="${RIFERIMENTO#refs/tags/app-v}"
+            rilascio=true
+          else
+            versione="$(node -p "require('./app/desktop/package.json').version")"
+            rilascio=false
+          fi
+          # Android ricava il versionCode da X.Y.Z come X*10000 + Y*100 + Z.
+          if [[ ! "$versione" =~ ^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+            echo "::error::La versione deve essere X.Y.Z con numeri da 0 a 99 (tag app-vX.Y.Z)."
+            exit 1
+          fi
+          echo "versione=$versione" >> "$GITHUB_OUTPUT"
+          echo "rilascio=$rilascio" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    name: Desktop (${{ matrix.nome }})
+    needs: versione
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: Windows
+            os: windows-latest
+            destinazione: --win
+          - nome: macOS
+            os: macos-latest
+            destinazione: --mac
+          - nome: Linux
+            os: ubuntu-latest
+            destinazione: --linux
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/desktop
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Imposta la versione
+        run: npm version "$VERSIONE" --no-git-tag-version --allow-same-version
+
+      - name: Test
+        run: npm test
+
+      - name: Costruisci gli installer
+        env:
+          DESTINAZIONE: ${{ matrix.destinazione }}
+          # Nelle PR electron-builder salta la firma: quella ad hoc del Mac non usa segreti e serve
+          # anche qui, perché il controllo qui sotto verifichi l'app come nel rilascio.
+          CSC_FOR_PULL_REQUEST: 'true'
+        run: |
+          npm run prepara
+          npx electron-builder "$DESTINAZIONE" --publish never
+
+      # Un'app per Mac senza firma del pacchetto, una volta scaricata, per macOS è «danneggiata».
+      - name: Controlla la firma e l'avvio dell'app per Mac
+        if: runner.os == 'macOS'
+        run: |
+          for app in dist/mac-arm64/PICUS.app dist/mac/PICUS.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            firma="$(codesign --display --verbose=2 "$app" 2>&1)"
+            echo "$firma"
+            grep -qx 'Signature=adhoc' <<< "$firma"
+          done
+          # Con la firma ad hoc Electron deve poter caricare le sue librerie: l'app resta aperta.
+          dist/mac-arm64/PICUS.app/Contents/MacOS/PICUS &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo "::error::L'app per Mac si chiude subito dopo l'avvio."
+            exit 1
+          fi
+          kill "$pid"
+
+      - name: Conserva gli installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.nome }}
+          path: |
+            app/desktop/dist/PICUS-*
+            app/desktop/dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android
+    needs: versione
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/mobile
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+      RILASCIO: ${{ needs.versione.outputs.rilascio }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verifica il Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Configura Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Configura Java 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepara il progetto Android
+        run: |
+          npm ci
+          npm version "$VERSIONE" --no-git-tag-version --allow-same-version
+          npm run prepara
+          npx cap sync android
+
+      - name: Costruisci l'APK di prova
+        if: env.RILASCIO != 'true'
+        working-directory: app/mobile/android
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p "$RUNNER_TEMP/android"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android-prova.apk"
+
+      - name: Costruisci e firma l'APK
+        if: env.RILASCIO == 'true'
+        working-directory: app/mobile/android
+        env:
+          ARCHIVIO_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PICUS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PICUS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PICUS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$ARCHIVIO_BASE64" || -z "$PICUS_ANDROID_KEY_ALIAS" ]]; then
+            echo "::error::Mancano i secret della chiave Android: vedi docs/app-desktop-e-mobile.md."
+            exit 1
+          fi
+          export PICUS_ANDROID_KEYSTORE="$RUNNER_TEMP/picus-android.jks"
+          printf '%s' "$ARCHIVIO_BASE64" | base64 --decode > "$PICUS_ANDROID_KEYSTORE"
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$PICUS_ANDROID_KEYSTORE"
+          mkdir -p "$RUNNER_TEMP/android"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android.apk"
+
+      # L'impronta della chiave del team va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito
+      # e abilita le passkey. L'APK di prova ha una chiave di debug nuova a ogni esecuzione: la sua impronta
+      # non serve per le passkey.
+      - name: Mostra l'impronta del certificato
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          impronta="$("$apksigner" verify --print-certs ./*.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          formattata="$(echo "$impronta" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')"
+          echo "Impronta SHA-256 del certificato: $formattata"
+          echo "Impronta SHA-256 del certificato dell'APK: \`$formattata\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserva l'APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: ${{ runner.temp }}/android/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS (non firmata)
+    needs: versione
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/mobile
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Prepara il progetto iOS
+        run: |
+          npm ci
+          npm version "$VERSIONE" --no-git-tag-version --allow-same-version
+          npm run prepara
+          npx cap sync ios
+
+      # Senza firma: Sideloadly, AltStore o Xcode la firmano con l'Apple ID di chi la installa.
+      - name: Costruisci l'app non firmata
+        run: |
+          IFS=. read -r maggiore minore correzione <<< "$VERSIONE"
+          codice=$((10#$maggiore * 10000 + 10#$minore * 100 + 10#$correzione))
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derivati" \
+            MARKETING_VERSION="$VERSIONE" CURRENT_PROJECT_VERSION="$codice" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p "$RUNNER_TEMP/ios/Payload"
+          cp -R "$RUNNER_TEMP/derivati/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/ios/Payload/"
+          cd "$RUNNER_TEMP/ios"
+          zip -qry "PICUS-$VERSIONE-ios-non-firmata.ipa" Payload
+          rm -rf Payload
+
+      - name: Conserva l'IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios
+          path: ${{ runner.temp }}/ios/*.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Pubblica la release della versione
+    needs: [versione, desktop, android, ios]
+    if: needs.versione.outputs.rilascio == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Recupera gli installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/app
+          merge-multiple: true
+
+      # versione.json dice alle app (Mac e Android) quale file scaricare per la nuova versione.
+      - name: Scrivi versione.json
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys
+          versione = os.environ['VERSIONE']
+          schemi = {
+              'windows-x64': f'PICUS-{versione}-windows-*.exe',
+              'mac-arm64': f'PICUS-{versione}-mac-arm64.dmg',
+              'mac-x64': f'PICUS-{versione}-mac-x64.dmg',
+              'linux-x64-appimage': f'PICUS-{versione}-linux-*.AppImage',
+              'linux-x64-deb': f'PICUS-{versione}-linux-*.deb',
+              'android': f'PICUS-{versione}-android.apk',
+              'ios': f'PICUS-{versione}-ios-non-firmata.ipa',
+          }
+          file = {}
+          for chiave, schema in schemi.items():
+              trovati = glob.glob(schema)
+              if len(trovati) != 1:
+                  sys.exit(f'Atteso un solo file per {chiave} ({schema}), trovati: {trovati}')
+              file[chiave] = trovati[0]
+          with open('versione.json', 'w', encoding='utf-8') as uscita:
+              json.dump({'versione': versione, 'file': file}, uscita, indent=2)
+              uscita.write('\n')
+          PY
+          cat versione.json
+
+      # Rieseguibile sullo stesso tag: se la release esiste già, anche rimasta in bozza perché un
+      # tentativo si è interrotto, si ricaricano i file al loro posto e la si pubblica.
+      - name: Pubblica app-v${{ needs.versione.outputs.versione }}
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        env:
+          TAG: app-v${{ needs.versione.outputs.versione }}
+        run: |
+          trovate="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG) | .id' | wc -l)"
+          if (( trovate > 1 )); then
+            echo "::error::Ci sono $trovate release $TAG: lasciane una sola e riesegui il job."
+            exit 1
+          fi
+          if (( trovate == 0 )); then
+            gh release create "$TAG" ./* --verify-tag --latest=false \
+              --title "App PICUS $VERSIONE" \
+              --notes "Installer delle app PICUS $VERSIONE. Istruzioni: docs/app-desktop-e-mobile.md."
+          else
+            gh release upload "$TAG" ./* --clobber
+          fi
+          gh release edit "$TAG" --draft=false --latest=false
+
+      - name: Controlla che app-v${{ needs.versione.outputs.versione }} sia pubblicata
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        env:
+          TAG: app-v${{ needs.versione.outputs.versione }}
+        run: |
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG)' > "$RUNNER_TEMP/release.json"
+          python3 - "$RUNNER_TEMP/release.json" "$TAG" <<'PY'
+          import json, os, sys
+          righe = [riga for riga in open(sys.argv[1], encoding='utf-8') if riga.strip()]
+          if len(righe) != 1:
+              sys.exit(f'Attesa una release {sys.argv[2]}, trovate {len(righe)}.')
+          release = json.loads(righe[0])
+          caricati = {asset['name']: asset for asset in release['assets']}
+          errori = ['è ancora in bozza'] if release['draft'] else []
+          for nome in sorted(os.listdir('.')):
+              asset = caricati.get(nome)
+              if asset is None:
+                  errori.append(f'manca {nome}')
+              elif asset['state'] != 'uploaded' or asset['size'] != os.path.getsize(nome):
+                  errori.append(f'{nome} non è caricato per intero')
+          if errori:
+              sys.exit(f'{sys.argv[2]}: ' + '; '.join(errori))
+          PY
+
+  canale:
+    name: Aggiorna il canale app-ultima
+    needs: [versione, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    # Una promozione alla volta, anche fra tag diversi. Se ne arrivano altre mentre una è in corso,
+    # GitHub tiene in coda solo l'ultima: le versioni intermedie restano nelle loro release.
+    concurrency:
+      group: app-canale-ultima
+      cancel-in-progress: false
+    env:
+      VERSIONE: ${{ needs.versione.outputs.versione }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Recupera i file di app-v${{ needs.versione.outputs.versione }}
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: gh release download "app-v$VERSIONE" --dir nuova
+
+      # Un tag più vecchio che finisce dopo uno più nuovo non deve riportare indietro le app. Conta
+      # solo un app-ultima pubblicato: una bozza lasciata da un tentativo interrotto non l'ha vista
+      # nessuno. Se lo stato del canale non si legge, il job si ferma prima di scrivere.
+      - name: Confronta con la versione già sul canale
+        id: confronto
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          leggi() {
+            local file="$1" attesa
+            shift
+            for attesa in 0 15 45; do
+              sleep "$attesa"
+              if "$@" > "$file"; then
+                return 0
+              fi
+            done
+            echo "::error::Non riesco a leggere app-ultima: il canale non cambia. Riesegui il job più tardi."
+            exit 1
+          }
+          leggi canale.json gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "app-ultima") | {draft, file: [.assets[].name], manifesto: ([.assets[] | select(.name == "versione.json") | .id] | first)}'
+          trovate="$(jq -s 'length' canale.json)"
+          if (( trovate > 1 )); then
+            echo "::error::Ci sono $trovate release app-ultima: lasciane una sola e riesegui il job."
+            exit 1
+          fi
+          attuale=""
+          if [[ "$(jq -r '.draft' canale.json)" == false ]]; then
+            manifesto="$(jq -r '.manifesto // empty' canale.json)"
+            if [[ -n "$manifesto" ]]; then
+              leggi attuale.json gh api -H 'Accept: application/octet-stream' \
+                "repos/$GH_REPO/releases/assets/$manifesto"
+              # Conta solo un file con un unico documento JSON valido: se il parser si ferma a metà,
+              # quello che ha già scritto si scarta.
+              if ! attuale="$(jq -ers 'if length == 1 then (.[0].versione | strings) else empty end' \
+                  attuale.json 2> /dev/null)"; then
+                attuale=""
+              fi
+            fi
+            # Un canale pubblico senza versione valida non dice da quale versione partono le app:
+            # per esempio un caricamento interrotto di versione.json. Si ripristina a mano.
+            if [[ ! "$attuale" =~ ^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+              ultima="$(jq -r '.file[]' canale.json \
+                | sed -nE 's/^PICUS-([0-9]+\.[0-9]+\.[0-9]+)-.*/\1/p' | sort -V | tail -n 1)"
+              ultima="${ultima:-X.Y.Z}"
+              echo "::error::app-ultima è pubblica ma senza un versione.json valido: il canale non cambia. Controlla che app-ultima abbia tutti gli installer della $ultima, ripristina il manifesto con «gh release download app-v$ultima --pattern versione.json --dir ripristino» e «gh release upload app-ultima ripristino/versione.json --clobber», poi riesegui il job."
+              exit 1
+            fi
+          fi
+          aggiorna="$(python3 - "$attuale" "$VERSIONE" <<'PY'
+          import sys
+          attuale, nuova = sys.argv[1], sys.argv[2]
+          numeri = lambda v: tuple(int(parte) for parte in v.split('.'))
+          print('true' if not attuale or numeri(nuova) >= numeri(attuale) else 'false')
+          PY
+          )"
+          if [[ "$aggiorna" != true ]]; then
+            echo "::notice::app-ultima ha già la versione $attuale, più recente di $VERSIONE: il canale non cambia."
+          fi
+          echo "aggiorna=$aggiorna" >> "$GITHUB_OUTPUT"
+          echo "esiste=$([[ "$trovate" == 1 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      # I file restano al loro posto mentre si aggiornano: prima gli installer, poi gli indici che
+      # li nominano (latest*.yml, versione.json), infine si tolgono gli installer delle versioni precedenti.
+      - name: Aggiorna app-ultima con la versione ${{ needs.versione.outputs.versione }}
+        if: steps.confronto.outputs.aggiorna == 'true'
+        shell: bash
+        working-directory: ${{ runner.temp }}/nuova
+        env:
+          COMMIT: ${{ github.sha }}
+          ESISTE: ${{ steps.confronto.outputs.esiste }}
+        run: |
+          titolo="App PICUS, ultima versione ($VERSIONE)"
+          note="Installer delle app PICUS $VERSIONE. Le app installate si aggiornano da questa release."
+          if [[ "$ESISTE" != true ]]; then
+            gh release create app-ultima ./* --target "$COMMIT" --latest=false --title "$titolo" --notes "$note"
+            exit 0
+          fi
+          installer=()
+          indici=()
+          for file in *; do
+            case "$file" in
+              latest*.yml | versione.json) indici+=("$file") ;;
+              *) installer+=("$file") ;;
+            esac
+          done
+          gh release upload app-ultima "${installer[@]}" --clobber
+          gh release upload app-ultima "${indici[@]}" --clobber
+          gh release view app-ultima --json assets --jq '.assets[].name' | while read -r nome; do
+            if [[ ! -e "$nome" ]]; then
+              gh release delete-asset app-ultima "$nome" --yes
+            fi
+          done
+          gh release edit app-ultima --title "$titolo" --notes "$note" --draft=false --latest=false
+
+      # Le app leggono il canale senza accesso a GitHub: si controlla dall'indirizzo pubblico.
+      - name: Controlla che app-ultima sia pubblicata e leggibile dalle app
+        if: steps.confronto.outputs.aggiorna == 'true'
+        shell: bash
+        working-directory: ${{ runner.temp }}/nuova
+        run: |
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "app-ultima")' > "$RUNNER_TEMP/canale.json"
+          python3 - "$RUNNER_TEMP/canale.json" <<'PY'
+          import json, os, sys
+          righe = [riga for riga in open(sys.argv[1], encoding='utf-8') if riga.strip()]
+          if len(righe) != 1:
+              sys.exit(f'Attesa una release app-ultima, trovate {len(righe)}.')
+          release = json.loads(righe[0])
+          locali = set(os.listdir('.'))
+          caricati = {asset['name']: asset for asset in release['assets']}
+          errori = ['è ancora in bozza'] if release['draft'] else []
+          for nome in sorted(locali):
+              asset = caricati.get(nome)
+              if asset is None:
+                  errori.append(f'manca {nome}')
+              elif asset['state'] != 'uploaded' or asset['size'] != os.path.getsize(nome):
+                  errori.append(f'{nome} non è caricato per intero')
+          errori += [f'{nome} non è di questa versione' for nome in sorted(caricati.keys() - locali)]
+          if errori:
+              sys.exit('app-ultima: ' + '; '.join(errori))
+          PY
+          indirizzo="https://github.com/$GH_REPO/releases/download/app-ultima/versione.json"
+          for attesa in 0 10 30 60; do
+            sleep "$attesa"
+            if curl -fsSL "$indirizzo" -o "$RUNNER_TEMP/pubblico.json" \
+                && [[ "$(jq -ers 'if length == 1 then (.[0].versione | strings) else empty end' \
+                  "$RUNNER_TEMP/pubblico.json" 2> /dev/null)" == "$VERSIONE" ]]; then
+              exit 0
+            fi
+          done
+          echo "::error::$indirizzo non dà ancora la versione $VERSIONE alle app."
+          exit 1

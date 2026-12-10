@@ -211,11 +211,15 @@ lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
 quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
 `{"valido": false}`, senza dati dell'account.
 
-I link spediti prima di questo cambio portano ancora il token nella query
-string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
-dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
-configurare il proxy in modo che non registri la query string di `/attiva` e
-`/recupera`, oppure che ne mascheri il parametro `token`.
+## Avvisi dopo un cambio delle credenziali
+
+Quando a un account si aggiunge o si toglie una passkey, quando la password
+viene reimpostata con il link di recupero e quando il Banco cambia l'email di
+accesso di un account già attivato, il titolare riceve un'email di avviso; per
+il cambio di email va al vecchio indirizzo. L'avviso parte dopo il commit e
+non porta token né azioni da confermare: il pulsante apre solo la pagina di
+accesso. Se l'invio fallisce l'operazione resta valida e il log registra solo
+il tipo di avviso e la causa, senza indirizzo.
 
 ## Avvisi email delle comunicazioni
 
@@ -245,7 +249,8 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 
 | Richiesta | Chiave | Soglia | Proprietà |
 | --- | --- | --- | --- |
-| Login | email digitata | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Login | email digitata e indirizzo IP | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Login, da tutte le origini | email digitata | oltre 50 tentativi falliti in un'ora, attesa da 1 a 30 secondi che raddoppia a ogni tentativo | - |
 | Login, recupero e attivazione, in tutto | indirizzo IP | 60 ogni 5 minuti | `picus.utenze.ingressi.max-richieste` |
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
@@ -287,12 +292,15 @@ all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
 aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
 e un client non può dichiarare un indirizzo diverso dal proprio.
 
-Il limite del proxy sul corpo delle richieste deve essere almeno 32 KB per le
-POST delle passkey (`/api/auth/passkey/`, `/api/utenze/passkey/` e
-`/api/impostazioni/sblocco/passkey/`), così ogni
-corpo valido arriva all'applicazione: con nginx, per esempio, il valore
-predefinito di `client_max_body_size` (1 MB) basta. Oltre i 32 KB risponde
-l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
+L'applicazione limita il corpo di ogni richiesta che non sia un modulo HTML o
+un caricamento multipart, prima di leggerlo come JSON: 16 KB per accesso e link
+(`/login`, `/api/auth/`), 32 KB per le passkey (`/api/auth/passkey/`,
+`/api/utenze/passkey/` e `/api/impostazioni/sblocco/passkey/`), 256 KB per
+tutte le altre richieste. Oltre il limite risponde 413 con il corpo JSON comune
+degli errori. Il parser JSON ha comunque limiti propri (8 MB per documento).
+Il limite del proxy deve essere almeno 256 KB, così ogni corpo valido arriva
+all'applicazione: con nginx, per esempio, il valore predefinito di
+`client_max_body_size` (1 MB) basta per queste richieste. Se il proxy ha un
 limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
@@ -371,14 +379,24 @@ aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 ## Impostazioni del Banco protette
 
-Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
-(rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
-con la password delle impostazioni. La password non
-sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
-Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
-BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
-troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
-variabile vuota, la protezione è spenta e il log lo segnala.
+Le impostazioni del Banco (rettifiche, privacy dei dati, registro delle
+operazioni e passkey del Banco) si aprono solo dopo una conferma con la
+password delle impostazioni, `PICUS_IMPOSTAZIONI_PASSWORD`, obbligatoria in
+esercizio. La password non sta nel codice né nel database: all'avvio se ne
+tiene solo l'impronta BCrypt. Deve avere almeno 12 caratteri e al più 72 byte
+in UTF-8, il limite di BCrypt (una lettera accentata vale 2 byte); una
+password fatta solo di spazi, troppo corta o troppo lunga ferma l'avvio.
+
+Senza la variabile, o con la variabile vuota, PICUS non si avvia e il log
+spiega cosa impostare. Solo per sviluppo e demo si può spegnere la protezione
+in modo esplicito con `PICUS_IMPOSTAZIONI_PROTEZIONE=spenta`: i profili `demo`
+e `mailpit` lo fanno già quando la password manca, e l'avvio lo segnala nel
+log. Ogni altro valore diverso da `attiva` o `spenta` ferma l'avvio. Con la
+password impostata la protezione è sempre attiva.
+
+Ogni modulo dichiara quali dei propri percorsi sono impostazioni del Banco,
+nelle sue regole HTTP: un percorso aggiunto lì risponde con il codice
+`IMPOSTAZIONI_BLOCCATE` finché le impostazioni non sono sbloccate.
 
 Al posto della password delle impostazioni il Banco può confermare con una
 passkey del proprio account, con verifica dell'utente (impronta, volto o PIN
@@ -437,6 +455,21 @@ password (`PUT /api/utenze/passkey/{id}/etichetta`); aggiungerla o eliminarla
 richiede ancora la password. Le passkey di
 un account si eliminano alla revoca e al recupero della password; il cambio della
 password da una sessione aperta non le elimina (regole confermate dal PO).
+
+## App desktop e mobile
+
+Le app di [app/](../app/README.md) caricano questo sito: non hanno dati propri e seguono
+le stesse regole di accesso. Per collegare l'app Android al sito, così che
+possa usare le passkey, imposta `PICUS_APP_ANDROID_IMPRONTE` con l'impronta
+SHA-256 del certificato che firma l'APK (più impronte separate da virgole; il
+pacchetto è `it.unina.picus.app`, modificabile con
+`PICUS_APP_ANDROID_PACCHETTO`). PICUS pubblica allora
+`/.well-known/assetlinks.json` e accetta le passkey con l'origine
+`android:apk-key-hash:...` dell'app, sempre con lo stesso `rp-id` del sito.
+Senza la variabile il file è una lista vuota. Il file deve essere raggiungibile
+senza accesso né redirect: se davanti a PICUS c'è un proxy con un login, quel
+percorso va lasciato passare. Installazione, rilascio e chiave di firma sono in
+[App desktop e mobile](app-desktop-e-mobile.md).
 
 ## Registro delle operazioni
 

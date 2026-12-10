@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PICUS</string>
+    <string name="title_activity_main">PICUS</string>
+    <string name="package_name">it.unina.picus.app</string>
+    <string name="custom_url_scheme">it.unina.picus.app</string>
+    <string name="nuova_versione_titolo">È disponibile una nuova versione</string>
+    <string name="nuova_versione_testo">PICUS %1$s è pronta. Scaricala e aprila per installarla sopra quella attuale: l\'accesso e i dati restano.</string>
+    <string name="nuova_versione_scarica">Scarica</string>
+    <string name="nuova_versione_dopo">Più tardi</string>
+    <string name="scaricamento_avviato">Download di %1$s avviato</string>
+    <string name="scaricamento_senza_permesso">Per salvare il file nella cartella Download serve il permesso di accesso alla memoria.</string>
+    <string name="scaricamento_riprova">Permesso concesso: tocca di nuovo il file per scaricarlo.</string>
+    <string name="scaricamento_non_disponibile">Questo file non si può scaricare dall\'app.</string>
+</resources>

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.TransientDataAccessResourceException;
 
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
 
@@ -157,6 +158,10 @@ class RichiestaRecuperoPasswordTest {
                 throw new IllegalStateException("SMTP non disponibile");
             }
             inviate.add(emailDestinatario + "|" + nomeDestinatario + "|" + tokenInChiaro);
+        }
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            throw new AssertionError("la richiesta del link non invia avvisi di sicurezza");
         }
     }
 }

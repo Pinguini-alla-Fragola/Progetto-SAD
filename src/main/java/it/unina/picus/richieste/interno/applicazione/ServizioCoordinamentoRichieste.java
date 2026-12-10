@@ -43,7 +43,7 @@ import java.util.UUID;
 /** Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori. */
 @Service
 @Transactional(readOnly = true)
-public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
+class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final ProposteRepository proposte;

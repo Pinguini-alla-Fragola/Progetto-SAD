@@ -44,6 +44,14 @@ public interface NomiAccountApi {
     Map<UUID, RuoloUtente> ruoli(Set<UUID> accountIds);
 
     /**
+     * Legge in blocco nome visualizzato e ruolo degli account indicati, anche revocati, con una sola lettura.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return nome e ruolo per identificativo, senza voci per gli account sconosciuti
+     */
+    Map<UUID, NomeERuolo> nomiERuoli(Set<UUID> accountIds);
+
+    /**
      * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
      * distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
      *
@@ -62,4 +70,12 @@ public interface NomiAccountApi {
      * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, senza contare le maiuscole
      */
     record Nominativo(String nome, String riferimento, StatoUtenza stato, boolean omonimo) {}
+
+    /**
+     * Nome visualizzato e ruolo di un account.
+     *
+     * @param nome nome visualizzato
+     * @param ruolo ruolo dell'account
+     */
+    record NomeERuolo(String nome, RuoloUtente ruolo) {}
 }
