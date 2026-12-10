@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -35,6 +36,8 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
 
     private static final String ERRORE_GENERICO = "Credenziali non valide";
     private final JsonMapper json;
+    // Come nel form: i dettagli portano l'indirizzo della richiesta al limite dei tentativi.
+    private final WebAuthenticationDetailsSource dettagli = new WebAuthenticationDetailsSource();
 
     LoginJsonConfigurer(JsonMapper json) {
         this.json = json;
@@ -65,7 +68,10 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
             if (credenziali == null) {
                 throw new BadCredentialsException(ERRORE_GENERICO);
             }
-            return UsernamePasswordAuthenticationToken.unauthenticated(credenziali.email(), credenziali.password());
+            var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(
+                    credenziali.email(), credenziali.password());
+            richiesta.setDetails(dettagli.buildDetails(request));
+            return richiesta;
         } catch (IOException | JacksonException | InvalidMediaTypeException e) {
             throw new BadCredentialsException(ERRORE_GENERICO, e);
         }

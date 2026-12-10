@@ -24,6 +24,12 @@ spring:
         cachecontrol:
           no-cache: true
         use-last-modified: true
+  task:
+    scheduling:
+      # Più thread per i lavori periodici (@Scheduled): una lunga pulizia del registro o una ripresa degli
+      # annullamenti non ritardano il battito dei flussi SSE (aggiornamenti.battito) oltre il timeout dei proxy.
+      pool:
+        size: 4
   jpa:
     open-in-view: false
     hibernate:
@@ -114,8 +120,10 @@ picus:
     conservazione-dopo-revoca: P5Y
     impostazioni-banco:
       # Password delle impostazioni del Banco: almeno 12 caratteri e al più 72 byte UTF-8, mai nel repository.
-      # Senza la variabile le impostazioni si aprono senza conferma e l'avvio lo segnala nel log.
+      # Senza password l'avvio si ferma, salvo la scelta esplicita protezione=spenta (profili demo e mailpit).
       password: "${PICUS_IMPOSTAZIONI_PASSWORD:}"
+      # attiva: serve la password; spenta: impostazioni aperte senza conferma, solo per sviluppo e demo.
+      protezione: "${PICUS_IMPOSTAZIONI_PROTEZIONE:attiva}"
     passkey:
       # Tempo tra l'avvio e la conclusione di una registrazione o di un accesso con passkey.
       durata-sfida: PT5M
@@ -155,7 +163,8 @@ picus:
     # Da cambiare solo per usare un'istanza Photon propria.
     url: "${PICUS_LOCALIZZAZIONE_URL:https://photon.komoot.io/api}"
   mail:
-    from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
+    # Mittente delle email: in esercizio va impostato con un indirizzo del proprio dominio (SPF e DMARC).
+    from: "${PICUS_MAIL_FROM:noreply@localhost}"
     from-name: "${PICUS_MAIL_FROM_NAME:Piattaforma PICUS}"
   comunicazioni:
     avvisi-email:

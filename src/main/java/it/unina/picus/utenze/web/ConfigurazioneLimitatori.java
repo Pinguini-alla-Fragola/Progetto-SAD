@@ -9,12 +9,20 @@ import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilte
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+
+import it.unina.picus.shared.LimiteCorpo;
 
 import tools.jackson.databind.json.JsonMapper;
 
 /** Soglie dei limitatori delle richieste senza sessione: una istanza per ciascun uso, con valori propri. */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneLimitatori {
+
+    /** Byte ammessi nel corpo delle richieste passkey. */
+    static final int LIMITE_CORPO_PASSKEY = 32 * 1024;
 
     static final String RECUPERO_PASSWORD = "limitatoreRecuperoPassword";
     static final String USO_LINK_RECUPERO = "limitatoreUsoLinkRecupero";
@@ -141,12 +149,17 @@ class ConfigurazioneLimitatori {
         return registrazione;
     }
 
-    /** Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco. */
+    /**
+     * Corpo delle richieste passkey: la risposta del dispositivo, al massimo 16 KB di testo, più l'involucro JSON.
+     * Vale anche per l'accesso con passkey, oltre il limite comune delle richieste anonime.
+     */
     @Bean
-    FilterRegistrationBean<LimiteCorpoPasskeyFilter> limiteCorpoPasskeyFilter(JsonMapper json) {
-        FilterRegistrationBean<LimiteCorpoPasskeyFilter> registrazione =
-                new FilterRegistrationBean<>(new LimiteCorpoPasskeyFilter(json));
-        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 2);
-        return registrazione;
+    LimiteCorpo limiteCorpoPasskey() {
+        PathPatternRequestMatcher.Builder percorso = PathPatternRequestMatcher.withDefaults();
+        return new LimiteCorpo(new OrRequestMatcher(
+                percorso.matcher(HttpMethod.POST, "/api/auth/passkey/**"),
+                percorso.matcher(HttpMethod.POST, "/api/utenze/passkey/**"),
+                percorso.matcher(HttpMethod.PUT, "/api/utenze/passkey/**"),
+                percorso.matcher(HttpMethod.POST, "/api/impostazioni/sblocco/passkey/**")), LIMITE_CORPO_PASSKEY);
     }
 }

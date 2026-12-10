@@ -1,4 +1,4 @@
-package it.unina.picus.shared;
+package it.unina.picus.shared.operazioni;
 
 /** Gruppi in cui il registro delle operazioni raccoglie le operazioni tracciate, nell'ordine in cui si mostrano. */
 public enum GruppoOperazioni {

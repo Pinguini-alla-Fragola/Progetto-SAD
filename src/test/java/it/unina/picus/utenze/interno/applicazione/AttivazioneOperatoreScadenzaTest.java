@@ -77,6 +77,9 @@ class AttivazioneOperatoreScadenzaTest {
     private TokenAttivazioneRepository tokens;
 
     @Autowired
+    private AccountBloccati bloccati;
+
+    @Autowired
     private PasswordEncoder encoder;
 
     @Autowired
@@ -177,7 +180,7 @@ class AttivazioneOperatoreScadenzaTest {
 
     /** Copia del servizio con l'orologio fermo all'istante indicato e la durata di produzione. */
     private AttivazioneUtenzaService alle(Instant istante) {
-        return new AttivazioneUtenzaService(accounts, tokens, encoder, VALIDITA_LINK,
-                Clock.fixed(istante, ZoneOffset.UTC));
+        return new AttivazioneUtenzaService(accounts, bloccati, tokens, encoder, transazioni.getTransactionManager(),
+                VALIDITA_LINK, Clock.fixed(istante, ZoneOffset.UTC));
     }
 }

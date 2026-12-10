@@ -19,7 +19,7 @@ import jakarta.persistence.Version;
  */
 @Entity
 @Table(name = "monitoraggio_finestre_rettifica")
-public class FinestraRettificaJpa {
+class FinestraRettificaJpa {
 
     @Id
     @Enumerated(EnumType.STRING)

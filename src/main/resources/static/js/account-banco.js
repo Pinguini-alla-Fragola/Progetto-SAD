@@ -16,9 +16,31 @@ const OPERATORI = {
     INTERNO_BANCO: ['Operatore interno', 'Operatore interno del Banco'],
     ESTERNO_PAGATO_BANCO: ['Operatore esterno', 'Operatore esterno pagato dal Banco']
 };
-/** Attributi con cui il server scrive nell'elenco i conteggi per stato di tutti gli account, per pillole e panoramica. */
-const CONTEGGI_ACCOUNT = {
-    accountAttivo: 'ATTIVO', accountInAttesaDiAttivazione: 'IN_ATTESA_DI_ATTIVAZIONE', accountRevocato: 'REVOCATO'
+/** Messaggi delle azioni del dettaglio: in corso, riuscita e non riuscita. */
+const AZIONI = {
+    reinvio: {
+        conferma: () => ({ titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
+            azione: 'Invia' }),
+        inCorso: 'Invio del nuovo link di attivazione in corso…',
+        riuscita: dati => `Link inviato a ${dati.email || dati.nome}.`,
+        errore: 'Impossibile inviare il link. Riprova.',
+        percorso: 'reinvia-invito'
+    },
+    revoca: {
+        conferma: dati => ({ titolo: `Revocare l’accesso di ${dati.nome}?`,
+            testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.', azione: 'Revoca', pericolo: true }),
+        inCorso: 'Revoca dell’accesso in corso…',
+        riuscita: () => 'Accesso revocato.',
+        errore: 'Impossibile completare la revoca. Riprova.',
+        percorso: 'revoca'
+    },
+    riattivazione: {
+        conferma: confermaRiattivazione,
+        inCorso: 'Riattivazione dell’accesso in corso…',
+        riuscita: () => 'Accesso riattivato.',
+        errore: 'Impossibile riattivare l’account. Riprova.',
+        percorso: 'riattiva'
+    }
 };
 const ORA_DI_ROMA = { timeZone: 'Europe/Rome' };
 const GIORNO = new Intl.DateTimeFormat('it-IT', { ...ORA_DI_ROMA, day: 'numeric', month: 'short' });
@@ -29,6 +51,18 @@ const data = valore => {
     const istante = valore ? new Date(valore) : null;
     return istante && !Number.isNaN(istante.getTime()) ? istante : null;
 };
+/**
+ * @typedef {object} AccountBanco account come lo restituisce {@code GET /api/utenze/account}
+ * @property {string} id
+ * @property {string} nome
+ * @property {string} email
+ * @property {string} [riferimento] codice struttura di un'OPT, tipologia di un operatore
+ * @property {string} [comune]
+ * @property {'OPT' | 'OPERATORE'} ruolo
+ * @property {string} stato
+ * @property {string[]} [altriComuni]
+ * @property {boolean} [profiloConservato]
+ */
 const risorsa = dati => (dati.ruolo === 'OPERATORE' ? 'operatori' : 'opt');
 
 /** Ruolo in breve per la riga e per esteso per il dettaglio: un'OPT con il suo codice, un operatore con la tipologia. */
@@ -41,7 +75,7 @@ function ruolo(dati, esteso = false) {
  * Riquadro dello stato nel dettaglio: per un account da attivare dice quando è partito il link e fino a quando vale,
  * per uno revocato che cosa ritrova se viene riattivato.
  *
- * @param {Record<string, string>} dati attributi della riga
+ * @param {AccountBanco} dati account letto dal server
  * @param {Date} ora istante di riferimento
  * @returns {HTMLElement | null}
  */
@@ -62,14 +96,14 @@ export function riquadroStato(dati, ora = new Date()) {
 
 const ELENCO_COMUNI = new Intl.ListFormat('it', { type: 'conjunction' });
 
-/** Comuni in cui un operatore lavora oltre a quello del Banco, dal dato della riga separato da «|». */
-const altriComuni = dati => (dati.altriComuni ? dati.altriComuni.split('|').filter(Boolean) : []);
+/** Comuni in cui un operatore lavora oltre a quello del Banco. */
+const altriComuni = dati => (Array.isArray(dati.altriComuni) ? dati.altriComuni : []);
 
 /**
  * Comuni dell'account nel dettaglio: il comune del Banco e, per un operatore, gli altri in cui lavora, come «Napoli,
  * Casoria e Portici».
  *
- * @param {Record<string, string>} dati attributi della riga
+ * @param {AccountBanco} dati account letto dal server
  * @returns {string | undefined}
  */
 export function comuniAccount(dati) {
@@ -101,321 +135,295 @@ function bottone(testo, classe, azione, nomeIcona) {
     return nodo;
 }
 
-/** Legge pagina, dimensione e totale scritti dal server sull'elenco. */
-function paginaAccount(elenco, righe) {
-    const numero = (valore, predefinito) => Number.isFinite(Number(valore)) && valore !== '' && valore != null ? Number(valore) : predefinito;
-    return {
-        righe,
-        pagina: numero(elenco.dataset?.pagina, 0),
-        dimensione: numero(elenco.dataset?.dimensione, Math.max(righe.length, 1)),
-        totale: numero(elenco.dataset?.totale, righe.length)
-    };
-}
+
+/** Pagina dell'elenco Account dall'API del modulo utenze. */
+const leggiPaginaAccount = (parametri, opzioni) => api('/api/utenze/account?' + parametri, opzioni);
+
+const messaggioCausa = (causa, ripiego) => causa?.messaggioServer || causa?.message || ripiego;
 
 /**
- * Collega l'elenco Account del Banco: righe compatte che aprono il dettaglio in un pannello laterale, dove stanno le
- * azioni (rinvio del link, revoca, riattivazione, cambio email). Revoche, reinvii ed esiti restano allineati anche
- * quando una rilettura sostituisce le righe o arriva in ritardo.
- *
- * @param {HTMLElement | null} utenti elenco con le righe scritte dal server
- * @returns {() => Promise<void>} rilegge la pagina mostrata, per chi crea o importa account
+ * Elenco Account del Banco con il suo dettaglio. Tiene lo stato che deve sopravvivere alle riletture: l'account
+ * aperto, le azioni in corso, le revoche già confermate e l'ultimo esito di ogni account.
  */
-export function collegaElencoAccountBanco(
-    utenti,
-    {
-        conferma = confermaOperazione,
-        caricaHtmlDashboard = async (parametri = new URLSearchParams()) => {
-            const res = await fetch('/banco/dashboard/account?' + parametri, { headers: { Accept: 'text/html' } });
-            if (!res.ok || res.redirected) {
-                throw new Error('Impossibile aggiornare l’elenco account');
-            }
-            return res.text();
-        },
-        aggiornaOfferte = () => aggiornaOptOfferteBanco(),
-        adesso = () => new Date()
-    } = {}
-) {
-    if (!utenti) return async () => {};
+class VistaAccountBanco {
 
-    /** Account della pagina mostrata, per identificativo: dati della riga e il suo pulsante. */
-    let righe = new Map();
-    let idAperto = null;
-    let datiAperti = null;
-    let firmaAperta = '';
-    const revocheInCorso = new Set();
-    const revocheConfermate = new Set();
-    const reinviiInCorso = new Set();
-    const riattivazioniInCorso = new Set();
-    // Ultimo esito per account: sopravvive alle riletture che sostituiscono le righe.
-    const esitiAccount = new Map();
-    const inCorso = id => revocheInCorso.has(id) || reinviiInCorso.has(id) || riattivazioniInCorso.has(id);
+    /** Account della pagina mostrata, per identificativo: dati letti dal server e la loro riga. */
+    righe = new Map();
+    idAperto = null;
+    datiAperti = null;
+    firmaAperta = '';
+    /** Azione in corso per account: «reinvio», «revoca» o «riattivazione». */
+    azioniInCorso = new Map();
+    revocheConfermate = new Set();
+    /** Ultimo esito per account: sopravvive alle riletture che sostituiscono le righe. */
+    esitiAccount = new Map();
 
-    const ospite = utenti.closest?.('[role="tabpanel"]') ?? utenti.parentElement;
-    const dettaglio = new PannelloLaterale({
-        ospite, etichetta: 'Account', chiudi: 'Chiudi il dettaglio', onChiusura: () => dopoChiusura()
-    });
-    // Nodi che restano gli stessi a ogni aggiornamento del dettaglio: lo stato annunciato e il modulo dell'email.
-    const esitoDettaglio = el('p', null, 'account-esito');
-    esitoDettaglio.setAttribute('role', 'status');
-    const sezioneEmail = sezioneModificaEmail();
+    constructor(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso }) {
+        Object.assign(this, { utenti, conferma, leggiAccount, aggiornaOfferte, adesso });
+        const ospite = utenti.closest?.('[role="tabpanel"]') ?? utenti.parentElement;
+        this.dettaglio = new PannelloLaterale({
+            ospite, etichetta: 'Account', chiudi: 'Chiudi il dettaglio', onChiusura: () => this.dopoChiusura()
+        });
+        // Nodi che restano gli stessi a ogni aggiornamento del dettaglio: lo stato annunciato e il modulo dell'email.
+        this.esitoDettaglio = el('p', null, 'account-esito');
+        this.esitoDettaglio.setAttribute('role', 'status');
+        this.sezioneEmail = sezioneModificaEmail();
+        this.elenco = this.creaElenco();
+        this.moduloEmail = collegaModificaEmail(this.sezioneEmail, {
+            accountAperto: () => (this.idAperto ? this.datiAttuali(this.idAperto) : null),
+            conferma,
+            dopoCambio: (id, esito) => this.dopoCambioEmail(id, esito)
+        });
+    }
+
+    creaElenco() {
+        return new ElencoPaginato(this.utenti, {
+            leggi: async (parametri, { automatica = false } = {}) => {
+                const letta = await this.leggiAccount(parametri, { automatica });
+                const dati = letta.elementi ?? [];
+                return { ...letta, righe: dati.map(voce => this.costruisciRiga(voce)), dati };
+            },
+            // Righe e conteggi cambiano solo con la pagina mostrata: una risposta superata non li tocca.
+            primaDiMostrare: letta => this.mostraPagina(letta),
+            cercaEtichetta: 'Cerca account',
+            segnaposto: 'Nome, email, codice o comune',
+            filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: VOCI_STATO, pillole: true }],
+            nomi: ['account', 'account'],
+            vuoto: 'Nessun account registrato.'
+        });
+    }
+
+    /** Rilegge la pagina mostrata con la ricerca attuale, poi l'elenco delle OPT nelle offerte. */
+    aggiornaAccountBanco = async () => {
+        await this.elenco.carica();
+        await Promise.resolve(this.aggiornaOfferte?.()).catch(() => {});
+    };
+
+    inCorso(id) {
+        return this.azioniInCorso.has(id);
+    }
 
     /** Dati mostrati per un account: una revoca appena confermata vale anche contro una rilettura più vecchia. */
-    const datiAttuali = id => {
-        const dati = righe.get(id)?.dati ?? (id === idAperto ? datiAperti : null);
-        if (dati && revocheConfermate.has(id) && dati.stato !== 'REVOCATO') dati.stato = 'REVOCATO';
+    datiAttuali(id) {
+        const dati = this.righe.get(id)?.dati ?? (id === this.idAperto ? this.datiAperti : null);
+        if (dati && this.revocheConfermate.has(id) && dati.stato !== 'REVOCATO') dati.stato = 'REVOCATO';
         return dati;
-    };
+    }
 
-    const scriviEsito = (nodo, id) => {
-        const esito = esitiAccount.get(id);
-        nodo.dataset.esito = esito?.tipo ?? '';
-        nodo.textContent = esito?.testo ?? '';
-    };
+    mostraPagina({ righe: nodi, dati, perStato = {} }) {
+        const conFocus = document.activeElement;
+        const idConFocus = [...this.righe].find(([, voce]) => voce.riga.contains(conFocus))?.[0];
+        this.mostraConteggi(perStato);
+        this.righe = new Map(dati.map((voce, indice) => [voce.id, { dati: voce, riga: nodi[indice] }]));
+        for (const id of this.righe.keys()) this.aggiornaRiga(id);
+        this.pulsanteDi(this.idAperto)?.setAttribute('aria-current', 'true');
+        this.aggiornaDettaglio();
+        // Le righe vecchie escono dal documento subito dopo: il focus si controlla a pagina sostituita.
+        if (idConFocus) queueMicrotask(() => this.ripristinaFocus(conFocus, idConFocus));
+    }
 
-    const contenutoDettaglio = dati => {
-        const { id, stato } = dati;
-        const revocato = stato === 'REVOCATO';
-        const occupato = inCorso(id);
-        const corpo = [
-            fattiPannello([[dati.ruolo === 'OPT' ? 'building' : 'people', ruolo(dati, true)], ['pin', comuniAccount(dati)],
-                ['mail', dati.email]]),
-            riquadroStato(dati, adesso()),
-            dati.ruolo === 'OPT' ? datiPannello([['Referente', dati.referente], ['Telefono del referente', dati.referenteTelefono]])
-                : null,
-            datiPannello([['Creato da', dati.creatoDa], ['Creato il', data(dati.creatoIl) && GIORNO_ANNO.format(data(dati.creatoIl))]])
-        ];
-        if (!revocato) {
-            corpo.push(sezioneEmail, rigaAzione('Revoca l’accesso', 'L’account non potrà più entrare. Puoi riattivarlo dopo.',
-                Object.assign(bottone('Revoca', 'btn-ghost btn-ghost-danger btn-sm', () => revoca(id)), { disabled: occupato })));
-        }
-        corpo.push(esitoDettaglio);
-        const piede = [];
-        if (revocato) {
-            piede.push(Object.assign(bottone('Riattiva l’accesso', 'btn-primary', () => riattiva(id)), { disabled: occupato }));
-        } else if (stato === 'IN_ATTESA_DI_ATTIVAZIONE') {
-            piede.push(Object.assign(bottone('Rinvia il link di attivazione', 'btn-primary', () => reinvia(id), 'mail'),
-                { disabled: occupato }));
-        }
-        scriviEsito(esitoDettaglio, id);
-        return { titolo: dati.nome, corpo: corpo.filter(Boolean), piede };
-    };
-
-    /** Ridisegna il dettaglio aperto solo se è cambiato qualcosa: così il fuoco resta dov'è. */
-    const aggiornaDettaglio = () => {
-        if (!dettaglio.aperto || !idAperto) return;
-        const dati = datiAttuali(idAperto);
-        if (!dati) return;
-        datiAperti = dati;
-        scriviEsito(esitoDettaglio, idAperto);
-        const firma = JSON.stringify([dati, inCorso(idAperto)]);
-        if (firma === firmaAperta) return;
-        firmaAperta = firma;
-        dettaglio.aggiorna(contenutoDettaglio(dati));
-    };
-
-    const apriDettaglio = (id, pulsante) => {
-        const dati = datiAttuali(id);
-        if (!dati) return;
-        if (idAperto !== id) moduloEmail.chiudi();
-        idAperto = id;
-        datiAperti = dati;
-        firmaAperta = JSON.stringify([dati, inCorso(id)]);
-        dettaglio.apri({ ...contenutoDettaglio(dati), origine: pulsante });
-    };
+    /** Conteggi di tutti gli account accanto alle pillole, con il totale su «Tutti». */
+    mostraConteggi(perStato) {
+        const conteggi = Object.fromEntries(VOCI_STATO.map(([stato]) => [stato, Number(perStato[stato] ?? 0)]));
+        this.elenco.conteggiFiltro('stato', { ...conteggi, '': Object.values(conteggi).reduce((a, b) => a + b, 0) });
+    }
 
     /** Riga compatta di un account: pallino e testo dello stato, nome con l'email sotto, ruolo e comune. */
-    const costruisciRiga = dati => {
+    costruisciRiga(dati) {
         const riga = rigaCompatta({
             titolo: dati.nome, sotto: dati.email, fase: [ruolo(dati), comuneRiga(dati)].filter(Boolean).join(' · '),
             quando: STATI_ACCOUNT[dati.stato] ?? dati.stato, punto: PUNTI_STATO[dati.stato],
-            apri: pulsante => apriDettaglio(dati.id, pulsante)
+            apri: pulsante => this.apriDettaglio(dati.id, pulsante)
         });
-        // Gli stessi attributi delle righe del server: la rubrica di riserva li legge da qui.
-        Object.assign(riga.dataset, { id: dati.id, ruolo: dati.ruolo, nome: dati.nome, riferimento: dati.riferimento ?? '' });
+        riga.dataset.id = dati.id;
         return riga;
-    };
+    }
 
     /** Allinea pallino e stato della riga ai dati, per esempio subito dopo una revoca. */
-    const aggiornaRiga = id => {
-        const riga = righe.get(id)?.riga;
-        const dati = datiAttuali(id);
+    aggiornaRiga(id) {
+        const riga = this.righe.get(id)?.riga;
+        const dati = this.datiAttuali(id);
         if (!riga || !dati) return;
         const punto = riga.querySelector('.riga-punto');
         if (punto) punto.dataset.punto = PUNTI_STATO[dati.stato] ?? '';
         riga.dataset.stato = dati.stato;
         const stato = riga.querySelector('.riga-quando');
         if (stato) stato.textContent = STATI_ACCOUNT[dati.stato] ?? dati.stato;
-    };
-
-    const sincronizza = id => {
-        aggiornaRiga(id);
-        if (id === idAperto) aggiornaDettaglio();
-    };
-
-    const impostaEsito = (id, tipo, testo) => {
-        esitiAccount.set(id, { tipo, testo });
-        sincronizza(id);
-    };
-
-    // Una nuova azione toglie le conferme riuscite degli altri account: restano solo errori e operazioni in corso.
-    const avviaAzione = (id, testo) => {
-        for (const [altro, esito] of esitiAccount) {
-            if (altro !== id && esito.tipo === 'ok') esitiAccount.delete(altro);
-        }
-        impostaEsito(id, 'attesa', testo);
-    };
-
-    const pulsanteDi = id => righe.get(id)?.riga.querySelector('button') ?? null;
-    // Restano al loro posto quando cambiano le righe: la ricerca, se è visibile, altrimenti il titolo dell'elenco.
-    const controlloStabile = () => (elenco.strumenti.hidden ? null : elenco.ricerca)
-        ?? document.getElementById('account-titolo');
-
-    function dopoChiusura() {
-        const pulsante = pulsanteDi(idAperto);
-        pulsante?.removeAttribute('aria-current');
-        idAperto = null;
-        datiAperti = null;
-        moduloEmail.chiudi();
-        const attivo = document.activeElement;
-        if (!attivo || attivo === document.body || dettaglio.elemento?.contains?.(attivo)) (pulsante ?? controlloStabile())?.focus();
     }
 
-    // Le righe del server portano solo i dati: vanno lette prima che l'elenco prenda il contenitore.
-    const datiIniziali = Array.from(utenti.children, riga => ({ ...riga.dataset }));
-    const elenco = new ElencoPaginato(utenti, {
-        leggi: async parametri => {
-            const html = await caricaHtmlDashboard(parametri);
-            const nuovoElenco = new DOMParser().parseFromString(html, 'text/html').getElementById('account');
-            if (!nuovoElenco) throw new Error('Impossibile aggiornare l’elenco account');
-            const dati = Array.from(nuovoElenco.children, riga => ({ ...riga.dataset }));
-            const conteggi = Object.fromEntries(Object.keys(CONTEGGI_ACCOUNT)
-                .filter(chiave => nuovoElenco.dataset[chiave] != null)
-                .map(chiave => [chiave, nuovoElenco.dataset[chiave]]));
-            return { ...paginaAccount(nuovoElenco, dati.map(costruisciRiga)), dati, conteggi };
-        },
-        // Righe e conteggi cambiano solo con la pagina mostrata: una risposta superata non li tocca.
-        primaDiMostrare: ({ righe: nodi, dati, conteggi = {} }) => {
-            const conFocus = document.activeElement;
-            const idConFocus = [...righe].find(([, voce]) => voce.riga.contains(conFocus))?.[0];
-            Object.assign(utenti.dataset, conteggi);
-            mostraConteggi();
-            righe = new Map(dati.map((voce, indice) => [voce.id, { dati: voce, riga: nodi[indice] }]));
-            for (const id of righe.keys()) aggiornaRiga(id);
-            pulsanteDi(idAperto)?.setAttribute('aria-current', 'true');
-            aggiornaDettaglio();
-            // Le righe vecchie escono dal documento subito dopo: il focus si controlla a pagina sostituita.
-            if (idConFocus) queueMicrotask(() => ripristinaFocus(conFocus, idConFocus));
-        },
-        cercaEtichetta: 'Cerca account',
-        segnaposto: 'Nome, email, codice o comune',
-        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: VOCI_STATO, pillole: true }],
-        nomi: ['account', 'account'],
-        vuoto: 'Nessun account registrato.'
-    });
+    pulsanteDi(id) {
+        return this.righe.get(id)?.riga.querySelector('button') ?? null;
+    }
 
-    /** Conteggi di tutti gli account accanto alle pillole, con il totale su «Tutti». */
-    function mostraConteggi() {
-        const perStato = Object.fromEntries(Object.entries(CONTEGGI_ACCOUNT)
-            .map(([chiave, stato]) => [stato, Number(utenti.dataset[chiave] ?? 0)]));
-        elenco.conteggiFiltro('stato', { ...perStato, '': Object.values(perStato).reduce((a, b) => a + b, 0) });
+    /** Resta al suo posto quando cambiano le righe: la ricerca, se è visibile, altrimenti il titolo dell'elenco. */
+    controlloStabile() {
+        return (this.elenco.strumenti.hidden ? null : this.elenco.ricerca) ?? document.getElementById('account-titolo');
     }
 
     // Agisce solo se la pagina nuova ha tolto dal documento l'elemento che aveva il focus: il focus passa alla stessa
     // riga ricaricata o, se la ricerca o un filtro la escludono, a un controllo stabile. Un focus spostato altrove resta.
-    const ripristinaFocus = (elemento, id) => {
+    ripristinaFocus(elemento, id) {
         const attivo = document.activeElement;
         const perso = !attivo || attivo === document.body || attivo === elemento;
-        if (!perso || utenti.contains(elemento)) return;
-        (pulsanteDi(id) ?? controlloStabile())?.focus();
-    };
+        if (!perso || this.utenti.contains(elemento)) return;
+        (this.pulsanteDi(id) ?? this.controlloStabile())?.focus();
+    }
 
-    /** Rilegge la pagina mostrata con la ricerca attuale, poi l'elenco delle OPT nelle offerte. */
-    const aggiornaAccountBanco = async () => {
-        await elenco.carica();
-        await Promise.resolve(aggiornaOfferte?.()).catch(() => {});
-    };
+    scriviEsito(nodo, id) {
+        const esito = this.esitiAccount.get(id);
+        nodo.dataset.esito = esito?.tipo ?? '';
+        nodo.textContent = esito?.testo ?? '';
+    }
 
-    const messaggioCausa = (causa, ripiego) => causa?.messaggioServer || causa?.message || ripiego;
+    contenutoDettaglio(dati) {
+        const { id, stato } = dati;
+        const revocato = stato === 'REVOCATO';
+        const corpo = [
+            fattiPannello([[dati.ruolo === 'OPT' ? 'building' : 'people', ruolo(dati, true)], ['pin', comuniAccount(dati)],
+                ['mail', dati.email]]),
+            riquadroStato(dati, this.adesso()),
+            dati.ruolo === 'OPT' ? datiPannello([['Referente', dati.referente], ['Telefono del referente', dati.referenteTelefono]])
+                : null,
+            datiPannello([['Creato da', dati.creatoDa], ['Creato il', data(dati.creatoIl) && GIORNO_ANNO.format(data(dati.creatoIl))]])
+        ];
+        if (!revocato) {
+            corpo.push(this.sezioneEmail, rigaAzione('Revoca l’accesso', 'L’account non potrà più entrare. Puoi riattivarlo dopo.',
+                this.pulsanteAzione('Revoca', 'btn-ghost btn-ghost-danger btn-sm', id, 'revoca')));
+        }
+        corpo.push(this.esitoDettaglio);
+        const piede = [];
+        if (revocato) {
+            piede.push(this.pulsanteAzione('Riattiva l’accesso', 'btn-primary', id, 'riattivazione'));
+        } else if (stato === 'IN_ATTESA_DI_ATTIVAZIONE') {
+            piede.push(this.pulsanteAzione('Rinvia il link di attivazione', 'btn-primary', id, 'reinvio', 'mail'));
+        }
+        this.scriviEsito(this.esitoDettaglio, id);
+        return { titolo: dati.nome, corpo: corpo.filter(Boolean), piede };
+    }
 
-    const reinvia = async id => {
-        const dati = datiAttuali(id);
-        if (!dati || inCorso(id) || revocheConfermate.has(id)) return;
-        if (!await conferma({ titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
-            azione: 'Invia' })) return;
-        if (inCorso(id)) return;
-        reinviiInCorso.add(id);
-        avviaAzione(id, 'Invio del nuovo link di attivazione in corso…');
+    pulsanteAzione(testo, classe, id, tipo, nomeIcona) {
+        return Object.assign(bottone(testo, classe, () => this.esegui(id, tipo), nomeIcona), { disabled: this.inCorso(id) });
+    }
+
+    /** Ridisegna il dettaglio aperto solo se è cambiato qualcosa: così il focus resta dov'è. */
+    aggiornaDettaglio() {
+        if (!this.dettaglio.aperto || !this.idAperto) return;
+        const dati = this.datiAttuali(this.idAperto);
+        if (!dati) return;
+        this.datiAperti = dati;
+        this.scriviEsito(this.esitoDettaglio, this.idAperto);
+        const firma = JSON.stringify([dati, this.inCorso(this.idAperto)]);
+        if (firma === this.firmaAperta) return;
+        this.firmaAperta = firma;
+        this.dettaglio.aggiorna(this.contenutoDettaglio(dati));
+    }
+
+    apriDettaglio(id, pulsante) {
+        const dati = this.datiAttuali(id);
+        if (!dati) return;
+        if (this.idAperto !== id) this.moduloEmail.chiudi();
+        this.idAperto = id;
+        this.datiAperti = dati;
+        this.firmaAperta = JSON.stringify([dati, this.inCorso(id)]);
+        this.dettaglio.apri({ ...this.contenutoDettaglio(dati), origine: pulsante });
+    }
+
+    dopoChiusura() {
+        const pulsante = this.pulsanteDi(this.idAperto);
+        pulsante?.removeAttribute('aria-current');
+        this.idAperto = null;
+        this.datiAperti = null;
+        this.moduloEmail.chiudi();
+        const attivo = document.activeElement;
+        if (!attivo || attivo === document.body || this.dettaglio.elemento?.contains?.(attivo)) {
+            (pulsante ?? this.controlloStabile())?.focus();
+        }
+    }
+
+    sincronizza(id) {
+        this.aggiornaRiga(id);
+        if (id === this.idAperto) this.aggiornaDettaglio();
+    }
+
+    impostaEsito(id, tipo, testo) {
+        this.esitiAccount.set(id, { tipo, testo });
+        this.sincronizza(id);
+    }
+
+    // Una nuova azione toglie le conferme riuscite degli altri account: restano solo errori e operazioni in corso.
+    avviaAzione(id, tipo) {
+        for (const [altro, esito] of this.esitiAccount) {
+            if (altro !== id && esito.tipo === 'ok') this.esitiAccount.delete(altro);
+        }
+        this.azioniInCorso.set(id, tipo);
+        this.impostaEsito(id, 'attesa', AZIONI[tipo].inCorso);
+    }
+
+    /**
+     * Rinvio del link, revoca o riattivazione di un account, dopo la conferma. Un account già revocato accetta solo
+     * la riattivazione; pagina e conteggi si rileggono in sottofondo, e con un filtro per stato la riga può uscirne.
+     */
+    async esegui(id, tipo) {
+        const azione = AZIONI[tipo];
+        const bloccata = () => this.inCorso(id) || (tipo !== 'riattivazione' && this.revocheConfermate.has(id));
+        const dati = this.datiAttuali(id);
+        if (!dati || bloccata()) return;
+        if (!await this.conferma(azione.conferma(dati)) || bloccata()) return;
+        this.avviaAzione(id, tipo);
         try {
-            const risultato = await api(`/api/${risorsa(dati)}/${encodeURIComponent(id)}/reinvia-invito`, { method: 'POST' });
-            reinviiInCorso.delete(id);
-            impostaEsito(id, 'ok', risultato?.messaggio || `Link inviato a ${dati.email || dati.nome}.`);
-            // La rilettura porta la data del nuovo link e la sua scadenza.
-            void aggiornaAccountBanco();
+            const esito = await api(`/api/${risorsa(dati)}/${encodeURIComponent(id)}/${azione.percorso}`, { method: 'POST' });
+            this.azioniInCorso.delete(id);
+            const tono = this.registraRiuscita(id, tipo, esito);
+            this.impostaEsito(id, tono, esito?.messaggio || azione.riuscita(dati));
+            void this.aggiornaAccountBanco();
         } catch (causa) {
-            reinviiInCorso.delete(id);
-            impostaEsito(id, 'errore', messaggioCausa(causa, 'Impossibile inviare il link. Riprova.'));
+            this.azioniInCorso.delete(id);
+            this.impostaEsito(id, 'errore', messaggioCausa(causa, azione.errore));
         }
-    };
+    }
 
-    const revoca = async id => {
-        const dati = datiAttuali(id);
-        if (!dati || inCorso(id) || revocheConfermate.has(id)) return;
-        if (!await conferma({ titolo: `Revocare l’accesso di ${dati.nome}?`,
-            testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.', azione: 'Revoca', pericolo: true
-        })) return;
-        if (inCorso(id) || revocheConfermate.has(id)) return;
-        revocheInCorso.add(id);
-        avviaAzione(id, 'Revoca dell’accesso in corso…');
-        try {
-            const risultato = await api(`/api/${risorsa(dati)}/${encodeURIComponent(id)}/revoca`, { method: 'POST' });
-            revocheInCorso.delete(id);
-            revocheConfermate.add(id);
-            impostaEsito(id, 'ok', risultato?.messaggio || 'Accesso revocato.');
-            // Pagina e conteggi si rileggono in sottofondo: con un filtro per stato la riga può uscirne.
-            void aggiornaAccountBanco();
-        } catch (causa) {
-            revocheInCorso.delete(id);
-            impostaEsito(id, 'errore', messaggioCausa(causa, 'Impossibile completare la revoca. Riprova.'));
+    /** Applica ai dati mostrati l'esito di un'azione riuscita e dice con che tono annunciarlo. */
+    registraRiuscita(id, tipo, esito) {
+        if (tipo === 'revoca') this.revocheConfermate.add(id);
+        if (tipo !== 'riattivazione') return 'ok';
+        this.revocheConfermate.delete(id);
+        const attuali = this.datiAttuali(id);
+        if (attuali && esito?.stato) {
+            attuali.stato = esito.stato;
+            delete attuali.conservatoFino;
+            delete attuali.profiloConservato;
         }
-    };
+        return esito?.erroreInvio ? 'errore' : 'ok';
+    }
 
-    const riattiva = async id => {
-        const dati = datiAttuali(id);
-        if (!dati || inCorso(id)) return;
-        if (!await conferma(confermaRiattivazione(dati))) return;
-        if (inCorso(id)) return;
-        riattivazioniInCorso.add(id);
-        avviaAzione(id, 'Riattivazione dell’accesso in corso…');
-        try {
-            const esito = await api(`/api/${risorsa(dati)}/${encodeURIComponent(id)}/riattiva`, { method: 'POST' });
-            riattivazioniInCorso.delete(id);
-            revocheConfermate.delete(id);
-            const attuali = datiAttuali(id);
-            if (attuali && esito?.stato) {
-                attuali.stato = esito.stato;
-                delete attuali.conservatoFino;
-                delete attuali.profiloConservato;
-            }
-            impostaEsito(id, esito?.erroreInvio ? 'errore' : 'ok', esito?.messaggio || 'Accesso riattivato.');
-            void aggiornaAccountBanco();
-        } catch (causa) {
-            riattivazioniInCorso.delete(id);
-            impostaEsito(id, 'errore', messaggioCausa(causa, 'Impossibile riattivare l’account. Riprova.'));
-        }
-    };
+    dopoCambioEmail(id, esito) {
+        const dati = this.datiAttuali(id);
+        if (dati && esito?.email) dati.email = esito.email;
+        this.impostaEsito(id, esito?.erroreInvio ? 'errore' : 'ok', esito?.messaggio || 'Email di accesso aggiornata.');
+        void this.aggiornaAccountBanco();
+    }
+}
 
-    const moduloEmail = collegaModificaEmail(sezioneEmail, {
-        accountAperto: () => (idAperto ? datiAttuali(idAperto) : null),
-        conferma,
-        dopoCambio: (id, esito) => {
-            const dati = datiAttuali(id);
-            if (dati && esito?.email) dati.email = esito.email;
-            impostaEsito(id, esito?.erroreInvio ? 'errore' : 'ok', esito?.messaggio || 'Email di accesso aggiornata.');
-            void aggiornaAccountBanco();
-        }
-    });
-
-    // La prima pagina arriva già nel documento: le righe del server diventano righe compatte senza chiederla di nuovo.
-    elenco.mostra({ ...paginaAccount(utenti, datiIniziali.map(costruisciRiga)), dati: datiIniziali });
-    return aggiornaAccountBanco;
+/**
+ * Collega l'elenco Account del Banco: righe compatte che aprono il dettaglio in un pannello laterale, dove stanno le
+ * azioni (rinvio del link, revoca, riattivazione, cambio email). Le pagine arrivano da {@code GET /api/utenze/account},
+ * la prima subito. Revoche, reinvii ed esiti restano allineati anche quando una rilettura sostituisce le righe o
+ * arriva in ritardo.
+ *
+ * @param {HTMLElement | null} utenti contenitore dell'elenco
+ * @returns {() => Promise<void>} rilegge la pagina mostrata, per chi crea o importa account
+ */
+export function collegaElencoAccountBanco(
+    utenti,
+    {
+        conferma = confermaOperazione,
+        leggiAccount = leggiPaginaAccount,
+        aggiornaOfferte = () => aggiornaOptOfferteBanco(),
+        adesso = () => new Date()
+    } = {}
+) {
+    if (!utenti) return async () => {};
+    const vista = new VistaAccountBanco(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso });
+    void vista.elenco.carica();
+    return vista.aggiornaAccountBanco;
 }

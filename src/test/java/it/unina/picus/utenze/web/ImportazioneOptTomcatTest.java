@@ -264,9 +264,9 @@ class ImportazioneOptTomcatTest {
         }
         assertThat(tentativi.poll(3, SECONDS)).isNull();
         assertThat(jdbc.queryForObject("""
-                select tentativi from utenze_inviti_importazione_opt
-                 where disponibile_dal is null and account_id = (select id from utenze_account where email = ?)
-                """, Integer.class, email)).isEqualTo(5);
+                select count(*) from utenze_inviti_importazione_opt
+                 where account_id = (select id from utenze_account where email = ?)
+                """, Integer.class, email)).as("l'ultimo tentativo toglie la riga dalla coda").isZero();
     }
 
     @Test

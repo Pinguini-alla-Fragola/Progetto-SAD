@@ -35,7 +35,7 @@ import java.util.HashMap;
 
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
 @Repository
-public class RichiestaRepositoryJpa implements RichiestaRepository {
+class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
     private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =

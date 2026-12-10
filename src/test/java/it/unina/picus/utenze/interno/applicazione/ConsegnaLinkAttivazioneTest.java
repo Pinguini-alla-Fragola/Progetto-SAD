@@ -70,5 +70,9 @@ class ConsegnaLinkAttivazioneTest {
         public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
             throw new AssertionError("la consegna dell'attivazione non invia link di recupero");
         }
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            throw new AssertionError("la consegna dell'attivazione non invia avvisi di sicurezza");
+        }
     }
 }

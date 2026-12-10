@@ -24,7 +24,7 @@ import java.util.UUID;
 /** Combina offerta OPT e profili personali attraverso i confini pubblici dei moduli. */
 @Service
 @Transactional(readOnly = true)
-public class ServizioRicercaErogatori implements RicercaErogatoriApi {
+class ServizioRicercaErogatori implements RicercaErogatoriApi {
 
     /** Come la colonna {@code codice} di {@code catalogo_comuni}: un codice più lungo non può esistere. */
     private static final int LUNGHEZZA_MAX_CODICE_COMUNE = 50;

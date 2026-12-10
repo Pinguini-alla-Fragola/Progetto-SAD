@@ -11,17 +11,19 @@ import org.springframework.mail.MailException;
 
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.shared.SpedizioneEmail;
+import it.unina.picus.utenze.interno.applicazione.AvvisoSicurezza;
 import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import jakarta.mail.MessagingException;
 
-/** Spedisce via SMTP le email con un link monouso di utenze. */
+/** Spedisce via SMTP le email di utenze: link monouso e avvisi dopo un cambio delle credenziali. */
 class InvioEmailSmtp implements InvioEmail {
 
     private static final Logger LOG = LoggerFactory.getLogger(InvioEmailSmtp.class);
 
     private static final String PERCORSO_ATTIVAZIONE = "/attiva";
     private static final String PERCORSO_RECUPERO = "/recupera";
+    private static final String PERCORSO_ACCESSO = "/login";
 
     private final SpedizioneEmail spedizione;
     private final Duration validitaAttivazione;
@@ -50,6 +52,12 @@ class InvioEmailSmtp implements InvioEmail {
         String link = link(PERCORSO_RECUPERO, tokenInChiaro);
         spedisci(emailDestinatario, ModelloEmailUtenze.recuperoPassword(emailDestinatario, link,
                 RecuperoPasswordService.DURATA_VALIDITA), "recupero password");
+    }
+
+    @Override
+    public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+        spedisci(emailDestinatario, ModelloEmailAvviso.di(avviso, emailDestinatario,
+                spedizione.link(PERCORSO_ACCESSO)), "avviso di sicurezza");
     }
 
     /** Spedisce il messaggio; in caso di errore registra solo il tipo di email e la causa, mai indirizzo o link. */

@@ -396,11 +396,6 @@ class SelezioneComuneOptTest {
         void elencoAccountConComuniLeggibili() throws Exception {
             assertThat(comuneNellElencoAccount(storica)).isEqualTo("Portici");
             assertThat(comuneNellElencoAccount(recente)).isEqualTo("Procida");
-            // La dashboard completa usa la stessa mappa dei nomi del frammento aggiornato dopo le azioni.
-            String dashboard = mvc.perform(get("/banco/dashboard").session(banco))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-            assertThat(attributo(rigaAccount(dashboard, storica), "data-comune")).isEqualTo("Portici");
         }
 
         @Test
@@ -493,32 +488,14 @@ class SelezioneComuneOptTest {
         return opzioni;
     }
 
-    /**
-     * Comune mostrato per l'account nel frammento aggiornato dell'elenco del Banco: l'attributo {@code data-comune}
-     * della riga di dati da cui la pagina costruisce la riga visibile e il dettaglio.
-     */
+    /** Comune mostrato per l'account nell'elenco Account del Banco; l'account deve comparire una sola volta. */
     private String comuneNellElencoAccount(UUID id) throws Exception {
-        String frammento = mvc.perform(get("/banco/dashboard/account").session(banco))
+        String elenco = mvc.perform(get("/api/utenze/account").param("dimensione", "100").session(banco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        return attributo(rigaAccount(frammento, id), "data-comune");
-    }
-
-    /** La riga di dati dell'account, nascosta, che la pagina trasforma in riga dell'elenco; deve comparire una sola volta. */
-    private static String rigaAccount(String html, UUID id) {
-        Matcher riga = Pattern.compile("<div hidden[^>]*\\sdata-id=\"" + id + "\"[^>]*></div>").matcher(html);
-        assertThat(riga.find()).as("riga dell'account %s nell'elenco", id).isTrue();
-        String trovata = riga.group();
-        assertThat(riga.find()).as("una sola riga per l'account %s", id).isFalse();
-        return trovata;
-    }
-
-    /** Attributo letto dal solo tag di apertura dell'elemento. */
-    private static String attributo(String elemento, String nome) {
-        String apertura = elemento.substring(0, elemento.indexOf('>') + 1);
-        Matcher valore = Pattern.compile("\\s" + Pattern.quote(nome) + "=\"([^\"]*)\"").matcher(apertura);
-        assertThat(valore.find()).as("attributo %s in %s", nome, apertura).isTrue();
-        return HtmlUtils.htmlUnescape(valore.group(1));
+        List<String> comuni = JsonPath.read(elenco, "$.elementi[?(@.id == '" + id + "')].comune");
+        assertThat(comuni).as("una sola voce per l'account %s", id).hasSize(1);
+        return comuni.getFirst();
     }
 
     private static int conteggio(String testo, String cercato) {

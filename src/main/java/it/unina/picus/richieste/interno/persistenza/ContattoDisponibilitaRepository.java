@@ -16,7 +16,7 @@ import org.springframework.data.repository.query.Param;
  * <p>Raccoglie le query per consultare i contatti, ricostruire lo storico e leggere i riferimenti
  * necessari prima dell'aggiornamento.
  */
-public interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
+interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
 
     /** Verifica sotto il lock della pratica se c'è già un contatto in attesa. */
     boolean existsByRichiesta_IdAndEsito(UUID richiestaId, String esito);

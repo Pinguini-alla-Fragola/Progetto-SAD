@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "comunicazioni_avvisi_operativi")
-public class AvvisoOperativoJpa {
+class AvvisoOperativoJpa {
     @Id
     private UUID id;
     private UUID richiestaId;

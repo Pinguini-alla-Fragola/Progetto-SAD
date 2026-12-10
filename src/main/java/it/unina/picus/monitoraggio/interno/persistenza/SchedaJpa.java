@@ -35,7 +35,7 @@ import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
  */
 @Entity
 @Table(name = "monitoraggio_schede")
-public class SchedaJpa {
+class SchedaJpa {
 
     @Id
     private UUID id;

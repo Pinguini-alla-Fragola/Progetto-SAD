@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
 
-import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -45,7 +44,7 @@ class RecuperoPasswordLimiteTest {
         for (int i = 0; i < 2; i++) {
             var esito = controller.verificaLink(corpo, richiesta("192.0.2.1"));
             assertThat(esito.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(esito.getBody()).asInstanceOf(InstanceOfAssertFactories.MAP).containsEntry("valido", false);
+            assertThat(esito.getBody()).isEqualTo(new RecuperoPasswordController.EsitoVerificaRecupero(false));
         }
 
         var esito = controller.verificaLink(corpo, richiesta("192.0.2.1"));

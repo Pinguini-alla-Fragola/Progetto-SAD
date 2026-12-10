@@ -157,5 +157,9 @@ class RichiestaRecuperoPasswordTest {
             }
             inviate.add(emailDestinatario + "|" + nomeDestinatario + "|" + tokenInChiaro);
         }
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            throw new AssertionError("la richiesta del link non invia avvisi di sicurezza");
+        }
     }
 }

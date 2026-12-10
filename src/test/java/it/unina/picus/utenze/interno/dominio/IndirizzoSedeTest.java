@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
 
 @DisplayName("Indirizzo della sede di un'OPT")
 class IndirizzoSedeTest {

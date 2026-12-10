@@ -35,7 +35,7 @@
             <button type="button" class="btn btn-secondary btn-block" id="pulsante-riprova-verifica">Riprova la verifica</button>
         </div>
         <!--/* Il token del link non passa dal server: lo script lo legge dal frammento, lo verifica e mostra la password. */-->
-        <form id="credenziali" method="post" action="/attiva"
+        <form id="credenziali" method="post"
               th:data-endpoint="${endpoint}" th:data-endpoint-password="${endpointPassword}">
             <fieldset>
                 <fieldset id="gruppo-email">
