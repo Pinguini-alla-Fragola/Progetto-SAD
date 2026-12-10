@@ -1,9 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -15,7 +13,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
@@ -30,14 +31,13 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 
 /**
  * Registrazione, rinomina e rimozione delle passkey da un account autenticato. Si salva solo la parte pubblica
- * della credenziale. Registrare e rimuovere richiedono la password dell'account, verificata a ogni richiesta.
+ * della credenziale. Registrare e rimuovere richiedono la password dell'account, verificata a ogni richiesta e fuori
+ * dalla transazione di scrittura: BCrypt dura centinaia di millisecondi e non deve tenere connessione o lock.
  */
 @Service
 class ServizioGestionePasskey implements GestionePasskey {
 
-    private static final int LUNGHEZZA_USER_HANDLE = 32;
     private static final Logger LOG = LoggerFactory.getLogger(ServizioGestionePasskey.class);
-    private static final SecureRandom CASUALE = new SecureRandom();
 
     private final CerimonieWebAuthn cerimonie;
     private final RegolePasskey regole;
@@ -47,11 +47,12 @@ class ServizioGestionePasskey implements GestionePasskey {
     private final PasswordEncoder encoder;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
+    private final TransactionTemplate transazione;
     private final int massimoPerAccount;
 
     ServizioGestionePasskey(CerimonieWebAuthn cerimonie, RegolePasskey regole, AccountRepository accounts,
             PasskeyRepository passkey, UserHandlePasskeyRepository handles, PasswordEncoder encoder,
-            ApplicationEventPublisher eventi, Clock clock,
+            ApplicationEventPublisher eventi, Clock clock, PlatformTransactionManager transazioni,
             @Value("${picus.utenze.passkey.massimo-per-account}") int massimoPerAccount) {
         this.cerimonie = cerimonie;
         this.regole = regole;
@@ -61,6 +62,7 @@ class ServizioGestionePasskey implements GestionePasskey {
         this.encoder = encoder;
         this.eventi = eventi;
         this.clock = clock;
+        this.transazione = new TransactionTemplate(transazioni);
         this.massimoPerAccount = massimoPerAccount;
     }
 
@@ -72,16 +74,19 @@ class ServizioGestionePasskey implements GestionePasskey {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.SUPPORTS)
     public SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta) {
         // Il nome si controlla prima della password: un nome dimenticato non consuma un tentativo.
         String nome = RegolePasskey.etichetta(etichetta);
         AccountJpa account = regole.accountAttivo(identita);
         confermaIdentita(account, password);
         UUID accountId = account.getId();
-        rifiutaOltreIlLimite(accountId);
-        return cerimonie.sfidaRegistrazione(accountId, account.getEmail(), account.getNome(), userHandle(accountId),
-                nome, account.getVersioneCredenziali());
+        // La versione è quella delle credenziali con cui la password è stata appena confermata.
+        return transazione.execute(stato -> {
+            rifiutaOltreIlLimite(accountId);
+            return cerimonie.sfidaRegistrazione(accountId, account.getEmail(), account.getNome(),
+                    regole.userHandle(accountId), nome, account.getVersioneCredenziali());
+        });
     }
 
     @Override
@@ -119,11 +124,14 @@ class ServizioGestionePasskey implements GestionePasskey {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.SUPPORTS)
     public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password, long versioneSessione) {
         AccountJpa account = regole.accountAttivo(identita);
         confermaIdentita(account, password);
-        UUID accountId = account.getId();
+        return transazione.execute(stato -> rimuoviConfermata(account.getId(), passkeyId, versioneSessione));
+    }
+
+    private long rimuoviConfermata(UUID accountId, UUID passkeyId, long versioneSessione) {
         // Prima l'account, poi le sue passkey, come revoca e recupero della password: con l'ordine opposto una
         // rimozione e una revoca concorrenti si bloccherebbero a vicenda. L'aggiornamento della versione blocca la
         // riga dell'account dopo BCrypt e riesce solo se le credenziali sono ancora quelle della sessione: se nel
@@ -173,19 +181,6 @@ class ServizioGestionePasskey implements GestionePasskey {
             LOG.info("Registrazione della passkey non riuscita (causa=user-handle)");
             throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);
         }
-    }
-
-    /** Lo user handle è uno per account: assegnato in modo atomico la prima volta, poi sempre riletto. */
-    private String userHandle(UUID accountId) {
-        handles.creaSeAssente(accountId, nuovoUserHandle());
-        return handles.findById(accountId).map(UserHandlePasskeyJpa::getUserHandle)
-                .orElseThrow(() -> new IllegalStateException("User handle WebAuthn non disponibile"));
-    }
-
-    private static String nuovoUserHandle() {
-        byte[] valore = new byte[LUNGHEZZA_USER_HANDLE];
-        CASUALE.nextBytes(valore);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(valore);
     }
 
     private PasskeyRegistrata salva(PasskeyJpa nuova) {

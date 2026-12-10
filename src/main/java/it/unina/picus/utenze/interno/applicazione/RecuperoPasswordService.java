@@ -11,7 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
@@ -66,10 +69,12 @@ public class RecuperoPasswordService {
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final ConsumoTokenMonouso consumo;
+    private final TransactionTemplate transazione;
 
     @Autowired
     public RecuperoPasswordService(AccountRepository accounts, TokenRecuperoPasswordRepository tokens,
-            PasswordEncoder passwordEncoder, PasskeyRepository passkey, ApplicationEventPublisher eventi, Clock clock) {
+            PasswordEncoder passwordEncoder, PasskeyRepository passkey, ApplicationEventPublisher eventi,
+            PlatformTransactionManager transazioni, Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
@@ -77,6 +82,7 @@ public class RecuperoPasswordService {
         this.eventi = Objects.requireNonNull(eventi);
         this.clock = Objects.requireNonNull(clock);
         this.consumo = new ConsumoTokenMonouso(accounts, clock);
+        this.transazione = new TransactionTemplate(transazioni);
     }
 
     /**
@@ -138,14 +144,22 @@ public class RecuperoPasswordService {
      * <p>L'ordine dei lock e i controlli sotto lock sono quelli comuni ai link monouso ({@link ConsumoTokenMonouso}).</p>
      *
      * <p>La password si controlla dopo il link: con un link valido e una password da correggere la transazione
-     * non cambia nulla, quindi l'utente può riprovare con lo stesso link.</p>
+     * non cambia nulla, quindi l'utente può riprovare con lo stesso link. L'hash si calcola prima della transazione,
+     * così BCrypt non tiene una connessione né il lock dell'account.</p>
      *
      * @param tokenInChiaro token letto dall'indirizzo del link
      * @param nuovaPassword password scelta dall'utente
      * @throws LinkRecuperoNonValidoException se il link non esiste, è scaduto o già usato, o l'account non è attivo
      * @throws PasswordNonValidaException se la password non rispetta la regola concordata
      */
+    @Transactional(propagation = Propagation.SUPPORTS)
     public void cambiaPassword(String tokenInChiaro, String nuovaPassword) {
+        // Oltre i 72 byte BCrypt rifiuta la password: la regola lo dirà dopo il controllo del link.
+        String hash = PoliticaPassword.confrontabile(nuovaPassword) ? passwordEncoder.encode(nuovaPassword) : null;
+        transazione.executeWithoutResult(stato -> sostituisciPassword(tokenInChiaro, nuovaPassword, hash));
+    }
+
+    private void sostituisciPassword(String tokenInChiaro, String nuovaPassword, String hash) {
         var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isAttivo,
                 rifiuto -> new LinkRecuperoNonValidoException());
         PoliticaPassword.verifica(nuovaPassword);
@@ -153,7 +167,7 @@ public class RecuperoPasswordService {
         // Link consumato e nuova password nella stessa transazione; poi si chiudono gli altri link aperti
         ConsumoTokenMonouso.consuma(link, tokens);
         UUID accountId = link.account().getId();
-        accounts.aggiornaHash(accountId, passwordEncoder.encode(nuovaPassword));
+        accounts.aggiornaHash(accountId, hash);
         tokens.invalidaTokenAttiviPerAccount(accountId, link.ora());
         // Il recupero si usa soprattutto quando qualcuno ha preso l'account, e può aver registrato una sua
         // passkey: si eliminano tutte, nella stessa transazione. Registrarne una nuova richiede pochi secondi.

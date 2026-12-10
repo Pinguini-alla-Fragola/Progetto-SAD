@@ -1,7 +1,9 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -18,20 +20,27 @@ import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyJpa;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 
-/** Regole comuni a gestione, accesso e conferma con passkey: account attivo, nome, uso registrato. */
+/** Regole comuni a gestione, accesso e conferma con passkey: account attivo, user handle, nome, uso registrato. */
 @Component
 class RegolePasskey {
 
+    private static final int LUNGHEZZA_USER_HANDLE = 32;
     private static final Logger LOG = LoggerFactory.getLogger(RegolePasskey.class);
+    private static final SecureRandom CASUALE = new SecureRandom();
 
     private final AccountRepository accounts;
     private final PasskeyRepository passkey;
+    private final UserHandlePasskeyRepository handles;
     private final Clock clock;
 
-    RegolePasskey(AccountRepository accounts, PasskeyRepository passkey, Clock clock) {
+    RegolePasskey(AccountRepository accounts, PasskeyRepository passkey, UserHandlePasskeyRepository handles,
+            Clock clock) {
         this.accounts = accounts;
         this.passkey = passkey;
+        this.handles = handles;
         this.clock = clock;
     }
 
@@ -53,6 +62,15 @@ class RegolePasskey {
             LOG.info("{} (causa=contatore)", esitoNegativo);
             throw CerimonieWebAuthn.nonRiuscito();
         }
+    }
+
+    /** Lo user handle è uno per account: assegnato in modo atomico la prima volta, poi sempre riletto. */
+    String userHandle(UUID accountId) {
+        byte[] valore = new byte[LUNGHEZZA_USER_HANDLE];
+        CASUALE.nextBytes(valore);
+        handles.creaSeAssente(accountId, Base64.getUrlEncoder().withoutPadding().encodeToString(valore));
+        return handles.findById(accountId).map(UserHandlePasskeyJpa::getUserHandle)
+                .orElseThrow(() -> new IllegalStateException("User handle WebAuthn non disponibile"));
     }
 
     static String etichetta(String valore) {

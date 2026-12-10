@@ -11,7 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
@@ -36,6 +39,7 @@ public class AttivazioneUtenzaService {
     private final Duration durataValidita;
     private final Clock clock;
     private final ConsumoTokenMonouso consumo;
+    private final TransactionTemplate transazione;
 
     @Autowired
     public AttivazioneUtenzaService(
@@ -43,8 +47,9 @@ public class AttivazioneUtenzaService {
             AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
+            PlatformTransactionManager transazioni,
             @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita) {
-        this(accounts, bloccati, tokens, passwordEncoder, durataValidita, Clock.systemUTC());
+        this(accounts, bloccati, tokens, passwordEncoder, transazioni, durataValidita, Clock.systemUTC());
     }
 
     AttivazioneUtenzaService(
@@ -52,6 +57,7 @@ public class AttivazioneUtenzaService {
             AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
+            PlatformTransactionManager transazioni,
             Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
@@ -61,6 +67,7 @@ public class AttivazioneUtenzaService {
         this.durataValidita = Objects.requireNonNull(durataValidita);
         this.clock = Objects.requireNonNull(clock);
         this.consumo = new ConsumoTokenMonouso(accounts, clock);
+        this.transazione = new TransactionTemplate(transazioni);
     }
 
     /** Dati per consegnare il link. Il token in chiaro non compare mai nel testo del record, così non finisce nei log. */
@@ -186,14 +193,21 @@ public class AttivazioneUtenzaService {
     /**
      * Consuma il token monouso in modo atomico (ordine lock: prima account, poi token, vedi
      * {@link ConsumoTokenMonouso}), imposta l'hash BCrypt della nuova password e attiva l'account.
+     *
+     * <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
+     * una connessione né il lock dell'account.</p>
      */
+    @Transactional(propagation = Propagation.SUPPORTS)
     public void attivaAccount(String tokenInChiaro, String nuovaPassword) {
         PoliticaPassword.verifica(nuovaPassword);
-        var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
-                AttivazioneUtenzaService::linkNonValido);
-        ConsumoTokenMonouso.consuma(link, tokens);
-        link.account().attivaConPassword(passwordEncoder.encode(nuovaPassword));
-        accounts.saveAndFlush(link.account());
+        String hash = passwordEncoder.encode(nuovaPassword);
+        transazione.executeWithoutResult(stato -> {
+            var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
+                    AttivazioneUtenzaService::linkNonValido);
+            ConsumoTokenMonouso.consuma(link, tokens);
+            link.account().attivaConPassword(hash);
+            accounts.saveAndFlush(link.account());
+        });
     }
 
     private static TokenAttivazioneNonValidoException linkNonValido(ConsumoTokenMonouso.Rifiuto rifiuto) {
