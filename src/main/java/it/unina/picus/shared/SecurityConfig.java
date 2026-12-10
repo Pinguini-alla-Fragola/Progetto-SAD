@@ -35,7 +35,11 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
@@ -156,8 +160,19 @@ class SecurityConfig {
         return filtro;
     }
 
+    /**
+     * Dove si salva il contesto di sicurezza: lo stesso del predefinito di Spring Security, condiviso tra il login
+     * con password e le sessioni aperte o riallineate dai controller (accesso e gestione delle passkey).
+     */
+    @Bean
+    SecurityContextRepository contestiDiSicurezza() {
+        return new DelegatingSecurityContextRepository(new RequestAttributeSecurityContextRepository(),
+                new HttpSessionSecurityContextRepository());
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
+                                            SecurityContextRepository contestiDiSicurezza,
                                             RegistrazioneOperazioni registrazioneOperazioni,
                                             JsonMapper json,
                                             ObjectProvider<RegoleHttpModulo> moduli,
@@ -170,6 +185,7 @@ class SecurityConfig {
                 .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
+                .securityContext(contesto -> contesto.securityContextRepository(contestiDiSicurezza))
                 .sessionManagement(Customizer.withDefaults())
                 .csrf(csrf -> csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))
                 .with(new LoginJsonConfigurer(json), Customizer.withDefaults())

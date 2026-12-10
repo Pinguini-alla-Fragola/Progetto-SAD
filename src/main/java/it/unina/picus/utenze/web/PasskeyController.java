@@ -9,10 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -81,12 +78,14 @@ class PasskeyController {
 
     private final GestionePasskey passkey;
     private final LimitatoreRichieste limitatore;
-    private final SecurityContextRepository contesti = new HttpSessionSecurityContextRepository();
+    private final SessioniPicus sessioni;
 
     PasskeyController(GestionePasskey passkey,
-            @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore) {
+            @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore,
+            SessioniPicus sessioni) {
         this.passkey = passkey;
         this.limitatore = limitatore;
+        this.sessioni = sessioni;
     }
 
     @GetMapping
@@ -146,10 +145,7 @@ class PasskeyController {
             HttpServletRequest richiesta, HttpServletResponse risposta) {
         Authentication corrente = SecurityContextHolder.getContext().getAuthentication();
         Object dettagli = corrente == null ? null : corrente.getDetails();
-        SecurityContext contesto = SecurityContextHolder.createEmptyContext();
-        contesto.setAuthentication(PrincipalePicus.autenticazione(identita, versione, dettagli));
-        SecurityContextHolder.setContext(contesto);
-        contesti.saveContext(contesto, richiesta, risposta);
+        sessioni.riallinea(PrincipalePicus.autenticazione(identita, versione, dettagli), richiesta, risposta);
     }
 
     /**
