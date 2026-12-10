@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.List;
@@ -63,8 +62,9 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         assertSoloNomeEComune(prima, opt, riga);
         assertInviiInvariati(invii);
         if (stato == StatoUtenza.ATTIVO) {
-            assertTrue(autenticazione.verificaAccesso(opt.email(), ScenarioAccessi.PASSWORD).isPresent(),
-                    "la password precedente deve restare valida");
+            assertThat(autenticazione.verificaAccesso(opt.email(), ScenarioAccessi.PASSWORD))
+                    .as("la password precedente deve restare valida")
+                    .isPresent();
         }
     }
 
@@ -82,10 +82,10 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         Map<String, Object> profilo = jdbc.queryForMap("select sede_indirizzo, sede_latitudine, sede_longitudine, "
                 + "foto_versione from utenze_profili_opt where account_id = ?", opt.id());
         boolean comuneCambiato = modifica == Modifica.COMUNE || modifica == Modifica.NOME_E_COMUNE;
-        assertEquals(comuneCambiato ? null : "Via Toledo 10", profilo.get("sede_indirizzo"));
-        assertEquals(comuneCambiato ? null : 40.8413, profilo.get("sede_latitudine"));
-        assertEquals(comuneCambiato ? null : 14.2488, profilo.get("sede_longitudine"));
-        assertEquals(7L, ((Number) profilo.get("foto_versione")).longValue(), "la foto non dipende dal comune");
+        assertThat(profilo.get("sede_indirizzo")).isEqualTo(comuneCambiato ? null : "Via Toledo 10");
+        assertThat(profilo.get("sede_latitudine")).isEqualTo(comuneCambiato ? null : 40.8413);
+        assertThat(profilo.get("sede_longitudine")).isEqualTo(comuneCambiato ? null : 14.2488);
+        assertThat(((Number) profilo.get("foto_versione")).longValue()).as("la foto non dipende dal comune").isEqualTo(7L);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -118,7 +118,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         Map<Integer, EsitoRiga> report = importa(csv(riga));
 
         assertSegnalata(report, 2);
-        assertEquals(prima, istantanea());
+        assertThat(istantanea()).isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 
@@ -142,7 +142,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         Map<Integer, EsitoRiga> report = importa(csv(riga));
 
         assertSegnalata(report, 2);
-        assertEquals(prima, istantanea());
+        assertThat(istantanea()).isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 
@@ -161,10 +161,10 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
 
         Map<Integer, EsitoRiga> report = importa(file);
 
-        assertEquals(2, report.size());
+        assertThat(report.size()).isEqualTo(2);
         assertEsito("INVARIATA", report, 2);
         assertEsito("INVARIATA", report, 3);
-        assertEquals(dopoIlPrimo, istantanea());
+        assertThat(istantanea()).isEqualTo(dopoIlPrimo);
         assertInviiInvariati(invii);
     }
 
@@ -188,15 +188,17 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         assertEsito("AGGIORNATA", report, 3);
         assertEsito("CREATA", report, 4);
         Istantanea dopo = istantanea();
-        assertEquals(prima.account() + 1, dopo.account());
-        assertEquals(prima.profiliOpt() + 1, dopo.profiliOpt());
+        assertThat(dopo.account()).isEqualTo(prima.account() + 1);
+        assertThat(dopo.profiliOpt()).isEqualTo(prima.profiliOpt() + 1);
         UUID invariata = optConCodice(registrata.codice()).id();
-        assertEquals(prima.utenze().get(invariata), dopo.utenze().get(invariata));
+        assertThat(dopo.utenze().get(invariata)).isEqualTo(prima.utenze().get(invariata));
         AccountAmministrativo modificata = optConCodice(aggiornata.codice());
-        assertEquals(aggiornata.nome(), modificata.nomeVisualizzato());
-        assertEquals(aggiornata.comune(), modificata.comuneCodice());
-        assertEquals(StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, modificata.stato());
-        assertEquals(daAggiornare.email(), modificata.email());
+        assertThat(modificata)
+                .as("nome, comune, stato ed email della OPT aggiornata")
+                .extracting(AccountAmministrativo::nomeVisualizzato, AccountAmministrativo::comuneCodice,
+                        AccountAmministrativo::stato, AccountAmministrativo::email)
+                .containsExactly(aggiornata.nome(), aggiornata.comune(), StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE,
+                        daAggiornare.email());
         attendiUnInvito(nuova);
         assertInviiInvariati(invii);
     }
@@ -208,7 +210,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
                 u.dati().email(), u.dati().riferimento(), riga.comune(), u.dati().ruolo(), u.dati().stato(),
                 u.dati().referente(), u.dati().revoca(), u.dati().creazione(), u.dati().invito()),
                 u.hashPassword()));
-        assertEquals(new Istantanea(attese, prima.account(), prima.profiliOpt()), istantanea());
+        assertThat(istantanea()).isEqualTo(new Istantanea(attese, prima.account(), prima.profiliOpt()));
     }
 
     // ------------------------------------------------------------------ CA-05
@@ -245,7 +247,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
 
         assertEsito("INVARIATA", importa(csv(presente)), 2);
 
-        assertEquals(prima, istantanea());
+        assertThat(istantanea()).isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 
@@ -277,11 +279,12 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         assertScartata(report, 2);
         assertEsito("CREATA", report, 3);
         assertSoloNuove(prima, valida);
-        assertEquals(StatoUtenza.REVOCATO, optConCodice(originale.codice()).stato());
+        assertThat(optConCodice(originale.codice()).stato()).isEqualTo(StatoUtenza.REVOCATO);
         attendiUnInvito(valida);
         assertInviiInvariati(invii);
-        assertTrue(autenticazione.verificaAccesso(revocata.email(), ScenarioAccessi.PASSWORD).isEmpty(),
-                "la OPT revocata non deve poter accedere");
+        assertThat(autenticazione.verificaAccesso(revocata.email(), ScenarioAccessi.PASSWORD))
+                .as("la OPT revocata non deve poter accedere")
+                .isEmpty();
     }
 
     @Test
@@ -298,8 +301,8 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
 
         assertScartata(importa(csv(riga)), 2);
 
-        assertEquals(prima, istantanea());
-        assertEquals(StatoUtenza.REVOCATO, optConCodice(riga.codice()).stato());
+        assertThat(istantanea()).isEqualTo(prima);
+        assertThat(optConCodice(riga.codice()).stato()).isEqualTo(StatoUtenza.REVOCATO);
         assertInviiInvariati(invii);
     }
 }

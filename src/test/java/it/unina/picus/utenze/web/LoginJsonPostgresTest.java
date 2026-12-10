@@ -1,10 +1,8 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -108,8 +106,8 @@ class LoginJsonPostgresTest {
                 .contentType("application/json;charset=UTF-8")
                 .content(credenziali(email, PASSWORD))).andReturn();
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertTrue(autenticata(esito));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(esito)).isTrue();
     }
 
     // valori delle credenziali
@@ -121,8 +119,8 @@ class LoginJsonPostgresTest {
 
         MvcResult esito = accedi("  " + email.toUpperCase(Locale.ROOT) + " ", PASSWORD);
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertTrue(autenticata(esito));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(esito)).isTrue();
     }
 
     @Test
@@ -147,8 +145,8 @@ class LoginJsonPostgresTest {
 
         assertErroreGenerico(accedi(email, password + "x"));
         MvcResult riuscito = accedi(email, password);
-        assertEquals(204, riuscito.getResponse().getStatus());
-        assertTrue(autenticata(riuscito));
+        assertThat(riuscito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(riuscito)).isTrue();
     }
 
     // blocco e informazioni rivelate
@@ -163,9 +161,9 @@ class LoginJsonPostgresTest {
 
         MvcResult bloccato = accedi(inesistente, "x");
 
-        assertEquals(429, bloccato.getResponse().getStatus());
-        assertEquals(ERRORE_BLOCCO, bloccato.getResponse().getContentAsString());
-        assertFalse(autenticata(bloccato));
+        assertThat(bloccato.getResponse().getStatus()).isEqualTo(429);
+        assertThat(bloccato.getResponse().getContentAsString()).isEqualTo(ERRORE_BLOCCO);
+        assertThat(autenticata(bloccato)).isFalse();
     }
 
     @Test
@@ -176,10 +174,10 @@ class LoginJsonPostgresTest {
             assertErroreGenerico(accediDa("198.51.100.1", email, "x"));
         }
 
-        assertEquals(429, accediDa("198.51.100.1", email, PASSWORD).getResponse().getStatus());
+        assertThat(accediDa("198.51.100.1", email, PASSWORD).getResponse().getStatus()).isEqualTo(429);
         MvcResult titolare = accediDa("203.0.113.7", email, PASSWORD);
-        assertEquals(204, titolare.getResponse().getStatus());
-        assertTrue(autenticata(titolare));
+        assertThat(titolare.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(titolare)).isTrue();
     }
 
     // bug noti, da riattivare quando saranno corretti
@@ -200,9 +198,9 @@ class LoginJsonPostgresTest {
     void emailEquivalentiNonCoesistono() throws Exception {
         String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);
 
-        assertThrows(DataIntegrityViolationException.class,
-                () -> inserisci(UUID.randomUUID(), email.toUpperCase(Locale.ROOT), "ATTIVO", PASSWORD));
-        assertEquals(204, accedi(email, PASSWORD).getResponse().getStatus());
+        assertThatThrownBy(() -> inserisci(UUID.randomUUID(), email.toUpperCase(Locale.ROOT), "ATTIVO", PASSWORD))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(accedi(email, PASSWORD).getResponse().getStatus()).isEqualTo(204);
     }
 
     // supporto
@@ -224,11 +222,12 @@ class LoginJsonPostgresTest {
     }
 
     private void assertErroreGenerico(MvcResult esito) throws Exception {
-        assertEquals(401, esito.getResponse().getStatus());
-        assertEquals(ERRORE_GENERICO, esito.getResponse().getContentAsString());
-        assertTrue(MediaType.APPLICATION_JSON.isCompatibleWith(
-                MediaType.parseMediaType(esito.getResponse().getContentType())));
-        assertFalse(autenticata(esito), "sessione autenticata dopo un accesso respinto");
+        assertThat(esito.getResponse().getStatus()).isEqualTo(401);
+        assertThat(esito.getResponse().getContentAsString()).isEqualTo(ERRORE_GENERICO);
+        assertThat(MediaType.APPLICATION_JSON.isCompatibleWith(
+                MediaType.parseMediaType(esito.getResponse().getContentType())))
+                .isTrue();
+        assertThat(autenticata(esito)).as("sessione autenticata dopo un accesso respinto").isFalse();
     }
 
     private String nuovoAccount(String ruolo, String stato, String password) {

@@ -1,12 +1,7 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -65,11 +60,11 @@ class LoginFormELogoutPostgresTest {
 
         MvcResult esito = mvc.perform(dalForm(email, PASSWORD, sessione)).andReturn();
 
-        assertEquals(302, esito.getResponse().getStatus());
-        assertEquals("/", esito.getResponse().getRedirectedUrl());
-        assertTrue(autenticata(sessione));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(302);
+        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
+        assertThat(autenticata(sessione)).isTrue();
         MvcResult home = mvc.perform(get("/").session(sessione)).andReturn();
-        assertEquals("/opt/dashboard", home.getResponse().getRedirectedUrl());
+        assertThat(home.getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
     }
 
     @Test
@@ -87,12 +82,12 @@ class LoginFormELogoutPostgresTest {
                         }))
                 .andReturn();
 
-        assertEquals(302, esito.getResponse().getStatus());
-        assertEquals("/", esito.getResponse().getRedirectedUrl());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(302);
+        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
         MockHttpSession dopo = (MockHttpSession) esito.getRequest().getSession(false);
-        assertNotNull(dopo);
-        assertTrue(autenticata(dopo));
-        assertNotEquals(idPrima, dopo.getId());
+        assertThat(dopo).isNotNull();
+        assertThat(autenticata(dopo)).isTrue();
+        assertThat(dopo.getId()).isNotEqualTo(idPrima);
     }
 
     @Test
@@ -109,8 +104,8 @@ class LoginFormELogoutPostgresTest {
             MockHttpSession sessione = new MockHttpSession();
             MvcResult esito = mvc.perform(dalForm(caso.getValue()[0], caso.getValue()[1], sessione)).andReturn();
 
-            assertEquals("/login?error", esito.getResponse().getRedirectedUrl(), caso.getKey());
-            assertFalse(autenticata(sessione), "sessione autenticata dopo: " + caso.getKey());
+            assertThat(esito.getResponse().getRedirectedUrl()).as(caso.getKey()).isEqualTo("/login?error");
+            assertThat(autenticata(sessione)).as("sessione autenticata dopo: " + caso.getKey()).isFalse();
         }
     }
 
@@ -119,15 +114,15 @@ class LoginFormELogoutPostgresTest {
     void bloccoDalForm() throws Exception {
         String email = nuovoAccount("OPT", "ATTIVO");
         for (int i = 0; i < LimitatoreAccessi.MAX_FALLIMENTI; i++) {
-            assertEquals("/login?error",
-                    mvc.perform(dalForm(email, "sbagliata", null)).andReturn().getResponse().getRedirectedUrl());
+            assertThat(mvc.perform(dalForm(email, "sbagliata", null)).andReturn().getResponse().getRedirectedUrl())
+                    .isEqualTo("/login?error");
         }
         MockHttpSession sessione = new MockHttpSession();
 
         MvcResult bloccato = mvc.perform(dalForm(email, PASSWORD, sessione)).andReturn();
 
-        assertEquals("/login?attesa", bloccato.getResponse().getRedirectedUrl());
-        assertFalse(autenticata(sessione));
+        assertThat(bloccato.getResponse().getRedirectedUrl()).isEqualTo("/login?attesa");
+        assertThat(autenticata(sessione)).isFalse();
     }
 
     @Test
@@ -138,12 +133,12 @@ class LoginFormELogoutPostgresTest {
             MvcResult fallito = mvc.perform(post("/api/auth/login").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"email\":\"" + email + "\",\"password\":\"sbagliata\"}")).andReturn();
-            assertEquals(401, fallito.getResponse().getStatus());
+            assertThat(fallito.getResponse().getStatus()).isEqualTo(401);
         }
 
         MvcResult bloccato = mvc.perform(dalForm(email, PASSWORD, null)).andReturn();
 
-        assertEquals("/login?attesa", bloccato.getResponse().getRedirectedUrl());
+        assertThat(bloccato.getResponse().getRedirectedUrl()).isEqualTo("/login?attesa");
     }
 
     @Test
@@ -152,13 +147,15 @@ class LoginFormELogoutPostgresTest {
         String email = nuovoAccount("OPT", "ATTIVO");
         MockHttpSession sessione = new MockHttpSession();
         MvcResult anonimo = mvc.perform(get("/opt/dashboard").accept(MediaType.TEXT_HTML).session(sessione)).andReturn();
-        assertEquals(302, anonimo.getResponse().getStatus());
+        assertThat(anonimo.getResponse().getStatus()).isEqualTo(302);
 
         MvcResult esito = mvc.perform(dalForm(email, PASSWORD, sessione)).andReturn();
 
         String destinazione = esito.getResponse().getRedirectedUrl();
-        assertNotNull(destinazione);
-        assertEquals("/opt/dashboard", URI.create(destinazione).getPath(), "destinazione dopo il login: " + destinazione);    }
+        assertThat(destinazione).isNotNull();
+        assertThat(URI.create(destinazione).getPath())
+                .as("destinazione dopo il login: " + destinazione)
+                .isEqualTo("/opt/dashboard");    }
 
     // risposte senza sessione
 
@@ -166,17 +163,17 @@ class LoginFormELogoutPostgresTest {
     @DisplayName("Senza sessione una pagina HTML rimanda al login (302), una richiesta JSON o XHR riceve 401 senza redirect")
     void senzaSessionePaginaEApi() throws Exception {
         MvcResult pagina = mvc.perform(get("/opt/dashboard").accept(MediaType.TEXT_HTML)).andReturn();
-        assertEquals(302, pagina.getResponse().getStatus());
-        assertNotNull(pagina.getResponse().getRedirectedUrl());
-        assertTrue(pagina.getResponse().getRedirectedUrl().contains("/login"));
+        assertThat(pagina.getResponse().getStatus()).isEqualTo(302);
+        assertThat(pagina.getResponse().getRedirectedUrl()).isNotNull();
+        assertThat(pagina.getResponse().getRedirectedUrl()).contains("/login");
 
         MvcResult json = mvc.perform(get("/opt/dashboard").accept(MediaType.APPLICATION_JSON)).andReturn();
-        assertEquals(401, json.getResponse().getStatus());
-        assertNull(json.getResponse().getHeader("Location"));
+        assertThat(json.getResponse().getStatus()).isEqualTo(401);
+        assertThat(json.getResponse().getHeader("Location")).isNull();
 
         MvcResult xhr = mvc.perform(get("/opt/dashboard").header("X-Requested-With", "XMLHttpRequest")).andReturn();
-        assertEquals(401, xhr.getResponse().getStatus());
-        assertNull(xhr.getResponse().getHeader("Location"));
+        assertThat(xhr.getResponse().getStatus()).isEqualTo(401);
+        assertThat(xhr.getResponse().getHeader("Location")).isNull();
     }
 
     // logout
@@ -188,10 +185,10 @@ class LoginFormELogoutPostgresTest {
 
         MvcResult esito = mvc.perform(post("/logout").with(csrf()).session(sessione)).andReturn();
 
-        assertEquals("/login?logout", esito.getResponse().getRedirectedUrl());
-        assertTrue(sessione.isInvalid());
+        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/login?logout");
+        assertThat(sessione.isInvalid()).isTrue();
         assertCookieDiSessioneCancellato(esito);
-        assertEquals(401, mvc.perform(get("/api/richieste/mie").session(sessione)).andReturn().getResponse().getStatus());
+        assertThat(mvc.perform(get("/api/richieste/mie").session(sessione)).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -201,8 +198,8 @@ class LoginFormELogoutPostgresTest {
 
         MvcResult esito = mvc.perform(post("/api/auth/logout").with(csrf()).session(sessione)).andReturn();
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertTrue(sessione.isInvalid());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(sessione.isInvalid()).isTrue();
         assertCookieDiSessioneCancellato(esito);
     }
 
@@ -213,9 +210,9 @@ class LoginFormELogoutPostgresTest {
 
         MvcResult esito = mvc.perform(post("/logout").accept(MediaType.TEXT_HTML).session(sessione)).andReturn();
 
-        assertEquals(403, esito.getResponse().getStatus());
-        assertFalse(sessione.isInvalid());
-        assertTrue(autenticata(sessione));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(403);
+        assertThat(sessione.isInvalid()).isFalse();
+        assertThat(autenticata(sessione)).isTrue();
     }
 
     // supporto
@@ -235,8 +232,8 @@ class LoginFormELogoutPostgresTest {
     private MockHttpSession accediDalForm(String email) throws Exception {
         MockHttpSession sessione = new MockHttpSession();
         MvcResult esito = mvc.perform(dalForm(email, PASSWORD, sessione)).andReturn();
-        assertEquals("/", esito.getResponse().getRedirectedUrl());
-        assertTrue(autenticata(sessione));
+        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
+        assertThat(autenticata(sessione)).isTrue();
         return sessione;
     }
 
@@ -252,8 +249,8 @@ class LoginFormELogoutPostgresTest {
 
     private static void assertCookieDiSessioneCancellato(MvcResult esito) {
         Cookie cookie = esito.getResponse().getCookie("JSESSIONID");
-        assertNotNull(cookie, "il logout deve inviare la cancellazione del cookie JSESSIONID");
-        assertEquals(0, cookie.getMaxAge());
+        assertThat(cookie).as("il logout deve inviare la cancellazione del cookie JSESSIONID").isNotNull();
+        assertThat(cookie.getMaxAge()).isEqualTo(0);
     }
 
     private static boolean autenticata(MockHttpSession sessione) {
