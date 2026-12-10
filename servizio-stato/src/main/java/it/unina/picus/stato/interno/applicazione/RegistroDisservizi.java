@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
@@ -38,6 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
  * file e risposta pubblica di dimensione limitata.
  */
 @Component
+@DependsOn("bloccoArchivi")
 class RegistroDisservizi {
     private static final Logger LOG = LoggerFactory.getLogger(RegistroDisservizi.class);
     /** Entro questo tempo dal ripristino un nuovo disservizio riapre l'episodio appena concluso. */

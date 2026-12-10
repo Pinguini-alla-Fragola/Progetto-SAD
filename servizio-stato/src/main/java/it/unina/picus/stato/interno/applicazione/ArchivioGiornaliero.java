@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
@@ -14,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Archivio locale a singolo scrittore. Conserva il peggior stato confermato del giorno anche dopo un riavvio. */
 @Component
+@DependsOn("bloccoArchivi")
 class ArchivioGiornaliero {
     private final FileStorico file;
     private final Map<String, Map<LocalDate, StatoServizio>> servizi;

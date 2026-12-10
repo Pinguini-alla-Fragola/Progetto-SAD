@@ -24,7 +24,7 @@ record PercorsiArchivi(Path storico, Path incidenti, Path manutenzioni) {
         for (Path archivio : tutti) {
             Path assoluto = archivio.toAbsolutePath().normalize();
             visti.add(assoluto);
-            visti.add(ArchivioElencoSuFile.temporaneo(assoluto));
+            visti.add(ScritturaAtomica.temporaneo(assoluto));
         }
         if (visti.size() != tutti.size() * 2) {
             throw new IllegalArgumentException("stato.archivio, stato.gestione.archivio-incidenti e "

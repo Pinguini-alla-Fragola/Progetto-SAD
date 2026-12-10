@@ -117,7 +117,10 @@ a `picus-stato` in un override Compose e usare `smtp://host.docker.internal:25`.
 su un indirizzo raggiungibile dal container. Se gira in un altro progetto Compose, collegare anche il monitor
 alla rete di Postfix, dichiarandola `external: true` con il suo nome effettivo, e usare il nome DNS di
 Postfix su quella rete. Il volume dello storico va associato a una sola istanza scrivente e conservato
-durante le ricreazioni del contenitore.
+durante le ricreazioni del contenitore. Il servizio lo garantisce con il file `.lock` nella cartella dello storico:
+una seconda istanza sulla stessa cartella non parte e lo spiega nel log. Ogni archivio si scrive in un file
+temporaneo forzato su disco e poi sostituito in un solo passo, quindi un'interruzione, anche di corrente, lascia
+la versione precedente o quella nuova.
 
 Se il file dello storico è illeggibile, il monitor registra un avviso e pubblica i nuovi campioni in memoria.
 Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.illeggibile-<UUID>` e crea
