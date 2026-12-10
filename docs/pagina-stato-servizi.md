@@ -244,7 +244,7 @@ sola lettura per il pubblico. Le operazioni sono quattro e rispondono con la man
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
 | Pubblicare | `POST /gestione/manutenzioni` | `titolo`, `motivo`, `componenti`, `inizio`, `fine` | `201` e la manutenzione |
-| Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi | `200` e la manutenzione |
+| Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi e, facoltativo, `precedente` | `200` e la manutenzione |
 | Aggiornare | `POST /gestione/manutenzioni/{id}/aggiornamenti` | `testo` | `200` e la manutenzione |
 | Chiudere | `POST /gestione/manutenzioni/{id}/chiusura` | `testo` facoltativo, ultimo messaggio | `200` e la manutenzione |
 
@@ -270,6 +270,9 @@ diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non
 - Durante la manutenzione con `PUT` si può cambiare solo la fine, per allungare o accorciare, che deve essere successiva a questo
   momento. Cambiare altro dà `409`.
 - Dopo la fine non si modifica più nulla (`409`): lo storico resta così com'è. Si può solo leggere.
+- `precedente` contiene titolo, motivo, servizi, inizio e fine come li ha letti chi modifica. Se la manutenzione è
+  cambiata nel frattempo il `PUT` riceve `409` e non sovrascrive la modifica dell'altro; la pagina di gestione lo invia
+  sempre e, al `409`, rilegge i dati. Senza `precedente` la modifica vale come prima.
 - La chiusura imposta la fine a «adesso». Chiudere una manutenzione non ancora iniziata equivale ad annullarla: diventa subito
   conclusa, senza durata, e resta nello storico.
 - Come per gli incidenti: titolo fino a 120 caratteri, motivo fino a 500, messaggi fino a 1000 su una riga, al massimo 100 messaggi,

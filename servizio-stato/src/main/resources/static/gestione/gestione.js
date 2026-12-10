@@ -156,7 +156,11 @@ async function chiama(percorso, metodo, corpo) {
         throw new Error(MESSAGGI.chiaveRifiutata);
     }
     const dati = await risposta.json().catch(() => ({}));
-    if (!risposta.ok) throw new Error(dati.errore ?? `Operazione non riuscita (${risposta.status}).`);
+    if (!risposta.ok) {
+        const errore = new Error(dati.errore ?? `Operazione non riuscita (${risposta.status}).`);
+        errore.stato = risposta.status;
+        throw errore;
+    }
     return dati;
 }
 
@@ -336,7 +340,10 @@ function avviaModifica(manutenzione) {
     stato.originali = {
         inizio: { istante: manutenzione.inizio, campo: modulo.elements.inizio.value },
         fine: { istante: manutenzione.fine, campo: modulo.elements.fine.value },
-        componenti: manutenzione.componenti ?? []
+        componenti: manutenzione.componenti ?? [],
+        // La versione letta: il servizio rifiuta il salvataggio se nel frattempo qualcuno l'ha cambiata.
+        precedente: { titolo: manutenzione.titolo, motivo: manutenzione.motivo,
+            componenti: manutenzione.componenti ?? [], inizio: manutenzione.inizio, fine: manutenzione.fine }
     };
     const scelti = new Set(manutenzione.componenti ?? []);
     modulo.querySelectorAll('[data-componenti] input').forEach(campo => { campo.checked = scelti.has(campo.value); });
@@ -362,6 +369,28 @@ function istanteDaInviare(valoreCampo, originale) {
 function componentiDaInviare(scelti, originali) {
     const stessi = originali && originali.length === scelti.length && scelti.every(id => originali.includes(id));
     return stessi ? originali : scelti;
+}
+
+/**
+ * Salva la modifica. Se il servizio la rifiuta perché la manutenzione è cambiata nel frattempo, rilegge i dati e
+ * chiude il modulo: ripartire dalla versione superata cancellerebbe la modifica dell'altro.
+ */
+async function modificaManutenzione(id, corpo) {
+    try {
+        await chiama(`manutenzioni/${encodeURIComponent(id)}`, 'PUT', corpo);
+    } catch (errore) {
+        if (errore.stato === 409 && await cambiataNelFrattempo(id, corpo.precedente)) terminaModifica();
+        throw errore;
+    }
+}
+
+async function cambiataNelFrattempo(id, precedente) {
+    await leggiDati();
+    const attuale = (stato.dati?.manutenzioni ?? []).find(manutenzione => manutenzione.id === id);
+    if (!attuale || !precedente) return true;
+    return attuale.titolo !== precedente.titolo || attuale.motivo !== precedente.motivo
+        || attuale.inizio !== precedente.inizio || attuale.fine !== precedente.fine
+        || (attuale.componenti ?? []).join() !== precedente.componenti.join();
 }
 
 function terminaModifica() {
@@ -407,8 +436,9 @@ pagina.manutenzioneModulo.addEventListener('submit', evento => {
     const corpo = { titolo: modulo.elements.titolo.value.trim(), motivo: modulo.elements.motivo.value.trim(),
         componenti: componentiDaInviare(componenti, stato.originali?.componenti), inizio, fine };
     const modifica = stato.modifica;
+    const precedente = stato.originali?.precedente;
     void esegui([...modulo.querySelectorAll('button')], async () => {
-        if (modifica) await chiama(`manutenzioni/${encodeURIComponent(modifica)}`, 'PUT', corpo);
+        if (modifica) await modificaManutenzione(modifica, { ...corpo, precedente });
         else await chiama('manutenzioni', 'POST', corpo);
         terminaModifica();
     }, modifica ? 'Manutenzione modificata.' : 'Manutenzione pubblicata.');

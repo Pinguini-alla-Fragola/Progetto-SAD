@@ -110,6 +110,12 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         return new Manutenzione(id, titolo, motivo, componenti, nuovoInizio, nuovaFine, nuovi);
     }
 
+    /** Vero se titolo, motivo, servizi, inizio e fine sono quelli indicati. */
+    public boolean corrispondeA(String titolo, String motivo, List<String> componenti, Instant inizio, Instant fine) {
+        return this.titolo.equals(titolo) && this.motivo.equals(motivo) && this.componenti.equals(componenti)
+                && this.inizio.equals(inizio) && this.fine.equals(fine);
+    }
+
     private boolean stessiDatiTranneLaFine(Manutenzione altra) {
         return titolo.equals(altra.titolo) && motivo.equals(altra.motivo) && componenti.equals(altra.componenti)
                 && inizio.equals(altra.inizio);
