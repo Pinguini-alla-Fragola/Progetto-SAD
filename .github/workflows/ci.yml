@@ -139,6 +139,18 @@ jobs:
           fi
           echo "Report lcov con $sorgenti sorgenti JavaScript."
 
+      # Il job sonar non esegue Maven: riceve qui i classpath per sonar.java.libraries.
+      # I percorsi puntano al repository Maven locale, che il job sonar ripristina dalla stessa cache.
+      - name: Scrivi i classpath per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        shell: bash
+        run: |
+          comune=(--batch-mode --no-transfer-progress dependency:build-classpath)
+          bash ./mvnw "${comune[@]}" -DincludeScope=compile -Dmdep.outputFile=target/sonar/classpath.txt
+          bash ./mvnw "${comune[@]}" -DincludeScope=test -Dmdep.outputFile=target/sonar/classpath-test.txt
+          bash ./mvnw "${comune[@]}" -f servizio-stato/pom.xml -DincludeScope=compile \
+            -Dmdep.outputFile="$PWD/target/sonar/classpath-stato.txt"
+
       - name: Conserva le classi del servizio di stato per Sonar
         if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -161,6 +173,7 @@ jobs:
             target/surefire-reports/
             target/site/jacoco/jacoco.xml
             target/lcov.info
+            target/sonar/
           if-no-files-found: error
           retention-days: 1
 
@@ -210,8 +223,51 @@ jobs:
           name: build-sonar-stato
           path: servizio-stato/target/classes
 
+      # Nessun file del checkout viene eseguito in questo job: né l'azione locale né il Maven Wrapper
+      # (wrapper, .mvn e azioni sono modificabili da una PR, che qui avrebbe l'id-token).
+      # La cache Maven ha la stessa chiave del job build e fornisce i jar elencati nei classpath.
       - name: Configura Java 25
-        uses: ./.github/actions/setup-java-picus
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+
+      - name: Prepara le proprietà dell'analisi
+        shell: bash
+        env:
+          PROPRIETA: ${{ runner.temp }}/sonar-picus.properties
+        run: |
+          librerie="$(paste -d, target/sonar/classpath.txt target/sonar/classpath-stato.txt | tr ':' ',')"
+          librerie_test="$(tr ':' ',' < target/sonar/classpath-test.txt)"
+          mancanti=0
+          for jar in ${librerie//,/ } ${librerie_test//,/ }; do
+            [[ -e "$jar" ]] || mancanti=$((mancanti + 1))
+          done
+          if (( mancanti > 0 )); then
+            echo "::warning::$mancanti librerie del classpath non sono nella cache Maven: Sonar le analizza senza quei tipi."
+          fi
+          # Stessa versione che passava il plugin Maven: il periodo del nuovo codice può dipenderne.
+          versione="$(sed -n 's:^    <version>\(.*\)</version>$:\1:p' pom.xml | head -n 1)"
+          cat > "$PROPRIETA" <<FINE
+          sonar.projectName=PICUS
+          sonar.projectVersion=$versione
+          sonar.sourceEncoding=UTF-8
+          sonar.java.source=25
+          sonar.java.jdkHome=$JAVA_HOME
+          sonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources
+          sonar.tests=src/test/java
+          sonar.java.binaries=target/classes,servizio-stato/target/classes
+          sonar.java.test.binaries=target/test-classes
+          sonar.java.libraries=$librerie
+          sonar.java.test.libraries=$librerie_test
+          sonar.junit.reportPaths=target/surefire-reports
+          sonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**
+          sonar.cpd.exclusions=src/main/resources/db/migration/**
+          sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          sonar.javascript.lcov.reportPaths=target/lcov.info
+          FINE
 
       - name: Autenticati a SonarQube Cloud
         id: sonar-auth
@@ -228,23 +284,14 @@ jobs:
         id: sonar
         if: steps.sonar-auth.outcome == 'success'
         continue-on-error: true
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
-          SONAR_ORGANIZATION: ${{ steps.sonar-auth.outputs.organization }}
-          SONAR_PROJECT_KEY: ${{ steps.sonar-auth.outputs.project-key }}
-        shell: bash
-        run: |
-          bash ./mvnw --batch-mode --no-transfer-progress -Pcoverage \
-            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
-            "-Dsonar.organization=$SONAR_ORGANIZATION" \
-            "-Dsonar.projectKey=$SONAR_PROJECT_KEY" \
-            "-Dsonar.java.jdkHome=$JAVA_HOME" \
-            "-Dsonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources" \
-            "-Dsonar.java.binaries=target/classes,servizio-stato/target/classes" \
-            "-Dsonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**" \
-            "-Dsonar.cpd.exclusions=src/main/resources/db/migration/**" \
-            "-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml" \
-            "-Dsonar.javascript.lcov.reportPaths=target/lcov.info"
+        with:
+          args: >-
+            -Dsonar.organization=${{ steps.sonar-auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar-auth.outputs.project-key }}
+            -Dproject.settings=${{ runner.temp }}/sonar-picus.properties
 
       - name: Riepiloga gli errori di SonarQube Cloud
         if: steps.sonar-auth.outcome == 'failure' || steps.sonar.outcome == 'failure'

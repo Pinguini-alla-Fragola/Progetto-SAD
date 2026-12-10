@@ -10,8 +10,9 @@ GitHub li mostri; `CODEOWNERS` deve esistere nei branch di destinazione delle PR
 
 Il [CODEOWNERS](CODEOWNERS) assegna esclusivamente a **@CapHello e @giob22**
 `.gitignore`, tutti i file di `.github/` e i file che i workflow eseguono:
-gli script in `scripts/`, `pom.xml`, il Maven Wrapper (`mvnw` e `.mvn/`) e il
-`Dockerfile`. Sugli altri file, senza un proprietario
+gli script in `scripts/`, `pom.xml`, il Maven Wrapper (`mvnw`, `mvnw.cmd` e
+`.mvn/`), il `Dockerfile` con `.dockerignore`, i file `docker-compose*.yml` e
+`pom.xml` e `Dockerfile` del servizio di stato. Sugli altri file, senza un proprietario
 generale, non parte più la richiesta automatica di review a tutto il team
 `developers`. Resta comunque in vigore il ruleset di `main`: richiede almeno
 un'approvazione da un revisore autorizzato diverso da chi ha effettuato l'ultimo
@@ -101,14 +102,20 @@ Per generarlo su un altro branch della repository, aprire **Actions → Java CI 
 Run workflow**, selezionare il branch e attivare **Genera il report JaCoCo**.
 A fine esecuzione il report compare tra gli artefatti come **copertura-java**.
 I workflow che usano Java configurano Temurin 25 con l'action locale
-[setup-java-picus](actions/setup-java-picus/action.yml).
+[setup-java-picus](actions/setup-java-picus/action.yml), tranne il job Sonar
+descritto sotto.
 
 Per i push su `main` e le PR del repository verso `main`, Java CI invia anche
 l'analisi a SonarQube Cloud con la copertura JaCoCo e quella JavaScript, cioè
 il report lcov di `node --test` misurato nel job di build. Se il report manca
 o non contiene sorgenti JavaScript, il job di build fallisce. L'analisi gira nel
 job **Analisi SonarQube Cloud**, l'unico con il permesso `id-token`, sulle
-classi e sui report della build, senza rieseguire i test. È l'unica analisi del
+classi e sui report della build, senza rieseguire i test. Quel job non esegue
+nessun file del checkout della PR: configura Java con `actions/setup-java`
+fissata per SHA invece dell'action locale e analizza con lo scanner ufficiale
+`SonarSource/sonarqube-scan-action`, anch'esso fissato per SHA, invece del
+Maven Wrapper. Il classpath per `sonar.java.libraries` lo scrive il job di
+build e i jar arrivano dalla cache Maven con la stessa chiave. È l'unica analisi del
 progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata,
 altrimenti quella della CI viene rifiutata. Sorgenti analizzati ed esclusioni
 dalle duplicazioni sono indicati nel workflow.
