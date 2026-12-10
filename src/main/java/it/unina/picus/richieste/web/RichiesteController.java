@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.web;
 
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -24,8 +25,15 @@ import java.util.UUID;
 @RestController
 @RequestMapping(value = "/api/richieste", produces = MediaType.APPLICATION_JSON_VALUE)
 public class RichiesteController {
-    private final InvioRichiesteApi richieste;
-    public RichiesteController(InvioRichiesteApi richieste) {
+    private final InvioRichiesteApi invio;
+    private final ConsultazioneRichiesteApi richieste;
+
+    /**
+     * @param invio invio della richiesta con la descrizione oscurata
+     * @param richieste elenchi, coda del Banco e consultazioni
+     */
+    public RichiesteController(InvioRichiesteApi invio, ConsultazioneRichiesteApi richieste) {
+        this.invio = invio;
         this.richieste = richieste;
     }
 
@@ -33,7 +41,7 @@ public class RichiesteController {
     public ResponseEntity<RichiestaSintesi> invia(
             IdentitaAutenticata attore, @RequestBody InvioRichiestaJson corpo,
             @RequestHeader(value = "Idempotency-Key", required = false) String riferimento) {
-        var risultato = richieste.invia(attore, corpo.dati(), InvioRichiestaJson.riferimento(riferimento));
+        var risultato = invio.invia(attore, corpo.dati(), InvioRichiestaJson.riferimento(riferimento));
         return ResponseEntity.created(URI.create("/api/richieste/" + risultato.id())).body(risultato);
     }
 

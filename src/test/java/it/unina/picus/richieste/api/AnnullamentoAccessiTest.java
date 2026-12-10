@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -26,7 +27,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.shared.Paginazione;
 
 /**
@@ -340,11 +341,32 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         assertEquals(avvisiAssegnatoDopoIlPrimo, avvisiDiAnnullamento(assegnato, id),
                 "il reinvio non deve generare un nuovo avviso per l'erogatore assegnato");
         var banco = scenario.banco().identita();
-        assertFalse(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals),
+        assertFalse(scenario.consultazione().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals),
                 "la richiesta non torna in coda");
         var coordinamento = scenario.coordinamento();
         assertThrows(IllegalStateException.class, () -> coordinamento.cercaErogatoriOrdinati(banco, id),
                 "la ricerca resta chiusa");
+    }
+
+    // ------------------------------------------------------------------ STATE-105
+
+    @Test
+    @DisplayName("STATE-105 · con uno stato visto superato non annulla; ripetere dopo l'annullamento resta idempotente")
+    void statoVistoSuperato() {
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
+        Account titolare = scenario.optRichiedente();
+        UUID id = scenario.richiestaCreata(titolare);
+
+        assertThrows(IllegalStateException.class, () -> richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of(StatoRichiesta.PRESA_IN_CARICO)));
+        assertThrows(IllegalStateException.class, () -> richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of()), "una precondizione senza stati ammessi non annulla");
+        assertEquals(StatoRichiesta.CREATA, scenario.istantanea(id).richiesta().stato());
+
+        richieste.annullaRichiesta(titolare.identita(), id, null, Set.of(StatoRichiesta.CREATA));
+        RichiestaSintesi ripetuta = richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of(StatoRichiesta.CREATA));
+        assertEquals(StatoRichiesta.ANNULLATA, ripetuta.stato());
     }
 
     // ------------------------------------------------------------------ supporto

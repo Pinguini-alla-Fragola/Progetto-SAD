@@ -467,6 +467,7 @@ class RispostaDisponibilitaIntegrazioneTest {
                 () -> assertTrue(daRispondere.contains(">Da dare</span>")),
                 () -> assertTrue(daRispondere.contains("Data da definire"), "tagliando provvisorio"),
                 () -> assertTrue(daRispondere.contains("Cosa succede adesso")),
+                () -> assertTrue(daRispondere.contains("data-passo=\"daRispondere\""), "passo iniziale"),
                 () -> assertFalse(daRispondere.contains(DESCRIZIONE_RISERVATA), "dati minimi (ADR-003)"),
                 () -> assertFalse(daRispondere.contains("OPT titolare"), "nessun dato della OPT titolare"),
                 () -> assertFalse(nascosto(daRispondere, "sezione-azioni")));
@@ -474,7 +475,7 @@ class RispostaDisponibilitaIntegrazioneTest {
         rispondi(opt, contattoId, true).andExpect(status().isOk());
         String disponibile = paginaContatto(opt);
         assertAll(
-                () -> assertTrue(disponibile.contains("Hai dato la tua disponibilità.")),
+                () -> assertTrue(disponibile.contains("data-passo=\"DISPONIBILE\"")),
                 () -> assertTrue(disponibile.contains(">Disponibile</span>")),
                 () -> assertTrue(nascosto(disponibile, "sezione-azioni")),
                 () -> assertFalse(nascosto(disponibile, "appuntamento-contatto")));
@@ -483,7 +484,7 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(status().isOk());
         String assegnato = paginaContatto(opt);
         assertAll(
-                () -> assertTrue(assegnato.contains("Il Banco ti ha assegnato la richiesta.")),
+                () -> assertTrue(assegnato.contains("data-passo=\"assegnato\"")),
                 () -> assertFalse(nascosto(assegnato, "assegnazione-contatto")),
                 () -> assertTrue(nascosto(assegnato, "appuntamento-contatto"),
                         "il tagliando vero sta nella pagina della richiesta"));

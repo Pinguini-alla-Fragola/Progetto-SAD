@@ -338,6 +338,8 @@ export class ScambioProposte {
             invia?.setAttribute('aria-disabled', 'true');
             return;
         }
+        // La conferma porta la revisione delle proposte mostrate: una proposta arrivata nel frattempo la ferma.
+        impostaCampi(form, { revisione: this.trattativa.revisione });
         const byId = id => form.querySelector('#' + id);
         const corrente = propostaCorrente(this.trattativa);
         const accettata = corrente?.stato === 'ACCETTATA' ? corrente : null;

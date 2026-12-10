@@ -4,14 +4,13 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
-import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
@@ -44,10 +43,11 @@ final class ProiezioniRichiesta {
         return richieste.stream().map(r -> sintesi(r, nomiMisure)).toList();
     }
 
-    List<VoceCodaBanco> vociCoda(List<RichiestaDiMisura> coda) {
+    List<VoceCodaBanco> vociCoda(IdentitaAutenticata banco, List<RichiestaDiMisura> coda) {
         Map<Long, String> nomiMisure = nomiMisure(coda);
         return coda.stream()
-                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
+                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice(),
+                        AzioniConsentite.per(banco, r)))
                 .toList();
     }
 
@@ -61,8 +61,13 @@ final class ProiezioniRichiesta {
         }).toList();
     }
 
+    /** Dettaglio di una pratica letta come lo vede l'attore, con l'istante dell'esito salvato sulla pratica. */
+    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
+        return dettaglio(attore, richiesta, richiesta.esitoIl());
+    }
+
     /**
-     * Dettaglio di una pratica come lo vede l'attore.
+     * Dettaglio di una pratica appena cambiata da un comando, che conosce l'istante della transizione.
      *
      * @param esitoIl istante in cui la pratica ha raggiunto lo stato attuale, se noto; conta solo per un esito
      */
@@ -70,15 +75,10 @@ final class ProiezioniRichiesta {
         return dettaglio(attore, richiesta, nomeMisura(richiesta), esitoIl);
     }
 
-    /**
-     * Dettagli di più pratiche come le vede l'attore.
-     *
-     * @param ingressi istante in cui ogni pratica ha raggiunto lo stato attuale, se noto
-     */
-    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste,
-            Map<UUID, Instant> ingressi) {
+    /** Dettagli di più pratiche lette come le vede l'attore. */
+    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste) {
         Map<Long, String> nomiMisure = nomiMisure(richieste);
-        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure, ingressi.get(r.id()))).toList();
+        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure, r.esitoIl())).toList();
     }
 
     private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
@@ -115,7 +115,9 @@ final class ProiezioniRichiesta {
             LOG.warn("Misura {} della richiesta {} non risolta dal catalogo", richiesta.misuraId(), richiesta.id());
             nomeMisura = MISURA_NON_DISPONIBILE;
         }
+        var tappa = richiesta.tappaRaggiunta();
         return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
-                nomeMisura, richiesta.stato());
+                nomeMisura, richiesta.stato(), EtichetteStato.di(richiesta.stato()), richiesta.statoPratica().esito(),
+                tappa.isPresent() ? tappa.getAsInt() : null);
     }
 }

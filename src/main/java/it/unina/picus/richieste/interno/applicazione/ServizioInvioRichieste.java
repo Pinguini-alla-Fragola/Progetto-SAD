@@ -4,112 +4,93 @@ import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.SelezioneMisureApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
-import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
-import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
-import it.unina.picus.shared.Pagina;
-import it.unina.picus.shared.Paginazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.NomiAccountApi;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
-import java.time.Instant;
-import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
- * elenchi e consultazioni. La forma dei dati è controllata da {@link ValidazioneInvio}, la composizione
- * delle risposte da {@link ProiezioniRichiesta}. Il contratto {@link InvioRichiesteApi} è servito da
- * {@link InvioConOscuramento}, che oscura i dati personali della descrizione prima di {@link #registra}.
+ * Registrazione idempotente dell'invio della #48, dopo l'oscuramento della descrizione. Il contratto
+ * {@link it.unina.picus.richieste.api.InvioRichiesteApi} è servito solo da {@link InvioConOscuramento}, che controlla
+ * accesso e forma dei dati con {@link ValidazioneInvio} e oscura i dati personali della descrizione prima di
+ * {@link #registra}: la classe resta nel package perché nessun altro possa registrare una descrizione senza passare
+ * dall'oscuramento. Elenchi e consultazioni sono in {@link ServizioConsultazioneRichieste}.
  */
 @Service
-@Transactional(readOnly = true)
-class ServizioInvioRichieste implements InvioRichiesteApi {
-    /** Richieste inviate e non ancora prese in carico: il lavoro nuovo del Banco. */
+class ServizioInvioRichieste {
 
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
-    private final ParoleCercate paroleCercate;
     private final ProiezioniRichiesta proiezioni;
     private final SegnaliRichieste segnali;
     private final Clock clock;
     private final BooleanSupplier oscuramentoAttivoInScrittura;
 
     /**
-     * Crea il caso d'uso di invio e consultazione delle richieste.
+     * Crea il caso d'uso di registrazione delle richieste.
      *
      * @param repository persistenza delle richieste
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
-     * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
      * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare una descrizione in chiaro
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
     @Autowired
-    public ServizioInvioRichieste(
+    ServizioInvioRichieste(
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
-            NomiAccountApi nomiAccount,
             ImpostazioniPrivacyRepository impostazioniPrivacy,
             SegnaliRichieste segnali,
             Clock clock) {
-        this(repository, catalogo, selezioneMisure, nomiAccount, segnali, clock,
+        this(repository, catalogo, selezioneMisure, segnali, clock,
                 () -> impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo());
     }
 
     /**
-     * Crea il caso d'uso senza l'impostazione del Banco: {@link #invia} resta invariato, mentre una descrizione da
-     * salvare in chiaro passata a {@link #registra} si considera sempre da oscurare.
+     * Crea il caso d'uso senza l'impostazione del Banco: una descrizione da salvare in chiaro passata a
+     * {@link #registra} si considera sempre da oscurare.
      *
      * @param repository persistenza delle richieste
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
-     * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
-    public ServizioInvioRichieste(
+    ServizioInvioRichieste(
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
-            NomiAccountApi nomiAccount,
             SegnaliRichieste segnali,
             Clock clock) {
-        this(repository, catalogo, selezioneMisure, nomiAccount, segnali, clock, () -> true);
+        this(repository, catalogo, selezioneMisure, segnali, clock, () -> true);
     }
 
     private ServizioInvioRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-            SelezioneMisureApi selezioneMisure, NomiAccountApi nomiAccount, SegnaliRichieste segnali, Clock clock,
+            SelezioneMisureApi selezioneMisure, SegnaliRichieste segnali, Clock clock,
             BooleanSupplier oscuramentoAttivoInScrittura) {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
-        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.segnali = segnali;
         this.clock = clock;
@@ -117,30 +98,7 @@ class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     /**
-     * Convalida i riferimenti del nuovo invio, acquisisce un lock condiviso sulla misura fino al
-     * termine della transazione tramite {@link SelezioneMisureApi#bloccaMisuraAttiva(long)} e
-     * registra la richiesta. Un ritento con la stessa chiave di idempotenza restituisce l'invio
-     * originario anche se la misura è stata successivamente disattivata.
-     *
-     * @param attore identità verificata della OPT richiedente
-     * @param dati dati della richiesta da registrare
-     * @param riferimentoInvio chiave opzionale di idempotenza
-     * @return sintesi della richiesta registrata o recuperata
-     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è una OPT autorizzata
-     * @throws DatiRichiestaNonValidiException se i dati non sono validi o la misura non è attiva
-     * @throws ConflittoRichiestaException se la chiave di idempotenza è già associata a dati diversi
-     */
-    @Override
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
-        RegoleAccessoRichiesta.verificaOpt(attore);
-        DatiInvio validati = ValidazioneInvio.normalizza(dati);
-        var scritta = new DescrizioneScritta(validati.description(), null, false);
-        return registra(attore, validati, scritta, riferimentoInvio);
-    }
-
-    /**
-     * Registra un invio i cui dati hanno già superato {@link ValidazioneInvio}, come {@link #invia}. La descrizione
+     * Registra un invio i cui dati hanno già superato {@link ValidazioneInvio}. La descrizione
      * può essere quella oscurata da {@link InvioConOscuramento}, che con i segnaposto può superare la lunghezza
      * ammessa per il testo scritto dalla OPT: per questo non viene validata di nuovo.
      *
@@ -167,7 +125,7 @@ class ServizioInvioRichieste implements InvioRichiesteApi {
      *                                        riattivato: non viene registrato nulla
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, DescrizioneScritta scritta,
+    RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, DescrizioneScritta scritta,
             UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
         if (riferimentoInvio != null) {
@@ -271,93 +229,5 @@ class ServizioInvioRichieste implements InvioRichiesteApi {
         return repository.cercaImprontaDescrizione(richiesta.id())
                 .map(registrata -> richiesta.stessiDatiOltreLaDescrizione(dati) && registrata.equals(impronta))
                 .orElseGet(() -> richiesta.stessoInvio(scritti));
-    }
-
-    @Override
-    public Pagina<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-        RegoleAccessoRichiesta.verificaOpt(attore);
-        FiltroRichieste filtro = filtro(ricerca, false);
-        if (filtro.senzaRisultati()) {
-            return Pagina.vuota(ricerca.pagina());
-        }
-        UUID titolare = attore.accountId();
-        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),
-                () -> repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);
-    }
-
-    @Override
-    public Pagina<RichiestaSintesi> codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-        RegoleAccessoRichiesta.verificaBanco(attore);
-        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);
-    }
-
-    @Override
-    public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-        RegoleAccessoRichiesta.verificaBanco(attore);
-        return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());
-    }
-
-    @Override
-    public long contaRichiesteNuove(IdentitaAutenticata attore) {
-        RegoleAccessoRichiesta.verificaBanco(attore);
-        return repository.contaArriviDopoAperturaCoda(attore.accountId());
-    }
-
-    @Override
-    @Transactional
-    public void segnaCodaAperta(IdentitaAutenticata attore) {
-        RegoleAccessoRichiesta.verificaBanco(attore);
-        repository.registraAperturaCoda(attore.accountId(), clock.instant());
-    }
-
-    private Pagina<RichiestaDiMisura> letturaCoda(RicercaRichieste ricerca) {
-        FiltroRichieste filtro = filtro(ricerca, true);
-        if (filtro.senzaRisultati()) {
-            return Pagina.vuota(ricerca.pagina());
-        }
-        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),
-                () -> repository.contaCodaBanco(filtro));
-    }
-
-    /** Ricerca negli elenchi: OPT e comuni contano solo per la coda del Banco, che li mostra. */
-    private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
-        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),
-                ricerca.piuRecentiPrima());
-    }
-
-    @Override
-    public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-        RegoleAccessoRichiesta.verificaIdentita(attore);
-        if (richiestaId == null) {
-            throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
-        }
-        var richiesta = repository.cercaPerId(richiestaId)
-                .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
-        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        return proiezioni.dettaglio(attore, richiesta, esiti(List.of(richiesta)).get(richiestaId));
-    }
-
-    @Override
-    public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, Collection<UUID> richiestaIds) {
-        RegoleAccessoRichiesta.verificaIdentita(attore);
-        List<UUID> ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,
-                "Troppe richieste in una sola consultazione");
-        if (ordinati.isEmpty()) {
-            return List.of();
-        }
-        List<RichiestaDiMisura> consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,
-                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,
-                r -> RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));
-        return proiezioni.dettagli(attore, consultabili, esiti(consultabili));
-    }
-
-    /**
-     * Legge dallo storico l'istante dell'esito, solo per le pratiche che ne hanno uno, legato allo
-     * stato appena letto: un cambio concorrente non mescola lo stato di prima con l'istante di dopo.
-     */
-    private Map<UUID, Instant> esiti(List<RichiestaDiMisura> richieste) {
-        Map<UUID, StatoRichiesta> concluse = richieste.stream().filter(r -> r.statoPratica().esito())
-                .collect(Collectors.toMap(RichiestaDiMisura::id, RichiestaDiMisura::stato));
-        return concluse.isEmpty() ? Map.of() : repository.entrateNegliStati(concluse);
     }
 }

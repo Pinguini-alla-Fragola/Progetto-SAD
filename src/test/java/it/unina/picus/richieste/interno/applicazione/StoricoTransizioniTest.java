@@ -112,7 +112,9 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
     @DisplayName("una pratica chiusa prima dello storico resta senza esito")
     void esitoPrecedenteAlloStorico() {
         UUID id = scenario.richiestaRifiutata(scenario.optRichiedente());
+        // Come le pratiche chiuse prima della V36: nessuna transizione e nessun istante sulla riga (V63).
         jdbc.update("delete from richieste_transizioni where richiesta_id = ? and stato_a = 'RIFIUTATA'", id);
+        jdbc.update("update richieste set esito_il = null where id = ?", id);
 
         assertNull(scenario.istantanea(id).esitoIl());
     }

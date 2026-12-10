@@ -25,6 +25,8 @@ import java.util.Map;
  * @param nomeReferente nome del referente, solo in presenza
  * @param cognomeReferente cognome del referente, solo in presenza
  * @param telefonoReferente telefono del referente, solo in presenza
+ * @param revisione revisione delle proposte vista da chi conferma, facoltativa: se lo scambio è cambiato dopo la
+ *                  lettura la conferma è in conflitto
  */
 @JsonRigoroso(campo = "accordo", messaggio = "Usa solo i campi della conferma")
 record AccordoJson(
@@ -34,10 +36,12 @@ record AccordoJson(
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String link,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String nomeReferente,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String cognomeReferente,
-        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String telefonoReferente) {
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String telefonoReferente,
+        @FormatoJson(AccordoJson.MESSAGGIO_REVISIONE) Integer revisione) {
 
     static final String MESSAGGIO_MODALITA = "Seleziona IN_PRESENZA o A_DISTANZA";
     static final String MESSAGGIO_TESTO = "Inserisci un valore testuale";
+    static final String MESSAGGIO_REVISIONE = "Indica la revisione delle proposte come numero intero";
     private static final String MESSAGGIO_NON_PREVISTO = "Campo non previsto per la modalità scelta";
 
     /** Modalità dell'incontro accettate nel corpo. */
