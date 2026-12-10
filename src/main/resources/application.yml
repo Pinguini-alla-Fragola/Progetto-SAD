@@ -152,6 +152,7 @@ picus:
     url: "${PICUS_LOCALIZZAZIONE_URL:https://photon.komoot.io/api}"
   mail:
     from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
+    from-name: "${PICUS_MAIL_FROM_NAME:Piattaforma PICUS}"
   comunicazioni:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.

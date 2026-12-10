@@ -58,7 +58,7 @@ public class RecuperoPasswordService {
     }
 
     /** Durata fissata dalla US #33 e ripetuta nei testi di email e pagina: non è configurabile. */
-    static final Duration DURATA_VALIDITA = Duration.ofMinutes(15);
+    public static final Duration DURATA_VALIDITA = Duration.ofMinutes(15);
 
     private final AccountRepository accounts;
     private final TokenRecuperoPasswordRepository tokens;

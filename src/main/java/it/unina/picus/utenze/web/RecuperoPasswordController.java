@@ -16,6 +16,7 @@ import it.unina.picus.shared.DatiJsonNonValidiException;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
@@ -40,7 +41,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 class RecuperoPasswordController {
 
-    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo. Il link vale 15 minuti.";
+    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo. Il link vale "
+            + ModelloEmailLink.inParole(RecuperoPasswordService.DURATA_VALIDITA) + ".";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
