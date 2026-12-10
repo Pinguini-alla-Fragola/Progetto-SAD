@@ -19,6 +19,8 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
                 .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
+                // Collegamento dell'app Android al sito (Digital Asset Links): Android lo legge senza sessione
+                .requestMatchers(HttpMethod.GET, "/.well-known/assetlinks.json").permitAll()
                 .requestMatchers(HttpMethod.POST, "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
                         "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
                 // Accesso con passkey: avvio e completamento della cerimonia, senza sessione (#316)
