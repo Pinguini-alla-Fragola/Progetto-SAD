@@ -5,14 +5,21 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e
- * profili di OPT e operatori.
+ * profili di OPT e operatori, passkey dell'account e sblocco delle impostazioni del Banco.
  */
 @Component
 class RegoleHttpUtenze implements RegoleHttpModulo {
+
+    private final AccessiImpostazioniBanco impostazioni;
+
+    RegoleHttpUtenze(AccessiImpostazioniBanco impostazioni) {
+        this.impostazioni = impostazioni;
+    }
 
     @Override
     public void applica(
@@ -24,6 +31,10 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 // Accesso con passkey: avvio e completamento della cerimonia, senza sessione (#316)
                 .requestMatchers(HttpMethod.POST, "/api/auth/passkey/opzioni", "/api/auth/passkey/accesso")
                 .permitAll()
+                // Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate
+                .requestMatchers("/api/utenze/passkey/**").access(impostazioni.ogniAccountBancoSbloccato())
+                // Sblocco delle impostazioni del Banco: password o passkey, prima di avere la chiave
+                .requestMatchers("/api/impostazioni/**").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
                         "/api/opt/*/riattiva", "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito",
                         "/api/operatori/*/riattiva").hasRole("BANCO")
