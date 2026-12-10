@@ -19,12 +19,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * I nomi vivono nel Catalogo e in Utenze, così la ricerca usa gli stessi indici dell'elenco senza filtro.
  */
 final class ParoleCercate {
-    /** Etichette degli stati scritte negli elenchi delle richieste: la ricerca libera trova anche queste. */
-    private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
-            StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
-            StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
-            StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
-
     private final ConsultazioneCatalogoApi catalogo;
     private final NomiAccountApi nomiAccount;
 
@@ -57,7 +51,7 @@ final class ParoleCercate {
 
     /** Stati la cui etichetta, scritta nella riga dell'elenco, contiene la parola cercata. */
     private static Set<StatoRichiesta> statiPerEtichetta(String parola) {
-        return ETICHETTE_STATO.entrySet().stream()
+        return EtichetteStato.tutte().entrySet().stream()
                 .filter(voce -> RicercaTestuale.contieneParola(voce.getValue(), parola))
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());

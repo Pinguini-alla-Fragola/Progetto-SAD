@@ -60,7 +60,10 @@ function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto
     if (spostaFocus) perId('titolo-esito').focus();
 }
 
-/** Fascia in alto, tagliando provvisorio e passi della pagina del contatto, secondo la risposta e l'assegnazione. */
+/**
+ * Fascia in alto, tagliando provvisorio e passi della pagina del contatto, secondo la risposta e l'assegnazione. È
+ * l'unica copia dei testi: il server indica solo la chiave del passo iniziale in `data-passo`.
+ */
 const PASSI_CONTATTO = {
     daRispondere: { testo: 'Il Banco ti chiede se puoi erogare questa misura.', nota: '', tono: '', segno: 'requests', ora: 0 },
     DISPONIBILE: { testo: 'Hai dato la tua disponibilità.', nota: 'Ricevi un avviso se il Banco sceglie te.',
@@ -79,6 +82,10 @@ function mostraPasso(esito, { rispondibile = false, chiuso = false, assegnato = 
     if (assegnato) chiave = 'assegnato';
     else if (rispondibile) chiave = 'daRispondere';
     else if (chiuso && esito !== 'RITIRATO') chiave = 'chiuso';
+    disegnaPasso(chiave);
+}
+
+function disegnaPasso(chiave) {
     const passo = PASSI_CONTATTO[chiave] ?? PASSI_CONTATTO.chiuso;
     const fascia = perId('fascia-contatto');
     if (!fascia) return;
@@ -88,6 +95,7 @@ function mostraPasso(esito, { rispondibile = false, chiuso = false, assegnato = 
     perId('nota-contatto').textContent = passo.nota;
     perId('appuntamento-contatto').hidden = passo.ora < 0;
     const passi = perId('passi-richiesta');
+    if (!passi) return;
     passi.hidden = passo.ora < 0;
     [...(passi.querySelectorAll?.('li') ?? [])].forEach((voce, indice) => {
         voce.className = indice < passo.ora ? 'fatto' : (indice === passo.ora ? 'ora' : '');
@@ -264,6 +272,9 @@ async function caricaStorico(richiestaId, { rilettura = false, automatica = fals
 export function avviaDisponibilita(pagina = perId('contenuto'), { segui = iscrivi } = {}) {
     segnalaFunzioniInattive();
     const { contattoId, richiestaId } = pagina.dataset;
+    // Il passo indicato dal server si vede subito, prima della lettura del contatto.
+    const passoIniziale = perId('fascia-contatto')?.dataset?.passo;
+    if (contattoId && passoIniziale) disegnaPasso(passoIniziale);
     if (contattoId) return collegaRisposta(contattoId, richiestaId, segui);
     // Ogni contatto cambiato arriva al Banco come cambiamento della sua richiesta.
     segui('richieste', ({ automatica } = {}) => caricaStorico(richiestaId, { rilettura: true, automatica }),

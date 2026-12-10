@@ -62,7 +62,7 @@ class CollaudoRecuperoPasswordTest {
     /** Compare fra le password comuni rifiutate da {@code PoliticaPassword}, pur avendo 12 caratteri. */
     private static final String PASSWORD_COMUNE = "qwerty123456";
     private static final String PASSWORD_CORTA = "Corta-281";
-    private static final String DISCORDANZA = "errore-conferma-password";
+    private static final String DISCORDANZA = "verifica-password";
 
     /** Hash iniziale a costo 4 per velocità; la nuova password usa il PasswordEncoder di produzione. */
     private static final BCryptPasswordEncoder BCRYPT_VELOCE = new BCryptPasswordEncoder(4);
@@ -110,7 +110,7 @@ class CollaudoRecuperoPasswordTest {
             assertThat(perId(pagina, "password").getAttributeValue("minlength")).isEqualTo("12");
 
             assertThat(etichettaDi(modulo, "password")).isEqualTo("Nuova password");
-            assertThat(etichettaDi(modulo, "conferma-password")).isEqualTo("Conferma nuova password");
+            assertThat(etichettaDi(modulo, "conferma-password")).isEqualTo("Conferma la password");
             for (Element campo : campi) {
                 for (String descrittore : campo.getAttributeValue("aria-describedby").split("\\s+")) {
                     assertThat(conId(pagina, descrittore)).as("aria-describedby di %s: %s",
@@ -120,7 +120,7 @@ class CollaudoRecuperoPasswordTest {
         }
 
         @Test
-        @DisplayName("Ordine da tastiera: nuova password, conferma, poi il pulsante di salvataggio")
+        @DisplayName("Ordine da tastiera: nuova password e il suo occhio, conferma e il suo occhio, poi il salvataggio")
         void ordineDaTastiera() throws Exception {
             Document pagina = documento(pagina("/recupera"));
             Element modulo = perId(pagina, "cambio-password");
@@ -129,8 +129,12 @@ class CollaudoRecuperoPasswordTest {
                 .filter(e -> List.of("input", "button", "select", "textarea").contains(e.getElementName()))
                 .map(e -> e.getElementName() + (e.hasAttribute("id") ? "#" + e.getAttributeValue("id") : ""))
                 .toList();
-            assertThat(interattivi).containsExactly("input#password", "input#conferma-password", "button");
-            Element pulsante = elementi(modulo, "button").get(0);
+            assertThat(interattivi)
+                .containsExactly("input#password", "button", "input#conferma-password", "button", "button");
+            List<Element> pulsanti = elementi(modulo, "button");
+            assertThat(pulsanti.subList(0, 2)).allSatisfy(occhio -> assertThat(occhio.getAttributeValue("type"))
+                .isEqualTo("button"));
+            Element pulsante = pulsanti.get(2);
             assertThat(pulsante.getAttributeValue("type")).isEqualTo("submit");
             assertThat(testo(pulsante)).isEqualTo("Salva la nuova password");
             assertThat(elementi(pagina)).as("nessun tabindex positivo altera l'ordine naturale")
@@ -169,19 +173,21 @@ class CollaudoRecuperoPasswordTest {
     class CampiVuotiODiscordanti {
 
         @Test
-        @DisplayName("Il messaggio di discordanza sta subito sotto la conferma, collegato al campo e annunciato")
+        @DisplayName("La verifica della conferma sta subito sotto il campo con il suo occhio, collegata e annunciata")
         void messaggioVicinoAllaConferma() throws Exception {
             Document pagina = documento(pagina("/recupera"));
             Element conferma = perId(pagina, "conferma-password");
             Element messaggio = perId(pagina, DISCORDANZA);
+            Element campoConOcchio = (Element) conferma.getParent();
 
-            assertThat(messaggio.getParent()).as("stesso gruppo del campo").isSameAs(conferma.getParent());
-            List<Element> gruppo = figliElemento(conferma.getParent());
-            assertThat(gruppo.indexOf(messaggio)).as("subito dopo il campo").isEqualTo(gruppo.indexOf(conferma) + 1);
+            assertThat(messaggio.getParent()).as("stesso gruppo del campo").isSameAs(campoConOcchio.getParent());
+            List<Element> gruppo = figliElemento(campoConOcchio.getParent());
+            assertThat(gruppo.indexOf(messaggio)).as("subito dopo il campo")
+                .isEqualTo(gruppo.indexOf(campoConOcchio) + 1);
             assertThat(conferma.getAttributeValue("aria-describedby")).contains(DISCORDANZA);
-            assertThat(messaggio.getAttributeValue("role")).isEqualTo("status");
+            assertThat(messaggio.getAttributeValue("aria-live")).isEqualTo("polite");
             assertThat(testo(messaggio)).as("vuoto finché i valori non sono confrontati").isEmpty();
-            assertThat(messaggio.hasAttribute("hidden")).isFalse();
+            assertThat(messaggio.hasAttribute("hidden")).as("nascosto finché la conferma è vuota").isTrue();
         }
 
         @Test

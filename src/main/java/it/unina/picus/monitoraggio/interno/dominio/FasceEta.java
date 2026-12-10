@@ -9,11 +9,9 @@ package it.unina.picus.monitoraggio.interno.dominio;
  * @param da30a64 da 30 a 64 anni
  * @param da65 65 anni e più
  */
-public record FasceEta(Integer minori, Integer da18a29, Integer da30a64, Integer da65) {
+public record FasceEta(int minori, int da18a29, int da30a64, int da65) {
 
-    static final FasceEta VUOTE = new FasceEta(null, null, null, null);
-
-    /** {@return la somma delle quattro fasce; da chiamare solo su valori controllati} */
+    /** {@return la somma delle quattro fasce} */
     public int somma() {
         return minori + da18a29 + da30a64 + da65;
     }

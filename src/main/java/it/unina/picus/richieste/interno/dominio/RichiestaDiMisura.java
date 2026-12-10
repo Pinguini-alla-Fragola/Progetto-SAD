@@ -2,14 +2,18 @@ package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,12 +24,16 @@ import java.util.UUID;
  *
  * <p>Il numero di persone del nucleo ({@code personeNucleo}) è un dato dell'invio: nessuna transizione lo
  * cambia.</p>
+ *
+ * <p>{@code esitoIl} è l'istante in cui la pratica letta è entrata nell'esito attuale (Confermata, Rifiutata o
+ * Annullata), salvato sulla stessa riga dello stato: nullo per gli altri stati, per gli esiti precedenti allo storico
+ * delle transizioni e per le pratiche appena calcolate da un comando, finché non vengono salvate.</p>
  */
 public record RichiestaDiMisura(
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
         UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoContatto erogatoreAmbito,
-        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento, Integer personeNucleo) {
+        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento, Integer personeNucleo, Instant esitoIl) {
 
     /**
      * Rappresenta una pratica priva di motivo di annullamento registrato e di numero di persone del nucleo.
@@ -47,14 +55,14 @@ public record RichiestaDiMisura(
             String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
             UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoContatto erogatoreAmbito) {
         this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,
-                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null, null);
+                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null, null, null);
     }
 
     /** Crea la pratica nel solo stato ammesso all'invio. */
     public static RichiestaDiMisura inviata(UUID titolareId, DatiInvio dati, Instant istante, UUID riferimento) {
         return new RichiestaDiMisura(UUID.randomUUID(), titolareId, dati.misuraId(), dati.tipoDestinatario(),
                 dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null,
-                null, null, dati.personeNucleo());
+                null, null, dati.personeNucleo(), null);
     }
 
     /** {@return stato concreto che decide le transizioni ammesse dalla pratica} */
@@ -96,15 +104,28 @@ public record RichiestaDiMisura(
     }
 
     /**
-     * Registra insieme assegnatario, ambito e passaggio In programmazione.
+     * Verifica che l'erogatore si possa interpellare per l'opzione indicata.
      *
-     * @param accountId account dell'erogatore assegnato
-     * @param ambito ambito dell'assegnazione
-     * @return pratica In programmazione
-     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     * @param erogatoreId erogatore da interpellare
+     * @param ambito opzione per cui lo si interpella
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @throws ConflittoRichiestaException se lo stato o la ricerca non consentono l'interpello
+     * @throws DatiRichiestaNonValidiException se l'opzione non è compatibile con la pratica
      */
-    public RichiestaDiMisura assegna(UUID accountId, AmbitoContatto ambito) {
-        return statoPratica().assegna(this, accountId, ambito);
+    public void verificaInterpello(UUID erogatoreId, AmbitoContatto ambito, RicercaPratica ricerca) {
+        statoPratica().verificaInterpello(this, erogatoreId, ambito, ricerca);
+    }
+
+    /**
+     * Registra insieme assegnatario, ambito e passaggio In programmazione, verso l'erogatore che ha dato disponibilità.
+     *
+     * @param contatto contatto con cui l'erogatore ha dato disponibilità
+     * @param ricerca contatti e opzioni compatibili della pratica
+     * @return pratica In programmazione
+     * @throws ConflittoRichiestaException se lo stato o la ricerca non consentono l'assegnazione
+     */
+    public RichiestaDiMisura assegna(ContattoDisponibilita contatto, RicercaPratica ricerca) {
+        return statoPratica().assegna(this, contatto, ricerca);
     }
 
     /**
@@ -123,11 +144,13 @@ public record RichiestaDiMisura(
     /**
      * Chiude la pratica con un rifiuto definitivo deciso dal Banco.
      *
+     * @param ricerca contatti e opzioni compatibili della pratica
      * @return pratica Rifiutata con la storia dell’assegnazione conservata
-     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
+     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione, oppure se durante la
+     *         ricerca un contatto è in attesa o restano opzioni compatibili da valutare
      */
-    public RichiestaDiMisura rifiuta() {
-        return statoPratica().rifiuta(this);
+    public RichiestaDiMisura rifiuta(RicercaPratica ricerca) {
+        return statoPratica().rifiuta(this, ricerca);
     }
 
     /**
@@ -143,18 +166,50 @@ public record RichiestaDiMisura(
         return statoPratica().annulla(this, motivo);
     }
 
+    /**
+     * Annulla la pratica dopo la revoca dell'account dell'erogatore assegnato (#67), se lo stato lo prevede.
+     *
+     * @return pratica Annullata con il motivo fisso della revoca; la stessa pratica se lo stato non si annulla per revoca
+     */
+    public RichiestaDiMisura annullaPerRevocaErogatore() {
+        return statoPratica().annullaPerRevocaErogatore(this);
+    }
+
     /** Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo. */
     RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoContatto ambito, DettagliAccordo dettagli) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
-                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito, null, null, personeNucleo);
+                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito, null, null, personeNucleo, null);
     }
 
     /** Crea la pratica Annullata con il motivo già validato e lo stato di partenza. */
     RichiestaDiMisura annullata(String motivoRegistrato) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-                motivoRegistrato, stato, personeNucleo);
+                motivoRegistrato, stato, personeNucleo, null);
+    }
+
+    /**
+     * Verifica che la pratica sia ancora in uno degli stati visti da chi ha avviato il comando.
+     *
+     * @param statiVisti stati in cui il comando è ammesso; vuoto se nessuno lo è, {@code null} se il client non pone
+     *                   precondizioni
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura
+     */
+    public void verificaStatoVisto(Set<StatoRichiesta> statiVisti) {
+        if (statiVisti != null && !statiVisti.contains(stato)) {
+            throw new PraticaCambiataException();
+        }
+    }
+
+    /** {@return se la pratica ha un appuntamento confermato che vale ancora} */
+    public boolean appuntamentoInVigore() {
+        return statoPratica().appuntamentoInVigore() && accordo != null;
+    }
+
+    /** {@return tappa della barra di avanzamento a cui la pratica è arrivata, anche se chiusa} */
+    public OptionalInt tappaRaggiunta() {
+        return statoPratica().tappaRaggiunta(this);
     }
 
     /** {@return se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)} */

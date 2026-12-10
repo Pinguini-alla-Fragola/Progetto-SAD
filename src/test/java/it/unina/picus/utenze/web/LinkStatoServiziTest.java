@@ -34,7 +34,6 @@ import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
-import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 
 /**
@@ -100,7 +99,7 @@ class LinkStatoServiziTest {
     @DisplayName("La pagina di accesso riceve l'indirizzo configurato come urlStatoServizi")
     void controllerPassaIlLink() {
         var controller = new AreaController(mock(UtenzeApi.class), mock(AmministrazioneUtenze.class),
-            mock(ElencoAccountBanco.class), mock(RiferimentiCatalogo.class), new MockEnvironment(),
+            mock(RiferimentiCatalogo.class), new MockEnvironment(),
             mock(SbloccoImpostazioniBanco.class), new LinkStatoServizi(STATO_PUBBLICO), mock(ProfiliOperatore.class));
         var modello = new ExtendedModelMap();
 

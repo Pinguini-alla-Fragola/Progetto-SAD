@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
 
 import jakarta.annotation.PreDestroy;

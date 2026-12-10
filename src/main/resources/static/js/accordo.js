@@ -1,4 +1,4 @@
-import { api } from './area-client.js';
+import { api, conStatoVisto } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { istanteDaOraDiRoma } from './fuso-roma.js';
 
@@ -25,9 +25,11 @@ export function preparaAccordo(dati) {
     const dataOra = dati.istante || dati.dataOra;
     const campi = {};
     if (!(dati.istante ? istanteConFuso(dati.istante) : istanteDaOraDiRoma(dati.dataOra))) {
-        campi.dataOra = 'Inserisci una data e un orario esistenti, in ora di Roma.';
+        campi.dataOra = 'Inserisci una data e un orario esistenti.';
     }
     const corpo = { modalita: dati.modalita, dataOra };
+    // La revisione delle proposte letta: se intanto qualcuno ha proposto o accettato, il server risponde 409.
+    if (dati.revisione != null && dati.revisione !== '') corpo.revisione = Number(dati.revisione);
     const remoto = dati.modalita === 'A_DISTANZA';
     for (const campo of remoto ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente']) {
         corpo[campo] = (dati[campo] || '').trim();
@@ -40,22 +42,16 @@ export function preparaAccordo(dati) {
     return corpo;
 }
 
-export function motivoBloccoRifiuto(contatti, candidati) {
-    if (contatti.some(c => c.esito === 'IN_ATTESA')) return 'Attendi la risposta al contatto ancora aperto.';
-    const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
-    const daValutare = candidati.some(({ erogatore: e }) =>
-        ultimi.get(e.accountId + '|' + e.ambito)?.esito !== 'NON_DISPONIBILE');
-    return daValutare ? 'Valuta tutte le opzioni compatibili, comprese quelle a distanza, prima del rifiuto definitivo.' : '';
-}
-
 /**
  * La voce «Rifiuta la richiesta» del menu resta visibile anche quando il rifiuto non è ancora possibile: è disattivata
- * e dice perché, così il Banco sa cosa manca.
+ * e dice perché, così il Banco sa cosa manca. Il motivo è quello del server ({@code GET /api/richieste/{id}/azioni}),
+ * calcolato con la stessa regola che controlla il comando.
+ *
+ * @param {string|null|undefined} motivo perché il rifiuto non è ancora possibile; vuoto se è possibile
  */
-export function aggiornaRifiuto(contatti, candidati, documento = document) {
+export function aggiornaRifiuto(motivo, documento = document) {
     const voce = documento.getElementById('menu-rifiuta');
     if (!voce) return;
-    const motivo = motivoBloccoRifiuto(contatti, candidati);
     voce.querySelector('small')?.remove();
     if (!motivo) {
         voce.removeAttribute('aria-disabled');
@@ -66,6 +62,9 @@ export function aggiornaRifiuto(contatti, candidati, documento = document) {
     nota.textContent = motivo;
     voce.append(nota);
 }
+
+/** Motivo per cui il server non ammette ancora il rifiuto, dalla risposta di {@code /azioni}; vuoto se è ammesso. */
+export const motivoBloccoRifiuto = comandi => comandi?.azioni?.find(c => c.azione === 'RIFIUTA')?.motivoBlocco ?? '';
 
 /** «Giovedì 10 dic, 10:30 in via Toledo 112.» o «… a distanza.»: la riga del dialog che conferma l'accordo. */
 export function riassuntoAccordo(corpo) {
@@ -128,7 +127,7 @@ export function avviaEsitoRichiesta(pagina) {
         esito.textContent = 'Registrazione del rifiuto…';
         esito.classList.remove('picus-errore');
         try {
-            await api('/api/richieste/' + id + '/rifiuta', { method: 'POST' });
+            await api('/api/richieste/' + id + '/rifiuta', conStatoVisto(pagina.dataset.stato, { method: 'POST' }));
             location.reload();
         } catch (causa) { mostraErrore(causa); }
     });
@@ -146,13 +145,14 @@ export function avviaEsitoRichiesta(pagina) {
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
         const confermata = await confermaOperazione({
-            titolo: 'Confermare l’accordo?', azione: 'Conferma',
+            titolo: 'Confermare l’appuntamento?', azione: 'Conferma',
             testo: riassuntoAccordo(corpo) + ' OPT ed erogatore ricevono un avviso.'
         });
         if (!confermata) { blocca(false); invia.focus(); return; }
-        esito.textContent = 'Registrazione dell’accordo…';
+        esito.textContent = 'Conferma dell’appuntamento…';
         try {
-            await api('/api/richieste/' + id + '/conferma', { method: 'POST', body: corpo });
+            await api('/api/richieste/' + id + '/conferma',
+                conStatoVisto(pagina.dataset.stato, { method: 'POST', body: corpo }));
             location.reload();
         } catch (causa) { mostraErrore(causa); }
     });

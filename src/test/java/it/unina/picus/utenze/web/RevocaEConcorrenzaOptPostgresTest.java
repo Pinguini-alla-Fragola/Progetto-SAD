@@ -48,7 +48,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import javax.sql.DataSource;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;

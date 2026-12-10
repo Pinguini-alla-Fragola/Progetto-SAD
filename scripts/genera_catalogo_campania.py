@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Genera una migrazione Flyway del catalogo e il GeoJSON della Campania da fonti ufficiali ISTAT 2026."""
+"""Genera una migrazione Flyway del catalogo e il GeoJSON della Campania da fonti ufficiali ISTAT 2026.
+
+Il GeoJSON porta anche la topologia che serve alla mappa: per ogni comune i comuni adiacenti, e per la regione la costa
+con il confine regionale e i confini tra province. Con --solo-topologia lo script la ricalcola su un GeoJSON già
+generato, senza scaricare nulla.
+"""
 
 from __future__ import annotations
 
@@ -446,6 +451,100 @@ def genera_geojson(
     }
 
 
+def _poligoni(geometria: dict) -> list:
+    if geometria.get("type") == "Polygon":
+        return [geometria["coordinates"]]
+    if geometria.get("type") == "MultiPolygon":
+        return geometria["coordinates"]
+    return []
+
+
+def _segmenti(feature: dict):
+    """Segmenti dei bordi di un comune, con la chiave che non dipende dal verso, come le coordinate del GeoJSON."""
+    for poligono in _poligoni(feature.get("geometry") or {}):
+        for anello in poligono:
+            for p0, p1 in zip(anello, anello[1:]):
+                a = f"{p0[0]:.{DECIMALI_WGS84}f},{p0[1]:.{DECIMALI_WGS84}f}"
+                b = f"{p1[0]:.{DECIMALI_WGS84}f},{p1[1]:.{DECIMALI_WGS84}f}"
+                if a != b:
+                    yield (min(a, b), max(a, b)), [p0[:2], p1[:2]]
+
+
+def _concatena(segmenti: list[list[list[float]]]) -> list[list[list[float]]]:
+    """Unisce i segmenti che si toccano in linee più lunghe: stesso disegno, file più piccolo."""
+    chiave = lambda punto: (punto[0], punto[1])  # noqa: E731
+    per_estremo: dict[tuple[float, float], list[int]] = defaultdict(list)
+    for indice, (a, b) in enumerate(segmenti):
+        per_estremo[chiave(a)].append(indice)
+        per_estremo[chiave(b)].append(indice)
+    usati = [False] * len(segmenti)
+
+    def prolunga(linea: list[list[float]]) -> None:
+        while True:
+            fine = chiave(linea[-1])
+            prossimo = next((i for i in per_estremo[fine] if not usati[i]), None)
+            if prossimo is None:
+                return
+            usati[prossimo] = True
+            a, b = segmenti[prossimo]
+            linea.append(b if chiave(a) == fine else a)
+
+    linee = []
+    for indice, (a, b) in enumerate(segmenti):
+        if usati[indice]:
+            continue
+        usati[indice] = True
+        linea = [a, b]
+        prolunga(linea)
+        linea.reverse()
+        prolunga(linea)
+        linee.append(linea)
+    return linee
+
+
+def aggiungi_topologia(geojson: dict) -> dict:
+    """Scrive nel GeoJSON i comuni adiacenti di ogni comune (che condividono almeno un segmento di bordo) e i confini
+    della regione: un segmento di un solo comune è costa o confine regionale, uno di comuni di province diverse è un
+    confine tra province.
+    """
+    proprietari: dict[tuple[str, str], set[str]] = defaultdict(set)
+    province: dict[tuple[str, str], set[str]] = defaultdict(set)
+    volte: dict[tuple[str, str], int] = defaultdict(int)
+    linee: dict[tuple[str, str], list[list[float]]] = {}
+    for feature in geojson["features"]:
+        proprieta = feature["properties"]
+        for chiave, linea in _segmenti(feature):
+            proprietari[chiave].add(proprieta["codiceCatalogo"])
+            province[chiave].add(proprieta.get("siglaProvincia"))
+            volte[chiave] += 1
+            linee.setdefault(chiave, linea)
+
+    adiacenti: dict[str, set[str]] = defaultdict(set)
+    for comuni in proprietari.values():
+        for comune in comuni:
+            adiacenti[comune] |= comuni - {comune}
+    for feature in geojson["features"]:
+        proprieta = feature["properties"]
+        proprieta["adiacenti"] = sorted(adiacenti[proprieta["codiceCatalogo"]])
+
+    esterni = [linee[chiave] for chiave in linee if volte[chiave] == 1]
+    tra_province = [linee[chiave] for chiave in linee if volte[chiave] > 1 and len(province[chiave]) > 1]
+    geojson["confini"] = {
+        "esterni": {"type": "MultiLineString", "coordinates": _concatena(esterni)},
+        "province": {"type": "MultiLineString", "coordinates": _concatena(tra_province)},
+    }
+    return geojson
+
+
+def scrivi_geojson(percorso: Path, geojson: dict) -> None:
+    percorso.parent.mkdir(parents=True, exist_ok=True)
+    percorso.write_text(
+        json.dumps(geojson, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
 def main() -> int:
     radice = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
@@ -456,9 +555,13 @@ def main() -> int:
         help="Cartella opzionale fuori dal repository in cui conservare i sorgenti ISTAT scaricati.",
     )
     parser.add_argument(
+        "--solo-topologia",
+        action="store_true",
+        help="Ricalcola solo adiacenze e confini nel GeoJSON indicato da --geojson-out, senza scaricare nulla.",
+    )
+    parser.add_argument(
         "--sql-out",
         type=Path,
-        required=True,
         help=(
             "File SQL di riferimento da creare, da cui ricavare una nuova migrazione incrementale. "
             "Lo script non sovrascrive file esistenti."
@@ -470,6 +573,13 @@ def main() -> int:
         default=radice / "src/main/resources/static/dati/comuni-campania-istat-2026.json",
     )
     argomenti = parser.parse_args()
+    if argomenti.solo_topologia:
+        geojson = json.loads(argomenti.geojson_out.read_text(encoding="utf-8"))
+        scrivi_geojson(argomenti.geojson_out, aggiungi_topologia(geojson))
+        print(f"Topologia aggiornata in {argomenti.geojson_out} ({argomenti.geojson_out.stat().st_size} B)")
+        return 0
+    if argomenti.sql_out is None:
+        parser.error("serve --sql-out, oppure --solo-topologia")
     if argomenti.sql_out.exists():
         raise SystemExit(
             f"{argomenti.sql_out} esiste già. Le migrazioni Flyway applicate sono immutabili: "
@@ -496,7 +606,7 @@ def main() -> int:
 
     adiacenze = calcola_adiacenze(comuni, geometrie_utm)
     sql = genera_sql_migrazione(comuni, adiacenze)
-    geojson = genera_geojson(comuni, geometrie_utm)
+    geojson = aggiungi_topologia(genera_geojson(comuni, geometrie_utm))
 
     argomenti.sql_out.parent.mkdir(parents=True, exist_ok=True)
     # Creazione esclusiva: il file potrebbe essere comparso durante download ed elaborazione.
@@ -508,12 +618,7 @@ def main() -> int:
             f"{argomenti.sql_out} è stato creato durante l'elaborazione: lo script non lo sovrascrive."
         ) from None
 
-    argomenti.geojson_out.parent.mkdir(parents=True, exist_ok=True)
-    argomenti.geojson_out.write_text(
-        json.dumps(geojson, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-        newline="\n",
-    )
+    scrivi_geojson(argomenti.geojson_out, geojson)
 
     print(
         f"Generati {len(comuni)} comuni, {len(adiacenze)} adiacenze -> "

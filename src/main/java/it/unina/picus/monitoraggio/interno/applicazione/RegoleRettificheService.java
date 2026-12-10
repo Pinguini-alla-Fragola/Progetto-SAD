@@ -1,10 +1,13 @@
 package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.time.Instant;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -17,6 +20,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 public class RegoleRettificheService {
+
+    /** Messaggio per una revisione negativa, anche quando il campo non è un numero. */
+    public static final String REVISIONE_NON_NEGATIVA = "Indica una revisione non negativa.";
 
     private final FinestreRettifica finestre;
 
@@ -53,7 +59,24 @@ public class RegoleRettificheService {
     public StatoRegoleRettifica aggiorna(IdentitaAutenticata attore, TipoScheda tipo, boolean abilitate,
             Instant scadenza, Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        long attesa = RevisioneRegole.attesa(versioneAttesa, "Revisione delle regole non valida.");
+        long attesa = revisioneAttesa(versioneAttesa);
         return StatoRegoleRettifica.di(finestre.aggiorna(tipo, attesa, new FinestraCorrezioni(abilitate, scadenza)));
+    }
+
+    /**
+     * Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
+     * un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto. Così chi ha letto valori
+     * nel frattempo cambiati da un altro utente non li sovrascrive in silenzio.
+     */
+    private static long revisioneAttesa(Long attesa) {
+        if (attesa == null) {
+            throw new ConflittoMonitoraggioException(
+                    "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
+        }
+        if (attesa < 0) {
+            throw new DatiSchedaNonValidiException("Revisione delle regole non valida.",
+                    Map.of("versioneRecord", REVISIONE_NON_NEGATIVA));
+        }
+        return attesa;
     }
 }

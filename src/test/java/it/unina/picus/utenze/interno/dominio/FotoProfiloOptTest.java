@@ -13,8 +13,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
-import it.unina.picus.utenze.api.SediOptApi.FotoOpt;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi.FotoOpt;
 
 @DisplayName("Foto profilo dell'OPT: controllo e ricodifica")
 class FotoProfiloOptTest {

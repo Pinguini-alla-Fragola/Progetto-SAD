@@ -2,6 +2,7 @@ package it.unina.picus.richieste.web;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,9 +10,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.InvioRichiesteApi.CodaBanco;
-import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.CodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.shared.ControlloAccesso;
@@ -23,11 +25,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
 /** Proiezione di presentazione della coda, riservata al Banco. */
 @RestController
 class CodaViewController {
-    private final InvioRichiesteApi richieste;
+    private final ConsultazioneRichiesteApi richieste;
     private final NomiAccountApi utenze;
     private final ConsultazioneCatalogoApi catalogo;
 
-    CodaViewController(InvioRichiesteApi richieste, NomiAccountApi utenze, ConsultazioneCatalogoApi catalogo) {
+    CodaViewController(ConsultazioneRichiesteApi richieste, NomiAccountApi utenze, ConsultazioneCatalogoApi catalogo) {
         this.richieste = richieste;
         this.utenze = utenze;
         this.catalogo = catalogo;
@@ -51,11 +53,20 @@ class CodaViewController {
                 voci.elementi().stream().map(VoceCodaBanco::titolareId).toList(),
                 voci.elementi().stream().map(VoceCodaBanco::comuneCodice).toList());
         List<RigaCoda> righe = voci.elementi().stream().map(voce -> new RigaCoda(voce.richiesta(),
-                nomi.opt(voce.titolareId()), nomi.comune(voce.comuneCodice()))).toList();
+                nomi.opt(voce.titolareId()), nomi.comune(voce.comuneCodice()), voce.azioni())).toList();
         return new PaginaCoda(righe, voci.pagina(), voci.dimensione(), voci.totale(), coda.perStato());
     }
 
-    public record RigaCoda(RichiestaSintesi richiesta, String optRichiedente, String comune) {}
+    /**
+     * Riga della coda del Banco.
+     *
+     * @param richiesta sintesi con stato, etichetta, esito e tappa
+     * @param optRichiedente nome della OPT che ha inviato la richiesta
+     * @param comune nome del comune
+     * @param azioni comandi che il Banco può eseguire ora: la riga propone solo questi
+     */
+    public record RigaCoda(RichiestaSintesi richiesta, String optRichiedente, String comune,
+            Set<AzioneRichiesta> azioni) {}
 
     /**
      * Pagina della coda con i conteggi per stato.

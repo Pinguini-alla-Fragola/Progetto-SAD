@@ -28,7 +28,7 @@ import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
  */
 @Entity
 @Table(name = "richieste")
-public class RichiestaJpa {
+class RichiestaJpa {
     @Id
     private UUID id;
     private UUID titolareId;
@@ -76,7 +76,7 @@ public class RichiestaJpa {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,
                 comuneCodice, description, inviataIl, stato, erogatoreId,
                 accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,
-                statoPrimaAnnullamento, personeNucleo);
+                statoPrimaAnnullamento, personeNucleo, esitoIl);
     }
 
     /** {@return identificativo della richiesta} */

@@ -31,7 +31,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 @Transactional(readOnly = true)
-public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
+class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
     private final RichiestaRepository richieste;
     private final ProposteRepository proposte;
     private final RicercaErogatoriApi abilitazioni;
@@ -68,6 +68,20 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
         RichiestaDiMisura richiesta = richieste.cercaPerId(richiestaId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        return consulta(attore, richiesta);
+    }
+
+    /**
+     * Trattativa di una pratica già letta, vista dalla parte dell'attore: la pagina della richiesta la compone con il
+     * resto della pratica nella stessa lettura.
+     *
+     * @param attore Banco o erogatore assegnato
+     * @param richiesta pratica letta
+     * @return proposte e comandi che la parte dell'attore può eseguire
+     * @throws SecurityException se l'attore non partecipa alla trattativa
+     */
+    public Trattativa consulta(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
+        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
         return vista(richiesta, RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti()));
     }
 

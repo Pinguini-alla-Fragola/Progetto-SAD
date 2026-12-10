@@ -16,10 +16,17 @@ import org.springframework.data.repository.query.Param;
  * <p>Raccoglie le query per consultare i contatti, ricostruire lo storico e leggere i riferimenti
  * necessari prima dell'aggiornamento.
  */
-public interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
+interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
 
-    /** Verifica sotto il lock della pratica se c'è già un contatto in attesa. */
-    boolean existsByRichiesta_IdAndEsito(UUID richiestaId, String esito);
+    /**
+     * Identificativi dei contatti indirizzati all'erogatore con l'esito indicato.
+     *
+     * @param erogatoreId account destinatario
+     * @param esito esito cercato
+     * @return identificativi dei contatti
+     */
+    @Query("select c.id from ContattoDisponibilitaJpa c where c.erogatoreId = :erogatore and c.esito = :esito")
+    List<UUID> idPerErogatoreEdEsito(@Param("erogatore") UUID erogatoreId, @Param("esito") String esito);
 
     /** Ordine persistente dei tentativi, anche quando due invii hanno lo stesso istante. */
     List<ContattoDisponibilitaJpa> findAllByRichiesta_IdOrderByOrdineInvioAsc(UUID richiestaId);

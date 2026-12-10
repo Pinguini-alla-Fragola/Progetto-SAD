@@ -2,9 +2,12 @@ package it.unina.picus.utenze.interno.persistenza;
 
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 import it.unina.picus.utenze.interno.dominio.NomeOperatore;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -13,7 +16,8 @@ import jakarta.persistence.Table;
 public class ProfiloOperatoreJpa {
     @Id
     private UUID accountId;
-    private String tipologia;
+    @Enumerated(EnumType.STRING)
+    private TipoErogatore tipologia;
     private String comuneCodice;
     private boolean centroPicus;
     private String telefono;
@@ -24,7 +28,7 @@ public class ProfiloOperatoreJpa {
     protected ProfiloOperatoreJpa() {
     }
 
-    public ProfiloOperatoreJpa(UUID accountId, NomeOperatore nome, String tipologia, String comuneCodice,
+    public ProfiloOperatoreJpa(UUID accountId, NomeOperatore nome, TipoErogatore tipologia, String comuneCodice,
             boolean centroPicus, String telefono, String codiceFiscale) {
         this.accountId = accountId;
         this.nome = nome.nome();
@@ -55,7 +59,7 @@ public class ProfiloOperatoreJpa {
     }
 
     public UUID getAccountId() { return accountId; }
-    public String getTipologia() { return tipologia; }
+    public TipoErogatore getTipologia() { return tipologia; }
     public String getComuneCodice() { return comuneCodice; }
     public boolean isCentroPicus() { return centroPicus; }
     public String getTelefono() { return telefono; }

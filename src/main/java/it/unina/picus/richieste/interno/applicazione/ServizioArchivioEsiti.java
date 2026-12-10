@@ -28,7 +28,7 @@ import it.unina.picus.utenze.api.NomiAccountApi;
  */
 @Service
 @Transactional(readOnly = true)
-public class ServizioArchivioEsiti implements ArchivioEsitiApi {
+class ServizioArchivioEsiti implements ArchivioEsitiApi {
     private final RichiestaRepository repository;
     private final ParoleCercate paroleCercate;
     private final ProiezioniRichiesta proiezioni;

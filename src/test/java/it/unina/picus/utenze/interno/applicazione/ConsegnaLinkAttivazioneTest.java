@@ -9,7 +9,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mail.MailSendException;
 
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 
 /** Esiti della consegna del link di attivazione e traccia nel log degli invii non riusciti, senza dati personali. */
@@ -70,6 +69,10 @@ class ConsegnaLinkAttivazioneTest {
         @Override
         public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
             throw new AssertionError("la consegna dell'attivazione non invia link di recupero");
+        }
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            throw new AssertionError("la consegna dell'attivazione non invia avvisi di sicurezza");
         }
     }
 }

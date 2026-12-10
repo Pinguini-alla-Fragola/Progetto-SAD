@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.persistenza;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
@@ -9,11 +10,14 @@ import org.springframework.stereotype.Repository;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.PropostaAppuntamento;
 import it.unina.picus.richieste.interno.dominio.ProposteRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.richieste.interno.dominio.StatoPratica;
 import jakarta.persistence.EntityManager;
 
 /** Adattatore PostgreSQL/JPA delle proposte di appuntamento. */
 @Repository
 class ProposteRepositoryJpa implements ProposteRepository {
+    private static final Set<StatoRichiesta> IN_TRATTATIVA = StatiPratica.codici(StatoPratica::consenteTrattativa);
     private final EntityManager entityManager;
 
     ProposteRepositoryJpa(EntityManager entityManager) {
@@ -54,13 +58,13 @@ class ProposteRepositoryJpa implements ProposteRepository {
                 select p from PropostaAppuntamentoJpa p, RichiestaJpa r
                 where r.id = p.richiestaId
                   and r.erogatoreId = :erogatore
-                  and r.stato = :programmazione
+                  and r.stato in :trattativa
                   and p.superataIl is null
                   and p.dataOra >= :dal and p.dataOra < :al
                 order by p.dataOra, p.richiestaId
                 """, PropostaAppuntamentoJpa.class)
                 .setParameter("erogatore", erogatoreId)
-                .setParameter("programmazione", StatoRichiesta.IN_PROGRAMMAZIONE)
+                .setParameter("trattativa", IN_TRATTATIVA)
                 .setParameter("dal", dal)
                 .setParameter("al", al)
                 .getResultList().stream().map(PropostaAppuntamentoJpa::aDominio).toList();
