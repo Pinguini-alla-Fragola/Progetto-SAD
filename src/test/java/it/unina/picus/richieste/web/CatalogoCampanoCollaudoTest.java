@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -130,32 +132,38 @@ class CatalogoCampanoCollaudoTest {
                     Map.entry("San Giorgio a Cremano", "NA"), Map.entry("San Giorgio del Sannio", "BN"),
                     Map.entry("San Giorgio La Molara", "BN"), Map.entry("Castel San Giorgio", "SA"));
 
-            String modulo = paginaNuovaRichiesta();
-            assertThat(modulo)
-                    .contains(">Aversa — Provincia di Caserta (CE)</option>")
-                    .contains(">San Giorgio a Cremano — Città metropolitana di Napoli (NA)</option>")
-                    .contains(">San Giorgio del Sannio — Provincia di Benevento (BN)</option>")
-                    .contains(">San Giorgio La Molara — Provincia di Benevento (BN)</option>")
-                    .contains(">Castel San Giorgio — Provincia di Salerno (SA)</option>");
+            // Nel modulo reale ogni voce simile porta, sulla stessa option, il codice del proprio comune.
+            Map<String, Opzione> modulo = opzioniComune();
+            for (String nome : List.of("Aversa", "Gricignano di Aversa", "San Cipriano d'Aversa", "San Giorgio a Cremano",
+                    "San Giorgio del Sannio", "San Giorgio La Molara", "Castel San Giorgio")) {
+                Map<String, Object> comune = perNome(istat, nome);
+                assertThat(modulo.get(etichetta(comune))).as("option di %s", nome)
+                        .isEqualTo(new Opzione((String) comune.get("codice"), nome, territorio(comune)));
+            }
+            assertThat(modulo.get("Aversa — Provincia di Caserta (CE)").valore()).isEqualTo(AVERSA);
+            assertThat(modulo.get("Gricignano di Aversa — Provincia di Caserta (CE)").valore()).isEqualTo("061043");
         }
 
         @Test
-        @DisplayName("Il modulo della nuova richiesta offre ogni comune del catalogo una sola volta, con la sua etichetta completa")
+        @DisplayName("Ogni option del select comuneCodice porta sullo stesso elemento codice, nome e provincia del proprio comune")
         void moduloConTuttiIComuni() throws Exception {
-            String modulo = paginaNuovaRichiesta();
+            List<Map<String, Object>> istat = comuniIstat();
+            Map<String, Opzione> modulo = opzioniComune();
 
-            assertThat(comuniIstat()).allSatisfy(c -> {
-                String codice = (String) c.get("codice");
-                assertThat(occorrenze(modulo, "value=\"" + codice + "\""))
-                        .as("opzione del comune %s", codice).isEqualTo(1);
-                assertThat(modulo).contains(">" + etichetta(c) + "</option>");
-            });
+            assertThat(istat).allSatisfy(c -> assertThat(modulo.get(etichetta(c)))
+                    .as("option «%s»", etichetta(c))
+                    .isEqualTo(new Opzione((String) c.get("codice"), (String) c.get("nome"), territorio(c))));
+            assertThat(modulo.values()).extracting(Opzione::valore).as("nessun codice su due option")
+                    .doesNotHaveDuplicates();
         }
 
         @Test
-        @DisplayName("Una richiesta inviata per Aversa è salvata con Aversa e OPT e Banco la leggono uguale, in JSON e nella pagina")
+        @DisplayName("Inviando il valore dell'option «Aversa — Provincia di Caserta (CE)» la richiesta è salvata con Aversa e OPT e Banco la leggono uguale")
         void invioAversaStessoComunePerOptEBanco() throws Exception {
-            UUID richiesta = invia(AVERSA).andExpect(status().isCreated()).andReturn()
+            // Il codice inviato è quello che il modulo reale associa all'etichetta scelta, non una costante del test.
+            String valoreScelto = opzioniComune().get("Aversa — Provincia di Caserta (CE)").valore();
+
+            UUID richiesta = invia(valoreScelto).andExpect(status().isCreated()).andReturn()
                     .getResponse().getContentAsString().transform(json -> UUID.fromString(JsonPath.read(json, "$.id")));
 
             assertThat(comuneSalvato(richiesta)).isEqualTo(AVERSA);
@@ -409,10 +417,49 @@ class CatalogoCampanoCollaudoTest {
         return comuni.stream().filter(c -> c.get("codiceIstat") != null).toList();
     }
 
-    private String paginaNuovaRichiesta() throws Exception {
-        return HtmlUtils.htmlUnescape(mvc.perform(get("/richieste/nuova").with(user(opt.toString()).roles("OPT")))
+    /** Una option del select dei comuni: valore inviato, {@code data-nome} e {@code data-territorio}. */
+    private record Opzione(String valore, String nome, String territorio) {}
+
+    private static final Pattern SELECT_COMUNE = Pattern.compile(
+            "<select\\b[^>]*\\bname=\"comuneCodice\"[^>]*>(.*?)</select>", Pattern.DOTALL);
+    private static final Pattern OPTION = Pattern.compile("<option\\b([^>]*)>(.*?)</option>", Pattern.DOTALL);
+
+    /**
+     * Legge le option del {@code select[name=comuneCodice]} restituito da {@code GET /richieste/nuova}: etichetta
+     * visibile → valore e attributi della stessa option. Il valore inviato è legato all'etichetta che l'OPT vede.
+     */
+    private Map<String, Opzione> opzioniComune() throws Exception {
+        String pagina = mvc.perform(get("/richieste/nuova").with(user(opt.toString()).roles("OPT")))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString());
+                .andReturn().getResponse().getContentAsString();
+        Matcher select = SELECT_COMUNE.matcher(pagina);
+        assertThat(select.find()).as("select[name=comuneCodice] nel modulo").isTrue();
+        String opzioni = select.group(1);
+        assertThat(select.find()).as("un solo select[name=comuneCodice]").isFalse();
+
+        Map<String, Opzione> risultato = new LinkedHashMap<>();
+        Matcher option = OPTION.matcher(opzioni);
+        while (option.find()) {
+            String valore = attributo(option.group(1), "value");
+            if (valore == null || valore.isEmpty()) {
+                continue; // voce «Seleziona un comune»
+            }
+            String etichetta = HtmlUtils.htmlUnescape(option.group(2)).strip();
+            Opzione letta = new Opzione(valore, attributo(option.group(1), "data-nome"),
+                    attributo(option.group(1), "data-territorio"));
+            assertThat(risultato.put(etichetta, letta)).as("etichetta ripetuta: %s", etichetta).isNull();
+        }
+        return risultato;
+    }
+
+    private static String attributo(String attributi, String nome) {
+        Matcher m = Pattern.compile("(?:^|\\s)" + Pattern.quote(nome) + "=\"([^\"]*)\"").matcher(attributi);
+        return m.find() ? HtmlUtils.htmlUnescape(m.group(1)) : null;
+    }
+
+    private static Map<String, Object> perNome(List<Map<String, Object>> comuni, String nome) {
+        return comuni.stream().filter(c -> nome.equals(c.get("nome"))).findFirst()
+                .orElseThrow(() -> new AssertionError("comune assente dal catalogo: " + nome));
     }
 
     /** Stessa ricerca del campo comune: per parte del nome, senza maiuscole né accenti. */
@@ -427,17 +474,14 @@ class CatalogoCampanoCollaudoTest {
                 .replaceAll("\\p{M}", "").toLowerCase(Locale.ITALIAN).strip();
     }
 
-    private static String etichetta(Map<String, Object> comune) {
+    /** Stessa descrizione di {@code CatalogoApi.Comune#descrizioneTerritoriale}, ricavata dai dati del catalogo. */
+    private static String territorio(Map<String, Object> comune) {
         String prefisso = Boolean.TRUE.equals(comune.get("cittaMetropolitana")) ? "Città metropolitana di " : "Provincia di ";
-        return comune.get("nome") + " — " + prefisso + comune.get("provincia") + " (" + comune.get("siglaProvincia") + ")";
+        return prefisso + comune.get("provincia") + " (" + comune.get("siglaProvincia") + ")";
     }
 
-    private static int occorrenze(String testo, String cercato) {
-        int conteggio = 0;
-        for (int da = testo.indexOf(cercato); da >= 0; da = testo.indexOf(cercato, da + cercato.length())) {
-            conteggio++;
-        }
-        return conteggio;
+    private static String etichetta(Map<String, Object> comune) {
+        return comune.get("nome") + " — " + territorio(comune);
     }
 
     private String comuneSalvato(UUID richiesta) {
