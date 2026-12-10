@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -20,10 +21,10 @@ import org.springframework.http.HttpMethod;
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.FiltroRegistro;
 import it.unina.picus.registro.web.CriteriRegistro.Richiesta;
-import it.unina.picus.shared.GruppoOperazioni;
-import it.unina.picus.shared.OperazioneTracciata;
 import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.shared.ParametriElencoNonValidiException;
+import it.unina.picus.shared.operazioni.GruppoOperazioni;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
@@ -39,12 +40,12 @@ import it.unina.picus.utenze.api.RuoloUtente;
 class CriteriRegistroTest {
 
     private static final PercorsiTracciati PERCORSI = new PercorsiTracciati(List.of(
-            OperazioneTracciata.comando(GruppoOperazioni.ACCESSI, "ACCESSO", "Accesso", HttpMethod.POST,
-                    "/api/auth/login").accesso(),
-            OperazioneTracciata.comando(GruppoOperazioni.ACCESSI, "USCITA", "Uscita", HttpMethod.POST,
-                    "/api/auth/logout"),
-            OperazioneTracciata.comando(GruppoOperazioni.UTENZE, "OPT_REVOCA", "Revoca di un'OPT", HttpMethod.POST,
-                    "/api/opt/{id}/revoca")));
+        OperazioneTracciata.comando(GruppoOperazioni.ACCESSI, "ACCESSO", "Accesso", HttpMethod.POST,
+            "/api/auth/login").accesso(),
+        OperazioneTracciata.comando(GruppoOperazioni.ACCESSI, "USCITA", "Uscita", HttpMethod.POST,
+            "/api/auth/logout"),
+        OperazioneTracciata.comando(GruppoOperazioni.UTENZE, "OPT_REVOCA", "Revoca di un'OPT", HttpMethod.POST,
+            "/api/opt/{id}/revoca")));
 
     private static Richiesta vuota() {
         return new Richiesta(null, null, null, null, null, null, null);
@@ -112,7 +113,7 @@ class CriteriRegistroTest {
     @DisplayName("Una data finale prima di quella iniziale è un errore sul campo «al»")
     void periodoRovesciato() {
         assertThat(errori(new Richiesta("2026-12-10", "2026-12-09", null, null, null, null, null)))
-                .containsEntry("al", "La data finale precede quella iniziale");
+            .containsEntry("al", "La data finale precede quella iniziale");
         assertThat(errori(new Richiesta("2026-12-10", "2026-12-10", null, null, null, null, null))).isEmpty();
     }
 
@@ -128,9 +129,9 @@ class CriteriRegistroTest {
     @DisplayName("Il gruppo diventa l'insieme dei suoi codici, senza distinguere maiuscole e minuscole")
     void gruppo() {
         assertThat(leggi(new Richiesta(null, null, "ACCESSI", null, null, null, null)).operazioni())
-                .containsExactlyInAnyOrder("ACCESSO", "USCITA");
+            .containsExactlyInAnyOrder("ACCESSO", "USCITA");
         assertThat(leggi(new Richiesta(null, null, " accessi ", null, null, null, null)).operazioni())
-                .containsExactlyInAnyOrder("ACCESSO", "USCITA");
+            .containsExactlyInAnyOrder("ACCESSO", "USCITA");
     }
 
     @Test
@@ -146,7 +147,7 @@ class CriteriRegistroTest {
     @DisplayName("Un'operazione da sola filtra solo quella")
     void operazione() {
         assertThat(leggi(new Richiesta(null, null, null, "OPT_REVOCA", null, null, null)).operazioni())
-                .containsExactly("OPT_REVOCA");
+            .containsExactly("OPT_REVOCA");
     }
 
     @Test
@@ -164,24 +165,26 @@ class CriteriRegistroTest {
     @DisplayName("Un gruppo o un'operazione che non esistono sono un errore sul campo")
     void gruppoOOperazioneSconosciuti() {
         assertThat(errori(new Richiesta(null, null, "AMMINISTRAZIONE", null, null, null, null)))
-                .containsEntry("gruppo", "Filtro non valido");
+            .containsEntry("gruppo", "Filtro non valido");
         assertThat(errori(new Richiesta(null, null, null, "CANCELLA_TUTTO", null, null, null)))
-                .containsEntry("operazione", "Filtro non valido");
+            .containsEntry("operazione", "Filtro non valido");
     }
 
     @ParameterizedTest(name = "esito {0}")
     @CsvSource({"RIUSCITA", "NEGATA", "NON_VALIDA", "CONFLITTO", "ERRORE"})
     @DisplayName("Ogni esito filtra solo sé stesso")
     void esito(EsitoOperazione esito) {
-        assertThat(leggi(new Richiesta(null, null, null, null, esito.name().toLowerCase(), null, null)).esiti())
-                .containsExactly(esito);
+        String minuscolo = esito.name().toLowerCase(Locale.ROOT);
+
+        assertThat(leggi(new Richiesta(null, null, null, null, minuscolo, null, null)).esiti())
+            .containsExactly(esito);
     }
 
     @Test
     @DisplayName("«Non riuscite» raccoglie tutti gli esiti tranne Riuscita")
     void nonRiuscite() {
         Set<EsitoOperazione> esiti = leggi(new Richiesta(null, null, null, null, CriteriRegistro.NON_RIUSCITE, null,
-                null)).esiti();
+            null)).esiti();
 
         assertThat(esiti).isEqualTo(EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)));
     }
@@ -196,17 +199,17 @@ class CriteriRegistroTest {
         assertThat(filtro.ruolo()).isEqualTo(RuoloUtente.OPT);
         assertThat(filtro.accountId()).isEqualTo(account);
         assertThat(errori(new Richiesta(null, null, null, null, "SCONOSCIUTO", "ADMIN", "mario.rossi@picus.test")))
-                .containsEntry("esito", "Filtro non valido")
-                .containsEntry("ruolo", "Filtro non valido")
-                .containsEntry("account", "Identificativo non valido");
+            .containsEntry("esito", "Filtro non valido")
+            .containsEntry("ruolo", "Filtro non valido")
+            .containsEntry("account", "Identificativo non valido");
     }
 
     @Test
     @DisplayName("Più parametri non validi si segnalano tutti insieme")
     void piuErrori() {
         assertThatThrownBy(() -> leggi(new Richiesta("x", "y", "z", "w", "v", "u", "t")))
-                .isInstanceOf(ParametriElencoNonValidiException.class)
-                .satisfies(e -> assertThat(((ParametriElencoNonValidiException) e).campi())
-                        .containsKeys("dal", "al", "gruppo", "operazione", "esito", "ruolo", "account"));
+            .isInstanceOf(ParametriElencoNonValidiException.class)
+            .satisfies(e -> assertThat(((ParametriElencoNonValidiException) e).campi())
+                .containsKeys("dal", "al", "gruppo", "operazione", "esito", "ruolo", "account"));
     }
 }

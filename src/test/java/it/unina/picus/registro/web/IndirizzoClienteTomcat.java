@@ -62,10 +62,10 @@ abstract class IndirizzoClienteTomcat {
      */
     Map<String, Object> accesso(String... intestazioni) throws Exception {
         HttpRequest.Builder richiesta = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + porta
-                        + ClientRegistro.LOGIN))
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"email\": \"nessuno@picus.test\", \"password\": \"x\"}"));
+                + ClientRegistro.LOGIN))
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(ClientRegistro.loginSenzaAccount()));
         for (int i = 0; i < intestazioni.length; i += 2) {
             richiesta.header(intestazioni[i], intestazioni[i + 1]);
         }
@@ -73,7 +73,7 @@ abstract class IndirizzoClienteTomcat {
         assertThat(risposta.statusCode()).as("l'accesso senza credenziali valide è respinto").isBetween(400, 499);
 
         List<Map<String, Object>> voci = jdbc.queryForList(
-                "select esito, account_id, indirizzo_ip from registro_operazioni where operazione = 'ACCESSO'");
+            "select esito, account_id, indirizzo_ip from registro_operazioni where operazione = 'ACCESSO'");
         assertThat(voci).as("una sola voce per l'accesso").hasSize(1);
         Map<String, Object> voce = voci.getFirst();
         assertThat(voce.get("esito")).isEqualTo("NEGATA");

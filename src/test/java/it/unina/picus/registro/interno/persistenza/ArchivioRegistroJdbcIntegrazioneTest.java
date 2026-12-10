@@ -3,7 +3,9 @@ package it.unina.picus.registro.interno.persistenza;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -40,7 +42,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
 @DisplayName("#376 Archivio del registro su PostgreSQL")
 class ArchivioRegistroJdbcIntegrazioneTest {
 
-    private static final Instant T0 = Instant.parse("2026-11-02T08:00:00.123456Z");
     private static final UUID BANCO = UUID.fromString("00000000-0000-4000-8000-000000000001");
     private static final UUID OPT = UUID.fromString("00000000-0000-4000-8000-000000000002");
     private static final UUID OPERATORE = UUID.fromString("00000000-0000-4000-8000-000000000003");
@@ -50,10 +51,19 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     private ArchivioRegistro archivio;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private Clock clock;
+
+    /**
+     * Istante di partenza delle voci: ieri, con i microsecondi, così le voci restano nel periodo di conservazione e
+     * la pulizia pianificata dell'applicazione non le tocca durante il test.
+     */
+    private Instant t0;
 
     @BeforeEach
     void svuotaPrima() {
         jdbc.update("delete from registro_operazioni");
+        t0 = clock.instant().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).plusNanos(123_456_000);
     }
 
     @AfterEach
@@ -62,9 +72,9 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     }
 
     private VoceRegistro aggiungi(int minuti, String operazione, EsitoOperazione esito, UUID account,
-            RuoloUtente ruolo) {
-        VoceRegistro voce = new VoceRegistro(T0.plusSeconds(60L * minuti), operazione, esito, account, ruolo,
-                "198.51.100." + (minuti % 250 + 1), null);
+                                  RuoloUtente ruolo) {
+        VoceRegistro voce = new VoceRegistro(t0.plusSeconds(60L * minuti), operazione, esito, account, ruolo,
+            "198.51.100." + (minuti % 250 + 1), null);
         archivio.aggiungi(voce);
         return voce;
     }
@@ -86,8 +96,8 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     @Test
     @DisplayName("Una voce si rilegge identica: istante al microsecondo, esito, account, ruolo, IP e risorsa")
     void voceConservata() {
-        VoceRegistro voce = new VoceRegistro(T0, "OPT_REVOCA", EsitoOperazione.CONFLITTO, OPT, RuoloUtente.OPT,
-                "2001:db8::42", "7a1f0c52-3a5e-4b8c-9d21-0f6e2b1c4d55");
+        VoceRegistro voce = new VoceRegistro(t0, "OPT_REVOCA", EsitoOperazione.CONFLITTO, OPT, RuoloUtente.OPT,
+            "2001:db8::42", "7a1f0c52-3a5e-4b8c-9d21-0f6e2b1c4d55");
         archivio.aggiungi(voce);
 
         List<VoceArchiviata> lette = archivio.cerca(FiltroRegistro.TUTTO, TUTTE);
@@ -101,25 +111,25 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     @Test
     @DisplayName("Una voce senza account, ruolo, IP né risorsa resta senza: nessun valore inventato")
     void voceMinima() {
-        VoceRegistro voce = new VoceRegistro(T0, "ACCESSO", EsitoOperazione.NEGATA, null, null, null, null);
+        VoceRegistro voce = new VoceRegistro(t0, "ACCESSO", EsitoOperazione.NEGATA, null, null, null, null);
         archivio.aggiungi(voce);
 
         assertThat(archivio.cerca(FiltroRegistro.TUTTO, TUTTE)).singleElement()
-                .satisfies(letta -> assertThat(letta.voce()).isEqualTo(voce));
+            .satisfies(letta -> assertThat(letta.voce()).isEqualTo(voce));
     }
 
     @Test
     @DisplayName("Le voci si leggono dalla più recente; a parità di istante prima l'ultima scritta")
     void ordine() {
         scenario();
-        Instant stesso = T0.plusSeconds(600);
+        Instant stesso = t0.plusSeconds(600);
         archivio.aggiungi(new VoceRegistro(stesso, "USCITA", EsitoOperazione.RIUSCITA, BANCO, RuoloUtente.BANCO,
-                null, null));
+            null, null));
         archivio.aggiungi(new VoceRegistro(stesso, "ACCESSO", EsitoOperazione.RIUSCITA, BANCO, RuoloUtente.BANCO,
-                null, null));
+            null, null));
 
         assertThat(operazioni(FiltroRegistro.TUTTO)).containsExactly("ACCESSO", "USCITA", "IMPOSTAZIONI_BLOCCO",
-                "RICHIESTA_INVIO", "OPT_REVOCA", "ACCESSO", "ACCESSO", "ACCESSO");
+            "RICHIESTA_INVIO", "OPT_REVOCA", "ACCESSO", "ACCESSO", "ACCESSO");
         List<VoceArchiviata> lette = archivio.cerca(FiltroRegistro.TUTTO, TUTTE);
         assertThat(lette.get(0).id()).isGreaterThan(lette.get(1).id());
     }
@@ -128,16 +138,16 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     @DisplayName("Il periodo comprende l'inizio ed esclude la fine")
     void periodo() {
         scenario();
-        Instant minuto2 = T0.plusSeconds(120);
-        Instant minuto4 = T0.plusSeconds(240);
+        Instant minuto2 = t0.plusSeconds(120);
+        Instant minuto4 = t0.plusSeconds(240);
 
         assertThat(operazioni(new FiltroRegistro(minuto2, minuto4, null, null, null, null)))
-                .containsExactly("OPT_REVOCA", "ACCESSO");
+            .containsExactly("OPT_REVOCA", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(minuto4, null, null, null, null, null)))
-                .containsExactly("IMPOSTAZIONI_BLOCCO", "RICHIESTA_INVIO");
+            .containsExactly("IMPOSTAZIONI_BLOCCO", "RICHIESTA_INVIO");
         assertThat(operazioni(new FiltroRegistro(null, minuto2, null, null, null, null))).hasSize(2);
         assertThat(operazioni(new FiltroRegistro(minuto2, minuto2.plusNanos(1000), null, null, null, null)))
-                .containsExactly("ACCESSO");
+            .containsExactly("ACCESSO");
     }
 
     @Test
@@ -146,18 +156,18 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         scenario();
 
         assertThat(operazioni(new FiltroRegistro(null, null, Set.of("ACCESSO", "OPT_REVOCA"), null, null, null)))
-                .containsExactly("OPT_REVOCA", "ACCESSO", "ACCESSO", "ACCESSO");
+            .containsExactly("OPT_REVOCA", "ACCESSO", "ACCESSO", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, null,
-                EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)), null, null)))
-                .containsExactly("RICHIESTA_INVIO", "OPT_REVOCA", "ACCESSO");
+            EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)), null, null)))
+            .containsExactly("RICHIESTA_INVIO", "OPT_REVOCA", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, null, null, RuoloUtente.BANCO, null)))
-                .containsExactly("IMPOSTAZIONI_BLOCCO", "ACCESSO");
+            .containsExactly("IMPOSTAZIONI_BLOCCO", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, null, null, null, OPT)))
-                .containsExactly("OPT_REVOCA", "ACCESSO");
+            .containsExactly("OPT_REVOCA", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, Set.of("ACCESSO"), EnumSet.of(EsitoOperazione.RIUSCITA),
-                RuoloUtente.OPT, OPT))).containsExactly("ACCESSO");
+            RuoloUtente.OPT, OPT))).containsExactly("ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, Set.of("ACCESSO"), null, RuoloUtente.OPERATORE, null)))
-                .isEmpty();
+            .isEmpty();
     }
 
     @Test
@@ -168,8 +178,8 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         assertThat(archivio.conta(FiltroRegistro.TUTTO)).isEqualTo(6);
         assertThat(archivio.conta(new FiltroRegistro(null, null, Set.of("ACCESSO"), null, null, null))).isEqualTo(3);
         assertThat(archivio.conta(new FiltroRegistro(null, null, null, EnumSet.of(EsitoOperazione.NEGATA), null,
-                null))).isEqualTo(2);
-        assertThat(archivio.conta(new FiltroRegistro(T0.plusSeconds(3600), null, null, null, null, null))).isZero();
+            null))).isEqualTo(2);
+        assertThat(archivio.conta(new FiltroRegistro(t0.plusSeconds(3600), null, null, null, null, null))).isZero();
     }
 
     @Test
@@ -188,24 +198,24 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         assertThat(archivio.cerca(FiltroRegistro.TUTTO, oltre)).isEmpty();
         assertThat(uno.getLast().voce().istante()).isAfter(due.getFirst().voce().istante());
         assertThat(uno).extracting(VoceArchiviata::id).doesNotContainAnyElementsOf(
-                due.stream().map(VoceArchiviata::id).toList());
+            due.stream().map(VoceArchiviata::id).toList());
     }
 
     @Test
     @DisplayName("L'eliminazione toglie solo le voci prima del limite, dalle più vecchie e al più un lotto")
     void eliminazioneALotti() {
         scenario();
-        Instant limite = T0.plusSeconds(180);
+        Instant limite = t0.plusSeconds(180);
 
         assertThat(archivio.eliminaPrimaDi(limite, 2)).isEqualTo(2);
         assertThat(operazioni(FiltroRegistro.TUTTO)).containsExactly("IMPOSTAZIONI_BLOCCO", "RICHIESTA_INVIO",
-                "OPT_REVOCA", "ACCESSO");
+            "OPT_REVOCA", "ACCESSO");
         assertThat(archivio.cerca(FiltroRegistro.TUTTO, TUTTE).getLast().voce().accountId()).isEqualTo(OPT);
 
         assertThat(archivio.eliminaPrimaDi(limite, 2)).isEqualTo(1);
         assertThat(archivio.eliminaPrimaDi(limite, 2)).isZero();
         assertThat(operazioni(FiltroRegistro.TUTTO)).containsExactly("IMPOSTAZIONI_BLOCCO", "RICHIESTA_INVIO",
-                "OPT_REVOCA");
+            "OPT_REVOCA");
     }
 
     @Test
@@ -213,8 +223,8 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     void limiteCompreso() {
         aggiungi(0, "ACCESSO", EsitoOperazione.RIUSCITA, BANCO, RuoloUtente.BANCO);
 
-        assertThat(archivio.eliminaPrimaDi(T0, 10)).isZero();
-        assertThat(archivio.eliminaPrimaDi(T0.plusNanos(1000), 10)).isEqualTo(1);
+        assertThat(archivio.eliminaPrimaDi(t0, 10)).isZero();
+        assertThat(archivio.eliminaPrimaDi(t0.plusNanos(1000), 10)).isEqualTo(1);
     }
 
     @Test
@@ -224,10 +234,10 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         List<VoceArchiviata> prima = archivio.cerca(FiltroRegistro.TUTTO, TUTTE);
 
         assertThatThrownBy(() -> jdbc.update("update registro_operazioni set esito = 'RIUSCITA'"))
-                .isInstanceOf(DataAccessException.class)
-                .hasMessageContaining("non si modificano");
+            .isInstanceOf(DataAccessException.class)
+            .hasMessageContaining("non si modificano");
         assertThatThrownBy(() -> jdbc.update("update registro_operazioni set indirizzo_ip = null where id = ?",
-                prima.getFirst().id())).isInstanceOf(DataAccessException.class);
+            prima.getFirst().id())).isInstanceOf(DataAccessException.class);
 
         assertThat(archivio.cerca(FiltroRegistro.TUTTO, TUTTE)).isEqualTo(prima);
     }
@@ -238,11 +248,11 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         String insert = "insert into registro_operazioni (istante, operazione, esito, ruolo) values (now(), ?, ?, ?)";
 
         assertThatThrownBy(() -> jdbc.update(insert, "accesso", "RIUSCITA", null))
-                .isInstanceOf(DataAccessException.class);
+            .isInstanceOf(DataAccessException.class);
         assertThatThrownBy(() -> jdbc.update(insert, "ACCESSO", "CANCELLATA", null))
-                .isInstanceOf(DataAccessException.class);
+            .isInstanceOf(DataAccessException.class);
         assertThatThrownBy(() -> jdbc.update(insert, "ACCESSO", "RIUSCITA", "ADMIN"))
-                .isInstanceOf(DataAccessException.class);
+            .isInstanceOf(DataAccessException.class);
         assertThat(jdbc.update(insert, "ACCESSO", "RIUSCITA", "OPT")).isEqualTo(1);
     }
 }

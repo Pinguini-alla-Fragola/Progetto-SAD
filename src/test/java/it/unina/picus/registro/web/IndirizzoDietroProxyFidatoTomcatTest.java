@@ -15,7 +15,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * configurazione dell'esercizio dietro il reverse proxy.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "server.forward-headers-strategy=native")
+    properties = "server.forward-headers-strategy=native")
 @Import(PostgresqlDiProva.class)
 @DisplayName("#376 Indirizzo IP dietro un proxy fidato (Tomcat reale)")
 class IndirizzoDietroProxyFidatoTomcatTest extends IndirizzoClienteTomcat {
@@ -42,5 +42,19 @@ class IndirizzoDietroProxyFidatoTomcatTest extends IndirizzoClienteTomcat {
     @DisplayName("Senza X-Forwarded-For resta l'indirizzo della connessione")
     void senzaIntestazione() throws Exception {
         assertThat(indirizzoAnnotato()).isEqualTo(CONNESSIONE);
+    }
+
+    @Test
+    @DisplayName("Un indirizzo IPv6 indicato dal proxy fidato si annota com'è")
+    void indirizzoIpv6() throws Exception {
+        assertThat(indirizzoAnnotato("X-Forwarded-For", "2001:db8::7")).isEqualTo("2001:db8::7");
+    }
+
+    @Test
+    @DisplayName("Un testo che non è un indirizzo, passato da Tomcat come client, non entra nel registro")
+    void valoreNonValido() throws Exception {
+        // Dietro il proxy fidato Tomcat usa il valore di X-Forwarded-For senza controllarlo: solo la voce del
+        // registro impedisce che un testo arbitrario venga conservato come indirizzo.
+        assertThat(indirizzoAnnotato("X-Forwarded-For", "mario.rossi@picus.test")).isNull();
     }
 }

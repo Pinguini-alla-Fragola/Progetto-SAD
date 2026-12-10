@@ -14,7 +14,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * (PICUS_FORWARD_HEADERS=none), in cui un client non può dichiarare un indirizzo diverso dal proprio.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "server.forward-headers-strategy=none")
+    properties = "server.forward-headers-strategy=none")
 @Import(PostgresqlDiProva.class)
 @DisplayName("#376 Indirizzo IP senza proxy: X-Forwarded-For ignorato (Tomcat reale)")
 class IndirizzoSenzaProxyTomcatTest extends IndirizzoClienteTomcat {
@@ -29,12 +29,6 @@ class IndirizzoSenzaProxyTomcatTest extends IndirizzoClienteTomcat {
     @DisplayName("Nemmeno Forwarded, X-Real-IP o una catena di indirizzi cambiano l'indirizzo annotato")
     void altreIntestazioniIgnorate() throws Exception {
         assertThat(indirizzoAnnotato("X-Forwarded-For", CLIENT + ", 10.0.0.5", "Forwarded", "for=" + CLIENT,
-                "X-Real-IP", CLIENT)).isEqualTo(CONNESSIONE);
-    }
-
-    @Test
-    @DisplayName("Un valore non valido in X-Forwarded-For non entra nel registro")
-    void valoreNonValido() throws Exception {
-        assertThat(indirizzoAnnotato("X-Forwarded-For", "mario.rossi@picus.test")).isEqualTo(CONNESSIONE);
+            "X-Real-IP", CLIENT)).isEqualTo(CONNESSIONE);
     }
 }

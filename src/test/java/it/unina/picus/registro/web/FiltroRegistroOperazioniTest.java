@@ -35,9 +35,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import it.unina.picus.registro.interno.applicazione.RegistroOperazioni;
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.VoceRegistro;
-import it.unina.picus.shared.FormaRisorsa;
-import it.unina.picus.shared.GruppoOperazioni;
-import it.unina.picus.shared.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.FormaRisorsa;
+import it.unina.picus.shared.operazioni.GruppoOperazioni;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 import jakarta.servlet.FilterChain;
@@ -63,9 +63,9 @@ class FiltroRegistroOperazioniTest {
 
     private static final OperazioneTracciata REVOCA = OperazioneTracciata.comando(GruppoOperazioni.UTENZE,
             "OPT_REVOCA", "Revoca di un'OPT", HttpMethod.POST, "/api/opt/{id}/revoca")
-            .conRisorsa("id", FormaRisorsa.uuid());
+        .conRisorsa("id", FormaRisorsa.uuid());
     private static final OperazioneTracciata ACCESSO = OperazioneTracciata.comando(GruppoOperazioni.ACCESSI,
-            "ACCESSO", "Accesso", HttpMethod.POST, "/api/auth/login").accesso();
+        "ACCESSO", "Accesso", HttpMethod.POST, "/api/auth/login").accesso();
 
     @Mock
     private RegistroOperazioni registro;
@@ -75,7 +75,7 @@ class FiltroRegistroOperazioniTest {
     @BeforeEach
     void crea() {
         filtro = new FiltroRegistroOperazioni(new PercorsiTracciati(List.of(REVOCA, ACCESSO)), registro,
-                Clock.fixed(ORA, ZoneOffset.UTC));
+            Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
     @AfterEach
@@ -85,7 +85,7 @@ class FiltroRegistroOperazioniTest {
 
     private static Authentication utente(UUID account, RuoloUtente ruolo) {
         return UsernamePasswordAuthenticationToken.authenticated(account.toString(), null,
-                AuthorityUtils.createAuthorityList("ROLE_" + ruolo.name()));
+            AuthorityUtils.createAuthorityList("ROLE_" + ruolo.name()));
     }
 
     private static MockHttpServletRequest richiesta(String metodo, String percorso, String indirizzo) {
@@ -111,10 +111,10 @@ class FiltroRegistroOperazioniTest {
         SecurityContextHolder.getContext().setAuthentication(utente(ACCOUNT, RuoloUtente.BANCO));
 
         filtro.doFilter(richiesta("POST", "/api/opt/" + opt + "/revoca", "198.51.100.23"),
-                new MockHttpServletResponse(), risponde(200));
+            new MockHttpServletResponse(), risponde(200));
 
         assertThat(voceScritta()).isEqualTo(new VoceRegistro(ORA, "OPT_REVOCA", EsitoOperazione.RIUSCITA, ACCOUNT,
-                RuoloUtente.BANCO, "198.51.100.23", opt.toString()));
+            RuoloUtente.BANCO, "198.51.100.23", opt.toString()));
     }
 
     @Test
@@ -123,7 +123,7 @@ class FiltroRegistroOperazioniTest {
         SecurityContextHolder.getContext().setAuthentication(utente(ACCOUNT, RuoloUtente.OPT));
 
         filtro.doFilter(richiesta("POST", "/api/opt/" + UUID.randomUUID() + "/revoca", "198.51.100.23"),
-                new MockHttpServletResponse(), risponde(403));
+            new MockHttpServletResponse(), risponde(403));
 
         VoceRegistro voce = voceScritta();
         assertThat(voce.esito()).isEqualTo(EsitoOperazione.NEGATA);
@@ -136,7 +136,7 @@ class FiltroRegistroOperazioniTest {
     void intestazioneProxyIgnorata() throws Exception {
         SecurityContextHolder.getContext().setAuthentication(utente(ACCOUNT, RuoloUtente.BANCO));
         MockHttpServletRequest richiesta = richiesta("POST", "/api/opt/" + UUID.randomUUID() + "/revoca",
-                "198.51.100.23");
+            "198.51.100.23");
         richiesta.addHeader("X-Forwarded-For", "203.0.113.7");
         richiesta.addHeader("X-Real-IP", "203.0.113.8");
         richiesta.addHeader("Forwarded", "for=203.0.113.9");
@@ -155,7 +155,7 @@ class FiltroRegistroOperazioniTest {
         };
 
         assertThatThrownBy(() -> filtro.doFilter(richiesta("POST", "/api/opt/" + UUID.randomUUID() + "/revoca",
-                "127.0.0.1"), new MockHttpServletResponse(), guasta)).isInstanceOf(ServletException.class);
+            "127.0.0.1"), new MockHttpServletResponse(), guasta)).isInstanceOf(ServletException.class);
 
         assertThat(voceScritta().esito()).isEqualTo(EsitoOperazione.ERRORE);
     }
@@ -164,7 +164,7 @@ class FiltroRegistroOperazioniTest {
     @DisplayName("Un accesso riuscito annota l'account autenticato durante la richiesta")
     void accessoRiuscito() throws Exception {
         SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken("chiave",
-                "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+            "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
         FilterChain login = (req, res) -> {
             SecurityContextHolder.getContext().setAuthentication(utente(NUOVO, RuoloUtente.OPERATORE));
             ((MockHttpServletResponse) res).setStatus(204);
@@ -199,7 +199,7 @@ class FiltroRegistroOperazioniTest {
     @DisplayName("Un comando con sessione senza utente autenticato non si annota")
     void senzaUtente() throws Exception {
         filtro.doFilter(richiesta("POST", "/api/opt/" + UUID.randomUUID() + "/revoca", "127.0.0.1"),
-                new MockHttpServletResponse(), risponde(401));
+            new MockHttpServletResponse(), risponde(401));
 
         verifyNoInteractions(registro);
     }
@@ -212,7 +212,7 @@ class FiltroRegistroOperazioniTest {
         FilterChain segna = (req, res) -> passata.set(true);
 
         filtro.doFilter(richiesta("GET", "/api/registro/operazioni", "127.0.0.1"), new MockHttpServletResponse(),
-                segna);
+            segna);
         assertThat(passata).isTrue();
         passata.set(false);
         filtro.doFilter(richiesta("POST", "/api/non/tracciato", "127.0.0.1"), new MockHttpServletResponse(), segna);
@@ -229,7 +229,7 @@ class FiltroRegistroOperazioniTest {
         MockHttpServletResponse risposta = new MockHttpServletResponse();
 
         filtro.doFilter(richiesta("POST", "/api/opt/" + UUID.randomUUID() + "/revoca", "127.0.0.1"), risposta,
-                risponde(200));
+            risponde(200));
 
         assertThat(risposta.getStatus()).isEqualTo(200);
     }

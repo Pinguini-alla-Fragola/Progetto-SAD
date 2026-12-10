@@ -20,8 +20,8 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.VoceRegistro;
 import it.unina.picus.registro.web.PercorsiTracciati.ComandoRiconosciuto;
-import it.unina.picus.shared.GruppoOperazioni;
-import it.unina.picus.shared.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.GruppoOperazioni;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
@@ -41,27 +41,27 @@ class AnnotazioneComandoTest {
     private static final UUID ACCOUNT = UUID.fromString("5c2e8f10-9a7b-4d3c-8e61-1f0a2b3c4d5e");
 
     private static final OperazioneTracciata REVOCA = OperazioneTracciata.comando(GruppoOperazioni.UTENZE,
-            "OPT_REVOCA", "Revoca di un'OPT", HttpMethod.POST, "/api/opt/{id}/revoca");
+        "OPT_REVOCA", "Revoca di un'OPT", HttpMethod.POST, "/api/opt/{id}/revoca");
     private static final OperazioneTracciata RECUPERO = OperazioneTracciata.comando(GruppoOperazioni.ACCESSI,
-            "RECUPERO_PASSWORD_RICHIESTA", "Richiesta di recupero della password", HttpMethod.POST,
-            "/api/auth/recupera").ancheSenzaSessione();
+        "RECUPERO_PASSWORD_RICHIESTA", "Richiesta di recupero della password", HttpMethod.POST,
+        "/api/auth/recupera").ancheSenzaSessione();
     private static final OperazioneTracciata ACCESSO = OperazioneTracciata.comando(GruppoOperazioni.ACCESSI,
-            "ACCESSO", "Accesso", HttpMethod.POST, "/api/auth/login").accesso();
+        "ACCESSO", "Accesso", HttpMethod.POST, "/api/auth/login").accesso();
 
     private static Authentication utente(UUID account, RuoloUtente ruolo) {
         return UsernamePasswordAuthenticationToken.authenticated(account.toString(), null,
-                AuthorityUtils.createAuthorityList("ROLE_" + ruolo.name()));
+            AuthorityUtils.createAuthorityList("ROLE_" + ruolo.name()));
     }
 
     private static Authentication anonimo() {
         return new AnonymousAuthenticationToken("chiave", "anonymousUser",
-                AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
+            AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
     }
 
     private static VoceRegistro voce(OperazioneTracciata operazione, String risorsa, Authentication prima,
-            Authentication dopo, int stato) {
+                                     Authentication dopo, int stato) {
         return AnnotazioneComando.voce(new ComandoRiconosciuto(operazione, risorsa), prima, dopo, stato, IP, ISTANTE)
-                .orElse(null);
+            .orElse(null);
     }
 
     @Nested
@@ -74,7 +74,7 @@ class AnnotazioneComandoTest {
             Authentication banco = utente(ACCOUNT, RuoloUtente.BANCO);
 
             assertThat(voce(REVOCA, "42", banco, banco, 200)).isEqualTo(new VoceRegistro(ISTANTE, "OPT_REVOCA",
-                    EsitoOperazione.RIUSCITA, ACCOUNT, RuoloUtente.BANCO, IP, "42"));
+                EsitoOperazione.RIUSCITA, ACCOUNT, RuoloUtente.BANCO, IP, "42"));
         }
 
         @ParameterizedTest(name = "stato {0} -> {1}")
@@ -103,7 +103,7 @@ class AnnotazioneComandoTest {
         @DisplayName("L'account annotato è quello all'arrivo della richiesta, anche se la sessione si chiude")
         void accountDiPrima() {
             assertThat(voce(REVOCA, null, utente(ACCOUNT, RuoloUtente.BANCO), null, 204).accountId())
-                    .isEqualTo(ACCOUNT);
+                .isEqualTo(ACCOUNT);
         }
     }
 
@@ -151,7 +151,7 @@ class AnnotazioneComandoTest {
             Authentication nuova = utente(ACCOUNT, RuoloUtente.OPERATORE);
 
             assertThat(voce(ACCESSO, null, anonimo(), nuova, 204)).isEqualTo(new VoceRegistro(ISTANTE, "ACCESSO",
-                    EsitoOperazione.RIUSCITA, ACCOUNT, RuoloUtente.OPERATORE, IP, null));
+                EsitoOperazione.RIUSCITA, ACCOUNT, RuoloUtente.OPERATORE, IP, null));
         }
 
         @Test
@@ -185,7 +185,7 @@ class AnnotazioneComandoTest {
 
         @Test
         @DisplayName("Respinto prima del login (per esempio senza CSRF) con la sessione di prima: negato, senza "
-                + "l'account già autenticato")
+            + "l'account già autenticato")
         void stessaAutenticazione() {
             Authentication gia = utente(ACCOUNT, RuoloUtente.BANCO);
 

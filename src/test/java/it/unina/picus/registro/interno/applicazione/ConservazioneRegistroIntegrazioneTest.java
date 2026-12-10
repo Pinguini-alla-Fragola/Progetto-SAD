@@ -1,6 +1,7 @@
 package it.unina.picus.registro.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -25,9 +26,9 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * Test di integrazione della #376 sulla cancellazione automatica dopo il periodo di conservazione (story #373,
  * criterio 7), con il componente pianificato, l'orologio e il periodo configurati dall'applicazione e PostgreSQL 17.
  *
- * Il periodo è quello di application.yml (6 mesi). Le voci si scrivono a ridosso del limite calcolato al momento del
- * test, con un margine di un'ora che rende il risultato indipendente dalla durata dell'esecuzione. Il caso con più
- * di un lotto verifica che la pulizia continui finché restano voci scadute.
+ * Il periodo è quello configurato nel contesto (6 mesi in modo predefinito). Le voci si scrivono a ridosso del
+ * limite calcolato al momento del test, con un margine di un'ora che rende il risultato indipendente dalla durata
+ * dell'esecuzione. Il caso con più di un lotto verifica che la pulizia continui finché restano voci scadute.
  */
 @IntegrazionePostgresql
 @Tag("task-376")
@@ -57,7 +58,7 @@ class ConservazioneRegistroIntegrazioneTest {
 
     private void scrivi(Instant istante, String operazione) {
         registro.registra(new VoceRegistro(istante, operazione, EsitoOperazione.RIUSCITA, null, null, "127.0.0.1",
-                null));
+            null));
     }
 
     private List<String> operazioniRimaste() {
@@ -65,8 +66,11 @@ class ConservazioneRegistroIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Il periodo configurato è di sei mesi")
-    void periodoConfigurato() {
+    @DisplayName("Senza PICUS_REGISTRO_CONSERVAZIONE_MESI il periodo predefinito è di sei mesi")
+    void periodoPredefinito() {
+        // Unico test sul valore predefinito: con la variabile impostata in locale (docker-compose.yml) non si esegue.
+        assumeTrue(System.getenv("PICUS_REGISTRO_CONSERVAZIONE_MESI") == null,
+            "PICUS_REGISTRO_CONSERVAZIONE_MESI impostata: il periodo non è quello predefinito");
         assertThat(periodo.mesi()).isEqualTo(6);
     }
 
@@ -106,7 +110,7 @@ class ConservazioneRegistroIntegrazioneTest {
                 """, Timestamp.from(scadute), quante);
         scrivi(clock.instant(), "DI_OGGI");
         assertThat(jdbc.queryForObject("select count(*) from registro_operazioni", Long.class))
-                .isEqualTo(quante + 1L);
+            .isEqualTo(quante + 1L);
 
         conservazione.eliminaVociScadute();
 
