@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -17,6 +18,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 
@@ -72,10 +75,14 @@ class AzioniAmmesseTest {
                 pratica.verificaPresaInCarico();
                 yield pratica;
             }
-            case ASSEGNA -> pratica.assegna(UUID.randomUUID(), AmbitoContatto.STESSO_COMUNE);
+            case ASSEGNA -> {
+                var contatto = new ContattoDisponibilita(UUID.randomUUID(), pratica.id(), UUID.randomUUID(),
+                        AmbitoContatto.STESSO_COMUNE, EsitoContatto.DISPONIBILE, Instant.parse("2026-11-01T10:00:00Z"));
+                yield pratica.assegna(contatto, RicercaPratica.di(List.of(contatto), List::of));
+            }
             // Senza accordo uno stato che ammette la conferma rifiuta i dati, non la transizione.
             case CONFERMA -> pratica.conferma(null, Instant.parse("2026-11-02T09:00:00Z"));
-            case RIFIUTA -> pratica.rifiuta();
+            case RIFIUTA -> pratica.rifiuta(RicercaPratica.di(List.of(), List::of));
             case ANNULLA -> pratica.annulla("Motivo sintetico");
         };
     }
