@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,7 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import it.unina.picus.utenze.web.IntegrazionePostgresBase;
 
 /*Robustezza del login JSON {@code POST /api/auth/login} (#25, #104) con la catena di sicurezza
 reale e PostgreSQL reale: qualunque corpo o formato non valido produce lo stesso {@code 401}
@@ -36,7 +36,8 @@ che copre gli esiti per ruolo, la revoca, il blocco e il CSRF.
 Ogni test usa email uniche e azzera il limitatore, così i test non dipendono dall'ordine.
 */
 @DisplayName("Robustezza del login JSON su PostgreSQL (#25)")
-class LoginJsonPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class LoginJsonPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";

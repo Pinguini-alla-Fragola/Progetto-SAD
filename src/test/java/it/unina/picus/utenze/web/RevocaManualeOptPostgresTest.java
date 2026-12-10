@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -63,7 +64,8 @@ Ogni test usa email e codici struttura unici e azzera il limitatore dei login, c
 dipendono dall'ordine. La classe non aggiunge @MockitoBean: riusa il contesto condiviso della suite.
 */
 @DisplayName("Revoca manuale dell'utenza di una OPT su PostgreSQL (#26)")
-class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RevocaManualeOptPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-26";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-26";

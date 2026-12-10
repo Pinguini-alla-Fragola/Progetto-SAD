@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -60,7 +61,8 @@ L'accesso alle aree dei ruoli (200 per il proprio ruolo, 403 per gli altri) si v
 dashboard reali servite da AreaController (#108).
 */
 @DisplayName("Login, sessione, revoca e CSRF su PostgreSQL (#25)")
-class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class AccessoLoginPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";

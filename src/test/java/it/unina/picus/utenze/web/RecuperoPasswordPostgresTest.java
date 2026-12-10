@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -101,7 +102,8 @@ questi test devono fallire.
 @DisplayName("Recupero autonomo della password e nuovo accesso su PostgreSQL (#33, #162)")
 @Import(RecuperoPasswordPostgresTest.PostaEOrologioDiProva.class)
 @TestPropertySource(properties = "picus.utenze.recupero.esecutore.thread=1")
-class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RecuperoPasswordPostgresTest {
 
     private static final String PASSWORD_VECCHIA = "Password-vecchia-1";
     private static final String PASSWORD_NUOVA = "Password-nuova-2026";

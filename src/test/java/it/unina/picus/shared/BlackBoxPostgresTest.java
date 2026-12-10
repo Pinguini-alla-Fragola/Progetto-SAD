@@ -10,10 +10,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.function.Executable;
 import org.opentest4j.TestAbortedException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.ApplicationContext;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 
@@ -24,22 +21,10 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
  * <p>Porta il solo tag {@code blackbox}: il tag della User Story si dichiara nella sottoclasse, perché
  * {@link Tag} è ereditato e una storia non deve eseguire i test di un'altra.</p>
  */
-@SpringBootTest
+@IntegrazionePostgresql
 @Tag("blackbox")
 public abstract class BlackBoxPostgresTest {
 
-    /**
-     * PostgreSQL 17 usa e getta, condiviso da tutte le classi della suite. Viene avviato una sola volta
-     * (contenitore singleton) e non ad ogni classe, perché le classi condividono lo stesso contesto
-     * Spring; Testcontainers lo elimina a fine esecuzione. {@link ServiceConnection} imposta la
-     * datasource del contesto.
-     */
-    @ServiceConnection
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17");
-
-    static {
-        POSTGRES.start();
-    }
 
     /** Costruttore per le sottoclassi di test; il contesto Spring è iniettato da JUnit. */
     protected BlackBoxPostgresTest() {

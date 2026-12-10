@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static it.unina.picus.utenze.web.ClientPasskey.AREE;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
@@ -73,7 +74,8 @@ nel database dopo ogni tentativo.
 */
 @DisplayName("Passkey: accesso per ruolo, credenziali non valide, revoca e fallback su PostgreSQL (#318)")
 @ExtendWith(OutputCaptureExtension.class)
-class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class PasskeyAccessoPostgresTest {
 
     /** Nuova password scelta dal link di recupero: rispetta la regola delle password. */
     private static final String NUOVA_PASSWORD = "Password-nuova-318";

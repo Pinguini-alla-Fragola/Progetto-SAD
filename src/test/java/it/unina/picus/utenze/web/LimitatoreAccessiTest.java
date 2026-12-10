@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -492,9 +493,10 @@ class LimitatoreAccessiTest {
      */
     @Nested
     @NestedTestConfiguration(NestedTestConfiguration.EnclosingConfiguration.OVERRIDE)
+    @IntegrazionePostgresql
     @Import(OrologioDelContesto.class)
     @DisplayName("Scadenza del blocco attraverso il login su PostgreSQL")
-    class AttraversoIlLogin extends IntegrazionePostgresBase {
+    class AttraversoIlLogin {
 
         private static final String PASSWORD = "Password-di-prova-1";
 

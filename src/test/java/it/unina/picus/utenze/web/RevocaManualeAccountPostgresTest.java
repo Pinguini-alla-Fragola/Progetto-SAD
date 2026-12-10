@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -100,7 +101,8 @@ dall'ordine di esecuzione.
 @TestPropertySource(properties = {
     "picus.utenze.recupero.esecutore.thread=1",
     "picus.utenze.attivazione.reinvio.esecutore.thread=1"})
-class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RevocaManualeAccountPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-30";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-30";

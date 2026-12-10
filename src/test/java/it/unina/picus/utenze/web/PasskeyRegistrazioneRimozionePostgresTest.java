@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_NOME_MANCANTE;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_NON_TROVATA;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_PASSWORD_ERRATA;
@@ -61,7 +62,8 @@ database dopo ogni tentativo. Esiti e messaggi attesi vengono dal contratto dell
 valori, non letti dal codice di produzione.
 */
 @DisplayName("Passkey: registrazione, annullamento e rimozione su PostgreSQL (#318)")
-class PasskeyRegistrazioneRimozionePostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class PasskeyRegistrazioneRimozionePostgresTest {
 
     @Autowired
     private MockMvc mvc;
