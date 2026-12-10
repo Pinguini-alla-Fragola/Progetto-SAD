@@ -74,8 +74,9 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaCompatibilita(long misuraId, String comune, UUID accountId, AmbitoErogazione ambito) {
+        // Come la ricerca, una misura disattivata non ferma le pratiche già aperte (Q-20): conta solo che esista.
         var misura = misure.bloccaInLettura(misuraId);
-        if (misura.isEmpty() || !misura.get().attiva()) {
+        if (misura.isEmpty()) {
             return false;
         }
         var profilo = utenze.bloccaProfiloPerMisura(accountId, misuraId);

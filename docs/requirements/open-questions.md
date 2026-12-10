@@ -137,8 +137,10 @@ stesso modo i contatti rimasti aperti.
 ## Q-20 Catalogo ritirato e attività pregresse
 
 Il ritiro di un’offerta o la disattivazione di una misura lascia intatti i
-riferimenti già registrati. Resta da stabilire come proseguire le pratiche
-aperte e come rendicontare l’attività già svolta.
+riferimenti già registrati. Deciso il 10 dicembre 2026: le pratiche già aperte
+su una misura poi disattivata proseguono, e il Banco può ancora cercare e
+contattare gli erogatori abilitati. Resta da stabilire come rendicontare
+l’attività già svolta.
 
 ## Q-21 Titolarità dell’account del Banco
 
