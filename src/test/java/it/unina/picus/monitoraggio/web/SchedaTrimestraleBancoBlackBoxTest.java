@@ -623,16 +623,23 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("C3 · Interno, esterno e OPT nello stesso trimestre: ogni voce dei totali separata fra operatori e "
-            + "OPT, ore e costo per tipologia (costo = Σ ore × costo orario)")
+    @DisplayName("C3 · Due psicologi (interno ed esterno), un'assistente sociale esterna e due OPT nello stesso "
+            + "trimestre: ogni voce dei totali è la somma delle schede, separata fra operatori e OPT; ore e costo per "
+            + "tipologia sommano le schede della stessa tipologia (costo = Σ ore × costo orario)")
     void totaliDiInternoEsternoEOpt() throws Exception {
         int[] trimestre = {2005, 1};
         Account interno = operatore(TipoErogatore.INTERNO_BANCO);
         Account esterno = operatore(TipoErogatore.ESTERNO_PAGATO_BANCO);
+        Account secondoPsicologo = operatore(TipoErogatore.ESTERNO_PAGATO_BANCO);
         Account opt = scenario.opt(ScenarioAccessi.COMUNE_RICHIESTA);
+        Account secondaOpt = scenario.opt(ScenarioAccessi.COMUNE_RICHIESTA);
+        // Ogni scheda ha numeri propri, diversi da quelli di tutte le altre e quadrati; anche le somme di ogni voce
+        // sono diverse fra loro, così uno scambio di voci, una somma mancante o un massimo al posto della somma emergono.
         int[] numeriInterno = {40, 11, 7, 23, 19, 5, 8, 17, 12, 3, 9, 13, 2};
         int[] numeriEsterno = {101, 37, 29, 61, 53, 14, 26, 41, 33, 22, 15, 7, 4};
+        int[] numeriSecondoPsicologo = {58, 24, 31, 47, 43, 10, 20, 35, 25, 28, 16, 21, 1};
         int[] numeriOpt = {307, 211, 97, 151, 163, 45, 71, 102, 96, 18, 27, 36, 39};
+        int[] numeriSecondaOpt = {88, 62, 63, 77, 68, 30, 32, 34, 49, 64, 66, 69, 74};
 
         Map<String, Object> corpoInterno = corpo(numeriInterno);
         imposta(corpoInterno, "inquadramento.tipologia", "PSICOLOGO");
@@ -642,26 +649,34 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         imposta(corpoEsterno, "inquadramento.tipologia", "ASSISTENTE_SOCIALE");
         imposta(corpoEsterno, "ore", new BigDecimal("7.25"));
         imposta(corpoEsterno, "inquadramento.costoOrario", new BigDecimal("32"));
+        Map<String, Object> corpoSecondoPsicologo = corpo(numeriSecondoPsicologo);
+        imposta(corpoSecondoPsicologo, "inquadramento.tipologia", "PSICOLOGO");
+        imposta(corpoSecondoPsicologo, "ore", new BigDecimal("3"));
+        imposta(corpoSecondoPsicologo, "inquadramento.costoOrario", new BigDecimal("10"));
         inviaOk(interno, trimestre, corpoInterno);
         inviaOk(esterno, trimestre, corpoEsterno);
+        inviaOk(secondoPsicologo, trimestre, corpoSecondoPsicologo);
         inviaOk(opt, trimestre, corpoOpt(numeriOpt));
+        inviaOk(secondaOpt, trimestre, corpoOpt(numeriSecondaOpt));
 
         String quadro = riepilogo(trimestre);
-        assertEquals(2L, numero(quadro, "$.operatori.ricevute"));
-        assertEquals(1L, numero(quadro, "$.opt.ricevute"));
+        assertEquals(3L, numero(quadro, "$.operatori.ricevute"));
+        assertEquals(2L, numero(quadro, "$.opt.ricevute"));
         int[] operatori = new int[13];
         for (int i = 0; i < 13; i++) {
-            operatori[i] = numeriInterno[i] + numeriEsterno[i];
+            operatori[i] = numeriInterno[i] + numeriEsterno[i] + numeriSecondoPsicologo[i];
         }
         assertVociOperatori(quadro, operatori);
         for (int i = 0; i < 13; i++) {
-            assertEquals(numeriOpt[i], voce(quadro, "opt", VOCI.get(i)), "OPT · " + VOCI.get(i));
+            assertEquals(numeriOpt[i] + numeriSecondaOpt[i], voce(quadro, "opt", VOCI.get(i)),
+                    "OPT · " + VOCI.get(i));
         }
 
+        // 12,5 ore × 20,40 € + 3 ore × 10 € = 255 € + 30 €
         Map<String, Object> psicologo = tipologia(quadro, "PSICOLOGO");
-        assertEquals(1L, ((Number) psicologo.get("schede")).longValue());
-        assertDecimale(new BigDecimal("12.5"), psicologo.get("ore"));
-        assertDecimale(new BigDecimal("255.00"), psicologo.get("costo"));
+        assertEquals(2L, ((Number) psicologo.get("schede")).longValue());
+        assertDecimale(new BigDecimal("15.5"), psicologo.get("ore"));
+        assertDecimale(new BigDecimal("285.00"), psicologo.get("costo"));
         Map<String, Object> assistente = tipologia(quadro, "ASSISTENTE_SOCIALE");
         assertEquals(1L, ((Number) assistente.get("schede")).longValue());
         assertDecimale(new BigDecimal("7.25"), assistente.get("ore"));
