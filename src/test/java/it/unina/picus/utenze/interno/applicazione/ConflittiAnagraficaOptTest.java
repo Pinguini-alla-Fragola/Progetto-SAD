@@ -20,11 +20,11 @@ class ConflittiAnagraficaOptTest {
 
     @ParameterizedTest
     @CsvSource({
-            "UK_ACCOUNT_EMAIL, email, Esiste già un account associato a questa email.",
-            "uk_profili_opt_codice_struttura, codiceStruttura, Esiste già una OPT registrata con questo codice struttura.",
-            "fk_profili_opt_comune, comuneCodice, Il comune selezionato non è valido."
+            "UTENZE_ACCOUNT_EMAIL_KEY, email, Esiste già un account associato a questa email.",
+            "utenze_profili_opt_codice_struttura_key, codiceStruttura, Esiste già una OPT registrata con questo codice struttura.",
+            "utenze_profili_opt_comune_codice_fkey, comuneCodice, Il comune selezionato non è valido."
     })
-    @DisplayName("Il vincolo violato indica il campo, senza distinguere le maiuscole")
+    @DisplayName("Il nome esatto del vincolo violato indica il campo, senza distinguere le maiuscole")
     void conflittoNoto(String vincolo, String campo, String messaggio) {
         DatiOptNonValidiException errore = ConflittiAnagraficaOpt.classifica(violazione(vincolo));
 
@@ -33,13 +33,15 @@ class ConflittiAnagraficaOptTest {
     }
 
     @Test
-    @DisplayName("Un vincolo sconosciuto o senza nome resta un errore tecnico")
+    @DisplayName("Un vincolo sconosciuto, solo simile o senza nome resta un errore tecnico")
     void conflittoSconosciuto() {
         DataIntegrityViolationException altro = violazione("ck_profili_opt_stato");
+        DataIntegrityViolationException simile = violazione("utenze_inviti_email_key");
         DataIntegrityViolationException senzaNome = violazione(null);
         DataIntegrityViolationException senzaCausa = new DataIntegrityViolationException("violazione");
 
         assertThatThrownBy(() -> ConflittiAnagraficaOpt.classifica(altro)).isSameAs(altro);
+        assertThatThrownBy(() -> ConflittiAnagraficaOpt.classifica(simile)).isSameAs(simile);
         assertThatThrownBy(() -> ConflittiAnagraficaOpt.classifica(senzaNome)).isSameAs(senzaNome);
         assertThatThrownBy(() -> ConflittiAnagraficaOpt.classifica(senzaCausa)).isSameAs(senzaCausa);
     }

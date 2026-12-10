@@ -51,6 +51,16 @@ class ValidazioneAnagraficaOptTest {
                 "Il codice del comune non può superare 50 caratteri.");
     }
 
+    @Test
+    @DisplayName("Caratteri di controllo rifiutati sul campo, come per gli Operatori")
+    void caratteriDiControllo() {
+        String messaggio = ValidazioneAnagraficaOpt.CARATTERI_NON_AMMESSI;
+        assertErrore(comando("OPT\u00001", "Ente", "napoli", "ente@picus.test"), "codiceStruttura", messaggio);
+        assertErrore(comando("OPT-1", "Ente\u0000sporco", "napoli", "ente@picus.test"), "nome", messaggio);
+        assertErrore(comando("OPT-1", "Ente\nsu due righe", "napoli", "ente@picus.test"), "nome", messaggio);
+        assertErrore(comando("OPT-1", "Ente", "nap\u001Boli", "ente@picus.test"), "comuneCodice", messaggio);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"senza-chiocciola", "a@b", "a@@picus.test", "Nome <ente@picus.test>"})
     @DisplayName("Un'email senza il formato di un singolo indirizzo è rifiutata")
