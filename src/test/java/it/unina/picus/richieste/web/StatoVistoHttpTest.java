@@ -18,9 +18,21 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 class StatoVistoHttpTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"IN_PROGRAMMAZIONE", "\"IN_PROGRAMMAZIONE\"", "W/\"IN_PROGRAMMAZIONE\"", " IN_PROGRAMMAZIONE "})
+    @ValueSource(strings = {"IN_PROGRAMMAZIONE", "\"IN_PROGRAMMAZIONE\"", " IN_PROGRAMMAZIONE "})
     void leggeLoStatoAncheTraVirgolette(String valore) {
-        assertThat(StatoVistoHttp.di(valore)).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
+        assertThat(StatoVistoHttp.di(valore)).containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"W/\"IN_PROGRAMMAZIONE\"", " W/\"IN_PROGRAMMAZIONE\" ", "W/\"CREATA\", W/\"IN_PROGRAMMAZIONE\""})
+    void unTagDeboleNonAmmetteNessunoStato(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).isNotNull().isEmpty();
+    }
+
+    @Test
+    void conTagDeboliEFortiContanoSoloIForti() {
+        assertThat(StatoVistoHttp.di("W/\"CREATA\", \"PRESA_IN_CARICO\", \"IN_PROGRAMMAZIONE\""))
+                .containsExactlyInAnyOrder(StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.IN_PROGRAMMAZIONE);
     }
 
     @ParameterizedTest
@@ -30,9 +42,9 @@ class StatoVistoHttpTest {
         assertThat(StatoVistoHttp.di(valore)).isNull();
     }
 
-    @Test
-    void unValoreSconosciutoEUnErroreDelClient() {
-        assertThatThrownBy(() -> StatoVistoHttp.di("\"in_programmazione\""))
-                .isInstanceOf(DatiRichiestaNonValidiException.class);
+    @ParameterizedTest
+    @ValueSource(strings = {"\"in_programmazione\"", "W/\"in_programmazione\"", "\"CREATA\", \"ALTRO\""})
+    void unValoreSconosciutoEUnErroreDelClient(String valore) {
+        assertThatThrownBy(() -> StatoVistoHttp.di(valore)).isInstanceOf(DatiRichiestaNonValidiException.class);
     }
 }

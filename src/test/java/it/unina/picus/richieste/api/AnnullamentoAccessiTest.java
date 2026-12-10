@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -357,11 +358,14 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaCreata(titolare);
 
         assertThrows(IllegalStateException.class, () -> richieste.annullaRichiesta(titolare.identita(), id, null,
-                StatoRichiesta.PRESA_IN_CARICO));
+                Set.of(StatoRichiesta.PRESA_IN_CARICO)));
+        assertThrows(IllegalStateException.class, () -> richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of()), "una precondizione senza stati ammessi non annulla");
         assertEquals(StatoRichiesta.CREATA, scenario.istantanea(id).richiesta().stato());
 
-        richieste.annullaRichiesta(titolare.identita(), id, null, StatoRichiesta.CREATA);
-        RichiestaSintesi ripetuta = richieste.annullaRichiesta(titolare.identita(), id, null, StatoRichiesta.CREATA);
+        richieste.annullaRichiesta(titolare.identita(), id, null, Set.of(StatoRichiesta.CREATA));
+        RichiestaSintesi ripetuta = richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of(StatoRichiesta.CREATA));
         assertEquals(StatoRichiesta.ANNULLATA, ripetuta.stato());
     }
 

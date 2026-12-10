@@ -19,6 +19,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -587,13 +588,25 @@ class ServizioCoordinamentoRichiesteTest {
         }
 
         @Test
+        @DisplayName("Una precondizione che non ammette nessuno stato blocca la conferma")
+        void nessunoStatoAmmesso() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+
+            assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo,
+                    VersioneVista.stati(Set.of())))
+                    .isInstanceOf(PraticaCambiataException.class);
+            verify(richieste, never()).aggiorna(any(), any(), any());
+            verifyNoInteractions(avvisi);
+        }
+
+        @Test
         @DisplayName("Una proposta arrivata dopo la lettura blocca la conferma con i dati di prima")
         void revisioneSuperata() {
             when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
             when(proposte.elenco(richiestaId)).thenReturn(List.of());
 
             assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo,
-                    new VersioneVista(StatoRichiesta.IN_PROGRAMMAZIONE, 1)))
+                    new VersioneVista(Set.of(StatoRichiesta.IN_PROGRAMMAZIONE), 1)))
                     .isInstanceOf(PraticaCambiataException.class);
             verify(richieste, never()).aggiorna(any(), any(), any());
         }
@@ -608,7 +621,7 @@ class ServizioCoordinamentoRichiesteTest {
             when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
 
             var dettaglio = servizio.confermaAccordo(banco, richiestaId, accordo,
-                    new VersioneVista(StatoRichiesta.IN_PROGRAMMAZIONE, 0));
+                    new VersioneVista(Set.of(StatoRichiesta.IN_PROGRAMMAZIONE), 0));
 
             assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
         }

@@ -426,6 +426,28 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("STATE-105 - un If-Match con il solo tag debole non conferma né rifiuta: il confronto è forte")
+    void tagDeboleNonCorrisponde() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+        HttpHeaders debole = new HttpHeaders();
+        debole.set(HttpHeaders.IF_MATCH, "W/\"IN_PROGRAMMAZIONE\"");
+
+        come(banco).post("/api/richieste/{id}/conferma", json(inPresenza()), debole, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        come(banco).post("/api/richieste/{id}/rifiuta", null, debole, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
+        HttpHeaders anche = new HttpHeaders();
+        anche.set(HttpHeaders.IF_MATCH, "W/\"IN_PROGRAMMAZIONE\", \"IN_PROGRAMMAZIONE\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, anche, richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("RIFIUTATA"));
+    }
+
+    @Test
     @DisplayName("AC5 - rifiuto da Presa in carico dopo che tutti i candidati hanno declinato")
     void ac5_rifiutoDaPresaInCaricoDopoIDinieghi() throws Exception {
         UUID richiestaId = inviaEPrendiInCarico(misuraId);
