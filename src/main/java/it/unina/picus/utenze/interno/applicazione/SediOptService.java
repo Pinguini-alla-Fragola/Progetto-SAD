@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,11 +14,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
-import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptJpa;
@@ -108,21 +107,25 @@ class SediOptService implements SediOptApi {
                         new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));
     }
 
+    /** Il lock dell'account serializza le modifiche della sede e della foto con revoca e cambio dell'email. */
     private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
-        ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
-        accounts.findByIdForUpdate(opt.accountId());
-        return profiloAttivo(opt);
+        return profiloAttivo(opt, accounts::findByIdForUpdate);
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
+        return profiloAttivo(opt, accounts::findById);
+    }
+
+    private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt, Function<UUID, Optional<AccountJpa>> lettura) {
         ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
-        boolean attiva = accounts.findById(opt.accountId())
+        boolean attiva = lettura.apply(opt.accountId())
                 .filter(a -> a.haRuolo(RuoloUtente.OPT))
                 .filter(AccountJpa::isAttivo)
                 .isPresent();
         ControlloAccesso.richiedi(attiva, SOLO_OPT);
+        // Ogni OPT attiva ha il suo profilo dalla registrazione: se manca, i dati sono incoerenti, non la richiesta.
         return profili.findById(opt.accountId())
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Profilo dell'OPT non trovato"));
+                .orElseThrow(() -> new IllegalStateException("Profilo mancante per l'OPT " + opt.accountId()));
     }
 
     private static SedeOpt sede(ProfiloOptJpa profilo) {

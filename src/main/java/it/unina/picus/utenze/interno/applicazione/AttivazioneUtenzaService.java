@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -92,15 +91,9 @@ public class AttivazioneUtenzaService {
             throw new IllegalStateException("L'account non è in stato IN_ATTESA_DI_ATTIVAZIONE");
         }
 
-        List<TokenAttivazioneJpa> precedenti = tokens.findAttiviByAccountIdForUpdate(account.getId());
+        // L'account è già bloccato: l'aggiornamento chiude i link precedenti senza caricarli uno per uno.
         Instant ora = Instant.now(clock);
-        for (TokenAttivazioneJpa vecchio : precedenti) {
-            vecchio.segnaComeUsato(ora);
-        }
-        if (!precedenti.isEmpty()) {
-            tokens.saveAllAndFlush(precedenti);
-        }
-
+        tokens.invalidaTokenAttiviPerAccount(account.getId(), ora);
         return creaToken(account, ora, false);
     }
 
