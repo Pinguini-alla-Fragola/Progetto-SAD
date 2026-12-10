@@ -119,11 +119,17 @@ public class ElencoAccountJpa {
                     where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
                 """, UUID.class).setParameter("ids", ids).getResultList());
         Map<UUID, Nominativo> nominativi = new HashMap<>();
-        entita.createQuery(RIGHE + PROFILI + DETTAGLI + " where a.id in :ids", RigaAccount.class)
+        // Solo nome, riferimento e stato: autore e ultimo invito servono all'elenco, non ai nominativi.
+        entita.createQuery(QueryHql.componi("""
+                        select a.id, a.nome, coalesce(po.codiceStruttura, cast(pr.tipologia as String)), a.stato
+                        """, PROFILI, " where a.id in :ids"), Object[].class)
                 .setParameter("ids", ids)
                 .getResultList()
-                .forEach(riga -> nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),
-                        riga.stato(), omonimi.contains(riga.id()))));
+                .forEach(riga -> {
+                    UUID id = (UUID) riga[0];
+                    nominativi.put(id, new Nominativo((String) riga[1], (String) riga[2], (StatoUtenza) riga[3],
+                            omonimi.contains(id)));
+                });
         return Map.copyOf(nominativi);
     }
 
