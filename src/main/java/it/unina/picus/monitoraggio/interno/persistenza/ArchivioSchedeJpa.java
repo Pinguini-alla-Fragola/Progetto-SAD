@@ -35,7 +35,7 @@ import it.unina.picus.shared.Paginazione;
 
 /** Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. */
 @Repository
-public class ArchivioSchedeJpa implements ArchivioSchede {
+class ArchivioSchedeJpa implements ArchivioSchede {
 
     private static final String VINCOLO_TRIMESTRE = "uq_monitoraggio_schede_trimestre";
     private static final String DEL_TRIMESTRE = " where s.anno = :anno and s.trimestre = :trimestre";

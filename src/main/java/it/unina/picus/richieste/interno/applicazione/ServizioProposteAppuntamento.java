@@ -31,7 +31,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 @Transactional(readOnly = true)
-public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
+class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
     private final RichiestaRepository richieste;
     private final ProposteRepository proposte;
     private final RicercaErogatoriApi abilitazioni;

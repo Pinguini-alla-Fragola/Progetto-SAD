@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 /** Unica riga dell'impostazione del Banco sulla privacy delle descrizioni; si modifica solo con la revisione letta. */
 @Entity
 @Table(name = "richieste_impostazioni_privacy")
-public class ImpostazioniPrivacyJpa {
+class ImpostazioniPrivacyJpa {
     /** Identificativo dell'unica riga, fissato dalla migrazione. */
     static final short RIGA = 1;
 

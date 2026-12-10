@@ -60,20 +60,31 @@
             <fieldset disabled>
                 <div class="form-group">
                     <label class="form-label" for="password">Nuova password</label>
-                    <input id="password" class="form-control" name="nuovaPassword" type="password" required
-                           minlength="12" autocomplete="new-password"
-                           aria-describedby="password-help errore-password">
-                    <p class="form-text" id="password-help">Usa almeno 12 caratteri.</p>
+                    <span class="campo-occhio">
+                        <input id="password" class="form-control" name="nuovaPassword" type="password" required
+                               minlength="12" maxlength="256" autocomplete="new-password"
+                               aria-describedby="robustezza-testo errore-password">
+                        <button type="button" class="occhio" data-occhio aria-controls="password"
+                                aria-pressed="false" aria-label="Mostra la password"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#eye"></use></svg></button>
+                    </span>
+                    <div class="robustezza" id="robustezza" data-livello="0">
+                        <div class="robustezza-barre" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                        <p class="robustezza-testo" id="robustezza-testo"><span hidden>Robustezza: <strong data-robustezza></strong></span><span class="robustezza-nota" data-robustezza-nota>almeno 12 caratteri</span></p>
+                    </div>
                     <p id="errore-password" class="picus-errore" role="alert" hidden></p>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="conferma-password">Conferma nuova password</label>
-                    <input id="conferma-password" class="form-control" name="confermaPassword" type="password"
-                           required autocomplete="new-password" aria-describedby="errore-conferma-password">
-                    <p id="errore-conferma-password" class="form-text picus-errore" role="status"></p>
+                    <label class="form-label" for="conferma-password">Conferma la password</label>
+                    <span class="campo-occhio">
+                        <input id="conferma-password" class="form-control" name="confermaPassword" type="password"
+                               required maxlength="256" autocomplete="new-password" aria-describedby="verifica-password">
+                        <button type="button" class="occhio" data-occhio aria-controls="conferma-password"
+                                aria-pressed="false" aria-label="Mostra la password"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#eye"></use></svg></button>
+                    </span>
+                    <p class="verifica-password" id="verifica-password" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span data-verifica></span></p>
                 </div>
                 <p id="avviso-passkey-recupero" class="form-text">Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova.</p>
-                <button type="submit" class="btn btn-primary btn-block" aria-describedby="avviso-passkey-recupero" disabled>Salva la nuova password</button>
+                <button type="submit" class="btn btn-primary btn-block" aria-describedby="avviso-passkey-recupero">Salva la nuova password</button>
             </fieldset>
             <p id="nuova-richiesta" hidden><a href="/recupera">Richiedi un nuovo link</a></p>
         </form>

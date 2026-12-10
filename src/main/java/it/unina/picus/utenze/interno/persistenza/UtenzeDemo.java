@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -24,15 +25,17 @@ class UtenzeDemo implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final TokenRecuperoPasswordRepository recuperi;
     private final AccountRepository accounts;
+    private final Clock clock;
 
     UtenzeDemo(JdbcTemplate jdbc, PasswordEncoder encoder, TokenRecuperoPasswordRepository recuperi,
             AccountRepository accounts,
             @Value("${PICUS_DEMO_PASSWORD}") String password,
-            @Value("${PICUS_DEMO_PREPARA_SCHEMA:true}") boolean preparaSchema) {
+            @Value("${PICUS_DEMO_PREPARA_SCHEMA:true}") boolean preparaSchema, Clock clock) {
         this.jdbc = jdbc;
         this.encoder = encoder;
         this.recuperi = recuperi;
         this.accounts = accounts;
+        this.clock = clock;
         this.password = password;
         this.preparaSchema = preparaSchema;
     }
@@ -104,7 +107,7 @@ class UtenzeDemo implements ApplicationRunner {
                 where a.password_hash is not null or a.stato = 'ATTIVO'
                 order by a.id for update of a
                 """, (rs, i) -> new Credenziali(rs.getObject("id", UUID.class), rs.getString("password_hash")));
-        Instant ora = Instant.now();
+        Instant ora = Instant.now(clock);
         for (Credenziali account : accountDemo) {
             if (account.hash() == null || (!nuovoHash.equals(account.hash()) && !encoder.matches(password, account.hash()))) {
                 accounts.aggiornaHash(account.id(), nuovoHash);

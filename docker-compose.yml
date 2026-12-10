@@ -14,15 +14,36 @@ services:
       retries: 20
     volumes:
       - picus-dati:/var/lib/postgresql/data
+    # Riparte dopo un riavvio dell'host; all'arresto PostgreSQL ha il tempo di chiudere con un checkpoint.
+    restart: unless-stopped
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
 
   picus-webapp:
     build: .
+    restart: unless-stopped
+    # Più dell'attesa dello shutdown graceful di Spring (30 s per fase): le richieste in corso finiscono.
+    stop_grace_period: 40s
+    # File system in sola lettura: scrive solo in /tmp (Tomcat, allegati in arrivo, cache dei font dei PDF).
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
     depends_on:
       picus-db:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
     environment:
+      # Heap sul 75% del limite del container (il predefinito della JVM è il 25%), cache dei font dei PDF in /tmp.
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75 -Dpdfbox.fontcache=/tmp"
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/picus
       PICUS_DB_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
       # La porta è pubblicata solo su 127.0.0.1, quindi le richieste arrivano dal reverse proxy locale: indirizzo del
@@ -41,6 +62,7 @@ services:
       PICUS_LOCALIZZAZIONE_URL:
       PICUS_BANCO_INIZIALE_EMAIL:
       PICUS_IMPOSTAZIONI_PASSWORD:
+      PICUS_IMPOSTAZIONI_PROTEZIONE:
       PICUS_REGISTRO_CONSERVAZIONE_MESI:
       # Impronte SHA-256 della chiave dell'app Android (app/mobile): la collegano al sito e abilitano le sue passkey.
       PICUS_APP_ANDROID_IMPRONTE:

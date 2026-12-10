@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore.Coordinate;
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore.IndirizzoTrovato;
+import it.unina.picus.utenze.interno.applicazione.Geocodificatore.Riquadro;
 import tools.jackson.databind.json.JsonMapper;
 
 @DisplayName("Suggerimenti degli indirizzi con Photon")
@@ -149,7 +150,7 @@ class GeocodificatorePhotonTest {
     @Test
     @DisplayName("Un servizio irraggiungibile produce l'errore di localizzazione, non un errore generico")
     void servizioIrraggiungibile() {
-        assertThatThrownBy(() -> geocodificatore.suggerisci("Via Toledo", "Napoli", "Napoli"))
+        assertThatThrownBy(() -> geocodificatore.suggerisci("Via Toledo", "Napoli"))
                 .isInstanceOf(LocalizzazioneNonDisponibileException.class);
     }
 
@@ -173,8 +174,8 @@ class GeocodificatorePhotonTest {
         try {
             var locale = new GeocodificatorePhoton(HttpClient.newHttpClient(), JsonMapper.builder().build(),
                     indirizzo(server), "PICUS (prova)", Duration.ofMillis(10), Duration.ofSeconds(1));
-            assertThat(locale.suggerisci("Via Toledo", "Napoli", "Napoli")).isEmpty();
-            assertThatThrownBy(() -> locale.suggerisci("Via Chiaia", "Napoli", "Napoli"))
+            assertThat(locale.suggerisci("Via Toledo", "Napoli")).isEmpty();
+            assertThatThrownBy(() -> locale.suggerisci("Via Chiaia", "Napoli"))
                     .isInstanceOf(LocalizzazioneNonDisponibileException.class);
 
             assertThat(query.getFirst()).contains("q=Via Toledo, Napoli", "layer=house", "layer=street",
@@ -205,7 +206,7 @@ class GeocodificatorePhotonTest {
                 esiti.add(esecutore.submit(() -> {
                     via.await();
                     try {
-                        locale.suggerisci(testo, "Napoli", "Napoli");
+                        locale.suggerisci(testo, "Napoli");
                         return true;
                     } catch (LocalizzazioneNonDisponibileException e) {
                         return false;
@@ -237,15 +238,46 @@ class GeocodificatorePhotonTest {
         var locale = new GeocodificatorePhoton(HttpClient.newHttpClient(), JsonMapper.builder().build(),
                 indirizzo(server), "prova", Duration.ofMillis(10), Duration.ofSeconds(1));
         try {
-            assertThat(locale.suggerisci("Via Toledo 156", "Napoli", "Napoli")).hasSize(1);
-            assertThat(locale.suggerisci("via  TOLEDO 156 ", "Napoli", "Napoli")).hasSize(1);
+            assertThat(locale.suggerisci("Via Toledo 156", "Napoli")).hasSize(1);
+            assertThat(locale.suggerisci("via  TOLEDO 156 ", "Napoli")).hasSize(1);
             assertThat(chiamate.get()).as("stessa ricerca, scritta in modo diverso").isEqualTo(1);
 
-            assertThat(locale.suggerisci("Via Toledo 156", "Pozzuoli", "Napoli")).isEmpty();
+            assertThat(locale.suggerisci("Via Toledo 156", "Pozzuoli")).isEmpty();
             assertThat(chiamate.get()).as("stessa via in un altro comune").isEqualTo(2);
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    @DisplayName("Una ricerca senza risultati non resta in cache: la volta dopo si chiede di nuovo al servizio")
+    void risultatiVuotiNonInCache() throws Exception {
+        AtomicInteger chiamate = new AtomicInteger();
+        HttpServer server = servizio(query -> chiamate.incrementAndGet() == 1 ? "{\"features\":[]}"
+                : "{\"features\":[" + civico("Via Toledo", "156", "Napoli", null, null, 14.25, 40.84) + "]}");
+        var locale = new GeocodificatorePhoton(HttpClient.newHttpClient(), JsonMapper.builder().build(),
+                indirizzo(server), "prova", Duration.ofMillis(10), Duration.ofSeconds(1));
+        try {
+            assertThat(locale.suggerisci("Via Toledo 156", "Napoli")).isEmpty();
+            assertThat(locale.suggerisci("Via Toledo 156", "Napoli")).hasSize(1);
+            assertThat(locale.suggerisci("Via Toledo 156", "Napoli")).hasSize(1);
+            assertThat(chiamate.get()).as("la risposta vuota non si riusa, quella piena sì").isEqualTo(2);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Lo stesso riquadro della Campania delimita la richiesta e scarta i punti fuori regione")
+    void riquadroUnico() {
+        Riquadro campania = Riquadro.CAMPANIA;
+
+        assertThat(campania.comeBbox()).isEqualTo("13.6,39.9,15.9,41.6");
+        assertThat(new Coordinate(40.84, 14.25).inCampania()).isTrue();
+        assertThat(new Coordinate(39.9, 13.6).inCampania()).as("bordo sud-ovest").isTrue();
+        assertThat(new Coordinate(41.6, 15.9).inCampania()).as("bordo nord-est").isTrue();
+        assertThat(new Coordinate(41.9, 12.5).inCampania()).as("Roma").isFalse();
+        assertThat(new Coordinate(39.89, 14.0).inCampania()).isFalse();
     }
 
     private static String civico(String via, String numero, String comune, String cap, String quartiere,

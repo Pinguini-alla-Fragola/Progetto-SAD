@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.api;
+package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Arrays;
 import java.util.List;
@@ -6,6 +6,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 
 
 /**

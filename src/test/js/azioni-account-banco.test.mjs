@@ -13,25 +13,25 @@ import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 const OPT = { id: 'opt-1', nome: 'OPT Alfa', ruolo: 'OPT', stato: 'ATTIVO', email: 'alfa@picus.test' };
 
 test('conservazione: un’OPT entro il periodo ritrova il profilo fino alla data indicata', () => {
-    const testo = descriviConservazione({ ruolo: 'OPT', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: 'true' });
+    const testo = descriviConservazione({ ruolo: 'OPT', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: true });
     assert.equal(testo, 'Profilo conservato fino al 7 dicembre 2031: riattivata, l’organizzazione lo ritroverà.');
 });
 
 test('conservazione: oltre il periodo l’OPT riparte con il profilo vuoto; per un operatore conta il nuovo accesso', () => {
-    assert.match(descriviConservazione({ ruolo: 'OPT', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: 'false' }),
+    assert.match(descriviConservazione({ ruolo: 'OPT', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: false }),
         /finita il 1 marzo 2021: .*sede, foto e referente vuoti/);
-    assert.match(descriviConservazione({ ruolo: 'OPT', profiloConservato: 'false' }), /^La conservazione del profilo è finita: /);
+    assert.match(descriviConservazione({ ruolo: 'OPT', profiloConservato: false }), /^La conservazione del profilo è finita: /);
     assert.equal(descriviConservazione({ ruolo: 'OPT' }), 'Riattivata, l’organizzazione ritroverà il suo profilo.');
     assert.equal(descriviConservazione({ ruolo: 'OPERATORE' }), 'L’operatore tornerà a entrare con un nuovo accesso.');
 });
 
 test('conservazione: oltre il periodo l’operatore riparte dal solo comune scelto dal Banco', () => {
-    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: 'false' }),
+    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: false }),
         'La conservazione dei dati è finita il 1 marzo 2021: riattivato, l’operatore tornerà a entrare con un nuovo '
         + 'accesso e ripartirà dal solo comune scelto dal Banco.');
-    assert.match(descriviConservazione({ ruolo: 'OPERATORE', profiloConservato: 'false' }),
+    assert.match(descriviConservazione({ ruolo: 'OPERATORE', profiloConservato: false }),
         /^La conservazione dei dati è finita: riattivato, /);
-    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: 'true' }),
+    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: true }),
         'L’operatore tornerà a entrare con un nuovo accesso.');
 });
 

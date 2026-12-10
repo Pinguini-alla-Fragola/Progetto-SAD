@@ -28,7 +28,7 @@ import java.util.Optional;
  * violazione resta intercettata per due modifiche concorrenti verso lo stesso codice.</p>
  */
 @Repository
-public class MisuraRepositoryJpa implements MisuraRepository {
+class MisuraRepositoryJpa implements MisuraRepository {
 
     private static final String SQLSTATE_UNICO_VIOLATO = "23505";
 

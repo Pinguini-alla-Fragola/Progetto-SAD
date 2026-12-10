@@ -97,12 +97,7 @@
                 <button type="button" role="tab" id="utenze-tab-operatore" aria-controls="utenze-view-operatore" aria-selected="false" tabindex="-1">Nuovo operatore</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
-                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite" th:fragment="elencoAccount"
-                         th:attr="data-pagina=${paginaAccount.pagina},data-dimensione=${paginaAccount.dimensione},data-totale=${paginaAccount.totale},data-account-attivo=${accountPerStato['ATTIVO']},data-account-in-attesa-di-attivazione=${accountPerStato['IN_ATTESA_DI_ATTIVAZIONE']},data-account-revocato=${accountPerStato['REVOCATO']}">
-                    <div hidden th:each="account : ${accountElenco}"
-                         th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}"
-                         th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${account.referente?.nomeCompleto()},data-referente-telefono=${account.referente?.telefono},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato},data-creato-il=${account.creazione?.il},data-creato-da=${account.creazione?.autore},data-invito-inviato-il=${account.invito?.inviatoIl},data-invito-scadenza=${account.invito?.scadenza},data-altri-comuni=${altriComuniAccount.get(account.id)}"></div>
-                </div>
+                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Nuova OPT</h2><div class="picus-actions"></div></header>
@@ -193,10 +188,6 @@
                             <div class="vista-testata"><h2>Organizzazioni <span class="vista-conteggio" id="offerte-opt-conteggio"></span></h2></div>
                             <label class="campo campo-nativo">Organizzazione<select class="form-control" name="optId" required>
                                 <option value="">Seleziona un’organizzazione</option>
-                                <option th:each="opt : ${optElenco}"
-                                        th:value="${opt.id}"
-                                        th:attr="data-nome=${opt.nomeVisualizzato},data-riferimento=${opt.riferimento},data-stato=${opt.stato.name()}"
-                                        th:text="${opt.riferimento != null ? opt.nomeVisualizzato + ' (' + opt.riferimento + ')' : opt.nomeVisualizzato}"></option>
                             </select></label>
                             <div class="list-tools"><label class="list-search campo"><span class="sr-only">Cerca organizzazione</span><input class="form-control" id="offerte-opt-cerca" type="search" placeholder="Nome o codice" autocomplete="off"></label></div>
                             <div id="offerte-opt-elenco" class="offerte-opt-elenco" role="group" aria-label="Organizzazioni"></div>
