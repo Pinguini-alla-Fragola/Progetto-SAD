@@ -73,11 +73,6 @@ class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
-    public boolean inAttesa(UUID richiestaId) {
-        return contatti.existsByRichiesta_IdAndEsito(richiestaId, EsitoContatto.IN_ATTESA.name());
-    }
-
-    @Override
     public Set<UUID> inAttesaPer(UUID erogatoreId) {
         return Set.copyOf(contatti.idPerErogatoreEdEsito(erogatoreId, EsitoContatto.IN_ATTESA.name()));
     }

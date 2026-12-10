@@ -261,6 +261,7 @@ test('evidenzia comune richiesta, limitrofi, disponibilità confermata e filtra 
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json(contatti);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
@@ -311,6 +312,7 @@ test('nessun candidato locale: mostra stato vuoto, nessun punto remoto fittizio,
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
@@ -337,6 +339,7 @@ test('fallimento caricamento cartografia: avviso fallback e azioni coordinamento
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return new Response(null, { status: 500 });
         throw new Error('URL imprevisto: ' + url);
     };
@@ -377,6 +380,7 @@ test('pan col puntatore: sposta la vista, sopprime il click residuo e mantiene a
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
@@ -415,6 +419,7 @@ test('dito sulla mappa: un piccolo tremolio resta un tocco, uno spostamento spos
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
@@ -453,6 +458,7 @@ test('rotellina del mouse: zoom in/out centrato sotto il puntatore', async t => 
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json([]);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         throw new Error('URL imprevisto: ' + url);
     };
@@ -502,6 +508,7 @@ test('gesto touch a due dita (pinch) e rilascio a un dito: ingrandisce e sposta 
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json([]);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         throw new Error('URL imprevisto: ' + url);
     };
@@ -575,6 +582,7 @@ test('selezione comune mostra confine, carica strade proprie e adiacenti con riu
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         const match = url.match(/\/dati\/strade\/(\d{6})\.json$/);
         if (match) {
@@ -676,6 +684,7 @@ test('cambio rapido tra comuni ignora una risposta stradale tardiva fuori ordine
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.endsWith('/dati/strade/061005.json')) return attesaAversa;
         const match = url.match(/\/dati\/strade\/(\d{6})\.json$/);
@@ -730,6 +739,7 @@ test('errore caricamento dati stradali lascia intatti confine comunale, filtro e
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) {
             if (modo === 'fallisci_tutto') return new Response(null, { status: 404 });

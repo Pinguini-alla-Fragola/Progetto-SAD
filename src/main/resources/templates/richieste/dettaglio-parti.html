@@ -170,8 +170,8 @@
                     </div>
                 </div>
                 <div id="proposte-azioni" class="tagliando-coda tagliando-azioni" hidden></div>
-                <form id="form-accordo" class="tagliando-coda biglietto-accordo" th:if="${banco}" novalidate>
-                    <input type="hidden" name="modalita"><input type="hidden" name="istante">
+                <form id="form-accordo" class="tagliando-coda biglietto-accordo" th:if="${banco and azioni.contains('CONFERMA')}" novalidate>
+                    <input type="hidden" name="modalita"><input type="hidden" name="istante"><input type="hidden" name="revisione">
                     <fieldset id="accordo-quando" class="accordo-referente" hidden>
                         <legend class="etichetta-sezione">Data e luogo concordati</legend>
                         <label class="campo" for="accordo-data"><span class="campo-testa">Data e ora <span class="facoltativo">ora di Roma</span></span><input id="accordo-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" required aria-describedby="errore-dataOra"></label>

@@ -18,9 +18,6 @@ import org.springframework.data.repository.query.Param;
  */
 interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
 
-    /** Verifica sotto il lock della pratica se c'è già un contatto in attesa. */
-    boolean existsByRichiesta_IdAndEsito(UUID richiestaId, String esito);
-
     /**
      * Identificativi dei contatti indirizzati all'erogatore con l'esito indicato.
      *

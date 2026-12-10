@@ -1,7 +1,6 @@
 package it.unina.picus.richieste.web;
 
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -13,6 +12,7 @@ import java.util.UUID;
 
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
+import it.unina.picus.shared.OraDiRoma;
 
 /**
  * Contatti di una pratica come li mostra al Banco la pagina della richiesta: la riga riassuntiva del riepilogo e lo
@@ -26,7 +26,7 @@ import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 public record StoricoContattiVista(List<Voce> voci, int erogatori, List<Conteggio> conteggi) {
 
     private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern("d MMM 'alle' HH:mm", Locale.ITALIAN)
-            .withZone(ZoneId.of("Europe/Rome"));
+            .withZone(OraDiRoma.FUSO);
     private static final Map<EsitoContatto, String[]> NOMI = new EnumMap<>(Map.of(
             EsitoContatto.IN_ATTESA, new String[] {"in attesa", "in attesa"},
             EsitoContatto.DISPONIBILE, new String[] {"disponibile", "disponibili"},

@@ -20,7 +20,7 @@
 <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'calendario' ? 'Calendario' : 'Area di lavoro'})}"></header>
 <main id="contenuto" class="request-detail pratica" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${richiesta.stato.name()},data-azioni=${#strings.listJoin(azioni, ' ')},data-banco=${banco},data-misura=${richiesta.nomeMisura},data-opt=${nomeOptRichiedente},data-impronta=${impronta}">
-    <th:block th:with="stato=${richiesta.stato.name()},chiusa=${stato == 'CONFERMATA' or stato == 'RIFIUTATA' or stato == 'ANNULLATA'}">
+    <th:block th:with="stato=${richiesta.stato.name()},chiusa=${richiesta.esito}">
     <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{richieste/dettaglio-parti :: fattiPratica}, ~{richieste/dettaglio-parti :: vociPratica})}"></header>
 
     <section class="pratica-passo" th:classappend="${stato == 'CONFERMATA' ? 'pratica-passo-fatto' : (chiusa ? 'pratica-passo-neutro' : null)}" aria-label="Prossimo passo">

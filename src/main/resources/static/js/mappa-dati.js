@@ -1,3 +1,5 @@
+import { ultimiContatti, ultimoContatto } from './contatti-erogatori.js';
+
 /**
  * Dati dei comuni sulla mappa: chiavi di catalogo e classificazione dei candidati. Adiacenze e confini li scrive nel
  * GeoJSON scripts/genera_catalogo_campania.py: il browser non li ricalcola.
@@ -85,7 +87,7 @@ export function riepilogaTerritoriCandidati({
     candidati = [],
     contatti = []
 } = {}) {
-    const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
+    const ultimi = ultimiContatti(contatti);
     const chiaveRichiesta = normalizzaChiaveComune(comuneCodice || comuneIstat);
     const mappaPerChiave = new Map();
 
@@ -123,7 +125,7 @@ export function riepilogaTerritoriCandidati({
     for (const candidato of candidati) {
         const erogatore = candidato?.erogatore;
         if (!erogatore) continue;
-        const ultimo = ultimi.get(erogatore.accountId + '|' + erogatore.ambito) || null;
+        const ultimo = ultimoContatto(ultimi, erogatore);
         if (erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA') {
             remotiTotali++;
             continue;

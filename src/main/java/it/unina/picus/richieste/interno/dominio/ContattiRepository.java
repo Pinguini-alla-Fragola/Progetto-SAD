@@ -52,9 +52,6 @@ public interface ContattiRepository {
     Optional<ContattoDisponibilita> cerca(UUID contattoId);
     /** Ricostruisce i tentativi nel loro ordine persistente. */
     List<ContattoDisponibilita> storico(UUID richiestaId);
-    /** Verifica i contatti ancora in attesa, sotto il lock della pratica. */
-    boolean inAttesa(UUID richiestaId);
-
     /**
      * Contatti indirizzati all'erogatore che aspettano ancora la sua risposta.
      *
