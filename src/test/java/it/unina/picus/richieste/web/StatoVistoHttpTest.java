@@ -76,8 +76,14 @@ class StatoVistoHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"\"CREATA\", *", "*, \"CREATA\"", "\"IN_PROGRAMMAZIONE"})
-    void ilJollyValeSoloDaSoloEIlTagNonChiusoNonCorrisponde(String valore) {
-        assertThat(StatoVistoHttp.di(valore)).isNotNull().doesNotContain(StatoRichiesta.IN_PROGRAMMAZIONE);
+    @ValueSource(strings = {"\"CREATA\", *", "*, \"CREATA\"", "\"CREATA\", *, \"IN_PROGRAMMAZIONE\"",
+        "\"IN_PROGRAMMAZIONE"})
+    void ilJollyDentroUnElencoEIlTagNonChiusoNonCorrispondonoANulla(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).isNotNull().isEmpty();
+    }
+
+    @Test
+    void ilJollyTraVirgoletteEUnTagOpacoQualsiasi() {
+        assertThat(StatoVistoHttp.di("\"*\", \"CREATA\"")).containsExactly(StatoRichiesta.CREATA);
     }
 }
