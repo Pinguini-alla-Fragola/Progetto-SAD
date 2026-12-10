@@ -287,12 +287,15 @@ all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
 aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
 e un client non può dichiarare un indirizzo diverso dal proprio.
 
-Il limite del proxy sul corpo delle richieste deve essere almeno 32 KB per le
-POST delle passkey (`/api/auth/passkey/`, `/api/utenze/passkey/` e
-`/api/impostazioni/sblocco/passkey/`), così ogni
-corpo valido arriva all'applicazione: con nginx, per esempio, il valore
-predefinito di `client_max_body_size` (1 MB) basta. Oltre i 32 KB risponde
-l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
+L'applicazione limita il corpo di ogni richiesta che non sia un modulo HTML o
+un caricamento multipart, prima di leggerlo come JSON: 16 KB per accesso e link
+(`/login`, `/api/auth/`), 32 KB per le passkey (`/api/auth/passkey/`,
+`/api/utenze/passkey/` e `/api/impostazioni/sblocco/passkey/`), 256 KB per
+tutte le altre richieste. Oltre il limite risponde 413 con il corpo JSON comune
+degli errori. Il parser JSON ha comunque limiti propri (8 MB per documento).
+Il limite del proxy deve essere almeno 256 KB, così ogni corpo valido arriva
+all'applicazione: con nginx, per esempio, il valore predefinito di
+`client_max_body_size` (1 MB) basta per queste richieste. Se il proxy ha un
 limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
