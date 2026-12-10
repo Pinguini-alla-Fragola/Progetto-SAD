@@ -44,7 +44,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
@@ -71,7 +71,7 @@ import it.unina.picus.shared.OraDiRoma;
 @Controller
 class ContattiViewController {
 
-    private final InvioRichiesteApi richieste;
+    private final ConsultazioneRichiesteApi richieste;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioVistaPratica viste;
@@ -79,7 +79,7 @@ class ContattiViewController {
     private final NomiAccountApi nomi;
     private final Clock orologio;
 
-    ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
+    ContattiViewController(ConsultazioneRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
             ServizioVistaPratica viste, DisponibilitaService disponibilita, NomiAccountApi nomi, Clock orologio) {
         this.richieste = richieste;
         this.catalogo = catalogo;

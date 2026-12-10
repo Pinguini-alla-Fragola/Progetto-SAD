@@ -10,6 +10,7 @@ import java.util.UUID;
 /**
  * Tipi condivisi del ciclo delle richieste, dei contatti di disponibilità e degli accordi. Non è un
  * servizio: i casi d'uso sono nei contratti implementati dal modulo, {@link InvioRichiesteApi},
+ * {@link ConsultazioneRichiesteApi},
  * {@link CoordinamentoRichiesteApi} e {@link AnnullamentoRevocaErogatoreApi}.
  *
  * <p>Ogni operazione riceve l'identità verificata dal server e controlla il ruolo e il legame

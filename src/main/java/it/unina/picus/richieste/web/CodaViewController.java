@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.InvioRichiesteApi.CodaBanco;
-import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.CodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -25,11 +25,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
 /** Proiezione di presentazione della coda, riservata al Banco. */
 @RestController
 class CodaViewController {
-    private final InvioRichiesteApi richieste;
+    private final ConsultazioneRichiesteApi richieste;
     private final NomiAccountApi utenze;
     private final ConsultazioneCatalogoApi catalogo;
 
-    CodaViewController(InvioRichiesteApi richieste, NomiAccountApi utenze, ConsultazioneCatalogoApi catalogo) {
+    CodaViewController(ConsultazioneRichiesteApi richieste, NomiAccountApi utenze, ConsultazioneCatalogoApi catalogo) {
         this.richieste = richieste;
         this.utenze = utenze;
         this.catalogo = catalogo;

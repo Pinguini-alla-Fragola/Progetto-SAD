@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
-import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
