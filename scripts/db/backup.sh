@@ -53,7 +53,12 @@ $compose exec -T picus-db pg_restore --list < "$temporaneo/$dump" > /dev/null
 mv "$temporaneo/$dump" "$cartella/$dump"
 echo "Database $database: $cartella/$dump"
 
-if $compose ps --services --status running | grep -qx picus-stato; then
+# Senza l'elenco dei servizi non si sa se lo storico andava copiato: il backup risulta incompleto.
+if ! avviati=$($compose ps --services --status running); then
+    echo "Backup incompleto: il dump $cartella/$dump è salvo, ma Compose non ha elencato i servizi avviati e lo storico del servizio di stato non è stato copiato." >&2
+    exit 1
+fi
+if printf '%s\n' "$avviati" | grep -qx picus-stato; then
     storico="storico-stato-$istante"
     $compose cp picus-stato:/var/lib/picus-stato "$temporaneo/$storico"
     # docker cp conserva i permessi del container: si tolgono quelli di gruppo e degli altri.
