@@ -1,10 +1,10 @@
 package it.unina.picus.richieste.interno.persistenza;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -59,7 +59,7 @@ class MigrazioneContattiDisponibilitaTest {
         database = PostgresqlCondiviso.databaseAllaVersione("5");
         jdbc = database.jdbc();
 
-        assertEquals("5", flyway("5").info().current().getVersion().getVersion());
+        assertThat(flyway("5").info().current().getVersion().getVersion()).isEqualTo("5");
 
         dati = new DatiSintetici(jdbc);
         titolare = dati.opt("OPT titolare", "napoli");
@@ -78,32 +78,35 @@ class MigrazioneContattiDisponibilitaTest {
     @Test
     @DisplayName("V6 si applica a un database già a V5 e popolato")
     void v6ApplicataSuDatabaseGiaMigrato() {
-        assertAll(
-                () -> assertEquals(1, migrazioniApplicate, "deve essere applicata la sola V6"),
-                () -> assertEquals("6", flyway("6").info().current().getVersion().getVersion()),
-                () -> assertEquals(0, contaContatti(), "la nuova tabella nasce vuota"),
-                () -> assertEquals("PRESA_IN_CARICO", dati.stato(richiestaPrecedente)));
+        assertSoftly(softly -> {
+            softly.assertThat(migrazioniApplicate).as("deve essere applicata la sola V6").isEqualTo(1);
+            softly.assertThat(flyway("6").info().current().getVersion().getVersion()).isEqualTo("6");
+            softly.assertThat(contaContatti()).as("la nuova tabella nasce vuota").isEqualTo(0);
+            softly.assertThat(dati.stato(richiestaPrecedente)).isEqualTo("PRESA_IN_CARICO");
+        });
     }
 
     @Test
     @DisplayName("V6 conserva tutti i valori delle richieste già presenti, compresi titolare, misura e descrizione")
     void datiDelleRichiestePrecedentiConservati() {
         Object descrizione = richiestaPrima.get("description");
-        assertAll("richiesta inserita a V5",
-                () -> assertEquals(titolare, richiestaPrima.get("titolare_id")),
-                () -> assertEquals(misuraId, richiestaPrima.get("misura_id")),
-                () -> assertTrue(descrizione instanceof String testo && !testo.isBlank(), "descrizione non vuota"));
+        assertSoftly(softly -> { // richiesta inserita a V5
+            softly.assertThat(richiestaPrima.get("titolare_id")).isEqualTo(titolare);
+            softly.assertThat(richiestaPrima.get("misura_id")).isEqualTo(misuraId);
+            softly.assertThat(descrizione).as("descrizione non vuota").asInstanceOf(STRING).isNotBlank();
+        });
 
-        assertEquals(richiestaPrima, rigaDellaRichiestaPrecedente(), "valori della richiesta dopo V6");
+        assertThat(rigaDellaRichiestaPrecedente()).as("valori della richiesta dopo V6").isEqualTo(richiestaPrima);
     }
 
     @Test
     @DisplayName("V6 lascia invariate le definizioni di colonne, vincoli e indici delle tabelle precedenti")
     void tabellePrecedentiInvariate() {
-        assertAll(
-                () -> assertEquals(colonnePrima, colonneDelleTabellePrecedenti(), "colonne"),
-                () -> assertEquals(vincoliPrima, vincoliDelleTabellePrecedenti(), "vincoli"),
-                () -> assertEquals(indiciPrima, indiciDelleTabellePrecedenti(), "indici"));
+        assertSoftly(softly -> {
+            softly.assertThat(colonneDelleTabellePrecedenti()).as("colonne").isEqualTo(colonnePrima);
+            softly.assertThat(vincoliDelleTabellePrecedenti()).as("vincoli").isEqualTo(vincoliPrima);
+            softly.assertThat(indiciDelleTabellePrecedenti()).as("indici").isEqualTo(indiciPrima);
+        });
     }
 
     @Test
@@ -114,7 +117,7 @@ class MigrazioneContattiDisponibilitaTest {
                         + " values (?, ?, ?, 'STESSO_COMUNE', 'Accoglienza e ascolto', now())",
                 contatto, richiestaPrecedente, erogatore);
 
-        assertEquals("IN_ATTESA", dati.esitoContatto(contatto));
+        assertThat(dati.esitoContatto(contatto)).isEqualTo("IN_ATTESA");
     }
 
     @Test
@@ -122,29 +125,26 @@ class MigrazioneContattiDisponibilitaTest {
     void chiavePrimaria() {
         UUID contatto = inserisci(UUID.randomUUID(), richiestaPrecedente, erogatore, "STESSO_COMUNE", "IN_ATTESA");
 
-        assertThrows(
-                DataIntegrityViolationException.class,
-                () -> inserisci(contatto, richiestaPrecedente, erogatore, "STESSO_COMUNE", "IN_ATTESA"));
-        assertEquals(1, contaContatti());
+        assertThatThrownBy(() -> inserisci(contatto, richiestaPrecedente, erogatore, "STESSO_COMUNE", "IN_ATTESA"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(contaContatti()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("Chiave esterna: il contatto deve riferirsi a una richiesta esistente")
     void chiaveEsternaVersoLaRichiesta() {
-        assertThrows(
-                DataIntegrityViolationException.class,
-                () -> inserisci(UUID.randomUUID(), UUID.randomUUID(), erogatore, "STESSO_COMUNE", "IN_ATTESA"));
-        assertEquals(0, contaContatti());
+        assertThatThrownBy(() -> inserisci(UUID.randomUUID(), UUID.randomUUID(), erogatore, "STESSO_COMUNE", "IN_ATTESA"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(contaContatti()).isEqualTo(0);
     }
 
     @Test
     @DisplayName("Chiave esterna: il contatto deve riferirsi a un account esistente")
     void chiaveEsternaVersoLErogatore() {
-        assertThrows(
-                DataIntegrityViolationException.class,
-                () -> inserisci(
-                        UUID.randomUUID(), richiestaPrecedente, UUID.randomUUID(), "STESSO_COMUNE", "IN_ATTESA"));
-        assertEquals(0, contaContatti());
+        assertThatThrownBy(() -> inserisci(
+                UUID.randomUUID(), richiestaPrecedente, UUID.randomUUID(), "STESSO_COMUNE", "IN_ATTESA"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(contaContatti()).isEqualTo(0);
     }
 
     @ParameterizedTest(name = "Ambito ammesso: {0}")
@@ -152,7 +152,7 @@ class MigrazioneContattiDisponibilitaTest {
     void ambitiAmmessi(String ambito) {
         inserisci(UUID.randomUUID(), richiestaPrecedente, erogatore, ambito, "IN_ATTESA");
 
-        assertEquals(1, contaContatti());
+        assertThat(contaContatti()).isEqualTo(1);
     }
 
     @ParameterizedTest(name = "Esito ammesso: {0}")
@@ -160,22 +160,21 @@ class MigrazioneContattiDisponibilitaTest {
     void esitiAmmessi(String esito) {
         inserisci(UUID.randomUUID(), richiestaPrecedente, erogatore, "STESSO_COMUNE", esito);
 
-        assertEquals(1, contaContatti());
+        assertThat(contaContatti()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("Vincoli di dominio: ambito ed esito fuori elenco sono rifiutati")
     void valoriFuoriElencoRifiutati() {
-        assertAll(
-                () -> assertThrows(
-                        DataIntegrityViolationException.class,
-                        () -> inserisci(
-                                UUID.randomUUID(), richiestaPrecedente, erogatore, "ALTRA_REGIONE", "IN_ATTESA")),
-                () -> assertThrows(
-                        DataIntegrityViolationException.class,
-                        () -> inserisci(
-                                UUID.randomUUID(), richiestaPrecedente, erogatore, "STESSO_COMUNE", "FORSE")));
-        assertEquals(0, contaContatti());
+        assertSoftly(softly -> {
+            softly.assertThatThrownBy(() -> inserisci(
+                    UUID.randomUUID(), richiestaPrecedente, erogatore, "ALTRA_REGIONE", "IN_ATTESA"))
+                    .as("ambito fuori elenco").isInstanceOf(DataIntegrityViolationException.class);
+            softly.assertThatThrownBy(() -> inserisci(
+                    UUID.randomUUID(), richiestaPrecedente, erogatore, "STESSO_COMUNE", "FORSE"))
+                    .as("esito fuori elenco").isInstanceOf(DataIntegrityViolationException.class);
+        });
+        assertThat(contaContatti()).isEqualTo(0);
     }
 
     @ParameterizedTest(name = "Colonna obbligatoria: {0}")
@@ -183,9 +182,8 @@ class MigrazioneContattiDisponibilitaTest {
     void colonneObbligatorie(String colonna) {
         UUID contatto = inserisci(UUID.randomUUID(), richiestaPrecedente, erogatore, "STESSO_COMUNE", "IN_ATTESA");
 
-        assertThrows(
-                DataIntegrityViolationException.class,
-                () -> jdbc.update("update " + CONTATTI + " set " + colonna + " = null where id = ?", contatto));
+        assertThatThrownBy(() -> jdbc.update("update " + CONTATTI + " set " + colonna + " = null where id = ?", contatto))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -204,7 +202,7 @@ class MigrazioneContattiDisponibilitaTest {
                   and i.relname = 'ix_contatti_richiesta_invio'
                 """, String.class);
 
-        assertEquals(List.of(CONTATTI + " (richiesta_id, inviato_il, id)"), indice);
+        assertThat(indice).isEqualTo(List.of(CONTATTI + " (richiesta_id, inviato_il, id)"));
     }
 
     // ------------------------------------------------------------------ supporto

@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,14 +44,16 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
 
         assertAnnullataPerRevoca(inProgrammazione, StatoRichiesta.IN_PROGRAMMAZIONE);
         assertAnnullataPerRevoca(confermata, StatoRichiesta.CONFERMATA);
-        assertEquals(collegaPrima, scenario.istantanea(delCollega), "la pratica del collega resta invariata");
-        assertEquals(presaPrima, scenario.istantanea(presaInCarico), "la pratica non assegnata resta invariata");
+        assertThat(scenario.istantanea(delCollega))
+                .as("la pratica del collega resta invariata").isEqualTo(collegaPrima);
+        assertThat(scenario.istantanea(presaInCarico))
+                .as("la pratica non assegnata resta invariata").isEqualTo(presaPrima);
         for (Account destinatario : List.of(scenario.banco(), titolare)) {
             for (UUID id : List.of(inProgrammazione, confermata)) {
-                assertEquals(1, avvisiDiAnnullamento(destinatario, id),
-                        "un avviso di annullamento atteso per " + destinatario.ruolo());
+                assertThat(avvisiDiAnnullamento(destinatario, id))
+                        .as("un avviso di annullamento atteso per " + destinatario.ruolo()).isEqualTo(1);
             }
-            assertEquals(0, avvisiDiAnnullamento(destinatario, delCollega), "nessun avviso per il collega");
+            assertThat(avvisiDiAnnullamento(destinatario, delCollega)).as("nessun avviso per il collega").isEqualTo(0);
         }
     }
 
@@ -78,8 +80,8 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
         var confermata = scenario.coordinamento()
                 .confermaAccordo(scenario.banco().identita(), id, ScenarioAccessi.ACCORDO);
 
-        assertEquals(StatoRichiesta.CONFERMATA, confermata.richiesta().stato());
-        assertEquals(erogatore.id(), confermata.erogatoreAssegnatoId());
+        assertThat(confermata.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(confermata.erogatoreAssegnatoId()).isEqualTo(erogatore.id());
     }
 
     private void revoca(TipoErogatore tipo, Account erogatore) {
@@ -92,9 +94,9 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
 
     private void assertAnnullataPerRevoca(UUID id, StatoRichiesta statoPrima) {
         RichiestaDettaglio dopo = scenario.istantanea(id);
-        assertEquals(StatoRichiesta.ANNULLATA, dopo.richiesta().stato());
-        assertEquals(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE, dopo.motivoAnnullamento());
-        assertEquals(statoPrima, dopo.statoPrimaAnnullamento());
+        assertThat(dopo.richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(dopo.motivoAnnullamento()).isEqualTo(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE);
+        assertThat(dopo.statoPrimaAnnullamento()).isEqualTo(statoPrima);
     }
 
     private void assertConfermaRifiutataSenzaModifiche(UUID id) {
@@ -102,9 +104,9 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
         var banco = scenario.banco().identita();
         var coordinamento = scenario.coordinamento();
 
-        assertThrows(ConflittoRichiestaException.class,
-                () -> coordinamento.confermaAccordo(banco, id, ScenarioAccessi.ACCORDO));
-        assertEquals(prima, scenario.istantanea(id), "la pratica resta In programmazione e senza accordo");
+        assertThatThrownBy(() -> coordinamento.confermaAccordo(banco, id, ScenarioAccessi.ACCORDO))
+                .isInstanceOf(ConflittoRichiestaException.class);
+        assertThat(scenario.istantanea(id)).as("la pratica resta In programmazione e senza accordo").isEqualTo(prima);
     }
 
     private long avvisiDiAnnullamento(Account account, UUID richiestaId) {

@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -63,7 +63,7 @@ class CodaBancoQueryTest {
         inserisciRichieste(11);
         long conDodici = contatore.conta(() -> leggiCoda(banco, 12));
 
-        assertEquals(conUna, conDodici, "la coda non deve fare una lettura per richiesta");
+        assertThat(conDodici).as("la coda non deve fare una lettura per richiesta").isEqualTo(conUna);
     }
 
     private void leggiCoda(UUID banco, int attese) throws Exception {

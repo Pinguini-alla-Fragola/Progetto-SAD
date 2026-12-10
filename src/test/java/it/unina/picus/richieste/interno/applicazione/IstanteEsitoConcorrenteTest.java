@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.interno.applicazione;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 
@@ -52,10 +52,10 @@ class IstanteEsitoConcorrenteTest extends BlackBoxPostgresTest {
 
         RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(scenario.banco().identita(), id);
 
-        assertEquals(StatoRichiesta.CONFERMATA, dettaglio.richiesta().stato());
-        assertEquals(confermataIl, dettaglio.esitoIl());
-        assertEquals(StatoRichiesta.ANNULLATA, scenario.istantanea(id).richiesta().stato(),
-                "l'annullamento concorrente è stato confermato");
+        assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(dettaglio.esitoIl()).isEqualTo(confermataIl);
+        assertThat(scenario.istantanea(id).richiesta().stato())
+                .as("l'annullamento concorrente è stato confermato").isEqualTo(StatoRichiesta.ANNULLATA);
     }
 
     @Test
@@ -74,8 +74,8 @@ class IstanteEsitoConcorrenteTest extends BlackBoxPostgresTest {
         List<RichiestaDettaglio> dettagli = scenario.invio().consultaRichieste(scenario.banco().identita(),
                 List.of(id));
 
-        assertEquals(StatoRichiesta.CONFERMATA, dettagli.getFirst().richiesta().stato());
-        assertEquals(confermataIl, dettagli.getFirst().esitoIl());
+        assertThat(dettagli.getFirst().richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(dettagli.getFirst().esitoIl()).isEqualTo(confermataIl);
     }
 
     /** Annulla la pratica in una transazione propria, confermata subito, solo alla prima chiamata. */
