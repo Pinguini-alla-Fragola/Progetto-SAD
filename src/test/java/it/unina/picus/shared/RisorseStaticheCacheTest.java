@@ -24,11 +24,9 @@ class RisorseStaticheCacheTest {
     void moduliRiconvalidati() throws Exception {
         var prima = mvc.perform(get("/js/area-client.js")).andExpect(status().isOk()).andReturn().getResponse();
         String cache = prima.getHeader(HttpHeaders.CACHE_CONTROL);
-        assertThat(cache).isNotNull();
-        assertThat(cache).as(cache).contains("no-cache");
-        assertThat(cache).as(cache).doesNotContain("no-store");
+        assertThat(cache).as("Cache-Control").contains("no-cache").doesNotContain("no-store");
         String ultimaModifica = prima.getHeader(HttpHeaders.LAST_MODIFIED);
-        assertThat(ultimaModifica).isNotNull();
+        assertThat(ultimaModifica).as("Last-Modified").isNotBlank();
 
         mvc.perform(get("/js/area-client.js").header(HttpHeaders.IF_MODIFIED_SINCE, ultimaModifica))
                 .andExpect(status().isNotModified());
@@ -40,11 +38,8 @@ class RisorseStaticheCacheTest {
     void datiCartograficiInCache(String percorso) throws Exception {
         String cache = mvc.perform(get(percorso).with(user("banco").roles("BANCO")))
                 .andExpect(status().isOk()).andReturn().getResponse().getHeader(HttpHeaders.CACHE_CONTROL);
-        assertThat(cache).isNotNull();
-        assertThat(cache).as(cache).contains("max-age=604800");
-        assertThat(cache).as(cache).contains("private");
-        assertThat(cache).as(cache).doesNotContain("no-cache");
-        assertThat(cache).as(cache).doesNotContain("public");
+        assertThat(cache).as("Cache-Control").contains("max-age=604800", "private")
+                .doesNotContain("no-cache", "public");
     }
 
     @Test
@@ -52,8 +47,6 @@ class RisorseStaticheCacheTest {
     void modelloCsvRiconvalidato() throws Exception {
         String cache = mvc.perform(get("/dati/modello-opt.csv"))
                 .andExpect(status().isOk()).andReturn().getResponse().getHeader(HttpHeaders.CACHE_CONTROL);
-        assertThat(cache).isNotNull();
-        assertThat(cache).as(cache).contains("no-cache");
-        assertThat(cache).as(cache).doesNotContain("max-age=604800");
+        assertThat(cache).as("Cache-Control").contains("no-cache").doesNotContain("max-age=604800");
     }
 }
