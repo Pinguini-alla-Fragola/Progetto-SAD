@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.interno.persistenza;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +45,12 @@ import jakarta.persistence.TypedQuery;
 @Repository
 class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, ArchivioAnnullamenti {
 
-    /** Tipi letti dalle sezioni Richieste e Disponibilità tramite {@code /api/avvisi}. */
+    /**
+     * Tipi letti dalla sezione Disponibilità tramite {@code /api/avvisi}. Gli annullamenti hanno il loro elenco
+     * paginato ({@code /api/avvisi/annullamenti}) e le notifiche il centro notifiche.
+     */
     private static final List<String> TIPI_ELENCO = List.of(TipoAvviso.RICHIESTA_DISPONIBILITA.name(),
-            TipoAvviso.CONTATTO_RITIRATO.name(), TipoAvviso.RISPOSTA_TARDIVA.name(),
-            TipoAvviso.RICHIESTA_ANNULLATA.name());
+            TipoAvviso.CONTATTO_RITIRATO.name(), TipoAvviso.RISPOSTA_TARDIVA.name());
 
     /** Condizione scritta nel testo e non come parametro, così il piano usa l'indice parziale delle non lette. */
     private static final String NON_LETTE = " and a.lettaIl is null";
@@ -195,14 +198,18 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                 .setParameter("destinatario", destinatarioId).executeUpdate();
     }
 
+    /** Legge i più recenti dall'indice per destinatario e istante, poi li rimette in ordine di registrazione. */
     @Override
     public List<AvvisoOperativo> elencoPer(UUID destinatarioId) {
-        return entityManager.createQuery("""
+        List<AvvisoOperativo> recenti = new ArrayList<>(entityManager.createQuery("""
                 select a from AvvisoOperativoJpa a where a.destinatarioId = :account and a.tipo in :tipi
-                order by a.registratoIl, a.id
+                order by a.registratoIl desc, a.id desc
                 """, AvvisoOperativoJpa.class).setParameter("account", destinatarioId)
                 .setParameter("tipi", TIPI_ELENCO)
-                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();
+                .setMaxResults(MASSIMO_ELENCO)
+                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList());
+        Collections.reverse(recenti);
+        return List.copyOf(recenti);
     }
 
     // Centro notifiche (ArchivioNotifiche)

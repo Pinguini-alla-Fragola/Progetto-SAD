@@ -113,12 +113,15 @@ public interface ArchivioAvvisi {
      */
     void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante);
 
+    /** Avvisi restituiti al massimo da {@link #elencoPer(UUID)}: i più recenti. */
+    int MASSIMO_ELENCO = 500;
+
     /**
-     * Elenca gli avvisi di disponibilità, ritiro, risposta tardiva e annullamento di un account in ordine di
-     * registrazione.
+     * Elenca gli avvisi di disponibilità, ritiro e risposta tardiva di un account in ordine di registrazione, solo i
+     * {@value #MASSIMO_ELENCO} più recenti.
      *
      * @param destinatarioId account destinatario
-     * @return avvisi dell'account
+     * @return avvisi dell'account, al massimo {@value #MASSIMO_ELENCO}
      */
     List<AvvisoOperativo> elencoPer(UUID destinatarioId);
 }
