@@ -41,6 +41,12 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      # Le convenzioni delle migrazioni (docs/convenzioni-migrazioni.md) valgono per i file nuovi della PR.
+      # Il primo genitore del merge commit è la base effettiva, come per il diff qui sotto.
+      - name: Controlla le nuove migrazioni
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/verifica_migrazioni.py --base HEAD^1
+
       - name: Riconosci le PR di sola documentazione
         id: docs
         if: github.event_name == 'pull_request'
