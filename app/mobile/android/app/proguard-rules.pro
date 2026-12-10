@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Le passkey della WebView passano dal Gestore credenziali, che il codice dell'app non chiama: senza questa regola R8 lo toglie dall'APK di release.
+-keep class androidx.credentials.** { *; }
