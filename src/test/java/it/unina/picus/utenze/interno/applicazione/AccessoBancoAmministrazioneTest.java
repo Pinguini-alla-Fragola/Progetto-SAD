@@ -44,7 +44,8 @@ class AccessoBancoAmministrazioneTest {
     private final RiferimentiCatalogo catalogo = mock(RiferimentiCatalogo.class);
 
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
-            accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, mock(PasskeyRepository.class), null);
+            accounts, profiliOpt, profiliOperatore, new AccountBloccati(accounts, tokensAttivazione, tokensRecupero),
+            mock(PasskeyRepository.class), null);
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);
     private final ReinvioInvitoBanco reinvio = new ReinvioInvitoBanco(attivazione, consegna, conclusione);

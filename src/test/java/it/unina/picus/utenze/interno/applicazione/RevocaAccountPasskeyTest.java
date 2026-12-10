@@ -38,7 +38,8 @@ class RevocaAccountPasskeyTest {
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
             accounts, mock(ProfiloOptRepository.class), mock(ProfiloOperatoreRepository.class),
-            mock(TokenAttivazioneRepository.class), mock(TokenRecuperoPasswordRepository.class), passkey,
+            new AccountBloccati(accounts, mock(TokenAttivazioneRepository.class),
+                    mock(TokenRecuperoPasswordRepository.class)), passkey,
             mock(ApplicationEventPublisher.class), Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC));
     private final IdentitaAutenticata banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
