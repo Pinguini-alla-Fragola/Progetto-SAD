@@ -25,7 +25,6 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.PropostaAppuntamento;
 import it.unina.picus.richieste.interno.dominio.ProposteRepository;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
@@ -85,7 +84,7 @@ public class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi
         // programmazione con questo erogatore, e allora compare con l'accordo alla lettura successiva.
         Map<UUID, RichiestaDiMisura> inProgrammazione = correnti.isEmpty() ? Map.of()
                 : richieste.cercaPerIds(correnti.stream().map(PropostaAppuntamento::richiestaId).toList()).stream()
-                        .filter(r -> r.stato() == StatoRichiesta.IN_PROGRAMMAZIONE && account.equals(r.erogatoreId()))
+                        .filter(r -> r.trattativaAperta() && account.equals(r.erogatoreId()))
                         .filter(conservata)
                         .collect(Collectors.toMap(RichiestaDiMisura::id, Function.identity()));
         Map<UUID, String> nomiMisure = nomiMisure(

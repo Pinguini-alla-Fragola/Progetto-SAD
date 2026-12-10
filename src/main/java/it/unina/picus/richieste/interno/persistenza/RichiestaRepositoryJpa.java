@@ -40,6 +40,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
             StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+    private static final Set<StatoRichiesta> CON_APPUNTAMENTO = StatiPratica.codici(StatoPratica::appuntamentoInVigore);
 
     private final EntityManager entityManager;
 
@@ -248,10 +249,10 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     public Map<UUID, Integer> carichiConfermati(Instant da) {
         var righe = entityManager.createQuery("""
                 select r.erogatoreId, count(r) from RichiestaJpa r
-                where r.stato = :stato and r.accordo.dataOra >= :da and r.erogatoreId is not null
+                where r.stato in :stati and r.accordo.dataOra >= :da and r.erogatoreId is not null
                 group by r.erogatoreId
                 """, Object[].class)
-                .setParameter("stato", StatoRichiesta.CONFERMATA).setParameter("da", da).getResultList();
+                .setParameter("stati", CON_APPUNTAMENTO).setParameter("da", da).getResultList();
         Map<UUID, Integer> risultato = new HashMap<>();
         righe.forEach(r -> risultato.put((UUID) r[0], Math.toIntExact((Long) r[1])));
         return Map.copyOf(risultato);
@@ -361,12 +362,12 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         // L'erogatore usa l'indice del carico (erogatore, stato, data dell'accordo); la titolare quello degli invii.
         return entityManager.createQuery("""
                 select r from RichiestaJpa r
-                where r.stato = :confermata
+                where r.stato in :stati
                   and (r.erogatoreId = :account or r.titolareId = :account)
                   and r.accordo.dataOra >= :dal and r.accordo.dataOra < :al
                 order by r.accordo.dataOra, r.id
                 """, RichiestaJpa.class)
-                .setParameter("confermata", StatoRichiesta.CONFERMATA)
+                .setParameter("stati", CON_APPUNTAMENTO)
                 .setParameter("account", accountId)
                 .setParameter("dal", dal)
                 .setParameter("al", al)

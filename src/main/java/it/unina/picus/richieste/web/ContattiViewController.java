@@ -56,8 +56,10 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
+import it.unina.picus.richieste.interno.applicazione.EtichetteStato;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
 
 /**
  * Presenta le viste dei contatti di disponibilità. Gli endpoint di Richieste verificano
@@ -75,10 +77,6 @@ class ContattiViewController {
     private final NomiAccountApi nomi;
     private final ProposteAppuntamentoApi proposte;
     private final Clock orologio;
-    private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
-            StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
-            StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
-            StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
     private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ROMA);
@@ -146,7 +144,7 @@ class ContattiViewController {
         modello.addAttribute("dataInvio", DATA.format(dettaglio.richiesta().inviataIl()));
         if (dettaglio.esitoIl() != null) {
             // Confermata, rifiutata o annullata: l'istante viene dallo storico dei cambi di stato.
-            modello.addAttribute("etichettaEsito", ETICHETTE_STATO.get(dettaglio.richiesta().stato()));
+            modello.addAttribute("etichettaEsito", EtichetteStato.di(dettaglio.richiesta().stato()));
             modello.addAttribute("dataEsito", DATA.format(dettaglio.esitoIl()));
         }
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
@@ -195,11 +193,11 @@ class ContattiViewController {
         var prima = dettaglio.statoPrimaAnnullamento();
         annullamento.tappaRaggiunta(prima).ifPresent(tappa -> modello.addAttribute("tappaAnnullamento", tappa));
         if (prima != null) {
-            modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
+            modello.addAttribute("statoPrimaAnnullamento", EtichetteStato.di(prima));
         }
         tappaChiusura(dettaglio.richiesta().stato(), prima, dettaglio.erogatoreAssegnatoId()).ifPresent(tappa -> {
             modello.addAttribute("tappaChiusura", tappa);
-            modello.addAttribute("etichettaChiusura", ETICHETTE_STATO.get(dettaglio.richiesta().stato()));
+            modello.addAttribute("etichettaChiusura", EtichetteStato.di(dettaglio.richiesta().stato()));
         });
         modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
         modello.addAttribute("annullamentoDisponibile", consentite.contains(AzioneRichiesta.ANNULLA));
@@ -221,7 +219,7 @@ class ContattiViewController {
     @GetMapping("/richieste/{richiestaId}/appuntamento.ics")
     ResponseEntity<byte[]> calendario(@PathVariable UUID richiestaId, IdentitaAutenticata identita) {
         var dettaglio = richieste.consultaRichiesta(identita, richiestaId);
-        if (dettaglio.richiesta().stato() != StatoRichiesta.CONFERMATA || dettaglio.accordo() == null) {
+        if (!StatiPratica.di(dettaglio.richiesta().stato()).appuntamentoInVigore() || dettaglio.accordo() == null) {
             throw new RisorsaRichiesteNonTrovataException();
         }
         byte[] evento = CalendarioAppuntamento.evento(richiestaId, dettaglio.richiesta().nomeMisura(),

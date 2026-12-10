@@ -2,7 +2,6 @@ package it.unina.picus.richieste.web;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -24,6 +23,7 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.OraDiRoma;
@@ -37,9 +37,6 @@ import it.unina.picus.utenze.api.UtenzeApi;
  */
 @RestController
 class RiepilogoEsitoController {
-    private static final Set<StatoRichiesta> ESITI =
-            Set.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);
-
     private final InvioRichiesteApi richieste;
     private final DisponibilitaService disponibilita;
     private final ServizioAnnullamentoRichieste annullamento;
@@ -68,7 +65,7 @@ class RiepilogoEsitoController {
         ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, "Archivio riservato al Banco");
         var dettaglio = richieste.consultaRichiesta(attore, id);
         var sintesi = dettaglio.richiesta();
-        if (!ESITI.contains(sintesi.stato())) {
+        if (!StatiPratica.di(sintesi.stato()).esito()) {
             throw new ConflittoRichiestaException("La richiesta non è ancora conclusa");
         }
         long erogatori = disponibilita.elencoContatti(attore, id).stream()

@@ -11,6 +11,7 @@ import it.unina.picus.richieste.api.ConflittoRichiestaException;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -180,6 +181,16 @@ public record RichiestaDiMisura(
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
                 motivoRegistrato, stato, personeNucleo);
+    }
+
+    /** {@return se la pratica ha un appuntamento confermato che vale ancora} */
+    public boolean appuntamentoInVigore() {
+        return statoPratica().appuntamentoInVigore() && accordo != null;
+    }
+
+    /** {@return tappa della barra di avanzamento a cui la pratica è arrivata, anche se chiusa} */
+    public OptionalInt tappaRaggiunta() {
+        return statoPratica().tappaRaggiunta(this);
     }
 
     /** {@return se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)} */

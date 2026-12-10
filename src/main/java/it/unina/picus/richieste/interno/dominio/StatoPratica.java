@@ -196,6 +196,11 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
         return false;
     }
 
+    /** {@return se l'appuntamento confermato vale ancora: entra nei calendari, nei carichi e nel file .ics} */
+    default boolean appuntamentoInVigore() {
+        return false;
+    }
+
     /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
     default boolean annullabilePerRevocaErogatore() {
         return false;
@@ -213,5 +218,16 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      */
     default OptionalInt tappa() {
         return OptionalInt.empty();
+    }
+
+    /**
+     * Tappa a cui la pratica è arrivata, anche se si è chiusa senza appuntamento: per gli stati del percorso coincide
+     * con {@link #tappa()}, gli stati di chiusura indicano dove la pratica si è fermata.
+     *
+     * @param pratica pratica in questo stato
+     * @return indice della tappa raggiunta; vuoto se non è nota
+     */
+    default OptionalInt tappaRaggiunta(RichiestaDiMisura pratica) {
+        return tappa();
     }
 }
