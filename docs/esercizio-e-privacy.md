@@ -211,12 +211,6 @@ lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
 quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
 `{"valido": false}`, senza dati dell'account.
 
-I link spediti prima di questo cambio portano ancora il token nella query
-string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
-dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
-configurare il proxy in modo che non registri la query string di `/attiva` e
-`/recupera`, oppure che ne mascheri il parametro `token`.
-
 ## Avvisi email delle comunicazioni
 
 Ogni comunicazione del Banco accoda un avviso email per destinatario. La

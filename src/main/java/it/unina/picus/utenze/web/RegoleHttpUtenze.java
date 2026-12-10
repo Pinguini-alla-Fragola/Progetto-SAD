@@ -26,7 +26,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
                 .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
-                .requestMatchers(HttpMethod.POST, "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
+                .requestMatchers(HttpMethod.POST, "/api/auth/attiva/**", "/api/auth/recupera",
                         "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
                 // Accesso con passkey: avvio e completamento della cerimonia, senza sessione (#316)
                 .requestMatchers(HttpMethod.POST, "/api/auth/passkey/opzioni", "/api/auth/passkey/accesso")
