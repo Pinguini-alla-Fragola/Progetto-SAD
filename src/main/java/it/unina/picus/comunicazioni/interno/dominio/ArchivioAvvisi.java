@@ -84,15 +84,16 @@ public interface ArchivioAvvisi {
      * stessa transazione.
      *
      * @param comunicazioneId comunicazione registrata
+     * @param destinatari destinatari registrati con la comunicazione
      * @param tipo {@link TipoAvviso#COMUNICAZIONE_RICEVUTA} o {@link TipoAvviso#PROMEMORIA_RICEVUTO}
      * @param istante istante dell'invio
      */
-    void registraComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante);
+    void registraComunicazione(UUID comunicazioneId, Set<UUID> destinatari, TipoAvviso tipo, Instant istante);
 
     /**
      * Rimette da leggere, con l'istante del promemoria del Banco, la notifica della comunicazione per ogni destinatario
-     * indicato che non ne ha ancora confermato la lettura; se la notifica manca, la registra. Il chiamante ha già
-     * bloccato le righe di quei destinatari, così una conferma concorrente non ritrova la notifica da leggere.
+     * indicato; se la notifica manca, la registra. Il chiamante ha già bloccato le righe di quei destinatari, che non
+     * hanno ancora confermato la lettura, così una conferma concorrente non ritrova la notifica da leggere.
      *
      * @param comunicazioneId comunicazione da ricordare
      * @param destinatari account a cui ricordarla, almeno uno

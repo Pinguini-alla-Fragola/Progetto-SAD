@@ -89,9 +89,9 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
                 bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati, bozza.genere());
         // Comunicazione, notifiche in app (#383) e avvisi email (#261) nella stessa transazione: o tutti o nessuno.
         archivio.registra(comunicazione);
-        notifiche.registraComunicazione(comunicazione.id(), comunicazione.genere().tipoNotifica(),
+        notifiche.registraComunicazione(comunicazione.id(), account, comunicazione.genere().tipoNotifica(),
                 comunicazione.inviataIl());
-        codaEmail.accoda(comunicazione.id(), comunicazione.inviataIl());
+        codaEmail.accoda(comunicazione.id(), account, comunicazione.inviataIl());
         eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));
         // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
         Destinatari riceventi = Destinatari.account(account);

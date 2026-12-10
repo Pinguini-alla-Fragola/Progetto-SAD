@@ -35,35 +35,40 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
         this.jdbc = jdbc;
     }
 
-    /** Un avviso per ogni destinatario registrato, con una sola istruzione. */
+    /**
+     * Un avviso per ogni destinatario, con una sola istruzione. I destinatari arrivano dal chiamante: questa classe non
+     * legge la tabella dei destinatari.
+     */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void accoda(UUID comunicazioneId, Instant istante) {
+    public void accoda(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+        if (destinatari.isEmpty()) {
+            return;
+        }
         jdbc.sql("""
                 insert into comunicazioni_avvisi_email
                     (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il)
-                select comunicazione_id, destinatario_id, :istante, :istante
-                  from comunicazioni_destinatari
-                 where comunicazione_id = :comunicazione
+                select :comunicazione, destinatario, :istante, :istante
+                  from unnest(array[:destinatari]) destinatario
                 """)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", comunicazioneId)
+                .param("destinatari", destinatari)
                 .update();
     }
 
-    /** La condizione sulla conferma ripete quella del blocco: chi ha confermato non riceve il sollecito. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+        if (destinatari.isEmpty()) {
+            return 0;
+        }
         return jdbc.sql("""
-                update comunicazioni_avvisi_email a
+                update comunicazioni_avvisi_email
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
                        aggiornato_il = :istante, motivo = 'SOLLECITO'
-                  from comunicazioni_destinatari d
-                 where a.comunicazione_id = :comunicazione and a.stato <> 'IN_CODA'
-                   and a.destinatario_id in (:destinatari)
-                   and d.comunicazione_id = a.comunicazione_id and d.destinatario_id = a.destinatario_id
-                   and d.confermata_il is null
+                 where comunicazione_id = :comunicazione and stato <> 'IN_CODA'
+                   and destinatario_id in (:destinatari)
                 """)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", comunicazioneId)

@@ -18,9 +18,10 @@ public interface CodaAvvisiEmail {
      * comunicazione, dopo {@link ArchivioComunicazioni#registra}.
      *
      * @param comunicazioneId comunicazione appena registrata
+     * @param destinatari destinatari registrati con la comunicazione
      * @param istante istante dell'invio, da cui gli avvisi sono dovuti
      */
-    void accoda(UUID comunicazioneId, Instant istante);
+    void accoda(UUID comunicazioneId, Set<UUID> destinatari, Instant istante);
 
     /**
      * Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
