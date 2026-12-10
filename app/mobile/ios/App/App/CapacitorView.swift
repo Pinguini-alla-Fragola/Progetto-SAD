@@ -48,6 +48,13 @@ final class PicusViewController: CAPBridgeViewController {
         coloreDellaPagina = webView.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [weak self] vista, _ in
             self?.fondoBarraDiStato.backgroundColor = vista.underPageBackgroundColor
         }
+        // Da iOS 26 il sistema sfuma in grigio il contenuto che scorre sotto la barra di stato: con la striscia
+        // piena non serve, e sopra di lei resterebbe una sfumatura grigia.
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            webView.scrollView.topEdgeEffect.isHidden = true
+        }
+        #endif
     }
 }
 
