@@ -285,27 +285,44 @@ test('la scheda nascosta chiude il flusso dopo un minuto e al ritorno lo riapre 
     assert.equal(vista.letture.length, 1, 'il ritorno nella scheda è una riconnessione e riallinea');
 });
 
-test('il ritorno sulla scheda con il flusso ancora aperto riallinea le viste una volta, senza aprire un altro flusso',
+test('il ritorno sulla scheda con il flusso ancora aperto rilegge solo le viste con una lettura non riuscita',
     async t => {
         const { aggiornamenti, flussi, ultimo, documento } = prepara(t);
         aggiornamenti.avvia();
         const vista = contatore();
+        let rifiuta = true;
+        const fragile = async () => {
+            fragile.letture.push('lettura');
+            if (rifiuta) throw new Error('rete');
+        };
+        fragile.letture = [];
+        t.mock.method(console, 'warn', () => undefined);
         aggiornamenti.iscrivi('richieste', vista);
-        await collega(t, ultimo(), vista);
+        aggiornamenti.iscrivi('richieste', fragile);
+        await collega(t, ultimo(), vista, fragile);
 
         documento.mostra('hidden');
         await avanza(t, 5_000);
         documento.mostra('visible');
         await avanza(t, ACCORPAMENTO);
         assert.equal(flussi.length, 1, 'il flusso è ancora quello di prima');
-        assert.equal(vista.letture.length, 1, 'anche senza segnali, per esempio dopo una lettura non riuscita');
+        assert.equal(vista.letture.length, 0, 'senza segnali persi la vista riuscita non si rilegge');
+        assert.equal(fragile.letture.length, 1, 'la vista con la lettura non riuscita si recupera');
+
+        rifiuta = false;
+        documento.mostra('hidden');
+        await avanza(t, 5_000);
+        documento.mostra('visible');
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(fragile.letture.length, 2, 'recuperata ancora: la lettura precedente non era riuscita');
 
         documento.mostra('hidden');
         await avanza(t, 5_000);
         ultimo().invia('richieste');
         documento.mostra('visible');
         await avanza(t, ACCORPAMENTO);
-        assert.equal(vista.letture.length, 2, 'il riallineamento si unisce alla rilettura del segnale già in attesa');
+        assert.equal(vista.letture.length, 1, 'il segnale arrivato in secondo piano rilegge la vista una volta');
+        assert.equal(fragile.letture.length, 3, 'per il segnale, non per il ritorno: ora era riuscita');
     });
 
 test('una scheda aperta in secondo piano apre il flusso solo quando diventa visibile', t => {
