@@ -1,7 +1,6 @@
 package it.unina.picus.aggiornamenti.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -11,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.FutureTask;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -74,8 +74,10 @@ class AperturaFlussoTomcatTest {
         String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, banco);
         var utente = new ClientSse(porta).accedi(email, PASSWORD);
 
-        flusso = assertTimeoutPreemptively(Duration.ofSeconds(5), () -> utente.apriFlusso(),
-                "le intestazioni del flusso non sono partite dal thread della richiesta");
+        var apertura = new FutureTask<>(utente::apriFlusso);
+        Thread.ofVirtual().start(apertura);
+        flusso = assertThat(apertura).as("le intestazioni del flusso non sono partite dal thread della richiesta")
+                .succeedsWithin(Duration.ofSeconds(5)).actual();
 
         assertThat(flusso.stato()).isEqualTo(200);
         assertThat(flusso.intestazione("Content-Type")).hasValueSatisfying(
