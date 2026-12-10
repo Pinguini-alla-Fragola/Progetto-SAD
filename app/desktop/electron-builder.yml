@@ -32,9 +32,12 @@ mac:
   target:
     - target: dmg
       arch: [arm64, x64]
-  # Senza account Apple Developer: firma ad hoc, indispensabile sui Mac con chip Apple.
-  sign:
-    identity: "-"
+  # Senza account Apple Developer: firma ad hoc. Senza firma del pacchetto, macOS dice che l'app
+  # scaricata è «danneggiata» e non offre «Apri comunque».
+  identity: "-"
+  # La firma ad hoc non ha un Team ID: Electron ha bisogno di questi permessi per caricare le sue librerie.
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
 dmg:
   artifactName: PICUS-${version}-mac-${arch}.${ext}
 
