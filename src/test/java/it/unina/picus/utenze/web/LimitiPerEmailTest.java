@@ -21,7 +21,7 @@ class LimitiPerEmailTest {
     private final OrologioMobile orologio = new OrologioMobile(Instant.parse("2026-12-10T08:00:00Z"));
     private final ConfigurazioneLimitatori configurazione = new ConfigurazioneLimitatori();
     private final LimitiPerEmail limiti = new LimitiPerEmail(configurazione.limitatoreRecuperoPassword(orologio),
-            configurazione.limitatoreRecuperoPasswordGiornaliero(orologio, 10));
+            configurazione.limitatoreEmailSenzaSessioneGiornaliere(orologio, 10));
 
     @Test
     @DisplayName("L'undicesima richiesta nelle 24 ore è rifiutata anche se il limite breve la ammetterebbe")
