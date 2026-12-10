@@ -440,6 +440,13 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
         assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
 
+        HttpHeaders conVirgole = new HttpHeaders();
+        conVirgole.set(HttpHeaders.IF_MATCH, "\"a,IN_PROGRAMMAZIONE,*\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, conVirgole, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
         HttpHeaders nessuno = new HttpHeaders();
         nessuno.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"sconosciuto\", \"PRESA_IN_CARICO\"");
         come(banco).post("/api/richieste/{id}/rifiuta", null, nessuno, richiestaId)
@@ -448,7 +455,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
 
         HttpHeaders anche = new HttpHeaders();
-        anche.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"sconosciuto\", \"IN_PROGRAMMAZIONE\"");
+        anche.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"a,b\", \"IN_PROGRAMMAZIONE\"");
         come(banco).post("/api/richieste/{id}/rifiuta", null, anche, richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("RIFIUTATA"));

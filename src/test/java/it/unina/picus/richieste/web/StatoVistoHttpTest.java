@@ -59,4 +59,25 @@ class StatoVistoHttpTest {
     void unaListaSenzaTagRiconosciutiNonAmmetteNessunoStato() {
         assertThat(StatoVistoHttp.di("W/\"precedente\", \"altro\"")).isNotNull().isEmpty();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"a,IN_PROGRAMMAZIONE\"", "\"x, IN_PROGRAMMAZIONE ,y\"", "\"a,*,b\"",
+        "W/\"a,\"IN_PROGRAMMAZIONE", "\"a, *\""})
+    void leVirgoleDentroUnTagNonSeparano(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).isNotNull().isEmpty();
+    }
+
+    @Test
+    void unTagConVirgoleNonNascondeUnSecondoTagForte() {
+        assertThat(StatoVistoHttp.di("\"a,CREATA,*\", \"IN_PROGRAMMAZIONE\""))
+                .containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE);
+        assertThat(StatoVistoHttp.di("W/\"x,IN_PROGRAMMAZIONE\",\"CREATA\""))
+                .containsExactly(StatoRichiesta.CREATA);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"CREATA\", *", "*, \"CREATA\"", "\"IN_PROGRAMMAZIONE"})
+    void ilJollyValeSoloDaSoloEIlTagNonChiusoNonCorrisponde(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).isNotNull().doesNotContain(StatoRichiesta.IN_PROGRAMMAZIONE);
+    }
 }
