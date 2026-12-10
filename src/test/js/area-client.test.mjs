@@ -258,3 +258,29 @@ test('letture e comandi di chi usa la pagina durante una lettura automatica rest
     assert.equal(intestazione('/api/richieste/mie?pagina=0'), undefined);
     assert.equal(intestazione('/api/notifiche/lettura'), undefined);
 });
+
+test('una lettura con signal lo passa a fetch e non si unisce alle letture già partite', async t => {
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        chiamate.push(opzioni);
+        return Response.json({ id: chiamate.length });
+    });
+    const controllo = new AbortController();
+    const [condivisa, conSegnale] = await Promise.all([
+        api('/api/elenco-segnale'),
+        api('/api/elenco-segnale', { signal: controllo.signal })
+    ]);
+    assert.equal(chiamate.length, 2, 'la lettura annullabile va comunque al server');
+    assert.equal(chiamate[0].signal, undefined);
+    assert.equal(chiamate[1].signal, controllo.signal);
+    assert.notDeepEqual(condivisa, conSegnale);
+});
+
+test('una lettura annullata rifiuta con AbortError, anche se il corpo era già arrivato', async t => {
+    const controllo = new AbortController();
+    t.mock.method(globalThis, 'fetch', async () => {
+        controllo.abort();
+        return Response.json({ id: 'arrivato tardi' });
+    });
+    await assert.rejects(api('/api/elenco-annullato', { signal: controllo.signal }), causa => causa.name === 'AbortError');
+});
