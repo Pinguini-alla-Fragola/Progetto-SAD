@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
@@ -30,6 +31,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -111,6 +113,18 @@ class AutenticazionePicusTest {
         assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
         assertEquals(chiamatePrimaDelBlocco, utenze.chiamate,
                 "con il blocco attivo il confronto della password (BCrypt) non deve essere eseguito");
+    }
+
+    @Test
+    @DisplayName("Gli errori da un indirizzo non bloccano l'accesso corretto da un altro")
+    void bloccoPerIndirizzo() {
+        utenze.aggiungi(EMAIL, RuoloUtente.OPT);
+        for (int i = 0; i < MAX; i++) {
+            assertThrows(BadCredentialsException.class, () -> accediDa("198.51.100.1", EMAIL, "sbagliata"));
+        }
+
+        assertThrows(LockedException.class, () -> accediDa("198.51.100.1", EMAIL, PASSWORD));
+        assertTrue(accediDa("203.0.113.7", EMAIL, PASSWORD).isAuthenticated());
     }
 
     @Test
@@ -201,6 +215,14 @@ class AutenticazionePicusTest {
     }
 
     // supporto
+
+    private Authentication accediDa(String indirizzo, String email, String password) {
+        MockHttpServletRequest http = new MockHttpServletRequest();
+        http.setRemoteAddr(indirizzo);
+        var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(email, password);
+        richiesta.setDetails(new WebAuthenticationDetailsSource().buildDetails(http));
+        return provider.authenticate(richiesta);
+    }
 
     private Authentication accedi(String email, String password) {
         return provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(email, password));

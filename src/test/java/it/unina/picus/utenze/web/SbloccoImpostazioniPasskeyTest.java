@@ -117,7 +117,7 @@ class SbloccoImpostazioniPasskeyTest {
     @DisplayName("La passkey giusta dà la chiave dell'apertura; il rifiuto del servizio lascia bloccato")
     void sbloccoConPasskey() {
         var sblocco = sblocco(PASSWORD);
-        var controller = new SbloccoImpostazioniController(sblocco, new PasswordImpostazioni(encoder, PASSWORD),
+        var controller = new SbloccoImpostazioniController(sblocco, impostazioni(PASSWORD),
                 passkey, new LimitatoreAccessi(OROLOGIO));
         var banco = new IdentitaAutenticata(BANCO, RuoloUtente.BANCO);
         accediCome(BANCO.toString());
@@ -140,11 +140,11 @@ class SbloccoImpostazioniPasskeyTest {
     }
 
     private SbloccoImpostazioniBanco sblocco(String password) {
-        return new SbloccoImpostazioniBanco(new PasswordImpostazioni(encoder, password), passkey);
+        return new SbloccoImpostazioniBanco(impostazioni(password), passkey);
     }
 
     private SbloccoImpostazioniController controller(String password) {
-        PasswordImpostazioni impostazioni = new PasswordImpostazioni(encoder, password);
+        PasswordImpostazioni impostazioni = impostazioni(password);
         return new SbloccoImpostazioniController(sblocco(password), impostazioni, passkey,
                 new LimitatoreAccessi(OROLOGIO));
     }
@@ -176,5 +176,10 @@ class SbloccoImpostazioniPasskeyTest {
     private static void accediCome(String account) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 account, null, List.of(new SimpleGrantedAuthority("ROLE_BANCO"))));
+    }
+
+    /** Senza password la protezione è spenta per scelta esplicita, come nei profili demo e mailpit. */
+    private PasswordImpostazioni impostazioni(String password) {
+        return new PasswordImpostazioni(encoder, password, password.isEmpty() ? "spenta" : "attiva");
     }
 }

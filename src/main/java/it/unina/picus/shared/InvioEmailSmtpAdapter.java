@@ -13,13 +13,17 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-/** Spedisce via SMTP le email con un link monouso, con testi e impaginazione di {@link ModelloEmailLink}. */
+/**
+ * Spedisce via SMTP le email con un link monouso e gli avvisi dopo un cambio delle credenziali, con l'impaginazione
+ * di {@link ModelloEmailLink}.
+ */
 public class InvioEmailSmtpAdapter implements InvioEmail {
 
     private static final Logger LOG = LoggerFactory.getLogger(InvioEmailSmtpAdapter.class);
 
     private static final String PERCORSO_ATTIVAZIONE = "/attiva";
     private static final String PERCORSO_RECUPERO = "/recupera";
+    private static final String PERCORSO_ACCESSO = "/login";
 
     private final JavaMailSender mailSender;
     private final String baseUrl;
@@ -59,6 +63,12 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
         spedisci(emailDestinatario, ModelloEmailLink.recuperoPassword(emailDestinatario, link), "recupero password");
     }
 
+    @Override
+    public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+        spedisci(emailDestinatario, ModelloEmailAvviso.di(avviso, emailDestinatario, base() + PERCORSO_ACCESSO),
+                "avviso di sicurezza");
+    }
+
     /** Spedisce il messaggio; in caso di errore registra solo il tipo di email e la causa, mai indirizzo o link. */
     private void spedisci(String emailDestinatario, ModelloEmailLink.Contenuto contenuto, String tipoEmail) {
         try {
@@ -83,8 +93,11 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
      * nei log di accesso né nell'header Referer. Lo legge e lo verifica lo script della pagina.
      */
     private String costruisciLink(String percorso, String tokenInChiaro) {
-        String baseNormalizzata = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         String tokenEncoded = URLEncoder.encode(tokenInChiaro, StandardCharsets.UTF_8);
-        return baseNormalizzata + percorso + "#token=" + tokenEncoded;
+        return base() + percorso + "#token=" + tokenEncoded;
+    }
+
+    private String base() {
+        return baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
     }
 }
