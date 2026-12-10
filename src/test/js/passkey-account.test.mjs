@@ -123,7 +123,7 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
         return true;
     };
     return { sezione, form, lista, esito, dialogo, titolo, testo, campiDialogo, conferma, confermaDialogo, chiamate,
-        nomeInLinea };
+        nomeInLinea, servi: nuovo => { elenco = nuovo; } };
 }
 
 const PORTATILE = { id: 'p1', etichetta: 'Portatile', creataIl: '2026-12-02T09:00:00Z', ultimoUsoIl: null };
@@ -268,4 +268,26 @@ test('Elimina con la password: la riga sparisce senza messaggio e il fuoco torna
     assert.equal(p.esito.textContent, '', 'né «Passkey eliminata.» né l’attesa restano accanto alla sezione');
     assert.equal(globalThis.document.activeElement?.textContent, 'Aggiungi passkey');
     assert.equal(p.campiDialogo.password.input.value, '', 'la finestra chiusa non tiene la password');
+});
+
+test('una passkey aggiunta da un altro dispositivo compare da sola; con la finestra aperta l’elenco resta com’è', async t => {
+    const p = pagina(t, { passkey: [PORTATILE] });
+    const iscrizioni = [];
+    await collegaPasskeyAccount(p.sezione, {
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
+    assert.deepEqual(iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+    const [{ aggiorna }] = iscrizioni;
+
+    p.servi([PORTATILE, { ...PORTATILE, id: 'p2', etichetta: 'Telefono' }]);
+    await aggiorna({ automatica: true, segnale: true });
+    assert.deepEqual(p.lista.children.map(riga => riga.querySelector('strong').textContent), ['Portatile', 'Telefono']);
+    assert.equal(p.esito.textContent, '', 'la rilettura automatica non scrive messaggi');
+
+    p.dialogo.open = true;
+    const letture = p.chiamate.length;
+    p.servi([]);
+    await aggiorna({ automatica: true, segnale: true });
+    assert.equal(p.chiamate.length, letture, 'con la finestra aperta non si rilegge');
+    assert.equal(p.lista.children.length, 2);
 });

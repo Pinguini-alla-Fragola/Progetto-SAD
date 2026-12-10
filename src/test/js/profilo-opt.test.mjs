@@ -392,3 +392,29 @@ test('durante il salvataggio i campi non si modificano; dopo un errore restano i
     assert.equal(p.esito.textContent, 'Profilo salvato.');
     assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => false));
 });
+
+test('una sede o un referente cambiati altrove si rileggono da soli, ma non sopra quello che si sta scrivendo', async t => {
+    const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+    const iscrizioni = [];
+    const chiamate = [];
+    let letto = { sede: 'Via Toledo 10', nome: 'Anna', cognome: 'Esposito', telefono: '081 555 0123' };
+    collegaProfiloOpt(p.doc, {
+        ...p.orologio,
+        api: async (...argomenti) => { chiamate.push(argomenti); return letto; },
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
+    assert.deepEqual(iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+    const [{ aggiorna }] = iscrizioni;
+
+    await aggiorna({ automatica: true, segnale: true });
+    assert.deepEqual(chiamate, [['/api/opt/profilo', { automatica: true }]]);
+    assert.equal(p.campo.value, 'Via Toledo 10');
+    assert.equal(p.campi.cognome.value, 'Esposito');
+
+    p.campi.telefono.value = '081 000 0000';
+    letto = { sede: 'Via Roma 1', nome: 'Bruno', cognome: 'Neri', telefono: '081 111 1111' };
+    await aggiorna({ automatica: true, segnale: true });
+    assert.equal(chiamate.length, 1, 'con un campo cambiato e non salvato non si rilegge');
+    assert.equal(p.campi.telefono.value, '081 000 0000');
+    assert.equal(p.campo.value, 'Via Toledo 10');
+});

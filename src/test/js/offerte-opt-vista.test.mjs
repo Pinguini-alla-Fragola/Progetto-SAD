@@ -23,6 +23,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
+import { PRIMA_LETTURA_ENTRO } from '../../main/resources/static/js/aggiornamenti.js';
 
 const CSRF = { headerName: 'X-CSRF-TOKEN', token: 'csrf-168' };
 const MISURE = [
@@ -185,7 +186,6 @@ function costruisciVistaOpt() {
     body.dataset = { utente: 'opt-a', area: 'opt' };
     const lista = new NodoFinto('div', { id: 'offerta-opt' });
     const esitoLista = new NodoFinto('p', { id: 'offerta-opt-esito', classe: 'picus-esito' });
-    const aggiorna = new NodoFinto('button', { id: 'offerta-opt-aggiorna' });
 
     const form = new NodoFinto('form', { id: 'dichiara-offerta' });
     const campi = new NodoFinto('fieldset', { classe: 'campi-form modulo' });
@@ -209,9 +209,9 @@ function costruisciVistaOpt() {
     campi.append(riquadroMisure, etichettaModalita, invio);
     form.append(campi);
     form.elements = { tramiteProfessionista: modalita };
-    body.append(esitoLista, aggiorna, lista, form);
+    body.append(esitoLista, lista, form);
 
-    const nodi = new Map([[lista.id, lista], [esitoLista.id, esitoLista], [aggiorna.id, aggiorna], [form.id, form]]);
+    const nodi = new Map([[lista.id, lista], [esitoLista.id, esitoLista], [form.id, form]]);
     return { body, nodi, lista, esitoLista, form, campi, riquadroMisure, misure, modalita, salva, conteggio, esitoForm };
 }
 
@@ -278,8 +278,17 @@ async function preparaVistaOpt(t, server) {
     const { initOfferteLatoOpt } = await import(
         '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
     );
-    await initOfferteLatoOpt();
-    return interfacciaOpt(dom, doc);
+    const iscrizioni = [];
+    await initOfferteLatoOpt({ segui: seguiSubito(iscrizioni) });
+    return { ...interfacciaOpt(dom, doc), iscrizioni };
+}
+
+/** Aggiornamenti finti: la prima lettura parte subito e le iscrizioni restano a disposizione del test. */
+function seguiSubito(iscrizioni) {
+    return (argomento, aggiorna, { primaLettura } = {}) => {
+        iscrizioni.push({ argomento, aggiorna });
+        return primaLettura?.();
+    };
 }
 
 const offerteIniziali = () => ({ 'opt-a': [
@@ -309,6 +318,25 @@ test('lato OPT: mostra l’offerta corrente e abilita il modulo con le sole misu
     assert.equal(ui.salva.disabled, true, 'senza misure scelte non c’è niente da salvare');
     assert.equal(ui.conteggio.textContent, 'Nessuna misura selezionata');
     assert.deepEqual(server.comandi(), [], 'il caricamento non modifica l’offerta');
+});
+
+test('lato OPT: una novità del catalogo rilegge offerta e misure senza messaggi né modulo spento', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    assert.deepEqual(ui.iscrizioni.map(({ argomento }) => argomento), ['catalogo']);
+
+    // Il Banco disattiva M01 e riattiva M03 da un'altra scheda.
+    server.misure[0].attiva = false;
+    server.misure[2].attiva = true;
+    await ui.iscrizioni[0].aggiorna({ automatica: true, segnale: true });
+
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2);
+    assert.match(ui.riga(1).textContent, /Disattivata/);
+    assert.match(ui.riga(3).textContent, /Attiva/);
+    assert.deepEqual(ui.scelte().map(([id]) => id), ['2', '3'], 'il modulo offre le misure attive di adesso');
+    assert.equal(ui.campi.disabled, false);
+    const automatiche = server.chiamate.filter(c => new Headers(c.headers).get('X-Lettura-Automatica'));
+    assert.ok(automatiche.length > 0, 'le letture dicono al server che sono automatiche');
 });
 
 test('lato OPT: dichiara una misura attiva con la modalità scelta e la mostra nell’offerta', async t => {
@@ -777,6 +805,9 @@ test('avvio della dashboard OPT: il modulo dell’offerta si attiva e la dichiar
     const dom = costruisciVistaOpt();
     const doc = await avviaDashboardDi(t, dom, server, 'opt', 'offerta');
     const ui = interfacciaOpt(dom, doc);
+    // Senza flusso degli aggiornamenti la prima lettura parte comunque, entro il tempo massimo.
+    await new Promise(risolvi => setTimeout(risolvi, PRIMA_LETTURA_ENTRO + 20));
+    await attendiCoda(20);
 
     assert.equal(ui.campi.disabled, false, 'l’avvio della dashboard abilita il modulo dell’offerta');
     assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 1);

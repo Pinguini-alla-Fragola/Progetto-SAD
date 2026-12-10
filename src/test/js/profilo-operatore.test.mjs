@@ -390,3 +390,27 @@ test(`con ${MASSIMO_COMUNI} comuni aggiunti il campo si ferma e dice come aggiun
     assert.equal(c.testo.disabled, false);
     assert.equal(c.aiuto.textContent, `Fino a ${MASSIMO_COMUNI} comuni oltre a quello scelto dal Banco.`);
 });
+
+test('un profilo cambiato da un altro dispositivo si rilegge da solo, ma non sopra quello che si sta scrivendo', async t => {
+    const p = pagina(t);
+    const iscrizioni = [];
+    const chiamate = [];
+    let letto = { nome: 'Maria Rosa', cognome: 'Rossi', altriComuni: [] };
+    collegaProfiloOperatore(p.doc, {
+        api: async (...argomenti) => { chiamate.push(argomenti); return letto; },
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
+    assert.deepEqual(iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+    const [{ aggiorna }] = iscrizioni;
+
+    await aggiorna({ automatica: true, segnale: true });
+    assert.deepEqual(chiamate, [['/api/operatore/profilo', { automatica: true }]]);
+    assert.equal(p.campi.nome.value, 'Maria Rosa');
+    assert.equal(p.chi.textContent, 'Maria Rosa Rossi', 'anche il menu dell’account mostra il nome nuovo');
+
+    p.campi.cognome.value = 'Bianchi';
+    letto = { nome: 'Anna', cognome: 'Verdi', altriComuni: [] };
+    await aggiorna({ automatica: true, segnale: true });
+    assert.equal(chiamate.length, 1, 'con un campo cambiato e non salvato non si rilegge');
+    assert.equal(p.campi.cognome.value, 'Bianchi');
+});
