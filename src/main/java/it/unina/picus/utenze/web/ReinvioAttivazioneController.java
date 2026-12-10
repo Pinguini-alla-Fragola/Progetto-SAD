@@ -42,12 +42,13 @@ class ReinvioAttivazioneController {
     record RichiestaReinvio(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}
 
     private final ReinvioLinkSuRichiesta reinvio;
-    private final LimitatoreRichieste limitatore;
+    private final LimitiPerEmail limitatore;
 
     ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
-            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore) {
+            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore,
+            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE_GIORNALIERO) LimitatoreRichieste limitatoreGiornaliero) {
         this.reinvio = reinvio;
-        this.limitatore = limitatore;
+        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
     }
 
     @PostMapping("/api/auth/attiva/reinvio")
@@ -57,7 +58,7 @@ class ReinvioAttivazioneController {
             return emailNonValida();
         }
         String email = indirizzo.orElseThrow();
-        Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email);
+        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email);
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }

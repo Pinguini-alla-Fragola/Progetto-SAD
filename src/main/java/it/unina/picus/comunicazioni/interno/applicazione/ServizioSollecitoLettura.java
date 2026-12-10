@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -23,6 +24,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 /**
  * Notifica e avviso email del promemoria si registrano insieme: o arrivano entrambi, o nessuno dei due. Se qualcuno
  * riceve il promemoria, la consegna delle email parte al commit invece di aspettare il controllo periodico.
+ *
+ * <p>Chi ha già ricevuto un promemoria della stessa comunicazione nelle ultime {@link #INTERVALLO_MINIMO} non ne
+ * riceve un altro: un doppio clic o un nuovo tentativo non moltiplicano le email.</p>
  */
 @Service
 class ServizioSollecitoLettura implements SollecitoLettura {
@@ -30,6 +34,11 @@ class ServizioSollecitoLettura implements SollecitoLettura {
     static final String MESSAGGIO_TROPPI = "Il promemoria può andare al massimo a " + RegolaDestinatari.MASSIMO_GRUPPO
             + " account";
     static final String MESSAGGIO_ILLEGGIBILE = "Il promemoria contiene un account non riconosciuto";
+    static final String MESSAGGIO_RAVVICINATO =
+            "Hanno già ricevuto un promemoria nelle ultime 24 ore: potrai mandarne un altro più tardi.";
+
+    /** Tempo minimo tra due promemoria della stessa comunicazione allo stesso destinatario. */
+    static final Duration INTERVALLO_MINIMO = Duration.ofHours(24);
 
     private final ArchivioComunicazioni archivio;
     private final ArchivioAvvisi notifiche;
@@ -57,10 +66,17 @@ class ServizioSollecitoLettura implements SollecitoLettura {
         if (daSollecitare.destinatari().isEmpty()) {
             return 0;
         }
-        // Le righe dei destinatari restano bloccate fino al commit: una conferma concorrente aspetta il promemoria.
-        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, daSollecitare.destinatari(),
+        // Le righe dei destinatari restano bloccate fino al commit: una conferma o un promemoria concorrenti aspettano.
+        Set<UUID> giaSollecitati = notifiche.sollecitatiDal(comunicazioneId, daSollecitare.destinatari(),
+                istante.minus(INTERVALLO_MINIMO));
+        Set<UUID> destinatariOra = new HashSet<>(daSollecitare.destinatari());
+        destinatariOra.removeAll(giaSollecitati);
+        if (destinatariOra.isEmpty()) {
+            throw new PromemoriaRavvicinatoException();
+        }
+        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, destinatariOra,
                 daSollecitare.genere().tipoNotifica(), istante);
-        codaEmail.rimettiInCodaNonConfermati(comunicazioneId, daSollecitare.destinatari(), istante);
+        codaEmail.rimettiInCodaNonConfermati(comunicazioneId, destinatariOra, istante);
         if (sollecitati > 0) {
             eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));
         }

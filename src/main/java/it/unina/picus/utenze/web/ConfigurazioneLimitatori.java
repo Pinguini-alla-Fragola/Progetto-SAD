@@ -20,6 +20,8 @@ class ConfigurazioneLimitatori {
     static final String USO_LINK_RECUPERO = "limitatoreUsoLinkRecupero";
     static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
     static final String REINVIO_ATTIVAZIONE = "limitatoreReinvioAttivazione";
+    static final String RECUPERO_PASSWORD_GIORNALIERO = "limitatoreRecuperoPasswordGiornaliero";
+    static final String REINVIO_ATTIVAZIONE_GIORNALIERO = "limitatoreReinvioAttivazioneGiornaliero";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
     static final String INDIRIZZI_PROFILO = "limitatoreIndirizziProfilo";
     static final String INGRESSI_PER_IP = "limitatoreIngressiPerIp";
@@ -28,6 +30,7 @@ class ConfigurazioneLimitatori {
     static final int RECUPERI_MAX_RICHIESTE = 3;
     static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);
     static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);
+    static final Duration GIORNO = Duration.ofHours(24);
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
     static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
@@ -39,6 +42,16 @@ class ConfigurazioneLimitatori {
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
         return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Richieste di recupero per indirizzo nelle 24 ore, accanto al limite di 5 minuti: oltre {@code maxAlGiorno}
+     * la risposta resta quella del limite breve, così non si capisce se l'account esiste.
+     */
+    @Bean(RECUPERO_PASSWORD_GIORNALIERO)
+    LimitatoreRichieste limitatoreRecuperoPasswordGiornaliero(Clock clock,
+            @Value("${picus.utenze.recupero.max-al-giorno}") int maxAlGiorno) {
+        return new LimitatoreRichieste(clock, maxAlGiorno, GIORNO, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**
@@ -71,6 +84,13 @@ class ConfigurazioneLimitatori {
     LimitatoreRichieste limitatoreReinvioAttivazione(Clock clock,
             @Value("${picus.utenze.attivazione.reinvio.max-richieste:3}") int maxRichieste) {
         return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /** Nuovi link di attivazione per indirizzo nelle 24 ore, accanto al limite di 5 minuti, come per il recupero. */
+    @Bean(REINVIO_ATTIVAZIONE_GIORNALIERO)
+    LimitatoreRichieste limitatoreReinvioAttivazioneGiornaliero(Clock clock,
+            @Value("${picus.utenze.attivazione.reinvio.max-al-giorno}") int maxAlGiorno) {
+        return new LimitatoreRichieste(clock, maxAlGiorno, GIORNO, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**

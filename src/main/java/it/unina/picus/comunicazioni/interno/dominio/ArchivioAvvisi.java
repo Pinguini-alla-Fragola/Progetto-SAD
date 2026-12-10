@@ -104,6 +104,17 @@ public interface ArchivioAvvisi {
     int sollecitaComunicazione(UUID comunicazioneId, Set<UUID> destinatari, TipoAvviso tipo, Instant istante);
 
     /**
+     * Tra i destinatari indicati, quelli che hanno ricevuto un promemoria della comunicazione da {@code dal} in poi.
+     * La notifica di un promemoria ha un istante successivo all'invio della comunicazione.
+     *
+     * @param comunicazioneId comunicazione ricordata
+     * @param destinatari account da controllare
+     * @param dal inizio dell'intervallo
+     * @return gli account già sollecitati nell'intervallo
+     */
+    Set<UUID> sollecitatiDal(UUID comunicazioneId, Set<UUID> destinatari, Instant dal);
+
+    /**
      * Segna come letta la notifica di una comunicazione quando il destinatario ne conferma la ricezione: la conferma
      * dice già che l'ha letta, e il contatore non deve chiederglielo una seconda volta.
      *

@@ -63,16 +63,17 @@ class RecuperoPasswordController {
 
     private final RecuperoPasswordService recupero;
     private final RichiestaRecuperoPassword richiesta;
-    private final LimitatoreRichieste limitatore;
+    private final LimitiPerEmail limitatore;
     private final LimitatoreRichieste limitatoreLink;
 
     RecuperoPasswordController(RecuperoPasswordService recupero,
             RichiestaRecuperoPassword richiesta,
             @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD) LimitatoreRichieste limitatore,
+            @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD_GIORNALIERO) LimitatoreRichieste limitatoreGiornaliero,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_RECUPERO) LimitatoreRichieste limitatoreLink) {
         this.recupero = recupero;
         this.richiesta = richiesta;
-        this.limitatore = limitatore;
+        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
         this.limitatoreLink = limitatoreLink;
     }
 
@@ -160,7 +161,7 @@ class RecuperoPasswordController {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
                     Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA));
         }
-        Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email.get());
+        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email.get());
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }

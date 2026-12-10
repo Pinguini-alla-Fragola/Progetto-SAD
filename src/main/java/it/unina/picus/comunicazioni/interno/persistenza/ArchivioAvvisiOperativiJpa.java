@@ -192,6 +192,20 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     }
 
     @Override
+    public Set<UUID> sollecitatiDal(UUID comunicazioneId, Set<UUID> destinatari, Instant dal) {
+        if (destinatari.isEmpty()) {
+            return Set.of();
+        }
+        List<UUID> sollecitati = entityManager.createQuery("""
+                select a.destinatarioId from AvvisoOperativoJpa a, ComunicazioneJpa c
+                 where c.id = :comunicazione and a.comunicazioneId = c.id and a.destinatarioId in :destinatari
+                   and a.registratoIl >= :dal and a.registratoIl > c.inviataIl
+                """, UUID.class).setParameter("comunicazione", comunicazioneId)
+                .setParameter("destinatari", destinatari).setParameter("dal", dal).getResultList();
+        return Set.copyOf(sollecitati);
+    }
+
+    @Override
     public void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante) {
         entityManager.createQuery("""
                 update AvvisoOperativoJpa a set a.lettaIl = :istante

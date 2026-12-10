@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException;
+import it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException;
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
@@ -59,6 +60,12 @@ class ErroriComunicazioni {
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ErroreApi> parteMancante() {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Richiesta non valida");
+    }
+
+    /** Tutti i destinatari scelti hanno avuto un promemoria da poco: non parte nulla. */
+    @ExceptionHandler(PromemoriaRavvicinatoException.class)
+    public ResponseEntity<ErroreApi> promemoriaRavvicinato(PromemoriaRavvicinatoException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
