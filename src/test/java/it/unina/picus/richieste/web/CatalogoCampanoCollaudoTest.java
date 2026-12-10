@@ -204,7 +204,7 @@ class CatalogoCampanoCollaudoTest {
         @DisplayName("Un comune fuori dalla Campania, inesistente o indicato per nome è respinto e non registra nulla")
         void comuneFuoriCatalogoRespinto(String comune) throws Exception {
             invia(comune).andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.comuneCodice").exists());
+                    .andExpect(jsonPath("$.campi.comuneCodice").isString());
 
             assertThat(jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, opt))
                     .isZero();
@@ -304,7 +304,7 @@ class CatalogoCampanoCollaudoTest {
 
             interpella(richiesta, erogatori.recale(), "COMUNE_LIMITROFO")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.contatto").exists());
+                    .andExpect(jsonPath("$.campi.contatto").isString());
             interpella(richiesta, erogatori.casagiove(), "STESSO_COMUNE")
                     .andExpect(status().isBadRequest());
             assertThat(dati.contatti(richiesta)).isZero();

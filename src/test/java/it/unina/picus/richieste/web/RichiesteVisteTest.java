@@ -14,16 +14,16 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.http.MediaType;
 
 /**
@@ -100,7 +100,8 @@ class RichiesteVisteTest {
                 .with(user(estraneo.toString()).roles("OPT"))
                 .header(tokenA.getHeaderName(), tokenA.getToken()).header("Idempotency-Key", riferimento.toString())
                 .contentType(MediaType.APPLICATION_JSON).content(dati)).andExpect(status().isForbidden());
-        assertEquals(0, jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, estraneo));
+        assertThat(jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, estraneo))
+                .isEqualTo(0);
     }
 
     @Test
@@ -111,7 +112,8 @@ class RichiesteVisteTest {
                 .andExpect(content().string(containsString("Nucleo familiare")))
                 .andExpect(content().string(containsString("Esigenza &lt;sintetica&gt;")))
                 .andExpect(content().string(containsString("In programmazione")));
-        assertEquals("IN_PROGRAMMAZIONE", jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta));
+        assertThat(jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta))
+                .isEqualTo("IN_PROGRAMMAZIONE");
     }
 
     @Test

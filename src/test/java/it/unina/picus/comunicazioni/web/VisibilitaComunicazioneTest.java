@@ -3,8 +3,7 @@ package it.unina.picus.comunicazioni.web;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.campi;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.inviata;
 import static it.unina.picus.shared.ClientHttp.assertDiniegoSenzaCorpo;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,7 +73,7 @@ class VisibilitaComunicazioneTest extends ComunicazioniBlackBoxTest {
         Map<String, Object> primaDeiDinieghi = comunicazioni.consultaOk(banco, id);
         @SuppressWarnings("unchecked")
         List<String> allegati = (List<String>) primaDeiDinieghi.get("allegati");
-        assertEquals(1, allegati.size());
+        assertThat(allegati).hasSize(1);
         UUID allegatoId = UUID.fromString(allegati.get(0));
 
         for (Map.Entry<String, Account> voce : esclusi.entrySet()) {
@@ -83,9 +82,10 @@ class VisibilitaComunicazioneTest extends ComunicazioniBlackBoxTest {
             assertDiniegoSenzaCorpo(comunicazioni.consulta(escluso, id));
             assertDiniegoSenzaCorpo(comunicazioni.scarica(escluso, allegatoId));
             ComunicazioniHttp.Pagina ricevute = comunicazioni.ricevute(escluso);
-            assertFalse(ricevute.contiene(id), () -> chi + " non deve trovarla tra le ricevute");
-            assertEquals(ricevutePrima.get(chi), ricevute.totale(), () -> chi + ": ricevute invariate");
-            assertEquals(contatoriPrima.get(chi), comunicazioni.daConfermare(escluso), () -> chi + ": nessuna notifica");
+            assertThat(ricevute.contiene(id)).as(() -> chi + " non deve trovarla tra le ricevute").isFalse();
+            assertThat(ricevute.totale()).as(() -> chi + ": ricevute invariate").isEqualTo(ricevutePrima.get(chi));
+            assertThat(comunicazioni.daConfermare(escluso))
+                    .as(() -> chi + ": nessuna notifica").isEqualTo(contatoriPrima.get(chi));
         }
 
         // Controlli positivi: il destinatario e il Banco consultano e scaricano.
@@ -93,7 +93,7 @@ class VisibilitaComunicazioneTest extends ComunicazioniBlackBoxTest {
                 List.of(TipoAmmesso.TXT));
         AllegatiComunicazioneTest.verificaAllegati(comunicazioni, banco, id, List.of(allegato),
                 List.of(TipoAmmesso.TXT));
-        assertEquals(primaDeiDinieghi, comunicazioni.consultaOk(banco, id),
-                "la comunicazione riletta dal Banco è identica a prima dei dinieghi");
+        assertThat(comunicazioni.consultaOk(banco, id))
+                .as("la comunicazione riletta dal Banco è identica a prima dei dinieghi").isEqualTo(primaDeiDinieghi);
     }
 }

@@ -1,10 +1,8 @@
 package it.unina.picus.richieste.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -98,7 +96,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         RichiestaSintesi esito = richieste
                 .annullaRichiesta(attore(coordinatore, titolare).identita(), id, MOTIVO);
 
-        assertEquals(StatoRichiesta.ANNULLATA, esito.stato());
+        assertThat(esito.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
         assertDatiConservati(prima, scenario.istantanea(id));
     }
 
@@ -118,10 +116,10 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
 
         RichiestaSintesi esito = richieste.annullaRichiesta(assegnato.identita(), id, MOTIVO);
 
-        assertEquals(StatoRichiesta.ANNULLATA, esito.stato());
+        assertThat(esito.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
         RichiestaDettaglio dopo = scenario.istantanea(id);
         assertDatiConservati(prima, dopo);
-        assertEquals(assegnato.id(), dopo.erogatoreAssegnatoId());
+        assertThat(dopo.erogatoreAssegnatoId()).isEqualTo(assegnato.id());
     }
 
     @ParameterizedTest(name = "CA-10 · OPT erogatrice tramite professionista esterno annulla da {0}")
@@ -135,7 +133,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
 
         RichiestaSintesi esito = richieste.annullaRichiesta(optErogatrice.identita(), id, MOTIVO);
 
-        assertEquals(StatoRichiesta.ANNULLATA, esito.stato());
+        assertThat(esito.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
         assertDatiConservati(prima, scenario.istantanea(id));
     }
 
@@ -151,8 +149,8 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         RichiestaSintesi esito = richieste
                 .annullaRichiesta(attore(coordinatore, titolare).identita(), id, null);
 
-        assertEquals(StatoRichiesta.ANNULLATA, esito.stato());
-        assertEquals(StatoRichiesta.ANNULLATA, scenario.istantanea(id).richiesta().stato());
+        assertThat(esito.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(scenario.istantanea(id).richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
     }
 
     static Stream<Arguments> senzaMotivoFuoriDaCreata() {
@@ -169,9 +167,9 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaInStato(stato, titolare);
         RichiestaDettaglio prima = scenario.istantanea(id);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> richieste.annullaRichiesta(attore(coordinatore, titolare).identita(), id, motivo));
-        assertEquals(prima, scenario.istantanea(id), "stato e dati devono restare invariati");
+        assertThatThrownBy(() -> richieste.annullaRichiesta(attore(coordinatore, titolare).identita(), id, motivo))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(scenario.istantanea(id)).as("stato e dati devono restare invariati").isEqualTo(prima);
     }
 
     @ParameterizedTest(name = "CA-12 · {0} assegnato senza motivo da {1} è respinto")
@@ -182,9 +180,9 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaAssegnataInStato(stato, scenario.optRichiedente(), assegnato);
         RichiestaDettaglio prima = scenario.istantanea(id);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> richieste.annullaRichiesta(assegnato.identita(), id, null));
-        assertEquals(prima, scenario.istantanea(id));
+        assertThatThrownBy(() -> richieste.annullaRichiesta(assegnato.identita(), id, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(scenario.istantanea(id)).isEqualTo(prima);
     }
 
     // ------------------------------------------------------------------ CA-13
@@ -255,7 +253,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         scenario.coordinamento().assegnaErogatore(scenario.banco().identita(), contatto.id());
         RichiestaSintesi esito = richieste.annullaRichiesta(erogatore.identita(), id, MOTIVO);
 
-        assertEquals(StatoRichiesta.ANNULLATA, esito.stato());
+        assertThat(esito.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
     }
 
     // ------------------------------------------------------------------ CA-14
@@ -283,11 +281,12 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         richieste.annullaRichiesta(attore.identita(), id, MOTIVO);
 
         assertDatiConservati(prima, scenario.istantanea(id));
-        assertEquals(contattiPrima, contatti(id), "i contatti di disponibilità registrati sono conservati");
+        assertThat(contatti(id)).as("i contatti di disponibilità registrati sono conservati").isEqualTo(contattiPrima);
         // CA-14 elenca Banco, OPT richiedente ed erogatore assegnato; la #383 esclude chi annulla
         for (Account destinatario : List.of(scenario.banco(), titolare, assegnato)) {
-            assertEquals(destinatario.equals(attore) ? 0 : 1, avvisiDiAnnullamento(destinatario, id),
-                    "avvisi di annullamento per " + destinatario.ruolo());
+            assertThat(avvisiDiAnnullamento(destinatario, id))
+                    .as("avvisi di annullamento per " + destinatario.ruolo())
+                    .isEqualTo(destinatario.equals(attore) ? 0 : 1);
         }
     }
 
@@ -303,8 +302,9 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         richieste.annullaRichiesta(attore.identita(), id, null);
 
         for (Account destinatario : List.of(banco, titolare)) {
-            assertEquals(destinatario.equals(attore) ? 0 : 1, avvisiDiAnnullamento(destinatario, id),
-                    "avvisi di annullamento per " + destinatario.ruolo());
+            assertThat(avvisiDiAnnullamento(destinatario, id))
+                    .as("avvisi di annullamento per " + destinatario.ruolo())
+                    .isEqualTo(destinatario.equals(attore) ? 0 : 1);
         }
     }
 
@@ -331,36 +331,38 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
 
         RichiestaSintesi ripetuto = richieste.annullaRichiesta(attore.identita(), id, motivoDellaRipetizione);
 
-        assertEquals(StatoRichiesta.ANNULLATA, ripetuto.stato());
-        assertEquals(dopoIlPrimo, scenario.istantanea(id), "il secondo comando non cambia dati");
-        assertEquals(avvisiBancoDopoIlPrimo, avvisiDiAnnullamento(scenario.banco(), id),
-                "il reinvio non deve generare un nuovo avviso per il Banco");
-        assertEquals(avvisiTitolareDopoIlPrimo, avvisiDiAnnullamento(titolare, id),
-                "il reinvio non deve generare un nuovo avviso per la OPT titolare");
-        assertEquals(avvisiAssegnatoDopoIlPrimo, avvisiDiAnnullamento(assegnato, id),
-                "il reinvio non deve generare un nuovo avviso per l'erogatore assegnato");
+        assertThat(ripetuto.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(scenario.istantanea(id)).as("il secondo comando non cambia dati").isEqualTo(dopoIlPrimo);
+        assertThat(avvisiDiAnnullamento(scenario.banco(), id))
+                .as("il reinvio non deve generare un nuovo avviso per il Banco").isEqualTo(avvisiBancoDopoIlPrimo);
+        assertThat(avvisiDiAnnullamento(titolare, id))
+                .as("il reinvio non deve generare un nuovo avviso per la OPT titolare")
+                .isEqualTo(avvisiTitolareDopoIlPrimo);
+        assertThat(avvisiDiAnnullamento(assegnato, id))
+                .as("il reinvio non deve generare un nuovo avviso per l'erogatore assegnato")
+                .isEqualTo(avvisiAssegnatoDopoIlPrimo);
         var banco = scenario.banco().identita();
-        assertFalse(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals),
-                "la richiesta non torna in coda");
+        assertThat(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi()).as("la richiesta non torna in coda")
+                .extracting(RichiestaSintesi::id).doesNotContain(id);
         var coordinamento = scenario.coordinamento();
-        assertThrows(IllegalStateException.class, () -> coordinamento.cercaErogatoriOrdinati(banco, id),
-                "la ricerca resta chiusa");
+        assertThatThrownBy(() -> coordinamento.cercaErogatoriOrdinati(banco, id))
+                .as("la ricerca resta chiusa").isInstanceOf(IllegalStateException.class);
     }
 
     // ------------------------------------------------------------------ supporto
 
     /** Stato Annullata con titolare, erogatore, dati della richiesta e accordo invariati. */
     private static void assertDatiConservati(RichiestaDettaglio prima, RichiestaDettaglio dopo) {
-        assertEquals(StatoRichiesta.ANNULLATA, dopo.richiesta().stato());
-        assertEquals(prima.richiesta().id(), dopo.richiesta().id());
-        assertEquals(prima.richiesta().inviataIl(), dopo.richiesta().inviataIl());
-        assertEquals(prima.richiesta().misuraId(), dopo.richiesta().misuraId());
-        assertEquals(prima.titolareId(), dopo.titolareId());
-        assertEquals(prima.tipoDestinatario(), dopo.tipoDestinatario());
-        assertEquals(prima.comuneCodice(), dopo.comuneCodice());
-        assertEquals(prima.description(), dopo.description());
-        assertEquals(prima.erogatoreAssegnatoId(), dopo.erogatoreAssegnatoId());
-        assertEquals(prima.accordo(), dopo.accordo());
+        assertThat(dopo.richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(dopo.richiesta().id()).isEqualTo(prima.richiesta().id());
+        assertThat(dopo.richiesta().inviataIl()).isEqualTo(prima.richiesta().inviataIl());
+        assertThat(dopo.richiesta().misuraId()).isEqualTo(prima.richiesta().misuraId());
+        assertThat(dopo.titolareId()).isEqualTo(prima.titolareId());
+        assertThat(dopo.tipoDestinatario()).isEqualTo(prima.tipoDestinatario());
+        assertThat(dopo.comuneCodice()).isEqualTo(prima.comuneCodice());
+        assertThat(dopo.description()).isEqualTo(prima.description());
+        assertThat(dopo.erogatoreAssegnatoId()).isEqualTo(prima.erogatoreAssegnatoId());
+        assertThat(dopo.accordo()).isEqualTo(prima.accordo());
     }
 
     /** Contatti di disponibilità della richiesta letti dal Banco. */

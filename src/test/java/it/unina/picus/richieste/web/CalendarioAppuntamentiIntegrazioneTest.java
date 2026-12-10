@@ -261,7 +261,7 @@ class CalendarioAppuntamentiIntegrazioneTest {
     void periodoNonValido(String parametri, String campo) throws Exception {
         come(operatore).get(CALENDARIO + parametri)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi." + campo).exists());
+                .andExpect(jsonPath("$.campi." + campo).isString());
     }
 
     @Test

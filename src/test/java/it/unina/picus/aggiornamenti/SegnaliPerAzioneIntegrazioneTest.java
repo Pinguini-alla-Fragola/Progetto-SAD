@@ -232,7 +232,7 @@ class SegnaliPerAzioneIntegrazioneTest {
                 secondoBanco, Set.of(comunicazioni(comunicazione)),
                 titolare, Set.of(comunicazioni(comunicazione), notifiche())));
 
-        come(erogatrice).post("/api/notifiche/lettura", null).andExpect(status().is2xxSuccessful());
+        come(erogatrice).post("/api/notifiche/lettura", null).andExpect(status().isOk());
         Map<UUID, Set<Messaggio>> dopoLaLettura = arrivati();
         // nel frattempo il lavoro degli avvisi email può aver registrato esiti: il Banco rilegge la comunicazione
         assertThat(dopoLaLettura.getOrDefault(banco, Set.of())).isSubsetOf(comunicazioni(comunicazione));

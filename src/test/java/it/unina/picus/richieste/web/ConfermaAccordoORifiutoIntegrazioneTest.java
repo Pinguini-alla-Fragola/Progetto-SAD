@@ -1,14 +1,12 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -469,12 +467,12 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].erogatore.accountId", not(hasItem(altraCandidata.toString()))))
                 .andExpect(jsonPath("$[*].erogatore.accountId", contains(erogatrice.toString())));
-        assertEquals("NON_DISPONIBILE", dati.esitoContatto(diniego), "l'unica opzione rimasta ha declinato");
+        assertThat(dati.esitoContatto(diniego)).as("l'unica opzione rimasta ha declinato").isEqualTo("NON_DISPONIBILE");
 
         assertConflitto(rifiuta(richiestaId, null));
 
         assertPresaInCaricoPerLaTitolare(richiestaId);
-        assertEquals("IN_ATTESA", dati.esitoContatto(inAttesa), "il rifiuto respinto non tocca il contatto");
+        assertThat(dati.esitoContatto(inAttesa)).as("il rifiuto respinto non tocca il contatto").isEqualTo("IN_ATTESA");
         // quando la candidata risponde non resta alcun motivo di blocco
         rispondi(altraCandidata, inAttesa, false);
         rifiuta(richiestaId, null).andExpect(status().isOk());
@@ -512,7 +510,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         rispondi(erogatrice, diniego, false);
 
         assertPresaInCaricoPerLaTitolare(richiestaId);
-        assertEquals("NON_DISPONIBILE", dati.esitoContatto(diniego), "esito del candidato su PostgreSQL");
+        assertThat(dati.esitoContatto(diniego)).as("esito del candidato su PostgreSQL").isEqualTo("NON_DISPONIBILE");
         come(banco).get("/api/richieste/{id}/candidati", richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].erogatore.accountId", hasItem(altraCandidata.toString())));
@@ -534,7 +532,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         assertConflitto(conferma(richiestaId, json(con(inPresenza(), "dataOra", "2030-04-01T09:00:00+02:00"))));
         assertConflitto(rifiuta(richiestaId, null));
 
-        assertEquals(salvato, rigaDellaRichiesta(richiestaId));
+        assertThat(rigaDellaRichiesta(richiestaId)).isEqualTo(salvato);
         assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), erogatrice);
     }
 
@@ -550,7 +548,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
             assertConflitto(rifiuta(richiestaId, null));
         }
 
-        assertEquals(prima, rigaDellaRichiesta(richiestaId));
+        assertThat(rigaDellaRichiesta(richiestaId)).isEqualTo(prima);
     }
 
     // ------------------------------------------------------------------ AC8 e dinieghi (#116)
@@ -697,9 +695,10 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
 
         int vincitore = unicoAccettato(esiti);
         Map<String, Object> salvato = rigaDellaRichiesta(richiestaId);
-        assertAll("accordo su PostgreSQL",
-                () -> assertEquals("CONFERMATA", salvato.get("stato")),
-                () -> assertEquals("Sede " + vincitore, salvato.get("accordo_luogo")));
+        assertSoftly(softly -> { // accordo su PostgreSQL
+            softly.assertThat(salvato.get("stato")).isEqualTo("CONFERMATA");
+            softly.assertThat(salvato.get("accordo_luogo")).isEqualTo("Sede " + vincitore);
+        });
         come(titolare).get("/api/richieste/{id}", richiestaId)
                 .andExpect(jsonPath("$.accordo.luogo").value("Sede " + vincitore));
     }
@@ -885,8 +884,8 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                     }
                     AttesaLock.attendiInCoda(jdbc, processoDelBlocco, COMANDI_CONCORRENTI,
                             "comandi sul lock della richiesta");
-                    assertEquals("IN_PROGRAMMAZIONE", dati.stato(richiestaId),
-                            "nessun comando applicato prima del rilascio del lock");
+                    assertThat(dati.stato(richiestaId))
+                            .as("nessun comando applicato prima del rilascio del lock").isEqualTo("IN_PROGRAMMAZIONE");
                 } finally {
                     blocco.rollback();
                 }
@@ -910,12 +909,12 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         try (PreparedStatement blocca = connessione.prepareStatement("select id from richieste where id = ? for update")) {
             blocca.setObject(1, richiesta);
             try (ResultSet riga = blocca.executeQuery()) {
-                assertTrue(riga.next(), "la richiesta da bloccare esiste");
+                assertThat(riga.next()).as("la richiesta da bloccare esiste").isTrue();
             }
         }
         try (Statement interrogazione = connessione.createStatement();
              ResultSet processo = interrogazione.executeQuery("select pg_backend_pid()")) {
-            assertTrue(processo.next());
+            assertThat(processo.next()).isTrue();
             return processo.getInt(1);
         }
     }
@@ -938,8 +937,8 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 inConflitto++;
             }
         }
-        assertEquals(1, accettati, "un solo comando deve essere accettato");
-        assertEquals(esiti.size() - 1, inConflitto, "tutti gli altri devono ricevere 409 Conflict");
+        assertThat(accettati).as("un solo comando deve essere accettato").isEqualTo(1);
+        assertThat(inConflitto).as("tutti gli altri devono ricevere 409 Conflict").isEqualTo(esiti.size() - 1);
         return vincitore;
     }
 
@@ -992,7 +991,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.accordo.cognomeReferente").value(COGNOME))
                 .andExpect(jsonPath("$.accordo.telefonoReferente").value(TELEFONO))
                 .andExpect(jsonPath("$.accordo.link").doesNotExist());
-        assertEquals(ISTANTE, istante(risposta, "$.accordo.dataOra"));
+        assertThat(istante(risposta, "$.accordo.dataOra")).isEqualTo(ISTANTE);
         return risposta;
     }
 
@@ -1003,36 +1002,38 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.accordo.link").value(LINK))
                 .andExpect(jsonPath("$.accordo.luogo").doesNotExist())
                 .andExpect(jsonPath("$.accordo.telefonoReferente").doesNotExist());
-        assertEquals(ISTANTE, istante(risposta, "$.accordo.dataOra"));
+        assertThat(istante(risposta, "$.accordo.dataOra")).isEqualTo(ISTANTE);
     }
 
     /** Accordo in presenza registrato su PostgreSQL con i valori inviati dal Banco. */
     private void assertAccordoInPresenzaPersistito(UUID richiestaId, UUID erogatore) {
         Map<String, Object> riga = rigaDellaRichiesta(richiestaId);
-        assertAll("accordo in presenza su PostgreSQL",
-                () -> assertEquals("CONFERMATA", riga.get("stato")),
-                () -> assertEquals(erogatore, riga.get("erogatore_id")),
-                () -> assertEquals("IN_PRESENZA", riga.get("accordo_modalita")),
-                () -> assertEquals(ISTANTE, ((Timestamp) riga.get("accordo_data_ora")).toInstant()),
-                () -> assertEquals(LUOGO, riga.get("accordo_luogo")),
-                () -> assertEquals(NOME, riga.get("accordo_nome_referente")),
-                () -> assertEquals(COGNOME, riga.get("accordo_cognome_referente")),
-                () -> assertEquals(TELEFONO, riga.get("accordo_telefono_referente")),
-                () -> assertNull(riga.get("accordo_link")));
+        assertSoftly(softly -> { // accordo in presenza su PostgreSQL
+            softly.assertThat(riga.get("stato")).isEqualTo("CONFERMATA");
+            softly.assertThat(riga.get("erogatore_id")).isEqualTo(erogatore);
+            softly.assertThat(riga.get("accordo_modalita")).isEqualTo("IN_PRESENZA");
+            softly.assertThat(((Timestamp) riga.get("accordo_data_ora")).toInstant()).isEqualTo(ISTANTE);
+            softly.assertThat(riga.get("accordo_luogo")).isEqualTo(LUOGO);
+            softly.assertThat(riga.get("accordo_nome_referente")).isEqualTo(NOME);
+            softly.assertThat(riga.get("accordo_cognome_referente")).isEqualTo(COGNOME);
+            softly.assertThat(riga.get("accordo_telefono_referente")).isEqualTo(TELEFONO);
+            softly.assertThat(riga.get("accordo_link")).isNull();
+        });
     }
 
     /** Accordo a distanza registrato su PostgreSQL con i valori inviati dal Banco. */
     private void assertAccordoADistanzaPersistito(UUID richiestaId, UUID erogatore) {
         Map<String, Object> riga = rigaDellaRichiesta(richiestaId);
-        assertAll("accordo a distanza su PostgreSQL",
-                () -> assertEquals("CONFERMATA", riga.get("stato")),
-                () -> assertEquals(erogatore, riga.get("erogatore_id")),
-                () -> assertEquals("CENTRO_PICUS_A_DISTANZA", riga.get("erogatore_ambito")),
-                () -> assertEquals("A_DISTANZA", riga.get("accordo_modalita")),
-                () -> assertEquals(ISTANTE, ((Timestamp) riga.get("accordo_data_ora")).toInstant()),
-                () -> assertEquals(LINK, riga.get("accordo_link")),
-                () -> assertNull(riga.get("accordo_luogo")),
-                () -> assertNull(riga.get("accordo_telefono_referente")));
+        assertSoftly(softly -> { // accordo a distanza su PostgreSQL
+            softly.assertThat(riga.get("stato")).isEqualTo("CONFERMATA");
+            softly.assertThat(riga.get("erogatore_id")).isEqualTo(erogatore);
+            softly.assertThat(riga.get("erogatore_ambito")).isEqualTo("CENTRO_PICUS_A_DISTANZA");
+            softly.assertThat(riga.get("accordo_modalita")).isEqualTo("A_DISTANZA");
+            softly.assertThat(((Timestamp) riga.get("accordo_data_ora")).toInstant()).isEqualTo(ISTANTE);
+            softly.assertThat(riga.get("accordo_link")).isEqualTo(LINK);
+            softly.assertThat(riga.get("accordo_luogo")).isNull();
+            softly.assertThat(riga.get("accordo_telefono_referente")).isNull();
+        });
     }
 
     /** La pagina di dettaglio dell'interfaccia, servita all'account, contiene i testi indicati. */
@@ -1083,11 +1084,11 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
      */
     private void assertInProgrammazioneSenzaAccordo(UUID richiestaId, UUID erogatore) throws Exception {
         Map<String, Object> salvato = rigaDellaRichiesta(richiestaId);
-        assertEquals("IN_PROGRAMMAZIONE", salvato.get("stato"));
-        assertEquals(erogatore, salvato.get("erogatore_id"));
+        assertThat(salvato.get("stato")).isEqualTo("IN_PROGRAMMAZIONE");
+        assertThat(salvato.get("erogatore_id")).isEqualTo(erogatore);
         salvato.forEach((colonna, valore) -> {
             if (colonna.startsWith("accordo_")) {
-                assertNull(valore, "colonna " + colonna + " scritta da un comando respinto");
+                assertThat(valore).as("colonna " + colonna + " scritta da un comando respinto").isNull();
             }
         });
         for (UUID account : List.of(banco, titolare, erogatore)) {
@@ -1105,9 +1106,10 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
      */
     private void assertRifiutataPerLaTitolare(UUID richiestaId) throws Exception {
         Map<String, Object> salvato = rigaDellaRichiesta(richiestaId);
-        assertAll("rifiuto su PostgreSQL",
-                () -> assertEquals("RIFIUTATA", salvato.get("stato")),
-                () -> assertNull(salvato.get("accordo_modalita")));
+        assertSoftly(softly -> { // rifiuto su PostgreSQL
+            softly.assertThat(salvato.get("stato")).isEqualTo("RIFIUTATA");
+            softly.assertThat(salvato.get("accordo_modalita")).isNull();
+        });
         come(titolare).get("/api/richieste/{id}", richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("RIFIUTATA"))
@@ -1118,7 +1120,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     }
 
     private void assertPresaInCaricoPerLaTitolare(UUID richiestaId) throws Exception {
-        assertEquals("PRESA_IN_CARICO", dati.stato(richiestaId), "stato su PostgreSQL");
+        assertThat(dati.stato(richiestaId)).as("stato su PostgreSQL").isEqualTo("PRESA_IN_CARICO");
         come(titolare).get("/api/richieste/{id}", richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("PRESA_IN_CARICO"));

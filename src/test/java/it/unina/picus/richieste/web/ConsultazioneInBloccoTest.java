@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -81,7 +81,7 @@ class ConsultazioneInBloccoTest {
             molte.add(richiesta(titolare));
         }
         long conUndici = contatore.conta(() -> leggiRichieste(molte));
-        assertEquals(conUna, conUndici, "la lettura in blocco non deve fare una query per richiesta");
+        assertThat(conUndici).as("la lettura in blocco non deve fare una query per richiesta").isEqualTo(conUna);
     }
 
     @Test

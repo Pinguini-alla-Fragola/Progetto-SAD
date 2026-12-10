@@ -1,8 +1,6 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,11 +24,9 @@ class RisorseStaticheCacheTest {
     void moduliRiconvalidati() throws Exception {
         var prima = mvc.perform(get("/js/area-client.js")).andExpect(status().isOk()).andReturn().getResponse();
         String cache = prima.getHeader(HttpHeaders.CACHE_CONTROL);
-        assertNotNull(cache);
-        assertTrue(cache.contains("no-cache"), cache);
-        assertFalse(cache.contains("no-store"), cache);
+        assertThat(cache).as("Cache-Control").contains("no-cache").doesNotContain("no-store");
         String ultimaModifica = prima.getHeader(HttpHeaders.LAST_MODIFIED);
-        assertNotNull(ultimaModifica);
+        assertThat(ultimaModifica).as("Last-Modified").isNotBlank();
 
         mvc.perform(get("/js/area-client.js").header(HttpHeaders.IF_MODIFIED_SINCE, ultimaModifica))
                 .andExpect(status().isNotModified());
@@ -42,11 +38,8 @@ class RisorseStaticheCacheTest {
     void datiCartograficiInCache(String percorso) throws Exception {
         String cache = mvc.perform(get(percorso).with(user("banco").roles("BANCO")))
                 .andExpect(status().isOk()).andReturn().getResponse().getHeader(HttpHeaders.CACHE_CONTROL);
-        assertNotNull(cache);
-        assertTrue(cache.contains("max-age=604800"), cache);
-        assertTrue(cache.contains("private"), cache);
-        assertFalse(cache.contains("no-cache"), cache);
-        assertFalse(cache.contains("public"), cache);
+        assertThat(cache).as("Cache-Control").contains("max-age=604800", "private")
+                .doesNotContain("no-cache", "public");
     }
 
     @Test
@@ -54,8 +47,6 @@ class RisorseStaticheCacheTest {
     void modelloCsvRiconvalidato() throws Exception {
         String cache = mvc.perform(get("/dati/modello-opt.csv"))
                 .andExpect(status().isOk()).andReturn().getResponse().getHeader(HttpHeaders.CACHE_CONTROL);
-        assertNotNull(cache);
-        assertTrue(cache.contains("no-cache"), cache);
-        assertFalse(cache.contains("max-age=604800"), cache);
+        assertThat(cache).as("Cache-Control").contains("no-cache").doesNotContain("max-age=604800");
     }
 }
