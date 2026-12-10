@@ -64,6 +64,18 @@ public class OffertaOptController {
     }
 
     /**
+     * Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param corpo corpo JSON con le misure ({@code misure}) e il booleano {@code tramiteProfessionista}
+     */
+    @PutMapping(value = "/misure", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void registraTutte(IdentitaAutenticata attore, @RequestBody OfferteJson corpo) {
+        offerta.registraOfferteOpt(attore, corpo.misureScelte(), corpo.valore());
+    }
+
+    /**
      * Ritira la dichiarazione corrente della OPT autenticata.
      *
      * @param attore identità verificata ricavata dalla sessione
