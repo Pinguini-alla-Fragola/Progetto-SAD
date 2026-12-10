@@ -35,7 +35,7 @@ class ImportazioneOptInterrottaTest {
     private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
 
     private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     @Test
     @DisplayName("Le righe prima dell'errore restano registrate, quella in errore e le successive sono scartate")
