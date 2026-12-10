@@ -2,37 +2,43 @@
 # Backup di PICUS: dump del database PostgreSQL e, se il servizio di stato è avviato, copia del suo storico.
 # Uso, dalla radice del repository e con lo stack avviato (COMPOSE_FILE indica gli override usati):
 #   scripts/db/backup.sh [cartella]
-# La cartella predefinita è ./backup. Nessuna password passa da qui: pg_dump gira nel container del database.
+# I backup vanno nella sottocartella privata picus/ della cartella indicata (predefinita ./backup), così una
+# cartella condivisa con altri servizi resta com'è. Nessuna password passa da qui: pg_dump gira nel container.
 # PICUS_COMPOSE è il comando Compose dello stack (predefinito «docker compose»; sul VPS demo /opt/picus-demo/compose).
 # PICUS_BACKUP_GIORNI (predefinito 14) è per quanti giorni restano i backup nella cartella; 0 li conserva tutti.
 # Procedura di ripristino: docs/esercizio-e-privacy.md, «Backup e ripristino».
 set -eu
 
-# I backup contengono dati personali: cartelle e file leggibili solo dal proprietario.
-umask 077
-
 compose=${PICUS_COMPOSE:-docker compose}
-cartella=${1:-backup}
+radice=${1:-backup}
+cartella="$radice/picus"
 giorni=${PICUS_BACKUP_GIORNI:-14}
 istante=$(date -u +%Y%m%dT%H%M%SZ)
 
 # Il database attivo è quello della configurazione effettiva di Compose: lo stack del VPS demo lo sceglie al
 # rilascio (PICUS_VPS_DB_NAME, esposto a picus-db come PICUS_HEALTH_DATABASE), lo stack standard usa picus.
-database=$($compose config picus-db | sed -n 's/^ *PICUS_HEALTH_DATABASE: *//p' | tr -d "\"'" | head -n 1)
+# Se la configurazione non si legge il backup si ferma: un default qui salverebbe il database sbagliato.
+configurazione=$($compose config picus-db)
+database=$(printf '%s\n' "$configurazione" | sed -n 's/^ *PICUS_HEALTH_DATABASE: *//p' | tr -d "\"'" | head -n 1)
 database=${database:-picus}
 case $database in
     *[!A-Za-z0-9_]*) echo "Nome del database non valido: $database" >&2; exit 1 ;;
 esac
-# Se il container avviato usa un altro database la configurazione è cambiata dopo l'avvio: meglio fermarsi.
-in_uso=$($compose exec -T picus-db sh -c 'printf %s "${PICUS_HEALTH_DATABASE:-}"')
-if [ -n "$in_uso" ] && [ "$in_uso" != "$database" ]; then
+# Il container avviato deve usare lo stesso database (picus se non ha la variabile): se la configurazione è
+# cambiata dopo l'avvio il backup si ferma.
+in_uso=$($compose exec -T picus-db sh -c 'printf %s "${PICUS_HEALTH_DATABASE:-picus}"')
+if [ "$in_uso" != "$database" ]; then
     echo "picus-db usa il database $in_uso ma la configurazione indica $database: riavvia lo stack o correggi la configurazione." >&2
     exit 1
 fi
 
+# La cartella indicata si crea se manca ma non si modifica; i backup contengono dati personali, quindi la
+# sottocartella picus/ e i suoi file sono leggibili solo dal proprietario.
+mkdir -p "$radice"
+umask 077
 mkdir -p "$cartella"
 chmod 700 "$cartella"
-# La cartella predefinita sta dentro il repository: Git non deve mai proporre i dump.
+# Se la cartella sta dentro il repository Git non deve mai proporre i dump.
 [ -e "$cartella/.gitignore" ] || printf '*\n' > "$cartella/.gitignore"
 
 temporaneo=$(mktemp -d "$cartella/.in-corso-XXXXXX")

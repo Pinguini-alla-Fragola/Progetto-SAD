@@ -42,18 +42,21 @@ PICUS_COMPOSE=/opt/picus-demo/compose sh scripts/db/backup.sh /percorso/dei/back
 
 Lo script ricava il database attivo dalla configurazione effettiva di Compose:
 `PICUS_HEALTH_DATABASE` di `picus-db`, che sul VPS demo è il database scelto al
-rilascio (`PICUS_VPS_DB_NAME`), altrimenti `picus`. Si ferma se il container
-avviato usa un database diverso da quello della configurazione. Esegue
+rilascio (`PICUS_VPS_DB_NAME`), altrimenti `picus`. Si ferma se la
+configurazione non si legge o se il container avviato usa un database diverso
+(`picus` quando il container non ha la variabile). Esegue
 `pg_dump --format=custom` dentro il container del database, quindi non legge
 password, e controlla con `pg_restore --list` che il dump sia leggibile prima di
 tenerlo. Il nome del dump contiene il database, per esempio
 `picus-picus-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è avviato copia anche il
-suo storico. Cartella e file sono leggibili solo dall'utente che esegue lo
-script, il lavoro in corso sta in una cartella temporanea che sparisce anche se
-lo script si interrompe, e la cartella riceve un `.gitignore` che esclude tutto
-(`/backup/`, la cartella predefinita, è comunque escluso dal repository).
-Cancella i backup della cartella più vecchi di `PICUS_BACKUP_GIORNI` giorni (14
-se non è impostata; 0 li conserva tutti). Equivale a:
+suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
+che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
+sono leggibili solo dall'utente che esegue lo script, il lavoro in corso sta in
+una cartella temporanea che sparisce anche se lo script si interrompe, e
+`picus/` riceve un `.gitignore` che esclude tutto (`/backup/`, la cartella
+predefinita, è comunque escluso dal repository). Cancella i backup di `picus/`
+più vecchi di `PICUS_BACKUP_GIORNI` giorni (14 se non è impostata; 0 li
+conserva tutti). Equivale a:
 
 ```console
 docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=DATABASE > picus-DATABASE-AAAAMMGG.dump
