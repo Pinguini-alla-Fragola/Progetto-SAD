@@ -8,7 +8,7 @@
  * farebbe il Banco (filtri, «Seleziona tutti i filtrati», caselle delle righe) e verificano tipo e gruppo inviati.
  *
  * Il DOM finto copre solo ciò che usano comunicazioni.js, elenco-destinatari.js, campo-comune.js,
- * elenco-comunicazioni.js e communication-view.js all'avvio e nell'invio: createElement, Option, append, before,
+ * elenco-paginato.js e communication-view.js all'avvio e nell'invio: createElement, Option, append, before,
  * replaceChildren, remove, textContent, classList, dataset, attributi, eventi, querySelector/querySelectorAll/matches/
  * closest su selettori semplici (tag, #id, .classe, [attributo], [attributo="valore"], :checked, discendenti),
  * form.elements con namedItem, reset, focus e showModal del dialog di conferma. Solo dati sintetici.
