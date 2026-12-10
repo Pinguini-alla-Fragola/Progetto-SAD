@@ -30,24 +30,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import it.unina.picus.shared.IntegrazioneTomcat;
 import it.unina.picus.shared.PostaDiProva;
-import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 // I ritentativi rendono disponibile la riga e aspettano il controllo periodico: qui ogni secondo.
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.servlet.session.cookie.secure=false", "picus.utenze.importazione.intervallo-consegna-inviti=PT1S"})
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
+@TestPropertySource(properties = "picus.utenze.importazione.intervallo-consegna-inviti=PT1S")
 class ImportazioneOptTomcatTest {
 
     private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
