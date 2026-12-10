@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
@@ -42,7 +43,7 @@ class RegistroDisserviziTest {
     private void campione(RegistroDisservizi registro, ConfermaDisservizi conferma, ComponenteMonitorato servizio,
                           StatoServizio stato) {
         orologio.avanza(Duration.ofMinutes(1));
-        registro.rileva(servizio, conferma.osserva(stato), orologio.instant());
+        registro.rileva(servizio, conferma.osserva(stato, orologio.instant()), orologio.instant());
         registro.pubblica(orologio.instant());
     }
 
@@ -65,7 +66,66 @@ class RegistroDisserviziTest {
         assertThat(unico.aggiornamenti()).hasSizeLessThanOrEqualTo(RegistroDisservizi.AGGIORNAMENTI);
         assertThat(unico.aggiornamenti()).extracting(a -> a.testo())
                 .anyMatch(testo -> testo.startsWith("Il disservizio si è ripresentato."));
-        assertThat(unico.aggiornamenti().getFirst().pubblicatoIl()).isEqualTo(unico.iniziatoIl());
+        assertThat(unico.aggiornamenti().getFirst().pubblicatoIl()).as("confermato al terzo campione")
+                .isEqualTo(unico.iniziatoIl().plus(Duration.ofMinutes(2)));
+    }
+
+    @Test
+    @DisplayName("Il disservizio confermato al terzo campione inizia dal primo campione di guasto")
+    void iniziaDalPrimoCampione() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campione(registro, conferma, PICUS, StatoServizio.DEGRADATO);
+        var primo = orologio.instant();
+        campione(registro, conferma, PICUS, StatoServizio.NON_DISPONIBILE);
+        assertThat(registro.elenco().incidenti()).as("non ancora confermato").isEmpty();
+        campione(registro, conferma, PICUS, StatoServizio.NON_DISPONIBILE);
+
+        var aperto = registro.elenco().incidenti().getFirst();
+        assertThat(aperto.iniziatoIl()).isEqualTo(primo);
+        assertThat(aperto.risoltoIl()).isNull();
+        assertThat(aperto.impatto()).isEqualTo("CRITICO");
+        campione(registro, conferma, PICUS, StatoServizio.OPERATIVO);
+        assertThat(registro.elenco().incidenti().getFirst().risoltoIl()).isEqualTo(orologio.instant());
+    }
+
+    @Test
+    @DisplayName("Il monitor apre il disservizio dal primo guasto e lo somma agli incidenti del team")
+    void monitorDalPrimoGuasto() throws InterruptedException {
+        var proprieta = new ProprietaStato(List.of(PICUS), null, null, cartella.resolve("giorni.json"));
+        var letture = List.of(StatoServizio.OPERATIVO, StatoServizio.NON_DISPONIBILE, StatoServizio.NON_DISPONIBILE,
+                StatoServizio.NON_DISPONIBILE, StatoServizio.OPERATIVO).iterator();
+        var sonda = new SondaDisponibilita() {
+            @Override
+            StatoServizio misura(URI indirizzo) {
+                return letture.next();
+            }
+        };
+        var archivi = new ConfigurazioneArchivi();
+        var percorsi = archivi.percorsiArchivi(proprieta, new ProprietaGestione(null, null, null));
+        var registroTeam = new RegistroIncidenti(archivi.archivioIncidenti(percorsi, JSON), proprieta, orologio);
+        var calendario = new RegistroManutenzioni(archivi.archivioManutenzioni(percorsi, JSON), proprieta, orologio);
+        var monitor = new StatoDaRegistro(proprieta, sonda, new ArchivioGiornaliero(proprieta, JSON), registroTeam,
+                calendario, new RegistroDisservizi(proprieta, JSON, orologio), orologio);
+
+        monitor.aggiorna();
+        orologio.avanza(Duration.ofMinutes(1));
+        var primoGuasto = orologio.instant();
+        monitor.aggiorna();
+        orologio.avanza(Duration.ofMinutes(1));
+        monitor.aggiorna();
+        assertThat(monitor.corrente().incidenti()).as("due campioni non bastano").isEmpty();
+        orologio.avanza(Duration.ofMinutes(1));
+        monitor.aggiorna();
+        var confermato = monitor.corrente().incidenti().getFirst();
+        assertThat(confermato.iniziatoIl()).isEqualTo(primoGuasto);
+        assertThat(confermato.impatto()).isEqualTo("CRITICO");
+        orologio.avanza(Duration.ofMinutes(1));
+        monitor.aggiorna();
+        assertThat(monitor.corrente().incidenti().getFirst().risoltoIl()).isEqualTo(orologio.instant());
+
+        var manuale = registroTeam.apri("Verifica del team", Impatto.MINORE, List.of("picus"));
+        assertThat(monitor.corrente().incidenti()).hasSize(2).contains(manuale);
     }
 
     @Test
