@@ -8,7 +8,8 @@ import { registraErrore } from './registro-errori.js';
  *
  * <p>Il flusso resta aperto solo nella scheda visibile: si chiude dopo un minuto nascosta e si riapre al ritorno. A ogni
  * {@code pronto}, la prima apertura e ogni riconnessione, ogni vista si riallinea una volta, perché può aver letto i
- * suoi dati prima che il server la seguisse: così si chiude qualunque buco. Al ritorno alla scheda con il flusso
+ * suoi dati prima che il server la seguisse: così si chiude qualunque buco. Una vista può lasciare agli aggiornamenti
+ * anche la sua prima lettura, che allora parte al primo {@code pronto} e vale per entrambe le cose. Al ritorno alla scheda con il flusso
  * ancora aperto i segnali non sono andati persi: si rileggono solo le viste la cui ultima lettura non è riuscita e
  * quelle che chiedono di rileggersi a ogni ritorno, come la Coda del Banco che registra la sua apertura. Se il
  * flusso resta giù, le viste rileggono ogni minuto e la testata mostra «Non aggiornato» con «Ricarica».
@@ -30,6 +31,8 @@ export const GUARDIA = 60_000;
 export const RIPIEGO_DOPO = 30_000;
 /** ...e riallinea le viste ogni minuto finché il flusso non torna. */
 export const RIPIEGO_OGNI = 60_000;
+/** La prima lettura di una vista aspetta il primo {@code pronto} al massimo un secondo. */
+export const PRIMA_LETTURA_ENTRO = 1_000;
 /** Attesa prima di riaprire un flusso rifiutato dal server, raddoppiata a ogni rifiuto fino al massimo. */
 export const ATTESA_MINIMA = 2_000;
 export const ATTESA_MASSIMA = 60_000;
@@ -105,11 +108,15 @@ class Aggiornamenti {
         do {
             iscrizione.daRipetere = false;
             const { chiesta, segnalata: segnale } = iscrizione;
+            const prima = iscrizione.primaDaFare;
+            iscrizione.primaDaFare = null;
             iscrizione.chiesta = false;
             iscrizione.segnalata = false;
             try {
-                // Solo la rilettura chiesta con «Ricarica» è attività di chi usa la pagina.
-                await iscrizione.aggiorna({ chiesta, segnale, automatica: !chiesta, collegato: this.#collegato });
+                // Solo la prima lettura, che fa parte dell'apertura della pagina, e la rilettura chiesta con «Ricarica»
+                // sono attività di chi usa la pagina.
+                const automatica = !chiesta && !prima;
+                await (prima ?? iscrizione.aggiorna)({ chiesta, segnale, automatica, collegato: this.#collegato });
                 iscrizione.fallita = false;
             } catch (causa) {
                 // Una lettura annullata da una più recente non è un errore: quella nuova porta i dati.
@@ -129,9 +136,40 @@ class Aggiornamenti {
         }
     }
 
-    /** Ogni vista si riallinea una volta, insieme alle riletture già in attesa. */
+    /**
+     * Ogni vista si riallinea una volta, insieme alle riletture già in attesa. Una vista che aspetta la sua prima
+     * lettura la fa adesso, senza attendere l'accorpamento: è anche il suo riallineamento.
+     */
     #riallinea() {
-        for (const iscrizione of this.#iscrizioni) this.#programma(iscrizione);
+        for (const iscrizione of this.#iscrizioni) {
+            if (iscrizione.prima) this.#primaLettura(iscrizione);
+            else this.#programma(iscrizione);
+        }
+    }
+
+    /**
+     * La prima lettura parte al primo {@code pronto}, quando il server segue già la scheda: così vale anche come
+     * riallineamento e la vista non legge due volte all'apertura della pagina. Con il flusso già attivo parte subito;
+     * se il {@code pronto} tarda (flusso giù, scheda nascosta, pagina senza aggiornamenti) parte entro un secondo.
+     */
+    #attendiPrimaLettura(iscrizione) {
+        if (this.#attivo || this.#terminato) {
+            this.#primaLettura(iscrizione);
+            return;
+        }
+        iscrizione.attesaPrima = setTimeout(() => this.#primaLettura(iscrizione), PRIMA_LETTURA_ENTRO);
+    }
+
+    #primaLettura(iscrizione) {
+        clearTimeout(iscrizione.attesaPrima);
+        iscrizione.attesaPrima = null;
+        if (!iscrizione.prima || !this.#iscrizioni.has(iscrizione)) return;
+        iscrizione.primaDaFare = iscrizione.prima;
+        iscrizione.prima = null;
+        // Un riallineamento già in attesa sarebbe una seconda lettura degli stessi dati.
+        clearTimeout(iscrizione.attesa);
+        iscrizione.attesa = null;
+        void this.#esegui(iscrizione);
     }
 
     /** Si rileggono le viste la cui ultima lettura automatica non è riuscita e quelle da rileggere a ogni ritorno. */
@@ -342,22 +380,28 @@ class Aggiornamenti {
      *     cambiamento dei suoi dati; altrimenti è un riallineamento e i dati possono essere gli stessi.
      *     {@code collegato()} dice se il flusso è attivo nel momento in cui la vista lo chiede: false nel
      *     ripiego, anche per una lettura partita prima di {@code sostituito}.
-     * @param {{id?: string | null, alRitorno?: boolean}} [opzioni] con {@code id} la vista segue solo quella risorsa
-     *     (il dettaglio aperto); con {@code alRitorno} si rilegge anche a ogni ritorno sulla scheda del browser
+     * @param {{id?: string | null, alRitorno?: boolean, primaLettura?: boolean | Function}} [opzioni] con {@code id}
+     *     la vista segue solo quella risorsa (il dettaglio aperto); con {@code alRitorno} si rilegge anche a ogni
+     *     ritorno sulla scheda del browser; con {@code primaLettura} la prima lettura della vista la fanno gli
+     *     aggiornamenti, al primo {@code pronto}: {@code true} usa {@code aggiorna}, una funzione la sostituisce per
+     *     quella sola volta
      * @returns {() => void} funzione che toglie l'iscrizione
      */
-    iscrivi(argomenti, aggiorna, { id = null, alRitorno = false } = {}) {
+    iscrivi(argomenti, aggiorna, { id = null, alRitorno = false, primaLettura = false } = {}) {
         const elenco = [argomenti].flat();
         const ignoti = elenco.filter(argomento => !ARGOMENTI.includes(argomento));
         if (ignoti.length || !elenco.length) throw new TypeError('Argomenti sconosciuti: ' + ignoti.join(', '));
         const iscrizione = {
             argomenti: new Set(elenco), aggiorna, id, attesa: null, inCorso: null, daRipetere: false,
-            chiesta: false, segnalata: false, fallita: false, alRitorno
+            chiesta: false, segnalata: false, fallita: false, alRitorno,
+            prima: primaLettura === true ? aggiorna : primaLettura || null, primaDaFare: null, attesaPrima: null
         };
         this.#iscrizioni.add(iscrizione);
+        if (iscrizione.prima) this.#attendiPrimaLettura(iscrizione);
         return () => {
             this.#iscrizioni.delete(iscrizione);
             clearTimeout(iscrizione.attesa);
+            clearTimeout(iscrizione.attesaPrima);
             iscrizione.attesa = null;
         };
     }
@@ -427,8 +471,9 @@ function aggiornamentiDellaPagina() {
  *     => unknown} aggiorna rilettura della vista; {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica»,
  *     altrimenti {@code automatica} da passare alle chiamate all'API; {@code segnale} se il server ha segnalato un
  *     cambiamento, non per un riallineamento; {@code collegato()} se il flusso è attivo in quel momento
- * @param {{id?: string | null, alRitorno?: boolean}} [opzioni] la risorsa seguita, per il dettaglio aperto; se la
- *     vista si rilegge a ogni ritorno sulla scheda del browser
+ * @param {{id?: string | null, alRitorno?: boolean, primaLettura?: boolean | Function}} [opzioni] la risorsa
+ *     seguita, per il dettaglio aperto; se la vista si rilegge a ogni ritorno sulla scheda del browser; se la prima
+ *     lettura la fanno gli aggiornamenti, al primo {@code pronto}
  * @returns {() => void} funzione che toglie l'iscrizione
  */
 export function iscrivi(argomenti, aggiorna, opzioni) {

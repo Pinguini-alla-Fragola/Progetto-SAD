@@ -456,13 +456,15 @@ export function avviaComunicazioni(contenitore = document.getElementById('messag
     const elencoPromemoria = contenitorePromemoria
         && elencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
     const elenchi = [elenco, elencoPromemoria].filter(Boolean);
-    for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.
     document.querySelector('.area-nav a[href="#comunicazioni"]')?.addEventListener('click', () => {
         for (const voce of elenchi) void voce.carica();
     });
     // Una comunicazione nuova, una conferma di lettura o un ritiro (#441): gli elenchi si rileggono da soli.
-    iscrivi('comunicazioni', occasione => Promise.all(elenchi.map(voce => voce.aggiorna(occasione))));
+    // Il primo caricamento parte quando il server segue già la pagina, così all'apertura ogni elenco si legge una volta.
+    iscrivi('comunicazioni', occasione => Promise.all(elenchi.map(voce => voce.aggiorna(occasione))), {
+        primaLettura: () => Promise.all(elenchi.map(voce => voce.carica()))
+    });
     if (banco) {
         const form = document.getElementById('comunicazione');
         const promemoria = document.getElementById('comunicazione-promemoria');

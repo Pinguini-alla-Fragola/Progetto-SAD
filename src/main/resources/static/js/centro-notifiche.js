@@ -237,10 +237,10 @@ class CentroNotifiche {
         // Un avviso letto fuori dalla campanella, per esempio aprendolo nella vista «Avvisi».
         this.doc.addEventListener('notifiche:lette', this.aggiornaContatore);
         // Una notifica nuova, letta altrove o tolta: contatore e, a pannello aperto, l'elenco mostrato (#441).
+        // La prima lettura del contatore parte quando il server segue già la pagina: all'apertura si legge una volta.
         this.segui('notifiche', occasione => Promise.all([
             this.aggiornaContatore(occasione), this.rileggiAperto(occasione)
-        ]));
-        void this.aggiornaContatore();
+        ]), { primaLettura: occasione => this.aggiornaContatore(occasione) });
     }
 
     annuncia(testo) {
