@@ -29,10 +29,12 @@ scarica la nuova versione in background e la installa al riavvio.
 
 ### macOS
 
-Apri il `.dmg` e trascina PICUS in Applicazioni. Al primo avvio macOS lo
-blocca: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli «Apri
-comunque» accanto al messaggio su PICUS. Se macOS dice che l’app è
-danneggiata, togli il blocco del download dal Terminale:
+Apri il `.dmg`, trascina PICUS in Applicazioni e aprilo da lì. Al primo avvio
+macOS lo blocca perché l’app non è firmata da uno sviluppatore registrato da
+Apple: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli «Apri
+comunque» accanto al messaggio su PICUS. La versione 1.0.0 per Mac non era
+firmata e macOS la dice danneggiata: installa una versione più recente oppure
+togli il blocco del download dal Terminale:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/PICUS.app
@@ -107,13 +109,20 @@ se `app-ultima` è pubblica ma ha perso `versione.json` o ne ha uno non
 leggibile, per esempio per un caricamento interrotto: l’errore indica i comandi
 per ripristinarlo dalla release della versione giusta prima di rieseguire. Alla
 fine il workflow controlla che le release siano pubblicate con tutti i file e che le
-app leggano la nuova versione dall’indirizzo pubblico. Le release delle app non diventano
-«Latest», che resta alla release dello sprint. Nelle pull request che toccano
-`app/` lo stesso workflow costruisce gli installer di prova (l’APK è firmato
-con una chiave di prova) e li lascia tra gli artefatti dell’esecuzione. Il
-riepilogo mostra l’impronta dell’APK di prova: aggiunta a
-`PICUS_APP_ANDROID_IMPRONTE` di un ambiente di prova, accanto a quella della
-chiave del team, permette di provare le passkey prima del rilascio.
+app leggano la nuova versione dall’indirizzo pubblico. Il workflow non chiede di
+segnare le release delle app come «Latest», ma finché le release dello sprint
+sono pre-release GitHub mostra comunque come «Latest» l’ultima release delle app.
+
+Nelle pull request che toccano `app/` lo stesso workflow costruisce gli
+installer di prova e li lascia tra gli artefatti dell’esecuzione. L’APK di
+prova è firmato con una chiave nuova a ogni esecuzione, quindi le passkey non
+funzionano: per provarle prima del rilascio si costruisce l’APK di release in
+locale (`npm run sincronizza` in `app/mobile`, poi `./gradlew assembleRelease`
+in `app/mobile/android`) con la chiave del team nelle variabili
+`PICUS_ANDROID_KEYSTORE` (percorso del `.jks`),
+`PICUS_ANDROID_KEYSTORE_PASSWORD`, `PICUS_ANDROID_KEY_ALIAS` e
+`PICUS_ANDROID_KEY_PASSWORD`. Sul Mac il workflow controlla anche che l’app sia
+firmata ad hoc e che si avvii.
 
 ## Chiave dell’app Android
 
