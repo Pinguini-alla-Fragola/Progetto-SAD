@@ -13,4 +13,4 @@ update utenze_token_recupero_password as token
 
 alter table utenze_token_recupero_password alter column ordine_emissione set not null;
 alter table utenze_token_recupero_password
-    add constraint utenze_token_recupero_password_ordine_uk unique (account_id, ordine_emissione);
+    add constraint uk_utenze_token_recupero_password_ordine unique (account_id, ordine_emissione);
