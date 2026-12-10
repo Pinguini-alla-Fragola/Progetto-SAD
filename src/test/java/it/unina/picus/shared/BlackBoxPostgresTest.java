@@ -1,7 +1,7 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.UUID;
 
@@ -52,7 +52,7 @@ public abstract class BlackBoxPostgresTest {
     protected void assertNegatoSenzaModifiche(UUID richiestaId, Executable operazione) {
         RichiestaDettaglio prima = scenario.istantanea(richiestaId);
         assertNegato(operazione);
-        assertEquals(prima, scenario.istantanea(richiestaId), "la pratica deve restare invariata dopo il diniego");
+        assertThat(scenario.istantanea(richiestaId)).as("la pratica deve restare invariata dopo il diniego").isEqualTo(prima);
     }
 
     /**
@@ -64,15 +64,10 @@ public abstract class BlackBoxPostgresTest {
      * @param operazione operazione che deve essere negata
      */
     protected static void assertNegato(Executable operazione) {
-        try {
-            operazione.execute();
-        } catch (TestAbortedException sospeso) {
+        Throwable esito = catchThrowable(operazione::execute);
+        if (esito instanceof TestAbortedException sospeso) {
             throw sospeso;
-        } catch (SecurityException atteso) {
-            return;
-        } catch (Throwable altro) {
-            fail("atteso FORBIDDEN (SecurityException), ricevuto " + altro, altro);
         }
-        fail("atteso FORBIDDEN (SecurityException), l'operazione è stata eseguita");
+        assertThat(esito).as("atteso FORBIDDEN (SecurityException)").isInstanceOf(SecurityException.class);
     }
 }

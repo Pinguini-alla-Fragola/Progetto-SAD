@@ -1,9 +1,6 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.math.BigDecimal;
@@ -146,7 +143,7 @@ public final class ScenarioAccessi {
      */
     public <T> T contratto(Class<T> tipo) {
         T bean = contesto.getBeanProvider(tipo).getIfAvailable();
-        assertNotNull(bean, () -> tipo.getSimpleName() + " assente dal contesto: regressione");
+        assertThat(bean).as(() -> tipo.getSimpleName() + " assente dal contesto: regressione").isNotNull();
         return bean;
     }
 
@@ -377,8 +374,8 @@ public final class ScenarioAccessi {
         // L'identità è sempre quella verificata dal server, mai costruita dal test.
         Optional<IdentitaAutenticata> identita = autenticazione().verificaAccesso(email, PASSWORD)
                 .map(AccessoVerificato::identita);
-        assertNotNull(identita.orElse(null), "le credenziali di un account attivo devono essere accettate");
-        assertEquals(ruolo, identita.get().ruolo(), "il ruolo deve essere quello persistito");
+        assertThat(identita.orElse(null)).as("le credenziali di un account attivo devono essere accettate").isNotNull();
+        assertThat(identita.get().ruolo()).as("il ruolo deve essere quello persistito").isEqualTo(ruolo);
         Account creato = new Account(identita.get(), email, nome);
         account.put(creato.id(), creato);
         return creato;
@@ -425,9 +422,10 @@ public final class ScenarioAccessi {
                     values (?, ?, 'Misura sintetica dei test black box della #28', true, false)
                     returning id
                     """, Long.class, codice, "Misura di prova " + codice);
-            assertNotNull(id, "misura di prova non creata");
-            assertTrue(consultazioneCatalogo().cercaMisura(id).filter(CatalogoApi.Misura::attiva).isPresent(),
-                    "il catalogo deve vedere la misura di prova attiva");
+            assertThat(id).as("misura di prova non creata").isNotNull();
+            assertThat(consultazioneCatalogo().cercaMisura(id).filter(CatalogoApi.Misura::attiva))
+                    .as("il catalogo deve vedere la misura di prova attiva")
+                    .isPresent();
             misuraId = id;
         }
         return misuraId;
@@ -444,7 +442,7 @@ public final class ScenarioAccessi {
     public UUID richiestaCreata(Account titolare) {
         var dati = new DatiInvio(misura(), TipoDestinatario.PERSONA, COMUNE_RICHIESTA, DESCRIZIONE);
         RichiestaSintesi sintesi = invio().invia(titolare.identita(), dati, UUID.randomUUID());
-        assertEquals(StatoRichiesta.CREATA, sintesi.stato(), "una richiesta appena inviata è Creata");
+        assertThat(sintesi.stato()).as("una richiesta appena inviata è Creata").isEqualTo(StatoRichiesta.CREATA);
         return sintesi.id();
     }
 
@@ -473,11 +471,11 @@ public final class ScenarioAccessi {
         Optional<Candidato> scelto = candidati.stream()
                 .filter(c -> c.erogatore().accountId().equals(erogatore.id()))
                 .findFirst();
-        if (scelto.isEmpty()) {
-            fail("L'erogatore " + erogatore.ruolo() + " " + erogatore.id() + ", abilitato alla misura " + misura()
-                    + ", non compare tra i candidati della richiesta " + richiestaId + ". Candidati: "
-                    + candidati.stream().map(c -> c.erogatore().accountId() + "/" + c.erogatore().ambito()).toList());
-        }
+        assertThat(scelto)
+                .as(() -> "L'erogatore " + erogatore.ruolo() + " " + erogatore.id() + ", abilitato alla misura "
+                        + misura() + ", non compare tra i candidati della richiesta " + richiestaId + ". Candidati: "
+                        + candidati.stream().map(c -> c.erogatore().accountId() + "/" + c.erogatore().ambito()).toList())
+                .isPresent();
         return coordinamento().interpellaErogatore(banco().identita(), richiestaId, erogatore.id(),
                 scelto.get().erogatore().ambito());
     }
@@ -543,7 +541,7 @@ public final class ScenarioAccessi {
         UUID id = richiestaPresaInCarico(titolare);
         for (Candidato candidato : coordinamento().cercaErogatoriOrdinati(banco().identita(), id)) {
             Account erogatore = account.get(candidato.erogatore().accountId());
-            assertNotNull(erogatore, "candidato non creato da questo test: la misura di prova non è isolata");
+            assertThat(erogatore).as("candidato non creato da questo test: la misura di prova non è isolata").isNotNull();
             ContattoDisponibilita contatto = coordinamento().interpellaErogatore(banco().identita(), id,
                     erogatore.id(), candidato.erogatore().ambito());
             contatti().rispondiDisponibilita(erogatore, contatto.id(), false);
