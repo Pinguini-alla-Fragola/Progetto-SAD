@@ -151,6 +151,27 @@ final class ClientSse {
             return nomi;
         }
 
+        /**
+         * Nomi degli eventi già arrivati e di quelli che seguono, fino al primo battito accodato dopo questa
+         * chiamata compreso, o fino alla fine del flusso ({@code (fine)}). Il battito parte a intervalli fissi, quindi
+         * l'attesa finisce al battito successivo invece che a una scadenza scelta dal test.
+         */
+        java.util.List<String> nomiFinoAlBattito() throws InterruptedException {
+            java.util.List<String> nomi = new java.util.ArrayList<>();
+            for (Evento evento = eventi.poll(); evento != null; evento = eventi.poll()) {
+                nomi.add(evento == FINE ? "(fine)" : evento.nome());
+            }
+            if (nomi.contains("(fine)")) {
+                return nomi;
+            }
+            Evento evento;
+            do {
+                evento = prossimo();
+                nomi.add(evento == null ? "(fine)" : evento.nome());
+            } while (evento != null && !"battito".equals(evento.nome()));
+            return nomi;
+        }
+
         /** Vero se il server chiude il flusso entro qualche secondo, dopo eventuali altri eventi. */
         boolean chiusoDalServer() throws InterruptedException {
             long fine = System.nanoTime() + ATTESA.toNanos();
