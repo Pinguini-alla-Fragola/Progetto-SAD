@@ -6,6 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { DialogFinto, creaElemento } from './supporto/pannello-finto.mjs';
 import { collegaElencoAccountBanco, comuneRiga, comuniAccount, riquadroStato } from '../../main/resources/static/js/account-banco.js';
 
 const ORA = new Date('2026-12-08T10:00:00Z');
@@ -25,18 +27,6 @@ const OPT_REVOCATA = {
 };
 const CONTEGGI = { accountAttivo: '7', accountInAttesaDiAttivazione: '2', accountRevocato: '1' };
 
-class DialogFinto extends NodoFinto {
-    open = false;
-    style = { setProperty() {}, removeProperty() {} };
-    show() { this.open = true; }
-    showModal() { this.open = true; }
-    close() {
-        if (!this.open) return;
-        this.open = false;
-        this.dispatchEvent({ type: 'close' });
-    }
-}
-
 /** Un nodo è nel documento se ogni antenato lo tiene ancora tra i figli, fino al body. */
 function collegato(nodo, body) {
     let attuale = nodo;
@@ -46,10 +36,6 @@ function collegato(nodo, body) {
     }
     return attuale === body;
 }
-
-const attendi = async (giri = 20) => {
-    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
-};
 
 /** Pagina dell'elenco come la scrive il server: righe che portano solo i dati e i conteggi sull'elenco. */
 const pagina = (righe, conteggi = CONTEGGI) => JSON.stringify({ righe, conteggi });
@@ -72,7 +58,7 @@ function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte =
     Object.assign(documento, {
         body,
         activeElement: body,
-        createElement: tag => (tag === 'dialog' ? new DialogFinto(tag) : new NodoFinto(tag)),
+        createElement: creaElemento,
         createElementNS: (_, tag) => new NodoFinto(tag),
         getElementById: id => body.discendenti().find(nodo => nodo.id === id) ?? null,
         querySelector: selettore => body.querySelector(selettore)
@@ -87,15 +73,7 @@ function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte =
     class DOMParserFinto {
         parseFromString(json) { return { getElementById: id => (id === 'account' ? elencoDa(json) : null) }; }
     }
-    const precedenti = Object.fromEntries(['document', 'DOMParser'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    Object.defineProperty(globalThis, 'DOMParser', { value: DOMParserFinto, configurable: true });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(precedenti)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { document: documento, DOMParser: DOMParserFinto });
 
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
@@ -259,32 +237,23 @@ test('chiuso il dettaglio, il fuoco torna alla riga che lo ha aperto e la riga n
     assert.equal(pulsante.hasAttribute('aria-current'), false);
 });
 
-test('riquadro dello stato: link scaduto, nessun link valido, nessun riquadro per un account attivo', () => {
-    const documento = { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) };
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    try {
-        const dopo = new Date('2026-12-20T10:00:00Z');
-        assert.match(riquadroStato(OPT_DA_ATTIVARE, dopo).textContent, /È scaduto il 12 dic\.$/);
-        const senzaLink = riquadroStato({ stato: 'IN_ATTESA_DI_ATTIVAZIONE' }, ORA);
-        assert.equal(senzaLink.dataset.tono, 'attesa');
-        assert.match(senzaLink.textContent, /Nessun link valido: inviane uno nuovo\.$/);
-        assert.equal(riquadroStato(OPERATORE_ATTIVO, ORA), null);
-        assert.equal(riquadroStato(OPT_REVOCATA, ORA).dataset.tono, 'no');
-    } finally {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    }
+test('riquadro dello stato: link scaduto, nessun link valido, nessun riquadro per un account attivo', t => {
+    sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) });
+    const dopoLaScadenza = new Date('2026-12-20T10:00:00Z');
+    assert.match(riquadroStato(OPT_DA_ATTIVARE, dopoLaScadenza).textContent, /È scaduto il 12 dic\.$/);
+    const senzaLink = riquadroStato({ stato: 'IN_ATTESA_DI_ATTIVAZIONE' }, ORA);
+    assert.equal(senzaLink.dataset.tono, 'attesa');
+    assert.match(senzaLink.textContent, /Nessun link valido: inviane uno nuovo\.$/);
+    assert.equal(riquadroStato(OPERATORE_ATTIVO, ORA), null);
+    assert.equal(riquadroStato(OPT_REVOCATA, ORA).dataset.tono, 'no');
 });
 
 test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura con la nuova scadenza', async t => {
-    let rispondi;
-    const ui = prepara(t, {
-        risposte: { '/api/opt/opt-1/reinvia-invito': () => new Promise(resolve => { rispondi = resolve; }) }
-    });
+    const { risposta, consegna } = rispostaInSospeso();
+    const ui = prepara(t, { risposte: { '/api/opt/opt-1/reinvia-invito': () => risposta } });
     await ui.apriRiga('opt-1');
     const invio = ui.pulsante('Rinvia il link di attivazione').dispatch('click');
-    await attendi();
+    await attendiGiri();
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
@@ -294,9 +263,9 @@ test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura 
     assert.equal(ui.pulsante('Rinvia il link di attivazione').disabled, true, 'niente doppio invio mentre il primo è in volo');
 
     ui.servi(() => pagina([{ ...OPT_DA_ATTIVARE, invitoInviatoIl: '2026-12-08T10:00:00Z', invitoScadenza: '2026-12-15T10:00:00Z' }]));
-    rispondi(riuscita({ messaggio: 'Nuovo link inviato a alfa@picus.test.' }));
+    consegna(riuscita({ messaggio: 'Nuovo link inviato a alfa@picus.test.' }));
     await invio;
-    await attendi();
+    await attendiGiri();
 
     assert.deepEqual(ui.chiamate.map(chiamata => [chiamata.url, chiamata.metodo]), [['/api/opt/opt-1/reinvia-invito', 'POST']]);
     assert.equal(ui.esito().dataset.esito, 'ok');
@@ -337,7 +306,7 @@ test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettagl
     await ui.apriRiga('op-1');
     ui.servi(() => pagina([{ ...OPERATORE_ATTIVO, stato: 'REVOCATO' }]));
     await ui.pulsante('Revoca').dispatch('click');
-    await attendi();
+    await attendiGiri();
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Revocare l’accesso di Mario Rossi?', testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.',
@@ -352,23 +321,21 @@ test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettagl
 });
 
 test('una rilettura che sostituisce le righe durante la revoca tiene bloccata l’azione, e una più vecchia non annulla la revoca', async t => {
-    let rispondi;
-    const ui = prepara(t, {
-        risposte: { '/api/opt/opt-1/revoca': () => new Promise(resolve => { rispondi = resolve; }) }
-    });
+    const { risposta, consegna } = rispostaInSospeso();
+    const ui = prepara(t, { risposte: { '/api/opt/opt-1/revoca': () => risposta } });
     await ui.apriRiga('opt-1');
     const rigaIniziale = ui.riga('opt-1');
     const revoca = ui.pulsante('Revoca').dispatch('click');
-    await attendi();
+    await attendiGiri();
 
     await ui.aggiorna();
     assert.notEqual(ui.riga('opt-1'), rigaIniziale, 'la rilettura ha sostituito la riga');
     assert.equal(ui.pulsante('Revoca').disabled, true);
     assert.equal(ui.pulsante('Rinvia il link di attivazione').disabled, true);
 
-    rispondi(riuscita({ messaggio: 'Accesso revocato.' }));
+    consegna(riuscita({ messaggio: 'Accesso revocato.' }));
     await revoca;
-    await attendi();
+    await attendiGiri();
     // La rilettura in sottofondo e una tardiva portano ancora la fotografia di prima della revoca.
     await ui.aggiorna();
 
@@ -399,7 +366,7 @@ test('riattivazione: la conferma dice cosa ritrova l’OPT e il dettaglio passa 
     await ui.apriRiga('opt-2');
     ui.servi(() => pagina([{ ...OPT_REVOCATA, stato: 'ATTIVO', conservatoFino: '', profiloConservato: '' }]));
     await ui.pulsante('Riattiva l’accesso').dispatch('click');
-    await attendi();
+    await attendiGiri();
 
     assert.deepEqual(ui.conferme.at(-1), {
         titolo: 'Riattivare l’accesso di OPT Beta?',
@@ -427,7 +394,7 @@ test('una nuova azione toglie le conferme riuscite degli altri account ma non i 
     await ui.pulsante('Revoca').dispatch('click');
     await ui.apriRiga('opt-3');
     await ui.pulsante('Rinvia il link di attivazione').dispatch('click');
-    await attendi();
+    await attendiGiri();
 
     await ui.apriRiga('opt-1');
     assert.equal(ui.esito().textContent, '', 'la conferma del primo rinvio non resta dopo un’altra azione');
@@ -440,23 +407,23 @@ test('se la rilettura toglie la riga con il fuoco, il fuoco va alla stessa riga 
     const ui = prepara(t, { righe: [OPT_DA_ATTIVARE, OPERATORE_ATTIVO] });
     ui.riga('opt-1').querySelector('button').focus();
     await ui.aggiorna();
-    await attendi();
+    await attendiGiri();
     assert.equal(ui.documento.activeElement, ui.riga('opt-1').querySelector('button'));
 
     ui.servi(() => pagina([OPERATORE_ATTIVO]));
     await ui.aggiorna();
-    await attendi();
+    await attendiGiri();
     assert.equal(ui.documento.activeElement, ui.titolo, 'senza ricerca visibile il fuoco va al titolo dell’elenco');
 
     const altrove = new NodoFinto('button');
     ui.documento.body.append(altrove);
     ui.riga('op-1').querySelector('button').focus();
-    let rilascia;
-    ui.servi(() => new Promise(resolve => { rilascia = resolve; }));
+    const { risposta, consegna } = rispostaInSospeso();
+    ui.servi(() => risposta);
     const lettura = ui.aggiorna();
     altrove.focus();
-    rilascia(pagina([OPERATORE_ATTIVO]));
+    consegna(pagina([OPERATORE_ATTIVO]));
     await lettura;
-    await attendi();
+    await attendiGiri();
     assert.equal(ui.documento.activeElement, altrove, 'un fuoco spostato altrove durante la rilettura resta lì');
 });
