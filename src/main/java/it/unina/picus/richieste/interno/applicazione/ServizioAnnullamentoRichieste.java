@@ -5,21 +5,16 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
-import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
-import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import java.time.Clock;
 import java.util.HashSet;
-import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -70,49 +65,6 @@ public class ServizioAnnullamentoRichieste {
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
-    }
-
-    /**
-     * Chi ha annullato la pratica, letto dallo storico, per l'avviso di annullamento. Lo consultano gli stessi account
-     * che consultano il dettaglio.
-     *
-     * @param attore identità verificata dalla sessione
-     * @param richiestaId identificativo della richiesta
-     * @return autore; vuoto se la pratica non è Annullata o se l'annullamento precede lo storico
-     * @throws SecurityException se l'attore non può consultare la richiesta
-     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
-     */
-    @Transactional(readOnly = true)
-    public Optional<AutoreAnnullamento> autoreAnnullamento(IdentitaAutenticata attore, UUID richiestaId) {
-        RegoleAccessoRichiesta.verificaIdentita(attore);
-        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {
-            return Optional.empty();
-        }
-        return richieste.origineIngresso(richiestaId, StatoRichiesta.ANNULLATA)
-                .map(origine -> AutoreAnnullamento.di(origine, richiesta.soggetti()));
-    }
-
-    /**
-     * Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.
-     *
-     * @param stato stato corrente della richiesta
-     * @return {@code false} in Creata o Annullata, {@code true} negli altri stati
-     */
-    public boolean motivoObbligatorio(StatoRichiesta stato) {
-        return StatiPratica.di(stato).motivoAnnullamentoObbligatorio();
-    }
-
-    /**
-     * Indica la tappa del percorso raggiunta da uno stato, per la barra di avanzamento della vista:
-     * lo stato corrente della pratica oppure quello registrato all'annullamento.
-     *
-     * @param stato stato della pratica, {@code null} se assente
-     * @return tappa raggiunta; vuota se lo stato manca o non ha una tappa, come Rifiutata
-     */
-    public OptionalInt tappaRaggiunta(StatoRichiesta stato) {
-        return stato == null ? OptionalInt.empty() : StatiPratica.di(stato).tappa();
     }
 
     /**
