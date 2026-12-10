@@ -29,8 +29,9 @@ class LavoroSvegliabileTest {
         if (lavoro != null) {
             lavoro.chiudi();
         }
-        // Il contatore vale per tutta la JVM: un giro rimasto contato farebbe aspettare DatiSintetici.svuota().
-        assertThat(LavoroSvegliabile.nessunGiroInCorso()).as("nessun giro lasciato in corso dal test").isTrue();
+        // Il contatore vale per tutta la JVM, anche per i contesti Spring in cache: si aspetta la quiete invece di
+        // pretendere zero giri in questo istante, e si fallisce solo se un giro resta davvero in corso.
+        DatiSintetici.attendiQuiete();
     }
 
     @Test
@@ -180,7 +181,7 @@ class LavoroSvegliabileTest {
 
         assertThat(esecuzioni.inAttesa()).isZero();
         assertThat(giri).hasValue(1);
-        assertThat(LavoroSvegliabile.nessunGiroInCorso()).isTrue();
+        DatiSintetici.attendiQuiete();
         lavoro = null;
     }
 
