@@ -43,9 +43,12 @@ class ClassiDiTest(Cartella):
         self.scrivi("PuroTest.java", "class PuroTest {}\n")
         self.scrivi("WebTest.java", "@SpringBootTest\nclass WebTest {}\n")
 
-        pesi = suddividi.pesi_stimati(["PuroTest.java", "WebTest.java"], self.cartella)
+        self.scrivi("TaggatoTest.java", '@Tag("integrazione")\nclass TaggatoTest {}\n')
+
+        pesi = suddividi.pesi_stimati(["PuroTest.java", "WebTest.java", "TaggatoTest.java"], self.cartella)
 
         self.assertGreater(pesi["WebTest.java"], pesi["PuroTest.java"])
+        self.assertGreater(pesi["TaggatoTest.java"], pesi["PuroTest.java"])
 
 
 class Dividi(unittest.TestCase):

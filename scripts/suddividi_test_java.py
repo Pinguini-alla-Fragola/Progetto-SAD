@@ -25,7 +25,8 @@ SORGENTI_TEST = RADICE / "src/test/java"
 NOME_TEST = re.compile(r"^(Test\w*|\w+Test|\w+Tests|\w+TestCase)\.java$")
 # Indizi di un test che avvia un contesto Spring, un container o un server: usati solo senza tempi misurati.
 INTEGRAZIONE = re.compile(
-    r"@SpringBootTest|@WebMvcTest|@DataJdbcTest|@IntegrazionePostgresql|Testcontainers|PostgreSQLContainer"
+    r'@Tag\("integrazione"\)|@IntegrazionePostgresql|@IntegrazioneTomcat'
+    r"|@SpringBootTest|@WebMvcTest|@DataJdbcTest|Testcontainers|PostgreSQLContainer"
     r"|Tomcat|BlackBox|extends \w+(Base|Test)\b")
 PESO_INTEGRAZIONE = 20.0
 PESO_UNITARIO = 0.5

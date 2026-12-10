@@ -81,8 +81,8 @@ In PowerShell:
 .\mvnw.cmd verify
 ```
 
-Senza Docker, `bash ./mvnw -Pfast test` esegue soltanto i test unitari
-contrassegnati con `@Tag("unit")`. Per le modifiche al JavaScript eseguire
+Senza Docker, `bash ./mvnw -Pfast test` esegue tutti i test tranne quelli
+contrassegnati con `@Tag("integrazione")` (Spring, PostgreSQL o Tomcat). Per le modifiche al JavaScript eseguire
 anche `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs app/desktop/test/*.test.mjs` con Node.js 24,
 e per gli script in `scripts/` `python -m unittest discover -s scripts -p 'test_*.py'`.
 
