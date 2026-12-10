@@ -7,21 +7,23 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 /**
  * Legge l'intestazione {@code If-Match} dei comandi sulla pratica: il browser vi scrive lo stato che mostrava, ad
- * esempio {@code "IN_PROGRAMMAZIONE"}. Senza intestazione, o con {@code *}, il comando vale sulla pratica com'è.
- * {@code If-Match} usa il confronto forte su valori opachi (RFC 9110, §13.1.1): i tag deboli ({@code W/"…"}) e i tag
- * forti che non sono uno stato della richiesta non corrispondono mai, e il comando vale solo se la pratica è in uno
- * degli stati indicati dai tag forti.
+ * esempio {@code "IN_PROGRAMMAZIONE"}. Senza intestazione, o con il solo {@code *}, il comando vale sulla pratica
+ * com'è. {@code If-Match} usa il confronto forte su valori opachi (RFC 9110, §8.8.3 e §13.1.1): i tag deboli
+ * ({@code W/"…"}) e i tag forti che non sono uno stato della richiesta non corrispondono mai, e il comando vale solo se
+ * la pratica è in uno degli stati indicati dai tag forti. Le virgole separano i tag solo fuori dalle virgolette; un
+ * valore malformato non corrisponde a nessuno stato.
  */
 final class StatoVistoHttp {
     static final String INTESTAZIONE = "If-Match";
     private static final String DEBOLE = "W/";
+    private static final char VIRGOLETTE = '"';
 
     private StatoVistoHttp() {}
 
     /**
      * Stati in cui il client ammette il comando.
      *
-     * @param valore valore dell'intestazione: {@code *} o un elenco di tag separati da virgola, tra virgolette
+     * @param valore valore dell'intestazione: {@code *} oppure un elenco di entity-tag separati da virgola
      * @return stati indicati dai tag forti riconosciuti, vuoto se nessun tag può corrispondere; {@code null} se il
      *         client non pone precondizioni
      */
@@ -29,26 +31,66 @@ final class StatoVistoHttp {
         if (valore == null || valore.isBlank()) {
             return null;
         }
+        String intestazione = valore.strip();
+        if (intestazione.equals("*")) {
+            return null;
+        }
         Set<StatoRichiesta> forti = EnumSet.noneOf(StatoRichiesta.class);
-        for (String parte : valore.split(",")) {
-            String tag = parte.strip();
-            if (tag.equals("*")) {
-                return null;
+        int i = 0;
+        while (i < intestazione.length()) {
+            char c = intestazione.charAt(i);
+            if (c == ',' || Character.isWhitespace(c)) {
+                i++;
+                continue;
             }
-            if (!tag.startsWith(DEBOLE)) {
-                aggiungiSeStato(forti, tag);
+            boolean debole = intestazione.startsWith(DEBOLE, i);
+            int inizio = debole ? i + DEBOLE.length() : i;
+            int fine;
+            String opaco;
+            if (inizio < intestazione.length() && intestazione.charAt(inizio) == VIRGOLETTE) {
+                int chiusura = intestazione.indexOf(VIRGOLETTE, inizio + 1);
+                if (chiusura < 0) {
+                    return Set.of();
+                }
+                opaco = intestazione.substring(inizio + 1, chiusura);
+                fine = chiusura + 1;
+            } else {
+                // Forma senza virgolette, tollerata per i client che scrivono lo stato nudo.
+                fine = fineSenzaVirgolette(intestazione, inizio);
+                opaco = intestazione.substring(inizio, fine);
             }
+            if (!separatoreOFine(intestazione, fine)) {
+                return Set.of();
+            }
+            if (!debole) {
+                aggiungiSeStato(forti, opaco);
+            }
+            i = fine;
         }
         return Set.copyOf(forti);
     }
 
-    private static void aggiungiSeStato(Set<StatoRichiesta> stati, String tag) {
-        String etichetta = tag;
-        if (etichetta.length() >= 2 && etichetta.startsWith("\"") && etichetta.endsWith("\"")) {
-            etichetta = etichetta.substring(1, etichetta.length() - 1);
+    /** Dopo un tag possono seguire solo spazi e poi una virgola o la fine dell'intestazione. */
+    private static boolean separatoreOFine(String intestazione, int da) {
+        int i = da;
+        while (i < intestazione.length() && Character.isWhitespace(intestazione.charAt(i))) {
+            i++;
         }
+        return i == intestazione.length() || intestazione.charAt(i) == ',';
+    }
+
+    private static int fineSenzaVirgolette(String intestazione, int inizio) {
+        int fine = inizio;
+        while (fine < intestazione.length() && intestazione.charAt(fine) != ','
+                && !Character.isWhitespace(intestazione.charAt(fine))) {
+            fine++;
+        }
+        return fine;
+    }
+
+    private static void aggiungiSeStato(Set<StatoRichiesta> stati, String opaco) {
         for (StatoRichiesta stato : StatoRichiesta.values()) {
-            if (stato.name().equals(etichetta)) {
+            if (stato.name().equals(opaco)) {
                 stati.add(stato);
                 return;
             }
