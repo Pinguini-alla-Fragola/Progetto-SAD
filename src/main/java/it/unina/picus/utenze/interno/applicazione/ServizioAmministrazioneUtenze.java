@@ -2,12 +2,9 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -20,9 +17,6 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
-import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 
 /** Elenco e revoca degli account per il Banco, e anagrafica della propria organizzazione per le OPT. */
@@ -32,53 +26,20 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
-    private final ProfiloOperatoreRepository profiliOperatore;
     private final AccountBloccati bloccati;
     private final PasskeyRepository passkey;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-            ProfiloOperatoreRepository profiliOperatore, AccountBloccati bloccati, PasskeyRepository passkey,
+            AccountBloccati bloccati, PasskeyRepository passkey,
             ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
-        this.profiliOperatore = profiliOperatore;
         this.bloccati = bloccati;
         this.passkey = passkey;
         this.eventi = eventi;
         this.clock = Objects.requireNonNull(clock);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<AccountAmministrativo> elencoAccountPerRuolo(RuoloUtente ruolo) {
-        List<AccountJpa> lista = accounts.findByRuolo(ruolo);
-        if (lista.isEmpty()) {
-            return List.of();
-        }
-        Map<UUID, Riferimenti> riferimenti = riferimenti(ruolo, lista.stream().map(AccountJpa::getId).toList());
-        return lista.stream().map(account -> {
-            Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);
-            return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),
-                    profilo.riferimento(), profilo.comune(), account.getRuolo(),
-                    account.getStato(), null, null, null, null);
-        }).toList();
-    }
-
-    /** Codice struttura e comune per le OPT, tipologia e comune per gli Operatori, niente per il Banco. */
-    private Map<UUID, Riferimenti> riferimenti(RuoloUtente ruolo, List<UUID> ids) {
-        return switch (ruolo) {
-            case OPT -> profiliOpt.findAllById(ids).stream().collect(Collectors.toMap(ProfiloOptJpa::getAccountId,
-                    p -> new Riferimenti(p.getCodiceStruttura(), p.getComuneCodice())));
-            case OPERATORE -> profiliOperatore.findAllById(ids).stream().collect(Collectors.toMap(
-                    ProfiloOperatoreJpa::getAccountId, p -> new Riferimenti(p.getTipologia().name(), p.getComuneCodice())));
-            case BANCO -> Map.of();
-        };
-    }
-
-    private record Riferimenti(String riferimento, String comune) {
-        static final Riferimenti NESSUNO = new Riferimenti(null, null);
     }
 
     @Override

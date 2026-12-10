@@ -193,10 +193,6 @@
                             <div class="vista-testata"><h2>Organizzazioni <span class="vista-conteggio" id="offerte-opt-conteggio"></span></h2></div>
                             <label class="campo campo-nativo">Organizzazione<select class="form-control" name="optId" required>
                                 <option value="">Seleziona un’organizzazione</option>
-                                <option th:each="opt : ${optElenco}"
-                                        th:value="${opt.id}"
-                                        th:attr="data-nome=${opt.nomeVisualizzato},data-riferimento=${opt.riferimento},data-stato=${opt.stato.name()}"
-                                        th:text="${opt.riferimento != null ? opt.nomeVisualizzato + ' (' + opt.riferimento + ')' : opt.nomeVisualizzato}"></option>
                             </select></label>
                             <div class="list-tools"><label class="list-search campo"><span class="sr-only">Cerca organizzazione</span><input class="form-control" id="offerte-opt-cerca" type="search" placeholder="Nome o codice" autocomplete="off"></label></div>
                             <div id="offerte-opt-elenco" class="offerte-opt-elenco" role="group" aria-label="Organizzazioni"></div>

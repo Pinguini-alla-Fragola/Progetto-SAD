@@ -9,6 +9,9 @@ import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, 
 import { ripiega } from './registro-errori.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 
+/** Scheda del catalogo che mostra le offerte: le organizzazioni si leggono quando diventa visibile. */
+const PANNELLO_OFFERTE = 'catalogo-view-offerte';
+
 /**
  * Le misure seguono il catalogo letto o modificato dal Banco nella stessa pagina e le organizzazioni seguono ogni
  * cambiamento delle OPT. Dopo ogni nuovo elenco delle organizzazioni lo pubblica per chi lo riprende.
@@ -73,12 +76,6 @@ export function initOfferteLatoBanco() {
         if (Array.isArray(voci)) ricordaElenco(URL_RUBRICA_OPT, voci);
         popolaSelectOpt(voci);
     };
-
-    // L'elenco delle organizzazioni arriva completo nel documento: la prima volta si leggono le sue opzioni,
-    // perché l'elenco Account mostra una sola pagina.
-    popolaSelectOpt([...(selectOpt?.options ?? [])].filter(opzione => opzione.value).map(opzione => ({
-        id: opzione.value, nome: opzione.dataset.nome, riferimento: opzione.dataset.riferimento, stato: opzione.dataset.stato
-    })));
 
     const caricaOffertaOpt = async optId => {
         const richiesta = ++progressivo;
@@ -180,5 +177,8 @@ export function initOfferteLatoBanco() {
 
     const rileggiOpt = voci => aggiornaOpt(voci).catch(ripiega('Elenco delle organizzazioni non aggiornato'));
     ascolta(EVENTI.OPT_AGGIORNATE, rileggiOpt);
-    document.getElementById('catalogo-tab-offerte')?.addEventListener('click', () => rileggiOpt());
+    // Le organizzazioni non arrivano con la pagina: si leggono quando la scheda delle offerte diventa visibile.
+    ascolta(EVENTI.SCHEDA_MOSTRATA, scheda => {
+        if (scheda?.pannello?.id === PANNELLO_OFFERTE) void rileggiOpt();
+    });
 }

@@ -87,7 +87,6 @@ class AreaController {
             modello.addAttribute("nomiComuni", comuni.stream()
                     .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));
             aggiungiElencoAccount(identita, modello, RicercaAccount.PRIMA_PAGINA);
-            modello.addAttribute("optElenco", amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT));
             modello.addAttribute("sbloccoImpostazioni", sbloccoImpostazioni.stato(richiesta));
         } else if (identita.ruolo() == RuoloUtente.OPT) {
             amministrazione.consultaPropriaOpt(identita).ifPresent(profilo -> {
