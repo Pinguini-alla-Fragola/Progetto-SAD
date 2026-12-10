@@ -39,8 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Il servizio pubblico chiede un numero di richieste ragionevole: le ricerche sono distanziate di almeno
  * {@code INTERVALLO_MINIMO} e aspettano il proprio turno per non più di {@code ATTESA_MASSIMA}, oltre sono rifiutate
- * come servizio non disponibile. Le risposte restano in una cache in memoria di {@value #MAX_RICERCHE_IN_CACHE}
- * voci, dalla meno usata.</p>
+ * come servizio non disponibile. Le risposte con almeno un indirizzo restano in una cache in memoria di
+ * {@value #MAX_RICERCHE_IN_CACHE} voci, dalla meno usata; quelle vuote no, perché possono essere temporanee.</p>
  */
 @Component
 class GeocodificatorePhoton implements Geocodificatore {
@@ -49,11 +49,10 @@ class GeocodificatorePhoton implements Geocodificatore {
     static final int MAX_SUGGERIMENTI = 6;
     /** Si chiedono più risultati di quelli mostrati: alcuni sono di altri comuni e si scartano. */
     private static final int RISULTATI_RICHIESTI = 15;
-    /** Riquadro della Campania nel formato di Photon: longitudine e latitudine minime, poi massime. */
-    private static final String RIQUADRO_CAMPANIA = "13.6,39.9,15.9,41.6";
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
     private static final Duration INTERVALLO_MINIMO = Duration.ofMillis(250);
-    private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(2);
+    /** Con il timeout della richiesta, una ricerca tiene occupato il thread al massimo cinque secondi. */
+    private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(1);
     /** Suffissi del civico scritti per esteso, come in «12 bis». */
     private static final Set<String> SUFFISSI_CIVICO = Set.of("bis", "ter");
     private static final Pattern NON_LETTERE = Pattern.compile("[^\\p{L}\\p{N}]+");
@@ -108,7 +107,7 @@ class GeocodificatorePhoton implements Geocodificatore {
         parametri.add(Map.entry("limit", Integer.toString(RISULTATI_RICHIESTI)));
         parametri.add(Map.entry("layer", "house"));
         parametri.add(Map.entry("layer", "street"));
-        parametri.add(Map.entry("bbox", RIQUADRO_CAMPANIA));
+        parametri.add(Map.entry("bbox", Riquadro.CAMPANIA.comeBbox()));
         var richiesta = HttpRequest.newBuilder(URI.create(indirizzoServizio + "?" + query(parametri)))
                 .timeout(TIMEOUT)
                 .header("User-Agent", userAgent)
@@ -128,8 +127,11 @@ class GeocodificatorePhoton implements Geocodificatore {
                         new IOException("Risposta " + risposta.statusCode() + " dal servizio di localizzazione"));
             }
             List<IndirizzoTrovato> trovati = leggi(risposta.body(), testo, comune);
-            synchronized (ricerche) {
-                ricerche.put(chiave, trovati);
+            // Una risposta vuota può essere temporanea: si chiede di nuovo invece di ripeterla dalla cache.
+            if (!trovati.isEmpty()) {
+                synchronized (ricerche) {
+                    ricerche.put(chiave, trovati);
+                }
             }
             return trovati;
         } catch (IOException e) {
