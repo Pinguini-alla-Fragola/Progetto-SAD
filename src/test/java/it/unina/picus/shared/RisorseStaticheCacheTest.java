@@ -54,9 +54,16 @@ class RisorseStaticheCacheTest {
     }
 
     @Test
-    @DisplayName("Un modulo chiesto con la versione di un rilascio precedente arriva aggiornato, ma si riconvalida")
-    void versionePrecedenteServitaSenzaCacheLunga() throws Exception {
-        String cache = mvc.perform(get("/js/0000000000/area-client.js")).andExpect(status().isOk()).andReturn()
+    @DisplayName("Un modulo con la versione di un rilascio precedente non c'è più: la pagina si ricarica con i nuovi")
+    void moduloDiUnaVersionePrecedenteAssente() throws Exception {
+        mvc.perform(get("/js/0000000000/area-client.js")).andExpect(status().isNotFound());
+        mvc.perform(get("/js/0000000000/ricarica-versione.js")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Un foglio di stile di un rilascio precedente arriva aggiornato, ma si riconvalida")
+    void foglioDiUnaVersionePrecedenteServitoSenzaCacheLunga() throws Exception {
+        String cache = mvc.perform(get("/css/0000000000/picus.css")).andExpect(status().isOk()).andReturn()
                 .getResponse().getHeader(HttpHeaders.CACHE_CONTROL);
         assertNotNull(cache);
         assertTrue(cache.contains("no-cache"), cache);
