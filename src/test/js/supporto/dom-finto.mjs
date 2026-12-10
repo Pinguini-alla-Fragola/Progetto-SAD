@@ -156,6 +156,10 @@ export class NodoFinto {
     discendenti() {
         return this.children.flatMap(figlio => [figlio, ...(figlio.discendenti?.() ?? [])]);
     }
+
+    /** Messaggio di validità dei campi, come HTMLInputElement.setCustomValidity e validationMessage. */
+    validationMessage = '';
+    setCustomValidity(messaggio) { this.validationMessage = String(messaggio); }
 }
 
 
