@@ -41,14 +41,16 @@ public class CompilazioneSchede {
     private final FinestreRettifica finestre;
     private final AnagraficheOperatoriApi anagrafiche;
     private final AvvisoSchedeComplete avviso;
+    private final SegnaliMonitoraggio segnali;
     private final Clock orologio;
 
     CompilazioneSchede(ArchivioSchede archivio, FinestreRettifica finestre, AnagraficheOperatoriApi anagrafiche,
-            AvvisoSchedeComplete avviso, Clock orologio) {
+            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, Clock orologio) {
         this.archivio = archivio;
         this.finestre = finestre;
         this.anagrafiche = anagrafiche;
         this.avviso = avviso;
+        this.segnali = segnali;
         this.orologio = orologio;
     }
 
@@ -103,6 +105,7 @@ public class CompilazioneSchede {
         Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,
                 VersioneScheda.PRIMO_INVIO), anagrafica, dati);
         archivio.registra(scheda);
+        segnali.scheda(scheda.sintesi().id(), attore.accountId());
         if (tipo == TipoScheda.OPERATORE) {
             avviso.seCompleto(trimestre);
         }
@@ -141,6 +144,7 @@ public class CompilazioneSchede {
                     "La scheda è stata rettificata dopo che l'hai aperta: riaprila per vedere i dati in vigore.");
         }
         archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, oggi(adesso)), adesso);
+        segnali.scheda(schedaId, sintesi.autoreId());
         return archivio.cerca(schedaId).orElseThrow();
     }
 
