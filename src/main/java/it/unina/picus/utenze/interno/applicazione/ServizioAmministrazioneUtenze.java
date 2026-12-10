@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,13 +37,6 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
     private final PasskeyRepository passkey;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
-
-    @Autowired
-    ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-            ProfiloOperatoreRepository profiliOperatore, AccountBloccati bloccati, PasskeyRepository passkey,
-            ApplicationEventPublisher eventi) {
-        this(accounts, profiliOpt, profiliOperatore, bloccati, passkey, eventi, Clock.systemUTC());
-    }
 
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
             ProfiloOperatoreRepository profiliOperatore, AccountBloccati bloccati, PasskeyRepository passkey,

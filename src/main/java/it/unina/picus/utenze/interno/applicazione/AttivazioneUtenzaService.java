@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -41,24 +40,13 @@ public class AttivazioneUtenzaService {
     private final ConsumoTokenMonouso consumo;
     private final TransactionTemplate transazione;
 
-    @Autowired
-    public AttivazioneUtenzaService(
-            AccountRepository accounts,
-            AccountBloccati bloccati,
-            TokenAttivazioneRepository tokens,
-            PasswordEncoder passwordEncoder,
-            PlatformTransactionManager transazioni,
-            @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita) {
-        this(accounts, bloccati, tokens, passwordEncoder, transazioni, durataValidita, Clock.systemUTC());
-    }
-
     AttivazioneUtenzaService(
             AccountRepository accounts,
             AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
             PlatformTransactionManager transazioni,
-            Duration durataValidita,
+            @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.bloccati = Objects.requireNonNull(bloccati);

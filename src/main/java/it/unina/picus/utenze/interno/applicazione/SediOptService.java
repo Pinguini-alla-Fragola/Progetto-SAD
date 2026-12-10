@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -36,12 +35,6 @@ class SediOptService implements SediOptApi {
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
     private final Clock clock;
-
-    @Autowired
-    SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            PlatformTransactionManager transazioni) {
-        this(accounts, profili, foto, transazioni, Clock.systemUTC());
-    }
 
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
             PlatformTransactionManager transazioni, Clock clock) {
