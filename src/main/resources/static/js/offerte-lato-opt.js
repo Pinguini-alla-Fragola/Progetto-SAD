@@ -38,6 +38,15 @@ class OffertaOpt {
         return this.caselleLibere().filter(casella => casella.checked).map(casella => casella.value);
     }
 
+    /**
+     * Mentre il salvataggio è in corso caselle, modalità e pulsante restano fermi, così si salva esattamente ciò
+     * che si vede; una rilettura dell'offerta nel frattempo non li riattiva.
+     */
+    bloccaModulo(bloccato) {
+        if (this.fieldset) this.fieldset.disabled = bloccato;
+        this.dom.form.setAttribute('aria-busy', String(bloccato));
+    }
+
     /** Il pulsante dice quante misure salva; senza misure scelte resta spento. */
     aggiornaScelte() {
         const quante = this.misureScelte().length;
@@ -239,7 +248,7 @@ class OffertaOpt {
             for (const voce of offerte) this.mappaOfferte.set(String(voce.misuraId), voce);
             this.mostraOfferte();
             this.popolaSceltaMisure();
-            if (this.fieldset) this.fieldset.disabled = false;
+            if (this.fieldset) this.fieldset.disabled = this.invioInCorso;
             mostraEsito(esitoLista, preservaMessaggio);
         } catch (causa) {
             if (richiesta !== this.progressivo) return;
@@ -267,7 +276,9 @@ class OffertaOpt {
             return;
         }
         const tramiteProfessionista = selectMod?.value === 'true';
+        const inviate = new Set(scelte);
         this.invioInCorso = true;
+        this.bloccaModulo(true);
         if (submitBtn) submitBtn.disabled = true;
         mostraEsito(esitoForm, scelte.length === 1 ? 'Salvataggio della misura in corso…' : `Salvataggio di ${scelte.length} misure in corso…`);
         try {
@@ -279,7 +290,8 @@ class OffertaOpt {
                 ? `${risolviEtichettaMisura(scelte[0], this.mappaMisure).titolo} aggiunta all’offerta (${descrizioneModalita(tramiteProfessionista)}).`
                 : `${scelte.length} misure aggiunte all’offerta (${descrizioneModalita(tramiteProfessionista)}).`;
             mostraEsito(esitoForm, conferma);
-            for (const casella of this.caselleLibere()) casella.checked = false;
+            // Si tolgono soltanto le spunte salvate: dopo la rilettura quelle misure sono già nell'offerta.
+            for (const casella of this.caselleLibere().filter(c => inviate.has(c.value))) casella.checked = false;
             await this.carica({ preservaMessaggio: conferma });
         } catch (causa) {
             mostraEsito(esitoForm, causa?.message || 'Impossibile salvare l’offerta.', {
@@ -295,6 +307,7 @@ class OffertaOpt {
             }
         } finally {
             this.invioInCorso = false;
+            this.bloccaModulo(false);
             this.aggiornaScelte();
         }
     }
