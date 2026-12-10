@@ -34,14 +34,11 @@ Dopo la pubblicazione umana dei file nel branch di destinazione:
    la risoluzione delle conversazioni prima del merge.
 6. Impedire force push e cancellazione dei branch protetti; controllare che
    bypass di amministratori, app o ruoli non aggirino la review richiesta.
-7. Dopo la prima esecuzione dei workflow, selezionare come controlli richiesti
-   quelli che partono su ogni PR: **Markdown e link locali**, **Build e test
-   Java**, **Test JavaScript**, **Vulnerabilità delle dipendenze introdotte**,
-   **Vulnerabilità nel grafo Maven risolto** e le analisi **CodeQL**,
-   verificando i nomi effettivamente mostrati da GitHub.
-   Non rendere obbligatori i workflow filtrati per percorso (Controllo Javadoc,
-   Avvio Docker, Verifica diagrammi): sulle PR che non li avviano il controllo
-   resterebbe in attesa.
+7. Non selezionare controlli di stato obbligatori: per scelta del team nessun
+   workflow blocca il merge su `main`. Chi approva una PR ne guarda l'esito
+   (in particolare **Build e test Java**, **Test JavaScript**, le due
+   **Vulnerabilità** di Revisione dipendenze e **CodeQL**) e non integra con
+   controlli falliti senza averne chiarito il motivo nella conversazione.
 
 Una delle due approvazioni è sufficiente: `CODEOWNERS` non richiede che
 approvino entrambi. Non limita chi può creare modifiche o proporre PR. La regola
@@ -52,8 +49,7 @@ GitHub di scrittura per percorso.
 
 Riferimento: [code owner e protezioni](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
-Il merge si esegue manualmente dopo le approvazioni e i controlli richiesti
-dal ruleset.
+Il merge si esegue manualmente dopo le approvazioni richieste dal ruleset.
 
 ## Issue e Project
 
@@ -161,7 +157,24 @@ La [configurazione Dependabot](dependabot.yml) copre GitHub Actions, Maven,
 Docker e Docker Compose, con limite delle PR di versione pari a zero. Gli
 aggiornamenti e i commit restano umani. Abilitare **Dependabot alerts**, ma
 lasciare disattivate le PR automatiche di **Dependabot security updates** se si
-mantiene questa policy.
+mantiene questa policy. Per Maven quegli alert vedono comunque solo le
+dipendenze dirette dichiarate nel `pom.xml`.
+
+[Vulnerabilità di main](workflows/vulnerabilita-main.yml) copre ciò che i
+controlli sulle PR non vedono: un advisory pubblicato dopo il merge su una
+libreria o un'immagine già presenti in `main`. Parte ogni lunedì mattina, a
+ogni push su `main` che cambia i `pom.xml`, i `Dockerfile` o i file Compose,
+e a mano da Actions. Genera gli SBOM completi dei due progetti Maven con lo
+stesso plugin CycloneDX, costruisce le immagini di PICUS e del servizio di
+stato senza pubblicarle, scarica le immagini esterne dei file Compose
+(PostgreSQL e Mailpit, lette da `docker compose config`) e le analizza con la
+stessa immagine di OSV-Scanner. I risultati diventano alert in **Security →
+Code scanning**, una categoria `osv-maven` e una `osv-immagine-<nome>` per
+immagine; un alert si chiude da solo alla prima esecuzione che non trova più
+la vulnerabilità. Il workflow non apre PR e non è un controllo da rendere
+obbligatorio. I code owner rivedono gli alert aperti ogni lunedì, dopo
+l'esecuzione programmata: aggiornano la dipendenza o il digest con un commit
+umano, oppure chiudono l'alert spiegando perché non si applica.
 
 [Revisione dipendenze](workflows/dependency-review.yml) ha due controlli. Il
 primo, **Vulnerabilità delle dipendenze introdotte**, confronta il dependency
