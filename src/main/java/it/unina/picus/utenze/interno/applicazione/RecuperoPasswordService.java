@@ -163,7 +163,7 @@ public class RecuperoPasswordService {
     private void sostituisciPassword(String tokenInChiaro, String nuovaPassword, String hash) {
         var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isAttivo,
                 rifiuto -> new LinkRecuperoNonValidoException());
-        PoliticaPassword.verifica(nuovaPassword);
+        PoliticaPassword.verifica(nuovaPassword, link.account().getEmail(), link.account().getNome());
 
         // Link consumato e nuova password nella stessa transazione; poi si chiudono gli altri link aperti
         ConsumoTokenMonouso.consuma(link, tokens);

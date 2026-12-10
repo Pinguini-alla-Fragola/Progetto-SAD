@@ -204,6 +204,8 @@ public class AttivazioneUtenzaService {
         transazione.executeWithoutResult(stato -> {
             var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
                     AttivazioneUtenzaService::linkNonValido);
+            // Le parole del contesto sono dell'account: si controllano quando il link dice quale è.
+            PoliticaPassword.verifica(nuovaPassword, link.account().getEmail(), link.account().getNome());
             ConsumoTokenMonouso.consuma(link, tokens);
             link.account().attivaConPassword(hash);
             accounts.saveAndFlush(link.account());
