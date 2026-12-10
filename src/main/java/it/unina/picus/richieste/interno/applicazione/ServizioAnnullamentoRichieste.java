@@ -96,21 +96,22 @@ public class ServizioAnnullamentoRichieste {
      * @param attore identità verificata dalla sessione
      * @param richiestaId identificativo della richiesta
      * @param motivo motivo facoltativo da Creata, ignorato in caso di ripetizione autorizzata
-     * @param statoVisto stato visto da chi annulla; {@code null} se il client non lo indica
+     * @param statiVisti stati in cui chi annulla ammette il comando; vuoto se nessuno, {@code null} se il client non
+     *                   pone precondizioni
      * @return sintesi della richiesta Annullata
      * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, senza essere già Annullata
      * @see #annullaRichiesta(IdentitaAutenticata, UUID, String)
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo,
-            StatoRichiesta statoVisto) {
+            Set<StatoRichiesta> statiVisti) {
         var richiesta = richieste.cercaPerAggiornamento(richiestaId)
             .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         var soggetti = richiesta.soggetti();
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);
         // La ripetizione dopo un annullamento riuscito risponde con l'esito, qualunque stato avesse visto.
         if (richiesta.stato() != StatoRichiesta.ANNULLATA) {
-            richiesta.verificaStatoVisto(statoVisto);
+            richiesta.verificaStatoVisto(statiVisti);
         }
 
         var annullata = richiesta.annulla(motivo);

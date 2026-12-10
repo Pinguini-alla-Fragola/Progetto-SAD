@@ -133,6 +133,6 @@ public class CoordinamentoRichiesteController {
     public RichiestaSintesi rifiuta(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo,
             @RequestHeader(name = StatoVistoHttp.INTESTAZIONE, required = false) String statoVisto) {
-        return coordinamento.rifiutaRichiesta(attore, id, VersioneVista.stato(StatoVistoHttp.di(statoVisto)));
+        return coordinamento.rifiutaRichiesta(attore, id, VersioneVista.stati(StatoVistoHttp.di(statoVisto)));
     }
 }

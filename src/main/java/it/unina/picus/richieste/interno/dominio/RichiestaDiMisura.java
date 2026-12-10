@@ -13,6 +13,7 @@ import it.unina.picus.richieste.api.PraticaCambiataException;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -189,13 +190,14 @@ public record RichiestaDiMisura(
     }
 
     /**
-     * Verifica che la pratica sia ancora nello stato visto da chi ha avviato il comando.
+     * Verifica che la pratica sia ancora in uno degli stati visti da chi ha avviato il comando.
      *
-     * @param statoVisto stato visto; {@code null} se il client non lo indica
+     * @param statiVisti stati in cui il comando è ammesso; vuoto se nessuno lo è, {@code null} se il client non pone
+     *                   precondizioni
      * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura
      */
-    public void verificaStatoVisto(StatoRichiesta statoVisto) {
-        if (statoVisto != null && statoVisto != stato) {
+    public void verificaStatoVisto(Set<StatoRichiesta> statiVisti) {
+        if (statiVisti != null && !statiVisti.contains(stato)) {
             throw new PraticaCambiataException();
         }
     }

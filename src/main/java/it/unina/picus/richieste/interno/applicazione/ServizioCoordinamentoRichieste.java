@@ -202,7 +202,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             DettagliAccordo accordo, VersioneVista vista) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
         var richiesta = blocca(richiestaId);
-        richiesta.verificaStatoVisto(vista.stato());
+        richiesta.verificaStatoVisto(vista.stati());
         // Le proposte si leggono sotto il lock della pratica, che ogni proposta e ogni assenso prendono.
         if (vista.revisioneProposte() != null && vista.revisioneProposte()
                 != new TrattativaAppuntamento(richiestaId, proposte.elenco(richiestaId)).revisione()) {
@@ -250,7 +250,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId, VersioneVista vista) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RIFIUTA, attore);
         var richiesta = blocca(richiestaId);
-        richiesta.verificaStatoVisto(vista.stato());
+        richiesta.verificaStatoVisto(vista.stati());
         var rifiutata = richiesta.rifiuta(ricerca(richiesta));
         salva(attore, richiesta, rifiutata);
         var sintesi = proiezioni.sintesi(rifiutata);
