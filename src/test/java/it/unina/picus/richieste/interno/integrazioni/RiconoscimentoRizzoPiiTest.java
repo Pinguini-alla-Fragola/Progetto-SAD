@@ -10,6 +10,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
@@ -52,6 +54,8 @@ class RiconoscimentoRizzoPiiTest {
     private final AtomicReference<String> ricevuto = new AtomicReference<>();
     private final AtomicReference<Risposta> risposta = new AtomicReference<>(new Risposta(200, RISPOSTA));
     private final AtomicReference<Risposta> salute = new AtomicReference<>(new Risposta(200, "{\"status\":\"ok\"}"));
+    /** Libera le risposte lente: il test non aspetta la loro fine, che interessa solo al servizio di prova. */
+    private final CountDownLatch rilascio = new CountDownLatch(1);
     private HttpServer server;
 
     /** Risposta del servizio di prova; senza lunghezza il corpo è inviato a blocchi. */
@@ -71,6 +75,12 @@ class RiconoscimentoRizzoPiiTest {
 
     @AfterEach
     void ferma() {
+        fermaServer();
+    }
+
+    /** Ferma il servizio senza aspettare le risposte lente ancora in corso, che girano sul thread del server. */
+    private void fermaServer() {
+        rilascio.countDown();
         server.stop(0);
     }
 
@@ -79,9 +89,11 @@ class RiconoscimentoRizzoPiiTest {
         invia(scambio, risposta.get());
     }
 
-    private static void invia(HttpExchange scambio, Risposta attesa) throws IOException {
+    private void invia(HttpExchange scambio, Risposta attesa) throws IOException {
         try {
-            Thread.sleep(attesa.attesaMillis());
+            if (attesa.attesaMillis() > 0) {
+                rilascio.await(attesa.attesaMillis(), TimeUnit.MILLISECONDS);
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -173,7 +185,7 @@ class RiconoscimentoRizzoPiiTest {
     @DisplayName("Servizio spento: invio rifiutato")
     void spento(CapturedOutput log) {
         var client = client();
-        server.stop(0);
+        fermaServer();
 
         assertThatThrownBy(() -> client.scomponi(DESCRIZIONE)).isInstanceOf(OscuramentoNonDisponibileException.class);
         assertThat(log.getAll()).contains("servizio non raggiungibile").doesNotContain("Mario");
@@ -227,7 +239,7 @@ class RiconoscimentoRizzoPiiTest {
         assertThat(log.getAll()).contains("non disponibile: nessuna risposta entro 300 ms");
 
         var spento = client();
-        server.stop(0);
+        fermaServer();
         assertThat(spento.disponibile()).isFalse();
         assertThat(log.getAll()).contains("non disponibile: servizio non raggiungibile");
     }

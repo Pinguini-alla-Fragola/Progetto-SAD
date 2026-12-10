@@ -63,7 +63,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
 
     /** Timeout del servizio nei test: basso, così il caso del modello lento dura poco. */
-    private static final String TIMEOUT = "PT1S";
+    private static final String TIMEOUT = "PT0.5S";
     private static final String MESSAGGIO_RIPROVA =
             "Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto";
 
@@ -142,7 +142,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
         }
         try (scambio) {
             if (comportamento == Comportamento.LENTO) {
-                Thread.sleep(3_000);
+                Thread.sleep(1_500);
             }
             scambio.sendResponseHeaders(STATO.get(), corpo.length);
             scambio.getResponseBody().write(corpo);
@@ -358,7 +358,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
     /** Guasti del servizio di oscuramento, con il motivo atteso nel log. */
     enum Guasto {
         ERRORE_HTTP("risposta HTTP 500"),
-        TIMEOUT("nessuna risposta entro 1000 ms"),
+        TIMEOUT("nessuna risposta entro 500 ms"),
         CONNESSIONE_INTERROTTA("servizio non raggiungibile"),
         RISPOSTA_NON_JSON("risposta non leggibile"),
         RISPOSTA_INCOERENTE("risposta incoerente con il testo inviato"),
