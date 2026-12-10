@@ -6,9 +6,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const RADICE = new URL('../../main/resources/', import.meta.url).pathname;
+const RADICE = fileURLToPath(new URL('../../main/resources/', import.meta.url));
 const CODICE = fs.readFileSync(path.join(RADICE, 'static/js/ricarica-versione.js'), 'utf8');
 
 class ScriptFinto {
