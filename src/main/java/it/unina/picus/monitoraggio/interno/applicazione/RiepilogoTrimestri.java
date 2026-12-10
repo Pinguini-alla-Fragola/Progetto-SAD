@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanzamento;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.shared.Pagina;
@@ -94,7 +94,7 @@ public class RiepilogoTrimestri {
             String testo, Paginazione pagina) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
         calendario.concluso(trimestre);
-        Map<UUID, Scheda> schede = archivio.schedeDelTrimestre(trimestre, tipo).stream()
+        Map<UUID, SchedaInElenco> schede = archivio.inElencoDelTrimestre(trimestre, tipo).stream()
                 .collect(Collectors.toMap(scheda -> scheda.sintesi().autoreId(), Function.identity()));
         Set<UUID> attesi = attivi(tipo);
         attesi.addAll(schede.keySet());
@@ -128,7 +128,7 @@ public class RiepilogoTrimestri {
                 .collect(Collectors.toCollection(HashSet::new));
     }
 
-    private static Invio invio(UUID accountId, Nominativo nominativo, Scheda scheda) {
+    private static Invio invio(UUID accountId, Nominativo nominativo, SchedaInElenco scheda) {
         return nominativo == null ? Invio.di(accountId, SENZA_NOME, null, false, scheda)
                 : Invio.di(accountId, nominativo.nome(), nominativo.riferimento(), nominativo.omonimo(), scheda);
     }

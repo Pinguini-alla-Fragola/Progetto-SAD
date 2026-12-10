@@ -23,6 +23,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
@@ -30,6 +31,7 @@ import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
 import it.unina.picus.shared.MappaCompleta;
 import it.unina.picus.shared.Paginazione;
@@ -172,6 +174,19 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
                         + " and s.tipo = :tipo order by s.inviataIl, s.id", SchedaJpa.class), trimestre)
                 .setParameter("tipo", tipo)
                 .getResultList().stream().map(SchedaJpa::aScheda).toList();
+    }
+
+    @Override
+    public List<SchedaInElenco> inElencoDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
+        return trimestre(entita.createQuery("select s.id, s.autoreId, s.inviataIl, s.numeroVersione, s.rettificataIl,"
+                        + " s.tipologiaOperatore from SchedaJpa s" + DEL_TRIMESTRE + " and s.tipo = :tipo",
+                        Object[].class), trimestre)
+                .setParameter("tipo", tipo)
+                .getResultList().stream()
+                .map(riga -> new SchedaInElenco(new SchedaSintesi((UUID) riga[0], (UUID) riga[1], tipo, trimestre,
+                        (Instant) riga[2], new VersioneScheda((Integer) riga[3], (Instant) riga[4])),
+                        (TipologiaOperatore) riga[5]))
+                .toList();
     }
 
     @Override

@@ -91,6 +91,13 @@ public interface ArchivioSchede {
 
     /**
      * @param trimestre trimestre rendicontato
+     * @param tipo tipo di scheda
+     * @return schede del trimestre di quel tipo, senza i loro numeri: bastano all'elenco degli invii
+     */
+    List<SchedaInElenco> inElencoDelTrimestre(Trimestre trimestre, TipoScheda tipo);
+
+    /**
+     * @param trimestre trimestre rendicontato
      * @return somme delle schede in vigore, per tipo e per figura professionale
      */
     TotaliTrimestre totali(Trimestre trimestre);
