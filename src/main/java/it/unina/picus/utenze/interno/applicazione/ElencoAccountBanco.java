@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
@@ -21,27 +22,33 @@ public interface ElencoAccountBanco {
     /**
      * Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.
      *
+     * @param attore identità ricavata dal server: solo il Banco legge l'elenco
      * @param ricerca testo, ruolo, stato e pagina
      * @return pagina degli account, eventualmente vuota
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    Pagina<AccountAmministrativo> cerca(RicercaAccount ricerca);
+    Pagina<AccountAmministrativo> cerca(IdentitaAutenticata attore, RicercaAccount ricerca);
 
     /**
      * Conta gli account di OPT e operatori per stato, senza filtri.
      *
+     * @param attore identità ricavata dal server: solo il Banco legge i conteggi
      * @return numero di account per ogni stato, zero compreso
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    Map<StatoUtenza, Long> contaPerStato();
+    Map<StatoUtenza, Long> contaPerStato(IdentitaAutenticata attore);
 
     /**
      * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li mostra il pannello
      * dell'account. Per un operatore revocato valgono solo finché dura la conservazione (#42).
      *
+     * @param attore identità ricavata dal server: solo il Banco legge i comuni
      * @param accountIds account della pagina mostrata
      * @return nomi dei comuni per account, in ordine alfabetico, senza voci per chi non ne ha indicati o è revocato
      *         oltre la conservazione
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    Map<UUID, List<String>> altriComuni(Set<UUID> accountIds);
+    Map<UUID, List<String>> altriComuni(IdentitaAutenticata attore, Set<UUID> accountIds);
 
     /**
      * Ricerca nell'elenco degli account.

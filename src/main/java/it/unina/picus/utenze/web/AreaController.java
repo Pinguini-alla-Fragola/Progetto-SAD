@@ -86,7 +86,7 @@ class AreaController {
             modello.addAttribute("comuni", comuni);
             modello.addAttribute("nomiComuni", comuni.stream()
                     .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));
-            aggiungiElencoAccount(modello, RicercaAccount.PRIMA_PAGINA);
+            aggiungiElencoAccount(identita, modello, RicercaAccount.PRIMA_PAGINA);
             modello.addAttribute("optElenco", amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT));
             modello.addAttribute("sbloccoImpostazioni", sbloccoImpostazioni.stato(richiesta));
         } else if (identita.ruolo() == RuoloUtente.OPT) {
@@ -108,10 +108,10 @@ class AreaController {
      * gli account; un parametro non ammesso riceve {@code 400} sul suo campo.
      */
     @GetMapping("/banco/dashboard/account")
-    String elencoAccount(Model modello, @RequestParam(required = false) String testo,
+    String elencoAccount(IdentitaAutenticata identita, Model modello, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String ruolo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-        var elenco = aggiungiElencoAccount(modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));
+        var elenco = aggiungiElencoAccount(identita, modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));
         var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         modello.addAttribute("nomiComuni", catalogo.nomiComuni(codici));
@@ -124,17 +124,18 @@ class AreaController {
     }
 
     /** Una pagina di account con i dati per i controlli di pagina e i conteggi per stato di tutti gli account. */
-    private List<AccountAmministrativo> aggiungiElencoAccount(Model modello, RicercaAccount ricerca) {
-        Pagina<AccountAmministrativo> pagina = elencoAccount.cerca(ricerca);
+    private List<AccountAmministrativo> aggiungiElencoAccount(IdentitaAutenticata identita, Model modello,
+            RicercaAccount ricerca) {
+        Pagina<AccountAmministrativo> pagina = elencoAccount.cerca(identita, ricerca);
         Map<String, Long> perStato = new LinkedHashMap<>();
-        elencoAccount.contaPerStato().forEach((stato, numero) -> perStato.put(stato.name(), numero));
+        elencoAccount.contaPerStato(identita).forEach((stato, numero) -> perStato.put(stato.name(), numero));
         modello.addAttribute("accountElenco", pagina.elementi());
         modello.addAttribute("paginaAccount", pagina);
         modello.addAttribute("accountPerStato", perStato);
         // Nel dato della riga i nomi sono separati da «|», che non compare nei nomi dei comuni.
         var operatori = pagina.elementi().stream().filter(account -> account.ruolo() == RuoloUtente.OPERATORE)
                 .map(AccountAmministrativo::id).collect(Collectors.toSet());
-        modello.addAttribute("altriComuniAccount", elencoAccount.altriComuni(operatori).entrySet().stream()
+        modello.addAttribute("altriComuniAccount", elencoAccount.altriComuni(identita, operatori).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, voce -> String.join("|", voce.getValue()))));
         return pagina.elementi();
     }

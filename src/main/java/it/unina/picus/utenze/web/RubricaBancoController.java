@@ -24,7 +24,6 @@ import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
-import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
  * Espone al Banco l'elenco aggiornato di OPT o Operatori senza ricaricare la pagina,
@@ -60,7 +59,6 @@ class RubricaBancoController {
     public Pagina<VoceRubricaJson> elenca(IdentitaAutenticata attore, @RequestParam String ruolo,
             @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-        RegoleAccessoUtenze.verificaBanco(attore);
         RuoloUtente target = switch (ruolo.strip().toUpperCase(Locale.ROOT)) {
             case "OPT" -> RuoloUtente.OPT;
             case "OPERATORE" -> RuoloUtente.OPERATORE;
@@ -71,7 +69,7 @@ class RubricaBancoController {
         StatoUtenza filtroStato = parametri.scelta("stato", stato, ParametriAccount.STATI);
         Paginazione paginazione = parametri.paginazione(pagina, dimensione);
         parametri.verifica();
-        return elenco.cerca(new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);
+        return elenco.cerca(attore, new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)
