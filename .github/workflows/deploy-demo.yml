@@ -90,7 +90,7 @@ jobs:
       - name: Verifica gateway e script di rilascio
         run: |
           python3 -m venv "$RUNNER_TEMP/picus-python"
-          "$RUNNER_TEMP/picus-python/bin/python" -m pip install 'bcrypt==5.0.0'
+          "$RUNNER_TEMP/picus-python/bin/python" -m pip install --require-hashes -r .github/requisiti-collaudo-demo.txt
           "$RUNNER_TEMP/picus-python/bin/python" -m unittest discover -s scripts/demo/invites -p 'test_gateway.py'
           python3 -m py_compile scripts/demo/vps/deploy.py
           sh -n scripts/demo/vps/deploy-ssh
