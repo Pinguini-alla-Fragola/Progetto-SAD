@@ -16,9 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -27,7 +25,7 @@ import it.unina.picus.aggiornamenti.interno.applicazione.Canale;
 import it.unina.picus.aggiornamenti.interno.applicazione.Connessione;
 import it.unina.picus.aggiornamenti.interno.applicazione.RegistroConnessioni;
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
 
 /**
  * Apertura del flusso {@code GET /api/eventi} su Tomcat reale (#440). Gli eventi partono dai thread degli invii,
@@ -37,10 +35,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * server, come farebbe il registro: altrimenti lo spegnimento ordinato di Tomcat li aspetterebbe.
  */
 @DisplayName("#440 Apertura del flusso: le intestazioni partono dal thread della richiesta")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.servlet.session.cookie.secure=false"
-})
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 class AperturaFlussoTomcatTest {
 
     private static final String PASSWORD = "prova-" + UUID.randomUUID();

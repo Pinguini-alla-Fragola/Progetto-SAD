@@ -13,27 +13,28 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManagerFactory;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ContatoreQuery;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
  * Le letture in blocco usate dagli avvisi applicano a ogni elemento le stesse regole di accesso della lettura
  * singola e non fanno una query per elemento.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
  */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@AutoConfigureMockMvc
-@Import(PostgresqlDiProva.class)
+@IntegrazionePostgresql
 @Transactional
 class ConsultazioneInBloccoTest {
     @Autowired MockMvc mvc;
@@ -46,9 +47,15 @@ class ConsultazioneInBloccoTest {
 
     @BeforeEach
     void dati() {
+        ContatoreQuery.accendi(entityManagerFactory);
         titolare = opt("OPT titolare");
         altraOpt = opt("Altra OPT");
         erogatore = opt("OPT erogatrice");
+    }
+
+    @AfterEach
+    void spegniStatistiche() {
+        ContatoreQuery.spegni(entityManagerFactory);
     }
 
     @Test

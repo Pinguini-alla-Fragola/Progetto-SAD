@@ -13,9 +13,6 @@ import static it.unina.picus.utenze.web.OperatoriDiProva.impronta;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,14 +34,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
@@ -94,8 +90,8 @@ class ServizioCreazioneOperatoriTest {
     @Autowired
     private TransactionTemplate transazioni;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private DatiSintetici dati;
     private OperatoriDiProva operatori;
@@ -263,7 +259,7 @@ class ServizioCreazioneOperatoriTest {
 
             assertThat(operatori.conta("select count(*) from utenze_account")).isEqualTo(account);
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).isEmpty();
         }
     }
 

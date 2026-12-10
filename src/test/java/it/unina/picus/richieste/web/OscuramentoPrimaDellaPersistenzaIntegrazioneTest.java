@@ -8,23 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,36 +23,34 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 
+import it.unina.picus.richieste.web.RizzoPiiDiProva.Comportamento;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
  * Collaudo della #315 per la User Story #257: la descrizione di una richiesta viene oscurata prima di essere salvata.
  *
- * <p>Invio via HTTP, PostgreSQL 17 in Docker e servizio RizzoPII simulato sulla rete locale, così ogni risposta del
+ * <p>Invio via HTTP, PostgreSQL 17 in Docker e servizio RizzoPII simulato sulla rete locale ({@link RizzoPiiDiProva},
+ * lo stesso di {@link InvioConOscuramentoPostgresTest}, con cui condivide il contesto), così ogni risposta del
  * modello (anche quelle in errore o in ritardo) è sotto controllo del test. Tutti i dati sono sintetici. Oltre alla
  * tabella delle richieste, i controlli di mancata persistenza scorrono ogni colonna di testo dello schema: il testo
  * originale non deve finire in nessuna tabella, né nelle risposte HTTP, né nei log.</p>
  */
 @IntegrazionePostgresql
+@Import(RizzoPiiDiProva.Configurazione.class)
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("Oscuramento della descrizione prima della persistenza (#315, US #257)")
 class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
 
-    /** Timeout del servizio nei test: basso, così il caso del modello lento dura poco. */
-    private static final String TIMEOUT = "PT1S";
     private static final String MESSAGGIO_RIPROVA =
             "Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto";
 
@@ -71,15 +58,6 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
     private static final Descrizione ESEMPIO_STORIA = descrizione(
             "La misura serve a ", new Dato("FULLNAME", "[FULLNAME_1]", "Mario Rossi"), " per il trasporto");
     private static final String ESEMPIO_STORIA_OSCURATO = "La misura serve a [Persona 1] per il trasporto";
-
-    /** {@code 127.0.0.1} senza risoluzione dei nomi: il loopback scelto dalla JVM potrebbe essere {@code ::1}. */
-    private static final InetAddress LOOPBACK_IPV4 = loopbackIpv4();
-    private static final AtomicReference<Comportamento> COMPORTAMENTO = new AtomicReference<>(Comportamento.RISPONDE);
-    private static final AtomicInteger STATO = new AtomicInteger(200);
-    private static final AtomicReference<String> CORPO = new AtomicReference<>();
-    private static final List<String> RICEVUTI = new CopyOnWriteArrayList<>();
-    private static final ExecutorService ESECUTORE = Executors.newCachedThreadPool();
-    private static final HttpServer SERVIZIO = avviaServizio();
 
     @Autowired
     private MockMvc mvc;
@@ -92,86 +70,9 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
     private UUID altraOpt;
     private UUID banco;
 
-    /** Come risponde il servizio simulato a {@code POST /analyze}. */
-    private enum Comportamento {
-        /** Risponde subito con {@link #STATO} e {@link #CORPO}. */
-        RISPONDE,
-        /** Risponde dopo il timeout configurato. */
-        LENTO,
-        /** Dichiara un corpo più lungo di quello che invia e chiude la connessione. */
-        INTERROTTO
-    }
-
-    private static InetAddress loopbackIpv4() {
-        try {
-            return InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
-        } catch (UnknownHostException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static HttpServer avviaServizio() {
-        try {
-            // Bind e URL sullo stesso indirizzo IPv4 esplicito, anche con java.net.preferIPv6Addresses=true.
-            HttpServer server = HttpServer.create(new InetSocketAddress(LOOPBACK_IPV4, 0), 0);
-            // Più thread: una risposta lenta non deve bloccare le chiamate dei test successivi.
-            server.setExecutor(ESECUTORE);
-            server.createContext("/analyze", OscuramentoPrimaDellaPersistenzaIntegrazioneTest::rispondi);
-            server.createContext("/health", scambio -> {
-                scambio.sendResponseHeaders(200, -1);
-                scambio.close();
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static void rispondi(HttpExchange scambio) throws IOException {
-        RICEVUTI.add(new String(scambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-        byte[] corpo = CORPO.get().getBytes(StandardCharsets.UTF_8);
-        scambio.getResponseHeaders().add("Content-Type", "application/json");
-        Comportamento comportamento = COMPORTAMENTO.get();
-        if (comportamento == Comportamento.INTERROTTO) {
-            // Metà risposta, poi un errore: il server HTTP del JDK chiude la connessione e il corpo resta incompleto.
-            scambio.sendResponseHeaders(200, corpo.length + 1_000L);
-            scambio.getResponseBody().write(corpo, 0, Math.min(5, corpo.length));
-            scambio.getResponseBody().flush();
-            throw new IOException("connessione interrotta dal servizio simulato");
-        }
-        try (scambio) {
-            if (comportamento == Comportamento.LENTO) {
-                Thread.sleep(3_000);
-            }
-            scambio.sendResponseHeaders(STATO.get(), corpo.length);
-            scambio.getResponseBody().write(corpo);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (IOException e) {
-            // Atteso con LENTO: il client ha già rinunciato e chiuso la connessione.
-        }
-    }
-
-    @DynamicPropertySource
-    static void servizioDiProva(DynamicPropertyRegistry proprieta) {
-        proprieta.add("picus.oscuramento.url",
-                () -> "http://" + LOOPBACK_IPV4.getHostAddress() + ":" + SERVIZIO.getAddress().getPort());
-        proprieta.add("picus.oscuramento.timeout", () -> TIMEOUT);
-    }
-
-    @AfterAll
-    static void fermaServizio() {
-        SERVIZIO.stop(0);
-        ESECUTORE.shutdownNow();
-    }
-
     @BeforeEach
     void prepara() {
-        COMPORTAMENTO.set(Comportamento.RISPONDE);
-        STATO.set(200);
-        CORPO.set(ESEMPIO_STORIA.risposta());
-        RICEVUTI.clear();
+        RizzoPiiDiProva.azzera(ESEMPIO_STORIA.risposta());
         jdbc.update("""
                 update richieste_impostazioni_privacy
                 set oscuramento_attivo = true, versione_record = 0, aggiornata_il = null, aggiornata_da = null
@@ -200,8 +101,8 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
                     .andExpect(jsonPath("$.description").value(ESEMPIO_STORIA_OSCURATO));
             assertThat(pagina(id, lettore)).contains(ESEMPIO_STORIA_OSCURATO).doesNotContain("Mario Rossi");
         }
-        assertThat(RICEVUTI).hasSize(1);
-        assertThat(RICEVUTI.getFirst()).contains("\"text\":\"" + ESEMPIO_STORIA.testo() + "\"")
+        assertThat(RizzoPiiDiProva.ricevuti()).hasSize(1);
+        assertThat(RizzoPiiDiProva.ricevuti().getFirst()).contains("\"text\":\"" + ESEMPIO_STORIA.testo() + "\"")
                 .contains("\"include_mapping\":false");
         assertNessunaTraccia(log, "Mario Rossi");
     }
@@ -217,7 +118,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
                 ". Contatti: ", new Dato("EMAIL", "[EMAIL_1]", "anna.bianchi@example.com"),
                 ", utente ", new Dato("USERNAME", "[USERNAME_1]", "abianchi82"),
                 ". Richiamare ", new Dato("FULLNAME", "[FULLNAME_1]", "Mario Rossi"), " dopo le 15.");
-        CORPO.set(descrizione.risposta());
+        RizzoPiiDiProva.corpo(descrizione.risposta());
 
         UUID id = inviaConSuccesso(descrizione.testo());
 
@@ -228,7 +129,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
         mvc.perform(get("/api/richieste/{id}", id).with(lettore(banco, "BANCO")))
                 .andExpect(jsonPath("$.description").value(attesa));
         // Età, civico, comune e orario restano: danno al Banco il contesto. È il servizio a lasciarli in chiaro.
-        assertThat(RICEVUTI.getFirst()).contains("\"exclude_tags\"", "\"AGE\"", "\"BUILDINGNUM\"", "\"CITY\"",
+        assertThat(RizzoPiiDiProva.ricevuti().getFirst()).contains("\"exclude_tags\"", "\"AGE\"", "\"BUILDINGNUM\"", "\"CITY\"",
                 "\"TIME\"");
         assertNessunaTraccia(log, "Mario Rossi", "RSSMRA85H12F205Y", "via Toledo", "Anna Bianchi",
                 "anna.bianchi@example.com", "abianchi82");
@@ -239,7 +140,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
     void formatiSostituitiAncheSeIlModelloNonLiRiconosce(CapturedOutput log) throws Exception {
         String testo = "Ricontattare al 333 1234567 oppure a famiglia.esposito@example.com; "
                 + "codice fiscale SPSGNN80A01F839X.";
-        CORPO.set(descrizione(testo).risposta());
+        RizzoPiiDiProva.corpo(descrizione(testo).risposta());
 
         UUID id = inviaConSuccesso(testo);
 
@@ -252,11 +153,11 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
     @DisplayName("Nessun dato personale rilevato: la descrizione si salva e si mostra invariata")
     void descrizioneSenzaDatiPersonali() throws Exception {
         String testo = "Serve il trasporto settimanale per una visita in ospedale a Napoli, in mattinata.";
-        CORPO.set(descrizione(testo).risposta());
+        RizzoPiiDiProva.corpo(descrizione(testo).risposta());
 
         UUID id = inviaConSuccesso(testo);
 
-        assertThat(RICEVUTI).hasSize(1);
+        assertThat(RizzoPiiDiProva.ricevuti()).hasSize(1);
         assertThat(descrizioneSalvata(id)).isEqualTo(testo);
         mvc.perform(get("/api/richieste/{id}", id).with(lettore(titolare, "OPT")))
                 .andExpect(jsonPath("$.description").value(testo));
@@ -272,7 +173,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
             inviate.add(UUID.fromString(JsonPath.read(corpo, "$.id")));
         }
 
-        assertThat(RICEVUTI).isEmpty();
+        assertThat(RizzoPiiDiProva.ricevuti()).isEmpty();
         for (UUID id : inviate) {
             assertThat(descrizioneSalvata(id)).isNull();
             mvc.perform(get("/api/richieste/{id}", id).with(lettore(titolare, "OPT")))
@@ -373,16 +274,16 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
         void applica() {
             switch (this) {
                 case ERRORE_HTTP -> {
-                    STATO.set(500);
-                    CORPO.set("{\"error\":\"internal\"}");
+                    RizzoPiiDiProva.stato(500);
+                    RizzoPiiDiProva.corpo("{\"error\":\"internal\"}");
                 }
-                case TIMEOUT -> COMPORTAMENTO.set(Comportamento.LENTO);
-                case CONNESSIONE_INTERROTTA -> COMPORTAMENTO.set(Comportamento.INTERROTTO);
-                case RISPOSTA_NON_JSON -> CORPO.set("<html>errore</html>");
-                case RISPOSTA_INCOERENTE -> CORPO.set(
+                case TIMEOUT -> RizzoPiiDiProva.comportamento(Comportamento.LENTO);
+                case CONNESSIONE_INTERROTTA -> RizzoPiiDiProva.comportamento(Comportamento.INTERROTTO);
+                case RISPOSTA_NON_JSON -> RizzoPiiDiProva.corpo("<html>errore</html>");
+                case RISPOSTA_INCOERENTE -> RizzoPiiDiProva.corpo(
                         "{\"segments\":[{\"t\":\"Un altro testo \"},"
                         + "{\"label\":\"FULLNAME\",\"ph\":\"[FULLNAME_1]\"}]}");
-                case RISPOSTA_SENZA_SEGMENTI -> CORPO.set("{\"segments\":[],\"mapping\":{}}");
+                case RISPOSTA_SENZA_SEGMENTI -> RizzoPiiDiProva.corpo("{\"segments\":[],\"mapping\":{}}");
             }
         }
     }
@@ -394,7 +295,7 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
         var descrizione = descrizione(
                 "Trasporto per ", new Dato("FULLNAME", "[FULLNAME_1]", "Gennaro Esposito"),
                 ", codice fiscale ", new Dato("CF", "[CF_1]", "SPSGNR70A01F839K"), ", tel. 081 7654321");
-        CORPO.set(descrizione.risposta());
+        RizzoPiiDiProva.corpo(descrizione.risposta());
         guasto.applica();
         int richiestePrima = righe();
 
@@ -412,9 +313,9 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
 
         // Il messaggio permette di riprovare: tornato il servizio, un nuovo invio va a buon fine e salva il testo
         // oscurato.
-        COMPORTAMENTO.set(Comportamento.RISPONDE);
-        STATO.set(200);
-        CORPO.set(descrizione.risposta());
+        RizzoPiiDiProva.comportamento(Comportamento.RISPONDE);
+        RizzoPiiDiProva.stato(200);
+        RizzoPiiDiProva.corpo(descrizione.risposta());
         UUID id = inviaConSuccesso(descrizione.testo());
         assertThat(descrizioneSalvata(id))
                 .isEqualTo("Trasporto per [Persona 1], codice fiscale [Codice fiscale 1], tel. [Telefono 1]");

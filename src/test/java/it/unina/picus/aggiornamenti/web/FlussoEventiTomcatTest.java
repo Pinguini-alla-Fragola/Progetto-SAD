@@ -11,18 +11,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
 
 /**
  * Il flusso {@code GET /api/eventi} su Tomcat reale (#440, #439): intestazioni per i proxy, primo evento
@@ -30,11 +28,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * chiusura all'uscita e alla revoca con riconnessione respinta. Il battito qui è di un secondo.
  */
 @DisplayName("#440 Flusso degli aggiornamenti su Tomcat reale")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.servlet.session.cookie.secure=false",
-        "picus.aggiornamenti.battito=PT1S"
-})
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 @ExtendWith(OutputCaptureExtension.class)
 class FlussoEventiTomcatTest {
 

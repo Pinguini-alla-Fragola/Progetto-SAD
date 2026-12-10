@@ -123,7 +123,7 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
 
         assertTrova(aurora, "?filtro=appuntamento-perso", confermata);
         String avviso = idAvviso(aurora, confermata);
-        come(aurora).post("/api/notifiche/{id}/lettura", null, avviso).andExpect(status().is2xxSuccessful());
+        come(aurora).post("/api/notifiche/{id}/lettura", null, avviso).andExpect(status().isNoContent());
 
         assertTrova(aurora, "?filtro=da-leggere", creata);
         come(aurora).get(ELENCO)

@@ -2,11 +2,6 @@ package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.timeout;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -30,7 +25,6 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
-import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -45,16 +39,15 @@ import com.jayway.jsonpath.JsonPath;
 
 import tools.jackson.databind.json.JsonMapper;
 
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 
 /**
  * Strumenti comuni ai test della #154 (storia #27): modulo di creazione, chiamate HTTP, link ricevuti
  * per email e letture dirette su PostgreSQL.
  *
- * <p>Il link in chiaro esiste solo nell'email: i test lo leggono dagli argomenti passati a
- * {@link InvioEmail}, che nelle classi della #154 è un {@code @MockitoSpyBean} dichiarato sempre allo
- * stesso modo, così tutte condividono un unico contesto Spring. Nel database c'è solo l'impronta
+ * <p>Il link in chiaro esiste solo nell'email: i test lo leggono da {@link PostaDiProva}, la posta di prova
+ * comune a tutti i contesti, così le classi della #154 condividono un unico contesto Spring. Nel database c'è solo l'impronta
  * SHA-256, che qui si ricalcola per collegare il link alla riga salvata.</p>
  *
  * <p>Tutti i dati sono inventati: email sul dominio riservato {@code picus.test} e codici fiscali
@@ -138,7 +131,7 @@ public final class OperatoriDiProva {
     }
 
     /** Crea un Operatore valido, verifica il {@code 201} e restituisce l'id e il link consegnato. */
-    public OperatoreDiProva creaValido(UUID banco, InvioEmail posta, String email, String codiceFiscale,
+    public OperatoreDiProva creaValido(UUID banco, PostaDiProva posta, String email, String codiceFiscale,
             String tipologia, long... misure) throws Exception {
         String corpo = crea(banco, modulo(email, codiceFiscale, tipologia, misure))
                 .andExpect(status().isCreated())
@@ -204,19 +197,14 @@ public final class OperatoriDiProva {
     // email consegnate
 
     /**
-     * Link consegnati a un indirizzo, nell'ordine di invio. Attende, per il lavoro in secondo piano, che ne
-     * siano arrivati almeno {@code attesi}.
+     * Link inviati a un indirizzo, nell'ordine di invio, compresi quelli che la posta ha rifiutato. Attende, per il
+     * lavoro in secondo piano, che ne siano arrivati almeno {@code attesi}.
      */
-    public static List<String> linkConsegnati(InvioEmail posta, String email, int attesi) {
-        // Prima si attende e poi si cattura: con timeout() il captor registrerebbe i valori a ogni nuovo tentativo.
-        verify(posta, timeout(ATTESA_MASSIMA.toMillis()).atLeast(attesi))
-                .inviaLinkAttivazione(eq(email), anyString(), anyString());
-        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
-        verify(posta, atLeast(attesi)).inviaLinkAttivazione(eq(email), anyString(), token.capture());
-        return token.getAllValues();
+    public static List<String> linkConsegnati(PostaDiProva posta, String email, int attesi) {
+        return posta.attendiAttivazioni(email, attesi, ATTESA_MASSIMA);
     }
 
-    public static String ultimoLink(InvioEmail posta, String email, int attesi) {
+    public static String ultimoLink(PostaDiProva posta, String email, int attesi) {
         List<String> link = linkConsegnati(posta, email, attesi);
         return link.get(link.size() - 1);
     }

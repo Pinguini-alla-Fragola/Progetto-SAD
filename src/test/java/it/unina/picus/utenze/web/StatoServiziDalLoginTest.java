@@ -12,14 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
 
 /**
  * #300, primo criterio, con PICUS e pagina di stato su host separati: {@code PICUS_STATO_URL} è l'indirizzo pubblico
@@ -28,8 +25,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * libera) alla pagina sul servizio, alle sue risorse e di nuovo all'accesso di PICUS. Il caso dello stesso host
  * dietro il reverse proxy è in {@link StatoServiziDietroProxyTest}.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 @DisplayName("#300 · Dal login di PICUS alla pagina di stato su un altro host, e ritorno")
 class StatoServiziDalLoginTest {
     private static final ServizioStatoDiProva SERVIZIO = ServizioStatoDiProva.avvia();

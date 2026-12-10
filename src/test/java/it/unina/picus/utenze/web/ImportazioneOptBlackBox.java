@@ -21,7 +21,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -30,7 +29,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -41,8 +39,8 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
@@ -69,7 +67,7 @@ import jakarta.servlet.Filter;
  * in coda ({@code utenze_inviti_importazione_opt}, la cui riga è rimossa a consegna riuscita).</p>
  *
  * <p>Non si estende {@code AccessiBlackBoxTest}: il suo tag US-28 è ereditato e il suo database è condiviso con
- * altri contesti, i cui job potrebbero consegnare gli inviti al posto del doppio di {@link InvioEmail}. Il
+ * altri contesti, i cui job potrebbero consegnare gli inviti al posto della {@link PostaDiProva} di questo contesto. Il
  * database di {@link PostgresqlDiProva} appartiene invece a questo solo contesto. I dati non si ripuliscono:
  * ogni test usa valori nuovi e confronta sempre prima e dopo.</p>
  */
@@ -132,8 +130,8 @@ abstract class ImportazioneOptBlackBox {
     ElencoAccountBanco elenco;
     @Autowired
     AutenticazioneUtenze autenticazione;
-    @MockitoBean
-    InvioEmail posta;
+    @Autowired
+    PostaDiProva posta;
 
     /** Esegue i soli caricamenti: il builder multipart non è del tipo accettato da {@link ClientHttp#esegui}. */
     private MockMvc mvc;
@@ -144,6 +142,8 @@ abstract class ImportazioneOptBlackBox {
     /** Il controllo su capacità e rotta precede qualunque dato preparatorio. */
     @BeforeEach
     void preparaImportazione() throws Exception {
+        // Come un server SMTP vero: gli inviti accettati risultano inviati e non simulati.
+        posta.simulata(false);
         http = new ClientHttp(web);
         mvc = MockMvcBuilders.webAppContextSetup(web)
                 .addFilters(web.getBean("springSecurityFilterChain", Filter.class)).build();
@@ -309,10 +309,9 @@ abstract class ImportazioneOptBlackBox {
 
     /** Token dei link di attivazione inviati all'indirizzo, in ordine di invio. */
     List<String> tokenInviati(String email) {
-        return Mockito.mockingDetails(posta).getInvocations().stream()
-                .filter(i -> i.getMethod().getName().equals("inviaLinkAttivazione"))
-                .filter(i -> email.equalsIgnoreCase(i.getArgument(0)))
-                .map(i -> i.<String>getArgument(2)).toList();
+        return posta.attivazioniTentate().stream()
+                .filter(inviata -> email.equalsIgnoreCase(inviata.destinatario()))
+                .map(PostaDiProva.Email::token).toList();
     }
 
     /** Attende l'invito di ogni nuova OPT e verifica che ne parta uno solo. */

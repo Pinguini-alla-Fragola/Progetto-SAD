@@ -27,8 +27,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -69,7 +67,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.AvvisoSicurezza;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
@@ -81,12 +79,13 @@ Security reale e PostgreSQL reale. Ogni test parte da righe di utenze_account e 
 browser: POST /api/auth/recupera, pagina /recupera#token=... con la verifica POST /api/auth/recupera/verifica,
 POST /api/auth/recupera/conferma e login JSON.
 
-Il contesto ha due sostituti, registrati qui e non con @MockitoBean perché servono a tutte le classi del gruppo:
-- PostaFinta registra le email al posto dell'SMTP: è l'unico modo per leggere il token in chiaro, che nel database
-  non c'è. Può anche rifiutare l'invio per un indirizzo, come un server di posta in errore.
-- OrologioFinto fissa l'istante: la scadenza dei 15 minuti si verifica al millisecondo senza attese.
-Con questi sostituti il contesto è diverso da quello degli altri test di integrazione e Spring ne avvia uno in più,
-sullo stesso container.
+Il contesto ha due sostituti, entrambi fake scritti a mano e non mock di Mockito:
+- PostaDiProva, la posta di prova comune a tutti i contesti, registra le email al posto dell'SMTP: è l'unico modo per
+  leggere il token in chiaro, che nel database non c'è. Può anche rifiutare l'invio per un indirizzo, come un server
+  di posta in errore.
+- OrologioFinto, registrato qui, fissa l'istante: la scadenza dei 15 minuti si verifica al millisecondo senza attese.
+Con l'orologio fisso e l'esecutore a un solo thread il contesto è diverso da quello degli altri test di integrazione
+e Spring ne avvia uno in più, sullo stesso container.
 
 La richiesta del link lavora in secondo piano su un esecutore proprio. Qui ha un solo thread, quindi le richieste
 sono elaborate in ordine: per sapere che tutte quelle precedenti sono finite (email, conferma o scarto del link) si
@@ -100,7 +99,7 @@ La durata di 15 minuti è scritta qui come valore della storia e non letta dal c
 questi test devono fallire.
 */
 @DisplayName("Recupero autonomo della password e nuovo accesso su PostgreSQL (#33, #162)")
-@Import(RecuperoPasswordPostgresTest.PostaEOrologioDiProva.class)
+@Import(RecuperoPasswordPostgresTest.OrologioDiProva.class)
 @TestPropertySource(properties = "picus.utenze.recupero.esecutore.thread=1")
 @IntegrazionePostgresql
 class RecuperoPasswordPostgresTest {
@@ -128,7 +127,7 @@ class RecuperoPasswordPostgresTest {
     @Autowired
     private PasswordEncoder encoder;
     @Autowired
-    private PostaFinta posta;
+    private PostaDiProva posta;
     @Autowired
     private OrologioFinto orologio;
     @Autowired
@@ -143,7 +142,6 @@ class RecuperoPasswordPostgresTest {
     @BeforeEach
     void prepara() {
         orologio.imposta(T0);
-        posta.azzera();
         limitatoreAccessi.azzeraTutto();
     }
 
@@ -166,7 +164,7 @@ class RecuperoPasswordPostgresTest {
         assertEquals(200, richiesta.getResponse().getStatus());
         assertEquals("Richiesta inviata con successo. Il link vale 15 minuti.", messaggio(richiesta));
         attendiElaborazioni();
-        List<PostaFinta.Email> ricevute = posta.inviateA(account.email());
+        List<PostaDiProva.Email> ricevute = posta.recuperiConsegnati(account.email());
         assertEquals(1, ricevute.size());
         assertEquals(account.nome(), ricevute.get(0).nome());
         String token = ricevute.get(0).token();
@@ -192,7 +190,7 @@ class RecuperoPasswordPostgresTest {
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
 
         // Il titolare riceve l'avviso del cambio, senza link d'azione
-        assertEquals(List.of(new PostaFinta.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)),
+        assertEquals(List.of(new PostaDiProva.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)),
                 posta.avvisiA(account.email()));
     }
 
@@ -239,7 +237,7 @@ class RecuperoPasswordPostgresTest {
         attendiElaborazioni();
 
         assertEquals(200, esito.getResponse().getStatus());
-        assertEquals(1, posta.inviateA(account.email()).size());
+        assertEquals(1, posta.recuperiConsegnati(account.email()).size());
     }
 
     // AC2: stessa conferma e nessun link per gli account non idonei
@@ -266,10 +264,10 @@ class RecuperoPasswordPostgresTest {
             assertEquals(rispostaAttivo, caso.getValue().getResponse().getContentAsString(StandardCharsets.UTF_8),
                     caso.getKey());
         }
-        assertEquals(1, posta.inviateA(attivo.email()).size());
+        assertEquals(1, posta.recuperiConsegnati(attivo.email()).size());
         for (String indirizzo : List.of(sconosciuta, revocato.email(), inAttesa.email())) {
-            assertTrue(posta.inviateA(indirizzo).isEmpty(), "email inviata a " + indirizzo);
-            assertTrue(posta.tentateA(indirizzo).isEmpty(), "invio tentato verso " + indirizzo);
+            assertTrue(posta.recuperiConsegnati(indirizzo).isEmpty(), "email inviata a " + indirizzo);
+            assertTrue(posta.recuperiTentati(indirizzo).isEmpty(), "invio tentato verso " + indirizzo);
         }
         for (Account nonIdoneo : List.of(revocato, inAttesa)) {
             assertEquals(0, linkDi(nonIdoneo), "link creato per " + nonIdoneo.email());
@@ -428,7 +426,7 @@ class RecuperoPasswordPostgresTest {
 
         assertEquals(200, esito.getResponse().getStatus());
         assertEquals(RecuperoPasswordController.MESSAGGIO_CONFERMA, messaggio(esito));
-        List<PostaFinta.Email> tentate = posta.tentateA(account.email());
+        List<PostaDiProva.Email> tentate = posta.recuperiRifiutati(account.email());
         assertEquals(1, tentate.size());
         String nonConsegnato = tentate.get(0).token();
 
@@ -509,7 +507,7 @@ class RecuperoPasswordPostgresTest {
             assertNotNull(JsonPath.read(risposta, "$.campi.email"), corpo);
         }
         attendiElaborazioni();
-        assertEquals(List.of(), posta.inviateTranneSentinelle());
+        assertEquals(List.of(), posta.recuperiConsegnatiTranneSentinelle());
     }
 
     @Test
@@ -527,12 +525,12 @@ class RecuperoPasswordPostgresTest {
             assertEquals(RecuperoPasswordController.MESSAGGIO_TROPPE_RICHIESTE, messaggio(quarta));
         }
         attendiElaborazioni();
-        assertEquals(3, posta.inviateA(account.email()).size());
+        assertEquals(3, posta.recuperiConsegnati(account.email()).size());
 
         orologio.imposta(T0.plus(Duration.ofMinutes(5)).plus(UN_MS));
         assertEquals(200, richiediRecupero(account.email()).getResponse().getStatus());
         attendiElaborazioni();
-        assertEquals(4, posta.inviateA(account.email()).size());
+        assertEquals(4, posta.recuperiConsegnati(account.email()).size());
     }
 
     @Test
@@ -549,7 +547,7 @@ class RecuperoPasswordPostgresTest {
                 .andReturn().getResponse().getStatus());
         attendiElaborazioni();
 
-        assertEquals(1, posta.inviateA(account.email()).size());
+        assertEquals(1, posta.recuperiConsegnati(account.email()).size());
         assertEquals(hashPrima, hashDi(account));
         assertTrue(linkValido(token));
     }
@@ -617,7 +615,7 @@ class RecuperoPasswordPostgresTest {
                 .andReturn();
         assertEquals(200, invio.getResponse().getStatus());
         attendiElaborazioni();
-        assertEquals(1, posta.inviateA(account.email()).size());
+        assertEquals(1, posta.recuperiConsegnati(account.email()).size());
     }
 
     @Test
@@ -714,7 +712,7 @@ class RecuperoPasswordPostgresTest {
     private String richiediLinkValido(Account account) throws Exception {
         assertEquals(200, richiediRecupero(account.email()).getResponse().getStatus());
         attendiElaborazioni();
-        List<PostaFinta.Email> ricevute = posta.inviateA(account.email());
+        List<PostaDiProva.Email> ricevute = posta.recuperiConsegnati(account.email());
         assertFalse(ricevute.isEmpty(), "nessuna email per " + account.email());
         return ricevute.get(ricevute.size() - 1).token();
     }
@@ -727,7 +725,7 @@ class RecuperoPasswordPostgresTest {
         Account sentinella = nuovoAccount("BANCO", "ATTIVO");
         posta.segnaSentinella(sentinella.email());
         assertTrue(richiestaRecupero.richiedi(sentinella.email()), "coda del recupero piena");
-        posta.attendi(sentinella.email(), Duration.ofSeconds(20));
+        posta.attendiRecuperi(sentinella.email(), 1, Duration.ofSeconds(20));
     }
 
     private MvcResult conferma(String token, String nuovaPassword) throws Exception {
@@ -893,99 +891,13 @@ class RecuperoPasswordPostgresTest {
     // sostituti del contesto
 
     @TestConfiguration(proxyBeanMethods = false)
-    static class PostaEOrologioDiProva {
-
-        @Bean
-        @Primary
-        PostaFinta postaFinta() {
-            return new PostaFinta();
-        }
+    static class OrologioDiProva {
 
         /** Prevale sull'orologio di {@code ConfigurazioneTempo}. */
         @Bean
         @Primary
         OrologioFinto orologioFinto() {
             return new OrologioFinto(T0);
-        }
-    }
-
-    /** Fake manuale della posta: registra le email consegnate e quelle rifiutate, con il token in chiaro. */
-    static final class PostaFinta implements InvioEmail {
-
-        record Email(String destinatario, String nome, String token) { }
-
-        record Avviso(String destinatario, AvvisoSicurezza avviso) { }
-
-        private final List<Email> inviate = new CopyOnWriteArrayList<>();
-        private final List<Email> tentate = new CopyOnWriteArrayList<>();
-        private final List<Avviso> avvisi = new CopyOnWriteArrayList<>();
-        private final Set<String> rifiutate = ConcurrentHashMap.newKeySet();
-        private final Set<String> sentinelle = ConcurrentHashMap.newKeySet();
-
-        @Override
-        public void inviaLinkAttivazione(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-            // non usato dal recupero
-        }
-
-        @Override
-        public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-            Email email = new Email(emailDestinatario, nomeDestinatario, tokenInChiaro);
-            if (rifiutate.contains(emailDestinatario)) {
-                tentate.add(email);
-                throw new IllegalStateException("Server di posta non disponibile (prova)");
-            }
-            synchronized (this) {
-                inviate.add(email);
-                notifyAll();
-            }
-        }
-
-        @Override
-        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
-            avvisi.add(new Avviso(emailDestinatario, avviso));
-        }
-
-        List<Avviso> avvisiA(String indirizzo) {
-            return avvisi.stream().filter(a -> a.destinatario().equals(indirizzo)).toList();
-        }
-
-        void azzera() {
-            avvisi.clear();
-            inviate.clear();
-            tentate.clear();
-            rifiutate.clear();
-            sentinelle.clear();
-        }
-
-        void rifiuta(String indirizzo) {
-            rifiutate.add(indirizzo);
-        }
-
-        void segnaSentinella(String indirizzo) {
-            sentinelle.add(indirizzo);
-        }
-
-        List<Email> inviateA(String indirizzo) {
-            return inviate.stream().filter(e -> e.destinatario().equals(indirizzo)).toList();
-        }
-
-        List<Email> tentateA(String indirizzo) {
-            return tentate.stream().filter(e -> e.destinatario().equals(indirizzo)).toList();
-        }
-
-        List<Email> inviateTranneSentinelle() {
-            return inviate.stream().filter(e -> !sentinelle.contains(e.destinatario())).toList();
-        }
-
-        synchronized void attendi(String indirizzo, Duration massimo) throws InterruptedException {
-            long limite = System.nanoTime() + massimo.toNanos();
-            while (inviateA(indirizzo).isEmpty()) {
-                long resta = limite - System.nanoTime();
-                if (resta <= 0) {
-                    throw new AssertionError("Nessuna email ricevuta da " + indirizzo + " entro " + massimo);
-                }
-                TimeUnit.NANOSECONDS.timedWait(this, resta);
-            }
         }
     }
 
