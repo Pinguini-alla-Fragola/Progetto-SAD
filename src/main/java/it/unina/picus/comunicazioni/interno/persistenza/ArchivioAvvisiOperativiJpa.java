@@ -161,11 +161,16 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                 insert into comunicazioni_avvisi_operativi
                     (id, destinatario_id, tipo, registrato_il, comunicazione_id)
                 select gen_random_uuid(), destinatario, :tipo, :istante, :comunicazione
-                  from unnest(array[:destinatari]) destinatario
+                  from unnest(:destinatari) destinatario
                 on conflict do nothing
                 """).setParameter("tipo", tipo.name()).setParameter("istante", istante)
-                .setParameter("comunicazione", comunicazioneId).setParameter("destinatari", destinatari)
+                .setParameter("comunicazione", comunicazioneId).setParameter("destinatari", comeArray(destinatari))
                 .executeUpdate();
+    }
+
+    /** Un solo parametro di tipo array, qualunque sia il numero di destinatari. */
+    private static UUID[] comeArray(Set<UUID> destinatari) {
+        return destinatari.toArray(UUID[]::new);
     }
 
     /** L'indice unico su comunicazione e destinatario tiene una sola notifica a testa, anche dopo più promemoria. */
@@ -178,11 +183,11 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                 insert into comunicazioni_avvisi_operativi
                     (id, destinatario_id, tipo, registrato_il, comunicazione_id)
                 select gen_random_uuid(), destinatario, :tipo, :istante, :comunicazione
-                  from unnest(array[:destinatari]) destinatario
+                  from unnest(:destinatari) destinatario
                 on conflict (comunicazione_id, destinatario_id) where comunicazione_id is not null
                 do update set letta_il = null, registrato_il = excluded.registrato_il
                 """).setParameter("tipo", tipo.name()).setParameter("istante", istante)
-                .setParameter("comunicazione", comunicazioneId).setParameter("destinatari", destinatari)
+                .setParameter("comunicazione", comunicazioneId).setParameter("destinatari", comeArray(destinatari))
                 .executeUpdate();
     }
 
