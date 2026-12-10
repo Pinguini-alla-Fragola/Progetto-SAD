@@ -12,11 +12,10 @@ public interface Geocodificatore {
      *
      * @param testo parte di via e numero civico, già ripulita
      * @param comune nome ufficiale del comune
-     * @param provincia provincia del comune, se nota
      * @return indirizzi trovati nel comune, dal più pertinente; vuoto se non ce ne sono
      * @throws LocalizzazioneNonDisponibileException se il servizio non risponde
      */
-    List<IndirizzoTrovato> suggerisci(String testo, String comune, String provincia);
+    List<IndirizzoTrovato> suggerisci(String testo, String comune);
 
     /**
      * Indirizzo esistente, come lo conosce OpenStreetMap.

@@ -97,7 +97,7 @@ class GeocodificatorePhoton implements Geocodificatore {
     }
 
     @Override
-    public List<IndirizzoTrovato> suggerisci(String testo, String comune, String provincia) {
+    public List<IndirizzoTrovato> suggerisci(String testo, String comune) {
         String chiave = confrontabile(testo) + "|" + confrontabile(comune);
         Optional<List<IndirizzoTrovato>> giaCercati = inCache(chiave);
         if (giaCercati.isPresent()) {

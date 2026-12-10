@@ -42,12 +42,6 @@ class ProfiloOptController {
             "Hai cercato troppi indirizzi di seguito. Riprova tra qualche minuto";
     static final String MESSAGGIO_NON_DISPONIBILE =
             "Non riusciamo a cercare gli indirizzi in questo momento: riprova tra qualche minuto";
-    static final String CAMPO_ORARI = "orariApertura";
-    static final String MESSAGGIO_ORARI_TOLTI =
-            "Gli orari di apertura non fanno più parte del profilo: ricarica la pagina e salva di nuovo";
-    static final String CAMPO_EMAIL = "email";
-    static final String MESSAGGIO_EMAIL_TOLTA =
-            "L’email per gli avvisi non fa più parte del profilo: ricarica la pagina e salva di nuovo";
 
     private final ProfiliOpt profili;
     private final LimitatoreRichieste limitatoreIndirizzi;
@@ -81,30 +75,13 @@ class ProfiloOptController {
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ProfiloJson aggiorna(IdentitaAutenticata opt, @RequestBody CorpoProfilo corpo) {
-        // Una pagina aperta prima della V75 manda ancora gli orari, una aperta prima della V76 l'email per gli avvisi:
-        // vuoti non contano e il resto si salva, scritti non hanno più dove andare e la pagina va ricaricata.
-        if (scritto(corpo.orariApertura())) {
-            throw new CampoToltoException(CAMPO_ORARI, MESSAGGIO_ORARI_TOLTI);
-        }
-        if (scritto(corpo.email())) {
-            throw new CampoToltoException(CAMPO_EMAIL, MESSAGGIO_EMAIL_TOLTA);
-        }
         return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.nome(),
                 corpo.cognome(), corpo.telefono())));
-    }
-
-    private static boolean scritto(String valore) {
-        return valore != null && !valore.isBlank();
     }
 
     @ExceptionHandler(ProfiloNonValidoException.class)
     ResponseEntity<ErroreApi> nonValido(ProfiloNonValidoException ex) {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
-    }
-
-    @ExceptionHandler(CampoToltoException.class)
-    ResponseEntity<ErroreApi> campoTolto(CampoToltoException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo, ex.getMessage()));
     }
 
     @ExceptionHandler(SedeOptNonValidaException.class)
@@ -132,17 +109,13 @@ class ProfiloOptController {
      * @param nome nome del referente
      * @param cognome cognome del referente
      * @param telefono telefono del referente
-     * @param email campo delle pagine aperte prima della V76: vuoto si ignora, scritto dà 400
-     * @param orariApertura campo delle pagine aperte prima della V75: vuoto si ignora, scritto dà 400
      */
     @JsonRigoroso(campo = "profilo", messaggio = CorpoProfilo.SOLO_TESTO)
     record CorpoProfilo(
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String sede,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String nome,
             @FormatoJson(CorpoProfilo.SOLO_TESTO) String cognome,
-            @FormatoJson(CorpoProfilo.SOLO_TESTO) String telefono,
-            @FormatoJson(CorpoProfilo.SOLO_TESTO) String email,
-            @FormatoJson(CorpoProfilo.SOLO_TESTO) String orariApertura) {
+            @FormatoJson(CorpoProfilo.SOLO_TESTO) String telefono) {
 
         static final String SOLO_TESTO = "Indica i dati del profilo come testo";
     }
@@ -162,18 +135,6 @@ class ProfiloOptController {
             return referente == null
                     ? new ProfiloJson(profilo.sede(), null, null, null)
                     : new ProfiloJson(profilo.sede(), referente.nome(), referente.cognome(), referente.telefono());
-        }
-    }
-
-    /** Campo scritto da una pagina aperta prima che il profilo lo perdesse: orari di apertura o email per gli avvisi. */
-    static final class CampoToltoException extends RuntimeException {
-        private static final long serialVersionUID = 1L;
-
-        private final String campo;
-
-        CampoToltoException(String campo, String messaggio) {
-            super(messaggio, null, false, false);
-            this.campo = campo;
         }
     }
 
