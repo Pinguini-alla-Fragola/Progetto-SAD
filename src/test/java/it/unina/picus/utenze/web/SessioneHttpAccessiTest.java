@@ -26,7 +26,6 @@ import org.springframework.web.context.WebApplicationContext;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.AccessiBlackBoxTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ClientHttp.SessioneAnonima;
@@ -51,10 +50,8 @@ import it.unina.picus.shared.ScenarioAccessi.ContattoPreparato;
  *
  * <p>Su {@code main} sono esposti i contatti di disponibilità ({@link #CONSULTA_CONTATTO},
  * {@link #RISPONDI_CONTATTO}, {@link #CONTATTI_RICHIESTA}) e il dettaglio della richiesta
- * ({@link #CONSULTA_RICHIESTA}): se manca un loro handler il caso fallisce. L'annullamento
- * ({@link #ANNULLA_RICHIESTA}) appartiene a {@link Capacita#ANNULLAMENTO_RICHIESTE}: finché la capacità non è
- * consegnata i suoi casi si sospendono; quando sarà consegnata, l'assenza dell'handler per la stessa
- * richiesta JSON usata dal test farà fallire il caso.</p>
+ * ({@link #CONSULTA_RICHIESTA}): se manca un loro handler il caso fallisce. Lo stesso vale per l'annullamento
+ * ({@link #ANNULLA_RICHIESTA}), verificato con la stessa richiesta JSON usata dal test.</p>
  *
  * <p>Tecniche: test negativi di sicurezza su sessione assente, scaduta e revocata e su parametri
  * alterati, con un controllo positivo {@code 200} sulla stessa risorsa prima di ogni scadenza o revoca
@@ -234,7 +231,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-08 · un annullamento senza sessione su una pratica reale riceve 401 e nulla cambia")
     void annullamentoSenzaSessioneNonModifica() throws Exception {
-        http.richiediEndpointDellaCapacita(Capacita.ANNULLAMENTO_RICHIESTE, annulla(UUID.randomUUID(), MOTIVO));
+        http.richiediEndpointConsegnato(annulla(UUID.randomUUID(), MOTIVO));
         UUID id = scenario.richiestaCreata(scenario.optRichiedente());
         var prima = scenario.istantanea(id);
 
@@ -249,7 +246,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-08 · dopo la revoca un annullamento con la sessione aperta riceve 401 e nulla cambia")
     void annullamentoDopoRevocaNonModifica() throws Exception {
-        http.richiediEndpointDellaCapacita(Capacita.ANNULLAMENTO_RICHIESTE, annulla(UUID.randomUUID(), MOTIVO));
+        http.richiediEndpointConsegnato(annulla(UUID.randomUUID(), MOTIVO));
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
         MockHttpSession sessione = http.accedi(titolare);
@@ -286,7 +283,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-09 · organizzazione e assegnazione alterate non permettono di annullare la pratica altrui")
     void assegnazioneAlterataNonConcedeAnnullamento() throws Exception {
-        http.richiediEndpointDellaCapacita(Capacita.ANNULLAMENTO_RICHIESTE, annulla(UUID.randomUUID(), MOTIVO));
+        http.richiediEndpointConsegnato(annulla(UUID.randomUUID(), MOTIVO));
         Account titolare = scenario.optRichiedente();
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);

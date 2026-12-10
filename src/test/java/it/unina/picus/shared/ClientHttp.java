@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -40,9 +39,7 @@ import jakarta.servlet.Filter;
  *
  * <p>Prima di attribuire un esito a una risorsa, i test verificano con {@link #richiediEndpointConsegnato}
  * che la stessa richiesta abbia un handler reale: la sicurezza risponde {@code 401} anche a un URL senza
- * controller, quindi un {@code 401} da solo non dimostra che la risorsa sia protetta. Un endpoint di una
- * capacità non ancora consegnata usa {@link #richiediEndpointDellaCapacita}: la sospensione dipende dallo stato
- * dichiarato in {@link Capacita}, non dalla presenza dell'handler.</p>
+ * controller, quindi un {@code 401} da solo non dimostra che la risorsa sia protetta.</p>
  *
  * <p>I dinieghi e gli errori si verificano sul corpo completo: {@link #assertNonAutenticatoSenzaDati} per il
  * {@code 401}, {@link #assertDiniegoSenzaCorpo} per il {@code 403} e {@link #assertErrorePubblico} per gli
@@ -123,18 +120,14 @@ public final class ClientHttp {
     }
 
     /**
-     * Collega l'endpoint allo stato di consegna dichiarato in {@link Capacita}: se la capacità non è ancora
-     * consegnata il caso si sospende, senza guardare il mapping; se è consegnata l'endpoint deve avere un
-     * handler, altrimenti il test fallisce con {@link #richiediEndpointConsegnato}.
+     * Come {@link #richiediEndpointConsegnato}: resta solo per i test che nominano ancora {@link Capacita}.
      *
-     * @param capacita capacità che comprende l'endpoint
+     * @param capacita capacità che comprende l'endpoint, non più usata
      * @param richiesta richiesta che il test esegue
      * @throws Exception errore imprevisto del mapping
      */
     public void richiediEndpointDellaCapacita(Capacita capacita, MockHttpServletRequestBuilder richiesta)
             throws Exception {
-        assumeTrue(capacita.consegnata(),
-                () -> "capacità " + capacita + " non ancora consegnata: caso sospeso (" + descrivi(richiesta) + ")");
         richiediEndpointConsegnato(richiesta);
     }
 
