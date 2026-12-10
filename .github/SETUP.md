@@ -26,7 +26,7 @@ Dopo la pubblicazione umana dei file nel branch di destinazione:
 1. Verificare che CapHello e giob22 abbiano accesso Write o superiore alla repo.
 2. Verificare che il team `developers` esista, sia visibile e abbia Write.
 3. In **Settings → Rules → Rulesets**, configurare una regola attiva per `main`
-   e per `develop` se il team lo utilizza; in alternativa adeguare le branch
+   (il repository non ha altri branch di integrazione); in alternativa adeguare le branch
    protection già esistenti.
 4. Richiedere una Pull Request, almeno una approvazione e **Require review from
    Code Owners**. Per i percorsi riservati l'approvazione deve provenire da
@@ -125,7 +125,7 @@ di GitHub Actions, avvia lo stack Compose con un database vuoto e verifica
 `/login` quando cambiano il codice in `src/main`, la build o i file Docker.
 
 [JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs`
-con Node.js 24 sulle pull request, sui push a `main` e `develop` e su avvio manuale.
+con Node.js 24 sulle pull request, sui push a `main` e su avvio manuale.
 
 [Verifica diagrammi](workflows/diagrams.yml) rigenera i sorgenti Mermaid, PlantUML
 e DOT interessati dalle modifiche. Ogni sorgente deve avere un'anteprima SVG

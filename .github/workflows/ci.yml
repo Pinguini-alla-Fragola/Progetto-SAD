@@ -3,7 +3,7 @@ name: Java CI
 on:
   pull_request:
   push:
-    branches: [main, develop]
+    branches: [main]
   workflow_dispatch:
     inputs:
       coverage:
