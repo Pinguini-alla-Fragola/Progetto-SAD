@@ -37,6 +37,9 @@ public final class PostgresqlCondiviso {
     /** Le stesse location di {@code spring.flyway.locations} in {@code application.yml}, risolte per PostgreSQL. */
     public static final String[] LOCATION_FLYWAY = {"classpath:db/migration", "classpath:db/postgresql"};
 
+    /** Connessioni ammesse dal container: abbondano per i pool di tutti i contesti di un processo. */
+    private static final int CONNESSIONI_MASSIME = 500;
+
     private static final String ULTIMA = "ultima";
 
     private static final AtomicInteger CONTATORE = new AtomicInteger();
@@ -58,7 +61,10 @@ public final class PostgresqlCondiviso {
                         throw new IllegalStateException(
                                 "I test di integrazione richiedono Docker: avvia Docker e rilancia la build.");
                     }
-                    attuale = new PostgreSQLContainer(IMMAGINE);
+                    // Ogni contesto Spring tenuto in cache dal processo conserva il suo pool di connessioni:
+                    // con le 100 connessioni predefinite di PostgreSQL gli ultimi contesti non partirebbero.
+                    attuale = new PostgreSQLContainer(IMMAGINE)
+                            .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=" + CONNESSIONI_MASSIME);
                     attuale.start();
                     container = attuale;
                 }
