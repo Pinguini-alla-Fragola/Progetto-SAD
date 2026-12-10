@@ -5,7 +5,7 @@
   "description": "App Android e iOS di PICUS: apre il sito di PICUS in una WebView nativa.",
   "license": "UNLICENSED",
   "scripts": {
-    "prepara": "node ../prepara-pagine.mjs www",
+    "prepara": "node ../prepara-pagine.mjs www --in-linea",
     "sincronizza": "npm run prepara && cap sync",
     "android": "cap open android",
     "ios": "cap open ios"

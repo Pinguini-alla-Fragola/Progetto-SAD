@@ -2,20 +2,28 @@
 :root {
     color-scheme: light dark;
     --carta: #fff9ef;
+    --superficie: #ffffff;
+    --bordo: #eadfcd;
     --testo: #192c3a;
     --secondario: #536971;
     --primario: #253f4c;
     --su-primario: #fff9ef;
     --accento: #f8ad48;
+    --tenue: rgb(37 63 76 / 8%);
+    --ombra: 0 1px 2px rgb(25 44 58 / 6%), 0 12px 32px rgb(25 44 58 / 8%);
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
         --carta: #13232c;
+        --superficie: #1a2e39;
+        --bordo: #27414e;
         --testo: #e6eef0;
         --secondario: #a5b8be;
         --primario: #8ccbe0;
         --su-primario: #13232c;
+        --tenue: rgb(140 203 224 / 12%);
+        --ombra: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 25%);
     }
 }
 
@@ -27,54 +35,163 @@ body {
     margin: 0;
     min-height: 100vh;
     display: grid;
-    place-items: center;
-    padding: 24px;
+    grid-template-rows: auto 1fr;
+    padding: 20px 20px 24px;
     background: var(--carta);
     color: var(--testo);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Margini dello schermo con notch o barre di sistema, dove la WebView conosce max(). */
+@supports (padding: max(0px)) {
+    body {
+        padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+            max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    }
+}
+
+.marchio {
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.marchio img {
+    display: block;
+    margin-right: 10px;
+    border-radius: 7px;
 }
 
 .riquadro {
-    max-width: 26rem;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    max-width: 24rem;
+    margin: 32px 0 48px;
+    padding: 36px 28px 28px;
+    border: 1px solid var(--bordo);
+    border-radius: 24px;
+    background: var(--superficie);
+    box-shadow: var(--ombra);
     text-align: center;
 }
 
-.logo {
-    display: block;
+.simbolo {
+    display: grid;
+    place-items: center;
+    width: 80px;
+    height: 80px;
     margin: 0 auto 20px;
+    border-radius: 50%;
+    background: var(--tenue);
+    color: var(--primario);
+}
+
+.simbolo svg {
+    display: block;
+}
+
+.stato {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 12px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--tenue);
+    color: var(--secondario);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.punto {
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--accento);
+    animation: respiro 1.8s ease-in-out infinite;
+}
+
+@keyframes respiro {
+    50% {
+        opacity: 0.35;
+    }
 }
 
 h1 {
     margin: 0 0 8px;
     font-size: 1.375rem;
     font-weight: 650;
+    line-height: 1.25;
     text-wrap: balance;
 }
 
-p {
-    margin: 0 0 24px;
+.spiegazione {
+    margin: 0 0 28px;
     color: var(--secondario);
     text-wrap: pretty;
 }
 
 button {
-    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
     padding: 0 24px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--primario);
     color: var(--su-primario);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
 button:active {
     transform: scale(0.97);
 }
 
+button svg {
+    margin-right: 8px;
+}
+
+/* Il contorno solo da tastiera: dopo un tocco non resta. */
+button:focus {
+    outline: none;
+}
+
 button:focus-visible {
     outline: 3px solid var(--accento);
     outline-offset: 3px;
+}
+
+button[aria-busy="true"] {
+    opacity: 0.85;
+    cursor: progress;
+}
+
+button[aria-busy="true"] svg {
+    animation: giro 0.9s linear infinite;
+}
+
+@keyframes giro {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .punto,
+    button[aria-busy="true"] svg {
+        animation: none;
+    }
+
+    button {
+        transition: none;
+    }
 }
