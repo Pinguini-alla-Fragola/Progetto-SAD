@@ -425,7 +425,12 @@ jobs:
             if [[ -n "$manifesto" ]]; then
               leggi attuale.json gh api -H 'Accept: application/octet-stream' \
                 "repos/$GH_REPO/releases/assets/$manifesto"
-              attuale="$(jq -r '.versione // empty' attuale.json 2> /dev/null || true)"
+              # Conta solo un file con un unico documento JSON valido: se il parser si ferma a metà,
+              # quello che ha già scritto si scarta.
+              if ! attuale="$(jq -ers 'if length == 1 then (.[0].versione | strings) else empty end' \
+                  attuale.json 2> /dev/null)"; then
+                attuale=""
+              fi
             fi
             # Un canale pubblico senza versione valida non dice da quale versione partono le app:
             # per esempio un caricamento interrotto di versione.json. Si ripristina a mano.
@@ -514,7 +519,8 @@ jobs:
           for attesa in 0 10 30 60; do
             sleep "$attesa"
             if curl -fsSL "$indirizzo" -o "$RUNNER_TEMP/pubblico.json" \
-                && [[ "$(jq -r '.versione' "$RUNNER_TEMP/pubblico.json" 2> /dev/null)" == "$VERSIONE" ]]; then
+                && [[ "$(jq -ers 'if length == 1 then (.[0].versione | strings) else empty end' \
+                  "$RUNNER_TEMP/pubblico.json" 2> /dev/null)" == "$VERSIONE" ]]; then
               exit 0
             fi
           done

@@ -103,10 +103,10 @@ stesso tag: le release già create, anche rimaste in bozza, vengono riusate e
 pubblicate, e `app-ultima` mantiene i file precedenti finché i nuovi non sono
 caricati. Se GitHub non risponde mentre si legge la versione sul canale, il job
 si ferma senza toccare `app-ultima`: va rieseguito più tardi. Si ferma anche
-se `app-ultima` è pubblica ma ha perso `versione.json`, per esempio per un
-caricamento interrotto: l’errore indica i comandi per ripristinarlo dalla
-release della versione giusta prima di rieseguire. Alla fine il
-workflow controlla che le release siano pubblicate con tutti i file e che le
+se `app-ultima` è pubblica ma ha perso `versione.json` o ne ha uno non
+leggibile, per esempio per un caricamento interrotto: l’errore indica i comandi
+per ripristinarlo dalla release della versione giusta prima di rieseguire. Alla
+fine il workflow controlla che le release siano pubblicate con tutti i file e che le
 app leggano la nuova versione dall’indirizzo pubblico. Le release delle app non diventano
 «Latest», che resta alla release dello sprint. Nelle pull request che toccano
 `app/` lo stesso workflow costruisce gli installer di prova (l’APK è firmato
