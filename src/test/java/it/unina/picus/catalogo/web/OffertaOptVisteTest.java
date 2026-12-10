@@ -83,7 +83,7 @@ class OffertaOptVisteTest {
     class VistaOpt {
 
         @Test
-        @DisplayName("La pagina contiene l'elenco dell'offerta e il modulo con misura e modalità, senza anteprime inattive")
+        @DisplayName("La pagina contiene l'elenco dell'offerta e il modulo con misure e modalità, senza anteprime inattive")
         void paginaConModuloCollegato() throws Exception {
             String pagina = risposta("/opt/dashboard", optA, "OPT");
 
@@ -93,11 +93,15 @@ class OffertaOptVisteTest {
             assertThat(pagina).containsPattern("<button[^>]*id=\"offerta-opt-aggiorna\"");
 
             String modulo = sezione(pagina, "<form id=\"dichiara-offerta\"", "</form>");
-            assertThat(modulo).containsPattern("<select[^>]*name=\"misuraId\"[^>]*required");
+            // Le misure sono caselle da spuntare, scritte dal modulo JS nel gruppo; l'errore sul campo va nel riquadro.
+            assertThat(modulo).containsPattern("<fieldset[^>]*data-misuraid");
+            assertThat(modulo).containsPattern("<div[^>]*id=\"offerta-misure\"[^>]*role=\"group\"");
+            assertThat(modulo).doesNotContain("name=\"misuraId\"");
+            assertThat(modulo).containsPattern("<span[^>]*id=\"offerta-selezionate\"");
             assertThat(modulo).containsPattern("<select[^>]*name=\"tramiteProfessionista\"[^>]*required");
             assertThat(modulo).containsPattern("<option[^>]*value=\"false\"");
             assertThat(modulo).containsPattern("<option[^>]*value=\"true\"");
-            assertThat(modulo).containsPattern("<button[^>]*type=\"submit\"");
+            assertThat(modulo).containsPattern("<button[^>]*type=\"submit\"[^>]*disabled");
             // I campi restano disabilitati finché il modulo JS non ha caricato catalogo e offerta.
             assertThat(modulo).containsPattern("<fieldset[^>]*class=\"campi-form[^\"]*\"[^>]*\\bdisabled\\b");
             assertThat(MARCATORI_INATTIVI.matcher(modulo).find()).isFalse();
