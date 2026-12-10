@@ -46,7 +46,7 @@ public class AttivazioneUtenzaService {
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
             PlatformTransactionManager transazioni,
-            @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita,
+            @Value("${picus.utenze.attivazione.validita}") Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.bloccati = Objects.requireNonNull(bloccati);
