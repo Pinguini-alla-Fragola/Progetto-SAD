@@ -8,7 +8,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "catalogo_comuni")
-public class ComuneJpa {
+class ComuneJpa {
     @Id
     private String codice;
     private String nome;

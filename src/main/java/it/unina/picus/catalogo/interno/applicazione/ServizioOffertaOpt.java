@@ -21,7 +21,7 @@ import java.util.UUID;
 /** Coordina le operazioni sull'offerta delle OPT e delimita le relative transazioni. */
 @Service
 @Transactional(readOnly = true)
-public class ServizioOffertaOpt implements GestioneOffertaOptApi {
+class ServizioOffertaOpt implements GestioneOffertaOptApi {
     private final OffertaTerritoriale offerta;
     private final MisuraRepository misure;
     private final UtenzeApi utenze;

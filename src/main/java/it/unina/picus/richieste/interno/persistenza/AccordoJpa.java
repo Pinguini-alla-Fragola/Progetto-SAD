@@ -14,7 +14,7 @@ import java.time.Instant;
  * applica il pattern <em>Data Mapper</em> tra i dettagli di dominio e le colonne SQL.
  */
 @Embeddable
-public class AccordoJpa {
+class AccordoJpa {
     @Column(name = "accordo_modalita")
     private String modalita;
     @Column(name = "accordo_data_ora")

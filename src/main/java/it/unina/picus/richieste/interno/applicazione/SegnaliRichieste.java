@@ -15,7 +15,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * partono dopo il commit del comando.
  */
 @Component
-public class SegnaliRichieste {
+class SegnaliRichieste {
 
     private static final Destinatari BANCO = Destinatari.ruolo(RuoloUtente.BANCO);
 
