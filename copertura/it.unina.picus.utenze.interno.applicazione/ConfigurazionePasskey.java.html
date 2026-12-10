@@ -2,6 +2,7 @@
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 
@@ -19,67 +20,82 @@ import com.yubico.webauthn.data.RelyingPartyIdentity;
  * forzare con {@code picus.utenze.passkey.rp-id} e {@code picus.utenze.passkey.origin}; all'avvio si controlla
  * che l'identificativo sia proprio l'host dell'origine. Un dominio superiore non è ammesso: senza la lista dei
  * suffissi pubblici non si può distinguere un dominio registrabile da un suffisso come {@code gov.it}, e con un
- * suffisso pubblico i browser rifiuterebbero ogni cerimonia.
+ * suffisso pubblico i browser rifiuterebbero ogni cerimonia. L'app Android collegata ({@link AppAndroid}) aggiunge le
+ * proprie origini {@code android:apk-key-hash:...}, con lo stesso identificativo.
  */
 @Configuration(proxyBeanMethods = false)
-<span class="fc" id="L25">class ConfigurazionePasskey {</span>
+<span class="fc" id="L27">class ConfigurazionePasskey {</span>
 
     private static final String NOME_RP = &quot;PICUS&quot;;
 
     @Bean
-    RelyingParty relyingParty(CredentialRepository credenziali,
+    RelyingParty relyingParty(CredentialRepository credenziali, AppAndroid appAndroid,
             @Value(&quot;${picus.app.base-url}&quot;) String baseUrl,
             @Value(&quot;${picus.utenze.passkey.rp-id:}&quot;) String rpIdConfigurato,
             @Value(&quot;${picus.utenze.passkey.origin:}&quot;) String originConfigurata) {
-<span class="fc" id="L34">        URI indirizzo = URI.create(baseUrl.strip());</span>
-<span class="pc bpc" id="L35" title="1 of 4 branches missed.">        if (indirizzo.getHost() == null || indirizzo.getScheme() == null) {</span>
-<span class="fc" id="L36">            throw new IllegalStateException(&quot;picus.app.base-url non è un indirizzo valido per le passkey.&quot;);</span>
-        }
-<span class="fc bfc" id="L38" title="All 2 branches covered.">        String rpId = rpIdConfigurato.isBlank() ? indirizzo.getHost() : rpIdConfigurato.strip();</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        String origin = originConfigurata.isBlank() ? origine(indirizzo) : originConfigurata.strip();</span>
-<span class="fc" id="L40">        verificaCoerenza(rpId, origin);</span>
-<span class="fc" id="L41">        return RelyingParty.builder()</span>
-<span class="fc" id="L42">                .identity(RelyingPartyIdentity.builder().id(rpId).name(NOME_RP).build())</span>
-<span class="fc" id="L43">                .credentialRepository(credenziali)</span>
-<span class="fc" id="L44">                .origins(Set.of(origin))</span>
-<span class="fc" id="L45">                .build();</span>
+<span class="fc" id="L36">        return crea(credenziali, baseUrl, rpIdConfigurato, originConfigurata, appAndroid.originiPasskey());</span>
     }
 
-<span class="fc" id="L48">    private static final Set&lt;String&gt; HOST_LOCALI = Set.of(&quot;localhost&quot;, &quot;127.0.0.1&quot;, &quot;[::1]&quot;);</span>
+    /** Relying Party senza app Android collegata. */
+    RelyingParty relyingParty(CredentialRepository credenziali, String baseUrl, String rpIdConfigurato,
+            String originConfigurata) {
+<span class="fc" id="L42">        return crea(credenziali, baseUrl, rpIdConfigurato, originConfigurata, Set.of());</span>
+    }
+
+    private static RelyingParty crea(CredentialRepository credenziali, String baseUrl, String rpIdConfigurato,
+            String originConfigurata, Set&lt;String&gt; originiApp) {
+<span class="fc" id="L47">        URI indirizzo = URI.create(baseUrl.strip());</span>
+<span class="pc bpc" id="L48" title="1 of 4 branches missed.">        if (indirizzo.getHost() == null || indirizzo.getScheme() == null) {</span>
+<span class="fc" id="L49">            throw new IllegalStateException(&quot;picus.app.base-url non è un indirizzo valido per le passkey.&quot;);</span>
+        }
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        String rpId = rpIdConfigurato.isBlank() ? indirizzo.getHost() : rpIdConfigurato.strip();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        String origin = originConfigurata.isBlank() ? origine(indirizzo) : originConfigurata.strip();</span>
+<span class="fc" id="L53">        verificaCoerenza(rpId, origin);</span>
+<span class="fc" id="L54">        Set&lt;String&gt; origini = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L55">        origini.add(origin);</span>
+<span class="fc" id="L56">        origini.addAll(originiApp);</span>
+<span class="fc" id="L57">        return RelyingParty.builder()</span>
+<span class="fc" id="L58">                .identity(RelyingPartyIdentity.builder().id(rpId).name(NOME_RP).build())</span>
+<span class="fc" id="L59">                .credentialRepository(credenziali)</span>
+<span class="fc" id="L60">                .origins(Set.copyOf(origini))</span>
+<span class="fc" id="L61">                .build();</span>
+    }
+
+<span class="fc" id="L64">    private static final Set&lt;String&gt; HOST_LOCALI = Set.of(&quot;localhost&quot;, &quot;127.0.0.1&quot;, &quot;[::1]&quot;);</span>
 
     /** Controlla all'avvio l'origine effettiva (derivata o forzata) e la sua coerenza con l'rp-id. */
     static void verificaCoerenza(String rpId, String origin) {
         URI uri;
         try {
-<span class="fc" id="L54">            uri = new URI(origin);</span>
-<span class="nc" id="L55">        } catch (URISyntaxException e) {</span>
-<span class="nc" id="L56">            throw new IllegalStateException(&quot;L'origine delle passkey non è un indirizzo valido.&quot;, e);</span>
-<span class="fc" id="L57">        }</span>
-<span class="fc" id="L58">        String host = uri.getHost();</span>
-<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        String schema = uri.getScheme() == null ? null : uri.getScheme().toLowerCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L60" title="2 of 4 branches missed.">        if (host == null || schema == null) {</span>
-<span class="nc" id="L61">            throw new IllegalStateException(&quot;L'origine delle passkey non è un indirizzo valido.&quot;);</span>
+<span class="fc" id="L70">            uri = new URI(origin);</span>
+<span class="nc" id="L71">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L72">            throw new IllegalStateException(&quot;L'origine delle passkey non è un indirizzo valido.&quot;, e);</span>
+<span class="fc" id="L73">        }</span>
+<span class="fc" id="L74">        String host = uri.getHost();</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        String schema = uri.getScheme() == null ? null : uri.getScheme().toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L76" title="2 of 4 branches missed.">        if (host == null || schema == null) {</span>
+<span class="nc" id="L77">            throw new IllegalStateException(&quot;L'origine delle passkey non è un indirizzo valido.&quot;);</span>
         }
-<span class="fc" id="L63">        String hostOrigine = host.toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L64">        boolean locale = HOST_LOCALI.contains(hostOrigine);</span>
-<span class="pc bpc" id="L65" title="1 of 6 branches missed.">        if (!(schema.equals(&quot;https&quot;) || (schema.equals(&quot;http&quot;) &amp;&amp; locale))) {</span>
-<span class="fc" id="L66">            throw new IllegalStateException(</span>
+<span class="fc" id="L79">        String hostOrigine = host.toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L80">        boolean locale = HOST_LOCALI.contains(hostOrigine);</span>
+<span class="pc bpc" id="L81" title="1 of 6 branches missed.">        if (!(schema.equals(&quot;https&quot;) || (schema.equals(&quot;http&quot;) &amp;&amp; locale))) {</span>
+<span class="fc" id="L82">            throw new IllegalStateException(</span>
                     &quot;L'origine delle passkey deve usare HTTPS (HTTP solo su localhost per lo sviluppo).&quot;);
         }
-<span class="fc bfc" id="L69" title="All 6 branches covered.">        boolean canonica = uri.getUserInfo() == null &amp;&amp; uri.getQuery() == null &amp;&amp; uri.getFragment() == null</span>
-<span class="pc bpc" id="L70" title="1 of 4 branches missed.">                &amp;&amp; (uri.getPath() == null || uri.getPath().isEmpty());</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (!canonica) {</span>
-<span class="fc" id="L72">            throw new IllegalStateException(</span>
+<span class="fc bfc" id="L85" title="All 6 branches covered.">        boolean canonica = uri.getUserInfo() == null &amp;&amp; uri.getQuery() == null &amp;&amp; uri.getFragment() == null</span>
+<span class="pc bpc" id="L86" title="1 of 4 branches missed.">                &amp;&amp; (uri.getPath() == null || uri.getPath().isEmpty());</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (!canonica) {</span>
+<span class="fc" id="L88">            throw new IllegalStateException(</span>
                     &quot;L'origine delle passkey deve contenere solo schema, host e porta, senza percorso.&quot;);
         }
-<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (!hostOrigine.equals(rpId.toLowerCase(Locale.ROOT))) {</span>
-<span class="fc" id="L76">            throw new IllegalStateException(&quot;L'identificativo delle passkey (rp-id) deve essere l'host dell'origine.&quot;);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (!hostOrigine.equals(rpId.toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L92">            throw new IllegalStateException(&quot;L'identificativo delle passkey (rp-id) deve essere l'host dell'origine.&quot;);</span>
         }
-<span class="fc" id="L78">    }</span>
+<span class="fc" id="L94">    }</span>
 
     private static String origine(URI indirizzo) {
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        String porta = indirizzo.getPort() == -1 ? &quot;&quot; : &quot;:&quot; + indirizzo.getPort();</span>
-<span class="fc" id="L82">        return indirizzo.getScheme() + &quot;://&quot; + indirizzo.getHost() + porta;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        String porta = indirizzo.getPort() == -1 ? &quot;&quot; : &quot;:&quot; + indirizzo.getPort();</span>
+<span class="fc" id="L98">        return indirizzo.getScheme() + &quot;://&quot; + indirizzo.getHost() + porta;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

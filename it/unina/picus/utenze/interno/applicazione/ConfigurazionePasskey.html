@@ -66,6 +66,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#relyingParty(com.yubico.webauthn.CredentialRepository,it.unina.picus.utenze.interno.applicazione.AppAndroid,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">relyingParty(CredentialRepository, AppAndroid, String, String, String)</a></li>
 <li><a href="#relyingParty(com.yubico.webauthn.CredentialRepository,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">relyingParty(CredentialRepository, String, String, String)</a></li>
 <li><a href="#verificaCoerenza(java.lang.String,java.lang.String)" tabindex="0">verificaCoerenza(String, String)</a></li>
 </ol>
@@ -91,7 +92,8 @@ dell'applicazione (<code>picus.app.base-url</code>): le passkey funzionano solo 
 forzare con <code>picus.utenze.passkey.rp-id</code> e <code>picus.utenze.passkey.origin</code>; all'avvio si controlla
 che l'identificativo sia proprio l'host dell'origine. Un dominio superiore non è ammesso: senza la lista dei
 suffissi pubblici non si può distinguere un dominio registrabile da un suffisso come <code>gov.it</code>, e con un
-suffisso pubblico i browser rifiuterebbero ogni cerimonia.</div>
+suffisso pubblico i browser rifiuterebbero ogni cerimonia. L'app Android collegata (<a href="AppAndroid.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>AppAndroid</code></a>) aggiunge le
+proprie origini <code>android:apk-key-hash:...</code>, con lo stesso identificativo.</div>
 </div>
 </section>
 <section class="summary">
@@ -121,15 +123,24 @@ suffisso pubblico i browser rifiuterebbero ogni cerimonia.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) com.yubico.webauthn.RelyingParty</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#relyingParty(com.yubico.webauthn.CredentialRepository,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">relyingParty</a><wbr>(com.yubico.webauthn.CredentialRepository&nbsp;credenziali,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#relyingParty(com.yubico.webauthn.CredentialRepository,it.unina.picus.utenze.interno.applicazione.AppAndroid,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">relyingParty</a><wbr>(com.yubico.webauthn.CredentialRepository&nbsp;credenziali,
+ <a href="AppAndroid.html" title="class in it.unina.picus.utenze.interno.applicazione">AppAndroid</a>&nbsp;appAndroid,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rpIdConfigurato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;originConfigurata)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaCoerenza(java.lang.String,java.lang.String)" class="member-name-link">verificaCoerenza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rpId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) com.yubico.webauthn.RelyingParty</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#relyingParty(com.yubico.webauthn.CredentialRepository,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">relyingParty</a><wbr>(com.yubico.webauthn.CredentialRepository&nbsp;credenziali,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rpIdConfigurato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;originConfigurata)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Relying Party senza app Android collegata.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaCoerenza(java.lang.String,java.lang.String)" class="member-name-link">verificaCoerenza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rpId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origin)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Controlla all'avvio l'origine effettiva (derivata o forzata) e la sua coerenza con l'rp-id.</div>
 </div>
 </div>
@@ -166,17 +177,30 @@ suffisso pubblico i browser rifiuterebbero ogni cerimonia.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="relyingParty(com.yubico.webauthn.CredentialRepository,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="relyingParty(com.yubico.webauthn.CredentialRepository,it.unina.picus.utenze.interno.applicazione.AppAndroid,java.lang.String,java.lang.String,java.lang.String)">
 <h3>relyingParty</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type">com.yubico.webauthn.RelyingParty</span>&nbsp;<span class="element-name">relyingParty</span><wbr><span class="parameters">(com.yubico.webauthn.CredentialRepository&nbsp;credenziali,
+ <a href="AppAndroid.html" title="class in it.unina.picus.utenze.interno.applicazione">AppAndroid</a>&nbsp;appAndroid,
  @Value("${picus.app.base-url}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
  @Value("${picus.utenze.passkey.rp-id:}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rpIdConfigurato,
  @Value("${picus.utenze.passkey.origin:}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;originConfigurata)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="relyingParty(com.yubico.webauthn.CredentialRepository,java.lang.String,java.lang.String,java.lang.String)">
+<h3>relyingParty</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">com.yubico.webauthn.RelyingParty</span>&nbsp;<span class="element-name">relyingParty</span><wbr><span class="parameters">(com.yubico.webauthn.CredentialRepository&nbsp;credenziali,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rpIdConfigurato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;originConfigurata)</span></div>
+<div class="block">Relying Party senza app Android collegata.</div>
 </div>
 </section>
 </li>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppAndroid.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">AppAndroid.java</span></div><h1>AppAndroid.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * App Android di PICUS (cartella {@code app/mobile}): nome del pacchetto e impronte SHA-256 dei certificati con cui
+ * è firmata. Le impronte collegano l'app a questo sito in {@code /.well-known/assetlinks.json} e danno le origini
+ * {@code android:apk-key-hash:...} con cui le passkey usate dall'app arrivano al server. Senza impronte nessuna app
+ * è collegata: il file è una lista vuota e valgono solo le passkey del browser.
+ */
+@Component
+public class AppAndroid {
+
+<span class="fc" id="L23">    private static final Pattern FORMATO_PACCHETTO = Pattern.compile(&quot;[a-zA-Z]\\w*+(?:\\.[a-zA-Z]\\w*+)++&quot;);</span>
+<span class="fc" id="L24">    private static final Pattern FORMATO_IMPRONTA = Pattern.compile(&quot;\\p{XDigit}{2}(:\\p{XDigit}{2}){31}&quot;);</span>
+    private static final String PREFISSO_ORIGINE = &quot;android:apk-key-hash:&quot;;
+
+    private final String pacchetto;
+    private final List&lt;String&gt; impronte;
+
+    public AppAndroid(@Value(&quot;${picus.app-android.pacchetto:it.unina.picus.app}&quot;) String pacchetto,
+<span class="fc" id="L31">            @Value(&quot;${picus.app-android.impronte:}&quot;) String impronte) {</span>
+<span class="fc" id="L32">        this.pacchetto = pacchetto.strip();</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (!FORMATO_PACCHETTO.matcher(this.pacchetto).matches()) {</span>
+<span class="fc" id="L34">            throw new IllegalStateException(&quot;picus.app-android.pacchetto non è un nome di pacchetto Android valido.&quot;);</span>
+        }
+<span class="fc" id="L36">        this.impronte = leggiImpronte(impronte);</span>
+<span class="fc" id="L37">    }</span>
+
+    private static List&lt;String&gt; leggiImpronte(String elenco) {
+<span class="fc" id="L40">        Set&lt;String&gt; lette = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (String voce : elenco.split(&quot;[,\\s]+&quot;)) {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (voce.isEmpty()) {</span>
+<span class="fc" id="L43">                continue;</span>
+            }
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (!FORMATO_IMPRONTA.matcher(voce).matches()) {</span>
+<span class="fc" id="L46">                throw new IllegalStateException(&quot;picus.app-android.impronte: ogni impronta è uno SHA-256 nel formato &quot;</span>
+                        + &quot;di keytool, 32 coppie esadecimali separate da due punti.&quot;);
+            }
+<span class="fc" id="L49">            lette.add(voce.toUpperCase(Locale.ROOT));</span>
+        }
+<span class="fc" id="L51">        return List.copyOf(lette);</span>
+    }
+
+    public String pacchetto() {
+<span class="fc" id="L55">        return pacchetto;</span>
+    }
+
+    /** Impronte SHA-256 in maiuscolo, nel formato di keytool e di assetlinks.json. */
+    public List&lt;String&gt; impronte() {
+<span class="fc" id="L60">        return impronte;</span>
+    }
+
+    public boolean collegata() {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        return !impronte.isEmpty();</span>
+    }
+
+    /** Origini WebAuthn dell'app: il prefisso Android seguito dall'impronta in Base64 URL senza padding. */
+    public Set&lt;String&gt; originiPasskey() {
+<span class="fc" id="L69">        Set&lt;String&gt; origini = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (String impronta : impronte) {</span>
+<span class="fc" id="L71">            byte[] byteImpronta = HexFormat.of().parseHex(impronta.replace(&quot;:&quot;, &quot;&quot;));</span>
+<span class="fc" id="L72">            origini.add(PREFISSO_ORIGINE + Base64.getUrlEncoder().withoutPadding().encodeToString(byteImpronta));</span>
+<span class="fc" id="L73">        }</span>
+<span class="fc" id="L74">        return Set.copyOf(origini);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
