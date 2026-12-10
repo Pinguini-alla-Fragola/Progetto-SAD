@@ -257,3 +257,29 @@ test('dopo una pressione su un comune la tastiera torna al campo: Tab esce e chi
     input.dispatchEvent({ type: 'blur' });
     assert.deepEqual([elenco.hidden, select.value], [true, '']);
 });
+
+test('se lo scorrimento annulla il tocco dopo che il campo ha perso il focus, l’elenco si chiude', t => {
+    const { select, input, elenco } = preparaCampo(t);
+    scrivi(input, 'San Nicola');
+    premi(voci(elenco)[1]);
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(elenco.hidden, false, 'finché il gesto è in corso si aspetta il click');
+    elenco.dispatchEvent({ type: 'pointercancel' });
+    assert.deepEqual([elenco.hidden, select.value, input.value], [true, '', 'San Nicola'], 'scorrendo con il dito');
+
+    scrivi(input, 'Aversa');
+    premi(voci(elenco)[0]);
+    input.dispatchEvent({ type: 'blur' });
+    elenco.dispatchEvent({ type: 'pointerleave', pointerType: 'mouse' });
+    assert.deepEqual([elenco.hidden, select.value], [true, '061005'], 'il nome scritto per intero vale come scelta');
+});
+
+test('se il campo riprende il focus durante il tocco, lo scorrimento non chiude l’elenco', t => {
+    const { input, elenco } = preparaCampo(t);
+    input.dispatchEvent({ type: 'click' });
+    premi(voci(elenco)[0]);
+    input.dispatchEvent({ type: 'blur' });
+    input.dispatchEvent({ type: 'focus' });
+    elenco.dispatchEvent({ type: 'pointercancel' });
+    assert.equal(elenco.hidden, false);
+});

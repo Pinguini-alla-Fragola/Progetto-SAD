@@ -242,6 +242,32 @@ test('scorrere i suggerimenti o uscirne con il mouse premuto non sceglie, e usce
     }
 });
 
+test('se lo scorrimento annulla il tocco dopo che il campo ha perso il focus, i suggerimenti si chiudono', async t => {
+    const c = combobox(t);
+    const sede = collegaSceltaIndirizzo(c.campo, c.riquadro, { cerca: async () => [CON_CIVICO], ...c.orologio });
+    for (const [testo, fine] of [['via tol', { type: 'pointercancel' }], ['via tole', { type: 'pointerleave', pointerType: 'mouse' }]]) {
+        scrivi(c.campo, testo);
+        await c.orologio.scadi();
+        premi(c.elenco.children[0]);
+        c.campo.dispatchEvent({ type: 'blur' });
+        assert.equal(c.riquadro.hidden, false, `${fine.type}: finché il gesto è in corso si aspetta il click`);
+        c.elenco.dispatchEvent(fine);
+        assert.deepEqual([c.riquadro.hidden, sede.scelta(), c.campo.value], [true, null, testo], fine.type);
+    }
+});
+
+test('se il campo riprende il focus durante il tocco, lo scorrimento non chiude i suggerimenti', async t => {
+    const c = combobox(t);
+    collegaSceltaIndirizzo(c.campo, c.riquadro, { cerca: async () => [CON_CIVICO], ...c.orologio });
+    scrivi(c.campo, 'via tol');
+    await c.orologio.scadi();
+    premi(c.elenco.children[0]);
+    c.campo.dispatchEvent({ type: 'blur' });
+    c.campo.dispatchEvent({ type: 'focus' });
+    c.elenco.dispatchEvent({ type: 'pointercancel' });
+    assert.equal(c.riquadro.hidden, false);
+});
+
 /** Modulo del profilo come lo scrive il server, con la sede già salvata. */
 function moduloProfilo(t, valori = {}) {
     const c = combobox(t, { valore: valori.indirizzo ?? 'Via Roma 1' });
