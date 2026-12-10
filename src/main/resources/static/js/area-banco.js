@@ -5,6 +5,7 @@ import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
 import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { ETICHETTE_STATO, STATI_CODA } from './stati-richiesta.js';
 
 const byId = id => document.getElementById(id);
 
@@ -27,8 +28,11 @@ function collegaRimandiAlleSezioni() {
 
 /* ---------------------------------------------------------------- panoramica */
 
-const TAPPE = [['CREATA', 'Creata', 'Da prendere in carico'], ['PRESA_IN_CARICO', 'Presa in carico', 'Serve un erogatore'],
-    ['IN_PROGRAMMAZIONE', 'In programmazione', 'Appuntamento da concordare']];
+/** Lavoro che aspetta il Banco in ogni stato della coda. */
+const LAVORO = Object.freeze({
+    CREATA: 'Da prendere in carico', PRESA_IN_CARICO: 'Serve un erogatore', IN_PROGRAMMAZIONE: 'Appuntamento da concordare'
+});
+const TAPPE = STATI_CODA.map(stato => [stato, ETICHETTE_STATO[stato], LAVORO[stato]]);
 const MASSIMO_VOCI = 5;
 
 function attesa(dal) {
@@ -63,7 +67,6 @@ async function mostraRichieste({ automatica = false, primaDelRidisegno = null } 
         voce.addEventListener('click', () => apriCoda(stato));
         return voce;
     }));
-    const nomi = new Map(TAPPE);
     byId('pan-lista').replaceChildren(...prime.map(({ richiesta, optRichiedente, comune }) => {
         const voce = el('li');
         const link = el('a', richiesta.nomeMisura || 'Richiesta');
@@ -73,7 +76,7 @@ async function mostraRichieste({ automatica = false, primaDelRidisegno = null } 
         const tempo = el('time', attesa(richiesta.inviataIl));
         tempo.dateTime = richiesta.inviataIl;
         tempo.title = 'Inviata il ' + formattaDataOra(richiesta.inviataIl);
-        voce.append(identita, el('span', nomi.get(richiesta.stato), 'badge-stato badge-' + richiesta.stato.toLowerCase()), tempo);
+        voce.append(identita, el('span', richiesta.etichettaStato, 'badge-stato badge-' + richiesta.stato.toLowerCase()), tempo);
         return voce;
     }));
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));

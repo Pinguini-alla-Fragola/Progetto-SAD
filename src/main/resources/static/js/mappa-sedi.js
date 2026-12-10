@@ -3,6 +3,7 @@
  * Banco stanno sul municipio del comune in cui lavorano; gli operatori interni stanno tutti sul Banco Alimentare,
  * che è il Centro PICUS. Qui ci sono solo dati e calcoli, senza DOM, così si possono provare da soli.
  */
+import { ultimiContatti, ultimoContatto } from './contatti-erogatori.js';
 import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
 import { registraErrore } from './registro-errori.js';
 import { urlFotoOpt } from './foto-opt.js';
@@ -96,7 +97,7 @@ export function statoGruppo(voci) {
  * @returns {object[]} sedi, ciascuna con le voci {candidato, ultimo} che contiene
  */
 export function raggruppaSedi({ candidati = [], contatti = [], posizioniOpt = new Map(), municipi = {}, comune = () => undefined } = {}) {
-    const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
+    const ultimi = ultimiContatti(contatti);
     const banco = {
         id: 'banco', tipo: 'banco', lonLat: CENTRO_PICUS.lonLat, titolo: CENTRO_PICUS.nome,
         sottotitolo: CENTRO_PICUS.descrizione + ' · operatori interni', indirizzo: CENTRO_PICUS.indirizzo, voci: []
@@ -113,7 +114,7 @@ export function raggruppaSedi({ candidati = [], contatti = [], posizioniOpt = ne
     for (const candidato of candidati) {
         const e = candidato?.erogatore;
         if (!e) continue;
-        const voce = { candidato, ultimo: ultimi.get(e.accountId + '|' + e.ambito) || null };
+        const voce = { candidato, ultimo: ultimoContatto(ultimi, e) };
         if (e.tipo === 'INTERNO_BANCO') {
             banco.voci.push(voce);
         } else if (e.tipo === 'ESTERNO_PAGATO_BANCO') {

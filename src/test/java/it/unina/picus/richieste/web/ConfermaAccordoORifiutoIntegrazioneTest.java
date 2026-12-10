@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -52,6 +53,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpHeaders;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -399,6 +403,65 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("STATE-105 - con If-Match superato rifiuto e conferma rispondono 409 e la pratica non cambia")
+    void statoVistoSuperato() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+        HttpHeaders ricerca = new HttpHeaders();
+        ricerca.setIfMatch("\"PRESA_IN_CARICO\"");
+
+        come(banco).post("/api/richieste/{id}/rifiuta", null, ricerca, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE))
+                .andExpect(jsonPath("$.messaggio").value(VersioneVista.PRATICA_CAMBIATA));
+        come(banco).post("/api/richieste/{id}/conferma", json(inPresenza()), ricerca, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
+        HttpHeaders programmazione = new HttpHeaders();
+        programmazione.setIfMatch("\"IN_PROGRAMMAZIONE\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, programmazione, richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("RIFIUTATA"));
+    }
+
+    @Test
+    @DisplayName("STATE-105 - If-Match confronta solo i tag forti: deboli e sconosciuti non corrispondono")
+    void tagDeboleNonCorrisponde() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+        HttpHeaders debole = new HttpHeaders();
+        debole.set(HttpHeaders.IF_MATCH, "W/\"IN_PROGRAMMAZIONE\"");
+
+        come(banco).post("/api/richieste/{id}/conferma", json(inPresenza()), debole, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        come(banco).post("/api/richieste/{id}/rifiuta", null, debole, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
+        HttpHeaders conVirgole = new HttpHeaders();
+        conVirgole.set(HttpHeaders.IF_MATCH, "\"a,IN_PROGRAMMAZIONE,*\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, conVirgole, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
+        HttpHeaders nessuno = new HttpHeaders();
+        nessuno.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"sconosciuto\", \"PRESA_IN_CARICO\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, nessuno, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
+        HttpHeaders anche = new HttpHeaders();
+        anche.set(HttpHeaders.IF_MATCH, "W/\"precedente\", \"a,b\", \"IN_PROGRAMMAZIONE\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, anche, richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("RIFIUTATA"));
+    }
+
+    @Test
     @DisplayName("AC5 - rifiuto da Presa in carico dopo che tutti i candidati hanno declinato")
     void ac5_rifiutoDaPresaInCaricoDopoIDinieghi() throws Exception {
         UUID richiestaId = inviaEPrendiInCarico(misuraId);
@@ -452,6 +515,43 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         rifiuta(richiestaId, null).andExpect(status().isOk());
 
         assertRifiutataPerLaTitolare(richiestaId);
+    }
+
+    @Test
+    @DisplayName("STATE-103 - i comandi della pratica dicono perché rifiuto e distanza non sono ancora possibili")
+    void comandiConIMotiviDeiBlocchi() throws Exception {
+        long misuraRemota = dati.misura("M03");
+        dati.abilitaADistanza(misuraRemota);
+        UUID locale = optErogatrice("OPT erogatrice locale", misuraRemota);
+        UUID centroPicus = centroPicus(misuraRemota);
+        UUID richiestaId = inviaEPrendiInCarico(misuraRemota);
+
+        come(banco).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"))
+                .andExpect(jsonPath("$.etichettaStato").value("Presa in carico"))
+                .andExpect(jsonPath("$.esito").value(false))
+                .andExpect(jsonPath("$.tappa").value(1))
+                .andExpect(jsonPath("$.azioni[?(@.azione == 'RIFIUTA')].motivoBlocco",
+                        contains("Valuta tutte le opzioni compatibili, comprese quelle a distanza, prima del rifiuto"
+                                + " definitivo.")))
+                .andExpect(jsonPath("$.bloccoInterpelloADistanza")
+                        .value("Si sblocca dopo aver sentito gli erogatori locali."));
+
+        rispondi(locale, interpella(richiestaId, locale, "STESSO_COMUNE"), false);
+        come(banco).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(jsonPath("$.bloccoInterpelloADistanza").doesNotExist());
+        rispondi(centroPicus, interpella(richiestaId, centroPicus, "CENTRO_PICUS_A_DISTANZA"), false);
+        come(banco).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(jsonPath("$.azioni[?(@.azione == 'RIFIUTA')].motivoBlocco", contains(nullValue())));
+
+        rifiuta(richiestaId, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.etichettaStato").value("Rifiutata"))
+                .andExpect(jsonPath("$.esito").value(true))
+                .andExpect(jsonPath("$.tappa").value(1));
+        come(titolare).get("/api/richieste/{id}/azioni", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.azioni[*].azione", contains("ANNULLA")));
     }
 
     @Test

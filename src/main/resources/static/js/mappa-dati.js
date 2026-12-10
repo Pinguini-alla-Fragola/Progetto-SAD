@@ -1,3 +1,5 @@
+import { ultimiContatti, ultimoContatto } from './contatti-erogatori.js';
+
 /** Dati dei comuni sulla mappa: chiavi di catalogo, adiacenze e confini dal GeoJSON, classificazione dei candidati. */
 const ALIAS_STORICI_A_CATALOGO = new Map([
     ['063049', 'napoli'],
@@ -171,7 +173,7 @@ export function riepilogaTerritoriCandidati({
     candidati = [],
     contatti = []
 } = {}) {
-    const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
+    const ultimi = ultimiContatti(contatti);
     const chiaveRichiesta = normalizzaChiaveComune(comuneCodice || comuneIstat);
     const mappaPerChiave = new Map();
 
@@ -209,7 +211,7 @@ export function riepilogaTerritoriCandidati({
     for (const candidato of candidati) {
         const erogatore = candidato?.erogatore;
         if (!erogatore) continue;
-        const ultimo = ultimi.get(erogatore.accountId + '|' + erogatore.ambito) || null;
+        const ultimo = ultimoContatto(ultimi, erogatore);
         if (erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA') {
             remotiTotali++;
             continue;
