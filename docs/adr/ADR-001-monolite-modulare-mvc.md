@@ -38,3 +38,15 @@ Convenzioni che le regole presuppongono:
 - **`api`** contiene i contratti tra moduli. Può fare anche da facciata del `web` dello stesso modulo, come in richieste, ma non espone tipi dell’`interno`.
 - **`web`** può usare i tipi del proprio dominio come valori (stati, regole, identificativi), non le entità o i repository.
 - **`interno`** espone `public` solo i tipi usati fuori dal proprio package; gli altri restano visibili solo nel package.
+
+## Vincoli di esercizio: una sola istanza
+
+PICUS gira come **un solo processo** dell’applicazione. Alcuni componenti tengono lo stato in memoria e funzionerebbero per istanza, senza errori visibili, se si avviasse una seconda replica (per esempio per un rilascio senza interruzione):
+
+| Componente | Stato per processo | Cosa cambiare per più istanze |
+| --- | --- | --- |
+| Aggiornamenti SSE (`RegistroConnessioni`, `ChiusuraFlussiAccount`, `ChiusuraFlussiSessione`) | flussi aperti, limiti di connessione, chiusura alla revoca | segnali su un canale comune, per esempio `LISTEN/NOTIFY` di PostgreSQL ([ADR-011](ADR-011-aggiornamenti-sse.md)) |
+| Limitatori di accesso e di richieste (`LimitatoreAccessi`, `LimitatoreRichieste`, `LimitatoreIngressiFilter`) | contatori dei tentativi | uno store condiviso dei contatori |
+| Sessioni HTTP, con la sfida delle passkey e lo sblocco delle impostazioni del Banco | sessioni in memoria di Tomcat | Spring Session JDBC, oppure sticky session sul proxy |
+
+Sono già sicuri con più istanze, perché si coordinano sul database: la coda degli avvisi email (`CodaAvvisiEmailJdbc`), la coda degli inviti dell’importazione delle OPT (`CodaInvitiImportazioneOpt`) e quella degli annullamenti per revoca (`CodaAnnullamentiRevoca`), tutte con `for update skip locked`, e la conservazione del registro delle operazioni (`ConservazioneRegistro`).

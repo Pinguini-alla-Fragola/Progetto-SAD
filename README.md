@@ -102,6 +102,9 @@ i dati. Per eseguire solo i controlli dello stack di esercizio, usa
 
 Su un server puoi avviare direttamente lo stack di esercizio con
 `docker compose up -d --build` e arrestarlo con `docker compose --profile "*" down`.
+PICUS va eseguito come una sola istanza: aggiornamenti in tempo reale, limiti
+di accesso e sessioni vivono nella memoria del processo (vedi i
+[vincoli di esercizio](docs/adr/ADR-001-monolite-modulare-mvc.md#vincoli-di-esercizio-una-sola-istanza)).
 
 Consulta la [guida alla demo](docs/reviews/demo-coordinamento.md) per gli account,
 le opzioni e l’arresto dei servizi, o la [guida al primo account Banco](docs/esercizio-e-privacy.md#primo-account-banco)

@@ -1,6 +1,6 @@
 # ADR-011: Avvisare i browser con un flusso di eventi
 
-- **Stato** Proposta
+- **Stato** Accettata
 - **Data di registrazione** 2026-12-08
 - **Riferimenti** [#439](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/439) · [#440](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/440) · [Aggiornamenti automatici](../esercizio-e-privacy.md#aggiornamenti-automatici)
 
@@ -56,7 +56,9 @@ prima del commit, che potrebbero annunciare modifiche poi annullate.
 Ogni scheda visibile tiene aperta una connessione HTTP. L’attesa non occupa
 thread di Tomcat e gli invii usano thread virtuali. Il proxy deve inoltrare
 `text/event-stream` senza trattenerlo e attendere più di 25 secondi senza
-dati. Con più istanze dell’applicazione servirebbe un canale
-comune, per esempio LISTEN/NOTIFY di PostgreSQL. Il browser (#441) rilegge a
+dati. PICUS gira come una sola istanza (vincolo dichiarato in
+[ADR-001](ADR-001-monolite-modulare-mvc.md#vincoli-di-esercizio-una-sola-istanza)):
+con più istanze servirebbe un canale comune, per esempio LISTEN/NOTIFY di
+PostgreSQL. Il browser (#441) rilegge a
 ogni segnale e torna alle letture ogni 60 secondi solo mentre il flusso è
 interrotto. Catalogo, offerte, schede e registro restano fuori per ora.
