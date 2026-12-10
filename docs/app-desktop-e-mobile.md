@@ -33,12 +33,8 @@ Apri il `.dmg`, trascina PICUS in Applicazioni e aprilo da lì. Al primo avvio
 macOS lo blocca perché l’app non è firmata da uno sviluppatore registrato da
 Apple: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli «Apri
 comunque» accanto al messaggio su PICUS. La versione 1.0.0 per Mac non era
-firmata e macOS la dice danneggiata: installa una versione più recente oppure
-togli il blocco del download dal Terminale:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/PICUS.app
-```
+firmata e macOS la dice danneggiata: spostala nel Cestino e installa al suo
+posto il `.dmg` di una versione più recente dalla release `app-ultima`.
 
 Quando esce una nuova versione, PICUS lo dice e apre il download del nuovo
 `.dmg`: si installa come la prima volta e chiede di nuovo «Apri comunque».
