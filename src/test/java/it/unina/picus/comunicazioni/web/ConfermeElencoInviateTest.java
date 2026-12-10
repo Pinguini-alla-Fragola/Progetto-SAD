@@ -99,6 +99,24 @@ class ConfermeElencoInviateTest {
                 .andExpect(jsonPath("$", not(hasKey("confermate"))));
     }
 
+    @Test
+    @DisplayName("La ricerca usa le regole degli altri elenchi: parole senza accenti, dimensione, errori sul parametro")
+    void ricercaComeGliAltriElenchi() throws Exception {
+        invia("Incontro in Città");
+        invia("Raccolta di primavera");
+
+        come(banco).get("/api/comunicazioni/inviate?testo=citta incontro").andExpect(status().isOk())
+                .andExpect(jsonPath("$.totale").value(1))
+                .andExpect(jsonPath("$.elementi[0].titolo").value("Incontro in Città"));
+        come(banco).get("/api/comunicazioni/inviate?dimensione=1&pagina=1").andExpect(status().isOk())
+                .andExpect(jsonPath("$.dimensione").value(1))
+                .andExpect(jsonPath("$.totale").value(2))
+                .andExpect(jsonPath("$.elementi.length()").value(1));
+        come(banco).get("/api/comunicazioni/inviate?genere=altro").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messaggio").value("Controlla i parametri dell'elenco"))
+                .andExpect(jsonPath("$.campi.genere").exists());
+    }
+
     private UUID invia(String titolo) throws Exception {
         String json = """
                 {"titolo": "%s", "contenuto": "Testo sintetico", "destinatariTipo": "GRUPPO_OPT", "gruppo": ["%s", "%s"]}
