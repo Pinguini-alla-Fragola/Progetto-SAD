@@ -67,6 +67,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -187,6 +188,10 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         assertTrue(messaggio(riuso).contains(INVITO_NUOVA_RICHIESTA));
         assertFalse(linkValido(token));
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+
+        // Il titolare riceve l'avviso del cambio, senza link d'azione
+        assertEquals(List.of(new PostaFinta.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)),
+                posta.avvisiA(account.email()));
     }
 
     @Test
@@ -905,8 +910,11 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
         record Email(String destinatario, String nome, String token) { }
 
+        record Avviso(String destinatario, AvvisoSicurezza avviso) { }
+
         private final List<Email> inviate = new CopyOnWriteArrayList<>();
         private final List<Email> tentate = new CopyOnWriteArrayList<>();
+        private final List<Avviso> avvisi = new CopyOnWriteArrayList<>();
         private final Set<String> rifiutate = ConcurrentHashMap.newKeySet();
         private final Set<String> sentinelle = ConcurrentHashMap.newKeySet();
 
@@ -928,7 +936,17 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
             }
         }
 
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            avvisi.add(new Avviso(emailDestinatario, avviso));
+        }
+
+        List<Avviso> avvisiA(String indirizzo) {
+            return avvisi.stream().filter(a -> a.destinatario().equals(indirizzo)).toList();
+        }
+
         void azzera() {
+            avvisi.clear();
             inviate.clear();
             tentate.clear();
             rifiutate.clear();

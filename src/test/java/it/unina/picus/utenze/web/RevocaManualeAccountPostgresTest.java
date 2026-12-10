@@ -45,6 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -721,6 +722,11 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         @Override
         public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
             registra(new Email(Tipo.RECUPERO, emailDestinatario, tokenInChiaro));
+        }
+
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            // gli avvisi non portano link: non servono alle verifiche della revoca
         }
 
         private synchronized void registra(Email email) {

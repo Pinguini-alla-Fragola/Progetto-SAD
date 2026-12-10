@@ -37,6 +37,7 @@ import com.yubico.webauthn.data.ByteArray;
 import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
 
 import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -211,6 +212,7 @@ class ServiziPasskeyTest {
         verify(passkey).rimuoviDellAccount(propria, ACCOUNT);
         verify(accounts).incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE);
         verify(eventi).publishEvent(new CredenzialiAggiornate(ACCOUNT));
+        verify(eventi).publishEvent(new CambioCredenziali("opt@picus.test", AvvisoSicurezza.PASSKEY_RIMOSSA));
     }
 
     @Test
