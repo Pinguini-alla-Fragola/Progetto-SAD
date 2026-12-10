@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -45,7 +46,7 @@ class AccessoBancoAmministrazioneTest {
 
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
             accounts, profiliOpt, profiliOperatore, new AccountBloccati(accounts, tokensAttivazione, tokensRecupero),
-            mock(PasskeyRepository.class), null);
+            mock(PasskeyRepository.class), null, Clock.systemUTC());
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);
     private final ReinvioInvitoBanco reinvio = new ReinvioInvitoBanco(attivazione, consegna, conclusione);

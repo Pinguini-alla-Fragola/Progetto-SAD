@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.persistenza;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -72,7 +73,7 @@ class UtenzeDemoRotazioneTest {
     }
 
     private void avviaCon(String password) {
-        new UtenzeDemo(jdbc, encoder, recuperi, accounts, password).run(new DefaultApplicationArguments());
+        new UtenzeDemo(jdbc, encoder, recuperi, accounts, password, Clock.systemUTC()).run(new DefaultApplicationArguments());
     }
 
     private void inserisci(String email, String hash) {
