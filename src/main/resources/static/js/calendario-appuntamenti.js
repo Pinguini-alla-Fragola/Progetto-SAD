@@ -532,15 +532,14 @@ export class CalendarioAppuntamenti {
 }
 
 /**
- * Avvia la sezione «Calendario» della dashboard, se c'è, e la iscrive agli aggiornamenti delle richieste.
- *
- * @returns {Promise<void>} la prima lettura
+ * Avvia la sezione «Calendario» della dashboard, se c'è, e la iscrive agli aggiornamenti delle richieste, che fanno
+ * anche la prima lettura quando sono pronti.
  */
 export function avviaCalendario(documento = document) {
     const radice = documento.querySelector('[data-calendario]');
-    if (!radice) return Promise.resolve();
+    if (!radice) return;
     const calendario = new CalendarioAppuntamenti(radice);
     calendario.disegna();
-    iscrivi('richieste', ({ automatica }) => calendario.aggiorna({ automatica }));
-    return calendario.aggiorna();
+    iscrivi('richieste', ({ automatica }) => calendario.aggiorna({ automatica }),
+        { primaLettura: () => calendario.aggiorna() });
 }

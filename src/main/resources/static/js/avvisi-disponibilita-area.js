@@ -64,9 +64,14 @@ async function rileggiAvvisi({ automatica = false } = {}) {
     await caricaAvvisi({ automatica });
 }
 
-/** Le richieste di disponibilità si rileggono quando cambia un contatto o arriva un avviso (#441). */
+/**
+ * Le richieste di disponibilità si leggono la prima volta quando gli aggiornamenti automatici sono pronti, poi si
+ * rileggono quando cambia un contatto o arriva un avviso (#441).
+ */
 export function avviaAggiornamentoDisponibilita() {
-    if (document.getElementById('assegnazioni')) iscrivi(['contatti', 'notifiche'], rileggiAvvisi);
+    if (document.getElementById('assegnazioni')) {
+        iscrivi(['contatti', 'notifiche'], rileggiAvvisi, { primaLettura: () => caricaAvvisi() });
+    }
 }
 
 function giornoDiRoma(data) {

@@ -1,6 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { aggiornaRichieste, caricaRichieste } from './richieste-area.js';
-import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
+import { avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
 import { avviaCalendario } from './calendario-appuntamenti.js';
 import { initOfferteLatoOpt } from './offerte-lato-opt.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
@@ -15,13 +15,12 @@ import { avviaNotificheComunicazioni } from './notifiche-comunicazioni.js';
  *     dopo le scelte, i controlli che le arricchiscono
  */
 export function sezioniArea(area) {
-    const sezioni = [['calendario', () => avviaCalendario()], ['avvisi', caricaAvvisi],
+    const sezioni = [['calendario', () => avviaCalendario()], ['avvisi', avviaAggiornamentoDisponibilita],
         ['notifiche delle comunicazioni', avviaNotificheComunicazioni]];
-    avviaAggiornamentoDisponibilita();
     if (area === 'opt') {
-        iscrivi('richieste', occasione => aggiornaRichieste(area, occasione));
-        sezioni.push(['richieste', () => caricaRichieste(area)],
-            ['offerte', () => initOfferteLatoOpt()], ['profilo', collegaProfiloOpt]);
+        iscrivi('richieste', occasione => aggiornaRichieste(area, occasione),
+            { primaLettura: () => caricaRichieste(area) });
+        sezioni.push(['offerte', () => initOfferteLatoOpt()], ['profilo', collegaProfiloOpt]);
     }
     sezioni.push(['scheda trimestrale', () => import('./scheda-trimestrale.js')
         .then(({ initSchedaTrimestrale }) => initSchedaTrimestrale())]);
