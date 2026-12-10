@@ -79,18 +79,18 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     /** La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga. */
     @Override
     @Transactional
-    public Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {
+    public List<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi, int quanti) {
         return jdbc.sql("""
                 with riservato as (
                     update comunicazioni_avvisi_email a
                        set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(),
                            disponibile_dal = :fineRiserva, aggiornato_il = :ora
-                     where (a.comunicazione_id, a.destinatario_id) = (
+                     where (a.comunicazione_id, a.destinatario_id) in (
                             select d.comunicazione_id, d.destinatario_id
                               from comunicazioni_avvisi_email d
                              where d.stato = 'IN_CODA' and d.disponibile_dal <= :ora and d.tentativi < :massimo
                              order by d.disponibile_dal, d.comunicazione_id, d.destinatario_id
-                             fetch first 1 row only
+                             fetch first :quanti rows only
                                for update skip locked)
                     returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi, a.motivo)
                 select r.prenotazione_id, r.comunicazione_id, r.destinatario_id, r.tentativi, r.motivo, c.genere,
@@ -101,12 +101,13 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("fineRiserva", istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("massimo", massimoTentativi)
+                .param("quanti", quanti)
                 .query((riga, numero) -> new AvvisoPrenotato(riga.getObject("prenotazione_id", UUID.class),
                         riga.getObject("comunicazione_id", UUID.class), riga.getObject("destinatario_id", UUID.class),
                         riga.getInt("tentativi"), GenereComunicazione.valueOf(riga.getString("genere")),
                         riga.getObject("inviata_il", OffsetDateTime.class).toInstant(),
                         MotivoAvvisoEmail.valueOf(riga.getString("motivo"))))
-                .optional();
+                .list();
     }
 
     @Override

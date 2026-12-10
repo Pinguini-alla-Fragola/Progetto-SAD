@@ -2,6 +2,8 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +21,7 @@ import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenot
 import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.EsitoSpedizione;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.Spedizione;
 import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.TentativiAvvisoEmail;
 import it.unina.picus.shared.LavoroSvegliabile;
@@ -31,10 +34,10 @@ import jakarta.annotation.PreDestroy;
 /**
  * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
  *
- * <p>A ogni ciclo riserva un avviso alla volta, cerca l'indirizzo dell'account, spedisce e registra l'esito, senza
- * tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Al primo
- * errore del server di posta il ciclo si ferma: gli altri avvisi restano in coda per il ciclo successivo, così un
- * server guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si
+ * <p>A ogni ciclo riserva un lotto di avvisi, cerca gli indirizzi degli account, spedisce il lotto su una sola
+ * connessione e registra l'esito di ciascun avviso, senza tenere aperta una transazione durante la spedizione. Un
+ * account non più attivo non riceve l'avviso. Se il server di posta rifiuta qualche avviso il ciclo si ferma: gli
+ * altri restano in coda per il ciclo successivo, così un server guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si
  * ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
  *
  * <p>Il ciclo parte dopo il commit di chi accoda ({@link AvvisiEmailAccodati}), su un thread suo. Il controllo
@@ -48,6 +51,9 @@ class ConsegnaAvvisiEmail {
 
     /** Avvisi trattati al massimo in un ciclo: limita la durata di un ciclo prima del successivo. */
     static final int AVVISI_PER_CICLO = 50;
+
+    /** Avvisi spediti su una sola connessione al server di posta. */
+    static final int AVVISI_PER_LOTTO = 20;
 
     private final CodaAvvisiEmail coda;
     private final RecapitiAccountApi recapiti;
@@ -87,17 +93,18 @@ class ConsegnaAvvisiEmail {
     }
 
     /**
-     * Spedisce gli avvisi dovuti, fino a {@value #AVVISI_PER_CICLO} per ciclo.
+     * Spedisce gli avvisi dovuti, a lotti di {@value #AVVISI_PER_LOTTO}, fino a {@value #AVVISI_PER_CICLO} per ciclo.
      *
      * @return vero se si è fermato al limite e la coda può avere altri avvisi dovuti
      */
     boolean consegnaDovuti() {
         chiudiEsauriti();
-        for (int trattati = 0; trattati < AVVISI_PER_CICLO; trattati++) {
+        for (int trattati = 0; trattati < AVVISI_PER_CICLO; trattati += AVVISI_PER_LOTTO) {
+            int quanti = Math.min(AVVISI_PER_LOTTO, AVVISI_PER_CICLO - trattati);
             Instant ora = clock.instant();
-            Optional<AvvisoPrenotato> avviso = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),
-                    TentativiAvvisoEmail.MASSIMO_TENTATIVI);
-            if (avviso.isEmpty() || !consegna(avviso.get())) {
+            List<AvvisoPrenotato> lotto = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),
+                    TentativiAvvisoEmail.MASSIMO_TENTATIVI, quanti);
+            if (!consegna(lotto) || lotto.size() < quanti) {
                 return false;
             }
         }
@@ -105,19 +112,33 @@ class ConsegnaAvvisiEmail {
     }
 
     /**
-     * Tratta un avviso riservato.
+     * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso, gli altri partono
+     * insieme.
      *
-     * @return falso se il server di posta ha rifiutato o non ha risposto
+     * @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto
      */
-    boolean consegna(AvvisoPrenotato avviso) {
-        Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
-        if (recapito.isEmpty()) {
-            registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
+    boolean consegna(List<AvvisoPrenotato> lotto) {
+        List<Spedizione> spedizioni = new ArrayList<>();
+        for (AvvisoPrenotato avviso : lotto) {
+            Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
+            if (recapito.isPresent()) {
+                spedizioni.add(new Spedizione(recapito.get(), avviso));
+            } else {
+                registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
+            }
+        }
+        if (spedizioni.isEmpty()) {
             return true;
         }
-        EsitoSpedizione spedizione = posta.spedisci(recapito.get(), avviso);
-        registra(avviso, TentativiAvvisoEmail.dopo(spedizione, avviso.tentativo(), clock.instant()));
-        return spedizione != EsitoSpedizione.NON_RIUSCITA;
+        List<EsitoSpedizione> esiti = posta.spedisci(spedizioni);
+        Instant ora = clock.instant();
+        boolean riuscito = true;
+        for (int i = 0; i < spedizioni.size(); i++) {
+            AvvisoPrenotato avviso = spedizioni.get(i).avviso();
+            registra(avviso, TentativiAvvisoEmail.dopo(esiti.get(i), avviso.tentativo(), ora));
+            riuscito &= esiti.get(i) != EsitoSpedizione.NON_RIUSCITA;
+        }
+        return riuscito;
     }
 
     private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {

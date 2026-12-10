@@ -37,15 +37,17 @@ public interface CodaAvvisiEmail {
     int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante);
 
     /**
-     * Riserva il prossimo avviso dovuto e ne conta il tentativo. Gli avvisi già riservati da un'altra istanza si
-     * saltano; uno riservato da un processo che si è fermato torna disponibile alla fine della riserva.
+     * Riserva i prossimi avvisi dovuti, fino a {@code quanti}, e ne conta il tentativo. Gli avvisi già riservati da
+     * un'altra istanza si saltano; uno riservato da un processo che si è fermato torna disponibile alla fine della
+     * riserva.
      *
      * @param ora istante della richiesta
-     * @param fineRiserva fino a quando l'avviso resta riservato
-     * @param massimoTentativi tentativi oltre i quali l'avviso non si riserva più
-     * @return l'avviso riservato, oppure vuoto se non ce ne sono di dovuti
+     * @param fineRiserva fino a quando gli avvisi restano riservati
+     * @param massimoTentativi tentativi oltre i quali un avviso non si riserva più
+     * @param quanti avvisi da riservare al massimo
+     * @return gli avvisi riservati; vuoto se non ce ne sono di dovuti
      */
-    Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi);
+    List<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi, int quanti);
 
     /**
      * Chiude come {@link StatoAvvisoEmail#NON_RIUSCITO} gli avvisi che hanno finito i tentativi senza un esito,
