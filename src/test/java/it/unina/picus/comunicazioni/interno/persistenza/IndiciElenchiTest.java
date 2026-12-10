@@ -5,24 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * Piani di esecuzione su dati sintetici: la pagina delle comunicazioni inviate si legge da un indice invece di
  * scorrere tutta la tabella, e così le schede di un trimestre che il Banco consulta per tipo.
  */
-@Testcontainers
 @DisplayName("Indici degli elenchi su PostgreSQL con dati sintetici")
 class IndiciElenchiTest {
 
@@ -33,22 +26,16 @@ class IndiciElenchiTest {
             explain select * from monitoraggio_schede where anno = 2050 and trimestre = 2 and tipo = 'OPT'
             """;
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
-
     @Test
     @DisplayName("Dopo l'aggiornamento gli elenchi usano gli indici")
     void elenchiConIndici() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        String url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "40").migrate();
+        var database = PostgresqlCondiviso.databaseAllaVersione("40");
+        JdbcTemplate jdbc = database.jdbc();
         popola(jdbc);
 
         assertThat(piano(jdbc, PAGINA_INVIATE)).contains("Seq Scan on comunicazioni");
 
-        assertThat(flyway(url, null).migrate().success).isTrue();
+        assertThat(database.flyway(null).migrate().success).isTrue();
         popolaSchede(jdbc);
 
         assertThat(piano(jdbc, PAGINA_INVIATE)).contains("comunicazioni_inviata_il_idx")
@@ -95,19 +82,5 @@ class IndiciElenchiTest {
 
     private static List<String> indici(JdbcTemplate jdbc, String tabella) {
         return jdbc.queryForList("select indexname from pg_indexes where tablename = ?", String.class, tabella);
-    }
-
-    private static Flyway flyway(String url, String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
-    }
-
-    private static DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 }
