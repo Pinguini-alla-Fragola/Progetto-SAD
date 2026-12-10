@@ -60,7 +60,8 @@ Rifiuto, conferma e annullamento accettano l’intestazione facoltativa `If-Matc
 ha mostrato; la conferma accetta anche la `revisione` delle proposte lette. Se intanto la pratica è cambiata il server
 risponde 409 con codice `PRATICA_CAMBIATA` e non esegue il comando. Il confronto è forte (RFC 9110, §13.1.1): i tag
 deboli `W/"…"` e i tag forti che non sono uno stato non corrispondono mai, quindi il comando vale solo se almeno un
-tag forte indica lo stato attuale; un elenco senza corrispondenze lo respinge. Ripetere
+tag forte indica lo stato attuale; un elenco senza corrispondenze lo respinge. Le virgole separano i tag solo fuori
+dalle virgolette, `*` vale solo come intestazione intera e un valore malformato non corrisponde. Ripetere
 l’annullamento di una pratica già annullata resta senza effetto. La pagina della pratica legge stato, azioni e
 contatti nella stessa transazione `REPEATABLE READ`, così un comando concorrente compare in tutta la pagina o in
 nessuna parte.
