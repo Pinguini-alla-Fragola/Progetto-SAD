@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.OperazioniTracciate;
+import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
 /**
  * Le fasce di disponibilità delle OPT non esistono più: la migrazione toglie la tabella, nessun indirizzo le
