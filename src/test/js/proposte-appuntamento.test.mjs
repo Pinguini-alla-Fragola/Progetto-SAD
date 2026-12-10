@@ -5,6 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { preparaAccordo } from '../../main/resources/static/js/accordo.js';
@@ -19,7 +20,6 @@ const ADESSO = new Date('2030-03-02T10:00:00Z');
 const URL_PROPOSTE = `/api/richieste/${RICHIESTA}/proposte`;
 
 function installaDocumento(t, nodi = {}) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     const documento = {
         activeElement: null,
         createElement: tag => new NodoFinto(tag),
@@ -27,9 +27,7 @@ function installaDocumento(t, nodi = {}) {
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) }),
         getElementById: id => nodi[id] ?? null
     };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
-    return documento;
+    return sostituisciGlobale(t, 'document', documento);
 }
 
 const proposta = (numero, autore, stato = 'IN_ATTESA', extra = {}) => ({
