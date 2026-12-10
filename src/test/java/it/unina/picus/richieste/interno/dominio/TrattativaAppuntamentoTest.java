@@ -2,15 +2,22 @@ package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
+
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.AzioneTrattativa;
@@ -20,7 +27,6 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
 
 /** Regole dello scambio di proposte (#398, #401), senza database: ordine, risposte e azioni consentite. */
 @Tag("unit")
-@Tag("issue-401")
 @DisplayName("Scambio di proposte di appuntamento")
 class TrattativaAppuntamentoTest {
 
@@ -75,30 +81,31 @@ class TrattativaAppuntamentoTest {
 
         PropostaAppuntamento prima = proponi(Parte.BANCO, 0);
 
-        assertThat(prima.numero()).isEqualTo(1);
-        assertThat(prima.stato()).isEqualTo(StatoProposta.IN_ATTESA);
-        assertThat(prima.propostaIl()).isEqualTo(ORA);
+        assertThat(prima)
+                .extracting(PropostaAppuntamento::numero, PropostaAppuntamento::stato, PropostaAppuntamento::propostaIl)
+                .containsExactly(1, StatoProposta.IN_ATTESA, ORA);
         assertThat(trattativa().corrente()).contains(prima);
         assertThat(trattativa().revisione()).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("La controproposta sostituisce quella corrente; chi risponde a una proposta già cambiata riceve un conflitto")
+    @DisplayName("La controproposta sostituisce quella corrente; "
+            + "chi risponde a una proposta già cambiata riceve un conflitto")
     void controproposta() {
         proponi(Parte.BANCO, 0);
         PropostaAppuntamento contro = proponi(Parte.EROGATORE, 1);
 
         assertThat(contro.numero()).isEqualTo(2);
-        assertThat(trattativa().dallaPiuRecente()).extracting(PropostaAppuntamento::numero).containsExactly(2, 1);
-        assertThat(trattativa().dallaPiuRecente()).extracting(PropostaAppuntamento::stato)
-                .containsExactly(StatoProposta.IN_ATTESA, StatoProposta.SUPERATA);
+        assertThat(trattativa().dallaPiuRecente())
+                .extracting(PropostaAppuntamento::numero, PropostaAppuntamento::stato)
+                .containsExactly(tuple(2, StatoProposta.IN_ATTESA), tuple(1, StatoProposta.SUPERATA));
         // Il Banco aveva ancora davanti la proposta 1: la sua nuova proposta non sovrascrive quella dell'erogatore.
         assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, 1, IN_SEDE, ORA))
                 .isInstanceOf(ConflittoRichiestaException.class)
                 .hasMessage("Lo scambio è cambiato dopo la lettura");
         assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, 0, IN_SEDE, ORA))
-                .isInstanceOf(ConflittoRichiestaException.class);
-        assertThat(trattativa().revisione()).isEqualTo(3);
+                .as("revisione ancora più vecchia").isInstanceOf(ConflittoRichiestaException.class);
+        assertThat(trattativa().revisione()).as("i conflitti non cambiano la revisione").isEqualTo(3);
     }
 
     @Test
@@ -137,11 +144,12 @@ class TrattativaAppuntamentoTest {
                 .hasMessage("La proposta non è più quella corrente");
 
         PropostaAppuntamento accettata = trattativa().assenti(Parte.EROGATORE, EROGATORE, 1, ORA).orElseThrow();
-        assertThat(accettata.stato()).isEqualTo(StatoProposta.ACCETTATA);
-        assertThat(accettata.accettataDa()).isEqualTo(EROGATORE);
+        assertThat(accettata).extracting(PropostaAppuntamento::stato, PropostaAppuntamento::accettataDa)
+                .containsExactly(StatoProposta.ACCETTATA, EROGATORE);
         registrate.set(0, accettata);
 
-        assertThat(trattativa().assenti(Parte.EROGATORE, EROGATORE, 1, ORA.plusSeconds(60))).isEmpty();
+        assertThat(trattativa().assenti(Parte.EROGATORE, EROGATORE, 1, ORA.plusSeconds(60)))
+                .as("l'assenso ripetuto non cambia nulla").isEmpty();
         assertThat(trattativa().azioni(Parte.EROGATORE, true)).containsExactly(AzioneTrattativa.PROPONI);
         assertThat(trattativa().azioni(Parte.BANCO, true)).containsExactly(AzioneTrattativa.PROPONI);
     }
@@ -181,16 +189,22 @@ class TrattativaAppuntamentoTest {
         assertThat(rovesciata.corrente()).map(PropostaAppuntamento::numero).contains(2);
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("proposteIncoerenti")
     @DisplayName("Una proposta è coerente: numero da 1, assenso completo, luogo solo in presenza")
-    void invarianti() {
-        assertThatThrownBy(() -> PropostaAppuntamento.nuova(RICHIESTA, 0, Parte.BANCO, BANCO, IN_SEDE, ORA))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PropostaAppuntamento(RICHIESTA, 1, Parte.BANCO, BANCO, IN_SEDE, ORA, ORA, null,
-                null)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PropostaAppuntamento.Dati(Modalita.A_DISTANZA, ORA, "Sede", null))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PropostaAppuntamento.Dati(Modalita.IN_PRESENZA, ORA, null, null))
-                .isInstanceOf(IllegalArgumentException.class);
+    void invarianti(String caso, ThrowingCallable costruzione) {
+        assertThatThrownBy(costruzione).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    static Stream<Arguments> proposteIncoerenti() {
+        return Stream.of(
+                Arguments.of("numero 0", (ThrowingCallable) () ->
+                        PropostaAppuntamento.nuova(RICHIESTA, 0, Parte.BANCO, BANCO, IN_SEDE, ORA)),
+                Arguments.of("assenso senza autore", (ThrowingCallable) () ->
+                        new PropostaAppuntamento(RICHIESTA, 1, Parte.BANCO, BANCO, IN_SEDE, ORA, ORA, null, null)),
+                Arguments.of("luogo a distanza", (ThrowingCallable) () ->
+                        new PropostaAppuntamento.Dati(Modalita.A_DISTANZA, ORA, "Sede", null)),
+                Arguments.of("in presenza senza luogo", (ThrowingCallable) () ->
+                        new PropostaAppuntamento.Dati(Modalita.IN_PRESENZA, ORA, null, null)));
     }
 }

@@ -70,10 +70,10 @@ class RichiestaDiMisuraTest {
 
         var assegnata = presa.assegna(erogatore, AmbitoContatto.COMUNE_LIMITROFO);
 
-        assertThat(assegnata.stato()).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
-        assertThat(assegnata.erogatoreId()).isEqualTo(erogatore);
-        assertThat(assegnata.erogatoreAmbito()).isEqualTo(AmbitoContatto.COMUNE_LIMITROFO);
-        assertThat(assegnata.accordo()).isNull();
+        assertThat(assegnata)
+                .extracting(RichiestaDiMisura::stato, RichiestaDiMisura::erogatoreId,
+                        RichiestaDiMisura::erogatoreAmbito, RichiestaDiMisura::accordo)
+                .containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE, erogatore, AmbitoContatto.COMUNE_LIMITROFO, null);
         assertThat(assegnata).usingRecursiveComparison()
                 .ignoringFields("stato", "erogatoreId", "erogatoreAmbito").isEqualTo(presa);
         assertThat(presa.erogatoreId()).as("la pratica originale resta senza assegnatario").isNull();
@@ -95,9 +95,9 @@ class RichiestaDiMisuraTest {
         var presa = richiesta(StatoRichiesta.PRESA_IN_CARICO);
 
         assertThatThrownBy(() -> presa.assegna(null, AmbitoContatto.STESSO_COMUNE))
-                .isInstanceOf(NullPointerException.class);
+                .as("senza erogatore").isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> presa.assegna(UUID.randomUUID(), null))
-                .isInstanceOf(NullPointerException.class);
+                .as("senza ambito").isInstanceOf(NullPointerException.class);
     }
 
     private static RichiestaDiMisura richiesta(StatoRichiesta stato) {
