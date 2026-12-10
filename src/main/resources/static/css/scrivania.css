@@ -1113,3 +1113,18 @@ textarea.testo-messaggio { max-height: 24rem; }
 .comune-lavoro-togli:disabled { cursor: default; opacity: .5; }
 .comune-lavoro-togli .icon { width: .875rem; height: .875rem; }
 .campo-aggiungi-comune { max-width: 24rem; }
+
+/* Offerta della OPT: più misure da spuntare e salvare insieme; quelle già nell'offerta restano grigie */
+#dichiara-offerta .scelte-multiple { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+.scelte-multiple .scelta { align-items: flex-start; padding-block: .625rem; }
+.scelte-multiple input[type="checkbox"] { flex: none; width: 1.125rem; height: 1.125rem; margin: .125rem 0 0; accent-color: var(--color-primary); }
+.scelte-multiple .scelta-dichiarata, .scelte-multiple .scelta-dichiarata:has(input:checked) { border-style: dashed; border-color: var(--color-line); background: var(--color-slate-100); color: var(--color-slate-600); cursor: not-allowed; }
+.scelte-multiple .scelta-dichiarata:hover { border-color: var(--color-line); }
+.scelte-multiple .scelta-dichiarata input { accent-color: var(--color-slate-300); }
+.scelte-multiple .scelta-dichiarata .scelta-testo strong { color: var(--color-slate-600); font-weight: 500; }
+.scelte-multiple .scelta-dichiarata .scelta-testo span { font-size: .8125rem; }
+.scelte-aiuto { clear: both; margin: -.375rem 0 .875rem; color: var(--color-slate-600); font-size: .875rem; }
+.modulo-riquadro .scelte + .scelte-aiuto, .modulo-riquadro .campo + .scelte-aiuto { margin: .75rem 0 0; }
+#dichiara-offerta .form-submit { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+#dichiara-offerta .form-submit .picus-esito { flex-basis: 100%; margin: 0; }
+#dichiara-offerta .form-submit .picus-esito:empty { display: none; }

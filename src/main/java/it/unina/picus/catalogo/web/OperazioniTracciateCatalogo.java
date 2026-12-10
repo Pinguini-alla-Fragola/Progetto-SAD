@@ -31,6 +31,8 @@ class OperazioniTracciateCatalogo implements OperazioniTracciate {
                         "/api/catalogo/misure/{id}/disattivazione").conRisorsa("id", numero()),
                 comando(CATALOGO, "OFFERTA_DICHIARAZIONE", "Dichiarazione di un'offerta", PUT, OFFERTA)
                         .conRisorsa(MISURA, numero()),
+                comando(CATALOGO, "OFFERTA_DICHIARAZIONE_MULTIPLA", "Dichiarazione di più misure nell'offerta", PUT,
+                        "/api/catalogo/offerte-opt/misure"),
                 comando(CATALOGO, "OFFERTA_RITIRO", "Ritiro di un'offerta", DELETE, OFFERTA)
                         .conRisorsa(MISURA, numero()));
     }
