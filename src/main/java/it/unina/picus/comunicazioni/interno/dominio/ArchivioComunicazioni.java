@@ -1,5 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -69,20 +71,23 @@ public interface ArchivioComunicazioni {
      * Restituisce una pagina delle comunicazioni inviate che rispettano il filtro, dalla più recente. Il filtro
      * sulla conferma di ricezione non vale per le inviate e viene ignorato.
      *
-     * @param filtro ricerca e pagina
+     * @param filtro ricerca e filtri
+     * @param paginazione pagina chiesta
      * @return la pagina, senza il contenuto degli allegati, con il numero di conferme di ogni comunicazione
      */
-    PaginaComunicazioni elencoInviate(FiltroComunicazioni filtro);
+    Pagina<ComunicazioneSalvata> elencoInviate(FiltroComunicazioni filtro, Paginazione paginazione);
 
     /**
      * Restituisce una pagina delle comunicazioni ricevute da un account che rispettano il filtro, dalla più
      * recente, ciascuna con la conferma di quell'account.
      *
      * @param destinatarioId account destinatario
-     * @param filtro ricerca e pagina
+     * @param filtro ricerca e filtri
+     * @param paginazione pagina chiesta
      * @return la pagina, senza il contenuto degli allegati
      */
-    PaginaComunicazioni elencoRicevute(UUID destinatarioId, FiltroComunicazioni filtro);
+    Pagina<ComunicazioneSalvata> elencoRicevute(UUID destinatarioId, FiltroComunicazioni filtro,
+            Paginazione paginazione);
 
     /**
      * Cerca una comunicazione.

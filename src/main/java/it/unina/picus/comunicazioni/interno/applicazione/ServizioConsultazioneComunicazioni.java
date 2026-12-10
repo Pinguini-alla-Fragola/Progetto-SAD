@@ -15,8 +15,8 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.RicezioneDestinatario;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
-import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -38,15 +38,17 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
     }
 
     @Override
-    public PaginaComunicazioni inviate(IdentitaAutenticata attore, RichiestaElenco richiesta) {
+    public Pagina<ComunicazioneSalvata> inviate(IdentitaAutenticata attore, RichiestaElenco richiesta) {
         RegoleAccessoComunicazione.verificaBanco(attore);
-        return archivio.elencoInviate(NormalizzatoreFiltro.normalizza(richiesta));
+        NormalizzatoreFiltro.ElencoRichiesto elenco = NormalizzatoreFiltro.normalizza(richiesta);
+        return archivio.elencoInviate(elenco.filtro(), elenco.paginazione());
     }
 
     @Override
-    public PaginaComunicazioni ricevute(IdentitaAutenticata attore, RichiestaElenco richiesta) {
+    public Pagina<ComunicazioneSalvata> ricevute(IdentitaAutenticata attore, RichiestaElenco richiesta) {
         RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);
-        return archivio.elencoRicevute(attore.accountId(), NormalizzatoreFiltro.normalizza(richiesta));
+        NormalizzatoreFiltro.ElencoRichiesto elenco = NormalizzatoreFiltro.normalizza(richiesta);
+        return archivio.elencoRicevute(attore.accountId(), elenco.filtro(), elenco.paginazione());
     }
 
     @Override
