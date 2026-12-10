@@ -113,7 +113,7 @@ class ConfigurazioneLimitatori {
      */
     @Bean(GESTIONE_PASSKEY)
     LimitatoreRichieste limitatoreGestionePasskey(Clock clock,
-            @Value("${picus.utenze.passkey.max-conferme:10}") int maxRichieste) {
+            @Value("${picus.utenze.passkey.max-conferme}") int maxRichieste) {
         return new LimitatoreRichieste(clock, maxRichieste, GESTIONE_PASSKEY_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 
