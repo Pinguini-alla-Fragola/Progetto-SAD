@@ -1,45 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
+import { paginaDopoAccesso } from '../../main/resources/static/js/login.js';
+
 // Pagina /login dopo il recupero della password (#281): il server mostra la conferma del cambio e lo script le dà
-// il fuoco, così chi usa un lettore di schermo la sente subito. Il DOM è finto e scritto a mano.
-
-class Elemento {
-    constructor(proprieta = {}) {
-        this.textContent = '';
-        this.disabled = false;
-        this.ascoltatori = {};
-        this.messoAFuoco = 0;
-        Object.assign(this, proprieta);
-    }
-
-    addEventListener(evento, azione) { this.ascoltatori[evento] = azione; }
-    getAttribute(nome) { return nome === 'action' ? '/login' : null; }
-    focus() { this.messoAFuoco++; }
-}
+// il fuoco, così chi usa un lettore di schermo la sente subito. Il DOM è quello finto condiviso.
 
 let caricamenti = 0;
 
+/** Nodo con l'id e il testo indicati; il fuoco ricevuto si conta con focus.mock.callCount(). */
+function nodo(t, tag, id, testo = '') {
+    const elemento = new NodoFinto(tag, { id });
+    elemento.textContent = testo;
+    t.mock.method(elemento, 'focus');
+    return elemento;
+}
+
 /** Installa il DOM finto della pagina di accesso e avvia lo script con una copia nuova del modulo. */
-async function avviaPaginaLogin(t, { conConferma, altriElementi = {}, altriGlobali = {} }) {
+async function avviaPaginaLogin(t, { conConferma, altriElementi = [], altriGlobali = {} }) {
     const elementi = {
-        formLogin: new Elemento(),
-        email: new Elemento({ value: '' }),
-        password: new Elemento({ value: '' }),
-        btnLogin: new Elemento({ textContent: 'Accedi' }),
-        ...altriElementi
+        formLogin: nodo(t, 'form', 'formLogin'),
+        email: nodo(t, 'input', 'email'),
+        password: nodo(t, 'input', 'password'),
+        btnLogin: nodo(t, 'button', 'btnLogin', 'Accedi')
     };
-    if (conConferma) elementi['esito-recupero'] = new Elemento({ textContent: 'Password cambiata.' });
-    for (const [nome, valore] of Object.entries({
-        document: { getElementById: id => elementi[id] ?? null, querySelectorAll: () => [] },
+    elementi.formLogin.setAttribute('action', '/login');
+    elementi.formLogin.append(elementi.email, elementi.password, elementi.btnLogin);
+    for (const altro of altriElementi) elementi[altro.id] = altro;
+    if (conConferma) elementi['esito-recupero'] = nodo(t, 'p', 'esito-recupero', 'Password cambiata.');
+    const corpo = new NodoFinto('body');
+    corpo.append(...Object.values(elementi).filter(elemento => !elemento.parentElement));
+    sostituisciGlobali(t, {
+        document: {
+            getElementById: id => corpo.querySelector('#' + id),
+            querySelectorAll: selettore => corpo.querySelectorAll(selettore)
+        },
         location: { hash: '' },
         window: new EventTarget(),
         ...altriGlobali
-    })) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-        t.after(() => precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]);
-    }
+    });
     const { avviaLogin } = await import(`../../main/resources/static/js/login.js?pagina=${++caricamenti}`);
     avviaLogin();
     return elementi;
@@ -53,10 +54,7 @@ async function accediConPasskey(t, { hash = '', rispostaAccesso }) {
     const aperte = [];
     const pagina = await avviaPaginaLogin(t, {
         conConferma: false,
-        altriElementi: {
-            btnPasskey: new Elemento(),
-            'esito-passkey': new Elemento({ classList: { toggle() {} } })
-        },
+        altriElementi: [nodo(t, 'button', 'btnPasskey'), nodo(t, 'p', 'esito-passkey')],
         altriGlobali: {
             location: { hash, origin: ORIGINE, assign: url => aperte.push(url) },
             PublicKeyCredential: function PublicKeyCredential() {},
@@ -70,23 +68,23 @@ async function accediConPasskey(t, { hash = '', rispostaAccesso }) {
             }
         }
     });
-    await pagina.btnPasskey.ascoltatori.click();
+    await pagina.btnPasskey.dispatch('click');
     return aperte;
 }
 
 test('dopo il cambio password la conferma del recupero riceve il fuoco una volta', async t => {
     const pagina = await avviaPaginaLogin(t, { conConferma: true });
 
-    assert.equal(pagina['esito-recupero'].messoAFuoco, 1);
-    assert.equal(pagina.email.messoAFuoco, 0);
-    assert.equal(pagina.password.messoAFuoco, 0);
+    assert.equal(pagina['esito-recupero'].focus.mock.callCount(), 1);
+    assert.equal(pagina.email.focus.mock.callCount(), 0, 'l’email non ruba il fuoco alla conferma');
+    assert.equal(pagina.password.focus.mock.callCount(), 0, 'la password non ruba il fuoco alla conferma');
 });
 
 test('senza conferma del recupero la pagina di accesso si avvia senza spostare il fuoco', async t => {
     const pagina = await avviaPaginaLogin(t, { conConferma: false });
 
-    assert.equal(pagina.email.messoAFuoco, 0);
-    assert.equal(pagina.password.messoAFuoco, 0);
+    assert.equal(pagina.email.focus.mock.callCount(), 0, 'il fuoco resta dove lo mette il browser');
+    assert.equal(pagina.password.focus.mock.callCount(), 0, 'il fuoco resta dove lo mette il browser');
     assert.equal(pagina.btnLogin.disabled, false);
 });
 
@@ -104,9 +102,7 @@ test('senza una pagina da riprendere la passkey apre la dashboard con la sezione
     assert.deepEqual(aperte, [`${ORIGINE}/#comunicazioni`]);
 });
 
-test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibile porta alla dashboard', async t => {
-    const { paginaDopoAccesso } = await import('../../main/resources/static/js/login.js');
-
+test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibile porta alla dashboard', () => {
     assert.equal(paginaDopoAccesso('/comunicazioni/42', '', ORIGINE), `${ORIGINE}/comunicazioni/42`);
     assert.equal(paginaDopoAccesso('/opt/dashboard?vista=archivio', '#avvisi', ORIGINE), `${ORIGINE}/opt/dashboard?vista=archivio#avvisi`);
     for (const altrove of ['//altro.example/x', '/\\altro.example/x', 'https://altro.example/x', 'comunicazioni/42', '//[', null, 42]) {
@@ -114,9 +110,7 @@ test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibi
     }
 });
 
-test('un percorso che normalizzato comincia con due barre apre comunque una pagina di PICUS', async t => {
-    const { paginaDopoAccesso } = await import('../../main/resources/static/js/login.js');
-
+test('un percorso che normalizzato comincia con due barre apre comunque una pagina di PICUS', () => {
     for (const percorso of ['/.//altro.example/x', '/a/..//altro.example/x']) {
         // Il browser risolve rispetto alla pagina di accesso quello che riceve location.assign.
         const aperta = new URL(paginaDopoAccesso(percorso, '#comunicazioni', ORIGINE), `${ORIGINE}/login`);
