@@ -11,7 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.AopTestUtils;
 
@@ -24,9 +23,9 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /**
  * #67: l'annullamento dopo la revoca è registrato nel commit della revoca e ripreso se il primo
- * tentativo fallisce. La ripresa automatica è rimandata di un'ora, così la avvia solo il test.
+ * tentativo fallisce. La ripresa automatica gira una volta all'ora ({@code application.properties} dei test), così la avvia solo
+ * il test.
  */
-@TestPropertySource(properties = "picus.richieste.ripresa-annullamenti-revoca=PT1H")
 @DisplayName("#67 · Ripresa dell'annullamento dopo la revoca")
 class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
 
