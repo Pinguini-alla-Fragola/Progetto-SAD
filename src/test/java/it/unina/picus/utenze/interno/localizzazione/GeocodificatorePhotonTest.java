@@ -149,7 +149,7 @@ class GeocodificatorePhotonTest {
     @Test
     @DisplayName("Un servizio irraggiungibile produce l'errore di localizzazione, non un errore generico")
     void servizioIrraggiungibile() {
-        assertThatThrownBy(() -> geocodificatore.suggerisci("Via Toledo", "Napoli", "Napoli"))
+        assertThatThrownBy(() -> geocodificatore.suggerisci("Via Toledo", "Napoli"))
                 .isInstanceOf(LocalizzazioneNonDisponibileException.class);
     }
 
@@ -173,8 +173,8 @@ class GeocodificatorePhotonTest {
         try {
             var locale = new GeocodificatorePhoton(HttpClient.newHttpClient(), JsonMapper.builder().build(),
                     indirizzo(server), "PICUS (prova)", Duration.ofMillis(10), Duration.ofSeconds(1));
-            assertThat(locale.suggerisci("Via Toledo", "Napoli", "Napoli")).isEmpty();
-            assertThatThrownBy(() -> locale.suggerisci("Via Chiaia", "Napoli", "Napoli"))
+            assertThat(locale.suggerisci("Via Toledo", "Napoli")).isEmpty();
+            assertThatThrownBy(() -> locale.suggerisci("Via Chiaia", "Napoli"))
                     .isInstanceOf(LocalizzazioneNonDisponibileException.class);
 
             assertThat(query.getFirst()).contains("q=Via Toledo, Napoli", "layer=house", "layer=street",
@@ -205,7 +205,7 @@ class GeocodificatorePhotonTest {
                 esiti.add(esecutore.submit(() -> {
                     via.await();
                     try {
-                        locale.suggerisci(testo, "Napoli", "Napoli");
+                        locale.suggerisci(testo, "Napoli");
                         return true;
                     } catch (LocalizzazioneNonDisponibileException e) {
                         return false;
@@ -237,11 +237,11 @@ class GeocodificatorePhotonTest {
         var locale = new GeocodificatorePhoton(HttpClient.newHttpClient(), JsonMapper.builder().build(),
                 indirizzo(server), "prova", Duration.ofMillis(10), Duration.ofSeconds(1));
         try {
-            assertThat(locale.suggerisci("Via Toledo 156", "Napoli", "Napoli")).hasSize(1);
-            assertThat(locale.suggerisci("via  TOLEDO 156 ", "Napoli", "Napoli")).hasSize(1);
+            assertThat(locale.suggerisci("Via Toledo 156", "Napoli")).hasSize(1);
+            assertThat(locale.suggerisci("via  TOLEDO 156 ", "Napoli")).hasSize(1);
             assertThat(chiamate.get()).as("stessa ricerca, scritta in modo diverso").isEqualTo(1);
 
-            assertThat(locale.suggerisci("Via Toledo 156", "Pozzuoli", "Napoli")).isEmpty();
+            assertThat(locale.suggerisci("Via Toledo 156", "Pozzuoli")).isEmpty();
             assertThat(chiamate.get()).as("stessa via in un altro comune").isEqualTo(2);
         } finally {
             server.stop(0);

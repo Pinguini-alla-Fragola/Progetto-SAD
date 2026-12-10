@@ -13,6 +13,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -91,7 +92,7 @@ class ProfiloOptPostgresTest {
                 .andExpect(jsonPath("$[0].scelta").isString())
                 .andExpect(jsonPath("$[1].indirizzo").value("Via Toledo"))
                 .andExpect(jsonPath("$[1].scelta").value(nullValue()));
-        assertThat(((GeocodificatoreDiProva) geocodificatore).ultimaRicerca()).isEqualTo("Via Toledo | Napoli | Napoli");
+        assertThat(((GeocodificatoreDiProva) geocodificatore).ultimaRicerca()).isEqualTo("Via Toledo | Napoli");
 
         salva(sessioneOpt, profilo(sceltaNota(sessioneOpt), "  Maria   Grazia ", "D'Angelo", "081 555 0123"))
                 .andExpect(status().isOk())
@@ -165,55 +166,20 @@ class ProfiloOptPostgresTest {
     }
 
     @Test
-    @DisplayName("Gli orari di apertura non ci sono più (V75): da una pagina aperta prima, vuoti si ignorano e scritti "
-            + "chiedono di ricaricare")
-    void senzaOrariDiApertura() throws Exception {
-        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"lun–ven 9–13\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.messaggio").value(ProfiloOptController.MESSAGGIO_ORARI_TOLTI))
-                .andExpect(jsonPath("$.campi.orariApertura").value(ProfiloOptController.MESSAGGIO_ORARI_TOLTI));
+    @DisplayName("Orari di apertura (V75) ed email per gli avvisi (V76) non fanno più parte del profilo: campi sconosciuti")
+    void senzaOrariNeEmailPerGliAvvisi() throws Exception {
+        for (String corpo : List.of(
+                "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"lun–ven 9–13\"}",
+                "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"\"}",
+                "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"email\":\"avvisi@esempio.it\"}")) {
+            salva(sessioneOpt, corpo)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.profilo").exists());
+        }
         assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":42}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.orariApertura").exists());
-        assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-
-        // Il corpo che manda la pagina di prima quando si cambia solo il referente.
-        salva(sessioneOpt, """
-                {"sede":null,"orariApertura":"","nome":"Maria","cognome":"Rossi","telefono":"","email":""}""")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Maria"))
-                .andExpect(jsonPath("$.orariApertura").doesNotExist());
-        salva(sessioneOpt, "{\"orariApertura\":\"  \",\"nome\":\"Anna\",\"cognome\":\"Rossi\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Anna"));
-        assertThat(referenteNelDatabase(opt)).startsWith("Anna", "Rossi");
         assertThat(jdbc.queryForObject("""
                 select count(*) from information_schema.columns
-                where table_name = 'utenze_profili_opt' and column_name = 'orari_apertura'
-                """, Integer.class)).isZero();
-    }
-
-    @Test
-    @DisplayName("L'email per gli avvisi non c'è più (V76): da una pagina aperta prima, vuota si ignora e scritta "
-            + "chiede di ricaricare")
-    void senzaEmailPerGliAvvisi() throws Exception {
-        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"email\":\"avvisi@esempio.it\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.messaggio").value(ProfiloOptController.MESSAGGIO_EMAIL_TOLTA))
-                .andExpect(jsonPath("$.campi.email").value(ProfiloOptController.MESSAGGIO_EMAIL_TOLTA));
-        assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-
-        // Il corpo che manda la pagina di prima quando l'email resta vuota.
-        salva(sessioneOpt, """
-                {"sede":null,"nome":"Maria","cognome":"Rossi","telefono":"081 555 0123","email":""}""")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Maria"))
-                .andExpect(jsonPath("$.email").doesNotExist());
-        assertThat(referenteNelDatabase(opt)).containsExactly("Maria", "Rossi", "081 555 0123");
-        assertThat(jdbc.queryForObject("""
-                select count(*) from information_schema.columns
-                where table_name = 'utenze_profili_opt' and column_name = 'referente_email'
+                where table_name = 'utenze_profili_opt' and column_name in ('orari_apertura', 'referente_email')
                 """, Integer.class)).isZero();
     }
 
