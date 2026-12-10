@@ -6,13 +6,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, prossimoGiro, sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
     NOME_MANCANTE, collegaPasskeyAccount, descriviPasskey
 } from '../../main/resources/static/js/passkey-account.js';
 
 const ELENCO = '/api/utenze/passkey';
-const attendi = () => new Promise(setImmediate);
-const attendiTutto = async () => { for (let i = 0; i < 6; i++) await attendi(); };
 
 test('righe: data di aggiunta e ultimo uso nel calendario di Roma', () => {
     const ora = new Date('2026-12-07T23:30:00Z'); // 8 dicembre, 0:30 a Roma
@@ -56,9 +55,7 @@ function pulsanteInvio(testo) {
 function pagina(t, { inLinea = false, passkey = [] } = {}) {
     const chiamate = [];
     let elenco = passkey;
-    const nomi = ['document', 'fetch', 'navigator', 'PublicKeyCredential'];
-    const originali = Object.fromEntries(nomi.map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    const definisci = (nome, valore) => Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
+    const definisci = (nome, valore) => sostituisciGlobale(t, nome, valore);
     definisci('document', { activeElement: null, createElement: tag => new NodoFinto(tag),
         createElementNS: (_, tag) => new NodoFinto(tag), createTextNode: testo => String(testo) });
     definisci('navigator', { credentials: { create: async () => { throw new Error('non previsto'); } } });
@@ -80,12 +77,6 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
             return new Response(null, { status: 204 });
         }
         return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
 
     const sezione = new NodoFinto('section');
@@ -159,7 +150,7 @@ test('profilo: «Aggiungi passkey» chiede il nome nella finestra e non prosegue
     await collegaPasskeyAccount(p.sezione);
 
     const invio = p.form.dispatch('submit');
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.dialogo.open, true);
     assert.equal(p.titolo.textContent, 'Aggiungere una passkey?');
     assert.equal(p.testo.textContent, 'Dopo la password la confermi con impronta, volto o PIN del dispositivo.');
@@ -184,7 +175,7 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
     const [rinomina] = p.lista.children[0].querySelectorAll('button');
 
     rinomina.dispatchEvent({ type: 'click' });
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.titolo.textContent, 'Rinomina la passkey');
     assert.equal(p.testo.hidden, true, 'cambiare nome non ha conseguenze da spiegare');
     assert.equal(p.campiDialogo.etichetta.input.value, 'Portatile');
@@ -192,7 +183,7 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
 
     p.campiDialogo.etichetta.input.value = '  Portatile dell’ufficio ';
     assert.equal(await p.confermaDialogo(), true);
-    await attendiTutto();
+    await attendiGiri(6);
 
     assert.deepEqual(p.chiamate.filter(c => c.metodo === 'PUT'),
         [{ metodo: 'PUT', url: '/api/utenze/passkey/p1/etichetta', corpo: { etichetta: 'Portatile dell’ufficio' } }]);
@@ -208,7 +199,7 @@ test('impostazioni del Banco: la finestra chiede solo la password e nel titolo c
     p.nomeInLinea.input.value = ' Telefono di Anna ';
 
     const invio = p.form.dispatch('submit');
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.dialogo.open, true);
     assert.equal(p.titolo.textContent, 'Aggiungere la passkey «Telefono di Anna»?');
     assert.equal(p.campiDialogo.etichetta.etichetta.hidden, true, 'il nome è già nel modulo');
@@ -225,7 +216,7 @@ test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante r
     const [, elimina] = p.lista.children[0].querySelectorAll('button');
 
     elimina.dispatchEvent({ type: 'click' });
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.titolo.textContent, 'Eliminare la passkey «Portatile»?');
     assert.equal(p.testo.textContent,
         'Questa passkey non potrà più essere usata per accedere. Le altre sessioni del tuo account verranno chiuse.');
@@ -236,7 +227,7 @@ test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante r
 
     assert.equal(await p.confermaDialogo(), false, 'senza password la finestra resta aperta');
     await p.dialogo.close();
-    await attendiTutto();
+    await attendiGiri(6);
     assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
 });
 
@@ -246,10 +237,10 @@ test('Elimina con la password: la riga sparisce senza messaggio e il fuoco torna
     const [, elimina] = p.lista.children[0].querySelectorAll('button');
 
     elimina.dispatchEvent({ type: 'click' });
-    await attendi();
+    await prossimoGiro();
     p.campiDialogo.password.input.value = 'Password-1';
     assert.equal(await p.confermaDialogo(), true);
-    await attendiTutto();
+    await attendiGiri(6);
 
     assert.deepEqual(p.chiamate.filter(c => c.metodo === 'POST'),
         [{ metodo: 'POST', url: '/api/utenze/passkey/p1/rimozione', corpo: { password: 'Password-1' } }]);

@@ -4,22 +4,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { collegaProfiloOperatore, iniziali, MASSIMO_COMUNI } from '../../main/resources/static/js/profilo-operatore.js';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 
 function documento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: {
-            activeElement: null, createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
-            createTextNode: testo => String(testo)
-        },
-        configurable: true
-    });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
+    sostituisciGlobale(t, 'document', {
+        activeElement: null, createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
+        createTextNode: testo => String(testo)
     });
 }
 

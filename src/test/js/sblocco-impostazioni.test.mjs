@@ -7,6 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { collegaSbloccoImpostazioni, messaggioSblocco } from '../../main/resources/static/js/sblocco-impostazioni.js';
 import { ErroreHttp, api, usaChiaveSblocco } from '../../main/resources/static/js/area-client.js';
 import { EVENTI, ascolta, pubblica } from '../../main/resources/static/js/eventi-area.js';
@@ -17,15 +19,6 @@ const INTESTAZIONE = 'X-Sblocco-Impostazioni';
 const PASSWORD = 'impostazioni-di-prova-42';
 const RICHIUSE = /^Le impostazioni si sono richiuse, per esempio perché le hai aperte in un’altra scheda\. Quello che non hai salvato è ancora qui/;
 const BLOCCATE = 'Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni o con una passkey.';
-
-const attendi = () => new Promise(setImmediate);
-
-/** Risposta che il test consegna quando vuole, per simulare una conferma lenta. */
-function rispostaInSospeso() {
-    let consegna;
-    const risposta = new Promise(risolvi => { consegna = risolvi; });
-    return { risposta, consegna };
-}
 
 /**
  * Server dello sblocco: ogni sblocco riuscito dà una chiave nuova che sostituisce la precedente; le impostazioni
@@ -70,7 +63,6 @@ function nodo(tag, attributi = {}, campi = {}) {
 /** Pagina con il pannello di sblocco e le impostazioni bloccate, come la compone il server. */
 function paginaSblocco(t, server) {
     const chiamate = [];
-    const ascoltatori = new Map();
     const ascoltatoriFinestra = new Map();
     const sezione = nodo('section', { id: 'impostazioni' }, { className: 'area-panel' });
     const altraSezione = nodo('section', { id: 'richieste' }, { className: 'area-panel' });
@@ -104,14 +96,11 @@ function paginaSblocco(t, server) {
         defaultView: {
             addEventListener: (nome, gestore) => ascoltatoriFinestra.set(nome, [...(ascoltatoriFinestra.get(nome) ?? []), gestore])
         },
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             const metodo = opzioni.method ?? 'GET';
             const corpo = opzioni.body ? JSON.parse(opzioni.body) : undefined;
@@ -120,17 +109,9 @@ function paginaSblocco(t, server) {
             return server.rispondi(metodo, url, corpo, chiave);
         }
     });
-    t.after(() => {
-        usaChiaveSblocco(null);
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    t.after(() => usaChiaveSblocco(null));
 
-    const asincrono = async () => {
-        for (let i = 0; i < 4; i++) await attendi();
-    };
+    const asincrono = () => attendiGiri(4);
     const sblocca = async (password = PASSWORD) => {
         campo.value = password;
         await form.dispatch('submit');
@@ -251,15 +232,7 @@ test('uscire dalla sezione richiude, annulla la chiave sul server e smette di ma
 
 test('tornando nella sezione bloccata si rilegge lo stato, senza chiave', async t => {
     const pagina = paginaSblocco(t, serverSblocco());
-    const originali = Object.fromEntries(['navigator', 'PublicKeyCredential'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: { credentials: { get() {} } } });
-    Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, writable: true, value: class {} });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { navigator: { credentials: { get() {} } }, PublicKeyCredential: class {} });
     pagina.pannello.append(nodo('button', { 'data-sblocco-usa-passkey': '' }, { hidden: true, disabled: true }));
     pagina.collega();
     await pagina.mostraSezione(pagina.sezione);

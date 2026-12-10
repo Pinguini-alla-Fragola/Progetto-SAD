@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { prossimoGiro } from './supporto/ambiente.mjs';
 
 import { CENTRO_PICUS, raggruppaSedi, statoGruppo, distanziaSovrapposti, urlPosizioniOpt,
     caricaPosizioniOpt, OPT_PER_BLOCCO_POSIZIONI, BLOCCHI_POSIZIONI_IN_PARALLELO } from '../../main/resources/static/js/mappa-sedi.js';
@@ -97,7 +98,7 @@ test('le sedi di molte OPT si leggono a blocchi corti, poche richieste alla volt
         url.push(indirizzo);
         aperte++;
         massimoAperte = Math.max(massimoAperte, aperte);
-        await new Promise(fine => setTimeout(fine, 1));
+        await prossimoGiro();
         aperte--;
         return new URLSearchParams(indirizzo.split('?')[1]).getAll('id').map(accountId => ({ accountId }));
     });
@@ -105,7 +106,8 @@ test('le sedi di molte OPT si leggono a blocchi corti, poche richieste alla volt
     assert.equal(posizioni.size, 205);
     assert.equal(url.length, Math.ceil(205 / OPT_PER_BLOCCO_POSIZIONI));
     assert.ok(url.every(u => u.length < 2048), 'ogni URL resta sotto i 2 KB');
-    assert.ok(massimoAperte <= BLOCCHI_POSIZIONI_IN_PARALLELO);
+    assert.ok(massimoAperte > 1, 'i blocchi si chiedono in parallelo');
+    assert.ok(massimoAperte <= BLOCCHI_POSIZIONI_IN_PARALLELO, 'mai più richieste aperte del limite');
 });
 
 test('se un blocco di sedi non risponde si tengono gli altri e il dato è segnalato come parziale', async () => {
@@ -117,7 +119,9 @@ test('se un blocco di sedi non risponde si tengono gli altri e il dato è segnal
     });
     assert.equal(parziale, true);
     assert.equal(posizioni.size, 90 - OPT_PER_BLOCCO_POSIZIONI);
-    assert.ok(posizioni.has('opt-0') && posizioni.has('opt-89') && !posizioni.has('opt-50'));
+    assert.ok(posizioni.has('opt-0'), 'il primo blocco resta');
+    assert.ok(posizioni.has('opt-89'), 'l’ultimo blocco resta');
+    assert.equal(posizioni.has('opt-50'), false, 'il blocco senza risposta manca');
 });
 
 test('senza OPT non parte nessuna richiesta di sedi', async () => {
