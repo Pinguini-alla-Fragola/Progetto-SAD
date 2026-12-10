@@ -69,6 +69,15 @@ updates:
       timezone: Europe/Rome
     open-pull-requests-limit: 0
 
+  # Dipendenze dei test degli script Python (scripts/requirements-test.txt).
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
 # Gli alert si abilitano nelle impostazioni del repository. Le PR di sicurezza
 # sono una funzionalita' separata: per mantenere contributi solo umani, lasciare
 # disattivato anche "Dependabot security updates" in Settings.

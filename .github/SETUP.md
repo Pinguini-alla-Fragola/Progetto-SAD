@@ -107,7 +107,7 @@ serve la copertura, unisce i dati JaCoCo delle parti, scrive il report e applica
 la soglia del profilo `coverage` (righe 95%, rami 83% sul totale). Per cambiare
 il numero di parti vanno aggiornati insieme `PARTI` e la matrice del job `test`.
 L'uscita completa di ogni test non va più nella console ma nei file di
-`target/surefire-reports`, conservati per tre giorni come artefatti
+`target/surefire-reports`, conservati per 30 giorni come artefatti
 **report-test-java-N**. Su `main` genera automaticamente il report JaCoCo.
 Per generarlo su un altro branch della repository, aprire **Actions → Java CI →
 Run workflow**, selezionare il branch e attivare **Genera il report JaCoCo**.
@@ -340,8 +340,10 @@ python -m unittest discover -s scripts -p 'test_burndown.py'
 ```
 
 [Python CI](workflows/python.yml) esegue tutti i test degli script, sulle pull
-request e sui push a `main` e `develop`. In locale, con Pillow installato:
+request e sui push a `main` e `develop`. Le dipendenze sono in
+`scripts/requirements-test.txt`, controllate da Dependabot. In locale:
 
 ```bash
+python -m pip install -r scripts/requirements-test.txt
 python -m unittest discover -s scripts -p 'test_*.py'
 ```
