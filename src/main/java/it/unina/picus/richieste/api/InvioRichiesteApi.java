@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.api;
 
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -138,8 +140,10 @@ public interface InvioRichiesteApi {
      * @param richiesta sintesi della richiesta
      * @param titolareId account della OPT richiedente
      * @param comuneCodice codice del comune indicato nella richiesta
+     * @param azioni comandi che il Banco può eseguire ora sulla richiesta, non modificabile
      */
-    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice) {}
+    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice,
+            Set<AzioneRichiesta> azioni) {}
 
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore

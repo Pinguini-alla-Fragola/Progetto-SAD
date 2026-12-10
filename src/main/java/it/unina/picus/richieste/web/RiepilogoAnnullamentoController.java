@@ -57,7 +57,7 @@ class RiepilogoAnnullamentoController {
                 dettaglio.tipoDestinatario(), dettaglio.personeNucleo(), sintesi.inviataIl(), dettaglio.esitoIl(),
                 vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),
                 dettaglio.statoPrimaAnnullamento(), nome(dettaglio.titolareId()),
-                nome(dettaglio.erogatoreAssegnatoId()), appuntamento(dettaglio.accordo()));
+                nome(dettaglio.erogatoreAssegnatoId()), appuntamento(dettaglio.accordo()), sintesi.tappa());
     }
 
     /** {@return nome del comune con la sigla della provincia, oppure il codice se il catalogo non lo risolve} */
@@ -94,10 +94,12 @@ class RiepilogoAnnullamentoController {
      * @param optRichiedente nome della OPT richiedente, solo per Banco e OPT titolare
      * @param erogatore nome dell'erogatore assegnato, se c'era
      * @param appuntamento appuntamento concordato che non vale più, se c'era
+     * @param tappa tappa raggiunta prima dell'annullamento, se lo stato di partenza è noto e ne ha una
      */
     public record RiepilogoAnnullamento(UUID richiestaId, String nomeMisura, String comune, TipoDestinatario tipoDestinatario,
             Integer personeNucleo, Instant inviataIl, Instant annullataIl, AutoreAnnullamento autore, String motivo,
-            StatoRichiesta statoPrimaAnnullamento, String optRichiedente, String erogatore, Appuntamento appuntamento) {}
+            StatoRichiesta statoPrimaAnnullamento, String optRichiedente, String erogatore, Appuntamento appuntamento,
+            Integer tappa) {}
 
     /**
      * Appuntamento concordato.

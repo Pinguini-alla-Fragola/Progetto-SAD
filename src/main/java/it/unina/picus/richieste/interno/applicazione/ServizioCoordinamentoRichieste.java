@@ -27,6 +27,9 @@ import it.unina.picus.richieste.interno.dominio.TrattativaAppuntamento;
 import it.unina.picus.richieste.interno.dominio.ProposteRepository;
 import it.unina.picus.richieste.api.PraticaCambiataException;
 import it.unina.picus.richieste.api.VersioneVista;
+import it.unina.picus.richieste.interno.dominio.BloccoRicerca;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi.Comando;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi.ComandiPratica;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import org.springframework.stereotype.Service;
@@ -78,6 +81,25 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         this.transizioni = new TransizioniPratica(richieste, segnali);
         this.utenze = utenze;
         this.clock = clock;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ComandiPratica comandi(IdentitaAutenticata attore, UUID richiestaId) {
+        RegoleAccessoRichiesta.verificaIdentita(attore);
+        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
+        var stato = richiesta.statoPratica();
+        var ricerca = ricerca(richiesta);
+        var consentite = AzioniConsentite.per(attore, richiesta);
+        // Le opzioni e i contatti si leggono solo se un comando proposto dipende dalla ricerca.
+        List<Comando> azioni = consentite.stream().map(azione -> new Comando(azione, azione == AzioneRichiesta.RIFIUTA
+                ? stato.bloccoRifiuto(ricerca).map(BloccoRicerca::suggerimento).orElse(null) : null)).toList();
+        String bloccoDistanza = consentite.contains(AzioneRichiesta.INTERPELLA)
+                ? ricerca.bloccoInterpelloADistanza().map(BloccoRicerca::suggerimento).orElse(null) : null;
+        var tappa = richiesta.tappaRaggiunta();
+        return new ComandiPratica(richiesta.stato(), EtichetteStato.di(richiesta.stato()), stato.esito(),
+                tappa.isPresent() ? tappa.getAsInt() : null, azioni, bloccoDistanza);
     }
 
     @Override

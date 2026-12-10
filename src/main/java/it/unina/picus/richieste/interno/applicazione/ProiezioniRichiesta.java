@@ -43,10 +43,11 @@ final class ProiezioniRichiesta {
         return richieste.stream().map(r -> sintesi(r, nomiMisure)).toList();
     }
 
-    List<VoceCodaBanco> vociCoda(List<RichiestaDiMisura> coda) {
+    List<VoceCodaBanco> vociCoda(IdentitaAutenticata banco, List<RichiestaDiMisura> coda) {
         Map<Long, String> nomiMisure = nomiMisure(coda);
         return coda.stream()
-                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
+                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice(),
+                        AzioniConsentite.per(banco, r)))
                 .toList();
     }
 
@@ -114,7 +115,9 @@ final class ProiezioniRichiesta {
             LOG.warn("Misura {} della richiesta {} non risolta dal catalogo", richiesta.misuraId(), richiesta.id());
             nomeMisura = MISURA_NON_DISPONIBILE;
         }
+        var tappa = richiesta.tappaRaggiunta();
         return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
-                nomeMisura, richiesta.stato());
+                nomeMisura, richiesta.stato(), EtichetteStato.di(richiesta.stato()), richiesta.statoPratica().esito(),
+                tappa.isPresent() ? tappa.getAsInt() : null);
     }
 }

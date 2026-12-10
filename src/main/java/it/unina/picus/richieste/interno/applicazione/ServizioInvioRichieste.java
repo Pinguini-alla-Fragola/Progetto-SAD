@@ -290,7 +290,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Override
     public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
         RegoleAccessoRichiesta.verificaBanco(attore);
-        return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());
+        return new CodaBanco(letturaCoda(ricerca).mapElenco(coda -> proiezioni.vociCoda(attore, coda)), repository.contaCodaPerStato());
     }
 
     @Override

@@ -1,11 +1,13 @@
 package it.unina.picus.richieste.api;
 
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -13,6 +15,47 @@ import java.util.UUID;
 
 /** Capacità del Banco per coordinare le richieste e registrarne l'esito. */
 public interface CoordinamentoRichiesteApi {
+    /**
+     * Comandi che l'attore può eseguire ora sulla pratica, con il motivo per cui uno ammesso dallo stato non è ancora
+     * possibile: il browser li mostra senza ricostruire le regole del ciclo di vita.
+     *
+     * @param attore identità verificata della sessione
+     * @param richiestaId identificativo della richiesta
+     * @return stato, etichetta, tappa e comandi
+     * @throws SecurityException se l'attore non può consultare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    ComandiPratica comandi(IdentitaAutenticata attore, UUID richiestaId);
+
+    /**
+     * Comandi della pratica per l'attore.
+     *
+     * @param stato stato corrente
+     * @param etichettaStato nome dello stato mostrato all'utente
+     * @param esito se la pratica è conclusa
+     * @param tappa tappa raggiunta, da 0 a 3; {@code null} se non è nota
+     * @param azioni comandi che l'attore può eseguire, nell'ordine di {@link AzioneRichiesta}
+     * @param bloccoInterpelloADistanza perché il Centro PICUS a distanza non si può ancora interpellare; {@code null}
+     *                                  se si può o se l'attore non interpella
+     */
+    record ComandiPratica(StatoRichiesta stato, String etichettaStato, boolean esito, Integer tappa,
+            List<Comando> azioni, String bloccoInterpelloADistanza) {
+
+        /** Copia immutabile dei comandi. */
+        public ComandiPratica {
+            azioni = List.copyOf(azioni);
+        }
+    }
+
+    /**
+     * Comando ammesso dallo stato e consentito all'attore.
+     *
+     * @param azione comando
+     * @param motivoBlocco perché il comando non è ancora possibile, da mostrare accanto al pulsante; {@code null} se
+     *                     è possibile
+     */
+    record Comando(AzioneRichiesta azione, String motivoBlocco) {}
+
     /**
      * Consulta il contatto della pratica dal perimetro autorizzato del Banco.
      * @param attore identità corrente del Banco

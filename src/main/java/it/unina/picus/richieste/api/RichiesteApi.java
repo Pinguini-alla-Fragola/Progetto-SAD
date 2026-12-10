@@ -78,9 +78,14 @@ public final class RichiesteApi {
      * @param misuraId riferimento stabile alla misura
      * @param nomeMisura denominazione della misura
      * @param stato stato corrente della richiesta
+     * @param etichettaStato nome dello stato mostrato all'utente, lo stesso in pagine, elenchi e ricerca
+     * @param esito se la pratica è conclusa (Confermata, Rifiutata o Annullata) e uscita dalla coda del Banco
+     * @param tappa tappa della barra di avanzamento a cui la pratica è arrivata, da 0 (Creata) a 3 (Confermata),
+     *              anche se chiusa senza appuntamento; {@code null} se non è nota
      */
     public record RichiestaSintesi(
-        UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}
+        UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato, String etichettaStato,
+        boolean esito, Integer tappa) {}
 
     /**
      * Dati della pratica visibili al Banco, alla OPT titolare o all'erogatore assegnato.

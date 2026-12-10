@@ -69,7 +69,7 @@ class RiepilogoEsitoController {
                 giorniTra(sintesi.inviataIl(), dettaglio.esitoIl()), erogatori,
                 nomeAccount(dettaglio.erogatoreAssegnatoId()), appuntamentoDi(dettaglio.accordo()),
                 referenteDi(dettaglio.accordo()), vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),
-                dettaglio.statoPrimaAnnullamento());
+                dettaglio.statoPrimaAnnullamento(), sintesi.etichettaStato(), sintesi.tappa());
     }
 
     private String comuneConProvincia(String codice) {
@@ -131,11 +131,14 @@ class RiepilogoEsitoController {
      * @param autore chi ha annullato, solo per le annullate e se registrato
      * @param motivo motivo dell'annullamento, se indicato
      * @param statoPrimaAnnullamento stato da cui la richiesta è stata annullata, se noto
+     * @param etichettaStato nome dell'esito mostrato all'utente
+     * @param tappa tappa a cui la richiesta è arrivata prima di concludersi, se nota
      */
     public record RiepilogoEsito(UUID richiestaId, String nomeMisura, StatoRichiesta stato, String comune,
             TipoDestinatario tipoDestinatario, Integer personeNucleo, String optRichiedente, Instant inviataIl,
             Instant esitoIl, Long giorniAllEsito, long erogatoriContattati, String erogatore, Appuntamento appuntamento,
-            Referente referente, AutoreAnnullamento autore, String motivo, StatoRichiesta statoPrimaAnnullamento) {}
+            Referente referente, AutoreAnnullamento autore, String motivo, StatoRichiesta statoPrimaAnnullamento,
+            String etichettaStato, Integer tappa) {}
 
     /**
      * Referente dell'appuntamento in presenza.

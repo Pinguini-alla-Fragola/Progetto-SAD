@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.web;
 
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi.ComandiPratica;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
@@ -44,6 +45,19 @@ public class CoordinamentoRichiesteController {
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
         return coordinamento.prendiInCarico(attore, id);
+    }
+
+    /**
+     * Comandi che l'attore può eseguire ora sulla pratica, con i motivi dei blocchi.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param id identificativo della richiesta
+     * @return stato, etichetta, tappa e comandi
+     * @see CoordinamentoRichiesteApi#comandi
+     */
+    @GetMapping("/richieste/{id}/azioni")
+    public ComandiPratica comandi(IdentitaAutenticata attore, @PathVariable UUID id) {
+        return coordinamento.comandi(attore, id);
     }
 
     @GetMapping("/richieste/{id}/candidati")
