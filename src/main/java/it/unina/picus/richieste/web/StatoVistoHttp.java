@@ -1,17 +1,16 @@
 package it.unina.picus.richieste.web;
 
 import java.util.EnumSet;
-import java.util.Map;
 import java.util.Set;
 
-import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 /**
  * Legge l'intestazione {@code If-Match} dei comandi sulla pratica: il browser vi scrive lo stato che mostrava, ad
  * esempio {@code "IN_PROGRAMMAZIONE"}. Senza intestazione, o con {@code *}, il comando vale sulla pratica com'è.
- * {@code If-Match} usa il confronto forte (RFC 9110, §13.1.1): un tag debole ({@code W/"…"}) non corrisponde mai,
- * quindi una precondizione con soli tag deboli non ammette nessuno stato e il comando viene respinto.
+ * {@code If-Match} usa il confronto forte su valori opachi (RFC 9110, §13.1.1): i tag deboli ({@code W/"…"}) e i tag
+ * forti che non sono uno stato della richiesta non corrispondono mai, e il comando vale solo se la pratica è in uno
+ * degli stati indicati dai tag forti.
  */
 final class StatoVistoHttp {
     static final String INTESTAZIONE = "If-Match";
@@ -23,9 +22,8 @@ final class StatoVistoHttp {
      * Stati in cui il client ammette il comando.
      *
      * @param valore valore dell'intestazione: {@code *} o un elenco di tag separati da virgola, tra virgolette
-     * @return stati indicati dai tag forti, vuoto se ci sono solo tag deboli; {@code null} se il client non pone
-     *         precondizioni
-     * @throws DatiRichiestaNonValidiException se un tag non è uno stato della richiesta
+     * @return stati indicati dai tag forti riconosciuti, vuoto se nessun tag può corrispondere; {@code null} se il
+     *         client non pone precondizioni
      */
     static Set<StatoRichiesta> di(String valore) {
         if (valore == null || valore.isBlank()) {
@@ -37,25 +35,23 @@ final class StatoVistoHttp {
             if (tag.equals("*")) {
                 return null;
             }
-            boolean debole = tag.startsWith(DEBOLE);
-            StatoRichiesta stato = stato(debole ? tag.substring(DEBOLE.length()) : tag);
-            if (!debole) {
-                forti.add(stato);
+            if (!tag.startsWith(DEBOLE)) {
+                aggiungiSeStato(forti, tag);
             }
         }
         return Set.copyOf(forti);
     }
 
-    private static StatoRichiesta stato(String tag) {
+    private static void aggiungiSeStato(Set<StatoRichiesta> stati, String tag) {
         String etichetta = tag;
         if (etichetta.length() >= 2 && etichetta.startsWith("\"") && etichetta.endsWith("\"")) {
             etichetta = etichetta.substring(1, etichetta.length() - 1);
         }
         for (StatoRichiesta stato : StatoRichiesta.values()) {
             if (stato.name().equals(etichetta)) {
-                return stato;
+                stati.add(stato);
+                return;
             }
         }
-        throw new DatiRichiestaNonValidiException(Map.of(INTESTAZIONE, "Indica lo stato della pratica che vedi"));
     }
 }
