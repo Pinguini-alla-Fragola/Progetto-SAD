@@ -413,18 +413,29 @@ jobs:
             exit 1
           }
           leggi canale.json gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
-            --jq '.[] | select(.tag_name == "app-ultima") | {draft, manifesto: ([.assets[] | select(.name == "versione.json") | .id] | first)}'
+            --jq '.[] | select(.tag_name == "app-ultima") | {draft, file: [.assets[].name], manifesto: ([.assets[] | select(.name == "versione.json") | .id] | first)}'
           trovate="$(jq -s 'length' canale.json)"
           if (( trovate > 1 )); then
             echo "::error::Ci sono $trovate release app-ultima: lasciane una sola e riesegui il job."
             exit 1
           fi
           attuale=""
-          manifesto="$(jq -r 'select(.draft == false) | .manifesto // empty' canale.json)"
-          if [[ -n "$manifesto" ]]; then
-            leggi attuale.json gh api -H 'Accept: application/octet-stream' \
-              "repos/$GH_REPO/releases/assets/$manifesto"
-            attuale="$(jq -r '.versione' attuale.json)"
+          if [[ "$(jq -r '.draft' canale.json)" == false ]]; then
+            manifesto="$(jq -r '.manifesto // empty' canale.json)"
+            if [[ -n "$manifesto" ]]; then
+              leggi attuale.json gh api -H 'Accept: application/octet-stream' \
+                "repos/$GH_REPO/releases/assets/$manifesto"
+              attuale="$(jq -r '.versione // empty' attuale.json 2> /dev/null || true)"
+            fi
+            # Un canale pubblico senza versione valida non dice da quale versione partono le app:
+            # per esempio un caricamento interrotto di versione.json. Si ripristina a mano.
+            if [[ ! "$attuale" =~ ^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+              ultima="$(jq -r '.file[]' canale.json \
+                | sed -nE 's/^PICUS-([0-9]+\.[0-9]+\.[0-9]+)-.*/\1/p' | sort -V | tail -n 1)"
+              ultima="${ultima:-X.Y.Z}"
+              echo "::error::app-ultima è pubblica ma senza un versione.json valido: il canale non cambia. Controlla che app-ultima abbia tutti gli installer della $ultima, ripristina il manifesto con «gh release download app-v$ultima --pattern versione.json --dir ripristino» e «gh release upload app-ultima ripristino/versione.json --clobber», poi riesegui il job."
+              exit 1
+            fi
           fi
           aggiorna="$(python3 - "$attuale" "$VERSIONE" <<'PY'
           import sys
