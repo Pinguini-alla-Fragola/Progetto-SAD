@@ -41,6 +41,7 @@ services:
       PICUS_LOCALIZZAZIONE_URL:
       PICUS_BANCO_INIZIALE_EMAIL:
       PICUS_IMPOSTAZIONI_PASSWORD:
+      PICUS_IMPOSTAZIONI_PROTEZIONE:
       PICUS_REGISTRO_CONSERVAZIONE_MESI:
       # Oscuramento dei dati personali nelle descrizioni delle richieste, attivabile dal Banco in «Privacy dei dati».
       # Se è attivo e il servizio manca (profilo oscuramento spento o modello in caricamento) la descrizione non è

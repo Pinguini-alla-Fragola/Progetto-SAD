@@ -371,14 +371,24 @@ aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 ## Impostazioni del Banco protette
 
-Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
-(rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
-con la password delle impostazioni. La password non
-sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
-Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
-BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
-troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
-variabile vuota, la protezione è spenta e il log lo segnala.
+Le impostazioni del Banco (rettifiche, privacy dei dati, registro delle
+operazioni e passkey del Banco) si aprono solo dopo una conferma con la
+password delle impostazioni, `PICUS_IMPOSTAZIONI_PASSWORD`, obbligatoria in
+esercizio. La password non sta nel codice né nel database: all'avvio se ne
+tiene solo l'impronta BCrypt. Deve avere almeno 12 caratteri e al più 72 byte
+in UTF-8, il limite di BCrypt (una lettera accentata vale 2 byte); una
+password fatta solo di spazi, troppo corta o troppo lunga ferma l'avvio.
+
+Senza la variabile, o con la variabile vuota, PICUS non si avvia e il log
+spiega cosa impostare. Solo per sviluppo e demo si può spegnere la protezione
+in modo esplicito con `PICUS_IMPOSTAZIONI_PROTEZIONE=spenta`: i profili `demo`
+e `mailpit` lo fanno già quando la password manca, e l'avvio lo segnala nel
+log. Ogni altro valore diverso da `attiva` o `spenta` ferma l'avvio. Con la
+password impostata la protezione è sempre attiva.
+
+Ogni modulo dichiara quali dei propri percorsi sono impostazioni del Banco,
+nelle sue regole HTTP: un percorso aggiunto lì risponde con il codice
+`IMPOSTAZIONI_BLOCCATE` finché le impostazioni non sono sbloccate.
 
 Al posto della password delle impostazioni il Banco può confermare con una
 passkey del proprio account, con verifica dell'utente (impronta, volto o PIN
