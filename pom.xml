@@ -24,6 +24,18 @@
         <tomcat.version>11.0.30</tomcat.version>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <!-- webauthn-server-core chiede cbor [4.5.1,5): Maven sceglierebbe la pre-release 5.0.0-alpha2, che rientra
+                 nell'intervallo. Si fissa l'ultima versione stabile della 4.x per il decoder dei dati WebAuthn. -->
+            <dependency>
+                <groupId>com.upokecenter</groupId>
+                <artifactId>cbor</artifactId>
+                <version>4.5.6</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -83,7 +95,7 @@
         <dependency>
             <groupId>com.yubico</groupId>
             <artifactId>webauthn-server-core</artifactId>
-            <version>2.9.0</version>
+            <version>2.10.1</version>
         </dependency>
         <!-- L'API di webauthn-server-core dichiara JsonProcessingException (Jackson 2), che sta in jackson-core: in
              compilazione basta questo, il resto di Jackson 2 resta fuori. L'applicazione usa Jackson 3 (tools.jackson). -->
