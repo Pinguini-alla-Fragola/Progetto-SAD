@@ -25,10 +25,10 @@ test('token codificato nel frammento: lo restituisce decodificato, come lo ha em
     assert.equal(leggiTokenDelLink(indirizzo({ hash: '#token=a%2Bb%2Fc%3D' }), cronologia()), 'a+b/c=');
 });
 
-test('token nella query string dei link già spediti: lo restituisce e ripulisce l’indirizzo', () => {
+test('token nella query string: non vale, ma l’indirizzo viene ripulito', () => {
     const storia = cronologia();
 
-    assert.equal(leggiTokenDelLink(indirizzo({ pathname: '/attiva', search: '?token=vecchio' }), storia), 'vecchio');
+    assert.equal(leggiTokenDelLink(indirizzo({ pathname: '/attiva', search: '?token=vecchio' }), storia), null);
     assert.deepEqual(storia.sostituzioni, [[null, '', '/attiva']]);
 });
 
