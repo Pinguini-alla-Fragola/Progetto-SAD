@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
 import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import { initSchedaTrimestrale } from '../../main/resources/static/js/scheda-trimestrale.js';
@@ -81,7 +82,6 @@ function paginaScheda(t, tipo, risposte) {
     const vista = Object.assign(new NodoFinto('div', { id: 'scheda-view-inviate' }), { hidden: true });
     const perId = new Map([form, vista, new NodoFinto('div', { id: 'schede-inviate' }),
         new NodoFinto('button', { id: 'scheda-tab-compila' })].map(nodo => [nodo.id, nodo]));
-    const ascoltatori = new Map();
     const documento = {
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
@@ -90,8 +90,7 @@ function paginaScheda(t, tipo, risposte) {
         querySelector: () => null,
         body: new NodoFinto('body'),
         activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     const chiamate = [];
     sostituisciGlobali(t, {

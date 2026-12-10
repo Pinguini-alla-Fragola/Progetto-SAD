@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { aBase64Url } from '../../main/resources/static/js/passkey.js';
@@ -65,7 +66,6 @@ function nodo(tag, attributi = {}, campi = {}) {
 
 /** Pannello di sblocco con la passkey, come lo compone il server, e impostazioni bloccate. */
 function pannelloConPasskey(t, { passkey = true } = {}) {
-    const ascoltatori = new Map();
     const sezione = nodo('section', { id: 'impostazioni' });
     const altraSezione = nodo('section', { id: 'richieste' });
     const pannello = nodo('section', { 'data-sblocco-impostazioni': '' });
@@ -90,8 +90,7 @@ function pannelloConPasskey(t, { passkey = true } = {}) {
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) }),
         activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     sostituisciGlobale(t, 'document', documento);
     collegaSbloccoImpostazioni(documento);

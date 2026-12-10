@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
 import { attendiGiri, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import { GRUPPI } from '../../main/resources/static/js/scheda-voci.js';
@@ -133,7 +134,6 @@ function quadroBanco(t, opzioni = {}) {
         { elements: { namedItem: nome => campiPromemoria[nome] ?? null } });
     const perId = new Map([radice, titolo, anno, esito, avvisoAnni, invii, pannello, sezione, formPromemoria]
         .map(nodo => [nodo.id, nodo]));
-    const ascoltatori = new Map();
     const documento = {
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
@@ -142,8 +142,7 @@ function quadroBanco(t, opzioni = {}) {
         querySelector: () => null,
         body: new NodoFinto('body'),
         activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     const chiamate = [];
     /** Indirizzi che rispondono 503, come un servizio momentaneamente giù. */

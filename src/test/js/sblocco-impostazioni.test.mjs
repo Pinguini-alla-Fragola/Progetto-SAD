@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { collegaSbloccoImpostazioni, messaggioSblocco } from '../../main/resources/static/js/sblocco-impostazioni.js';
 import { ErroreHttp, api, usaChiaveSblocco } from '../../main/resources/static/js/area-client.js';
@@ -62,7 +63,6 @@ function nodo(tag, attributi = {}, campi = {}) {
 /** Pagina con il pannello di sblocco e le impostazioni bloccate, come la compone il server. */
 function paginaSblocco(t, server) {
     const chiamate = [];
-    const ascoltatori = new Map();
     const ascoltatoriFinestra = new Map();
     const sezione = nodo('section', { id: 'impostazioni' }, { className: 'area-panel' });
     const altraSezione = nodo('section', { id: 'richieste' }, { className: 'area-panel' });
@@ -96,8 +96,7 @@ function paginaSblocco(t, server) {
         defaultView: {
             addEventListener: (nome, gestore) => ascoltatoriFinestra.set(nome, [...(ascoltatoriFinestra.get(nome) ?? []), gestore])
         },
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     sostituisciGlobali(t, {
         document: documento,
