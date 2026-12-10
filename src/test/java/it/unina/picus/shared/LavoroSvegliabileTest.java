@@ -138,7 +138,7 @@ class LavoroSvegliabileTest {
 
     private static void attendi(CountDownLatch segnale) {
         try {
-            segnale.await(5, TimeUnit.SECONDS);
+            assertThat(segnale.await(5, TimeUnit.SECONDS)).isTrue();
         } catch (InterruptedException interrotto) {
             Thread.currentThread().interrupt();
         }
