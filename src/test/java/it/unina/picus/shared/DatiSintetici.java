@@ -33,8 +33,7 @@ public final class DatiSintetici {
      */
     public void svuota() {
         jdbc.update("delete from monitoraggio_schede");
-        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = false, scadenza_correzioni = null");
-        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = false, scadenza_correzioni = null");
+        jdbc.update("update monitoraggio_finestre_rettifica set correzioni_abilitate = false, scadenza_correzioni = null");
         jdbc.update("delete from comunicazioni_allegati");
         jdbc.update("delete from comunicazioni_destinatari");
         jdbc.update("delete from comunicazioni");
