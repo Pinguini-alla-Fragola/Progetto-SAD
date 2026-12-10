@@ -455,14 +455,35 @@ function giorniEvento(evento, fine, scheda, dati) {
     }));
 }
 
+/** Testi per gli archivi che il servizio non è riuscito a leggere: l'elenco vuoto non vuol dire «nessuno». */
+const NON_DISPONIBILI = Object.freeze({
+    incidenti: 'Incidenti non disponibili in questo momento: non si può dire se ce ne siano in corso.',
+    manutenzioni: 'Manutenzioni non disponibili in questo momento: non si può dire se ce ne siano in programma.',
+    conclusi: {
+        incidenti: 'Gli incidenti conclusi non sono disponibili in questo momento.',
+        manutenzioni: 'Le manutenzioni concluse non sono disponibili in questo momento.',
+        entrambi: 'Incidenti e manutenzioni conclusi non sono disponibili in questo momento.'
+    }
+});
+
+/** Lo storico dice quale parte manca; se entrambe ci sono, nessuna nota. */
+function notaConclusi(incidentiLetti, manutenzioniLette) {
+    if (!incidentiLetti && !manutenzioniLette) return NON_DISPONIBILI.conclusi.entrambi;
+    if (!incidentiLetti) return NON_DISPONIBILI.conclusi.incidenti;
+    return manutenzioniLette ? '' : NON_DISPONIBILI.conclusi.manutenzioni;
+}
+
 function mostraEventi(pagina, dati) {
     const pertinente = evento => !pagina.filtro || !evento.componenti?.length || evento.componenti.includes(pagina.filtro);
     const incidenti = (dati.incidenti ?? []).filter(pertinente);
     const manutenzioni = (dati.manutenzioni ?? []).filter(pertinente);
+    // Un archivio illeggibile arriva come elenco vuoto con l'indicatore a false (#496).
+    const incidentiLetti = dati.incidentiDisponibili !== false;
+    const manutenzioniLette = dati.manutenzioniDisponibili !== false;
     riempi(pagina.incidenti, incidenti.filter(i => !i.risoltoIl).sort(piuRecenti('iniziatoIl')).map(i => schedaIncidente(i, dati)),
-        'Nessun incidente in corso.');
+        incidentiLetti ? 'Nessun incidente in corso.' : NON_DISPONIBILI.incidenti);
     riempi(pagina.manutenzioni, manutenzioni.filter(m => m.stato !== 'CONCLUSA').sort((a, b) => Date.parse(a.inizio) - Date.parse(b.inizio))
-        .map(m => schedaManutenzione(m, dati)), 'Nessuna manutenzione programmata.');
+        .map(m => schedaManutenzione(m, dati)), manutenzioniLette ? 'Nessuna manutenzione programmata.' : NON_DISPONIBILI.manutenzioni);
     const eventi = [
         ...incidenti.filter(i => i.risoltoIl).flatMap(i => giorniEvento(i, i.risoltoIl, schedaIncidente, dati)),
         ...manutenzioni.filter(m => m.stato === 'CONCLUSA').flatMap(m => giorniEvento(m, m.fine, schedaManutenzione, dati))
@@ -476,7 +497,12 @@ function mostraEventi(pagina, dati) {
         }
         gruppi.get(chiave).append(scheda);
     }
-    riempi(pagina.storico, [...gruppi.values()], 'Nessun incidente o manutenzione conclusi di recente.');
+    const nota = notaConclusi(incidentiLetti, manutenzioniLette);
+    if (!nota) {
+        riempi(pagina.storico, [...gruppi.values()], 'Nessun incidente o manutenzione conclusi di recente.');
+        return;
+    }
+    pagina.storico.replaceChildren(...gruppi.values(), el('p', nota, 'vuoto'));
 }
 
 /** Disegna la pagina dai dati pubblici. Il filtro riguarda servizi ed eventi, il riepilogo è sempre globale. */

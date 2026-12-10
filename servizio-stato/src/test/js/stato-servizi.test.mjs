@@ -117,6 +117,28 @@ test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
     assert.equal(p.manutenzioni.textContent, 'Nessuna manutenzione programmata.');
 });
 
+test('archivi illeggibili: la pagina dice che incidenti e manutenzioni non sono disponibili, non che mancano (#496)', t => {
+    conDocumento(t);
+    const p = pagina();
+    const base = { riepilogo: 'OPERATIVO', componenti: [], incidenti: [], manutenzioni: [] };
+    disegna(p, { ...base, incidentiDisponibili: false, manutenzioniDisponibili: false }, ADESSO);
+    assert.equal(p.incidenti.textContent, 'Incidenti non disponibili in questo momento: non si può dire se ce ne siano in corso.');
+    assert.equal(p.manutenzioni.textContent,
+        'Manutenzioni non disponibili in questo momento: non si può dire se ce ne siano in programma.');
+    assert.equal(p.storico.textContent, 'Incidenti e manutenzioni conclusi non sono disponibili in questo momento.');
+
+    disegna(p, { ...base, incidentiDisponibili: true, manutenzioniDisponibili: true }, ADESSO);
+    assert.equal(p.incidenti.textContent, 'Nessun incidente in corso.');
+    assert.equal(p.manutenzioni.textContent, 'Nessuna manutenzione programmata.');
+    assert.equal(p.storico.textContent, 'Nessun incidente o manutenzione conclusi di recente.');
+
+    // Con le sole manutenzioni illeggibili gli incidenti conclusi restano, con la nota su quello che manca.
+    disegna(p, { ...DATI, manutenzioni: [], manutenzioniDisponibili: false }, ADESSO);
+    assert.equal(p.incidenti.children.length, 1);
+    assert.deepEqual(p.storico.children.slice(0, -1).map(s => s.querySelector('h3').textContent), ['Accesso lento']);
+    assert.equal(p.storico.children.at(-1).textContent, 'Le manutenzioni concluse non sono disponibili in questo momento.');
+});
+
 test('dati non disponibili: messaggio al primo caricamento, ultimi dati conservati dopo', async t => {
     const nodi = new Map();
     const parte = nome => { if (!nodi.has(nome)) nodi.set(nome, new NodoFinto('div')); return nodi.get(nome); };
