@@ -168,6 +168,20 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
         assertFalse(autenticata(bloccato));
     }
 
+    @Test
+    @DisplayName("Gli errori da un indirizzo non bloccano il titolare che accede da un altro")
+    void bloccoPerIndirizzo() throws Exception {
+        String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);
+        for (int i = 0; i < LimitatoreAccessi.MAX_FALLIMENTI; i++) {
+            assertErroreGenerico(accediDa("198.51.100.1", email, "x"));
+        }
+
+        assertEquals(429, accediDa("198.51.100.1", email, PASSWORD).getResponse().getStatus());
+        MvcResult titolare = accediDa("203.0.113.7", email, PASSWORD);
+        assertEquals(204, titolare.getResponse().getStatus());
+        assertTrue(autenticata(titolare));
+    }
+
     // bug noti, da riattivare quando saranno corretti
 
     @Test
@@ -201,6 +215,13 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
     private MvcResult accedi(String email, String password) throws Exception {
         return mvc.perform(login().contentType(MediaType.APPLICATION_JSON).content(credenziali(email, password)))
                 .andReturn();
+    }
+
+    private MvcResult accediDa(String indirizzo, String email, String password) throws Exception {
+        return mvc.perform(login().with(r -> {
+            r.setRemoteAddr(indirizzo);
+            return r;
+        }).contentType(MediaType.APPLICATION_JSON).content(credenziali(email, password))).andReturn();
     }
 
     private void assertErroreGenerico(MvcResult esito) throws Exception {
