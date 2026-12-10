@@ -43,8 +43,8 @@ class UtenzeDemoRotazioneTest {
         jdbc.update("delete from picus_demo.fixture where nome = 'registro-account-di-prova-v1'");
         jdbc.update("insert into picus_demo.fixture (nome) values ('simulazione-campania-v1')");
         jdbc.update("""
-                insert into utenze_token_recupero_password (id, account_id, token_hash, scadenza, creato_il)
-                values (?, ?, 'impronta-di-prova', now() + interval '15 minutes', now())
+                insert into utenze_token_recupero_password (id, account_id, token_hash, scadenza, creato_il, ordine_emissione)
+                values (?, ?, 'impronta-di-prova', now() + interval '15 minutes', now(), 1)
                 """, UUID.randomUUID(), banco.id());
 
         avviaCon(NUOVA);
