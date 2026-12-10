@@ -28,7 +28,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -37,12 +42,16 @@ import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
@@ -73,11 +82,12 @@ class ContattiViewController {
     private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ROMA);
-    /** Vista della OPT titolare: «5 nov 2026 alle 18:20» e le tre righe del biglietto dell'appuntamento. */
+    /** «5 nov 2026 alle 18:20» e le parti del tagliando dell'appuntamento: «giovedì», «17», «dicembre 2026», «10:30». */
     private static final DateTimeFormatter DATA_DISCORSIVA = formato("d MMM uuuu 'alle' HH:mm");
     private static final DateTimeFormatter GIORNO = formato("d");
     private static final DateTimeFormatter MESE_ANNO = formato("MMMM uuuu");
-    private static final DateTimeFormatter GIORNO_SETTIMANA_ORA = formato("EEEE', ore' HH:mm");
+    private static final DateTimeFormatter GIORNO_SETTIMANA = formato("EEEE");
+    private static final DateTimeFormatter ORA = formato("HH:mm");
     /** Attributi del modello che cambiano con l'ora della lettura e non con i dati: restano fuori dall'impronta. */
     private static final Set<String> FUORI_IMPRONTA = Set.of("attesaInCoda");
 
@@ -140,6 +150,7 @@ class ContattiViewController {
             modello.addAttribute("dataEsito", DATA.format(dettaglio.esitoIl()));
         }
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
+        modello.addAttribute("segnoPasso", segnoPasso(dettaglio.richiesta().stato()));
         // La OPT che ha inviato la richiesta ne segue l'andamento in una pagina sua (dettaglio-titolare).
         boolean vistaTitolare = identita.ruolo() == RuoloUtente.OPT
                 && identita.accountId().equals(dettaglio.titolareId());
@@ -172,6 +183,9 @@ class ContattiViewController {
                 && (identita.ruolo() == RuoloUtente.BANCO
                         || identita.accountId().equals(dettaglio.erogatoreAssegnatoId()));
         modello.addAttribute("trattativa", trattativa);
+        var scambio = trattativa ? proposte.consulta(identita, richiestaId) : null;
+        modello.addAttribute("modalitaIncontro", modalitaIncontro(dettaglio.accordo(),
+                scambio != null ? scambio.modalita() : null));
         var consentite = azioni.per(identita, richiestaId);
         // La vista propone solo i comandi che il server accetterebbe ora da questo account.
         modello.addAttribute("azioni", consentite.stream().map(Enum::name).toList());
@@ -191,25 +205,44 @@ class ContattiViewController {
         modello.addAttribute("annullamentoDisponibile", consentite.contains(AzioneRichiesta.ANNULLA));
         modello.addAttribute("motivoAnnullamentoObbligatorio",
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
-        if (vistaTitolare) {
-            aggiungiDateTitolare(dettaglio.esitoIl(), dettaglio.accordo(), modello);
-            if (dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
-                modello.addAttribute("titoloAnnullata",
-                        titoloAnnullata(annullamento.autoreAnnullamento(identita, richiestaId).orElse(null)));
-            }
+        aggiungiDate(dettaglio.esitoIl(), dettaglio.accordo(), modello);
+        if (vistaTitolare && dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
+            modello.addAttribute("titoloAnnullata",
+                    titoloAnnullata(annullamento.autoreAnnullamento(identita, richiestaId).orElse(null)));
         }
-        aggiungiImpronta(identita, richiestaId, trattativa, modello);
+        aggiungiImpronta(scambio, modello);
         return vistaTitolare ? "richieste/dettaglio-titolare" : "richieste/dettaglio";
+    }
+
+    /**
+     * «Aggiungi al calendario» del tagliando: l'appuntamento confermato come evento {@code .ics}, per chi può
+     * consultare la richiesta. Prima della conferma, o dopo l'annullamento, non c'è un appuntamento da salvare.
+     */
+    @GetMapping("/richieste/{richiestaId}/appuntamento.ics")
+    ResponseEntity<byte[]> calendario(@PathVariable UUID richiestaId, IdentitaAutenticata identita) {
+        var dettaglio = richieste.consultaRichiesta(identita, richiestaId);
+        if (dettaglio.richiesta().stato() != StatoRichiesta.CONFERMATA || dettaglio.accordo() == null) {
+            throw new RisorsaRichiesteNonTrovataException();
+        }
+        byte[] evento = CalendarioAppuntamento.evento(richiestaId, dettaglio.richiesta().nomeMisura(),
+                dettaglio.accordo(), orologio.instant()).getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "calendar", StandardCharsets.UTF_8))
+                .contentLength(evento.length)
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("appuntamento-picus.ics").build().toString())
+                .body(evento);
     }
 
     /**
      * Scrive l'impronta dei dati della pagina (#441). Le proposte di appuntamento le legge il browser: ne entra la
      * revisione, che cresce a ogni proposta e a ogni assenso.
      */
-    private void aggiungiImpronta(IdentitaAutenticata identita, UUID richiestaId, boolean trattativa, Model modello) {
+    private static void aggiungiImpronta(Trattativa scambio, Model modello) {
         var dati = new HashMap<>(modello.asMap());
-        if (trattativa) {
-            dati.put("revisioneProposte", proposte.consulta(identita, richiestaId).revisione());
+        if (scambio != null) {
+            dati.put("revisioneProposte", scambio.revisione());
         }
         modello.addAttribute("impronta", impronta(dati));
     }
@@ -239,13 +272,44 @@ class ContattiViewController {
         return HexFormat.of().formatHex(sintesi.digest());
     }
 
+    /**
+     * Richiesta di disponibilità vista dall'erogatore contattato: la stessa pagina della richiesta, con la domanda
+     * «Puoi erogare…?» al posto del lavoro. Mostra solo i dati minimi del contatto (ADR-003); la risposta e i suoi
+     * cambiamenti li segue lo script.
+     */
     @GetMapping("/richieste/contatti/{contattoId}")
     String risposta(@PathVariable UUID contattoId, IdentitaAutenticata identita, Model modello) {
         if (identita.ruolo() == RuoloUtente.BANCO) {
             throw new AccessDeniedException("Consultazione riservata all'erogatore");
         }
+        var dettaglio = disponibilita.consultaContatto(identita, contattoId);
+        var contatto = dettaglio.contatto();
         impostaRitorno(identita.ruolo(), "assegnazioni", modello);
         modello.addAttribute("contattoId", contattoId);
+        modello.addAttribute("richiestaId", contatto.richiestaId());
+        modello.addAttribute("nomeMisura", dettaglio.nomeMisura());
+        var comuneCatalogo = catalogo.cercaComune(dettaglio.comuneCodice());
+        modello.addAttribute("comune", comuneCatalogo.map(c -> c.nome()).orElse(dettaglio.comuneCodice()));
+        modello.addAttribute("comuneConProvincia", comuneCatalogo
+                .map(c -> c.siglaProvincia() != null ? c.nome() + " (" + c.siglaProvincia() + ")" : c.nome())
+                .orElse(dettaglio.comuneCodice()));
+        modello.addAttribute("destinatario", destinatario(dettaglio.tipoDestinatario(), null));
+        modello.addAttribute("persona", dettaglio.tipoDestinatario() == TipoDestinatario.NUCLEO
+                ? "un nucleo familiare" : "una persona");
+        if (contatto.inviatoIl() != null) {
+            modello.addAttribute("ricevuta", DATA.format(contatto.inviatoIl()));
+        }
+        boolean distanza = contatto.ambito() == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;
+        modello.addAttribute("aDistanza", distanza);
+        modello.addAttribute("modalitaIncontro", distanza ? "A distanza" : "In presenza");
+        modello.addAttribute("vicinanza", switch (contatto.ambito()) {
+            case STESSO_COMUNE -> "Lo stesso della tua sede";
+            case COMUNE_LIMITROFO -> "Vicino alla tua sede";
+            case null, default -> null;
+        });
+        modello.addAttribute("esito", contatto.esito().name());
+        modello.addAttribute("daRispondere", dettaglio.rispondibile() && contatto.esito() == EsitoContatto.IN_ATTESA);
+        modello.addAttribute("assegnato", dettaglio.assegnato());
         return "richieste/rispondi";
     }
 
@@ -279,8 +343,11 @@ class ContattiViewController {
         }
     }
 
-    /** Date della pagina del titolare scritte per esteso: l'esito e il biglietto dell'appuntamento, ora di Roma. */
-    private static void aggiungiDateTitolare(Instant esitoIl, DettagliAccordo accordo, Model modello) {
+    /**
+     * Date scritte per esteso, ora di Roma: l'esito e il tagliando dell'appuntamento, con il giorno della settimana,
+     * il giorno grande, mese e anno e l'ora sulla matrice.
+     */
+    private static void aggiungiDate(Instant esitoIl, DettagliAccordo accordo, Model modello) {
         if (esitoIl != null) {
             modello.addAttribute("quandoEsito", DATA_DISCORSIVA.format(esitoIl));
             modello.addAttribute("articoloEsito", articolo(esitoIl));
@@ -291,12 +358,40 @@ class ContattiViewController {
             case null -> null;
         };
         if (appuntamento != null) {
+            modello.addAttribute("settimanaAccordo", GIORNO_SETTIMANA.format(appuntamento));
             modello.addAttribute("giornoAccordo", GIORNO.format(appuntamento));
             modello.addAttribute("meseAccordo", MESE_ANNO.format(appuntamento));
-            modello.addAttribute("orarioAccordo", GIORNO_SETTIMANA_ORA.format(appuntamento));
+            modello.addAttribute("oraAccordo", ORA.format(appuntamento));
             modello.addAttribute("quandoAccordo", DATA_DISCORSIVA.format(appuntamento));
             modello.addAttribute("articoloAccordo", articolo(appuntamento));
         }
+    }
+
+    /** {@return icona della fascia del prossimo passo: la richiesta, la ricerca, il calendario, la spunta o la croce} */
+    static String segnoPasso(StatoRichiesta stato) {
+        return switch (stato) {
+            case CREATA -> "requests";
+            case PRESA_IN_CARICO -> "people";
+            case IN_PROGRAMMAZIONE -> "calendar";
+            case CONFERMATA -> "check";
+            case RIFIUTATA, ANNULLATA -> "close";
+        };
+    }
+
+    /**
+     * {@return «In presenza» o «A distanza»: dall'accordo se c'è, altrimenti dalla trattativa; {@code null} se la
+     * pagina non lo sa}
+     */
+    static String modalitaIncontro(DettagliAccordo accordo, Modalita trattativa) {
+        return switch (accordo) {
+            case AccordoInPresenza _ -> "In presenza";
+            case AccordoADistanza _ -> "A distanza";
+            case null -> switch (trattativa) {
+                case IN_PRESENZA -> "In presenza";
+                case A_DISTANZA -> "A distanza";
+                case null -> null;
+            };
+        };
     }
 
     /**
@@ -352,13 +447,18 @@ class ContattiViewController {
         boolean valida = switch (provenienza) {
             case "coda", "archivio" -> ruolo == RuoloUtente.BANCO;
             case "mie" -> ruolo == RuoloUtente.OPT;
-            case "assegnazioni" -> ruolo != RuoloUtente.BANCO;
+            case "assegnazioni", "calendario" -> ruolo != RuoloUtente.BANCO;
             case "avvisi" -> true;
             default -> false;
         };
         modello.addAttribute("ritornoVista", valida ? provenienza : null);
-        modello.addAttribute("dashboard", valida
-                ? "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard?vista=" + provenienza + "#richieste"
-                : "/dashboard");
+        String dashboard = "/dashboard";
+        if (valida) {
+            String area = "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard";
+            // Il calendario è una sezione a sé; le altre provenienze sono viste della sezione Richieste.
+            dashboard = "calendario".equals(provenienza) ? area + "#calendario"
+                    : area + "?vista=" + provenienza + "#richieste";
+        }
+        modello.addAttribute("dashboard", dashboard);
     }
 }

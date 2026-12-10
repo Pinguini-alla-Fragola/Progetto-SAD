@@ -13,30 +13,34 @@
     <th:block th:replace="~{fragments/precarica :: richiesta}"></th:block>
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/pratica.css}">
-    <link rel="stylesheet" th:href="@{/css/dettaglio-titolare.css}">
 </head>
-<!--/* Pagina della OPT che ha inviato la richiesta: dove è arrivata, cosa succede adesso e, alla fine, l'esito.
-       Il Banco e l'erogatore assegnato usano richieste/dettaglio. */-->
+<!--/* Pagina della OPT che ha inviato la richiesta: lo stesso schema di richieste/dettaglio (fascia, lavoro a sinistra,
+       riepilogo a destra) con il tagliando dell'appuntamento, provvisorio finché il Banco non lo conferma, e «Cosa
+       succede adesso». A richiesta chiusa resta l'esito con «Invia nuova richiesta». */-->
 <body class="flow-page request-page" th:with="stato=${richiesta.stato.name()},chiusa=${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
-<header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'avvisi' ? 'Avvisi' : 'Richieste inviate'})}"></header>
+<header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'avvisi' ? 'Avvisi' : (ritornoVista == 'calendario' ? 'Calendario' : 'Richieste inviate')})}"></header>
 <main id="contenuto" class="pratica pratica-opt" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${stato},data-azioni=${#strings.listJoin(azioni, ' ')},data-misura=${richiesta.nomeMisura},data-impronta=${impronta}">
     <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{:: fattiTitolare}, ~{:: vociTitolare})}"></header>
 
-    <section class="passo-opt" th:unless="${chiusa}" aria-label="Stato della richiesta" th:switch="${stato}">
-        <p th:case="'CREATA'"><strong>Il Banco deve ancora prenderla in carico.</strong>
-            <span data-inviata-da th:attr="data-istante=${richiesta.inviataIl}"></span></p>
-        <p th:case="'PRESA_IN_CARICO'"><strong>Il Banco sta cercando chi può erogare la misura.</strong>
-            <span th:text="${'A ' + comune + ' e nei comuni vicini.'}"></span></p>
-        <p th:case="'IN_PROGRAMMAZIONE'"><strong>Il Banco sta fissando l’appuntamento.</strong>
-            <span>Ricevi un avviso quando è confermato.</span></p>
-        <p th:case="'CONFERMATA'"><strong>Appuntamento confermato.</strong>
-            <span th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Accompagna il nucleo familiare all’incontro.' : 'Accompagna la persona all’incontro.'}"></span></p>
+    <section class="pratica-passo" th:unless="${chiusa}" th:classappend="${stato == 'CONFERMATA' ? 'pratica-passo-fatto' : 'pratica-passo-neutro'}"
+             aria-label="Stato della richiesta">
+        <span class="passo-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (stato == 'CONFERMATA' ? 'check' : 'clock')}"></use></svg></span>
+        <p class="passo-testo" th:switch="${stato}">
+            <th:block th:case="'CREATA'"><span class="picus-esito">Il Banco deve ancora prenderla in carico.</span>
+                <span class="passo-nota" data-inviata-da th:attr="data-istante=${richiesta.inviataIl}"></span></th:block>
+            <th:block th:case="'PRESA_IN_CARICO'"><span class="picus-esito">Il Banco sta cercando chi può erogare la misura.</span>
+                <span class="passo-nota" th:text="${'A ' + comune + ' e nei comuni vicini.'}"></span></th:block>
+            <th:block th:case="'IN_PROGRAMMAZIONE'"><span class="picus-esito">Il Banco sta fissando l’appuntamento.</span>
+                <span class="passo-nota">Ricevi un avviso quando è confermato.</span></th:block>
+            <th:block th:case="'CONFERMATA'"><span class="picus-esito">Appuntamento confermato.</span>
+                <span class="passo-nota" th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Accompagna il nucleo familiare all’incontro.' : 'Accompagna la persona all’incontro.'}"></span></th:block>
+        </p>
     </section>
 
-    <div class="corpo-opt">
-        <div class="lavoro-opt">
+    <div class="pratica-corpo">
+        <div class="pratica-lavoro">
             <section class="esito-opt" th:if="${chiusa}" aria-labelledby="titolo-esito">
                 <h2 id="titolo-esito"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg><span
                         th:text="${stato == 'ANNULLATA' ? titoloAnnullata : 'Nessun erogatore disponibile'}">Richiesta annullata</span></h2>
@@ -53,56 +57,35 @@
                 </div>
             </section>
 
-            <section class="riquadro-opt" th:unless="${chiusa}" aria-labelledby="titolo-bisogno">
-                <h2 id="titolo-bisogno">Bisogno e contesto</h2>
-                <p class="bisogno-opt" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
-                <p class="bisogno-opt bisogno-vuoto" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
-            </section>
+            <th:block th:if="${stato == 'CONFERMATA' and giornoAccordo != null}"><section th:replace="~{richieste/dettaglio-parti :: tagliandoConfermato}"></section></th:block>
+            <th:block th:if="${stato == 'CREATA' or stato == 'PRESA_IN_CARICO'}"><section th:replace="~{richieste/dettaglio-parti :: tagliandoProvvisorio(
+                    ${stato == 'CREATA' ? 'In attesa del Banco' : 'In ricerca'},
+                    'Quando il Banco trova chi eroga la misura e fissa l’appuntamento, qui trovi luogo, orario e referente.')}"></section></th:block>
+            <th:block th:if="${stato == 'IN_PROGRAMMAZIONE'}"><section th:replace="~{richieste/dettaglio-parti :: tagliandoProvvisorio('In programmazione',
+                    ${'Il Banco sta concordando data e luogo con ' + (nomeErogatore != null ? nomeErogatore : 'l’erogatore') + '. Quando l’appuntamento è confermato ricevi un avviso e qui trovi luogo, orario e referente.'})}"></section></th:block>
 
-            <section class="riquadro-opt" th:if="${nomeErogatore != null and !chiusa}" aria-labelledby="titolo-erogatore">
+            <th:block th:unless="${chiusa}" th:with="voci=${ {
+                    {'Il Banco prende in carico la richiesta', 'Di solito entro pochi giorni.'},
+                    {'Cerca chi può erogare la misura', 'Un’OPT vicina o un operatore del Banco.'},
+                    {'Ti comunica data e luogo', 'Ricevi un avviso quando l’appuntamento è confermato.'},
+                    {'Accompagna la persona all’incontro', 'Con i dati del tagliando.'} } }"><section
+                    th:replace="~{richieste/dettaglio-parti :: passi(${voci}, ${tappa})}"></section></th:block>
+        </div>
+
+        <aside class="pratica-riepilogo riepilogo-blocchi" aria-label="Riepilogo">
+            <section class="riepilogo-blocco" aria-labelledby="titolo-bisogno">
+                <h2 id="titolo-bisogno">Bisogno e contesto</h2>
+                <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
+                <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
+            </section>
+            <section class="riepilogo-blocco" th:if="${nomeErogatore != null and !chiusa}" aria-labelledby="titolo-erogatore">
                 <h2 id="titolo-erogatore">Chi eroga la misura</h2>
-                <div class="erogatore-opt">
-                    <span class="erogatore-opt-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (ruoloErogatore == 'OPERATORE' ? 'profile' : 'building')}"></use></svg></span>
+                <div class="erogatore-assegnato">
+                    <span class="erogatore-assegnato-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (ruoloErogatore == 'OPERATORE' ? 'profile' : 'building')}"></use></svg></span>
                     <div><strong th:text="${nomeErogatore}">Erogatore</strong>
                         <span th:text="${ruoloErogatore == 'OPERATORE' ? 'Operatore del Banco' : 'Organizzazione partner'}">Organizzazione partner</span></div>
                 </div>
             </section>
-        </div>
-
-        <aside class="riquadro-opt" th:if="${stato == 'CREATA' or stato == 'PRESA_IN_CARICO' or stato == 'IN_PROGRAMMAZIONE'}" aria-labelledby="titolo-dopo">
-            <h2 id="titolo-dopo">Cosa succede adesso</h2>
-            <ol class="passi-opt" th:with="passi=${ {
-                    {'Il Banco prende in carico la richiesta', 'Di solito entro pochi giorni.'},
-                    {'Cerca chi può erogare la misura', 'Un’OPT vicina o un operatore del Banco.'},
-                    {'Ti comunica data e luogo', 'Ricevi un avviso quando l’appuntamento è confermato.'} } }">
-                <li th:each="passo, giro : ${passi}" th:classappend="${giro.index < tappa ? 'fatto' : (giro.index == tappa ? 'ora' : null)}"
-                    th:attr="aria-current=${giro.index == tappa ? 'step' : null}">
-                    <div><th:block th:text="${passo[0]}"></th:block><span class="sr-only" th:if="${giro.index < tappa}"> (fatto)</span><span th:text="${passo[1]}"></span></div>
-                </li>
-            </ol>
-        </aside>
-
-        <aside class="biglietto-opt" th:if="${stato == 'CONFERMATA' and giornoAccordo != null}" aria-labelledby="titolo-appuntamento">
-            <h2 class="sr-only" id="titolo-appuntamento">Appuntamento confermato</h2>
-            <p class="biglietto-opt-data"><strong th:text="${giornoAccordo}">10</strong><span><b th:text="${meseAccordo}">dicembre 2026</b><th:block th:text="${orarioAccordo}"></th:block></span></p>
-            <div class="biglietto-opt-corpo">
-                <th:block th:if="${accordoPresenza != null}">
-                    <p class="biglietto-opt-luogo" th:text="${accordoPresenza.luogo}"></p>
-                    <p>Referente <strong th:text="${accordoPresenza.nomeReferente + ' ' + accordoPresenza.cognomeReferente}"></strong> · <a th:href="${'tel:' + accordoPresenza.telefonoReferente}" th:text="${accordoPresenza.telefonoReferente}"></a></p>
-                </th:block>
-                <th:block th:if="${accordoRemoto != null}">
-                    <p class="biglietto-opt-luogo">A distanza</p>
-                    <p><a th:href="${accordoRemoto.link}" th:text="${accordoRemoto.link}" target="_blank" rel="noopener noreferrer"></a></p>
-                </th:block>
-                <p class="biglietto-opt-conferma"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span><strong>Confermato dal Banco</strong><th:block
-                        th:if="${quandoEsito != null}" th:text="${' ' + articoloEsito + quandoEsito}"></th:block></span></p>
-            </div>
-        </aside>
-
-        <aside class="riquadro-opt" th:if="${chiusa}" aria-labelledby="titolo-bisogno-chiusa">
-            <h2 id="titolo-bisogno-chiusa">Bisogno e contesto</h2>
-            <p class="bisogno-opt" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
-            <p class="bisogno-opt bisogno-vuoto" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
         </aside>
     </div>
     <th:block th:if="${annullamentoDisponibile}"><dialog th:replace="~{richieste/dettaglio-parti :: annullamento}"></dialog></th:block>

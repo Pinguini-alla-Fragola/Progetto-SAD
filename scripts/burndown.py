@@ -5,7 +5,7 @@ Conta solo le issue di tipo Task (TASK_TYPE): sono i task tecnici. Story, Epic, 
 Pull Request, bozze e contenuti non disponibili non entrano in scope, completati e rimanenti.
 Punti di un task: solo il campo Number Estimate; senza Estimate il task vale 0 (la taglia Size non si usa).
 Il lavoro rimasto dipende dallo stato (RESIDUO_PER_STATO): Ready 75%, In progress 50%, In review 25%,
-Done 0% del peso. Lo stato nel tempo viene dalla cronologia degli eventi di stato dell'issue.
+Done 0% del peso. Lo stato nel tempo viene dagli eventi di stato dell'issue in questo Project.
 Solo libreria standard.
 
 Variabili d'ambiente (le prime tre sono obbligatorie):
@@ -27,22 +27,26 @@ from pathlib import Path
 RESIDUO_PER_STATO = {"Backlog": 1.0, "Ready": 0.75, "In progress": 0.5, "In review": 0.25, "Done": 0.0}
 UTC = timezone.utc
 
+# Cambio di stato di un item in un Project; la cronologia dell'issue li contiene per tutti i suoi Project.
+EVENTO_STATO = "... on ProjectV2ItemStatusChangedEvent { createdAt previousStatus status project { id } }"
+
 # TIPO_PROPRIETARIO diventa "user" o "organization"
 QUERY = """
 query($login:String!, $num:Int!, $after:String) {
   TIPO_PROPRIETARIO(login:$login) {
     projectV2(number:$num) {
-      title
+      id title
       items(first:100, after:$after) {
         pageInfo { hasNextPage endCursor }
         nodes {
           createdAt updatedAt
           content {
             __typename
-            ... on Issue { number title url closedAt issueType { name }
+            ... on Issue { id number title url closedAt issueType { name }
               assignees(first:1) { totalCount }
               timelineItems(first:100, itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
-                nodes { ... on ProjectV2ItemStatusChangedEvent { createdAt previousStatus status } }
+                pageInfo { hasNextPage endCursor }
+                nodes { EVENTO_STATO }
               } }
             ... on PullRequest { number title closedAt }
             ... on DraftIssue { title }
@@ -60,7 +64,47 @@ query($login:String!, $num:Int!, $after:String) {
     }
   }
 }
-"""
+""".replace("EVENTO_STATO", EVENTO_STATO)
+
+# Pagine successive degli eventi di stato di un'issue, oltre i primi 100.
+QUERY_EVENTI = """
+query($id:ID!, $after:String) {
+  node(id:$id) {
+    ... on Issue {
+      timelineItems(first:100, after:$after, itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
+        pageInfo { hasNextPage endCursor }
+        nodes { EVENTO_STATO }
+      }
+    }
+  }
+}
+""".replace("EVENTO_STATO", EVENTO_STATO)
+
+
+def chiedi(cfg, query, variabili):
+    """Esegue una query GraphQL di GitHub e ne restituisce i dati."""
+    corpo = json.dumps({"query": query, "variables": variabili}).encode()
+    richiesta = urllib.request.Request("https://api.github.com/graphql", data=corpo, headers={
+        "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(richiesta, timeout=30) as risposta:
+        risposta = json.load(risposta)
+    if "errors" in risposta:
+        raise SystemExit(f"Errore GraphQL: {risposta['errors']}")
+    return risposta["data"]
+
+
+def eventi_nel_project(cfg, contenuto, progetto):
+    """Eventi di stato dell'issue nel solo Project letto, comprese le pagine oltre i primi 100: la cronologia
+    appartiene all'issue e contiene anche i cambi di stato degli altri Project in cui compare."""
+    eventi = contenuto.get("timelineItems") or {}
+    nodi = list(eventi.get("nodes") or [])
+    pagina = eventi.get("pageInfo") or {}
+    while pagina.get("hasNextPage"):
+        risposta = chiedi(cfg, QUERY_EVENTI, {"id": contenuto["id"], "after": pagina["endCursor"]})
+        eventi = risposta["node"]["timelineItems"]
+        nodi += eventi["nodes"]
+        pagina = eventi["pageInfo"]
+    return [e for e in nodi if e and (e.get("project") or {}).get("id") == progetto]
 
 
 def scarica_dati(cfg):
@@ -70,15 +114,9 @@ def scarica_dati(cfg):
     query = QUERY.replace("TIPO_PROPRIETARIO", tipo)
     righe, cursore = [], None
     while True:
-        corpo = json.dumps({"query": query, "variables": {"login": cfg["proprietario"], "num": cfg["numero"],
-                                                          "after": cursore}}).encode()
-        richiesta = urllib.request.Request("https://api.github.com/graphql", data=corpo, headers={
-            "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(richiesta, timeout=30) as risposta:
-            risposta = json.load(risposta)
-        if "errors" in risposta:
-            raise SystemExit(f"Errore GraphQL: {risposta['errors']}")
-        pagina = risposta["data"][tipo]["projectV2"]["items"]
+        progetto = chiedi(cfg, query, {"login": cfg["proprietario"], "num": cfg["numero"],
+                                       "after": cursore})[tipo]["projectV2"]
+        pagina = progetto["items"]
         righe += pagina["nodes"]
         if not pagina["pageInfo"]["hasNextPage"]:
             break
@@ -100,18 +138,26 @@ def scarica_dati(cfg):
             continue        # contano solo i task tecnici: né Story, Epic, Bug, Question, PR o bozze
         stima = campi.get(cfg["campo_punti"], {}).get("number")
         punti = stima if stima is not None else 0
-        fatto = campi.get(cfg["campo_stato"], {}).get("name") == cfg["valore_fatto"]
-        # completato: chiusura dell'issue se c'è, altrimenti ultimo aggiornamento
-        chiuso = (data(contenuto.get("closedAt")) or data(riga["updatedAt"])) if fatto else None
-        stato_ora = campi.get(cfg["campo_stato"], {}).get("name")
-        eventi = sorted((data(e["createdAt"]), e.get("previousStatus"), e.get("status"))
-                        for e in (contenuto.get("timelineItems") or {}).get("nodes", []) if e)
+        # lo stato di completamento configurato (DONE_VALUE) vale Done, anche nello storico
+        normalizza = lambda stato: "Done" if stato == cfg["valore_fatto"] else stato
+        stato_ora = normalizza(campi.get(cfg["campo_stato"], {}).get("name"))
+        eventi = sorted((data(e["createdAt"]), normalizza(e.get("previousStatus")), normalizza(e.get("status")))
+                        for e in eventi_nel_project(cfg, contenuto, progetto.get("id")))
+        chiuso = completato_il(eventi, data(contenuto.get("closedAt")) or data(riga["updatedAt"])) \
+            if stato_ora == "Done" else None
         s["task"].append({"titolo": contenuto.get("title", "?"), "punti": float(punti),
                           "creato": data(riga["createdAt"]), "chiuso": chiuso,
                           "stato_ora": stato_ora, "eventi": eventi, "stima": stima,
                           "numero": contenuto.get("number"), "url": contenuto.get("url"),
                           "assegnato": bool((contenuto.get("assignees") or {}).get("totalCount", 0))})
     return sprint
+
+
+def completato_il(eventi, chiusura):
+    """Istante di completamento di un task in Done: l'ultimo passaggio a Done nello storico del Project se c'è,
+    altrimenti la chiusura dell'issue (o, senza chiusura, l'ultimo aggiornamento)."""
+    passaggi = [istante for istante, _, stato in eventi if stato == "Done"]
+    return passaggi[-1] if passaggi else chiusura
 
 
 def scegli_sprint(dati, titolo, oggi):
@@ -150,11 +196,12 @@ def residuo(task, istante):
 
 def calcola_punti(sprint, adesso):
     """Punti a ogni mezzanotte dello sprint fino a adesso, più adesso se lo sprint è in corso.
-    Restituisce (base, righe) con righe = [(giorni dall'inizio, scope, completati, rimanenti)]."""
+    Restituisce (base, righe) con righe = [(giorni dall'inizio, scope, completati, rimanenti)];
+    per uno sprint non ancora iniziato righe è vuota e base è la somma dei punti dei task."""
     task, giorni = sprint["task"], sprint["giorni"]
     t0 = datetime.combine(sprint["inizio"], datetime.min.time(), UTC)
     istanti = [t0 + timedelta(days=k) for k in range(giorni + 1) if t0 + timedelta(days=k) <= adesso]
-    if adesso < t0 + timedelta(days=giorni):
+    if t0 <= adesso < t0 + timedelta(days=giorni):
         istanti.append(adesso)
     # i task creati nel primo giorno (planning) fanno parte dello scope iniziale
     aggiunto = lambda t: t0 if t["creato"] < t0 + timedelta(days=1) else t["creato"]
@@ -172,7 +219,9 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     inizio, giorni = sprint["inizio"], sprint["giorni"]
     W, H = 960, 600
     giorno_ora = righe[-1][0] if righe else 0.0
-    scope, fatti, rimanenti = (righe[-1][1], righe[-1][2], righe[-1][3]) if righe else (0.0, 0.0, 0.0)
+    # senza righe lo sprint non è ancora iniziato: tutto il lavoro previsto è ancora da fare
+    scope, fatti, rimanenti = (righe[-1][1], righe[-1][2], righe[-1][3]) if righe else (base, 0.0, base)
+    futuro = not righe
     concluso = giorno_ora >= giorni
     ideale = lambda g: base * (1 - g / giorni)
     scarto = rimanenti - ideale(giorno_ora)          # > 0 in ritardo, < 0 in anticipo
@@ -211,7 +260,9 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     testo(40, 62, f"{inizio:%d/%m/%Y} → {inizio + timedelta(days=giorni):%d/%m/%Y} · aggiornato al "
                   f"{adesso:%d/%m %H:%M} UTC", 12, "start", "#6b7280")
     # riquadri
-    if concluso:
+    if futuro:
+        stato = ("Non iniziato", f"inizia il {inizio:%d/%m/%Y}", "#6b7280")
+    elif concluso:
         stato = ("Concluso", "tutto completato" if rimanenti <= 0 else f"{rimanenti:g} punti non completati",
                  "#047857" if rimanenti <= 0 else "#b91c1c")
     elif scarto > 0.5:
@@ -264,7 +315,7 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
         poligono([(X(x), Y(a)) for x, a in zip(xs, reali)], bordo="#2563eb", sp=3, chiuso=False)
         for x, a in zip(xs, reali):
             o.append(f'<circle cx="{X(x):.1f}" cy="{Y(a):.1f}" r="3.2" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>')
-    if not concluso:
+    if not concluso and not futuro:
         linea(X(giorno_ora), py0, X(giorno_ora), py0 + ph, "#ef4444", 1.3, "4 3")
         rettangolo(X(giorno_ora) - 24, py0 - 4, 48, 18, "#ef4444", 9)
         testo(X(giorno_ora), py0 + 9, "OGGI", 10, "middle", "#ffffff", "bold")
@@ -342,7 +393,7 @@ def main():
     (cartella / f"burndown-{nome}.svg").write_text(svg, encoding="utf-8")
     (cartella / "burndown-latest.svg").write_text(svg, encoding="utf-8")     # il README punta a questo
     print(f"{titolo}: {len(dati[titolo]['task'])} item conteggiati, base {base:g} punti, rimanenti {righe[-1][3]:g}"
-          if righe else "nessun dato")
+          if righe else f"{titolo}: sprint non ancora iniziato, base {base:g} punti")
     if percorso := env.get("GITHUB_STEP_SUMMARY"):
         with open(percorso, "a", encoding="utf-8") as summary:
             summary.write(riepilogo_sprint(titolo, dati[titolo]["task"]))

@@ -47,7 +47,7 @@ export function titoloNotifica(notifica) {
 
 /**
  * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la pagina della
- * comunicazione o del promemoria, o il monitoraggio della dashboard.
+ * comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.
  *
  * @param {object} notifica notifica del server
  * @param {string} area area dell'account: banco, opt o operatore
@@ -59,7 +59,10 @@ export function indirizzoNotifica(notifica, area) {
         return '/richieste/' + encodeURIComponent(notifica.richiestaId) + (ritorno ? '?da=' + ritorno : '');
     }
     if (notifica.comunicazioneId) return indirizzoComunicazione(notifica.comunicazioneId);
-    return `/${area}/dashboard#rendicontazione`;
+    // Il monitoraggio si apre sul trimestre della notifica, non sull'ultimo concluso.
+    const periodo = notifica.anno && notifica.trimestre
+        ? '?' + new URLSearchParams({ anno: String(notifica.anno), trimestre: String(notifica.trimestre) }) : '';
+    return `/${area}/dashboard${periodo}#rendicontazione`;
 }
 
 /**
@@ -342,7 +345,6 @@ class CentroNotifiche {
         const { vista } = this;
         const filtro = vista ?? this.filtro();
         const ultima = vista ? this.pagina : 0;
-        const focus = this.focusNelPannello();
         try {
             const pagine = await this.leggiPagine(filtro, ultima, { automatica });
             const comuni = await this.leggiComuni(pagine.elementi);
@@ -350,6 +352,8 @@ class CentroNotifiche {
                 this.rimandaRilettura(automatica);
                 return;
             }
+            // Il focus si legge adesso, non all'inizio della lettura: nel frattempo chi legge può averlo spostato.
+            const focus = this.focusNelPannello();
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: ultima, aggiungi: false });
             this.ripristinaFocus(focus, righe);
         } finally {

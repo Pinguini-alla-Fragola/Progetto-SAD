@@ -11,6 +11,18 @@ export function normalizzaChiaveComune(codice) {
     return ALIAS_STORICI_A_CATALOGO.get(pulito) ?? pulito;
 }
 
+/**
+ * Chiavi dei comuni in cui l'erogatore compare sulla mappa: quello che lo rende compatibile, poi gli altri comuni di
+ * lavoro vicini alla richiesta che un operatore ha indicato nel profilo. Senza ripetizioni.
+ *
+ * @param {{comuneCodice?: string, altriComuni?: string[]}} erogatore
+ * @returns {string[]}
+ */
+export function chiaviComuniErogatore(erogatore) {
+    const codici = [erogatore?.comuneCodice, ...(Array.isArray(erogatore?.altriComuni) ? erogatore.altriComuni : [])];
+    return [...new Set(codici.map(normalizzaChiaveComune).filter(Boolean))];
+}
+
 export function calcolaAdiacenzeComuni(geojson) {
     const proprietariPerSegmento = new Map();
     const adiacenze = new Map();
@@ -203,21 +215,23 @@ export function riepilogaTerritoriCandidati({
             continue;
         }
         localiTotali++;
-        const chiave = normalizzaChiaveComune(erogatore.comuneCodice);
-        const voce = assicuratiVoce(chiave, {
-            nome: chiave === chiaveRichiesta ? (comuneNome || chiave) : chiave,
-            territorio: chiave === chiaveRichiesta ? (comuneTerritorio || '') : ''
-        });
-        voce.locali.push({ candidato, ultimo });
-        if (ultimo?.esito === 'DISPONIBILE') {
-            voce.confermati++;
-            confermatiLocaliTotali++;
-        } else if (ultimo?.esito === 'IN_ATTESA') {
-            voce.inAttesa++;
-        } else if (ultimo?.esito === 'NON_DISPONIBILE') {
-            voce.nonDisponibili++;
-        } else {
-            voce.daVerificare++;
+        if (ultimo?.esito === 'DISPONIBILE') confermatiLocaliTotali++;
+        // Chi lavora in più comuni vicini conta in ognuno, ma una volta sola nei totali.
+        for (const chiave of chiaviComuniErogatore(erogatore)) {
+            const voce = assicuratiVoce(chiave, {
+                nome: chiave === chiaveRichiesta ? (comuneNome || chiave) : chiave,
+                territorio: chiave === chiaveRichiesta ? (comuneTerritorio || '') : ''
+            });
+            voce.locali.push({ candidato, ultimo });
+            if (ultimo?.esito === 'DISPONIBILE') {
+                voce.confermati++;
+            } else if (ultimo?.esito === 'IN_ATTESA') {
+                voce.inAttesa++;
+            } else if (ultimo?.esito === 'NON_DISPONIBILE') {
+                voce.nonDisponibili++;
+            } else {
+                voce.daVerificare++;
+            }
         }
     }
 

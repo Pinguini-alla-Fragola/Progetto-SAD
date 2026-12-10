@@ -101,7 +101,7 @@
                          th:attr="data-pagina=${paginaAccount.pagina},data-dimensione=${paginaAccount.dimensione},data-totale=${paginaAccount.totale},data-account-attivo=${accountPerStato['ATTIVO']},data-account-in-attesa-di-attivazione=${accountPerStato['IN_ATTESA_DI_ATTIVAZIONE']},data-account-revocato=${accountPerStato['REVOCATO']}">
                     <div hidden th:each="account : ${accountElenco}"
                          th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}"
-                         th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${account.referente?.nomeCompleto()},data-referente-telefono=${account.referente?.telefono},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato},data-creato-il=${account.creazione?.il},data-creato-da=${account.creazione?.autore},data-invito-inviato-il=${account.invito?.inviatoIl},data-invito-scadenza=${account.invito?.scadenza}"></div>
+                         th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()},data-referente=${account.referente?.nomeCompleto()},data-referente-telefono=${account.referente?.telefono},data-conservato-fino=${account.revoca?.conservatoFinoAl},data-profilo-conservato=${account.revoca?.profiloConservato},data-creato-il=${account.creazione?.il},data-creato-da=${account.creazione?.autore},data-invito-inviato-il=${account.invito?.inviatoIl},data-invito-scadenza=${account.invito?.scadenza},data-altri-comuni=${altriComuniAccount.get(account.id)}"></div>
                 </div>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
@@ -180,8 +180,8 @@
                     <header class="vista-testata"><h2>Nuova misura</h2><div class="picus-actions"></div></header>
                     <form id="nuova-misura" class="picus-form" novalidate><fieldset class="campi-form modulo modulo-singolo">
                         <div class="modulo-riquadro"><div class="modulo-campi modulo-campi-uno">
-                            <label class="campo">Titolo<input class="form-control" name="titolo" type="text" maxlength="255" data-character-count required></label>
-                            <label class="campo">Descrizione<textarea class="form-control" name="descrizione" rows="4" maxlength="255"></textarea></label>
+                            <label class="campo">Titolo<input class="form-control" name="titolo" type="text" maxlength="255" data-character-count data-caratteri-unicode required></label>
+                            <label class="campo">Descrizione<textarea class="form-control" name="descrizione" rows="4" maxlength="255" data-caratteri-unicode></textarea></label>
                             <label class="picus-check interruttore"><input name="remoto" type="checkbox"><span>Si può erogare anche a distanza</span></label>
                         </div></div>
                         <div class="form-submit"><button class="btn btn-primary" type="submit">Salva misura</button><p class="picus-esito" id="nuova-misura-esito" role="status"></p></div>
@@ -226,8 +226,8 @@
                     <form id="comunicazione" class="picus-form" method="post" novalidate>
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
-                                <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count></label>
-                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" required></textarea></label>
+                                <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count data-caratteri-unicode></label>
+                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea></label>
                                 <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
                             </div></fieldset>
                             <!--/* Ricerca, comune, tipo, selezione e pagine li aggiunge lo script. */-->

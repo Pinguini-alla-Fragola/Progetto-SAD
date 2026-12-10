@@ -8,6 +8,7 @@ import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
+import it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,9 +84,39 @@ public class ServizioGestioneCatalogo {
      */
     @Transactional
     public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva) {
+        return aggiorna(misuraInScrittura(attore, misuraId), dati, attiva);
+    }
+
+    /**
+     * Come {@link #aggiornaMisura(IdentitaAutenticata, long, DatiMisura, boolean)}, ma senza riportare indietro uno
+     * stato di attivazione che un'altra sessione ha cambiato dopo la lettura del client (#487): il confronto avviene
+     * sotto il lock della misura.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param misuraId identificativo della misura esistente
+     * @param dati nuovi dati della misura
+     * @param attiva nuovo stato di attivazione
+     * @param attivaLetta stato di attivazione che il client aveva letto; {@code null} se non lo indica
+     * @return misura aggiornata con il medesimo identificativo
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     * @throws MisuraNonTrovataException se la misura è inesistente
+     * @throws it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException se i dati sono invalidi
+     * @throws CodiceMisuraDuplicatoException se il codice entra in conflitto con un'altra misura
+     * @throws StatoMisuraCambiatoException se lo stato salvato non è più quello letto e la modifica lo cambierebbe
+     */
+    @Transactional
+    public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva,
+            Boolean attivaLetta) {
         MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);
-        MisuraDiCatalogo aggiornata = esistente.aggiorna(dati, attiva);
-        return misure.aggiorna(aggiornata)
+        boolean attivaOra = esistente.attiva();
+        if (attivaLetta != null && attivaLetta.booleanValue() != attivaOra && attiva != attivaOra) {
+            throw new StatoMisuraCambiatoException(attivaOra);
+        }
+        return aggiorna(esistente, dati, attiva);
+    }
+
+    private Misura aggiorna(MisuraDiCatalogo esistente, DatiMisura dati, boolean attiva) {
+        return misure.aggiorna(esistente.aggiorna(dati, attiva))
                 .orElseThrow(CodiceMisuraDuplicatoException::new)
                 .aDto();
     }

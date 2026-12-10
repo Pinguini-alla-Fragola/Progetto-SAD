@@ -44,7 +44,7 @@
     --color-warning-tint: light-dark(#fffcf6, #211b10);
     /* Ombre e velature: blu scuro sul tema chiaro, nero sul tema scuro, dove un'ombra chiara sembrerebbe un alone. */
     --color-shadow: light-dark(#192c3a, #000);
-    /* Superfici del marchio, blu scuro in ogni tema: menu laterale, prossimo passo della pratica, biglietto. */
+    /* Superfici del marchio, blu scuro in ogni tema: menu laterale, prossimo passo della pratica, tagliando. */
     --color-chrome: #192c3a;
     --color-chrome-primary: #253f4c;
     --color-chrome-raised: #3a545e;

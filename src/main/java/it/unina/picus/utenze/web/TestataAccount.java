@@ -42,7 +42,7 @@ record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo
         return switch (ruolo) {
             case BANCO -> "Banco";
             case OPT -> "Organizzazione partner";
-            case OPERATORE -> "Operatore del Banco";
+            case OPERATORE -> "Operatore";
         };
     }
 

@@ -52,6 +52,23 @@ updates:
       timezone: Europe/Rome
     open-pull-requests-limit: 0
 
+  # App desktop e mobile (app/): dipendenze npm e Gradle del progetto Android.
+  - package-ecosystem: npm
+    directories: [/app/desktop, /app/mobile]
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: gradle
+    directory: /app/mobile/android
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
 # Gli alert si abilitano nelle impostazioni del repository. Le PR di sicurezza
 # sono una funzionalita' separata: per mantenere contributi solo umani, lasciare
 # disattivato anche "Dependabot security updates" in Settings.

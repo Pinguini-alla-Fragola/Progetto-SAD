@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -252,6 +253,40 @@ class ServizioCoordinamentoRichiesteTest {
         }
 
         @Test
+        @DisplayName("La compatibilità dell'opzione scelta si ricontrolla sotto lock prima di registrare il contatto")
+        void compatibilitaRicontrollataPrimaDelContatto() {
+            preparaInterpello(List.of(opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.COMUNE_LIMITROFO)));
+            var creato = contatto(locale, AmbitoContatto.COMUNE_LIMITROFO, EsitoContatto.IN_ATTESA);
+            when(contatti.registra(richiestaId, locale, AmbitoContatto.COMUNE_LIMITROFO, NOME_MISURA, ORA))
+                    .thenReturn(creato);
+
+            servizio.interpellaErogatore(banco, richiestaId, locale, AmbitoContatto.COMUNE_LIMITROFO);
+
+            var ordine = inOrder(catalogo, contatti, avvisi);
+            ordine.verify(catalogo).cercaErogatoriCompatibili(MISURA, COMUNE);
+            ordine.verify(catalogo).bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.COMUNE_LIMITROFO);
+            ordine.verify(contatti).registra(richiestaId, locale, AmbitoContatto.COMUNE_LIMITROFO, NOME_MISURA, ORA);
+            ordine.verify(avvisi).avvisaDisponibilita(richiestaId, creato.id(), locale);
+        }
+
+        @Test
+        @DisplayName("Un erogatore che sotto lock non è più compatibile non riceve il contatto né l'avviso")
+        void compatibilitaPersaPrimaDelContatto() {
+            when(richieste.cercaPerAggiornamento(richiestaId))
+                    .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
+            when(contatti.inAttesa(richiestaId)).thenReturn(false);
+            when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE))
+                    .thenReturn(List.of(opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE)));
+            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.STESSO_COMUNE)).thenReturn(false);
+
+            assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, locale,
+                    AmbitoContatto.STESSO_COMUNE)).isInstanceOf(ConflittoRichiestaException.class)
+                    .hasMessage("L'erogatore non è più abilitato per questa opzione");
+            verify(contatti, never()).registra(any(), any(), any(), any(), any());
+            verifyNoInteractions(avvisi);
+        }
+
+        @Test
         @DisplayName("Con un contatto già in attesa il nuovo interpello è in conflitto senza scritture")
         void contattoGiaInAttesa() {
             when(richieste.cercaPerAggiornamento(richiestaId))
@@ -363,6 +398,7 @@ class ServizioCoordinamentoRichiesteTest {
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(opzioni);
+            when(catalogo.bloccaCompatibilita(eq(MISURA), eq(COMUNE), any(), any())).thenReturn(true);
             when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
         }
     }

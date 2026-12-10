@@ -3,6 +3,7 @@ package it.unina.picus.catalogo.web;
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
 import it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
+import it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException;
 import it.unina.picus.shared.ErroreApi;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,17 @@ class ErroriCatalogo {
     @ExceptionHandler(CodiceMisuraDuplicatoException.class)
     public ResponseEntity<ErroreApi> codiceDuplicato(CodiceMisuraDuplicatoException ex) {
         return ErroreApi.risposta(HttpStatus.CONFLICT, "Esiste già una misura con questo codice", ex.campi());
+    }
+
+    /**
+     * Gestisce lo stato di attivazione cambiato da un'altra sessione dopo la lettura ({@code 409 Conflict}).
+     *
+     * @param ex eccezione con lo stato salvato
+     * @return risposta HTTP 409 con indicazione sul campo {@code attiva}
+     */
+    @ExceptionHandler(StatoMisuraCambiatoException.class)
+    public ResponseEntity<ErroreApi> statoCambiato(StatoMisuraCambiatoException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage(), ex.campi());
     }
 
     /**

@@ -18,14 +18,20 @@ const giorno = valore => {
 
 /**
  * Che cosa ritrova un account revocato se il Banco lo riattiva, dagli attributi della sua riga: un'OPT ritrova il
- * profilo entro la conservazione e riparte con il profilo vuoto dopo.
+ * profilo entro la conservazione e riparte con il profilo vuoto dopo; un operatore, dopo, riparte dal solo comune
+ * scelto dal Banco, senza i comuni di lavoro che aveva indicato.
  *
  * @param {{ ruolo?: string, conservatoFino?: string, profiloConservato?: string }} dati attributi della riga
  * @returns {string} testo per la scheda e per la conferma
  */
 export function descriviConservazione({ ruolo, conservatoFino, profiloConservato }) {
-    if (ruolo !== 'OPT') return 'L’operatore tornerà a entrare con un nuovo accesso.';
     const fine = giorno(conservatoFino);
+    if (ruolo !== 'OPT') {
+        return profiloConservato === 'false'
+            ? `La conservazione dei dati è finita${fine ? ' il ' + fine : ''}: riattivato, l’operatore tornerà `
+                + 'a entrare con un nuovo accesso e ripartirà dal solo comune scelto dal Banco.'
+            : 'L’operatore tornerà a entrare con un nuovo accesso.';
+    }
     if (profiloConservato === 'false') {
         return `La conservazione del profilo è finita${fine ? ' il ' + fine : ''}: `
             + 'riattivata, l’organizzazione ripartirà con sede, foto e referente vuoti.';

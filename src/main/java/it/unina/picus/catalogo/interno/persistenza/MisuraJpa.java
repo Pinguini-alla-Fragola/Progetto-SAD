@@ -13,8 +13,8 @@ import jakarta.persistence.Table;
 /**
  * Entità JPA associata alla tabella {@code catalogo_misure}.
  *
- * <p>Espone esclusivamente fabbriche e metodi di aggiornamento controllati a livello di package,
- * preservando l'identificativo stabile assegnato alla prima persistenza.</p>
+ * <p>Le nuove misure si inseriscono con una query nativa (vedi {@link MisuraRepositoryJpa}); l'entità espone solo
+ * l'aggiornamento controllato a livello di package, che preserva l'identificativo stabile.</p>
  */
 @Entity
 @Table(name = "catalogo_misure")
@@ -33,30 +33,12 @@ public class MisuraJpa {
     protected MisuraJpa() {
     }
 
-    private MisuraJpa(MisuraDiCatalogo misura) {
-        aggiornaCampi(misura);
-    }
-
-    /**
-     * Crea una nuova entità JPA pronta per la persistenza a partire dal modello di dominio.
-     *
-     * @param misura misura di dominio appena creata
-     * @return nuova entità JPA con identificativo ancora gestito dal database
-     */
-    static MisuraJpa nuova(MisuraDiCatalogo misura) {
-        return new MisuraJpa(misura);
-    }
-
     /**
      * Applica i nuovi attributi dal dominio senza alterare l'identificativo persistito.
      *
      * @param misura stato di dominio aggiornato della misura
      */
     void aggiorna(MisuraDiCatalogo misura) {
-        aggiornaCampi(misura);
-    }
-
-    private void aggiornaCampi(MisuraDiCatalogo misura) {
         this.codice = misura.codice();
         this.nome = misura.nome();
         this.descrizione = misura.descrizione();

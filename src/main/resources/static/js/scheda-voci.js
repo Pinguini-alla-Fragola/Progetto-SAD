@@ -71,12 +71,12 @@ export function leggiChiaveTrimestre(chiave) {
 }
 
 /**
- * I trimestri conclusi, dal più recente: quelli che si possono inviare.
+ * I trimestri conclusi, dal più recente: quelli che si possono inviare, fino al primo del 2000 come sul server.
  *
  * @param {{anno: number, trimestre: number}} ultimo ultimo trimestre concluso, come lo dà ultimoTrimestreConcluso
- * @param {number} quanti trimestri da elencare
+ * @param {number} quanti trimestri da elencare; senza limite, tutti
  */
-export function trimestriConclusi({ anno, trimestre }, quanti = 8) {
+export function trimestriConclusi({ anno, trimestre }, quanti = Number.POSITIVE_INFINITY) {
     const elenco = [];
     let corrente = { anno, numero: trimestre };
     for (let indice = 0; indice < quanti && corrente.anno >= 2000; indice++) {

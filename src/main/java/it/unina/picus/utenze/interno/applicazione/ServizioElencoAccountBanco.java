@@ -1,11 +1,14 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.text.Collator;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -22,6 +25,8 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository.ConservazioneAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.FiltroAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa.ParolaAccount;
@@ -44,13 +49,15 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
             StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, "Da attivare", StatoUtenza.REVOCATO, "Revocato");
 
     private final ElencoAccountJpa elenco;
+    private final AccountRepository accounts;
     private final RiferimentiCatalogo catalogo;
     private final FinestraRipristino finestra;
     private final Clock clock;
 
-    ServizioElencoAccountBanco(ElencoAccountJpa elenco, RiferimentiCatalogo catalogo, FinestraRipristino finestra,
-            Clock clock) {
+    ServizioElencoAccountBanco(ElencoAccountJpa elenco, AccountRepository accounts, RiferimentiCatalogo catalogo,
+            FinestraRipristino finestra, Clock clock) {
         this.elenco = elenco;
+        this.accounts = accounts;
         this.catalogo = catalogo;
         this.finestra = finestra;
         this.clock = clock;
@@ -60,10 +67,24 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     public Pagina<AccountAmministrativo> cerca(RicercaAccount ricerca) {
         Set<RuoloUtente> ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());
         List<ParolaAccount> parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();
-        FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole);
         Instant ora = Instant.now(clock);
+        FiltroAccount filtro = new FiltroAccount(ruoli, ricerca.stato(), parole,
+                parole.isEmpty() ? Set.of() : conservazioneFinita(ora));
         return Pagina.letta(elenco.cerca(filtro, ricerca.pagina()), ricerca.pagina(), () -> elenco.conta(filtro))
                 .map(riga -> account(riga, ora));
+    }
+
+    /**
+     * Account revocati oltre la conservazione (#42): i dati che hanno curato nel profilo, come i comuni di lavoro di
+     * un operatore, non si mostrano e non si cercano più. Chi è stato riattivato non c'è: la riattivazione li ha già
+     * cancellati.
+     */
+    private Set<UUID> conservazioneFinita(Instant ora) {
+        return accounts.findConservazioni().stream()
+                .filter(account -> account.getRevocatoIl() != null
+                        && !finestra.datiConservati(account.getRevocatoIl(), ora))
+                .map(ConservazioneAccount::getId)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /** Una parola trova anche il comune per nome e le etichette di ruolo e stato che l'elenco mostra. */
@@ -82,6 +103,29 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     @Override
     public Map<StatoUtenza, Long> contaPerStato() {
         return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));
+    }
+
+    @Override
+    public Map<UUID, List<String>> altriComuni(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<UUID> scaduti = conservazioneFinita(Instant.now(clock));
+        Set<UUID> conservati = accountIds.stream().filter(id -> !scaduti.contains(id))
+                .collect(Collectors.toUnmodifiableSet());
+        if (conservati.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<String>> codici = elenco.altriComuni(conservati);
+        if (codici.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> nomi = catalogo.nomiComuni(codici.values().stream().flatMap(List::stream)
+                .collect(Collectors.toSet()));
+        Collator ordine = Collator.getInstance(Locale.ITALIAN);
+        return codici.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                voce -> voce.getValue().stream().map(codice -> nomi.getOrDefault(codice, codice))
+                        .sorted(ordine).toList()));
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {

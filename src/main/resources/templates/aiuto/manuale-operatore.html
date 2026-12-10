@@ -5,6 +5,7 @@
 <!--/* Capitolo del manuale d'uso per gli operatori del Banco, interni ed esterni (#422), e voci del suo indice. */-->
 
 <th:block th:fragment="indice">
+    <li><a href="#operatore-calendario">Calendario degli appuntamenti</a></li>
     <li><a href="#operatore-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
     <li><a href="#operatore-pratiche">Pratiche assegnate</a></li>
     <li><a href="#operatore-comunicazioni">Comunicazioni del Banco</a></li>
@@ -13,6 +14,19 @@
 </th:block>
 
 <th:block th:fragment="capitolo">
+<section id="operatore-calendario" class="manuale-sezione" aria-labelledby="operatore-calendario-titolo">
+    <h2 id="operatore-calendario-titolo">Calendario degli appuntamenti</h2>
+    <p>
+        <a href="/operatore/dashboard#calendario">«Calendario»</a> è la prima pagina dell’area: mostra gli
+        appuntamenti delle richieste che il Banco ti ha assegnato. Quelli confermati dal Banco hanno il bordo pieno;
+        quelli con una data ancora da confermare hanno il bordo tratteggiato.
+    </p>
+    <p>
+        Scegli un giorno per vederne gli appuntamenti; sotto trovi i prossimi. Ogni appuntamento apre la sua
+        richiesta. Sul telefono vedi una settimana alla volta: «Mostra tutto il mese» apre il mese intero.
+    </p>
+</section>
+
 <section th:replace="~{aiuto/manuale-comune :: rispostaDisponibilita('operatore', 'operatore-disponibilita')}"></section>
 
 <section id="operatore-pratiche" class="manuale-sezione" aria-labelledby="operatore-pratiche-titolo">
@@ -72,6 +86,12 @@
     <p>
         Apri «Profilo» dal menu dell’account. Correggi nome e cognome e scegli «Salva»: il Banco li vede subito.
         L’email di accesso la cambia il Banco.
+    </p>
+    <p>
+        In «Dove lavori» trovi il comune scelto dal Banco, che resta sempre. Se lavori anche in altri comuni,
+        aggiungili da «Aggiungi un comune», fino a 15, e scegli «Salva»: ricevi anche le richieste di quei comuni e
+        dei comuni confinanti, e sulla mappa del Banco compari in ognuno. Per togliere un comune scegli la ×
+        accanto al nome e poi «Salva».
     </p>
     <p>
         In «Passkey» trovi le tue passkey. Ognuna ha un nome, che cambi con «Rinomina». Per aggiungerne o

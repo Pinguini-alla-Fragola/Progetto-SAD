@@ -295,6 +295,38 @@ class GestioneCatalogoIntegrazioneTest {
         }
 
         @Test
+        @DisplayName("#487 - Disattivata in un'altra sessione, la modifica del titolo con lo stato letto risponde 409")
+        void statoCambiatoInAltraSessione() throws Exception {
+            long id = creaMisura("T01", "Nome iniziale", "Descrizione", false);
+            disattiva(banco, "BANCO", id).andExpect(status().isOk());
+
+            aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, true), true))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.codice").value("CONFLICT"))
+                    .andExpect(jsonPath("$.campi.attiva").exists());
+            assertThat(rigaMisura(id)).isEqualTo("T01|Nome iniziale|Descrizione|false|false");
+
+            aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, false), true))
+                    .andExpect(status().isOk());
+            assertThat(rigaMisura(id)).isEqualTo("T01|Nome corretto|Descrizione|false|false");
+
+            aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, true), false))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.attiva").value(true));
+        }
+
+        @Test
+        @DisplayName("#487 - Lo stato letto, se indicato, è vero o falso: un null esplicito risponde 400")
+        void statoLettoNullo() throws Exception {
+            long id = creaMisura("T01", "Nome", "Descrizione", false);
+
+            aggiorna(banco, "BANCO", id, corpo("T01", "Nome", "Descrizione", false, true)
+                    .replace("}", ",\"attivaLetta\":null}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.attivaLetta").exists());
+        }
+
+        @Test
         @DisplayName("La modifica di una misura inesistente risponde 404 e non crea righe")
         void misuraInesistente() throws Exception {
             List<String> prima = catalogo();
@@ -504,6 +536,9 @@ class GestioneCatalogoIntegrazioneTest {
                             "{\"codice\":\"T\\u000701\",\"nome\":\"Nome\",\"descrizione\":\"Descrizione\"}", "codice"),
                     Arguments.of("a capo nel nome",
                             "{\"codice\":\"T01\",\"nome\":\"Nome\\nsu due righe\",\"descrizione\":\"Descrizione\"}",
+                            "nome"),
+                    Arguments.of("#207 surrogato spaiato nel nome",
+                            "{\"codice\":\"T01\",\"nome\":\"Nome\\ud800\",\"descrizione\":\"Descrizione\"}",
                             "nome"),
                     Arguments.of("codice numerico",
                             "{\"codice\":101,\"nome\":\"Nome\",\"descrizione\":\"Descrizione\"}", "codice"),
@@ -886,6 +921,11 @@ class GestioneCatalogoIntegrazioneTest {
         campi.put("erogabileADistanza", erogabileADistanza);
         campi.put("attiva", attiva);
         return JSON.writeValueAsString(campi);
+    }
+
+    /** Corpo di modifica con lo stato di attivazione letto all'apertura del modulo (#487). */
+    private static String conStatoLetto(String corpo, boolean attivaLetta) {
+        return corpo.substring(0, corpo.length() - 1) + ",\"attivaLetta\":" + attivaLetta + "}";
     }
 
     // ---- letture HTTP -------------------------------------------------------------------------

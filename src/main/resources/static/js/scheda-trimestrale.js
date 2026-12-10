@@ -114,10 +114,18 @@ class ModuloScheda {
         this.collega();
     }
 
+    /**
+     * Nel menu del periodo ci sono tutti i trimestri conclusi che si possono ancora inviare, raggruppati per anno dal
+     * più recente: anche un primo invio di un trimestre lontano.
+     */
     costruisciScelte() {
         const { periodo } = this.nodi;
-        periodo.replaceChildren(...trimestriConclusi(ultimoTrimestreConcluso())
-            .map(trimestre => opzione(opzioneTrimestre(trimestre), chiaveTrimestre(trimestre))));
+        const anni = new Map();
+        for (const trimestre of trimestriConclusi(ultimoTrimestreConcluso())) {
+            if (!anni.has(trimestre.anno)) anni.set(trimestre.anno, Object.assign(el('optgroup'), { label: String(trimestre.anno) }));
+            anni.get(trimestre.anno).append(opzione(opzioneTrimestre(trimestre), chiaveTrimestre(trimestre)));
+        }
+        periodo.replaceChildren(...anni.values());
         if (this.tipo !== 'OPERATORE') return;
         const scelte = (nome, voci, vuota) => this.form.elements.namedItem(nome)
             .replaceChildren(opzione(vuota, ''), ...voci.map(([valore, testo]) => opzione(testo, valore)));

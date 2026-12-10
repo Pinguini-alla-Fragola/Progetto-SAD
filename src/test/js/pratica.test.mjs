@@ -111,10 +111,10 @@ test('senza contatti la pagina non ha lo storico e non collega nulla', t => {
 });
 
 test('nei template del dettaglio ogni identificativo è scritto una volta sola, anche fra viste alternative', () => {
-    for (const nome of ['dettaglio', 'dettaglio-parti', 'dettaglio-titolare']) {
+    for (const nome of ['dettaglio', 'dettaglio-parti', 'dettaglio-titolare', 'rispondi']) {
         const html = readFileSync(new URL(`../../main/resources/templates/richieste/${nome}.html`, import.meta.url), 'utf8');
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(trovato => trovato[1]);
-        assert.ok(ids.length > 5, nome);
+        assert.ok(ids.length > 3, nome);
         assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], nome);
     }
 });

@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { collegaElencoAccountBanco, riquadroStato } from '../../main/resources/static/js/account-banco.js';
+import { collegaElencoAccountBanco, comuneRiga, comuniAccount, riquadroStato } from '../../main/resources/static/js/account-banco.js';
 
 const ORA = new Date('2026-12-08T10:00:00Z');
 const OPT_DA_ATTIVARE = {
@@ -208,6 +208,24 @@ test('il dettaglio di un operatore non ha i dati del referente né il rinvio del
     assert.equal(ui.pulsante('Rinvia il link di attivazione'), null);
     assert.ok(ui.pulsante('Modifica'));
     assert.ok(ui.pulsante('Revoca'));
+});
+
+test('un operatore che lavora in più comuni: «+N» nella riga, tutti i comuni nel dettaglio', async t => {
+    const suPiuComuni = { ...OPERATORE_ATTIVO, altriComuni: 'Aversa|Marcianise' };
+    const ui = prepara(t, { righe: [suPiuComuni] });
+
+    const [riga] = ui.righe();
+    assert.equal(riga.querySelector('.riga-fase').textContent, 'Operatore interno · Caserta +2');
+    await ui.apriRiga('op-1');
+    assert.equal(ui.pannello().querySelectorAll('.pannello-fatti li')[1].textContent, 'Caserta, Aversa e Marcianise');
+});
+
+test('i comuni dell’account: solo il comune del Banco se non ce ne sono altri', () => {
+    assert.equal(comuniAccount({ comune: 'Caserta' }), 'Caserta');
+    assert.equal(comuniAccount({ comune: 'Caserta', altriComuni: 'Aversa' }), 'Caserta e Aversa');
+    assert.equal(comuniAccount({ comune: undefined, altriComuni: 'Aversa' }), undefined);
+    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: '' }), 'Caserta');
+    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: 'Aversa' }), 'Caserta +1');
 });
 
 test('il dettaglio di una OPT senza referente non mostra voci vuote', async t => {

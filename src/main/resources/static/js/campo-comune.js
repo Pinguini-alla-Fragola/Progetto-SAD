@@ -160,7 +160,9 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
         if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
             evento.preventDefault();
             if (!aperto) apri(Boolean(select.value));
-            evidenzia(evento.key === 'ArrowDown' ? attivo + 1 : attivo - 1);
+            // Senza una voce evidenziata, Freccia giù parte dalla prima e Freccia su dall'ultima.
+            const passo = evento.key === 'ArrowDown' ? 1 : -1;
+            evidenzia(attivo < 0 ? Math.min(passo, 0) : attivo + passo);
         } else if (evento.key === 'Enter' && aperto) {
             evento.preventDefault();
             if (visibili[attivo]) scegli(visibili[attivo]);

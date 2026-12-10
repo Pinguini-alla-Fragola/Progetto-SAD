@@ -356,6 +356,23 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         return Collections.unmodifiableMap(conteggi);
     }
 
+    @Override
+    public List<RichiestaDiMisura> confermateConAppuntamento(UUID accountId, Instant dal, Instant al) {
+        // L'erogatore usa l'indice del carico (erogatore, stato, data dell'accordo); la titolare quello degli invii.
+        return entityManager.createQuery("""
+                select r from RichiestaJpa r
+                where r.stato = :confermata
+                  and (r.erogatoreId = :account or r.titolareId = :account)
+                  and r.accordo.dataOra >= :dal and r.accordo.dataOra < :al
+                order by r.accordo.dataOra, r.id
+                """, RichiestaJpa.class)
+                .setParameter("confermata", StatoRichiesta.CONFERMATA)
+                .setParameter("account", accountId)
+                .setParameter("dal", dal)
+                .setParameter("al", al)
+                .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    }
+
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
     private List<RichiestaDiMisura> leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
         String verso = filtro.piuRecentiPrima() ? " desc" : "";

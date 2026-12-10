@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.web;
 import java.util.Map;
 
 import org.apache.tomcat.util.http.fileupload.impl.FileCountLimitExceededException;
+import org.apache.tomcat.util.http.fileupload.impl.SizeLimitExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +27,7 @@ import it.unina.picus.shared.ErroreApi;
 class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";
+    static final String MESSAGGIO_NOME_TROPPO_LUNGO = "Il nome di un allegato è troppo lungo";
 
     @ExceptionHandler(DatiComunicazioneNonValidiException.class)
     public ResponseEntity<ErroreApi> datiNonValidi(DatiComunicazioneNonValidiException ex) {
@@ -34,14 +36,21 @@ class ErroriComunicazioni {
 
     /**
      * Il server ferma la richiesta mentre arriva, prima delle regole, se supera uno dei limiti del modulo. Le parti
-     * sono al massimo una per i campi più una per file: troppe parti vogliono dire troppi file. Ogni altro limite
-     * superato riguarda la dimensione dei file.
+     * sono al massimo una per i campi più una per file: troppe parti vogliono dire troppi file. L'intestazione di una
+     * parte contiene il nome del file: un limite di pochi KB superato lì riguarda il nome (#490), che con
+     * {@code server.tomcat.max-part-header-size} entra sempre se rispetta il limite dell'applicazione. Ogni altro
+     * limite superato riguarda la dimensione dei file.
      */
     @ExceptionHandler(MultipartException.class)
     public ResponseEntity<ErroreApi> moduloTroppoGrande(MultipartException ex) {
-        String messaggio = causataDa(ex, FileCountLimitExceededException.class)
-                ? RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI
-                : RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;
+        String messaggio;
+        if (causataDa(ex, FileCountLimitExceededException.class)) {
+            messaggio = RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI;
+        } else if (intestazioneTroppoLunga(ex)) {
+            messaggio = MESSAGGIO_NOME_TROPPO_LUNGO;
+        } else {
+            messaggio = RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;
+        }
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,
                 Map.of(CampoComunicazione.ALLEGATI, messaggio));
     }
@@ -55,6 +64,17 @@ class ErroriComunicazioni {
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
     public ResponseEntity<ErroreApi> nonTrovata() {
         return ErroreApi.risposta(HttpStatus.NOT_FOUND, "Comunicazione o allegato non trovati");
+    }
+
+    /** Il limite della richiesta intera è di decine di MB: uno sotto la dimensione di un file è quello dell'intestazione. */
+    private static boolean intestazioneTroppoLunga(Throwable errore) {
+        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SizeLimitExceededException limite
+                    && limite.getPermittedSize() < RegolaAllegati.DIMENSIONE_MASSIMA_BYTE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean causataDa(Throwable errore, Class<? extends Throwable> tipo) {
