@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,6 +72,8 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
             "La misura serve a ", new Dato("FULLNAME", "[FULLNAME_1]", "Mario Rossi"), " per il trasporto");
     private static final String ESEMPIO_STORIA_OSCURATO = "La misura serve a [Persona 1] per il trasporto";
 
+    /** {@code 127.0.0.1} senza risoluzione dei nomi: il loopback scelto dalla JVM potrebbe essere {@code ::1}. */
+    private static final InetAddress LOOPBACK_IPV4 = loopbackIpv4();
     private static final AtomicReference<Comportamento> COMPORTAMENTO = new AtomicReference<>(Comportamento.RISPONDE);
     private static final AtomicInteger STATO = new AtomicInteger(200);
     private static final AtomicReference<String> CORPO = new AtomicReference<>();
@@ -99,9 +102,18 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
         INTERROTTO
     }
 
+    private static InetAddress loopbackIpv4() {
+        try {
+            return InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
+        } catch (UnknownHostException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static HttpServer avviaServizio() {
         try {
-            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            // Bind e URL sullo stesso indirizzo IPv4 esplicito, anche con java.net.preferIPv6Addresses=true.
+            HttpServer server = HttpServer.create(new InetSocketAddress(LOOPBACK_IPV4, 0), 0);
             // Più thread: una risposta lenta non deve bloccare le chiamate dei test successivi.
             server.setExecutor(ESECUTORE);
             server.createContext("/analyze", OscuramentoPrimaDellaPersistenzaIntegrazioneTest::rispondi);
@@ -143,7 +155,8 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
 
     @DynamicPropertySource
     static void servizioDiProva(DynamicPropertyRegistry proprieta) {
-        proprieta.add("picus.oscuramento.url", () -> "http://127.0.0.1:" + SERVIZIO.getAddress().getPort());
+        proprieta.add("picus.oscuramento.url",
+                () -> "http://" + LOOPBACK_IPV4.getHostAddress() + ":" + SERVIZIO.getAddress().getPort());
         proprieta.add("picus.oscuramento.timeout", () -> TIMEOUT);
     }
 
@@ -273,21 +286,41 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
     // ---------------------------------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Permessi di lettura: Banco e OPT titolare vedono il testo oscurato, gli altri nulla")
+    @DisplayName("Permessi di lettura: Banco e OPT titolare vedono il testo oscurato, anche dopo l'assegnazione")
     void permessiDiLettura() throws Exception {
         UUID id = inviaConSuccesso(ESEMPIO_STORIA.testo());
         UUID erogatore = dati.operatore("Operatore assegnato", "INTERNO_BANCO", "napoli", false, m01);
         UUID operatoreEstraneo = dati.operatore("Operatore estraneo", "INTERNO_BANCO", "napoli", false, m01);
-        jdbc.update("update richieste set erogatore_id = ?, erogatore_ambito = 'STESSO_COMUNE' where id = ?",
-                erogatore, id);
 
-        mvc.perform(get("/api/richieste/{id}", id).with(lettore(titolare, "OPT")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.description").value(ESEMPIO_STORIA_OSCURATO));
-        mvc.perform(get("/api/richieste/{id}", id).with(lettore(banco, "BANCO")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.description").value(ESEMPIO_STORIA_OSCURATO));
+        // Richiesta appena creata: l'operatore non è ancora l'erogatore assegnato.
+        assertThat(dati.stato(id)).isEqualTo("CREATA");
+        verificaLetture(id, operatoreEstraneo);
+        mvc.perform(get("/api/richieste/{id}", id).with(lettore(erogatore, "OPERATORE")))
+                .andExpect(status().isForbidden());
+
+        // Assegnazione con il flusso del Banco: presa in carico, contatto, disponibilità, assegnazione.
+        assegnaConIlFlussoDelBanco(id, erogatore);
+        assertThat(dati.stato(id)).isEqualTo("IN_PROGRAMMAZIONE");
+        assertThat(dati.erogatoreAssegnato(id)).isEqualTo(erogatore);
+        assertThat(descrizioneSalvata(id)).isEqualTo(ESEMPIO_STORIA_OSCURATO);
+
+        verificaLetture(id, operatoreEstraneo);
         // L'erogatore assegnato consulta la pratica ma non la descrizione, nemmeno oscurata.
         mvc.perform(get("/api/richieste/{id}", id).with(lettore(erogatore, "OPERATORE")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.description").doesNotExist());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
+                .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatore.toString()))
+                .andExpect(jsonPath("$.description").doesNotExist());
+    }
+
+    /** Letture con i diversi ruoli, uguali in ogni stato della pratica. */
+    private void verificaLetture(UUID id, UUID operatoreEstraneo) throws Exception {
+        for (var lettore : List.of(lettore(titolare, "OPT"), lettore(banco, "BANCO"))) {
+            mvc.perform(get("/api/richieste/{id}", id).with(lettore))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.description").value(ESEMPIO_STORIA_OSCURATO));
+            assertThat(pagina(id, lettore)).contains(ESEMPIO_STORIA_OSCURATO).doesNotContain("Mario Rossi");
+        }
         mvc.perform(get("/api/richieste/{id}", id).with(lettore(altraOpt, "OPT")))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/richieste/{id}", id).with(lettore(operatoreEstraneo, "OPERATORE")))
@@ -298,6 +331,24 @@ class OscuramentoPrimaDellaPersistenzaIntegrazioneTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/richieste").param("ids", id.toString()).with(lettore(banco, "BANCO")))
                 .andExpect(jsonPath("$[0].description").value(ESEMPIO_STORIA_OSCURATO));
+    }
+
+    private void assegnaConIlFlussoDelBanco(UUID id, UUID erogatore) throws Exception {
+        mvc.perform(post("/api/richieste/{id}/presa-in-carico", id).with(lettore(banco, "BANCO")).with(csrf()))
+                .andExpect(status().isOk());
+        String corpo = mvc.perform(post("/api/richieste/{id}/contatti", id).with(lettore(banco, "BANCO")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"erogatoreId\":\"" + erogatore + "\",\"ambito\":\"STESSO_COMUNE\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        UUID contatto = UUID.fromString(JsonPath.read(corpo, "$.id"));
+        mvc.perform(post("/api/contatti-disponibilita/{id}/risposta", contatto).with(lettore(erogatore, "OPERATORE"))
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"disponibile\": true}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto).with(lettore(banco, "BANCO"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("IN_PROGRAMMAZIONE"));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
