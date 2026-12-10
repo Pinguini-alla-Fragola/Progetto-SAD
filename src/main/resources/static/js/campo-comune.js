@@ -79,9 +79,12 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
      * del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
      */
     let sceltaInCorso = false;
+    /** Il campo ha perso il focus durante la pressione: se il click non arriva, l'uscita si completa poi. */
+    let uscitaRimandata = false;
 
     function chiudi() {
         sceltaInCorso = false;
+        uscitaRimandata = false;
         elenco.hidden = true;
         attivo = -1;
         input.placeholder = segnaposto;
@@ -146,6 +149,19 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
         input.removeAttribute('aria-activedescendant');
     }
 
+    function esci() {
+        // Un nome scritto per intero vale come scelta, se non è ambiguo.
+        const uguali = opzioni.filter(voce => voce.testo === normalizza(input.value));
+        if (!select.value && uguali.length === 1) scegli(uguali[0]);
+        chiudi();
+    }
+
+    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
+    function annullaScelta() {
+        sceltaInCorso = false;
+        if (uscitaRimandata) esci();
+    }
+
     function sincronizza() {
         const voce = opzioni.find(opzione => opzione.codice === select.value);
         if (voce || !select.value) scegli(voce, false);
@@ -163,7 +179,10 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     });
     input.addEventListener('change', evento => evento.stopPropagation());
     input.addEventListener('click', () => { if (elenco.hidden) apri(Boolean(select.value)); });
-    input.addEventListener('focus', () => input.select());
+    input.addEventListener('focus', () => {
+        uscitaRimandata = false;
+        input.select();
+    });
     input.addEventListener('keydown', evento => {
         sceltaInCorso = false;
         const aperto = !elenco.hidden;
@@ -185,15 +204,11 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     });
     input.addEventListener('blur', () => {
         // Il click sul comune toccato arriva dopo e lo sceglie.
-        if (sceltaInCorso) return;
-        // Un nome scritto per intero vale come scelta, se non è ambiguo.
-        const uguali = opzioni.filter(voce => voce.testo === normalizza(input.value));
-        if (!select.value && uguali.length === 1) scegli(uguali[0]);
-        chiudi();
+        if (sceltaInCorso) uscitaRimandata = true;
+        else esci();
     });
-    // Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta.
-    elenco.addEventListener('pointercancel', () => { sceltaInCorso = false; });
-    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') sceltaInCorso = false; });
+    elenco.addEventListener('pointercancel', annullaScelta);
+    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') annullaScelta(); });
     select.addEventListener('focus', () => input.focus());
     select.addEventListener('change', sincronizza);
     select.form?.addEventListener('reset', () => setTimeout(sincronizza));

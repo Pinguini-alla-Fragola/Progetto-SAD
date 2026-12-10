@@ -42,6 +42,8 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
      * prima del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
      */
     let sceltaInCorso = false;
+    /** Il campo ha perso il focus durante la pressione: se il click non arriva, l'uscita si completa poi. */
+    let uscitaRimandata = false;
 
     /** La ricerca in attesa o in corso non mostra più nulla. */
     const interrompi = () => {
@@ -52,6 +54,7 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
 
     const chiudi = () => {
         sceltaInCorso = false;
+        uscitaRimandata = false;
         interrompi();
         opzioni = [];
         elenco.replaceChildren();
@@ -159,11 +162,20 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
         }
     });
 
-    // Il click sull'indirizzo toccato arriva dopo e lo sceglie.
-    campo.addEventListener('blur', () => { if (!sceltaInCorso) chiudi(); });
-    // Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta.
-    elenco.addEventListener('pointercancel', () => { sceltaInCorso = false; });
-    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') sceltaInCorso = false; });
+    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
+    const annullaScelta = () => {
+        sceltaInCorso = false;
+        if (uscitaRimandata) chiudi();
+    };
+
+    campo.addEventListener('focus', () => { uscitaRimandata = false; });
+    campo.addEventListener('blur', () => {
+        // Il click sull'indirizzo toccato arriva dopo e lo sceglie.
+        if (sceltaInCorso) uscitaRimandata = true;
+        else chiudi();
+    });
+    elenco.addEventListener('pointercancel', annullaScelta);
+    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') annullaScelta(); });
 
     return {
         scelta: () => scelta,
