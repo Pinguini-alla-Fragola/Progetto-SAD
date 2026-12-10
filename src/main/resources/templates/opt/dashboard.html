@@ -79,18 +79,20 @@
                     </div>
                 </div>
                 <div role="tabpanel" id="offerta-view-modifica" aria-labelledby="offerta-tab-modifica" tabindex="0" hidden>
-                    <header class="vista-testata"><h2>Dichiara una misura</h2></header>
+                    <header class="vista-testata"><h2>Dichiara misure</h2></header>
                     <form id="dichiara-offerta" class="picus-form" novalidate><fieldset class="campi-form modulo modulo-messaggio" disabled>
-                        <fieldset class="modulo-riquadro"><legend>Quale misura offrite?</legend>
-                            <div class="campo"><label class="sr-only" for="offerta-misura">Misura</label><select id="offerta-misura" class="form-control" name="misuraId" required data-scelte="schede"></select></div>
+                        <fieldset class="modulo-riquadro" data-misuraid><legend id="offerta-misure-titolo">Quali misure offrite?</legend>
+                            <p class="scelte-aiuto">Seleziona una o più misure e salvale insieme. Quelle già nell’offerta sono in grigio.</p>
+                            <div id="offerta-misure" class="scelte scelte-schede scelte-multiple" role="group" aria-labelledby="offerta-misure-titolo"></div>
                         </fieldset>
-                        <fieldset class="modulo-riquadro"><legend>Chi la eroga?</legend>
+                        <fieldset class="modulo-riquadro"><legend>Chi le eroga?</legend>
                             <div class="campo"><label class="sr-only" for="offerta-modalita">Erogazione</label><select id="offerta-modalita" class="form-control" name="tramiteProfessionista" required data-scelte="schede">
                                 <option value="false" data-descrizione="Con il vostro personale">La vostra organizzazione</option>
                                 <option value="true" data-descrizione="Con una persona incaricata da voi">Un professionista esterno</option>
                             </select></div>
+                            <p class="scelte-aiuto">Vale per tutte le misure selezionate. Puoi cambiarla per ognuna in «Offerta attuale».</p>
                         </fieldset>
-                        <div class="form-submit"><button class="btn btn-primary" type="submit">Salva nell’offerta</button><p class="picus-esito" role="status"></p></div>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Salva nell’offerta</button><span id="offerta-selezionate" class="scelte-conteggio" aria-live="polite">Nessuna misura selezionata</span><p class="picus-esito" role="status"></p></div>
                     </fieldset></form>
                 </div>
             </div>

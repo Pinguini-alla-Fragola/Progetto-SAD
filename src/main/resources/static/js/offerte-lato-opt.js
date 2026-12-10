@@ -1,6 +1,6 @@
 /** Offerte OPT lato organizzazione partner: dichiarazione delle misure offerte e loro modalità (#167). */
 import { api, ErroreHttp } from './area-client.js';
-import { leggiElenco } from './catalogo-condiviso.js';
+import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
@@ -16,7 +16,8 @@ class OffertaOpt {
         Object.assign(this, { optId, dom });
         const { form } = dom;
         this.fieldset = form.querySelector('fieldset.campi-form');
-        this.selectMisura = form.elements.misuraId;
+        this.sceltaMisure = form.querySelector('#offerta-misure');
+        this.conteggioScelte = form.querySelector('#offerta-selezionate');
         this.selectMod = form.elements.tramiteProfessionista;
         this.submitBtn = form.querySelector('button[type="submit"]');
         this.esitoForm = form.querySelector('.picus-esito');
@@ -27,39 +28,63 @@ class OffertaOpt {
         this.invioInCorso = false;
     }
 
-    /** Scegliendo una misura già dichiarata, il modulo propone la modalità in vigore. */
-    sincronizzaModalitaForm() {
-        const { selectMisura, selectMod } = this;
-        if (!selectMisura || !selectMod) return;
-        const corrente = this.mappaOfferte.get(String(selectMisura.value));
-        if (corrente) {
-            selectMod.value = String(Boolean(corrente.tramiteProfessionista));
-            selectMod.dispatchEvent?.(new Event('scelte:aggiorna'));
+    /** Caselle delle misure che si possono ancora aggiungere: quelle già nell'offerta sono spente. */
+    caselleLibere() {
+        return [...(this.sceltaMisure?.querySelectorAll('input[type="checkbox"]') ?? [])].filter(casella => !casella.disabled);
+    }
+
+    /** Misure spuntate e non ancora nell'offerta, nell'ordine del catalogo. */
+    misureScelte() {
+        return this.caselleLibere().filter(casella => casella.checked).map(casella => casella.value);
+    }
+
+    /** Il pulsante dice quante misure salva; senza misure scelte resta spento. */
+    aggiornaScelte() {
+        const quante = this.misureScelte().length;
+        if (this.conteggioScelte) {
+            this.conteggioScelte.textContent = quante === 0 ? 'Nessuna misura selezionata'
+                : (quante === 1 ? '1 misura selezionata' : `${quante} misure selezionate`);
+        }
+        if (this.submitBtn) {
+            this.submitBtn.disabled = quante === 0 || this.invioInCorso;
+            this.submitBtn.textContent = quante > 1 ? `Salva ${quante} misure nell’offerta` : 'Salva nell’offerta';
         }
     }
 
-    popolaSelectMisure() {
-        const { selectMisura, submitBtn } = this;
-        if (!selectMisura) return;
-        const precedente = String(selectMisura.value || '');
+    /**
+     * Le misure attive del catalogo come caselle da spuntare: si scelgono con un clic, senza tasti. Quelle già
+     * nell'offerta restano in vista, grigie e non selezionabili.
+     */
+    popolaSceltaMisure() {
+        const { sceltaMisure } = this;
+        if (!sceltaMisure) return;
+        const precedenti = new Set(this.misureScelte());
         const attiveOrdinate = [...this.misureAttive].sort((a, b) =>
             String(a.dati.codice).localeCompare(String(b.dati.codice), 'it', { sensitivity: 'base' })
             || a.id - b.id
         );
         if (attiveOrdinate.length === 0) {
-            selectMisura.replaceChildren(new Option('Nessuna misura attiva disponibile in catalogo', ''));
-            selectMisura.disabled = true;
-            if (submitBtn) submitBtn.disabled = true;
+            sceltaMisure.replaceChildren(el('p', 'Nessuna misura attiva disponibile in catalogo.', 'scelte-vuoto'));
+            this.aggiornaScelte();
             return;
         }
-        selectMisura.replaceChildren(...attiveOrdinate.map(m => {
-            const giaDichiarata = this.mappaOfferte.has(String(m.id));
-            return new Option(`${m.dati.codice} · ${m.dati.nome}` + (giaDichiarata ? ' (già dichiarata)' : ''), String(m.id));
+        sceltaMisure.replaceChildren(...attiveOrdinate.map(m => {
+            const id = String(m.id);
+            const dichiarata = this.mappaOfferte.has(id);
+            const voce = el('label', null, dichiarata ? 'scelta scelta-dichiarata' : 'scelta');
+            const casella = document.createElement('input');
+            casella.type = 'checkbox';
+            casella.name = 'misuraId';
+            casella.value = id;
+            casella.checked = dichiarata || precedenti.has(id);
+            casella.disabled = dichiarata;
+            const testo = el('span', null, 'scelta-testo');
+            testo.append(el('strong', `${m.dati.codice} · ${m.dati.nome}`));
+            if (dichiarata) testo.append(el('span', 'Già nell’offerta'));
+            voce.append(casella, testo);
+            return voce;
         }));
-        selectMisura.disabled = false;
-        if (precedente && attiveOrdinate.some(m => String(m.id) === precedente)) selectMisura.value = precedente;
-        if (submitBtn) submitBtn.disabled = false;
-        this.sincronizzaModalitaForm();
+        this.aggiornaScelte();
     }
 
     /** Diretta o tramite professionista: si preme la modalità non in vigore per cambiarla. */
@@ -213,7 +238,7 @@ class OffertaOpt {
             this.mappaOfferte.clear();
             for (const voce of offerte) this.mappaOfferte.set(String(voce.misuraId), voce);
             this.mostraOfferte();
-            this.popolaSelectMisure();
+            this.popolaSceltaMisure();
             if (this.fieldset) this.fieldset.disabled = false;
             mostraEsito(esitoLista, preservaMessaggio);
         } catch (causa) {
@@ -232,27 +257,29 @@ class OffertaOpt {
 
     async dichiara() {
         const { form } = this.dom;
-        const { selectMisura, selectMod, submitBtn, esitoForm } = this;
+        const { selectMod, submitBtn, esitoForm } = this;
         if (this.invioInCorso) return;
         pulisciErroriForm(form);
         mostraEsito(esitoForm, '');
-        const misuraVal = String(selectMisura?.value || '').trim();
-        if (!misuraVal) {
-            mostraErroriForm(form, { misuraId: 'Seleziona una misura attiva da dichiarare.' });
+        const scelte = this.misureScelte();
+        if (scelte.length === 0) {
+            mostraErroriForm(form, { misuraId: 'Seleziona almeno una misura da aggiungere.' });
             return;
         }
         const tramiteProfessionista = selectMod?.value === 'true';
-        const info = risolviEtichettaMisura(misuraVal, this.mappaMisure);
         this.invioInCorso = true;
         if (submitBtn) submitBtn.disabled = true;
-        mostraEsito(esitoForm, `Salvataggio di ${info.titolo} in corso…`);
+        mostraEsito(esitoForm, scelte.length === 1 ? 'Salvataggio della misura in corso…' : `Salvataggio di ${scelte.length} misure in corso…`);
         try {
-            await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(misuraVal)}`, {
+            await api('/api/catalogo/offerte-opt/misure', {
                 method: 'PUT',
-                body: { tramiteProfessionista }
+                body: { misure: scelte.map(Number), tramiteProfessionista }
             });
-            const conferma = `Offerta salvata per ${info.titolo} (${descrizioneModalita(tramiteProfessionista)}).`;
+            const conferma = scelte.length === 1
+                ? `${risolviEtichettaMisura(scelte[0], this.mappaMisure).titolo} aggiunta all’offerta (${descrizioneModalita(tramiteProfessionista)}).`
+                : `${scelte.length} misure aggiunte all’offerta (${descrizioneModalita(tramiteProfessionista)}).`;
             mostraEsito(esitoForm, conferma);
+            for (const casella of this.caselleLibere()) casella.checked = false;
             await this.carica({ preservaMessaggio: conferma });
         } catch (causa) {
             mostraEsito(esitoForm, causa?.message || 'Impossibile salvare l’offerta.', {
@@ -261,20 +288,23 @@ class OffertaOpt {
             });
             mostraErroriForm(form, causa?.campi);
             if (causa instanceof ErroreHttp && causa.stato === 400 && causa.campi?.misuraId) {
+                // Una misura scelta è stata disattivata nel frattempo: si rilegge anche il catalogo, così sparisce.
+                const attive = await api('/api/catalogo/misure').catch(() => null);
+                if (Array.isArray(attive)) ricordaElenco('/api/catalogo/misure', attive);
                 await this.carica({ preservaMessaggio: '' });
             }
         } finally {
             this.invioInCorso = false;
-            if (submitBtn && selectMisura && !selectMisura.disabled) submitBtn.disabled = false;
+            this.aggiornaScelte();
         }
     }
 
     collega() {
         const { form, btnAggiorna } = this.dom;
-        this.selectMisura?.addEventListener('change', () => {
+        this.sceltaMisure?.addEventListener('change', () => {
             pulisciErroriForm(form);
             mostraEsito(this.esitoForm, '');
-            this.sincronizzaModalitaForm();
+            this.aggiornaScelte();
         });
         btnAggiorna?.addEventListener('click', () => this.carica());
         document.querySelector('.area-nav a[href="#offerta"]')?.addEventListener('click', () => this.carica());
