@@ -32,15 +32,20 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * scritta prima, la pratica In programmazione resta senza accordo, le offerte delle OPT restano con il loro stato
  * e la migrazione non genera avvisi.
  *
+ * Che lo schema finale non abbia più colonne su fasce, ricorrenze od occorrenze lo prova
+ * AccordiConfermatiIntegrazioneTest sullo schema del contesto, migrato con gli stessi script.
+ *
  * Esecuzione: tag task-327; richiede Docker attivo per PostgreSQL 17.
  */
 @Testcontainers
+@Tag("integrazione")
 @Tag("task-327")
 @DisplayName("#327 Migrazione V66: rimozione delle fasce su un database con accordi già confermati")
 class MigrazioneRimozioneFasceTest {
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE)
+        .withCommand("postgres", "-c", "fsync=off");
 
     private static final String SELEZIONE_RIGA = """
             select stato, erogatore_id, erogatore_ambito, accordo_modalita, accordo_data_ora, accordo_luogo,
@@ -82,22 +87,6 @@ class MigrazioneRimozioneFasceTest {
         assertThat(statoOfferta(jdbc, ritirata, misura)).as("offerta ritirata").isFalse();
         assertThat(jdbc.queryForObject("select count(*) from comunicazioni_avvisi_operativi", Integer.class))
             .as("nessun avviso generato dalla migrazione").isZero();
-    }
-
-    @Test
-    @DisplayName("Da V65 senza fasce né accordi l'aggiornamento riesce e lo schema finale non parla di fasce")
-    void daV65SenzaDati() {
-        String url = databaseVuoto();
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "65").migrate();
-
-        assertThat(flyway(url, null).migrate().success).isTrue();
-
-        assertThat(jdbc.queryForList("""
-                select table_name || '.' || column_name from information_schema.columns
-                where table_schema = current_schema()
-                  and (column_name like '%fasc%' or column_name like '%ricorrenz%' or column_name like '%occorrenz%')
-                """, String.class)).isEmpty();
     }
 
     // ------------------------------------------------------------------ dati sullo schema V65
