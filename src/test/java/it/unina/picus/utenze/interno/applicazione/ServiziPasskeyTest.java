@@ -48,7 +48,7 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
 import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 
 @Tag("unit")
-class ServizioPasskeyTest {
+class ServiziPasskeyTest {
 
     private static final Instant ORA = Instant.parse("2026-12-05T10:00:00Z");
     private static final UUID ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
@@ -61,8 +61,12 @@ class ServizioPasskeyTest {
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final ApplicationEventPublisher eventi = mock(ApplicationEventPublisher.class);
-    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles, encoder, eventi,
-            Clock.fixed(ORA, ZoneOffset.UTC), Duration.ofMinutes(5), 2);
+    private final Clock clock = Clock.fixed(ORA, ZoneOffset.UTC);
+    private final CerimonieWebAuthn cerimonie = new CerimonieWebAuthn(rp, clock, Duration.ofMinutes(5));
+    private final RegolePasskey regole = new RegolePasskey(accounts, passkey, clock);
+    private final ServizioGestionePasskey servizio = new ServizioGestionePasskey(cerimonie, regole, accounts,
+            passkey, handles, encoder, eventi, clock, 2);
+    private final ServizioAccessoPasskey accesso = new ServizioAccessoPasskey(cerimonie, regole, accounts, passkey);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.OPT);
 
     @BeforeEach
@@ -233,9 +237,9 @@ class ServizioPasskeyTest {
         var registrazione = new SfidaPasskey("{}", "{}", ACCOUNT, "Passkey", ORA.plusSeconds(60));
         var scaduta = new SfidaPasskey("{}", "{}", null, null, ORA.minusSeconds(1));
 
-        assertMotivo(() -> servizio.concludiAccesso(null, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> servizio.concludiAccesso(registrazione, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> servizio.concludiAccesso(scaduta, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
+        assertMotivo(() -> accesso.concludiAccesso(null, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
+        assertMotivo(() -> accesso.concludiAccesso(registrazione, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
+        assertMotivo(() -> accesso.concludiAccesso(scaduta, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
         verifyNoInteractions(rp);
     }
 
@@ -243,9 +247,9 @@ class ServizioPasskeyTest {
     void unaRispostaIlleggibileNegaLAccessoConLoStessoEsito() {
         var sfida = new SfidaPasskey("{}", "{}", null, null, ORA.plusSeconds(60));
 
-        assertMotivo(() -> servizio.concludiAccesso(sfida, "non e json"), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> servizio.concludiAccesso(sfida, null), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> servizio.concludiAccesso(sfida, "x".repeat(ServizioPasskey.LUNGHEZZA_MAX_RISPOSTA + 1)),
+        assertMotivo(() -> accesso.concludiAccesso(sfida, "non e json"), Motivo.ACCESSO_NON_RIUSCITO);
+        assertMotivo(() -> accesso.concludiAccesso(sfida, null), Motivo.ACCESSO_NON_RIUSCITO);
+        assertMotivo(() -> accesso.concludiAccesso(sfida, "x".repeat(CerimonieWebAuthn.LUNGHEZZA_MAX_RISPOSTA + 1)),
                 Motivo.ACCESSO_NON_RIUSCITO);
     }
 

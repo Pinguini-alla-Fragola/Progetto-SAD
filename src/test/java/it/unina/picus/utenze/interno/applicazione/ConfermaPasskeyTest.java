@@ -28,8 +28,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.yubico.webauthn.AssertionRequest;
@@ -74,9 +72,10 @@ class ConfermaPasskeyTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
-    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles,
-            mock(PasswordEncoder.class), mock(ApplicationEventPublisher.class), Clock.fixed(ORA, ZoneOffset.UTC),
-            Duration.ofMinutes(5), 10);
+    private final Clock clock = Clock.fixed(ORA, ZoneOffset.UTC);
+    private final ServizioConfermaPasskey servizio = new ServizioConfermaPasskey(
+            new CerimonieWebAuthn(rp, clock, Duration.ofMinutes(5)), new RegolePasskey(accounts, passkey, clock),
+            accounts, passkey, handles);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.BANCO);
 
     @BeforeEach
@@ -146,7 +145,7 @@ class ConfermaPasskeyTest {
         assertNonRiuscita(() -> servizio.concludiConferma(null, valida, risposta()));
         assertNonRiuscita(() -> servizio.concludiConferma(identita, valida, null));
         assertNonRiuscita(() -> servizio.concludiConferma(identita, valida,
-                "x".repeat(ServizioPasskey.LUNGHEZZA_MAX_RISPOSTA + 1)));
+                "x".repeat(CerimonieWebAuthn.LUNGHEZZA_MAX_RISPOSTA + 1)));
         verify(rp, never()).finishAssertion(any());
     }
 
