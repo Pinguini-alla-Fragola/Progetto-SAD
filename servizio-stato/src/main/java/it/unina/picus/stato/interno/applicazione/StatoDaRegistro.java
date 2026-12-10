@@ -76,8 +76,9 @@ class StatoDaRegistro implements FonteStato {
             var inManutenzione = manutenzioni.elenco(lettura.quando()).inCorso();
             var campione = inManutenzione.contains(servizio.id()) ? StatoServizio.IN_MANUTENZIONE : lettura.stato();
             var conferma = conferme.computeIfAbsent(servizio.id(), id -> new ConfermaDisservizi());
-            var confermato = conferma.osserva(campione);
-            var giorni = archivio.registra(servizio.id(), FinestraConservazione.giorno(lettura.quando()), confermato);
+            var confermato = conferma.osserva(campione, lettura.quando());
+            var giorni = archivio.registra(servizio.id(), FinestraConservazione.giorno(lettura.quando()),
+                    confermato.stato());
             disservizi.rileva(servizio, confermato, lettura.quando());
             rilevati.add(new Rilevato(servizio, lettura.stato(), lettura.quando(), giorni));
         }

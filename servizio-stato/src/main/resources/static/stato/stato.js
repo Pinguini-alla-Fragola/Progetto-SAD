@@ -106,7 +106,7 @@ function schedaManutenzione(manutenzione, dati) {
 
 const piuRecenti = chiave => (a, b) => (Date.parse(b[chiave]) || 0) - (Date.parse(a[chiave]) || 0);
 
-function rigaServizio(componente, dati, scaduta, date) {
+function rigaServizio(componente, dati, scaduta, date, adesso) {
     const voce = el('li', null, 'servizio');
     const testata = el('div', null, 'servizio-testata');
     const nome = el('div', null, 'servizio-nome');
@@ -115,7 +115,7 @@ function rigaServizio(componente, dati, scaduta, date) {
         nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
     }
     testata.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
-    voce.append(testata, ...andamento(componente, date));
+    voce.append(testata, ...andamento(componente, date, dati, adesso));
     return voce;
 }
 
@@ -236,7 +236,7 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     const date = calendario(adesso);
     pagina.disponibilita = { dati, adesso, date };
     pagina.servizi.replaceChildren(...componenti.filter(c => !pagina.filtro || c.id === pagina.filtro)
-        .map(c => rigaServizio(c, dati, scaduta, date)));
+        .map(c => rigaServizio(c, dati, scaduta, date, adesso)));
     ripristinaSelezione(pagina, attivo, aperto);
     mostraEventi(pagina, dati);
     for (const sezione of pagina.sezioni ?? []) sezione.hidden = false;
