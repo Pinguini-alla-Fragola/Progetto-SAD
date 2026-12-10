@@ -63,9 +63,8 @@ class StatoDaRegistro implements FonteStato {
     void aggiorna() throws InterruptedException {
         var letture = new HashMap<URI, Lettura>();
         var rilevati = new ArrayList<Rilevato>();
-        var attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
         disservizi.riprova();
-        archivio.limita(FinestraConservazione.giorno(orologio.instant()), attivi);
+        archivio.limita(FinestraConservazione.giorno(orologio.instant()));
         for (var servizio : proprieta.componenti()) {
             Lettura lettura = letture.get(servizio.urlHealth());
             if (lettura == null) {

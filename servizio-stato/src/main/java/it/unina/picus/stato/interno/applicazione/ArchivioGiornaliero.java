@@ -2,7 +2,6 @@ package it.unina.picus.stato.interno.applicazione;
 
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
@@ -26,13 +25,16 @@ class ArchivioGiornaliero {
                 giorni -> giorni != null && !giorni.containsKey(null) && !giorni.containsValue(null)), HashMap::new);
     }
 
-    /** Rimuove servizi dismessi e date fuori dalla {@link FinestraConservazione}. */
-    void limita(LocalDate oggi, List<String> attivi) {
-        modificato |= servizi.keySet().removeIf(id -> !attivi.contains(id));
+    /**
+     * Rimuove le date fuori dalla {@link FinestraConservazione}. Anche i servizi tolti dalla configurazione restano
+     * finché hanno giorni nella finestra: se tornano, il loro storico è intatto.
+     */
+    void limita(LocalDate oggi) {
         LocalDate primo = FinestraConservazione.primoGiorno(oggi);
         for (var giorni : servizi.values()) {
             modificato |= giorni.keySet().removeIf(data -> data.isBefore(primo) || data.isAfter(oggi));
         }
+        modificato |= servizi.values().removeIf(Map::isEmpty);
     }
 
     /** Restituisce una copia immutabile che il controller può leggere mentre arriva il campione successivo. */

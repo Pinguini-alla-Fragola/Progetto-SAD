@@ -100,11 +100,15 @@ si usa il predefinito.
 | `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
-| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
+| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo (lo storico già raccolto resta, vedi sotto) |
 | `STATO_GESTIONE_TOKEN` | token del team per gestire incidenti e manutenzioni (almeno 32 caratteri); vuoto disattiva la gestione | assente |
 | `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO_MANUTENZIONI` | percorso scrivibile del file delle manutenzioni | `manutenzioni.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
+
+Togliere un componente dalla configurazione, per esempio lasciando vuoto `STATO_POSTA_URL`, lo toglie dalla pagina
+ma non cancella il suo storico: giorni e disservizi restano nei file e scadono con la finestra di 90 giorni, quindi
+rimettendo il componente lo storico riappare intatto.
 
 Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
 `picus-stato`. Con `docker-compose.mailpit.yml` nello stesso progetto si può usare `smtp://mailpit:1025`.

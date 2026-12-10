@@ -64,14 +64,24 @@ class RegistroDisservizi {
                 ArrayList::new);
     }
 
-    /** Gli episodi da pubblicare: componenti configurati, aperti o risolti dentro la finestra. */
+    /** Gli episodi da pubblicare: quelli conservati dei soli componenti configurati. */
     private List<Incidente> visibili(Instant ora) {
         var dal = FinestraConservazione.inizio(ora);
-        return eventi.stream().filter(e -> conservato(e, dal, attivi)).toList();
+        return eventi.stream().filter(e -> attivi.contains(componente(e)) && conservato(e, dal)).toList();
     }
 
-    private static boolean conservato(Incidente e, Instant dal, List<String> attivi) {
-        return attivi.contains(e.componenti().getFirst()) && (e.risoltoIl() == null || !e.risoltoIl().isBefore(dal));
+    /**
+     * Si conservano gli episodi risolti dentro la finestra e quelli aperti dei componenti configurati. La
+     * configurazione decide cosa si pubblica, non cosa si conserva: un componente tolto e poi rimesso ritrova i suoi
+     * episodi. Un suo episodio aperto, che nessuna sonda chiuderà, resta finché l'ultimo aggiornamento è nella finestra.
+     */
+    private boolean conservato(Incidente e, Instant dal) {
+        if (e.risoltoIl() != null) return !e.risoltoIl().isBefore(dal);
+        return attivi.contains(componente(e)) || !e.aggiornamenti().getLast().pubblicatoIl().isBefore(dal);
+    }
+
+    private static String componente(Incidente e) {
+        return e.componenti().getFirst();
     }
 
     /**
@@ -170,8 +180,8 @@ class RegistroDisservizi {
     /** Un nuovo avvio conserva gli incidenti aperti. Il primo campione successivo può chiuderli. */
     void pubblica(Instant ora) {
         var dal = FinestraConservazione.inizio(ora);
-        modificato |= eventi.removeIf(e -> !conservato(e, dal, attivi));
+        modificato |= eventi.removeIf(e -> !conservato(e, dal));
         if (modificato && file.salva(eventi)) modificato = false;
-        pubblicati = List.copyOf(eventi);
+        pubblicati = visibili(ora);
     }
 }
