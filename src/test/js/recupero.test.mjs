@@ -268,15 +268,15 @@ test('link nel frammento: verifica il token con il CSRF, ripulisce l’indirizzo
     assert.equal(p.riprova.hidden, true, 'un link verificato non chiede di riprovare');
 });
 
-test('link nella query string, spedito prima del frammento: stessa verifica e stesso indirizzo ripulito', async t => {
+test('token nella query string: non vale, nessuna verifica e indirizzo ripulito', async t => {
     const p = pagina();
     const cronologia = [];
     const chiamate = await caricaPagina(t, p.elementi, conLinkValido(() => Response.json({})),
         { indirizzo: { search: '?token=' + TOKEN }, cronologia });
 
-    assert.deepEqual(chiamate.map(c => [c.url, c.corpo]), [[VERIFICA, { token: TOKEN }]]);
+    assert.deepEqual(chiamate, []);
     assert.deepEqual(cronologia, ['/recupera']);
-    assert.equal(p.cambio.hidden, false);
+    assert.equal(p.cambio.hidden, true);
 });
 
 test('link scaduto, usato o inventato: avviso e richiesta di un nuovo link, cambio password chiuso', async t => {
