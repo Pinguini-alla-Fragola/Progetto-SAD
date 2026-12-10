@@ -19,7 +19,7 @@ import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
-import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.NomiAccountApi.ProfiloAccount;
 
 /**
  * Restituisce le comunicazioni a chi può vederle. Il permesso si controlla prima di cercare la comunicazione:
@@ -31,6 +31,8 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
 
     private final ArchivioComunicazioni archivio;
     private final NomiAccountApi nomiAccount;
+
+    private static final String DESTINATARIO_NON_DISPONIBILE = "Destinatario non disponibile";
 
     ServizioConsultazioneComunicazioni(ArchivioComunicazioni archivio, NomiAccountApi nomiAccount) {
         this.archivio = archivio;
@@ -66,16 +68,20 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
                 .orElseThrow(RisorsaComunicazioniNonTrovataException::new);
         Set<UUID> destinatari = ricezioni.stream().map(RicezioneDestinatario::destinatarioId)
                 .collect(Collectors.toSet());
-        Map<UUID, String> nomi = nomiAccount.nomiVisualizzati(destinatari);
-        Map<UUID, RuoloUtente> ruoli = nomiAccount.ruoli(destinatari);
-        Map<UUID, String> comuni = nomiAccount.comuni(destinatari);
-        return ricezioni.stream().map(ricezione -> new Riscontro(ricezione.destinatarioId(),
-                        nomi.getOrDefault(ricezione.destinatarioId(), "Destinatario non disponibile"),
-                        ruoli.get(ricezione.destinatarioId()), comuni.get(ricezione.destinatarioId()),
-                        ricezione.confermataIl()))
+        Map<UUID, ProfiloAccount> profili = nomiAccount.profili(destinatari);
+        return ricezioni.stream().map(ricezione -> riscontro(ricezione, profili.get(ricezione.destinatarioId())))
                 .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Riscontro::destinatarioId))
                 .toList();
+    }
+
+    private static Riscontro riscontro(RicezioneDestinatario ricezione, ProfiloAccount profilo) {
+        if (profilo == null) {
+            return new Riscontro(ricezione.destinatarioId(), DESTINATARIO_NON_DISPONIBILE, null, null,
+                    ricezione.confermataIl());
+        }
+        return new Riscontro(ricezione.destinatarioId(), profilo.nome(), profilo.ruolo(), profilo.comune(),
+                ricezione.confermataIl());
     }
 
     @Override
