@@ -231,14 +231,23 @@ jobs:
 
       # Nessun file del checkout viene eseguito in questo job: né l'azione locale né il Maven Wrapper
       # (wrapper, .mvn e azioni sono modificabili da una PR, che qui avrebbe l'id-token).
-      # La cache Maven ha la stessa chiave del job build e fornisce i jar elencati nei classpath.
       - name: Configura Java 25
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-dependency-path: '**/pom.xml'
+
+      # I jar elencati nei classpath vengono dalla cache Maven salvata dal job build (stessa chiave
+      # dell'azione setup-java-picus); qui si legge soltanto.
+      - name: Recupera la cache Maven del job build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ github.workflow }}-build-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ github.workflow }}-build-
 
       - name: Prepara le proprietà dell'analisi
         shell: bash

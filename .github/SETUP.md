@@ -103,7 +103,11 @@ Run workflow**, selezionare il branch e attivare **Genera il report JaCoCo**.
 A fine esecuzione il report compare tra gli artefatti come **copertura-java**.
 I workflow che usano Java configurano Temurin 25 con l'action locale
 [setup-java-picus](actions/setup-java-picus/action.yml), tranne il job Sonar
-descritto sotto.
+descritto sotto. La cache Maven ha una chiave per workflow e job e si salva
+solo se il job riesce: un job che scarica meno dipendenze o che fallisce a metà
+non lascia agli altri una cache incompleta. `.mvn/maven.config` fa ripetere
+fino a sei volte, a intervalli crescenti, i download che Maven Central rifiuta
+con 429 o 503.
 
 Per i push su `main` e le PR del repository verso `main`, Java CI invia anche
 l'analisi a SonarQube Cloud con la copertura JaCoCo e quella JavaScript, cioè
@@ -115,7 +119,8 @@ nessun file del checkout della PR: configura Java con `actions/setup-java`
 fissata per SHA invece dell'action locale e analizza con lo scanner ufficiale
 `SonarSource/sonarqube-scan-action`, anch'esso fissato per SHA, invece del
 Maven Wrapper. Il classpath per `sonar.java.libraries` lo scrive il job di
-build e i jar arrivano dalla cache Maven con la stessa chiave. È l'unica analisi del
+build e i jar arrivano dalla cache Maven salvata da quel job, che qui si legge
+soltanto. È l'unica analisi del
 progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata,
 altrimenti quella della CI viene rifiutata. Sorgenti analizzati ed esclusioni
 dalle duplicazioni sono indicati nel workflow.
@@ -187,9 +192,9 @@ immagini dei servizi con `build` (`picus-webapp`, `picus-stato` e
 esterne (PostgreSQL e Mailpit) e le analizza con la stessa immagine di
 OSV-Scanner. I risultati diventano alert in **Security → Code scanning**, una
 categoria `osv-maven` e una `osv-immagine-<nome>` per immagine (per i servizi
-costruiti il nome è quello del servizio); un alert si chiude da solo alla prima esecuzione che non trova più
-la vulnerabilità. Il workflow non apre PR e non è un controllo da rendere
-obbligatorio. I code owner rivedono gli alert aperti ogni lunedì, dopo
+costruiti il nome è quello del servizio); un alert si chiude da solo alla
+prima esecuzione che non trova più la vulnerabilità. Il workflow non apre PR
+e non è un controllo da rendere obbligatorio. I code owner rivedono gli alert aperti ogni lunedì, dopo
 l'esecuzione programmata: aggiornano la dipendenza o il digest con un commit
 umano, oppure chiudono l'alert spiegando perché non si applica.
 
