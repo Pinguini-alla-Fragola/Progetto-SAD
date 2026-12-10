@@ -1,4 +1,5 @@
 import { collegaCampiTesto } from './campi-testo.js';
+import { annunciaErroreGestito } from './registro-errori.js';
 
 /*
  * Un solo modello di avvio. Ogni pagina ha una sola entry, che importa i moduli senza effetti e chiama le loro funzioni
@@ -9,7 +10,8 @@ import { collegaCampiTesto } from './campi-testo.js';
 
 /**
  * Avvia le sezioni insieme: una che non parte, anche per un errore immediato, non ferma le altre. Il guasto resta
- * nella console con il nome della sezione e, se c'è dove scriverlo, la pagina chiede di ricaricare.
+ * nella console con il nome della sezione e, se c'è dove scriverlo, la pagina chiede di ricaricare. La causa è
+ * annunciata alla pagina: se è un modulo di un rilascio precedente, ricarica-versione.js ricarica da solo.
  *
  * @param {Array<[string, () => *]>} lavori nome della sezione e funzione che la avvia
  * @param {Element | null} [esito] dove avvisare che una sezione non è partita
@@ -22,6 +24,7 @@ export async function avviaSezioni(lavori, esito = null) {
         if (status !== 'rejected') return;
         falliti.push(lavori[i][0]);
         console.error('Avvio non riuscito: ' + lavori[i][0], reason);
+        annunciaErroreGestito(reason);
     });
     if (falliti.length && esito) esito.textContent = 'Una sezione della pagina non si è caricata. Ricarica la pagina.';
     return falliti;
