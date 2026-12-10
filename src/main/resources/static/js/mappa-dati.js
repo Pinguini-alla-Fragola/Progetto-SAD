@@ -1,14 +1,14 @@
 /** Dati dei comuni sulla mappa: chiavi di catalogo, adiacenze e confini dal GeoJSON, classificazione dei candidati. */
-const ALIAS_STORICI_A_CATALOGO = new Map([
-    ['063049', 'napoli'],
-    ['063059', 'portici'],
-    ['063060', 'pozzuoli']
-]);
 
+/**
+ * Chiave di catalogo di un comune. Il server e il GeoJSON (`codiceCatalogo`) usano già i codici del catalogo,
+ * alias storici compresi: la loro corrispondenza con i codici ISTAT sta solo in scripts/genera_catalogo_campania.py.
+ *
+ * @param {string|null|undefined} codice
+ * @returns {string}
+ */
 export function normalizzaChiaveComune(codice) {
-    if (!codice) return '';
-    const pulito = String(codice).trim();
-    return ALIAS_STORICI_A_CATALOGO.get(pulito) ?? pulito;
+    return codice ? String(codice).trim() : '';
 }
 
 /**

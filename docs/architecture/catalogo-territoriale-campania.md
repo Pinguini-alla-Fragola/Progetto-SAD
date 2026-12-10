@@ -24,6 +24,8 @@ Per mantenere integri tutti i riferimenti già salvati in `richieste`, `utenze_p
 
 Le ricerche lato catalogo (`cercaComune`) accettano sia il codice storico (`napoli`, `portici`, `pozzuoli`) sia il codice ISTAT a 6 cifre (`063049`, `063059`, `063060`) risolvendolo sull'unico record canonico.
 
+La corrispondenza tra codici storici e codici ISTAT si scrive in un solo punto, `CODICI_STORICI` di `scripts/genera_catalogo_campania.py`, che genera sia il catalogo SQL sia il GeoJSON della mappa con `codiceCatalogo` per ogni comune. Il browser usa solo `codiceCatalogo` e i codici del catalogo restituiti dal server, senza una propria tabella di alias.
+
 ## Regola operativa delle adiacenze (`catalogo_adiacenze`)
 
 Per la prima versione PICUS adotta l'**adiacenza amministrativa basata su tratto di confine condiviso**:
