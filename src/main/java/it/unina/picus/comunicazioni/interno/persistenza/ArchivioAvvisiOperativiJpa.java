@@ -17,9 +17,6 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.AvvisoAnnullamento;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.ConteggiAnnullamenti;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.FiltroAnnullamenti;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
