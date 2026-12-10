@@ -113,6 +113,9 @@ jobs:
       - name: Costruisci gli installer
         env:
           DESTINAZIONE: ${{ matrix.destinazione }}
+          # Nelle PR electron-builder salta la firma: quella ad hoc del Mac non usa segreti e serve
+          # anche qui, perché il controllo qui sotto verifichi l'app come nel rilascio.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           npm run prepara
           npx electron-builder "$DESTINAZIONE" --publish never
