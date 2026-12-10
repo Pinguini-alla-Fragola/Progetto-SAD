@@ -282,6 +282,8 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                 Arguments.of("solo spazi", "\"            \"", "obbligatoria"),
                 Arguments.of("11 caratteri", "\"Abcdefghi-1\"", "almeno 12 caratteri"),
                 Arguments.of("6 simboli fuori dal piano base (12 unità UTF-16)", "\"😀😀😀😀😀😀\"", "almeno 12 caratteri"),
+                Arguments.of("con il nome dell'account", "\"Utente-di-fiducia-26\"", "non deve contenere il tuo nome"),
+                Arguments.of("con il nome del servizio", "\"la-mia-picus-2026\"", "non deve contenere il tuo nome"),
                 Arguments.of("73 byte ASCII", "\"" + "a".repeat(73) + "\"", "72 byte"),
                 Arguments.of("37 caratteri da 2 byte (74 byte)", "\"" + "è".repeat(37) + "\"", "72 byte"),
                 Arguments.of("numero invece di testo", "123456789012345", "Inserisci la nuova password"),
