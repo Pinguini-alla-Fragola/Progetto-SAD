@@ -2,7 +2,7 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
-import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, messaggioRete, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
 import { LetturaRecente } from './lettura-recente.js';
@@ -406,7 +406,7 @@ class CatalogoBanco {
             return true;
         } catch (causa) {
             if (!lettura.attuale()) return true;
-            this.mostraEsito(messaggioCatalogo(causa, 'Connessione interrotta durante il caricamento del catalogo.'), {
+            this.mostraEsito(messaggioCatalogo(causa, messaggioRete('Riprova a caricare il catalogo.')), {
                 errore: true,
                 mostraLogin: causa?.stato === 401,
                 azioneRiprova: () => this.carica()

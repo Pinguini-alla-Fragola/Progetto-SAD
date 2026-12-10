@@ -5,6 +5,7 @@ import { ElencoPaginato } from './elenco-paginato.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { el as elemento } from './dom.js';
 import { ETICHETTE_STATO, STATI_CODA, STATI_RICHIESTA } from './stati-richiesta.js';
+import { messaggioErrore } from './esiti-form.js';
 
 export const etichette = Object.freeze({
     ...ETICHETTE_STATO,
@@ -43,7 +44,7 @@ export function pulsante(testo, azione, esito, conferma) {
             esito.classList.remove('picus-errore');
             await azione();
         } catch (causa) {
-            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica la pagina per verificare l’esito.';
+            esito.textContent = messaggioErrore(causa, { rete: 'Ricarica la pagina per verificare l’esito.' });
             esito.classList.add('picus-errore');
         } finally {
             nodo.disabled = false;
@@ -90,7 +91,7 @@ export function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
 }
 
 export function mostraErroreLista(box, causa, riprova) {
-    const messaggio = elemento('p', causa.stato ? causa.message : 'Connessione interrotta. Riprova a caricare l’elenco.', 'picus-errore');
+    const messaggio = elemento('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
     messaggio.setAttribute('role', 'alert');
     const retry = elemento('button', 'Riprova', 'btn btn-secondary btn-sm');
     retry.type = 'button';
