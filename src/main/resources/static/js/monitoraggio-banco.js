@@ -221,6 +221,285 @@ function periodoDellaPagina() {
     return periodo;
 }
 
+/** Numeri dei totali e dei conteggi quando il riepilogo del periodo non c'è ancora. */
+const TRATTINO = '—';
+
+/**
+ * Il quadro del monitoraggio nella dashboard del Banco: periodo scelto, riepilogo, elenco degli invii e pannello delle
+ * schede. Ogni lettura tiene un progressivo, così una risposta arrivata dopo un cambio di periodo non si mostra.
+ */
+class QuadroMonitoraggio {
+    #documento;
+    #radice;
+    #richiesto;
+    #creaPannello;
+    #pannello = null;
+    #anno;
+    #esito;
+    #trimestri;
+    #segmenti;
+    #promemoria;
+    #avvisoAnni;
+    #riprovaAnni;
+    #elenco;
+    #stato = {
+        trimestre: null, anni: [], ultimo: null, primo: null, leggendoAnni: false,
+        tipo: 'operatori', mancano: {}, riepilogo: 0, scheda: 0
+    };
+
+    constructor(documento, radice, { richiesto, creaPannello }) {
+        this.#documento = documento;
+        this.#radice = radice;
+        this.#richiesto = richiesto;
+        this.#creaPannello = creaPannello;
+        this.#anno = documento.getElementById('monitoraggio-anno');
+        this.#esito = documento.getElementById('monitoraggio-esito');
+        this.#segmenti = [...radice.querySelectorAll('.segmenti [data-tipo]')];
+        this.#trimestri = [...radice.querySelectorAll('.mon-trimestri [data-trimestre]')];
+        this.#promemoria = this.#nodo('[data-promemoria]');
+        this.#avvisoAnni = documento.getElementById('monitoraggio-anni-avviso');
+        this.#riprovaAnni = this.#avvisoAnni.querySelector('[data-anni-riprova]');
+        this.#elenco = this.#creaElenco();
+        this.#collega();
+    }
+
+    /** Se i periodi del server sono già arrivati: prima non si legge nessun trimestre. */
+    get pronto() {
+        return Boolean(this.#stato.ultimo);
+    }
+
+    #nodo(selettore) {
+        return this.#radice.querySelector(selettore);
+    }
+
+    #indirizzo(trimestre = this.#stato.trimestre) {
+        return `${TRIMESTRI}/${trimestre.anno}/${trimestre.numero}`;
+    }
+
+    #creaElenco() {
+        return new ElencoPaginato(this.#documento.getElementById('monitoraggio-invii'), {
+            leggi: async parametri => {
+                // Ogni riga resta del periodo e del tipo per cui è stata letta, anche se nel frattempo cambiano.
+                const { tipo, trimestre } = this.#stato;
+                parametri.set('tipo', tipo);
+                const pagina = await api(`${this.#indirizzo(trimestre)}/invii?${parametri}`);
+                return {
+                    ...pagina,
+                    righe: pagina.elementi.map(invio => rigaInvio(invio, tipo,
+                        (scelto, origine) => this.#apriScheda(scelto, { tipo, trimestre }, origine)))
+                };
+            },
+            cercaEtichetta: 'Cerca per nome',
+            segnaposto: 'Nome o codice struttura',
+            filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['inviate', 'Inviate'], ['mancanti', 'Da inviare']] }],
+            colonne: TIPI.operatori.colonne,
+            nomi: TIPI.operatori.nomi,
+            vuoto: TIPI.operatori.vuoto
+        });
+    }
+
+    #collega() {
+        this.#anno.addEventListener('change', () => {
+            const { trimestre, ultimo } = this.#stato;
+            if (!trimestre) return;
+            this.#vaiA(trimestreNellAnno(Number(this.#anno.value), trimestre.numero, ultimo));
+        });
+        for (const pulsante of this.#trimestri) {
+            pulsante.addEventListener('click', () => {
+                const numero = Number(pulsante.dataset.trimestre);
+                const { trimestre } = this.#stato;
+                if (!trimestre || pulsante.disabled || numero === trimestre.numero) return;
+                this.#vaiA({ anno: trimestre.anno, numero });
+            });
+        }
+        for (const segmento of this.#segmenti) segmento.addEventListener('click', () => this.#scegliTipo(segmento));
+        this.#promemoria.addEventListener('click',
+            () => apriPromemoria(this.#documento, this.#stato.tipo, this.#stato.trimestre));
+        this.#riprovaAnni.addEventListener('click', () => void this.caricaPeriodi());
+    }
+
+    #vaiA(trimestre) {
+        this.#stato.trimestre = trimestre;
+        void this.carica();
+    }
+
+    /** Operatori o OPT: cambiano colonne, testi dell'elenco e promemoria, e l'elenco riparte dalla prima pagina. */
+    #scegliTipo(segmento) {
+        const tipo = segmento.dataset.tipo;
+        if (this.#stato.tipo === tipo) return;
+        this.#stato.tipo = tipo;
+        for (const altro of this.#segmenti) altro.setAttribute('aria-pressed', String(altro === segmento));
+        Object.assign(this.#elenco, { nomi: TIPI[tipo].nomi, testoVuoto: TIPI[tipo].vuoto });
+        this.#elenco.colonne.replaceChildren(...TIPI[tipo].colonne.map(testo => el('span', testo)));
+        this.#mostraPromemoria();
+        if (this.#stato.trimestre) void this.#elenco.vaiA(0);
+    }
+
+    /** Anni nel menu e trimestri premibili per il trimestre mostrato: quelli non ancora conclusi restano spenti. */
+    #mostraPeriodo() {
+        const { ultimo, trimestre, anni } = this.#stato;
+        this.#anno.replaceChildren(...anniProposti([...anni, trimestre.anno], ultimo).map(valore => {
+            const voce = el('option', String(valore));
+            voce.value = String(valore);
+            return voce;
+        }));
+        this.#anno.value = String(trimestre.anno);
+        for (const pulsante of this.#trimestri) {
+            const numero = Number(pulsante.dataset.trimestre);
+            pulsante.disabled = !trimestreConcluso({ anno: trimestre.anno, numero }, ultimo);
+            pulsante.setAttribute('aria-pressed', String(numero === trimestre.numero));
+        }
+    }
+
+    /**
+     * I periodi del server: anni con schede, primo trimestre e ultimo concluso. Alla prima lettura riuscita si apre il
+     * trimestre chiesto, se si può scegliere, altrimenti l'ultimo concluso. Se la lettura non riesce lo dice un avviso
+     * con «Riprova», e si riprova anche riaprendo la sezione.
+     */
+    async caricaPeriodi() {
+        if (this.#stato.leggendoAnni) return;
+        this.#stato.leggendoAnni = true;
+        this.#riprovaAnni.disabled = true;
+        try {
+            const { anni, primo, ultimo } = await leggiPeriodi();
+            const primaLettura = !this.pronto;
+            Object.assign(this.#stato, { anni, primo, ultimo });
+            this.#avvisoAnni.hidden = true;
+            if (primaLettura) {
+                this.#vaiA(periodoAmmesso(this.#richiesto, ultimo, primo) ?? { anno: ultimo.anno, numero: ultimo.trimestre });
+            } else this.#mostraPeriodo();
+        } catch (causa) {
+            registraErrore('Anni del monitoraggio non disponibili', causa);
+            this.#avvisoAnni.hidden = false;
+        } finally {
+            this.#stato.leggendoAnni = false;
+            this.#riprovaAnni.disabled = false;
+        }
+    }
+
+    /** Totali, conteggi e promemoria: dal riepilogo del periodo, o trattini se il riepilogo non c'è. */
+    #mostraRiepilogo(riepilogo = null) {
+        this.#stato.mancano = {};
+        for (const gruppo of GRUPPI) {
+            const righe = righeTotali(riepilogo ?? {}, gruppo).map(riga => rigaTotali(riga, Boolean(riepilogo)));
+            this.#nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
+        }
+        this.#nodo('#monitoraggio-tipologie').replaceChildren(...(riepilogo ? vociTipologie(riepilogo.tipologie) : []));
+        for (const tipo of Object.keys(TIPI)) this.#mostraConteggio(tipo, riepilogo?.[tipo]);
+        const costo = this.#nodo('[data-kpi="costo"]');
+        if (!riepilogo) costo.replaceChildren(TRATTINO);
+        else {
+            const { ore, costo: euro } = riepilogo.complessive;
+            costo.replaceChildren(formattaNumero(ore), ' ', el('small', 'ore'), ` · ${formattaImporto(euro)} `, el('small', '€'));
+        }
+        this.#mostraPromemoria();
+    }
+
+    /** Schede ricevute e attese di operatori o OPT, nel numero in alto, nella barra e nel segmento. */
+    #mostraConteggio(tipo, conteggio) {
+        const { chiave, etichetta } = TIPI[tipo];
+        const segmento = this.#radice.querySelector(`.segmenti [data-tipo="${tipo}"]`);
+        const kpi = this.#nodo(`[data-kpi="${chiave}"]`);
+        const barra = this.#nodo(`[data-avanz="${chiave}"]`);
+        if (!conteggio) {
+            kpi.replaceChildren(TRATTINO);
+            barra.style.width = '0';
+            segmento.textContent = etichetta;
+            return;
+        }
+        const { ricevute, attese } = conteggio;
+        this.#stato.mancano[tipo] = Math.max(0, attese - ricevute);
+        kpi.replaceChildren(formattaNumero(ricevute), ' ', el('small', `di ${formattaNumero(attese)}`));
+        barra.style.width = attese ? `${Math.min(100, (ricevute / attese) * 100)}%` : '0';
+        segmento.textContent = `${etichetta} · ${formattaNumero(ricevute)} di ${formattaNumero(attese)}`;
+    }
+
+    /**
+     * Il promemoria dice quanti mancano tra operatori o OPT nel periodo mostrato. Si invia solo se manca qualcuno e se
+     * il riepilogo di quel periodo è arrivato.
+     */
+    #mostraPromemoria() {
+        const mancano = this.#stato.mancano[this.#stato.tipo];
+        const [uno, tanti] = TIPI[this.#stato.tipo].nomi;
+        this.#promemoria.disabled = !mancano;
+        this.#nodo('[data-promemoria-conta]').textContent = mancano === undefined ? '' : formattaNumero(mancano);
+        if (mancano === undefined) {
+            this.#promemoria.removeAttribute('aria-label');
+            return;
+        }
+        this.#promemoria.setAttribute('aria-label',
+            `Promemoria a chi manca: ${formattaNumero(mancano)} ${mancano === 1 ? uno : tanti}`);
+    }
+
+    /** Legge il riepilogo del periodo mostrato; se intanto è partita un'altra lettura, la risposta si scarta. */
+    async #leggiRiepilogo(opzioni) {
+        const richiesta = ++this.#stato.riepilogo;
+        try {
+            const riepilogo = await api(this.#indirizzo(), opzioni);
+            if (richiesta !== this.#stato.riepilogo) return;
+            this.#mostraRiepilogo(riepilogo);
+            mostraEsito(this.#esito, '');
+        } catch (causa) {
+            if (richiesta !== this.#stato.riepilogo) return;
+            mostraEsito(this.#esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
+        }
+    }
+
+    /**
+     * Rilegge il periodo mostrato senza svuotarlo: totali, conteggi e promemoria seguono le schede arrivate nel
+     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti.
+     */
+    async aggiorna() {
+        if (!this.#stato.trimestre) return;
+        const invii = this.#elenco.aggiorna()
+            .catch(causa => registraErrore('Invii del monitoraggio non aggiornati', causa));
+        await this.#leggiRiepilogo({ condividi: false });
+        await invii;
+    }
+
+    /**
+     * Mostra il periodo scelto da capo: appena cambia, nessun numero del precedente resta in pagina e il promemoria si
+     * spegne finché non arriva il riepilogo. Se la lettura non riesce restano i trattini.
+     */
+    async carica() {
+        const { trimestre } = this.#stato;
+        this.#mostraPeriodo();
+        this.#mostraRiepilogo();
+        this.#documento.getElementById('monitoraggio-titolo').textContent = nomeTrimestre(trimestre);
+        this.#nodo('[data-mon-mesi]').textContent = mesiTrimestre(trimestre);
+        this.#nodo('[data-scarica-totali]').href = `${this.#indirizzo()}/totali.xlsx`;
+        this.#nodo('[data-scarica-tutte]').href = `${this.#indirizzo()}/schede.zip`;
+        mostraEsito(this.#esito, 'Caricamento in corso…');
+        const invii = this.#elenco.vaiA(0);
+        await this.#leggiRiepilogo();
+        await invii;
+    }
+
+    /** Il pannello laterale di una scheda: stato e download subito, le voci appena arrivano dal server. */
+    async #apriScheda(invio, { tipo, trimestre }, origine) {
+        const richiesta = ++this.#stato.scheda;
+        const scheda = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}`;
+        const voci = el('div', null, 'scheda-xl');
+        voci.setAttribute('aria-live', 'polite');
+        voci.append(el('p', 'Caricamento in corso…', 'picus-meta'));
+        this.#pannello ??= this.#creaPannello();
+        this.#pannello.apri({
+            titolo: invio.nome, etichetta: `${TIPI[tipo].scheda} · ${nomeTrimestre(trimestre)}`, origine,
+            corpo: [chipScheda(invio), voci],
+            piede: [linkScarica(`${scheda}/excel`, null, { testo: 'Scarica Excel', classe: 'btn btn-primary' })]
+        });
+        try {
+            const letta = await api(scheda);
+            if (richiesta === this.#stato.scheda) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
+        } catch (causa) {
+            if (richiesta !== this.#stato.scheda) return;
+            const problema = el('p', messaggioErrore(causa), 'picus-errore');
+            problema.setAttribute('role', 'alert');
+            voci.replaceChildren(problema);
+        }
+    }
+}
+
 /**
  * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per
  * tipologia, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
@@ -242,247 +521,13 @@ export function initMonitoraggioBanco(documento = document, {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
     if (!radice || !sezione) return undefined;
-    const nodo = selettore => radice.querySelector(selettore);
-    const anno = documento.getElementById('monitoraggio-anno');
-    const esito = documento.getElementById('monitoraggio-esito');
-    let pannello = null;
-    const segmenti = [...radice.querySelectorAll('.segmenti [data-tipo]')];
-    const trimestri = [...radice.querySelectorAll('.mon-trimestri [data-trimestre]')];
-    const promemoria = nodo('[data-promemoria]');
-    const avvisoAnni = documento.getElementById('monitoraggio-anni-avviso');
-    const riprovaAnni = avvisoAnni.querySelector('[data-anni-riprova]');
     const richiesto = periodo === undefined ? periodoDellaPagina() : periodo;
-    const stato = {
-        trimestre: null, anni: [], ultimo: null, primo: null, leggendoAnni: false,
-        tipo: 'operatori', mancano: {}, mostrata: false, riepilogo: 0, scheda: 0
-    };
-    const indirizzo = (trimestre = stato.trimestre) => `${TRIMESTRI}/${trimestre.anno}/${trimestre.numero}`;
-
-    const elenco = new ElencoPaginato(documento.getElementById('monitoraggio-invii'), {
-        leggi: async parametri => {
-            // Ogni riga resta del periodo e del tipo per cui è stata letta, anche se nel frattempo cambiano.
-            const { tipo, trimestre } = stato;
-            parametri.set('tipo', tipo);
-            const pagina = await api(`${indirizzo(trimestre)}/invii?${parametri}`);
-            return {
-                ...pagina,
-                righe: pagina.elementi.map(invio => rigaInvio(invio, tipo,
-                    (scelto, origine) => apriScheda(scelto, { tipo, trimestre }, origine)))
-            };
-        },
-        cercaEtichetta: 'Cerca per nome',
-        segnaposto: 'Nome o codice struttura',
-        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['inviate', 'Inviate'], ['mancanti', 'Da inviare']] }],
-        colonne: TIPI.operatori.colonne,
-        nomi: TIPI.operatori.nomi,
-        vuoto: TIPI.operatori.vuoto
-    });
-
-    /** Anni nel menu e trimestri premibili per il trimestre mostrato: quelli non ancora conclusi restano spenti. */
-    function mostraPeriodo() {
-        const { ultimo } = stato;
-        anno.replaceChildren(...anniProposti([...stato.anni, stato.trimestre.anno], ultimo).map(valore => {
-            const voce = el('option', String(valore));
-            voce.value = String(valore);
-            return voce;
-        }));
-        anno.value = String(stato.trimestre.anno);
-        for (const pulsante of trimestri) {
-            const numero = Number(pulsante.dataset.trimestre);
-            pulsante.disabled = !trimestreConcluso({ anno: stato.trimestre.anno, numero }, ultimo);
-            pulsante.setAttribute('aria-pressed', String(numero === stato.trimestre.numero));
-        }
-    }
-
-    /**
-     * I periodi del server: anni con schede, primo trimestre e ultimo concluso. Alla prima lettura riuscita si apre il
-     * trimestre chiesto, se si può scegliere, altrimenti l'ultimo concluso. Se la lettura non riesce lo dice un avviso
-     * con «Riprova», e si riprova anche riaprendo la sezione.
-     */
-    async function caricaPeriodi() {
-        if (stato.leggendoAnni) return;
-        stato.leggendoAnni = true;
-        riprovaAnni.disabled = true;
-        try {
-            const { anni, primo, ultimo } = await leggiPeriodi();
-            const primaLettura = !stato.ultimo;
-            Object.assign(stato, { anni, primo, ultimo });
-            avvisoAnni.hidden = true;
-            if (primaLettura) {
-                stato.trimestre = periodoAmmesso(richiesto, ultimo, primo) ?? { anno: ultimo.anno, numero: ultimo.trimestre };
-                void carica();
-            } else mostraPeriodo();
-        } catch (causa) {
-            registraErrore('Anni del monitoraggio non disponibili', causa);
-            avvisoAnni.hidden = false;
-        } finally {
-            stato.leggendoAnni = false;
-            riprovaAnni.disabled = false;
-        }
-    }
-
-    /**
-     * Appena cambia il periodo nessun numero del precedente resta in pagina: totali e conteggi tornano trattini e il
-     * promemoria si spegne finché non arriva il riepilogo del periodo scelto. Se la lettura non riesce restano così.
-     */
-    function svuotaRiepilogo() {
-        stato.mancano = {};
-        for (const gruppo of GRUPPI) {
-            const righe = righeTotali({}, gruppo).map(riga => rigaTotali(riga, false));
-            nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
-        }
-        nodo('#monitoraggio-tipologie').replaceChildren();
-        for (const [tipo, { chiave, etichetta }] of Object.entries(TIPI)) {
-            nodo(`[data-kpi="${chiave}"]`).replaceChildren('—');
-            nodo(`[data-avanz="${chiave}"]`).style.width = '0';
-            radice.querySelector(`.segmenti [data-tipo="${tipo}"]`).textContent = etichetta;
-        }
-        nodo('[data-kpi="costo"]').replaceChildren('—');
-        mostraPromemoria();
-    }
-
-    function mostraRiepilogo(riepilogo) {
-        for (const gruppo of GRUPPI) {
-            const righe = righeTotali(riepilogo, gruppo).map(riga => rigaTotali(riga));
-            nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
-        }
-        nodo('#monitoraggio-tipologie').replaceChildren(...vociTipologie(riepilogo.tipologie));
-        for (const [tipo, { chiave, etichetta }] of Object.entries(TIPI)) {
-            const { ricevute, attese } = riepilogo[tipo];
-            stato.mancano[tipo] = Math.max(0, attese - ricevute);
-            nodo(`[data-kpi="${chiave}"]`)
-                .replaceChildren(formattaNumero(ricevute), ' ', el('small', `di ${formattaNumero(attese)}`));
-            nodo(`[data-avanz="${chiave}"]`).style.width = attese ? `${Math.min(100, (ricevute / attese) * 100)}%` : '0';
-            radice.querySelector(`.segmenti [data-tipo="${tipo}"]`).textContent =
-                `${etichetta} · ${formattaNumero(ricevute)} di ${formattaNumero(attese)}`;
-        }
-        const { ore, costo } = riepilogo.complessive;
-        nodo('[data-kpi="costo"]').replaceChildren(formattaNumero(ore), ' ', el('small', 'ore'),
-            ` · ${formattaImporto(costo)} `, el('small', '€'));
-        mostraPromemoria();
-    }
-
-    /**
-     * Il promemoria dice quanti mancano tra operatori o OPT nel periodo mostrato. Si invia solo se manca qualcuno e se
-     * il riepilogo di quel periodo è arrivato.
-     */
-    function mostraPromemoria() {
-        const mancano = stato.mancano[stato.tipo];
-        const [uno, tanti] = TIPI[stato.tipo].nomi;
-        promemoria.disabled = !mancano;
-        nodo('[data-promemoria-conta]').textContent = mancano === undefined ? '' : formattaNumero(mancano);
-        if (mancano === undefined) {
-            promemoria.removeAttribute('aria-label');
-            return;
-        }
-        promemoria.setAttribute('aria-label',
-            `Promemoria a chi manca: ${formattaNumero(mancano)} ${mancano === 1 ? uno : tanti}`);
-    }
-
-    /**
-     * Rilegge il periodo mostrato senza svuotarlo: totali, conteggi e promemoria seguono le schede arrivate nel
-     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti.
-     */
-    async function aggiorna() {
-        if (!stato.trimestre) return;
-        const richiesta = ++stato.riepilogo;
-        const invii = elenco.aggiorna().catch(causa => registraErrore('Invii del monitoraggio non aggiornati', causa));
-        try {
-            const riepilogo = await api(indirizzo(), { condividi: false });
-            if (richiesta !== stato.riepilogo) return;
-            mostraRiepilogo(riepilogo);
-            mostraEsito(esito, '');
-        } catch (causa) {
-            if (richiesta !== stato.riepilogo) return;
-            mostraEsito(esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
-        }
-        await invii;
-    }
-
-    async function carica() {
-        const richiesta = ++stato.riepilogo;
-        const { trimestre } = stato;
-        mostraPeriodo();
-        svuotaRiepilogo();
-        documento.getElementById('monitoraggio-titolo').textContent = nomeTrimestre(trimestre);
-        nodo('[data-mon-mesi]').textContent = mesiTrimestre(trimestre);
-        nodo('[data-scarica-totali]').href = `${indirizzo()}/totali.xlsx`;
-        nodo('[data-scarica-tutte]').href = `${indirizzo()}/schede.zip`;
-        mostraEsito(esito, 'Caricamento in corso…');
-        const invii = elenco.vaiA(0);
-        try {
-            const riepilogo = await api(indirizzo());
-            if (richiesta !== stato.riepilogo) return;
-            mostraRiepilogo(riepilogo);
-            mostraEsito(esito, '');
-        } catch (causa) {
-            if (richiesta !== stato.riepilogo) return;
-            mostraEsito(esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
-        }
-        await invii;
-    }
-
-    /** Il pannello laterale di una scheda: stato e download subito, le voci appena arrivano dal server. */
-    async function apriScheda(invio, { tipo, trimestre }, origine) {
-        const richiesta = ++stato.scheda;
-        const scheda = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}`;
-        const voci = el('div', null, 'scheda-xl');
-        voci.setAttribute('aria-live', 'polite');
-        voci.append(el('p', 'Caricamento in corso…', 'picus-meta'));
-        pannello ??= creaPannello();
-        pannello.apri({
-            titolo: invio.nome, etichetta: `${TIPI[tipo].scheda} · ${nomeTrimestre(trimestre)}`, origine,
-            corpo: [chipScheda(invio), voci],
-            piede: [linkScarica(`${scheda}/excel`, null, { testo: 'Scarica Excel', classe: 'btn btn-primary' })]
-        });
-        try {
-            const letta = await api(scheda);
-            if (richiesta === stato.scheda) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
-        } catch (causa) {
-            if (richiesta !== stato.scheda) return;
-            const problema = el('p', messaggioErrore(causa), 'picus-errore');
-            problema.setAttribute('role', 'alert');
-            voci.replaceChildren(problema);
-        }
-    }
-
-    anno.addEventListener('change', () => {
-        if (!stato.trimestre) return;
-        stato.trimestre = trimestreNellAnno(Number(anno.value), stato.trimestre.numero, stato.ultimo);
-        void carica();
-    });
-    for (const pulsante of trimestri) {
-        pulsante.addEventListener('click', () => {
-            const numero = Number(pulsante.dataset.trimestre);
-            if (!stato.trimestre || pulsante.disabled || numero === stato.trimestre.numero) return;
-            stato.trimestre = { anno: stato.trimestre.anno, numero };
-            void carica();
-        });
-    }
-    for (const segmento of segmenti) {
-        segmento.addEventListener('click', () => {
-            if (stato.tipo === segmento.dataset.tipo) return;
-            stato.tipo = segmento.dataset.tipo;
-            for (const altro of segmenti) altro.setAttribute('aria-pressed', String(altro === segmento));
-            Object.assign(elenco, { nomi: TIPI[stato.tipo].nomi, testoVuoto: TIPI[stato.tipo].vuoto });
-            elenco.colonne.replaceChildren(...TIPI[stato.tipo].colonne.map(testo => el('span', testo)));
-            mostraPromemoria();
-            if (stato.trimestre) void elenco.vaiA(0);
-        });
-    }
-    promemoria.addEventListener('click', () => apriPromemoria(documento, stato.tipo, stato.trimestre));
-    riprovaAnni.addEventListener('click', () => void caricaPeriodi());
-
+    const quadro = new QuadroMonitoraggio(documento, radice, { richiesto, creaPannello });
     // Il quadro si legge la prima volta che la sezione si vede, appena arrivano i periodi, e si rilegge a ogni
     // ritorno; i periodi si rileggono alle riaperture finché non arrivano.
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== sezione) return;
-        stato.mostrata = true;
-        if (!stato.ultimo) {
-            void caricaPeriodi();
-            return;
-        }
-        void aggiorna();
+        void (quadro.pronto ? quadro.aggiorna() : quadro.caricaPeriodi());
     }, { documento });
-    return { carica, aggiorna };
+    return { carica: () => quadro.carica(), aggiorna: () => quadro.aggiorna() };
 }
