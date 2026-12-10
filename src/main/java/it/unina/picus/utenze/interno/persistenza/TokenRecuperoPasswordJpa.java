@@ -14,7 +14,8 @@ public class TokenRecuperoPasswordJpa extends TokenMonousoJpa {
     protected TokenRecuperoPasswordJpa() {
     }
 
-    public TokenRecuperoPasswordJpa(UUID id, UUID accountId, String tokenHash, Instant scadenza, Instant creatoIl) {
-        super(id, accountId, tokenHash, scadenza, creatoIl);
+    public TokenRecuperoPasswordJpa(UUID id, UUID accountId, String tokenHash, Instant scadenza, Instant creatoIl,
+            long ordineEmissione) {
+        super(id, accountId, tokenHash, scadenza, creatoIl, ordineEmissione);
     }
 }

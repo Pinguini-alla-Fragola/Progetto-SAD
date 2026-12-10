@@ -31,4 +31,9 @@ public class InvioEmailLogAdapter implements InvioEmail {
     public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
         LOG.info("Link di reset generato in modalità simulata (trasporto=LOG, baseUrl={})", baseUrl);
     }
+
+    @Override
+    public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+        LOG.info("Avviso di sicurezza in modalità simulata (trasporto=LOG, avviso={})", avviso);
+    }
 }

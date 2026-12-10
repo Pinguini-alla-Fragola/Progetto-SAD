@@ -1,8 +1,8 @@
 package it.unina.picus.catalogo.web;
 
-import static it.unina.picus.shared.FormaRisorsa.numero;
-import static it.unina.picus.shared.GruppoOperazioni.CATALOGO;
-import static it.unina.picus.shared.OperazioneTracciata.comando;
+import static it.unina.picus.shared.operazioni.FormaRisorsa.numero;
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.CATALOGO;
+import static it.unina.picus.shared.operazioni.OperazioneTracciata.comando;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpMethod.PUT;
@@ -11,8 +11,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.shared.OperazioneTracciata;
-import it.unina.picus.shared.OperazioniTracciate;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
 /** Comandi del Catalogo annotati nel registro delle operazioni: misure del Banco e offerte delle OPT. */
 @Component

@@ -1,7 +1,7 @@
-package it.unina.picus.shared;
+package it.unina.picus.shared.operazioni;
 
-import static it.unina.picus.shared.GruppoOperazioni.ACCESSI;
-import static it.unina.picus.shared.OperazioneTracciata.comando;
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.ACCESSI;
+import static it.unina.picus.shared.operazioni.OperazioneTracciata.comando;
 
 import java.util.List;
 
@@ -9,7 +9,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 /**
- * Accesso e uscita, gestiti da {@link SecurityConfig} con il modulo e con le API JSON, e accesso con passkey, che apre
+ * Accesso e uscita, gestiti da {@code SecurityConfig} con il modulo e con le API JSON, e accesso con passkey, che apre
  * la sessione come il login con password.
  */
 @Component

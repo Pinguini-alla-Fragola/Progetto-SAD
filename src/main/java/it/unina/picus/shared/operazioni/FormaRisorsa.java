@@ -1,4 +1,4 @@
-package it.unina.picus.shared;
+package it.unina.picus.shared.operazioni;
 
 import java.util.Collection;
 import java.util.Set;

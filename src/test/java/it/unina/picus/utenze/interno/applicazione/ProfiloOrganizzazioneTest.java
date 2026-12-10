@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +27,7 @@ class ProfiloOrganizzazioneTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profili = mock(ProfiloOptRepository.class);
     private final ServizioAmministrazioneUtenze servizio = new ServizioAmministrazioneUtenze(
-            accounts, profili, null, null, null, null, null);
+            accounts, profili, null, null, null, Clock.systemUTC());
 
     private static AccountJpa opt(boolean attiva) {
         AccountJpa account = AccountJpa.inAttesaDiAttivazione("ente@picus.test", "Organizzazione demo", RuoloUtente.OPT);

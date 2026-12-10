@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 /** Unica riga di configurazione del monitoraggio, con le regole delle rettifiche delle schede delle OPT. */
 @Entity
 @Table(name = "monitoraggio_configurazione")
-public class ConfigurazioneMonitoraggioJpa extends FinestraRettificaJpa {
+class ConfigurazioneMonitoraggioJpa extends FinestraRettificaJpa {
 
     /** Identificativo dell'unica riga, imposto dal vincolo {@code check (id = 1)} di V24. */
     public static final short ID_UNICO = 1;

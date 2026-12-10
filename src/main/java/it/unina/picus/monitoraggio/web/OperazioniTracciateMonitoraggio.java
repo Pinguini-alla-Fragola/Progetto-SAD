@@ -1,9 +1,9 @@
 package it.unina.picus.monitoraggio.web;
 
-import static it.unina.picus.shared.FormaRisorsa.uuid;
-import static it.unina.picus.shared.GruppoOperazioni.IMPOSTAZIONI;
-import static it.unina.picus.shared.GruppoOperazioni.MONITORAGGIO;
-import static it.unina.picus.shared.OperazioneTracciata.comando;
+import static it.unina.picus.shared.operazioni.FormaRisorsa.uuid;
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.IMPOSTAZIONI;
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.MONITORAGGIO;
+import static it.unina.picus.shared.operazioni.OperazioneTracciata.comando;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpMethod.PUT;
 
@@ -11,8 +11,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.shared.OperazioneTracciata;
-import it.unina.picus.shared.OperazioniTracciate;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
 /**
  * Comandi del Monitoraggio annotati nel registro delle operazioni: invio e rettifica delle schede e regole sulle
