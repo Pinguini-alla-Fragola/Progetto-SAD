@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
 import { avviaPagina, disegna } from '../../main/resources/static/stato/stato.js';
 
 const RILEVAZIONE = '2026-12-05T08:00:00Z';

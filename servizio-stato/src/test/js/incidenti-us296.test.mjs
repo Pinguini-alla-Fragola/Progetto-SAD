@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
 
 const MODULO = new URL('../../main/resources/static/stato/stato.js', import.meta.url);
 const INDEX = new URL('../../main/resources/pagina-stato/index.html', import.meta.url);

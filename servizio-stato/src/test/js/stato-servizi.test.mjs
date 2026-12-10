@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
 import { avviaPagina, dataOra, disegna, finestra, rilevazioneScaduta } from '../../main/resources/static/stato/stato.js';
 
 const ADESSO = Date.parse('2026-12-05T08:05:00Z');
