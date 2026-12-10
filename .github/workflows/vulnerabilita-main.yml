@@ -86,8 +86,9 @@ jobs:
           sarif_file: osv/maven.sarif
           category: osv-maven
 
-  # Le immagini da analizzare: le due costruite dal repository e quelle esterne dei file Compose,
-  # lette da `docker compose config` così da seguire i digest aggiornati con Dependabot.
+  # Le immagini da analizzare, lette da `docker compose config` con tutti i profili: i servizi con `build`
+  # (webapp, servizio di stato, oscuramento dal sorgente fissato a commit) si costruiscono come in esercizio,
+  # quelle esterne seguono i digest aggiornati con Dependabot.
   # Le password sono fittizie: servono solo a interpolare i file.
   elenco-immagini:
     name: Elenco delle immagini
@@ -110,12 +111,15 @@ jobs:
         run: |
           file=()
           for f in docker-compose*.yml; do file+=(-f "$f"); done
-          esterne="$(docker compose "${file[@]}" config --format json \
-            | jq -c '[.services[] | select(.build == null) | .image] | unique
-                     | map({nome: (split("@")[0] | gsub("[/:]"; "-")), immagine: .})')"
-          costruite='[{"nome":"picus","dockerfile":"Dockerfile"},{"nome":"servizio-stato","dockerfile":"servizio-stato/Dockerfile"}]'
-          matrice="$(jq -cn --argjson a "$costruite" --argjson b "$esterne" '$a + $b')"
-          echo "$matrice" | jq -r '.[] | "- \(.nome): \(.immagine // .dockerfile)"' >> "$GITHUB_STEP_SUMMARY"
+          matrice="$(docker compose "${file[@]}" --profile '*' config --format json \
+            | jq -c '[.services | to_entries[] | select(.value.build != null) | {nome: .key, servizio: .key}]
+                     + ([.services[] | select(.build == null) | .image] | unique
+                        | map({nome: (split("@")[0] | gsub("[/:]"; "-")), immagine: .}))')"
+          if [[ "$(jq '[.[] | select(.servizio == "picus-oscuramento")] | length' <<< "$matrice")" != 1 ]]; then
+            echo "::error::picus-oscuramento non è fra i servizi costruiti: controlla i profili dei file Compose."
+            exit 1
+          fi
+          echo "$matrice" | jq -r '.[] | "- \(.nome): \(.immagine // "build Compose")"' >> "$GITHUB_STEP_SUMMARY"
           echo "matrice=$matrice" >> "$GITHUB_OUTPUT"
 
   immagini:
@@ -137,15 +141,21 @@ jobs:
           persist-credentials: false
 
       # Nessun push: l'immagine resta sul runner e viene salvata come archivio per l'analisi.
+      # I servizi con `build` passano da Compose, con lo stesso contesto e gli stessi argomenti dell'esercizio.
       - name: Prepara l'immagine
         shell: bash
         env:
-          DOCKERFILE: ${{ matrix.dockerfile }}
+          SERVIZIO: ${{ matrix.servizio }}
           IMMAGINE: ${{ matrix.immagine }}
+          PICUS_DB_PASSWORD: solo-per-config
+          PICUS_DEMO_PASSWORD: solo-per-config
         run: |
           mkdir -p osv
-          if [[ -n "$DOCKERFILE" ]]; then
-            docker build --file "$DOCKERFILE" --tag analisi:locale .
+          if [[ -n "$SERVIZIO" ]]; then
+            file=()
+            for f in docker-compose*.yml; do file+=(-f "$f"); done
+            docker compose --project-name analisi "${file[@]}" --profile '*' build "$SERVIZIO"
+            docker tag "analisi-$SERVIZIO" analisi:locale
           else
             docker pull "$IMMAGINE"
             docker tag "$IMMAGINE" analisi:locale

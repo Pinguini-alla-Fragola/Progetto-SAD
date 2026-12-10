@@ -180,12 +180,14 @@ controlli sulle PR non vedono: un advisory pubblicato dopo il merge su una
 libreria o un'immagine già presenti in `main`. Parte ogni lunedì mattina, a
 ogni push su `main` che cambia i `pom.xml`, i `Dockerfile` o i file Compose,
 e a mano da Actions. Genera gli SBOM completi dei due progetti Maven con lo
-stesso plugin CycloneDX, costruisce le immagini di PICUS e del servizio di
-stato senza pubblicarle, scarica le immagini esterne dei file Compose
-(PostgreSQL e Mailpit, lette da `docker compose config`) e le analizza con la
-stessa immagine di OSV-Scanner. I risultati diventano alert in **Security →
-Code scanning**, una categoria `osv-maven` e una `osv-immagine-<nome>` per
-immagine; un alert si chiude da solo alla prima esecuzione che non trova più
+stesso plugin CycloneDX. Legge i servizi da `docker compose config` con tutti
+i profili: costruisce senza pubblicarle, con `docker compose build`, le
+immagini dei servizi con `build` (`picus-webapp`, `picus-stato` e
+`picus-oscuramento` dal sorgente fissato a commit), scarica le immagini
+esterne (PostgreSQL e Mailpit) e le analizza con la stessa immagine di
+OSV-Scanner. I risultati diventano alert in **Security → Code scanning**, una
+categoria `osv-maven` e una `osv-immagine-<nome>` per immagine (per i servizi
+costruiti il nome è quello del servizio); un alert si chiude da solo alla prima esecuzione che non trova più
 la vulnerabilità. Il workflow non apre PR e non è un controllo da rendere
 obbligatorio. I code owner rivedono gli alert aperti ogni lunedì, dopo
 l'esecuzione programmata: aggiornano la dipendenza o il digest con un commit
