@@ -135,4 +135,14 @@ public interface ArchivioAvvisi {
      * @return avvisi dell'account, al massimo {@value #MASSIMO_ELENCO}
      */
     List<AvvisoOperativo> elencoPer(UUID destinatarioId);
+
+    /**
+     * Le notifiche di richiesta di disponibilità dei contatti indicati, in ordine di registrazione: completano
+     * {@link #elencoPer(UUID)} con i contatti ancora in attesa la cui notifica è rimasta fuori dal tetto.
+     *
+     * @param destinatarioId account destinatario
+     * @param contattoIds contatti cercati
+     * @return una notifica per ciascun contatto dell'account che ne ha una
+     */
+    List<AvvisoOperativo> richiesteDisponibilita(UUID destinatarioId, Collection<UUID> contattoIds);
 }

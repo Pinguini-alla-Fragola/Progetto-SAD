@@ -228,6 +228,21 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
         return List.copyOf(recenti);
     }
 
+    @Override
+    public List<AvvisoOperativo> richiesteDisponibilita(UUID destinatarioId, Collection<UUID> contattoIds) {
+        if (contattoIds.isEmpty()) {
+            return List.of();
+        }
+        return entityManager.createQuery("""
+                select a from AvvisoOperativoJpa a
+                 where a.destinatarioId = :account and a.tipo = :tipo and a.contattoId in :contatti
+                 order by a.registratoIl, a.id
+                """, AvvisoOperativoJpa.class).setParameter("account", destinatarioId)
+                .setParameter("tipo", TipoAvviso.RICHIESTA_DISPONIBILITA.name())
+                .setParameter("contatti", Set.copyOf(contattoIds))
+                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();
+    }
+
     // Centro notifiche (ArchivioNotifiche)
 
     @Override

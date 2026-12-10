@@ -83,8 +83,9 @@ public interface AvvisiOperativiApi {
     void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId);
 
     /**
-     * Elenca gli avvisi del solo account autenticato, in ordine di registrazione e al massimo i 500 più recenti. Gli
-     * annullamenti non ci sono: hanno il loro elenco paginato.
+     * Elenca gli avvisi del solo account autenticato, in ordine di registrazione e al massimo i 500 più recenti, più le
+     * richieste di disponibilità ancora in attesa di risposta rimaste fuori dal tetto: sono le più vecchie e vengono
+     * prima. Gli annullamenti non ci sono: hanno il loro elenco paginato.
      * @param attore identità verificata del destinatario
      * @return avvisi di disponibilità, ritiro e risposta tardiva, senza dati della pratica
      */

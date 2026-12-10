@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -156,10 +158,29 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
         return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Solo un elenco arrivato al tetto può aver lasciato fuori una richiesta di disponibilità: in quel caso si
+     * chiedono al modulo del contatto quelli ancora in attesa di risposta e si aggiungono in testa le loro notifiche
+     * mancanti, più vecchie di tutte quelle elencate.</p>
+     */
     @Override
     public List<AvvisoOperativo> elencoAvvisiOperativi(IdentitaAutenticata attore) {
         ControlloAccesso.richiedi(attore != null && attore.accountId() != null && attore.ruolo() != null,
                 "Identità verificata obbligatoria");
-        return archivio.elencoPer(attore.accountId());
+        List<AvvisoOperativo> recenti = archivio.elencoPer(attore.accountId());
+        if (recenti.size() < ArchivioAvvisi.MASSIMO_ELENCO) {
+            return recenti;
+        }
+        Set<UUID> mancanti = new HashSet<>(destinatari.contattiInAttesa(attore.accountId()));
+        recenti.stream().filter(avviso -> avviso.tipo() == TipoAvviso.RICHIESTA_DISPONIBILITA)
+                .map(AvvisoOperativo::contattoId).forEach(mancanti::remove);
+        if (mancanti.isEmpty()) {
+            return recenti;
+        }
+        List<AvvisoOperativo> elenco = new ArrayList<>(archivio.richiesteDisponibilita(attore.accountId(), mancanti));
+        elenco.addAll(recenti);
+        return List.copyOf(elenco);
     }
 }

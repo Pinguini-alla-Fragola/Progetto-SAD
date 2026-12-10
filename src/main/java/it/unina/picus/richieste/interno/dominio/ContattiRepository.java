@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Porta di persistenza dei contatti di disponibilità. */
@@ -53,6 +54,15 @@ public interface ContattiRepository {
     List<ContattoDisponibilita> storico(UUID richiestaId);
     /** Verifica i contatti ancora in attesa, sotto il lock della pratica. */
     boolean inAttesa(UUID richiestaId);
+
+    /**
+     * Contatti indirizzati all'erogatore che aspettano ancora la sua risposta.
+     *
+     * @param erogatoreId account destinatario
+     * @return identificativi dei contatti in attesa
+     */
+    Set<UUID> inAttesaPer(UUID erogatoreId);
+
     /** Registra un tentativo e rende visibile la riga nella transazione chiamante. */
     ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante);
