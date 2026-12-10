@@ -27,6 +27,11 @@ import org.springframework.test.context.support.AbstractTestExecutionListener;
  * Spring in più, e registra in modo affidabile anche le email spedite dagli esecutori in secondo piano.
  * {@link Azzeramento}, registrato in {@code META-INF/spring.factories}, la riporta allo stato di partenza prima e
  * dopo ogni test, come Spring fa con i mock: un guasto o una posta non simulata non passano al test successivo.</p>
+ *
+ * <p>Le consegne partono anche dagli esecutori in secondo piano, che possono essere ancora a metà di un invio
+ * quando il test finisce. Ogni azzeramento apre una nuova <em>epoca</em>: un invio registra le proprie email solo
+ * se l'epoca in cui è iniziato è ancora quella corrente, quindi una consegna iniziata prima dell'azzeramento non
+ * entra mai negli elenchi del test successivo.</p>
  */
 public class PostaDiProva implements InvioEmail {
 
@@ -82,6 +87,8 @@ public class PostaDiProva implements InvioEmail {
     private volatile boolean guastoTotale;
     private volatile boolean simulata = true;
     private volatile Comportamento comportamento = NESSUNO;
+    /** Cresce a ogni azzeramento; si legge e si cambia solo dentro i blocchi sincronizzati. */
+    private long epoca;
 
     @Override
     public void inviaLinkAttivazione(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
@@ -95,7 +102,9 @@ public class PostaDiProva implements InvioEmail {
 
     @Override
     public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
-        avvisi.add(new Avviso(emailDestinatario, avviso));
+        synchronized (this) {
+            avvisi.add(new Avviso(emailDestinatario, avviso));
+        }
     }
 
     @Override
@@ -104,28 +113,36 @@ public class PostaDiProva implements InvioEmail {
     }
 
     private void invia(Email email) {
-        registra(tentate, email);
+        long inizio = epocaCorrente();
+        registra(tentate, email, inizio);
         try {
             comportamento.prima(email);
             if (guastoTotale || guasti.contains(email.destinatario())) {
                 throw new IllegalStateException("Server di posta non disponibile (prova)");
             }
         } catch (RuntimeException e) {
-            registra(rifiutate, email);
+            registra(rifiutate, email, inizio);
             throw e;
         } catch (Exception e) {
-            registra(rifiutate, email);
+            registra(rifiutate, email, inizio);
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }
             throw new IllegalStateException(e);
         }
-        registra(consegnate, email);
+        registra(consegnate, email, inizio);
     }
 
-    private synchronized void registra(List<Email> elenco, Email email) {
-        elenco.add(email);
-        notifyAll();
+    private synchronized long epocaCorrente() {
+        return epoca;
+    }
+
+    /** Registra l'email solo se l'invio è iniziato dopo l'ultimo azzeramento. */
+    private synchronized void registra(List<Email> elenco, Email email, long epocaDellInvio) {
+        if (epocaDellInvio == epoca) {
+            elenco.add(email);
+            notifyAll();
+        }
     }
 
     // comportamento
@@ -162,7 +179,7 @@ public class PostaDiProva implements InvioEmail {
     }
 
     /** Dimentica le email registrate finora, senza cambiare il comportamento. */
-    public void dimenticaEmail() {
+    public synchronized void dimenticaEmail() {
         tentate.clear();
         consegnate.clear();
         rifiutate.clear();
@@ -170,7 +187,9 @@ public class PostaDiProva implements InvioEmail {
     }
 
     /** Dimentica le email e torna al comportamento di partenza: simulata, senza guasti né azioni. */
-    public void azzera() {
+    public synchronized void azzera() {
+        // Nuova epoca: gli invii ancora in corso, iniziati nel test precedente, non registreranno più nulla.
+        epoca++;
         comportamento = NESSUNO;
         simulata = true;
         accettaTutte();
