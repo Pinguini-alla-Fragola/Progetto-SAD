@@ -1,4 +1,7 @@
-/* PICUS · Scrivania. Si carica dopo gli altri fogli e usa solo i token di picus.css.
+/* PICUS · Scrivania. Ordine dei fogli in ogni pagina: base (picus.css), componenti (integrazione-ui, anteprime-ui,
+   mappa-erogatori), scrivania, poi i fogli della singola pagina (monitoraggio, calendario, pratica, aiuto), che la
+   completano e possono ridefinirne qualche regola. Usa solo i token di picus.css; le regole di picus.css che la
+   scrivania ridefinisce stanno solo qui.
    1 base e comandi · 2 struttura delle aree · 3 testata e menu dell'account · 4 elenchi e stati · 5 moduli · 6 sezioni
    7 pagine singole */
 
