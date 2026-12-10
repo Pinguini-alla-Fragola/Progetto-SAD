@@ -6,13 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { ElencoComunicazioni } from '../../main/resources/static/js/elenco-comunicazioni.js';
-
-function sostituisciGlobale(t, nome, valore) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-    Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
-}
 
 /** Comunicazione inviata dal Banco, con dati sintetici. */
 const comunicazione = numero => ({
@@ -53,11 +48,11 @@ test('chi passa a un’altra riga durante la rilettura automatica resta su quell
     const collegamento = indice => elenco.voci.children[indice].querySelector('a');
 
     collegamento(0).focus();
-    let rilascia;
-    server.trattieni = new Promise(resolve => { rilascia = resolve; });
+    const { risposta, consegna } = rispostaInSospeso();
+    server.trattieni = risposta;
     const lettura = elenco.aggiorna({ automatica: true });
     collegamento(1).focus();
-    rilascia();
+    consegna();
     await lettura;
     assert.equal(document.activeElement, collegamento(1), 'il fuoco resta sulla seconda comunicazione');
 });
