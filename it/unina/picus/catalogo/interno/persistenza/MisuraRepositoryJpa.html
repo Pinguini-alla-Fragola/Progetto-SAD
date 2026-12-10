@@ -97,8 +97,14 @@ implements <a href="../dominio/MisuraRepository.html" title="interface in it.uni
 <div class="block">Adattatore JPA/PostgreSQL della porta <a href="../dominio/MisuraRepository.html" title="interface in it.unina.picus.catalogo.interno.dominio"><code>MisuraRepository</code></a>.
 
 <p>Applica il pattern GoF <em>Adapter</em> per tradurre le operazioni del dominio su
-<a href="MisuraJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza"><code>MisuraJpa</code></a> mantenendo lock pessimistici in aggiornamento e segnalando le violazioni
-di unicità del database tramite risultato vuoto.</p></div>
+<a href="MisuraJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza"><code>MisuraJpa</code></a> mantenendo lock pessimistici in aggiornamento e segnalando un codice già usato
+tramite risultato vuoto.</p>
+
+<p>Un codice già usato è un esito previsto, non un guasto: la creazione lo lascia all'indice univoco con
+<code>on conflict do nothing</code> e la modifica lo controlla prima di scrivere, così PostgreSQL e Hibernate non
+registrano nei log errori di violazione per un conflitto gestito (#211). Un conflitto su un altro vincolo,
+come la chiave primaria, non diventa un codice duplicato: interrompe la creazione con un errore. La
+violazione resta intercettata per due modifiche concorrenti verso lo stesso codice.</p></div>
 </div>
 </section>
 <section class="summary">

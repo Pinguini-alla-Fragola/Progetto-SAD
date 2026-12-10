@@ -541,13 +541,19 @@ esito precedente.</div>
 <div class="block">Salva tema e aspetto insieme, con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima,
 intera.</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean)" class="member-name-link">Aggiornamento(String, String, String, Boolean, Boolean)</a> - Constructor for record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a></dt>
+<dt><a href="it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean)" class="member-name-link">Aggiornamento(String, String, String, Boolean, Boolean, Boolean)</a> - Constructor for record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Aggiornamento</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" class="member-name-link">aggiornaMisura(IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean)</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioGestioneCatalogo</a></dt>
 <dd>
 <div class="block">Aggiorna i dati o lo stato di attivazione di una misura mantenendone l'identificativo storico.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean,java.lang.Boolean)" class="member-name-link">aggiornaMisura(IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean, Boolean)</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioGestioneCatalogo</a></dt>
+<dd>
+<div class="block">Come <a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)"><code>ServizioGestioneCatalogo.aggiornaMisura(IdentitaAutenticata, long, DatiMisura, boolean)</code></a>, ma senza riportare indietro uno
+stato di attivazione che un'altra sessione ha cambiato dopo la lettura del client (#487): il confronto avviene
+sotto il lock della misura.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/CatalogoController.html#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.MisuraJson.Aggiornamento)" class="member-name-link">aggiornaMisura(IdentitaAutenticata, long, MisuraJson.Aggiornamento)</a> - Method in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/CatalogoController.html" title="class in it.unina.picus.catalogo.web">CatalogoController</a></dt>
 <dd>
@@ -1388,6 +1394,8 @@ un dato da correggere ma una vista da ricaricare, quindi la risposta è un confl
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/MisuraJson.html#ATTIVA" class="member-name-link">ATTIVA</a> - Static variable in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.html" title="class in it.unina.picus.catalogo.web">MisuraJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/MisuraJson.html#ATTIVA_LETTA" class="member-name-link">ATTIVA_LETTA</a> - Static variable in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.html" title="class in it.unina.picus.catalogo.web">MisuraJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html#attivaAccount(java.lang.String,java.lang.String)" class="member-name-link">attivaAccount(String, String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a></dt>
 <dd>
 <div class="block">Consuma il token monouso in modo atomico (ordine lock: prima account, poi token),
@@ -1396,6 +1404,10 @@ e attiva l'account.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#attivaConPassword(java.lang.String)" class="member-name-link">attivaConPassword(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html#attivaLetta()" class="member-name-link">attivaLetta()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/MisuraJson.Aggiornamento.html#param-attivaLetta"><code>attivaLetta</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/ModelloEmailLink.html#attivazione(java.lang.String,java.lang.String,java.lang.String,java.time.Duration)" class="member-name-link">attivazione(String, String, String, Duration)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ModelloEmailLink.html" title="class in it.unina.picus.shared">ModelloEmailLink</a></dt>
 <dd>
 <div class="block">Email con il link per attivare l'account appena creato dal Banco e scegliere la password.</div>
@@ -2125,6 +2137,8 @@ consultare la richiesta.</div>
 <dd>
 <div class="block">Restituisce una vista immutabile degli errori per campo.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html#campi()" class="member-name-link">campi()</a> - Method in exception class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/DatiComunicazioneNonValidiException.html#campi()" class="member-name-link">campi()</a> - Method in exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/DatiComunicazioneNonValidiException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DatiComunicazioneNonValidiException</a></dt>
 <dd>
 <div class="block">Restituisce i campi da correggere.</div>
@@ -4472,7 +4486,7 @@ primo livello: PICUS non prevede l'uso da frame di altre origini (WebAuthn Level
 </dd>
 <dt><a href="it/unina/picus/shared/Testo.html#contieneCaratteriDiControllo(java.lang.String,it.unina.picus.shared.Testo.Impaginazione)" class="member-name-link">contieneCaratteriDiControllo(String, Testo.Impaginazione)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/Testo.html" title="class in it.unina.picus.shared">Testo</a></dt>
 <dd>
-<div class="block">Cerca nel testo un carattere di controllo che il campo non ammette.</div>
+<div class="block">Cerca nel testo un carattere di controllo che il campo non ammette, o un surrogato spaiato.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/FormatiIdentificativi.html#contieneIdentificativi(java.lang.String)" class="member-name-link">contieneIdentificativi(String)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/FormatiIdentificativi.html" title="class in it.unina.picus.richieste.interno.dominio">FormatiIdentificativi</a></dt>
 <dd>&nbsp;</dd>
@@ -7499,6 +7513,8 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Creates an instance of a <code>ErroreApi</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#erroreDellaRichiesta(java.lang.Exception,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">erroreDellaRichiesta(Exception, HttpServletRequest)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/EmailAccountController.EmailCambiataJson.html#erroreInvio()" class="member-name-link">erroreInvio()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/EmailAccountController.EmailCambiataJson.html" title="class in it.unina.picus.utenze.web">EmailAccountController.EmailCambiataJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/EmailAccountController.EmailCambiataJson.html#param-erroreInvio"><code>erroreInvio</code></a> record component.</div>
@@ -7577,6 +7593,14 @@ messaggio di un corpo illeggibile e il campo da correggere.</div>
 del parser.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/web/ErroriRichieste.html#%3Cinit%3E()" class="member-name-link">ErroriRichieste()</a> - Constructor for class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/ErroriRichieste.html" title="class in it.unina.picus.richieste.web">ErroriRichieste</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html" class="type-name-link" title="class in it.unina.picus.shared">ErroriRichiesteApi</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
+<dd>
+<div class="block">Risponde nel formato comune <a href="it/unina/picus/shared/ErroreApi.html" title="class in it.unina.picus.shared"><code>ErroreApi</code></a> anche agli errori che Spring rileva prima del controller o al posto
+suo (#209): tipo di contenuto non supportato, metodo non ammesso, indirizzo inesistente, parametro obbligatorio
+mancante e lo stato scelto da un controller con <code>ResponseStatusException</code>.</div>
+</dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#%3Cinit%3E()" class="member-name-link">ErroriRichiesteApi()</a> - Constructor for class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ErroriUtenze.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ErroriUtenze</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
@@ -11641,6 +11665,8 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/AccordoJson.html#MESSAGGIO_MODALITA" class="member-name-link">MESSAGGIO_MODALITA</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ErroriComunicazioni.html#MESSAGGIO_NOME_TROPPO_LUNGO" class="member-name-link">MESSAGGIO_NOME_TROPPO_LUNGO</a> - Static variable in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ErroriComunicazioni.html" title="class in it.unina.picus.comunicazioni.web">ErroriComunicazioni</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ProfiloOptController.html#MESSAGGIO_NON_DISPONIBILE" class="member-name-link">MESSAGGIO_NON_DISPONIBILE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ProfiloOptController.html" title="class in it.unina.picus.utenze.web">ProfiloOptController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/EmailDigitata.html#MESSAGGIO_NON_VALIDA" class="member-name-link">MESSAGGIO_NON_VALIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></dt>
@@ -11709,6 +11735,8 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/shared/OperazioneTracciata.html#param-metodo"><code>metodo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#METODO_NON_AMMESSO" class="member-name-link">METODO_NON_AMMESSO</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/ConsultazioneSchede.html#mie(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,it.unina.picus.shared.Paginazione)" class="member-name-link">mie(IdentitaAutenticata, Integer, Paginazione)</a> - Method in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/ConsultazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneSchede</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/SchedeController.html#mie(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">mie(IdentitaAutenticata, String, String, String)</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/SchedeController.html" title="class in it.unina.picus.monitoraggio.web">SchedeController</a></dt>
@@ -12278,6 +12306,10 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html#param-nomeFile"><code>nomeFile</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/EsportazioneSchede.html#nomeFile(java.lang.String,java.lang.String)" class="member-name-link">nomeFile(String, String)</a> - Static method in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/EsportazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">EsportazioneSchede</a></dt>
+<dd>
+<div class="block">Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/api/AvvisiAnnullamentoApi.RichiestaAnnullata.html#nomeMisura()" class="member-name-link">nomeMisura()</a> - Method in record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/api/AvvisiAnnullamentoApi.RichiestaAnnullata.html#param-nomeMisura"><code>nomeMisura</code></a> record component.</div>
@@ -12452,6 +12484,8 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <dd>
 <div class="block">Il server di posta ha rifiutato l'email o non ha risposto.</div>
 </dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#NON_RIUSCITA" class="member-name-link">NON_RIUSCITA</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/web/CriteriRegistro.html#NON_RIUSCITE" class="member-name-link">NON_RIUSCITE</a> - Static variable in class it.unina.picus.registro.web.<a href="it/unina/picus/registro/web/CriteriRegistro.html" title="class in it.unina.picus.registro.web">CriteriRegistro</a></dt>
 <dd>
 <div class="block">Valore del filtro sull'esito che raccoglie tutte le operazioni non riuscite.</div>
@@ -12468,9 +12502,13 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <dd>
 <div class="block">La passkey non esiste o non appartiene all'account.</div>
 </dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#NON_TROVATA" class="member-name-link">NON_TROVATA</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#NON_TROVATA" class="member-name-link">NON_TROVATA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/interno/dominio/EsitoOperazione.html#NON_VALIDA" class="member-name-link">NON_VALIDA</a> - Enum constant in enum class it.unina.picus.registro.interno.dominio.<a href="it/unina/picus/registro/interno/dominio/EsitoOperazione.html" title="enum class in it.unina.picus.registro.interno.dominio">EsitoOperazione</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#NON_VALIDA" class="member-name-link">NON_VALIDA</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/AttivazioneController.EsitoVerifica.html#NON_VALIDO" class="member-name-link">NON_VALIDO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AttivazioneController.EsitoVerifica.html" title="class in it.unina.picus.utenze.web">AttivazioneController.EsitoVerifica</a></dt>
 <dd>&nbsp;</dd>
@@ -12687,10 +12725,6 @@ bordi, descrizione vuota come assente.</div>
 <dt><a href="it/unina/picus/catalogo/interno/dominio/MisuraDiCatalogo.html#nuova(it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" class="member-name-link">nuova(CatalogoApi.DatiMisura)</a> - Static method in record class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a></dt>
 <dd>
 <div class="block">Crea una nuova misura attiva a partire dai dati forniti, validandoli e normalizzandoli.</div>
-</dd>
-<dt><a href="it/unina/picus/catalogo/interno/persistenza/MisuraJpa.html#nuova(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" class="member-name-link">nuova(MisuraDiCatalogo)</a> - Static method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/MisuraJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">MisuraJpa</a></dt>
-<dd>
-<div class="block">Crea una nuova entità JPA pronta per la persistenza a partire dal modello di dominio.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/web/ContattiViewController.html#nuova(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">nuova(IdentitaAutenticata, Model)</a> - Method in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/ContattiViewController.html" title="class in it.unina.picus.richieste.web">ContattiViewController</a></dt>
 <dd>
@@ -13131,6 +13165,15 @@ operatori e sblocco delle impostazioni.</div>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.OreTipologia.html#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore,long,java.math.BigDecimal,java.math.BigDecimal)" class="member-name-link">OreTipologia(TipologiaOperatore, long, BigDecimal, BigDecimal)</a> - Constructor for record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.OreTipologia.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.OreTipologia</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>OreTipologia</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/FotoProfiloOpt.html#orienta(java.awt.image.BufferedImage,int)" class="member-name-link">orienta(BufferedImage, int)</a> - Static method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/FotoProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">FotoProfiloOpt</a></dt>
+<dd>
+<div class="block">Ruota o specchia il quadrato come chiede l'orientamento EXIF.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/FotoProfiloOpt.html#orientamentoExif(byte%5B%5D)" class="member-name-link">orientamentoExif(byte[])</a> - Static method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/FotoProfiloOpt.html" title="class in it.unina.picus.utenze.interno.dominio">FotoProfiloOpt</a></dt>
+<dd>
+<div class="block">Orientamento EXIF di un JPEG: il tag 0x0112 della prima directory del segmento APP1 «Exif», prima dei dati
+dell'immagine.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/TransizioneRichiestaJpa.html#origine()" class="member-name-link">origine()</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/TransizioneRichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">TransizioneRichiestaJpa</a></dt>
 <dd>
@@ -17491,6 +17534,10 @@ l'elenco degli account solo a quelli, per esempio i destinatari di un comune.</d
 <dd>
 <div class="block">Stato dell'avviso email che segnala a un destinatario l'arrivo di una comunicazione del Banco (#261).</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ErroriCatalogo.html#statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)" class="member-name-link">statoCambiato(StatoMisuraCambiatoException)</a> - Method in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ErroriCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo</a></dt>
+<dd>
+<div class="block">Gestisce lo stato di attivazione cambiato da un'altra sessione dopo la lettura (<code>409 Conflict</code>).</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/StatoConfermata.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">StatoConfermata</a> - Record Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
 <dd>
 <div class="block">Accordo confermato dal Banco: resta ammesso solo l'annullamento.</div>
@@ -17515,6 +17562,13 @@ l'elenco degli account solo a quelli, per esempio i destinatari di un comune.</d
 <dd>
 <div class="block">Creates an instance of a <code>StatoInProgrammazione</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html" class="type-name-link" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a> - Exception Class in <a href="it/unina/picus/catalogo/interno/dominio/package-summary.html">it.unina.picus.catalogo.interno.dominio</a></dt>
+<dd>
+<div class="block">Segnala che un'altra sessione ha attivato o disattivato la misura dopo la lettura del client, e che la modifica
+riporterebbe indietro quello stato senza che chi salva lo sappia.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html#%3Cinit%3E(boolean)" class="member-name-link">StatoMisuraCambiatoException(boolean)</a> - Constructor for exception class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ErroriMonitoraggio.html#statoNonConsentito(java.lang.IllegalStateException)" class="member-name-link">statoNonConsentito(IllegalStateException)</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ErroriMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#statoPratica()" class="member-name-link">statoPratica()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
@@ -18079,6 +18133,8 @@ e <a href="it/unina/picus/shared/RicercaTestuale.html#PAROLE_MASSIME">10</a> par
 <dd>
 <div class="block">Converte il nome del tipo di destinatari.</div>
 </dd>
+<dt><a href="it/unina/picus/shared/ErroriRichiesteApi.html#TIPO_NON_SUPPORTATO" class="member-name-link">TIPO_NON_SUPPORTATO</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ErroriRichiesteApi.html" title="class in it.unina.picus.shared">ErroriRichiesteApi</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/TipoAllegato.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a> - Enum Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
 <dd>
 <div class="block">I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice.</div>
@@ -19780,6 +19836,10 @@ inviato la scheda e chi no, e i download in Excel dei totali e di tutte le sched
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/RegoleRettificaSchedeRepository.html#unica()" class="member-name-link">unica()</a> - Method in interface it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/RegoleRettificaSchedeRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">RegoleRettificaSchedeRepository</a></dt>
 <dd>
 <div class="block">Returns la riga unica delle regole.</div>
+</dd>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/EsportazioneSchede.html#unico(java.lang.String,java.lang.String,java.util.Set)" class="member-name-link">unico(String, String, Set)</a> - Static method in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/EsportazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">EsportazioneSchede</a></dt>
+<dd>
+<div class="block">Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/Destinatari.html#uomini()" class="member-name-link">uomini()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/Destinatari.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Destinatari</a></dt>
 <dd>

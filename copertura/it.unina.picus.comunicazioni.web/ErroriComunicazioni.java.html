@@ -3,6 +3,7 @@
 import java.util.Map;
 
 import org.apache.tomcat.util.http.fileupload.impl.FileCountLimitExceededException;
+import org.apache.tomcat.util.http.fileupload.impl.SizeLimitExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,47 +24,66 @@ import it.unina.picus.shared.ErroreApi;
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class,
         AvvisiEmailComunicazioniController.class, SollecitoLetturaController.class})
-<span class="fc" id="L26">class ErroriComunicazioni {</span>
+<span class="fc" id="L27">class ErroriComunicazioni {</span>
 
     private static final String CONTROLLA_CAMPI = &quot;Controlla i campi della comunicazione&quot;;
+    static final String MESSAGGIO_NOME_TROPPO_LUNGO = &quot;Il nome di un allegato è troppo lungo&quot;;
 
     @ExceptionHandler(DatiComunicazioneNonValidiException.class)
     public ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiComunicazioneNonValidiException ex) {
-<span class="fc" id="L32">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());</span>
+<span class="fc" id="L34">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());</span>
     }
 
     /**
      * Il server ferma la richiesta mentre arriva, prima delle regole, se supera uno dei limiti del modulo. Le parti
-     * sono al massimo una per i campi più una per file: troppe parti vogliono dire troppi file. Ogni altro limite
-     * superato riguarda la dimensione dei file.
+     * sono al massimo una per i campi più una per file: troppe parti vogliono dire troppi file. L'intestazione di una
+     * parte contiene il nome del file: un limite di pochi KB superato lì riguarda il nome (#490), che con
+     * {@code server.tomcat.max-part-header-size} entra sempre se rispetta il limite dell'applicazione. Ogni altro
+     * limite superato riguarda la dimensione dei file.
      */
     @ExceptionHandler(MultipartException.class)
     public ResponseEntity&lt;ErroreApi&gt; moduloTroppoGrande(MultipartException ex) {
-<span class="nc bnc" id="L42" title="All 2 branches missed.">        String messaggio = causataDa(ex, FileCountLimitExceededException.class)</span>
-<span class="nc" id="L43">                ? RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI</span>
-<span class="nc" id="L44">                : RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;</span>
-<span class="nc" id="L45">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,</span>
-<span class="nc" id="L46">                Map.of(CampoComunicazione.ALLEGATI, messaggio));</span>
+        String messaggio;
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (causataDa(ex, FileCountLimitExceededException.class)) {</span>
+<span class="fc" id="L48">            messaggio = RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        } else if (intestazioneTroppoLunga(ex)) {</span>
+<span class="fc" id="L50">            messaggio = MESSAGGIO_NOME_TROPPO_LUNGO;</span>
+        } else {
+<span class="fc" id="L52">            messaggio = RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;</span>
+        }
+<span class="fc" id="L54">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,</span>
+<span class="fc" id="L55">                Map.of(CampoComunicazione.ALLEGATI, messaggio));</span>
     }
 
     /** Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì. */
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity&lt;ErroreApi&gt; parteMancante() {
-<span class="nc" id="L52">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;);</span>
+<span class="nc" id="L61">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;);</span>
     }
 
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
     public ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
-<span class="fc" id="L57">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Comunicazione o allegato non trovati&quot;);</span>
+<span class="fc" id="L66">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Comunicazione o allegato non trovati&quot;);</span>
+    }
+
+    /** Il limite della richiesta intera è di decine di MB: uno sotto la dimensione di un file è quello dell'intestazione. */
+    private static boolean intestazioneTroppoLunga(Throwable errore) {
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (causa instanceof SizeLimitExceededException limite</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                    &amp;&amp; limite.getPermittedSize() &lt; RegolaAllegati.DIMENSIONE_MASSIMA_BYTE) {</span>
+<span class="fc" id="L74">                return true;</span>
+            }
+        }
+<span class="fc" id="L77">        return false;</span>
     }
 
     private static boolean causataDa(Throwable errore, Class&lt;? extends Throwable&gt; tipo) {
-<span class="nc bnc" id="L61" title="All 2 branches missed.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
-<span class="nc bnc" id="L62" title="All 2 branches missed.">            if (tipo.isInstance(causa)) {</span>
-<span class="nc" id="L63">                return true;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            if (tipo.isInstance(causa)) {</span>
+<span class="fc" id="L83">                return true;</span>
             }
         }
-<span class="nc" id="L66">        return false;</span>
+<span class="fc" id="L86">        return false;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

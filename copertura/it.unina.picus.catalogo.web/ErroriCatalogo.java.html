@@ -3,6 +3,7 @@
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
 import it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
+import it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException;
 import it.unina.picus.shared.ErroreApi;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * senza esporre valori ricevuti dal client o dettagli interni.
  */
 @RestControllerAdvice(basePackages = &quot;it.unina.picus.catalogo.web&quot;)
-<span class="fc" id="L17">class ErroriCatalogo {</span>
+<span class="fc" id="L18">class ErroriCatalogo {</span>
 
     /**
      * Gestisce il conflitto di unicità sul codice misura ({@code 409 Conflict}).
@@ -24,7 +25,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
      */
     @ExceptionHandler(CodiceMisuraDuplicatoException.class)
     public ResponseEntity&lt;ErroreApi&gt; codiceDuplicato(CodiceMisuraDuplicatoException ex) {
-<span class="fc" id="L27">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Esiste già una misura con questo codice&quot;, ex.campi());</span>
+<span class="fc" id="L28">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Esiste già una misura con questo codice&quot;, ex.campi());</span>
+    }
+
+    /**
+     * Gestisce lo stato di attivazione cambiato da un'altra sessione dopo la lettura ({@code 409 Conflict}).
+     *
+     * @param ex eccezione con lo stato salvato
+     * @return risposta HTTP 409 con indicazione sul campo {@code attiva}
+     */
+    @ExceptionHandler(StatoMisuraCambiatoException.class)
+    public ResponseEntity&lt;ErroreApi&gt; statoCambiato(StatoMisuraCambiatoException ex) {
+<span class="fc" id="L39">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage(), ex.campi());</span>
     }
 
     /**
@@ -35,7 +47,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
      */
     @ExceptionHandler(DatiMisuraNonValidiException.class)
     public ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiMisuraNonValidiException ex) {
-<span class="fc" id="L38">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della misura&quot;, ex.campi());</span>
+<span class="fc" id="L50">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della misura&quot;, ex.campi());</span>
     }
 
     /**
@@ -45,7 +57,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
      */
     @ExceptionHandler(MisuraNonTrovataException.class)
     public ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
-<span class="fc" id="L48">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Misura non trovata&quot;);</span>
+<span class="fc" id="L60">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Misura non trovata&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

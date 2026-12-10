@@ -57,8 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#MESSAGGIO_NOME_TROPPO_LUNGO" tabindex="0">MESSAGGIO_NOME_TROPPO_LUNGO</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">ErroriComunicazioni()</a></li>
@@ -95,6 +101,21 @@ Il JSON illeggibile, i campi del tipo sbagliato e i parametri del tipo sbagliato
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_NOME_TROPPO_LUNGO" class="member-name-link">MESSAGGIO_NOME_TROPPO_LUNGO</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -147,6 +168,30 @@ Il JSON illeggibile, i campi del tipo sbagliato e i parametri del tipo sbagliato
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="MESSAGGIO_NOME_TROPPO_LUNGO">
+<h3>MESSAGGIO_NOME_TROPPO_LUNGO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_NOME_TROPPO_LUNGO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.comunicazioni.web.ErroriComunicazioni.MESSAGGIO_NOME_TROPPO_LUNGO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -184,8 +229,10 @@ Il JSON illeggibile, i campi del tipo sbagliato e i parametri del tipo sbagliato
 <div class="member-signature"><span class="annotations">@ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">moduloTroppoGrande</span><wbr><span class="parameters">(org.springframework.web.multipart.MultipartException&nbsp;ex)</span></div>
 <div class="block">Il server ferma la richiesta mentre arriva, prima delle regole, se supera uno dei limiti del modulo. Le parti
-sono al massimo una per i campi più una per file: troppe parti vogliono dire troppi file. Ogni altro limite
-superato riguarda la dimensione dei file.</div>
+sono al massimo una per i campi più una per file: troppe parti vogliono dire troppi file. L'intestazione di una
+parte contiene il nome del file: un limite di pochi KB superato lì riguarda il nome (#490), che con
+<code>server.tomcat.max-part-header-size</code> entra sempre se rispetta il limite dell'applicazione. Ogni altro
+limite superato riguarda la dimensione dei file.</div>
 </div>
 </section>
 </li>

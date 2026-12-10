@@ -69,6 +69,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#scheda(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">scheda(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#tutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" tabindex="0">tutte(IdentitaAutenticata, Trimestre)</a></li>
 <li><a href="#totali(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" tabindex="0">totali(IdentitaAutenticata, Trimestre)</a></li>
+<li><a href="#nomeFile(java.lang.String,java.lang.String)" tabindex="0">nomeFile(String, String)</a></li>
+<li><a href="#unico(java.lang.String,java.lang.String,java.util.Set)" tabindex="0">unico(String, String, Set)</a></li>
 </ol>
 </li>
 </ol>
@@ -114,24 +116,37 @@ l'anagrafica registrata all'invio; quella dell'OPT il nome e il codice della str
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="FileScaricabile.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">FileScaricabile</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scheda(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">scheda</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;schedaId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nomeFile(java.lang.String,java.lang.String)" class="member-name-link">nomeFile</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;finale)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="FileScaricabile.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">FileScaricabile</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totali(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">totali</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scheda(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">scheda</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;schedaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="FileScaricabile.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">FileScaricabile</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">tutte</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totali(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">totali</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="FileScaricabile.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">FileScaricabile</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">tutte</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#unico(java.lang.String,java.lang.String,java.util.Set)" class="member-name-link">unico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cartella,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;usati)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti.</div>
+</div>
 </div>
 </div>
 </div>
@@ -222,6 +237,36 @@ l'anagrafica registrata all'invio; quella dell'OPT il nome e il codice della str
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nomeFile(java.lang.String,java.lang.String)">
+<h3>nomeFile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">nomeFile</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;finale)</span></div>
+<div class="block">Nome leggibile su ogni sistema: senza separatori di cartella né caratteri che Windows rifiuta. Il testo si
+taglia a 80 caratteri Unicode, non unità UTF-16, così non spezza una lettera fuori dal piano base come 𐐀, e
+quanto basta perché il nome intero, con il finale, resti entro i 255 byte che Linux e macOS ammettono.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>testo</code> - testo da cui ricavare il nome</dd>
+<dd><code>finale</code> - estensione, preceduta dall'eventuale numero della copia, per esempio <code>" (2).xlsx"</code></dd>
+<dt>Returns:</dt>
+<dd>il nome del file, finale compreso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="unico(java.lang.String,java.lang.String,java.util.Set)">
+<h3>unico</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">unico</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cartella,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;usati)</span></div>
+<div class="block">Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti.</div>
 </div>
 </section>
 </li>

@@ -124,6 +124,9 @@ public class CatalogoController {
      * Per la sola disattivazione usare
      * {@code POST /api/catalogo/misure/{id}/disattivazione}.&lt;/p&gt;
      *
+     * &lt;p&gt;Con il facoltativo {@code attivaLetta}, lo stato letto prima della modifica, il server risponde
+     * {@code 409 Conflict} se un'altra sessione ha cambiato lo stato e la modifica lo riporterebbe indietro.&lt;/p&gt;
+     *
      * @param attore identità verificata del Banco di coordinamento
      * @param id identificativo stabile della misura da aggiornare
      * @param corpo proprietà JSON aggiornate della misura
@@ -132,7 +135,7 @@ public class CatalogoController {
     @PutMapping(value = &quot;/misure/{id}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public Misura aggiornaMisura(
             IdentitaAutenticata attore, @PathVariable long id, @RequestBody MisuraJson.Aggiornamento corpo) {
-<span class="fc" id="L135">        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva());</span>
+<span class="fc" id="L138">        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva(), corpo.attivaLetta());</span>
     }
 
     /**
@@ -149,7 +152,7 @@ public class CatalogoController {
             IdentitaAutenticata attore,
             @PathVariable long id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L152">        return gestione.disattivaMisura(attore, id);</span>
+<span class="fc" id="L155">        return gestione.disattivaMisura(attore, id);</span>
     }
 
     /**
@@ -159,7 +162,7 @@ public class CatalogoController {
      */
     @GetMapping(&quot;/comuni&quot;)
     public List&lt;Comune&gt; elencoComuni() {
-<span class="fc" id="L162">        return catalogo.elencoComuni();</span>
+<span class="fc" id="L165">        return catalogo.elencoComuni();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

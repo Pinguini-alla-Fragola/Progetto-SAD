@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoMisure(IdentitaAutenticata)</a></li>
 <li><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" tabindex="0">creaMisura(IdentitaAutenticata, CatalogoApi.DatiMisura)</a></li>
 <li><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" tabindex="0">aggiornaMisura(IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean)</a></li>
+<li><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean,java.lang.Boolean)" tabindex="0">aggiornaMisura(IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean, Boolean)</a></li>
 <li><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">disattivaMisura(IdentitaAutenticata, long)</a></li>
 </ol>
 </li>
@@ -134,20 +135,31 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 <div class="block">Aggiorna i dati o lo stato di attivazione di una misura mantenendone l'identificativo storico.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" class="member-name-link">creaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean,java.lang.Boolean)" class="member-name-link">aggiornaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId,
+ <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati,
+ boolean&nbsp;attiva,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;attivaLetta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Crea una nuova misura attiva dopo aver verificato permessi, validità e unicità del codice.</div>
+<div class="block">Come <a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)"><code>aggiornaMisura(IdentitaAutenticata, long, DatiMisura, boolean)</code></a>, ma senza riportare indietro uno
+stato di attivazione che un'altra sessione ha cambiato dopo la lettura del client (#487): il confronto avviene
+sotto il lock della misura.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">disattivaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" class="member-name-link">creaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Crea una nuova misura attiva dopo aver verificato permessi, validità e unicità del codice.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">disattivaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Disattiva una misura mantenendo dati e identificativo nello storico.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoMisure</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoMisure</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca per il Banco tutte le misure del catalogo, comprese quelle disattivate.</div>
 </div>
 </div>
@@ -250,6 +262,38 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 <dd><code><a href="../dominio/MisuraNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonTrovataException</a></code> - se la misura è inesistente</dd>
 <dd><code><a href="../dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a></code> - se i dati sono invalidi</dd>
 <dd><code><a href="../dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a></code> - se il codice entra in conflitto con un'altra misura</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean,java.lang.Boolean)">
+<h3>aggiornaMisura</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">aggiornaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId,
+ <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati,
+ boolean&nbsp;attiva,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;attivaLetta)</span></div>
+<div class="block">Come <a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)"><code>aggiornaMisura(IdentitaAutenticata, long, DatiMisura, boolean)</code></a>, ma senza riportare indietro uno
+stato di attivazione che un'altra sessione ha cambiato dopo la lettura del client (#487): il confronto avviene
+sotto il lock della misura.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>misuraId</code> - identificativo della misura esistente</dd>
+<dd><code>dati</code> - nuovi dati della misura</dd>
+<dd><code>attiva</code> - nuovo stato di attivazione</dd>
+<dd><code>attivaLetta</code> - stato di attivazione che il client aveva letto; <code>null</code> se non lo indica</dd>
+<dt>Returns:</dt>
+<dd>misura aggiornata con il medesimo identificativo</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
+<dd><code><a href="../dominio/MisuraNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonTrovataException</a></code> - se la misura è inesistente</dd>
+<dd><code><a href="../dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a></code> - se i dati sono invalidi</dd>
+<dd><code><a href="../dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a></code> - se il codice entra in conflitto con un'altra misura</dd>
+<dd><code><a href="../dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a></code> - se lo stato salvato non è più quello letto e la modifica lo cambierebbe</dd>
 </dl>
 </div>
 </section>

@@ -13,8 +13,8 @@ import jakarta.persistence.Table;
 /**
  * Entità JPA associata alla tabella {@code catalogo_misure}.
  *
- * &lt;p&gt;Espone esclusivamente fabbriche e metodi di aggiornamento controllati a livello di package,
- * preservando l'identificativo stabile assegnato alla prima persistenza.&lt;/p&gt;
+ * &lt;p&gt;Le nuove misure si inseriscono con una query nativa (vedi {@link MisuraRepositoryJpa}); l'entità espone solo
+ * l'aggiornamento controllato a livello di package, che preserva l'identificativo stabile.&lt;/p&gt;
  */
 @Entity
 @Table(name = &quot;catalogo_misure&quot;)
@@ -33,36 +33,18 @@ public class MisuraJpa {
 <span class="fc" id="L33">    protected MisuraJpa() {</span>
 <span class="fc" id="L34">    }</span>
 
-<span class="fc" id="L36">    private MisuraJpa(MisuraDiCatalogo misura) {</span>
-<span class="fc" id="L37">        aggiornaCampi(misura);</span>
-<span class="fc" id="L38">    }</span>
-
-    /**
-     * Crea una nuova entità JPA pronta per la persistenza a partire dal modello di dominio.
-     *
-     * @param misura misura di dominio appena creata
-     * @return nuova entità JPA con identificativo ancora gestito dal database
-     */
-    static MisuraJpa nuova(MisuraDiCatalogo misura) {
-<span class="fc" id="L47">        return new MisuraJpa(misura);</span>
-    }
-
     /**
      * Applica i nuovi attributi dal dominio senza alterare l'identificativo persistito.
      *
      * @param misura stato di dominio aggiornato della misura
      */
     void aggiorna(MisuraDiCatalogo misura) {
-<span class="fc" id="L56">        aggiornaCampi(misura);</span>
-<span class="fc" id="L57">    }</span>
-
-    private void aggiornaCampi(MisuraDiCatalogo misura) {
-<span class="fc" id="L60">        this.codice = misura.codice();</span>
-<span class="fc" id="L61">        this.nome = misura.nome();</span>
-<span class="fc" id="L62">        this.descrizione = misura.descrizione();</span>
-<span class="fc" id="L63">        this.attiva = misura.attiva();</span>
-<span class="fc" id="L64">        this.erogabileADistanza = misura.erogabileADistanza();</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L42">        this.codice = misura.codice();</span>
+<span class="fc" id="L43">        this.nome = misura.nome();</span>
+<span class="fc" id="L44">        this.descrizione = misura.descrizione();</span>
+<span class="fc" id="L45">        this.attiva = misura.attiva();</span>
+<span class="fc" id="L46">        this.erogabileADistanza = misura.erogabileADistanza();</span>
+<span class="fc" id="L47">    }</span>
 
     /**
      * Proietta l'entità persistita nel DTO pubblico del modulo Catalogo.
@@ -70,7 +52,7 @@ public class MisuraJpa {
      * @return DTO immutabile della misura
      */
     Misura aDto() {
-<span class="fc" id="L73">        return new Misura(id, new DatiMisura(codice, nome, descrizione, erogabileADistanza), attiva);</span>
+<span class="fc" id="L55">        return new Misura(id, new DatiMisura(codice, nome, descrizione, erogabileADistanza), attiva);</span>
     }
 
     /**
@@ -79,7 +61,7 @@ public class MisuraJpa {
      * @return entità di dominio ricostruita con il proprio identificativo stabile
      */
     MisuraDiCatalogo aDominio() {
-<span class="fc" id="L82">        return MisuraDiCatalogo.ricostruita(id, codice, nome, descrizione, erogabileADistanza, attiva);</span>
+<span class="fc" id="L64">        return MisuraDiCatalogo.ricostruita(id, codice, nome, descrizione, erogabileADistanza, attiva);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

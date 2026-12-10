@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#codiceDuplicato(it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException)" tabindex="0">codiceDuplicato(CodiceMisuraDuplicatoException)</a></li>
+<li><a href="#statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)" tabindex="0">statoCambiato(StatoMisuraCambiatoException)</a></li>
 <li><a href="#datiNonValidi(it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException)" tabindex="0">datiNonValidi(DatiMisuraNonValidiException)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
 </ol>
@@ -132,6 +133,11 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Gestisce l'assenza della misura richiesta (<code>404 Not Found</code>).</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)" class="member-name-link">statoCambiato</a><wbr>(<a href="../interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Gestisce lo stato di attivazione cambiato da un'altra sessione dopo la lettura (<code>409 Conflict</code>).</div>
+</div>
 </div>
 </div>
 </div>
@@ -177,6 +183,22 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <dd><code>ex</code> - eccezione di codice duplicato</dd>
 <dt>Returns:</dt>
 <dd>risposta HTTP 409 con indicazione sul campo <code>codice</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)">
+<h3>statoCambiato</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">statoCambiato</span><wbr><span class="parameters">(<a href="../interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a>&nbsp;ex)</span></div>
+<div class="block">Gestisce lo stato di attivazione cambiato da un'altra sessione dopo la lettura (<code>409 Conflict</code>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ex</code> - eccezione con lo stato salvato</dd>
+<dt>Returns:</dt>
+<dd>risposta HTTP 409 con indicazione sul campo <code>attiva</code></dd>
 </dl>
 </div>
 </section>

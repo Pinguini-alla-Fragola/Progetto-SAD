@@ -72,6 +72,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#normalizza(byte%5B%5D)" tabindex="0">normalizza(byte[])</a></li>
+<li><a href="#orienta(java.awt.image.BufferedImage,int)" tabindex="0">orienta(BufferedImage, int)</a></li>
+<li><a href="#orientamentoExif(byte%5B%5D)" tabindex="0">orientamentoExif(byte[])</a></li>
 </ol>
 </li>
 </ol>
@@ -91,7 +93,8 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Foto profilo di un'OPT. Il file caricato non si salva mai così com'è: si decodifica, si ritaglia al centro in un
 quadrato e si codifica di nuovo in piccolo. Così si scartano i metadati (posizione GPS compresa) e qualsiasi
-contenuto estraneo all'immagine, e la mappa scarica pochi kilobyte per icona.</div>
+contenuto estraneo all'immagine, e la mappa scarica pochi kilobyte per icona. Prima di scartarlo si applica
+l'orientamento EXIF di un JPEG, come fanno browser e telefoni: la foto resta dritta come la si vede (#492).</div>
 </div>
 </section>
 <section class="summary">
@@ -165,6 +168,18 @@ contenuto estraneo all'immagine, e la mappa scarica pochi kilobyte per icona.</d
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#normalizza(byte%5B%5D)" class="member-name-link">normalizza</a><wbr>(byte[]&nbsp;contenuto)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Controlla il file e lo trasforma nella foto da salvare.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#orienta(java.awt.image.BufferedImage,int)" class="member-name-link">orienta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a>&nbsp;quadrato,
+ int&nbsp;orientamento)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Ruota o specchia il quadrato come chiede l'orientamento EXIF.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#orientamentoExif(byte%5B%5D)" class="member-name-link">orientamentoExif</a><wbr>(byte[]&nbsp;jpeg)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Orientamento EXIF di un JPEG: il tag 0x0112 della prima directory del segmento APP1 «Exif», prima dei dati
+dell'immagine.</div>
 </div>
 </div>
 </div>
@@ -289,6 +304,39 @@ contenuto estraneo all'immagine, e la mappa scarica pochi kilobyte per icona.</d
 <dd>foto quadrata di <a href="#LATO">192</a> pixel per lato</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a></code> - se il file manca, è troppo grande o non è un'immagine PNG o JPEG integra</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="orienta(java.awt.image.BufferedImage,int)">
+<h3>orienta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a></span>&nbsp;<span class="element-name">orienta</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a>&nbsp;quadrato,
+ int&nbsp;orientamento)</span></div>
+<div class="block">Ruota o specchia il quadrato come chiede l'orientamento EXIF.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>quadrato</code> - immagine quadrata</dd>
+<dd><code>orientamento</code> - valore EXIF da 1 a 8; 1, come ogni valore sconosciuto, la lascia com'è</dd>
+<dt>Returns:</dt>
+<dd>il quadrato orientato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="orientamentoExif(byte[])">
+<h3>orientamentoExif</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">orientamentoExif</span><wbr><span class="parameters">(byte[]&nbsp;jpeg)</span></div>
+<div class="block">Orientamento EXIF di un JPEG: il tag 0x0112 della prima directory del segmento APP1 «Exif», prima dei dati
+dell'immagine.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>jpeg</code> - file JPEG</dd>
+<dt>Returns:</dt>
+<dd>il valore da 1 a 8, oppure 1 se manca o non si legge</dd>
 </dl>
 </div>
 </section>

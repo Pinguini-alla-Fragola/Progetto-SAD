@@ -320,7 +320,10 @@ Il campo facoltativo <code>erogabileADistanza</code> assume il valore <code>fals
 Con <code>attiva</code> a <code>false</code> la sostituzione disattiva la misura.
 Impostare <code>attiva</code> a <code>true</code> riattiva una misura disattivata.
 Per la sola disattivazione usare
-<code>POST /api/catalogo/misure/{id}/disattivazione</code>.</p></div>
+<code>POST /api/catalogo/misure/{id}/disattivazione</code>.</p>
+
+<p>Con il facoltativo <code>attivaLetta</code>, lo stato letto prima della modifica, il server risponde
+<code>409 Conflict</code> se un'altra sessione ha cambiato lo stato e la modifica lo riporterebbe indietro.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>

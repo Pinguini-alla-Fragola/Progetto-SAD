@@ -6,33 +6,41 @@
  * &lt;p&gt;Il carattere nullo e gli altri caratteri di controllo non servono in un campo di testo e il database non li
  * accetta: chi valida un campo li rifiuta qui, così da indicare il campo da correggere invece di far fallire il
  * salvataggio. I testi lunghi, come una descrizione o il corpo di un messaggio, ammettono a capo e tabulazioni.
+ *
+ * &lt;p&gt;Lo stesso vale per un surrogato UTF-16 senza la sua metà, come U+D800 da solo: non è un carattere e
+ * PostgreSQL lo salverebbe come {@code ?}, diverso da quanto confermato (#207). Le coppie complete, come quelle
+ * delle emoji, restano ammesse.
  */
 public final class Testo {
 
     /** Dice se un campo ammette i caratteri che servono a impaginare il testo: a capo e tabulazioni. */
-<span class="fc" id="L13">    public enum Impaginazione {</span>
+<span class="fc" id="L17">    public enum Impaginazione {</span>
         /** Nessun carattere di controllo: nomi, codici, oggetti, filtri di ricerca. */
-<span class="fc" id="L15">        VIETATA,</span>
+<span class="fc" id="L19">        VIETATA,</span>
         /** Ammessi solo {@code \n}, {@code \r} e {@code \t}: descrizioni e testi lunghi. */
-<span class="fc" id="L17">        AMMESSA</span>
+<span class="fc" id="L21">        AMMESSA</span>
     }
 
     private Testo() {
     }
 
     /**
-     * Cerca nel testo un carattere di controllo che il campo non ammette.
+     * Cerca nel testo un carattere di controllo che il campo non ammette, o un surrogato spaiato.
      *
      * @param testo testo da controllare; {@code null} non contiene nulla
      * @param impaginazione se a capo e tabulazioni sono ammessi
-     * @return {@code true} se il testo contiene almeno un carattere di controllo non ammesso
+     * @return {@code true} se il testo contiene almeno un carattere di controllo non ammesso o un surrogato spaiato
      */
     public static boolean contieneCaratteriDiControllo(String testo, Impaginazione impaginazione) {
-<span class="fc bfc" id="L31" title="All 4 branches covered.">        return testo != null &amp;&amp; testo.chars().anyMatch(carattere -&gt; nonAmmesso(carattere, impaginazione));</span>
+<span class="fc bfc" id="L35" title="All 4 branches covered.">        return testo != null &amp;&amp; testo.codePoints().anyMatch(carattere -&gt; nonAmmesso(carattere, impaginazione));</span>
     }
 
     private static boolean nonAmmesso(int carattere, Impaginazione impaginazione) {
-<span class="fc bfc" id="L35" title="All 10 branches covered.">        return Character.isISOControl(carattere)</span>
+        // codePoints() unisce le coppie complete: un surrogato che resta da solo è spaiato.
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (Character.getType(carattere) == Character.SURROGATE) {</span>
+<span class="fc" id="L41">            return true;</span>
+        }
+<span class="fc bfc" id="L43" title="All 10 branches covered.">        return Character.isISOControl(carattere)</span>
                 &amp;&amp; !(impaginazione == Impaginazione.AMMESSA
                         &amp;&amp; (carattere == '\n' || carattere == '\r' || carattere == '\t'));
     }

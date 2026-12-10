@@ -2,27 +2,34 @@
 
 import it.unina.picus.shared.Errori;
 
-/** Controlla oggetto, testo e genere: l'oggetto è facoltativo, il testo è obbligatorio. */
-<span class="fc" id="L6">public final class RegolaContenuto implements RegolaComunicazione {</span>
+/**
+ * Controlla oggetto, testo e genere: l'oggetto è facoltativo, il testo è obbligatorio. I limiti contano i caratteri
+ * Unicode, come il modulo e la colonna del database: un'emoji vale uno, non due unità UTF-16.
+ */
+<span class="fc" id="L9">public final class RegolaContenuto implements RegolaComunicazione {</span>
 
     static final int LUNGHEZZA_MAX_TITOLO = 150;
     static final int LUNGHEZZA_MAX_CONTENUTO = 10_000;
 
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
-<span class="pc bpc" id="L13" title="1 of 4 branches missed.">        if (bozza.titolo() != null &amp;&amp; bozza.titolo().length() &gt; LUNGHEZZA_MAX_TITOLO) {</span>
-<span class="nc" id="L14">            errori.aggiungi(CampoComunicazione.TITOLO,</span>
+<span class="fc bfc" id="L16" title="All 4 branches covered.">        if (bozza.titolo() != null &amp;&amp; caratteri(bozza.titolo()) &gt; LUNGHEZZA_MAX_TITOLO) {</span>
+<span class="fc" id="L17">            errori.aggiungi(CampoComunicazione.TITOLO,</span>
                     &quot;L'oggetto può avere al massimo &quot; + LUNGHEZZA_MAX_TITOLO + &quot; caratteri&quot;);
         }
-<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (bozza.contenuto() == null) {</span>
-<span class="fc" id="L18">            errori.aggiungi(CampoComunicazione.CONTENUTO, &quot;Scrivi il testo della comunicazione&quot;);</span>
-<span class="pc bpc" id="L19" title="1 of 2 branches missed.">        } else if (bozza.contenuto().length() &gt; LUNGHEZZA_MAX_CONTENUTO) {</span>
-<span class="nc" id="L20">            errori.aggiungi(CampoComunicazione.CONTENUTO,</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        if (bozza.contenuto() == null) {</span>
+<span class="fc" id="L21">            errori.aggiungi(CampoComunicazione.CONTENUTO, &quot;Scrivi il testo della comunicazione&quot;);</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        } else if (caratteri(bozza.contenuto()) &gt; LUNGHEZZA_MAX_CONTENUTO) {</span>
+<span class="fc" id="L23">            errori.aggiungi(CampoComunicazione.CONTENUTO,</span>
                     &quot;Il testo può avere al massimo &quot; + LUNGHEZZA_MAX_CONTENUTO + &quot; caratteri&quot;);
         }
-<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (bozza.genere() == null) {</span>
-<span class="fc" id="L24">            errori.aggiungi(CampoComunicazione.GENERE, &quot;Scegli se inviare una comunicazione o un promemoria&quot;);</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (bozza.genere() == null) {</span>
+<span class="fc" id="L27">            errori.aggiungi(CampoComunicazione.GENERE, &quot;Scegli se inviare una comunicazione o un promemoria&quot;);</span>
         }
-<span class="fc" id="L26">    }</span>
+<span class="fc" id="L29">    }</span>
+
+    private static int caratteri(String testo) {
+<span class="fc" id="L32">        return testo.codePointCount(0, testo.length());</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
