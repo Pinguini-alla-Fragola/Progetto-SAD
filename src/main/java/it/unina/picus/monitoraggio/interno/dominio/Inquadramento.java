@@ -4,8 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Dati che l'operatore dichiara una volta e che la scheda successiva propone di nuovo. Arrivano dal client e possono
- * mancare finché {@link RegoleScheda} non li ha controllati.
+ * Dati che l'operatore dichiara una volta e che la scheda successiva propone di nuovo, già controllati da
+ * {@link RegoleScheda}: manca al più il livello.
  *
  * @param luogoNascita comune o stato di nascita
  * @param dataNascita data di nascita

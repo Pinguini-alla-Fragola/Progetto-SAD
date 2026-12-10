@@ -6,11 +6,9 @@ package it.unina.picus.monitoraggio.interno.dominio;
  * @param donne donne
  * @param uomini uomini
  */
-public record Destinatari(Integer donne, Integer uomini) {
+public record Destinatari(int donne, int uomini) {
 
-    static final Destinatari VUOTI = new Destinatari(null, null);
-
-    /** {@return donne più uomini; da chiamare solo su valori controllati} */
+    /** {@return donne più uomini} */
     public int totale() {
         return donne + uomini;
     }

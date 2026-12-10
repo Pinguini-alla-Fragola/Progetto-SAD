@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
@@ -92,7 +93,7 @@ public class CompilazioneSchede {
      * @throws it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException se il trimestre ha già una scheda
      */
     @Transactional
-    public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiScheda ricevuti) {
+    public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
         LocalDate oggi = oggi(adesso);
@@ -124,7 +125,7 @@ public class CompilazioneSchede {
      * @throws DatiSchedaNonValidiException se la versione manca o i dati non rispettano le regole
      */
     @Transactional
-    public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiScheda ricevuti) {
+    public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         if (versioneAttesa == null) {
             throw new DatiSchedaNonValidiException(

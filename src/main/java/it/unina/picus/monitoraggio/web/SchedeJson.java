@@ -7,14 +7,14 @@ import java.util.UUID;
 
 import it.unina.picus.monitoraggio.interno.applicazione.ModuloScheda;
 import it.unina.picus.monitoraggio.interno.applicazione.StoricoSchede;
-import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
-import it.unina.picus.monitoraggio.interno.dominio.Attivita;
-import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
-import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson;
+import it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson;
+import it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 
@@ -34,12 +34,13 @@ final class SchedeJson {
      */
     @JsonRigoroso(campo = "scheda", messaggio = "Usa solo i campi inquadramento, ore e attivita.")
     record DatiJson(
-            @FormatoJson("Controlla data di nascita e inquadramento.") Inquadramento inquadramento,
+            @FormatoJson("Controlla data di nascita e inquadramento.") InquadramentoJson inquadramento,
             @FormatoJson("Indica le ore con un numero, al massimo con due decimali.") BigDecimal ore,
-            @FormatoJson("Usa numeri interi, anche 0.") Attivita attivita) {
+            @FormatoJson("Usa numeri interi, anche 0.") AttivitaJson attivita) {
 
-        DatiScheda dati() {
-            return new DatiScheda(inquadramento, ore, attivita);
+        DatiRicevuti dati() {
+            return new DatiRicevuti(inquadramento == null ? null : inquadramento.ricevuto(), ore,
+                    attivita == null ? null : attivita.ricevuta());
         }
     }
 
@@ -58,8 +59,8 @@ final class SchedeJson {
      * @param attivita numeri dell'attività
      */
     record SchedaJson(UUID id, TipoScheda tipo, Trimestre trimestre, Instant inviataIl, int versione,
-            Instant rettificataIl, Anagrafica anagrafica, Inquadramento inquadramento, BigDecimal ore,
-            Attivita attivita) {
+            Instant rettificataIl, AnagraficaJson anagrafica, InquadramentoJson inquadramento, BigDecimal ore,
+            AttivitaJson attivita) {
 
         static SchedaJson da(Scheda scheda) {
             if (scheda == null) {
@@ -67,8 +68,9 @@ final class SchedeJson {
             }
             SchedaSintesi sintesi = scheda.sintesi();
             return new SchedaJson(sintesi.id(), sintesi.tipo(), sintesi.trimestre(), sintesi.inviataIl(),
-                    sintesi.versione().numero(), sintesi.versione().rettificataIl(), scheda.anagrafica(),
-                    scheda.dati().inquadramento(), scheda.dati().ore(), scheda.dati().attivita());
+                    sintesi.versione().numero(), sintesi.versione().rettificataIl(),
+                    AnagraficaJson.da(scheda.anagrafica()), InquadramentoJson.da(scheda.dati().inquadramento()),
+                    scheda.dati().ore(), AttivitaJson.da(scheda.dati().attivita()));
         }
     }
 
@@ -101,11 +103,12 @@ final class SchedeJson {
      * @param primo primo trimestre che si può inviare
      * @param ultimoConcluso trimestre concluso più recente, l'ultimo che si può inviare
      */
-    record ModuloJson(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,
+    record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, InquadramentoJson inquadramento,
             SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre primo, Trimestre ultimoConcluso) {
 
         static ModuloJson da(ModuloScheda modulo) {
-            return new ModuloJson(modulo.tipo(), modulo.trimestre(), modulo.anagrafica(), modulo.inquadramento(),
+            return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),
+                    InquadramentoJson.da(modulo.inquadramento()),
                     SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),
                     modulo.primo(), modulo.ultimoConcluso());
         }
