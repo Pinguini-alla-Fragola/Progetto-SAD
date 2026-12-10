@@ -12,10 +12,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -91,17 +94,40 @@ class ConteggioPersoneNucleoIntegrazioneTest {
                     .andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-            assertThat(pagina).contains("value=\"NUCLEO\"", "Nucleo familiare");
-            assertThat(tag(pagina, "<input type=\"radio\" name=\"tipoDestinatario\" value=\"PERSONA\""))
-                    .contains("checked");
-            assertThat(tag(pagina, "<div id=\"campo-persone-nucleo\"")).contains(" hidden");
+            // Ogni radio con la sua etichetta: valore, testo della label che lo contiene e selezione sullo stesso
+            // elemento, qualunque sia l'ordine degli attributi.
+            var radio = etichette(pagina).stream()
+                    .flatMap(etichetta -> aperture(etichetta.interno(), "input").stream()
+                            .filter(input -> "radio".equals(input.get("type"))
+                                    && "tipoDestinatario".equals(input.get("name")))
+                            .map(input -> new Radio(input.get("value"), testo(etichetta.interno()),
+                                    input.containsKey("checked"))))
+                    .toList();
+            assertThat(radio).containsExactlyInAnyOrder(
+                    new Radio("PERSONA", "Persona", true),
+                    new Radio("NUCLEO", "Nucleo familiare", false));
 
-            String campo = tag(pagina, "<input id=\"persone-nucleo\"");
-            assertThat(campo).contains("name=\"personeNucleo\"", "type=\"number\"", "min=\"1\"", "step=\"1\"",
-                    "max=\"2147483647\"", "disabled", "aria-describedby=\"aiuto-nucleo errore-personeNucleo\"");
-            assertThat(campo).as("il conteggio è facoltativo").doesNotContain("required");
-            assertThat(pagina).contains("Persone a cui serve la misura", "Facoltativo",
-                    "id=\"errore-personeNucleo\"");
+            Apertura contenitore = unico(aperture(pagina, "div"), "id", "campo-persone-nucleo");
+            assertThat(contenitore.attributi()).containsKey("hidden");
+            String interno = pagina.substring(contenitore.fine(), pagina.indexOf("</div>", contenitore.fine()));
+            Map<String, String> campo = unico(aperture(interno, "input"), "name", "personeNucleo").attributi();
+            assertThat(campo).containsEntry("type", "number").containsEntry("min", "1").containsEntry("step", "1")
+                    .containsEntry("max", "2147483647").containsKey("disabled").containsKey("id");
+            assertThat(campo).as("il conteggio è facoltativo").doesNotContainKey("required");
+
+            // L'etichetta del conteggio punta proprio all'input controllato.
+            var etichettaCampo = etichette(pagina).stream()
+                    .filter(etichetta -> campo.get("id").equals(etichetta.attributi().get("for")))
+                    .toList();
+            assertThat(etichettaCampo).hasSize(1);
+            assertThat(testo(etichettaCampo.getFirst().interno()))
+                    .isEqualTo("Persone a cui serve la misura Facoltativo");
+
+            // Aiuto ed errore citati da aria-describedby esistono e stanno nel contenitore del campo.
+            assertThat(campo.get("aria-describedby").split("\\s+"))
+                    .containsExactlyInAnyOrder("aiuto-nucleo", "errore-personeNucleo");
+            assertThat(aperture(interno, "p").stream().map(p -> p.attributi().get("id")))
+                    .contains("aiuto-nucleo", "errore-personeNucleo");
         }
     }
 
@@ -153,16 +179,31 @@ class ConteggioPersoneNucleoIntegrazioneTest {
         }
 
         @Test
-        @DisplayName("Regole di accesso invariate: l'erogatore non vede il conteggio, OPT estranea e anonimo nulla")
-        void regoleDiAccessoInvariate() throws Exception {
+        @DisplayName("Pratica assegnata dal Banco: titolare e Banco vedono il conteggio, l'erogatore no, gli estranei nulla")
+        void regoleDiAccessoSullaPraticaAssegnata() throws Exception {
             UUID id = inviaConSuccesso(corpo("NUCLEO", ",\"personeNucleo\":3"));
             UUID erogatore = dati.operatore("Operatore assegnato", "INTERNO_BANCO", "napoli", false, m01);
             UUID operatoreEstraneo = dati.operatore("Operatore estraneo", "INTERNO_BANCO", "napoli", false, m01);
-            jdbc.update("update richieste set erogatore_id = ?, erogatore_ambito = 'STESSO_COMUNE' where id = ?",
-                    erogatore, id);
 
+            assegnaConIlFlussoDelBanco(id, erogatore);
+
+            assertThat(dati.stato(id)).isEqualTo("IN_PROGRAMMAZIONE");
+            assertThat(dati.erogatoreAssegnato(id)).isEqualTo(erogatore);
+            assertThat(dati.ambitoAssegnato(id)).isEqualTo("STESSO_COMUNE");
+            assertThat(personeSalvate(id)).as("nessuna transizione cambia il conteggio").isEqualTo(3);
+
+            for (var lettore : List.of(come(titolare, "OPT"), come(banco, "BANCO"))) {
+                mvc.perform(get("/api/richieste/{id}", id).with(lettore))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
+                        .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatore.toString()))
+                        .andExpect(jsonPath("$.personeNucleo").value(3));
+                assertThat(pagina(id, lettore)).contains("Nucleo familiare · 3 persone");
+            }
             mvc.perform(get("/api/richieste/{id}", id).with(come(erogatore, "OPERATORE")))
                     .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
+                    .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatore.toString()))
                     .andExpect(jsonPath("$.tipoDestinatario").value("NUCLEO"))
                     .andExpect(jsonPath("$.personeNucleo").doesNotExist());
             assertThat(pagina(id, come(erogatore, "OPERATORE")))
@@ -396,11 +437,84 @@ class ConteggioPersoneNucleoIntegrazioneTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
-    /** Il tag HTML che comincia con l'inizio indicato, fino alla sua chiusura. */
-    private static String tag(String pagina, String inizio) {
-        int da = pagina.indexOf(inizio);
-        assertThat(da).as("tag «%s» nella pagina", inizio).isNotNegative();
-        return pagina.substring(da, pagina.indexOf('>', da) + 1);
+    /**
+     * Percorso reale dell'assegnazione: il Banco prende in carico, interpella l'erogatore nello stesso comune, che si
+     * dichiara disponibile, e lo assegna.
+     */
+    private void assegnaConIlFlussoDelBanco(UUID richiesta, UUID erogatore) throws Exception {
+        mvc.perform(post("/api/richieste/{id}/presa-in-carico", richiesta).with(come(banco, "BANCO")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
+        String creato = mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(come(banco, "BANCO"))
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"erogatoreId\":\"" + erogatore + "\",\"ambito\":\"STESSO_COMUNE\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        UUID contatto = UUID.fromString(JsonPath.read(creato, "$.id"));
+        mvc.perform(post("/api/contatti-disponibilita/{id}/risposta", contatto).with(come(erogatore, "OPERATORE"))
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"disponibile\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto).with(come(banco, "BANCO"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("IN_PROGRAMMAZIONE"));
+    }
+
+    /** Radio del destinatario: valore, testo della label che lo contiene e selezione iniziale. */
+    private record Radio(String valore, String etichetta, boolean selezionato) {
+    }
+
+    /** Tag di apertura: attributi in qualsiasi ordine e posizione subito dopo il {@code >}. */
+    private record Apertura(Map<String, String> attributi, int fine) {
+        String get(String nome) {
+            return attributi.get(nome);
+        }
+
+        boolean containsKey(String nome) {
+            return attributi.containsKey(nome);
+        }
+    }
+
+    /** Elemento {@code label} con i suoi attributi e il markup interno. */
+    private record Etichetta(Map<String, String> attributi, String interno) {
+    }
+
+    private static final Pattern ATTRIBUTO =
+            Pattern.compile("([\\w:-]+)(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+)))?");
+    private static final Pattern ETICHETTA =
+            Pattern.compile("<label\\b([^>]*)>(.*?)</label>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    private static List<Apertura> aperture(String markup, String nome) {
+        return Pattern.compile("<" + nome + "\\b([^>]*)>", Pattern.CASE_INSENSITIVE).matcher(markup).results()
+                .map(trovato -> new Apertura(attributi(trovato.group(1)), trovato.end())).toList();
+    }
+
+    private static List<Etichetta> etichette(String markup) {
+        return ETICHETTA.matcher(markup).results()
+                .map(trovato -> new Etichetta(attributi(trovato.group(1)), trovato.group(2))).toList();
+    }
+
+    /** Attributi in qualsiasi ordine; quelli senza valore, come {@code hidden}, hanno valore vuoto. */
+    private static Map<String, String> attributi(String testo) {
+        Map<String, String> attributi = new HashMap<>();
+        ATTRIBUTO.matcher(testo.replaceFirst("/\\s*$", "")).results().forEach(trovato -> attributi.put(
+                trovato.group(1).toLowerCase(Locale.ROOT),
+                trovato.group(2) != null ? trovato.group(2)
+                        : trovato.group(3) != null ? trovato.group(3)
+                        : trovato.group(4) != null ? trovato.group(4) : ""));
+        return attributi;
+    }
+
+    /** L'unico tag con quell'attributo e quel valore. */
+    private static Apertura unico(List<Apertura> tag, String attributo, String valore) {
+        var trovati = tag.stream().filter(t -> valore.equals(t.get(attributo))).toList();
+        assertThat(trovati).as("un solo tag con %s=\"%s\"", attributo, valore).hasSize(1);
+        return trovati.getFirst();
+    }
+
+    /** Testo visibile del markup: senza tag e con gli spazi compattati. */
+    private static String testo(String markup) {
+        return markup.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").strip();
     }
 
     private static Set<String> campiInErrore(String risposta) {
