@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ConfermaDisservizi;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -25,10 +26,10 @@ class ArchivioGiornaliero {
                 giorni -> giorni != null && !giorni.containsKey(null) && !giorni.containsValue(null)), HashMap::new);
     }
 
-    /** Rimuove servizi dismessi e date fuori dalla finestra inclusiva di 90 giorni. */
+    /** Rimuove servizi dismessi e date fuori dalla {@link FinestraConservazione}. */
     void limita(LocalDate oggi, List<String> attivi) {
         modificato |= servizi.keySet().removeIf(id -> !attivi.contains(id));
-        LocalDate primo = oggi.minusDays(89);
+        LocalDate primo = FinestraConservazione.primoGiorno(oggi);
         for (var giorni : servizi.values()) {
             modificato |= giorni.keySet().removeIf(data -> data.isBefore(primo) || data.isAfter(oggi));
         }

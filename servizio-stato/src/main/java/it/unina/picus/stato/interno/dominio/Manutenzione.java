@@ -2,7 +2,6 @@ package it.unina.picus.stato.interno.dominio;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,8 +25,6 @@ import it.unina.picus.stato.api.StatoPubblico.StatoManutenzione;
  */
 public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                            Instant fine, List<Aggiornamento> aggiornamenti) implements ConId {
-    /** Le finestre sono comunicate nel fuso orario italiano. */
-    public static final ZoneId FUSO = ZoneId.of("Europe/Rome");
     static final Duration TOLLERANZA_INIZIO = Duration.ofMinutes(5);
     static final Duration DURATA_MASSIMA = Duration.ofDays(7);
     static final int LUNGHEZZA_MOTIVO = 500;
@@ -100,7 +97,7 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
 
     /** Forma pubblicata nei dati di stato. */
     public StatoPubblico.Manutenzione pubblico(Instant ora) {
-        return new StatoPubblico.Manutenzione(id, titolo, motivo, componenti, inizio, fine, FUSO.getId(),
+        return new StatoPubblico.Manutenzione(id, titolo, motivo, componenti, inizio, fine, FinestraConservazione.FUSO.getId(),
                 stato(ora).name(), aggiornamenti);
     }
 

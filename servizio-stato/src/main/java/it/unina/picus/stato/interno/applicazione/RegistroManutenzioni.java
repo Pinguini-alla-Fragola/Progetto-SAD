@@ -17,6 +17,7 @@ import it.unina.picus.stato.api.ManutenzioneNonTrovataException;
 import it.unina.picus.stato.api.ManutenzioniNonDisponibiliException;
 import it.unina.picus.stato.api.StatoPubblico;
 import it.unina.picus.stato.api.StatoPubblico.StatoManutenzione;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import it.unina.picus.stato.interno.dominio.Manutenzione;
 
 /**
@@ -37,7 +38,7 @@ class RegistroManutenzioni implements GestioneManutenzioni {
         this.proprieta = proprieta;
         this.orologio = orologio;
         this.manutenzioni = new ElencoPersistente<>("delle manutenzioni", archivio, PIU_RECENTI_PER_PRIMI,
-                (manutenzione, ora) -> manutenzione.fine().isAfter(ora.minus(ElencoPersistente.CONSERVAZIONE)),
+                (manutenzione, ora) -> FinestraConservazione.conserva(manutenzione.fine(), ora),
                 orologio, ManutenzioneNonTrovataException::new, ManutenzioniNonDisponibiliException::new);
     }
 

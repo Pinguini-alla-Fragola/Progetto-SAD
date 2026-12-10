@@ -1,6 +1,7 @@
 package it.unina.picus.stato.interno.applicazione;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,7 +22,7 @@ import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
-import it.unina.picus.stato.interno.dominio.Manutenzione;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,17 +33,19 @@ class RegistroDisservizi {
             Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
 
     private final FileStorico file;
+    private final Clock orologio;
     private final List<String> attivi;
     private final List<Incidente> eventi;
     private boolean modificato;
     /** Ultimo elenco pubblicabile: già pieno all'avvio, così un episodio aperto resta visibile prima del primo ciclo. */
     private volatile List<Incidente> pubblicati;
 
-    RegistroDisservizi(ProprietaStato proprieta, JsonMapper json) {
+    RegistroDisservizi(ProprietaStato proprieta, JsonMapper json, Clock orologio) {
         file = new FileStorico(archivio(proprieta.archivio()), json);
+        this.orologio = orologio;
         this.attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
         eventi = leggi();
-        pubblicati = visibili(Instant.now());
+        pubblicati = visibili(orologio.instant());
     }
 
     /**
@@ -61,14 +64,9 @@ class RegistroDisservizi {
                 ArrayList::new);
     }
 
-    /** Inizio della finestra di conservazione: 90 giorni civili italiani, compreso oggi. */
-    static Instant inizioFinestra(Instant ora) {
-        return ora.atZone(Manutenzione.FUSO).toLocalDate().minusDays(89).atStartOfDay(Manutenzione.FUSO).toInstant();
-    }
-
     /** Gli episodi da pubblicare: componenti configurati, aperti o risolti dentro la finestra. */
     private List<Incidente> visibili(Instant ora) {
-        var dal = inizioFinestra(ora);
+        var dal = FinestraConservazione.inizio(ora);
         return eventi.stream().filter(e -> conservato(e, dal, attivi)).toList();
     }
 
@@ -91,7 +89,7 @@ class RegistroDisservizi {
         eventi.forEach(e -> perId.put(e.id(), e));
         eventi.clear();
         eventi.addAll(unisciAperti(perId.values()));
-        pubblicati = visibili(Instant.now());
+        pubblicati = visibili(orologio.instant());
     }
 
     /** Un solo episodio aperto per componente, come garantisce {@link #rileva}; i conclusi restano tutti. */
@@ -171,7 +169,7 @@ class RegistroDisservizi {
 
     /** Un nuovo avvio conserva gli incidenti aperti. Il primo campione successivo può chiuderli. */
     void pubblica(Instant ora) {
-        var dal = inizioFinestra(ora);
+        var dal = FinestraConservazione.inizio(ora);
         modificato |= eventi.removeIf(e -> !conservato(e, dal, attivi));
         if (modificato && file.salva(eventi)) modificato = false;
         pubblicati = List.copyOf(eventi);

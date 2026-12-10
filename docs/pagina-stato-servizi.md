@@ -190,7 +190,7 @@ La risposta è l'incidente nella stessa forma di `incidenti[]` in `stato.json`, 
 
 I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni sintetiche dell'impatto, mai log, indirizzi interni o dati delle pratiche.
 L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
-Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
+Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti prima dell'inizio della finestra di 90 giorni civili della pagina si eliminano al salvataggio successivo.
 Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, rilevazioni e storico continuano a funzionare,
 la pagina non mostra incidenti e ogni scrittura riceve `503`; `stato.json` riporta `incidentiDisponibili: false`. Il file originale non viene toccato, perché ripartire da un file
 vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
@@ -268,8 +268,8 @@ diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non
 - Come per gli incidenti: titolo fino a 120 caratteri, motivo fino a 500, messaggi fino a 1000 su una riga, al massimo 100 messaggi,
   solo servizi monitorati (`400`), manutenzione inesistente `404`, archivio non leggibile `503`.
 
-Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse da oltre 90 giorni si eliminano al
-salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
+Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse prima dell'inizio della finestra di
+90 giorni civili si eliminano al salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
 `manutenzioniDisponibili` vale `false` e la gestione riprende da sola appena il file è valido, come per gli incidenti.
 
 ## Pagina di gestione del team (#435)
