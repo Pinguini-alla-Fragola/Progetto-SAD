@@ -2,6 +2,7 @@ package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * File allegato dal Banco, così come è arrivato, prima dei controlli.
@@ -15,6 +16,8 @@ public final class AllegatoRicevuto {
 
     private final String nomeFile;
     private final byte[] contenuto;
+    /** Tipo riconosciuto dal contenuto, calcolato alla prima richiesta: il contenuto non cambia. */
+    private Optional<TipoAllegato> riconosciuto;
 
     /**
      * @param nomeFile nome del file, già ripulito dal percorso
@@ -28,6 +31,7 @@ public final class AllegatoRicevuto {
     private AllegatoRicevuto(AllegatoRicevuto origine, String nomeFile) {
         this.nomeFile = nomeFile;
         this.contenuto = origine.contenuto;
+        this.riconosciuto = origine.riconosciuto;
     }
 
     /**
@@ -56,6 +60,20 @@ public final class AllegatoRicevuto {
      */
     byte[] contenutoCondiviso() {
         return contenuto;
+    }
+
+    /**
+     * Tipo riconosciuto dal contenuto ({@link TipoAllegato#riconosci}), una sola volta per file: la regola e il
+     * servizio che prepara l'allegato da salvare lo chiedono entrambi, e per un testo il riconoscimento legge tutto il
+     * file.
+     *
+     * @return il tipo riconosciuto, oppure vuoto se il contenuto non è di un tipo ammesso
+     */
+    Optional<TipoAllegato> tipoRiconosciuto() {
+        if (riconosciuto == null) {
+            riconosciuto = TipoAllegato.riconosci(contenuto);
+        }
+        return riconosciuto;
     }
 
     /** Dimensione in byte, senza copiare il contenuto. */

@@ -1,16 +1,15 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
+import java.nio.CharBuffer;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
-
-import it.unina.picus.shared.Testo;
-import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice. Sono quelli già indicati nel
@@ -24,6 +23,9 @@ public enum TipoAllegato {
     JPEG("image/jpeg", Set.of("jpg", "jpeg"), Firme.JPEG),
     /** Il testo non ha una firma: è l'ultima possibilità, se nessun formato binario corrisponde. */
     TESTO("text/plain", Set.of("txt"), Firme.NESSUNA);
+
+    /** Caratteri decodificati alla volta per riconoscere un testo. */
+    private static final int BLOCCO_DECODIFICA = 8192;
 
     private final String tipoMime;
     private final Set<String> estensioni;
@@ -75,17 +77,37 @@ public enum TipoAllegato {
                 .or(() -> testoSemplice(contenuto) ? Optional.of(TESTO) : Optional.empty());
     }
 
-    /** Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni. */
+    /**
+     * Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni. Il file si decodifica a
+     * blocchi in un solo buffer, senza costruire una stringa grande quanto il file. Il decodificatore UTF-8 rifiuta i
+     * surrogati scritti come byte, quindi basta guardare i caratteri di controllo.
+     */
     private static boolean testoSemplice(byte[] contenuto) {
-        try {
-            String testo = StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(contenuto)).toString();
-            return !Testo.contieneCaratteriDiControllo(testo, Impaginazione.AMMESSA);
-        } catch (CharacterCodingException e) {
-            return false;
+        CharsetDecoder decodificatore = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT);
+        ByteBuffer ingresso = ByteBuffer.wrap(contenuto);
+        CharBuffer blocco = CharBuffer.allocate(BLOCCO_DECODIFICA);
+        CoderResult esito;
+        do {
+            esito = decodificatore.decode(ingresso, blocco, true);
+            if (esito.isError() || contieneControllo(blocco.flip())) {
+                return false;
+            }
+            blocco.clear();
+        } while (esito.isOverflow());
+        esito = decodificatore.flush(blocco);
+        return !esito.isError() && !contieneControllo(blocco.flip());
+    }
+
+    private static boolean contieneControllo(CharBuffer caratteri) {
+        while (caratteri.hasRemaining()) {
+            char carattere = caratteri.get();
+            if (Character.isISOControl(carattere) && carattere != '\n' && carattere != '\r' && carattere != '\t') {
+                return true;
+            }
         }
+        return false;
     }
 
     private static boolean iniziaCon(byte[] contenuto, byte[] firma) {

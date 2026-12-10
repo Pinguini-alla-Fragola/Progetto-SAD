@@ -276,9 +276,13 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     @Transactional(readOnly = true)
     public Optional<FileSalvato> allegato(UUID allegatoId) {
-        return Optional.ofNullable(entityManager.find(AllegatoComunicazioneJpa.class, allegatoId))
-                .map(allegato -> new FileSalvato(allegato.getComunicazioneId(), allegato.getNomeFile(),
-                        TipoAllegato.daTipoMime(allegato.getTipoMime()).orElseThrow(), allegato.getContenuto()));
+        // Una proiezione, non l'entità: i byte letti non restano nel contesto di persistenza e passano al file così.
+        return entityManager.createQuery("""
+                select a.comunicazioneId, a.nomeFile, a.tipoMime, a.contenuto from AllegatoComunicazioneJpa a
+                 where a.id = :id
+                """, Object[].class).setParameter("id", allegatoId).getResultStream().findFirst()
+                .map(riga -> new FileSalvato((UUID) riga[0], (String) riga[1],
+                        TipoAllegato.daTipoMime((String) riga[2]).orElseThrow(), (byte[]) riga[3]));
     }
 
     /**
