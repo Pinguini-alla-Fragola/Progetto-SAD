@@ -1,5 +1,5 @@
-import { filterItems, paginate } from './list-state.js';
-import { el } from './dom.js';
+import { filterItems, leggiStato, paginate, salvaStato } from './list-state.js';
+import { el, pulsante as button } from './dom.js';
 
 const views = new WeakMap();
 const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
@@ -7,19 +7,6 @@ const pageSizes = [10, 25, 50];
 /** Con pochi elementi ricerca e filtri sono rumore: l'elenco si legge a colpo d'occhio. */
 const SOGLIA_STRUMENTI = 5;
 let nextId = 0;
-
-function button(text, action) {
-    const node = el('button', text, 'btn btn-secondary btn-sm');
-    node.type = 'button';
-    node.addEventListener('click', action);
-    return node;
-}
-
-function readState(key) {
-    if (!key) return null;
-    try { return JSON.parse(sessionStorage.getItem(key)); }
-    catch { return null; }
-}
 
 class ListView {
     constructor(container) {
@@ -108,7 +95,7 @@ class ListView {
     checkbox(row) { return row.querySelector('input[type=checkbox]'); }
 
     update(rows, options) {
-        const saved = this.options ? null : readState(options.stateKey);
+        const saved = this.options ? null : leggiStato(options.stateKey);
         if (saved) {
             this.search.value = typeof saved.query === 'string' ? saved.query : '';
             this.page = Number(saved.page) || 1;
@@ -225,13 +212,11 @@ class ListView {
             this.clearSelection.disabled = selected === 0;
         }
         this.options.onFilter?.(matching.map(entry => entry.row), this.filters);
-        if (this.options.stateKey && this.entries.length) {
-            try {
-                sessionStorage.setItem(this.options.stateKey, JSON.stringify({
-                    query: this.search.value, page: this.page, pageSize: this.pageSize,
-                    order: this.sort.value, filters: this.filters
-                }));
-            } catch { /* Optional session state. */ }
+        if (this.entries.length) {
+            salvaStato(this.options.stateKey, {
+                query: this.search.value, page: this.page, pageSize: this.pageSize,
+                order: this.sort.value, filters: this.filters
+            });
         }
         if (focusedRow?.row.hidden) {
             this.search.focus({ preventScroll: true });

@@ -1,6 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { LetturaRecente } from './lettura-recente.js';
-import { el } from './dom.js';
+import { leggiStato, salvaStato } from './list-state.js';
+import { el, pulsante } from './dom.js';
 import { azioneInCorso, chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 /** Elementi per pagina chiesti da chi legge un elenco intero, il massimo che il server accetta. */
@@ -14,13 +15,6 @@ const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 /** Mentre un'azione di una riga è in corso la rilettura automatica riprova dopo questa attesa. */
 export const ATTESA_AZIONE_MS = 1_000;
-
-function pulsante(testo, azione) {
-    const nodo = el('button', testo, 'btn btn-secondary btn-sm');
-    nodo.type = 'button';
-    nodo.addEventListener('click', azione);
-    return nodo;
-}
 
 function opzione(testo, valore) {
     const nodo = el('option', testo);
@@ -81,12 +75,6 @@ class FiltroPillole {
             numero.textContent = valore != null && valore !== '' && Number.isFinite(Number(valore)) ? String(valore) : '';
         }
     }
-}
-
-function leggiStato(chiave) {
-    if (!chiave) return null;
-    try { return JSON.parse(sessionStorage.getItem(chiave)); }
-    catch { return null; }
 }
 
 /**
@@ -161,13 +149,15 @@ function identita(elemento) {
  * Un filtro con {@code pillole: true} si mostra come fila di pulsanti sotto la ricerca invece che come select; i
  * conteggi delle sue voci si scrivono con {@link ElencoPaginato#conteggiFiltro}. La funzione facoltativa
  * {@code chiave} riconosce una riga tra due letture, per riportarci il focus dopo {@link ElencoPaginato#aggiorna}.
+ * Con pochi elementi e nessun filtro ricerca e filtri si nascondono; {@code sogliaStrumenti} dice quanti (0: sempre
+ * in vista).
  */
 export class ElencoPaginato {
 
     constructor(contenitore, {
         leggi, cercaEtichetta = 'Cerca nell’elenco', segnaposto = 'Nome o parola chiave', filtri = [], ordine = null,
         colonne = [], nomi = ['risultato', 'risultati'], vuoto = 'Nessun elemento disponibile.', chiaveStato = null,
-        primaDiMostrare = null, periodo = false, chiave = chiaveRiga
+        primaDiMostrare = null, periodo = false, chiave = chiaveRiga, sogliaStrumenti = SOGLIA_STRUMENTI
     }) {
         this.contenitore = contenitore;
         this.chiave = chiave;
@@ -176,6 +166,7 @@ export class ElencoPaginato {
         this.nomi = nomi;
         this.testoVuoto = vuoto;
         this.chiaveStato = chiaveStato;
+        this.sogliaStrumenti = sogliaStrumenti;
         this.pagina = 0;
         this.letture = new LetturaRecente();
         this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo });
@@ -389,14 +380,11 @@ export class ElencoPaginato {
     }
 
     salva() {
-        if (!this.chiaveStato) return;
-        try {
-            sessionStorage.setItem(this.chiaveStato, JSON.stringify({
-                testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
-                filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
-                date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
-            }));
-        } catch { /* Stato di sessione facoltativo. */ }
+        salvaStato(this.chiaveStato, {
+            testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
+            filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
+            date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
+        });
     }
 
     get filtrato() {
@@ -506,7 +494,7 @@ export class ElencoPaginato {
             ? (pagineTotali > 1 ? `${primo}–${primo + righe.length - 1} di ${conteggio}` : conteggio)
             : '';
         if (this.conteggio) this.conteggio.textContent = String(totale);
-        this.strumenti.hidden = !filtrato && totale <= SOGLIA_STRUMENTI;
+        this.strumenti.hidden = !filtrato && totale <= this.sogliaStrumenti;
         // Con meno di due elementi non c'è nulla da ordinare.
         if (this.segmentiOrdine) this.segmentiOrdine.hidden = totale < 2;
         this.segnaOrdine();
