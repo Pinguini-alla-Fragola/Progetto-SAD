@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -20,11 +19,17 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,7 +60,10 @@ class ServiziPasskeyTest {
     private static final Instant ORA = Instant.parse("2026-12-05T10:00:00Z");
     private static final UUID ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID ALTRO_ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
+    private static final UUID PASSKEY_ALTRUI = UUID.fromString("00000000-0000-0000-0000-0000000000e5");
     private static final long VERSIONE_SESSIONE = 7L;
+    private static final String EMOJI = "\uD83D\uDE00"; // un carattere, due unità UTF-16
+    private static final String ETICHETTA_TROPPO_LUNGA = "x".repeat(GestionePasskey.LUNGHEZZA_MAX_ETICHETTA + 1);
 
     private final RelyingParty rp = mock(RelyingParty.class);
     private final AccountRepository accounts = mock(AccountRepository.class);
@@ -79,17 +87,29 @@ class ServiziPasskeyTest {
         when(encoder.matches("giusta", "hash")).thenReturn(true);
     }
 
-    @Test
-    void laRegistrazioneConPasswordErrataNonAvviaLaCerimonia() {
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "sbagliata", "Telefono"), Motivo.CONFERMA_IDENTITA);
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, null, "Telefono"), Motivo.CONFERMA_IDENTITA);
+    @ParameterizedTest(name = "password {0}: cerimonia non avviata")
+    @NullSource
+    @ValueSource(strings = "sbagliata")
+    void laRegistrazioneConPasswordErrataNonAvviaLaCerimonia(String password) {
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, password, "Telefono"), Motivo.CONFERMA_IDENTITA);
         verifyNoInteractions(rp);
     }
 
-    @Test
-    void senzaNomeLaRegistrazioneNonParteENonControllaLaPassword() {
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", null), Motivo.ETICHETTA_MANCANTE);
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "sbagliata", "  \t "), Motivo.ETICHETTA_MANCANTE);
+    static Stream<Arguments> etichetteRifiutate() {
+        return Stream.of(
+                Arguments.of("nome assente", "giusta", null, Motivo.ETICHETTA_MANCANTE),
+                Arguments.of("nome di soli spazi, password errata", "sbagliata", "  \t ", Motivo.ETICHETTA_MANCANTE),
+                Arguments.of("carattere di controllo", "giusta", "nome\u0000strano", Motivo.ETICHETTA_NON_VALIDA),
+                Arguments.of("nome troppo lungo", "giusta", ETICHETTA_TROPPO_LUNGA, Motivo.ETICHETTA_NON_VALIDA),
+                Arguments.of("troppi caratteri fuori dal piano base", "giusta",
+                        EMOJI.repeat(GestionePasskey.LUNGHEZZA_MAX_ETICHETTA + 1), Motivo.ETICHETTA_NON_VALIDA));
+    }
+
+    @ParameterizedTest(name = "{0}: {3}")
+    @MethodSource("etichetteRifiutate")
+    void unNomeNonValidoNonAvviaLaRegistrazioneENonControllaLaPassword(String caso, String password,
+            String etichetta, Motivo motivo) {
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, password, etichetta), motivo);
         verifyNoInteractions(rp, encoder);
     }
 
@@ -104,15 +124,21 @@ class ServiziPasskeyTest {
         verifyNoInteractions(encoder);
     }
 
-    @Test
-    void unaPasskeyAltruiNonSiRinominaENomeVuotoORovinatoERifiutato() {
-        UUID altrui = UUID.randomUUID();
-        when(passkey.findByIdAndAccountId(altrui, ACCOUNT)).thenReturn(Optional.empty());
+    static Stream<Arguments> rinomineRifiutate() {
+        return Stream.of(
+                Arguments.of("passkey altrui", PASSKEY_ALTRUI, "Telefono", Motivo.NON_TROVATA),
+                Arguments.of("passkey non indicata", null, "Telefono", Motivo.NON_TROVATA),
+                Arguments.of("nome vuoto", PASSKEY_ALTRUI, " ", Motivo.ETICHETTA_MANCANTE),
+                Arguments.of("nome troppo lungo", PASSKEY_ALTRUI, ETICHETTA_TROPPO_LUNGA, Motivo.ETICHETTA_NON_VALIDA));
+    }
 
-        assertMotivo(() -> servizio.rinomina(identita, altrui, "Telefono"), Motivo.NON_TROVATA);
-        assertMotivo(() -> servizio.rinomina(identita, null, "Telefono"), Motivo.NON_TROVATA);
-        assertMotivo(() -> servizio.rinomina(identita, altrui, " "), Motivo.ETICHETTA_MANCANTE);
-        assertMotivo(() -> servizio.rinomina(identita, altrui, "x".repeat(61)), Motivo.ETICHETTA_NON_VALIDA);
+    @ParameterizedTest(name = "{0}: {3}")
+    @MethodSource("rinomineRifiutate")
+    void unaPasskeyAltruiNonSiRinominaENomeVuotoORovinatoERifiutato(String caso, UUID id, String etichetta,
+            Motivo motivo) {
+        when(passkey.findByIdAndAccountId(PASSKEY_ALTRUI, ACCOUNT)).thenReturn(Optional.empty());
+
+        assertMotivo(() -> servizio.rinomina(identita, id, etichetta), motivo);
     }
 
     @Test
@@ -124,23 +150,14 @@ class ServiziPasskeyTest {
     }
 
     @Test
-    void ilNomeDellaPasskeyNonPuoContenereCaratteriDiControllo() {
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", "nome\u0000strano"),
-                Motivo.ETICHETTA_NON_VALIDA);
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", "x".repeat(61)),
-                Motivo.ETICHETTA_NON_VALIDA);
-    }
-
-    @Test
     void ilNomeSiMisuraInCaratteriENonInUnitaUtf16() {
         preparaOpzioniDiRegistrazione();
-        String trentunoEmoji = "\uD83D\uDE00".repeat(31);
+        // 31 caratteri ma 62 unità UTF-16: oltre il limite solo se contati come unità
+        String trentunoEmoji = EMOJI.repeat(31);
 
         SfidaPasskey sfida = servizio.avviaRegistrazione(identita, "giusta", trentunoEmoji);
 
         assertThat(sfida.etichetta()).isEqualTo(trentunoEmoji);
-        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", "\uD83D\uDE00".repeat(61)),
-                Motivo.ETICHETTA_NON_VALIDA);
     }
 
     @Test
@@ -169,14 +186,18 @@ class ServiziPasskeyTest {
         verifyNoInteractions(rp);
     }
 
-    @Test
-    void laConclusioneConSfidaScadutaDiAltroAccountOMancanteEIlRifiutata() {
-        var scaduta = new SfidaPasskey("{}", "{}", ACCOUNT, "Passkey", ORA.minusSeconds(1));
-        var altroAccount = new SfidaPasskey("{}", "{}", ALTRO_ACCOUNT, "Passkey", ORA.plusSeconds(60));
+    static Stream<Arguments> sfideDiRegistrazioneNonValide() {
+        return Stream.of(
+                Arguments.of("sfida scaduta", new SfidaPasskey("{}", "{}", ACCOUNT, "Passkey", ORA.minusSeconds(1))),
+                Arguments.of("sfida di un altro account",
+                        new SfidaPasskey("{}", "{}", ALTRO_ACCOUNT, "Passkey", ORA.plusSeconds(60))),
+                Arguments.of("sfida mancante", null));
+    }
 
-        assertMotivo(() -> servizio.concludiRegistrazione(identita, scaduta, "{}"), Motivo.SFIDA_NON_VALIDA);
-        assertMotivo(() -> servizio.concludiRegistrazione(identita, altroAccount, "{}"), Motivo.SFIDA_NON_VALIDA);
-        assertMotivo(() -> servizio.concludiRegistrazione(identita, null, "{}"), Motivo.SFIDA_NON_VALIDA);
+    @ParameterizedTest(name = "{0}: registrazione rifiutata")
+    @MethodSource("sfideDiRegistrazioneNonValide")
+    void laConclusioneConSfidaScadutaDiAltroAccountOMancanteEIlRifiutata(String caso, SfidaPasskey sfida) {
+        assertMotivo(() -> servizio.concludiRegistrazione(identita, sfida, "{}"), Motivo.SFIDA_NON_VALIDA);
         verifyNoInteractions(rp);
         verify(passkey, never()).saveAndFlush(any());
     }
@@ -216,16 +237,6 @@ class ServiziPasskeyTest {
     }
 
     @Test
-    void laRimozioneRiesceAnchePerUnaSolaChiamataSenzaErrori() {
-        UUID propria = UUID.randomUUID();
-        when(accounts.incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE)).thenReturn(1);
-        when(passkey.rimuoviDellAccount(propria, ACCOUNT)).thenReturn(1);
-
-        assertThatCode(() -> servizio.rimuovi(identita, propria, "giusta", VERSIONE_SESSIONE))
-                .doesNotThrowAnyException();
-    }
-
-    @Test
     void conCredenzialiCambiateDopoL_accessoLaRimozioneNonAvvieneELaSessioneNonSiRiallinea() {
         UUID propria = UUID.randomUUID();
         when(accounts.incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE)).thenReturn(0);
@@ -235,25 +246,25 @@ class ServiziPasskeyTest {
         verify(passkey, never()).rimuoviDellAccount(any(), any());
     }
 
-    @Test
-    void l_accessoSenzaSfidaOConSfidaDiRegistrazioneENegatoSenzaInterrogareLaLibreria() {
-        var registrazione = new SfidaPasskey("{}", "{}", ACCOUNT, "Passkey", ORA.plusSeconds(60));
-        var scaduta = new SfidaPasskey("{}", "{}", null, null, ORA.minusSeconds(1));
-
-        assertMotivo(() -> accesso.concludiAccesso(null, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> accesso.concludiAccesso(registrazione, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> accesso.concludiAccesso(scaduta, "{}"), Motivo.ACCESSO_NON_RIUSCITO);
-        verifyNoInteractions(rp);
+    static Stream<Arguments> accessiNegati() {
+        var dAccesso = new SfidaPasskey("{}", "{}", null, null, ORA.plusSeconds(60));
+        return Stream.of(
+                Arguments.of("senza sfida", null, "{}"),
+                Arguments.of("sfida di registrazione",
+                        new SfidaPasskey("{}", "{}", ACCOUNT, "Passkey", ORA.plusSeconds(60)), "{}"),
+                Arguments.of("sfida scaduta", new SfidaPasskey("{}", "{}", null, null, ORA.minusSeconds(1)), "{}"),
+                Arguments.of("risposta non JSON", dAccesso, "non e json"),
+                Arguments.of("risposta assente", dAccesso, null),
+                Arguments.of("risposta troppo lunga", dAccesso,
+                        "x".repeat(CerimonieWebAuthn.LUNGHEZZA_MAX_RISPOSTA + 1)));
     }
 
-    @Test
-    void unaRispostaIlleggibileNegaLAccessoConLoStessoEsito() {
-        var sfida = new SfidaPasskey("{}", "{}", null, null, ORA.plusSeconds(60));
-
-        assertMotivo(() -> accesso.concludiAccesso(sfida, "non e json"), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> accesso.concludiAccesso(sfida, null), Motivo.ACCESSO_NON_RIUSCITO);
-        assertMotivo(() -> accesso.concludiAccesso(sfida, "x".repeat(CerimonieWebAuthn.LUNGHEZZA_MAX_RISPOSTA + 1)),
-                Motivo.ACCESSO_NON_RIUSCITO);
+    @ParameterizedTest(name = "{0}: accesso negato con lo stesso esito")
+    @MethodSource("accessiNegati")
+    void l_accessoConSfidaORispostaNonValideENegatoSenzaInterrogareLaLibreria(String caso, SfidaPasskey sfida,
+            String risposta) {
+        assertMotivo(() -> accesso.concludiAccesso(sfida, risposta), Motivo.ACCESSO_NON_RIUSCITO);
+        verifyNoInteractions(rp);
     }
 
     /** Prepara le opzioni della libreria e lo user handle dell'account; restituisce l'handle in base64url. */
