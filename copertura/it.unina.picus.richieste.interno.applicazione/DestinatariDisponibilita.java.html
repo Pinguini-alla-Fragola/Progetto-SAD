@@ -6,24 +6,30 @@ import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
-/** Fornisce a Comunicazioni i soli riferimenti necessari alla consegna. */
+/** Fornisce a Comunicazioni i soli riferimenti necessari alla consegna e i contatti che aspettano una risposta. */
 @Component
 @Transactional(readOnly = true)
 class DestinatariDisponibilita implements DestinatariAvvisi {
     private final ContattiRepository contatti;
 
-<span class="fc" id="L17">    DestinatariDisponibilita(ContattiRepository contatti) {</span>
-<span class="fc" id="L18">        this.contatti = contatti;</span>
-<span class="fc" id="L19">    }</span>
+<span class="fc" id="L18">    DestinatariDisponibilita(ContattiRepository contatti) {</span>
+<span class="fc" id="L19">        this.contatti = contatti;</span>
+<span class="fc" id="L20">    }</span>
 
     @Override
     public Optional&lt;RiferimentoPratica&gt; riferimento(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="fc" id="L23">        return contatti.cercaDettaglio(contattoId)</span>
-<span class="pc bpc" id="L24" title="1 of 2 branches missed.">                .filter(d -&gt; d.contatto().richiestaId().equals(richiestaId)</span>
-<span class="pc bpc" id="L25" title="1 of 2 branches missed.">                        &amp;&amp; d.contatto().erogatoreId().equals(destinatarioId))</span>
-<span class="fc" id="L26">                .map(d -&gt; new RiferimentoPratica(richiestaId, d.nomeMisura(), d.comuneCodice()));</span>
+<span class="fc" id="L24">        return contatti.cercaDettaglio(contattoId)</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">                .filter(d -&gt; d.contatto().richiestaId().equals(richiestaId)</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">                        &amp;&amp; d.contatto().erogatoreId().equals(destinatarioId))</span>
+<span class="fc" id="L27">                .map(d -&gt; new RiferimentoPratica(richiestaId, d.nomeMisura(), d.comuneCodice()));</span>
+    }
+
+    @Override
+    public Set&lt;UUID&gt; contattiInAttesa(UUID destinatarioId) {
+<span class="fc" id="L32">        return contatti.inAttesaPer(destinatarioId);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

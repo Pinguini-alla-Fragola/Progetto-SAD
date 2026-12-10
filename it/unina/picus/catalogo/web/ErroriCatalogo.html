@@ -70,6 +70,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)" tabindex="0">statoCambiato(StatoMisuraCambiatoException)</a></li>
 <li><a href="#datiNonValidi(it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException)" tabindex="0">datiNonValidi(DatiMisuraNonValidiException)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
+<li><a href="#consultazioneTroppoAmpia(it.unina.picus.catalogo.interno.dominio.ConsultazioneTroppoAmpiaException)" tabindex="0">consultazioneTroppoAmpia(ConsultazioneTroppoAmpiaException)</a></li>
+<li><a href="#misuraNonOffribile(it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException)" tabindex="0">misuraNonOffribile(MisuraNonOffribileException)</a></li>
+<li><a href="#offertaNonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)" tabindex="0">offertaNonTrovata(OffertaNonTrovataException)</a></li>
 </ol>
 </li>
 </ol>
@@ -124,9 +127,19 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <div class="block">Gestisce il conflitto di unicità sul codice misura (<code>409 Conflict</code>).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultazioneTroppoAmpia(it.unina.picus.catalogo.interno.dominio.ConsultazioneTroppoAmpiaException)" class="member-name-link">consultazioneTroppoAmpia</a><wbr>(<a href="../interno/dominio/ConsultazioneTroppoAmpiaException.html" title="class in it.unina.picus.catalogo.interno.dominio">ConsultazioneTroppoAmpiaException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Gestisce una consultazione in blocco con troppe misure (<code>400 Bad Request</code>).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Gestisce i dati di misura mancanti o non validi (<code>400 Bad Request</code>).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misuraNonOffribile(it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException)" class="member-name-link">misuraNonOffribile</a><wbr>(<a href="../interno/dominio/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonOffribileException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Gestisce la dichiarazione di una misura sconosciuta o disattivata (<code>400 Bad Request</code>).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
@@ -134,8 +147,13 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <div class="block">Gestisce l'assenza della misura richiesta (<code>404 Not Found</code>).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)" class="member-name-link">statoCambiato</a><wbr>(<a href="../interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a>&nbsp;ex)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#offertaNonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)" class="member-name-link">offertaNonTrovata</a><wbr>(<a href="../interno/dominio/OffertaNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">OffertaNonTrovataException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Gestisce una OPT sconosciuta o una dichiarazione corrente assente (<code>404 Not Found</code>).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoCambiato(it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException)" class="member-name-link">statoCambiato</a><wbr>(<a href="../interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Gestisce lo stato di attivazione cambiato da un'altra sessione dopo la lettura (<code>409 Conflict</code>).</div>
 </div>
 </div>
@@ -229,6 +247,54 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>risposta HTTP 404 priva di dettagli sulla risorsa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consultazioneTroppoAmpia(it.unina.picus.catalogo.interno.dominio.ConsultazioneTroppoAmpiaException)">
+<h3>consultazioneTroppoAmpia</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/ConsultazioneTroppoAmpiaException.html" title="class in it.unina.picus.catalogo.interno.dominio">ConsultazioneTroppoAmpiaException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">consultazioneTroppoAmpia</span><wbr><span class="parameters">(<a href="../interno/dominio/ConsultazioneTroppoAmpiaException.html" title="class in it.unina.picus.catalogo.interno.dominio">ConsultazioneTroppoAmpiaException</a>&nbsp;ex)</span></div>
+<div class="block">Gestisce una consultazione in blocco con troppe misure (<code>400 Bad Request</code>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ex</code> - eccezione con il limite superato</dd>
+<dt>Returns:</dt>
+<dd>risposta HTTP 400 con indicazione sul campo <code>ids</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="misuraNonOffribile(it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException)">
+<h3>misuraNonOffribile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonOffribileException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">misuraNonOffribile</span><wbr><span class="parameters">(<a href="../interno/dominio/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonOffribileException</a>&nbsp;ex)</span></div>
+<div class="block">Gestisce la dichiarazione di una misura sconosciuta o disattivata (<code>400 Bad Request</code>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ex</code> - eccezione con il messaggio per il campo</dd>
+<dt>Returns:</dt>
+<dd>risposta HTTP 400 con indicazione sul campo <code>misuraId</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="offertaNonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)">
+<h3>offertaNonTrovata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/OffertaNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">OffertaNonTrovataException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">offertaNonTrovata</span><wbr><span class="parameters">(<a href="../interno/dominio/OffertaNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">OffertaNonTrovataException</a>&nbsp;ex)</span></div>
+<div class="block">Gestisce una OPT sconosciuta o una dichiarazione corrente assente (<code>404 Not Found</code>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ex</code> - eccezione con il messaggio per l'utente</dd>
+<dt>Returns:</dt>
+<dd>risposta HTTP 404</dd>
 </dl>
 </div>
 </section>

@@ -3,8 +3,7 @@
 import java.time.Instant;
 import java.util.UUID;
 
-import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
-import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 
@@ -18,25 +17,23 @@ import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
  * @param scheda scheda inviata; {@code null} se manca
  * @param tipologia figura professionale dichiarata nella scheda dell'operatore; {@code null} per le OPT e se manca
  */
-<span class="fc" id="L21">public record Invio(UUID accountId, String nome, String riferimento, boolean omonimo, SchedaSintesi scheda,</span>
+<span class="fc" id="L20">public record Invio(UUID accountId, String nome, String riferimento, boolean omonimo, SchedaSintesi scheda,</span>
         TipologiaOperatore tipologia) {
 
-    static Invio di(UUID accountId, String nome, String riferimento, boolean omonimo, Scheda scheda) {
-<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (scheda == null) {</span>
-<span class="fc" id="L26">            return new Invio(accountId, nome, riferimento, omonimo, null, null);</span>
+    static Invio di(UUID accountId, String nome, String riferimento, boolean omonimo, SchedaInElenco scheda) {
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (scheda == null) {</span>
+<span class="fc" id="L25">            return new Invio(accountId, nome, riferimento, omonimo, null, null);</span>
         }
-<span class="fc" id="L28">        Inquadramento inquadramento = scheda.dati().inquadramento();</span>
-<span class="fc" id="L29">        return new Invio(accountId, nome, riferimento, omonimo, scheda.sintesi(),</span>
-<span class="fc bfc" id="L30" title="All 2 branches covered.">                inquadramento == null ? null : inquadramento.tipologia());</span>
+<span class="fc" id="L27">        return new Invio(accountId, nome, riferimento, omonimo, scheda.sintesi(), scheda.tipologia());</span>
     }
 
     /** {@return l'ultimo momento in cui la scheda è cambiata, o {@code null} se manca} */
     Instant ultimaModifica() {
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (scheda == null) {</span>
-<span class="fc" id="L36">            return null;</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (scheda == null) {</span>
+<span class="fc" id="L33">            return null;</span>
         }
-<span class="fc" id="L38">        Instant rettificata = scheda.versione().rettificataIl();</span>
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        return rettificata == null ? scheda.inviataIl() : rettificata;</span>
+<span class="fc" id="L35">        Instant rettificata = scheda.versione().rettificataIl();</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        return rettificata == null ? scheda.inviataIl() : rettificata;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

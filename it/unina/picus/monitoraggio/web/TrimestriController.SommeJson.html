@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(long,long,java.util.Map)" tabindex="0">SommeJson(long, long, Map)</a></li>
+<li><a href="#%3Cinit%3E(long,long,java.util.Map,long)" tabindex="0">SommeJson(long, long, Map, long)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -74,6 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#ricevute()" tabindex="0">ricevute()</a></li>
 <li><a href="#attese()" tabindex="0">attese()</a></li>
 <li><a href="#voci()" tabindex="0">voci()</a></li>
+<li><a href="#destinatari()" tabindex="0">destinatari()</a></li>
 </ol>
 </li>
 </ol>
@@ -94,6 +95,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-ricevute">ricevute</span></code> - schede ricevute</dd>
 <dd><code><span id="param-attese">attese</span></code> - schede attese</dd>
 <dd><code><span id="param-voci">voci</span></code> - somma di ogni voce dell'attività</dd>
+<dd><code><span id="param-destinatari">destinatari</span></code> - destinatari finali, donne più uomini</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -101,7 +103,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">TrimestriController.SommeJson</span>(long&nbsp;ricevute, long&nbsp;attese, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;voci)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">TrimestriController.SommeJson</span>(long&nbsp;ricevute, long&nbsp;attese, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;voci, long&nbsp;destinatari)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Totali e avanzamento di un tipo di scheda.</div>
 </div>
@@ -116,9 +118,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(long,long,java.util.Map)" class="member-name-link">SommeJson</a><wbr>(long&nbsp;ricevute,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(long,long,java.util.Map,long)" class="member-name-link">SommeJson</a><wbr>(long&nbsp;ricevute,
  long&nbsp;attese,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;voci)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;voci,
+ long&nbsp;destinatari)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>SommeJson</code> record class.</div>
 </div>
@@ -145,29 +148,34 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme,it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanzamento)" class="member-name-link">da</a><wbr>(<a href="../interno/dominio/TotaliTrimestre.Somme.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre.Somme</a>&nbsp;somme,
  <a href="../interno/applicazione/RiepilogoTrimestre.Avanzamento.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RiepilogoTrimestre.Avanzamento</a>&nbsp;avanzamento)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatari()" class="member-name-link">destinatari</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-destinatari"><code>destinatari</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevute()" class="member-name-link">ricevute</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevute()" class="member-name-link">ricevute</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-ricevute"><code>ricevute</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#voci()" class="member-name-link">voci</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#voci()" class="member-name-link">voci</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-voci"><code>voci</code></a> record component.</div>
 </div>
 </div>
@@ -188,18 +196,20 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(long,long,java.util.Map)">
+<section class="detail" id="&lt;init&gt;(long,long,java.util.Map,long)">
 <h3>SommeJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">SommeJson</span><wbr><span class="parameters">(long&nbsp;ricevute,
  long&nbsp;attese,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;voci)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../interno/dominio/Voce.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Voce</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;voci,
+ long&nbsp;destinatari)</span></div>
 <div class="block">Creates an instance of a <code>SommeJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>ricevute</code> - the value for the <a href="#param-ricevute"><code>ricevute</code></a> record component</dd>
 <dd><code>attese</code> - the value for the <a href="#param-attese"><code>attese</code></a> record component</dd>
 <dd><code>voci</code> - the value for the <a href="#param-voci"><code>voci</code></a> record component</dd>
+<dd><code>destinatari</code> - the value for the <a href="#param-destinatari"><code>destinatari</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -303,6 +313,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-voci"><code>voci</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="destinatari()">
+<h3>destinatari</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">destinatari</span>()</div>
+<div class="block">Returns the value of the <a href="#param-destinatari"><code>destinatari</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-destinatari"><code>destinatari</code></a> record component</dd>
 </dl>
 </div>
 </section>

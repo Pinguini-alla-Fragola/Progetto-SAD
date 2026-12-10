@@ -8,53 +8,44 @@ import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 
-/**
- * Le due righe di regole delle rettifiche: {@code monitoraggio_rettifiche_schede} per le schede degli operatori e
- * {@code monitoraggio_configurazione} per quelle delle OPT.
- */
+/** Regole delle rettifiche in {@code monitoraggio_finestre_rettifica}, una riga per tipo di scheda (V79). */
 @Repository
 class FinestreRettificaJpa implements FinestreRettifica {
 
-    private final RegoleRettificaSchedeRepository operatori;
-    private final ConfigurazioneMonitoraggioRepository opt;
+    private final FinestraRettificaRepository finestre;
 
-<span class="fc" id="L21">    FinestreRettificaJpa(RegoleRettificaSchedeRepository operatori, ConfigurazioneMonitoraggioRepository opt) {</span>
-<span class="fc" id="L22">        this.operatori = operatori;</span>
-<span class="fc" id="L23">        this.opt = opt;</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L17">    FinestreRettificaJpa(FinestraRettificaRepository finestre) {</span>
+<span class="fc" id="L18">        this.finestre = finestre;</span>
+<span class="fc" id="L19">    }</span>
 
     @Override
     public RegoleRettifica regole(TipoScheda tipo) {
-<span class="fc bfc" id="L28" title="All 2 branches covered.">        return regole(tipo == TipoScheda.OPERATORE ? operatori.unica() : opt.unica());</span>
+<span class="pc" id="L23">        return regole(finestre.findById(tipo).orElseThrow(() -&gt; assente(tipo)));</span>
     }
 
     @Override
     public FinestraCorrezioni bloccaPerRettifica(TipoScheda tipo) {
-<span class="fc bfc" id="L33" title="All 2 branches covered.">        return (tipo == TipoScheda.OPERATORE</span>
-<span class="fc" id="L34">                ? operatori.bloccaPerRettifica().orElseThrow(RegoleRettificaSchedeRepository::assente)</span>
-<span class="fc" id="L35">                : opt.bloccaPerRettifica().orElseThrow(ConfigurazioneMonitoraggioRepository::assente)).finestra();</span>
+<span class="pc" id="L28">        return finestre.bloccaPerRettifica(tipo).orElseThrow(() -&gt; assente(tipo)).finestra();</span>
     }
 
     @Override
     public RegoleRettifica aggiorna(TipoScheda tipo, long revisioneAttesa, FinestraCorrezioni finestra) {
         // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        FinestraRettificaJpa salvate = tipo == TipoScheda.OPERATORE</span>
-<span class="fc" id="L42">                ? operatori.bloccaInScrittura().orElseThrow(RegoleRettificaSchedeRepository::assente)</span>
-<span class="fc" id="L43">                : opt.bloccaInScrittura().orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (salvate.getVersioneRecord() != revisioneAttesa) {</span>
-<span class="fc" id="L45">            throw new ConflittoMonitoraggioException(&quot;Le regole sono cambiate. Ricaricale prima di salvarle.&quot;);</span>
+<span class="pc" id="L34">        FinestraRettificaJpa salvate = finestre.bloccaInScrittura(tipo).orElseThrow(() -&gt; assente(tipo));</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (salvate.getVersioneRecord() != revisioneAttesa) {</span>
+<span class="fc" id="L36">            throw new ConflittoMonitoraggioException(&quot;Le regole sono cambiate. Ricaricale prima di salvarle.&quot;);</span>
         }
-<span class="fc" id="L47">        salvate.aggiornaCorrezioni(finestra.abilitate(), finestra.scadenza());</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
-<span class="fc" id="L49">            operatori.flush();</span>
-        } else {
-<span class="fc" id="L51">            opt.flush();</span>
-        }
-<span class="fc" id="L53">        return regole(salvate);</span>
+<span class="fc" id="L38">        salvate.aggiornaCorrezioni(finestra.abilitate(), finestra.scadenza());</span>
+<span class="fc" id="L39">        finestre.flush();</span>
+<span class="fc" id="L40">        return regole(salvate);</span>
     }
 
     private static RegoleRettifica regole(FinestraRettificaJpa salvate) {
-<span class="fc" id="L57">        return new RegoleRettifica(salvate.finestra(), salvate.getVersioneRecord());</span>
+<span class="fc" id="L44">        return new RegoleRettifica(salvate.finestra(), salvate.getVersioneRecord());</span>
+    }
+
+    private static IllegalStateException assente(TipoScheda tipo) {
+<span class="nc" id="L48">        return new IllegalStateException(&quot;Regole delle rettifiche assenti per &quot; + tipo);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -28,7 +28,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @RequestMapping(value = &quot;/api/monitoraggio&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 
-    private static final String REVISIONE = &quot;Indica una revisione non negativa.&quot;;
+    private static final String REVISIONE = RegoleRettificheService.REVISIONE_NON_NEGATIVA;
 
     private final RegoleRettificheService regole;
 
@@ -105,7 +105,7 @@ class ConfigurazioneMonitoraggioController {
 <span class="fc" id="L105">                return OraDiRoma.leggi(scadenzaCorrezioni);</span>
 <span class="fc" id="L106">            } catch (DateTimeParseException ex) {</span>
 <span class="fc" id="L107">                throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA,</span>
-<span class="fc" id="L108">                    Map.of(&quot;scadenzaCorrezioni&quot;, &quot;Usa una data e un orario esistenti, in ora di Roma.&quot;));</span>
+<span class="fc" id="L108">                    Map.of(&quot;scadenzaCorrezioni&quot;, &quot;Usa una data e un orario esistenti.&quot;));</span>
             }
         }
     }

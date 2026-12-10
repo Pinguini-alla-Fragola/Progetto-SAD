@@ -55,7 +55,7 @@ import it.unina.picus.shared.Testo.Impaginazione;
      */
     public String testo(String valore) {
 <span class="fc bfc" id="L57" title="All 2 branches covered.">        String testo = valore == null ? &quot;&quot; : valore.strip();</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (testo.length() &gt; LUNGHEZZA_MASSIMA_TESTO) {</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (Testo.lunghezza(testo) &gt; LUNGHEZZA_MASSIMA_TESTO) {</span>
 <span class="fc" id="L59">            errori.put(TESTO, &quot;Cerca al massimo &quot; + LUNGHEZZA_MASSIMA_TESTO + &quot; caratteri&quot;);</span>
 <span class="fc" id="L60">            return &quot;&quot;;</span>
         }

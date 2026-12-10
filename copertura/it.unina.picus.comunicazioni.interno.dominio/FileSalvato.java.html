@@ -8,6 +8,10 @@ import java.util.UUID;
  * Allegato salvato, con il suo contenuto, pronto da scaricare.
  * L'uguaglianza comprende tutti i metadati e i byte del file.
  *
+ * &lt;p&gt;Il costruttore tiene l'array che riceve senza copiarlo: lo crea solo l'archivio, con i byte appena letti dal
+ * database, che nessun altro conserva. Chi legge il contenuto ne riceve una copia, quindi il file resta immutabile e
+ * uno scaricamento costa una sola copia oltre alla lettura.&lt;/p&gt;
+ *
  * @param comunicazioneId comunicazione a cui appartiene
  * @param nomeFile nome del file
  * @param tipo tipo del file
@@ -15,31 +19,31 @@ import java.util.UUID;
  */
 public record FileSalvato(UUID comunicazioneId, String nomeFile, TipoAllegato tipo, byte[] contenuto) {
 
-<span class="fc" id="L18">    public FileSalvato {</span>
-<span class="fc" id="L19">        contenuto = Objects.requireNonNull(contenuto, &quot;contenuto&quot;).clone();</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L22">    public FileSalvato {</span>
+<span class="fc" id="L23">        Objects.requireNonNull(contenuto, &quot;contenuto&quot;);</span>
+<span class="fc" id="L24">    }</span>
 
     @Override
     public byte[] contenuto() {
-<span class="fc" id="L24">        return contenuto.clone();</span>
+<span class="fc" id="L28">        return contenuto.clone();</span>
     }
 
     @Override
     public boolean equals(Object altro) {
-<span class="nc bnc" id="L29" title="All 2 branches missed.">        return altro instanceof FileSalvato file &amp;&amp; Objects.equals(comunicazioneId, file.comunicazioneId)</span>
-<span class="nc bnc" id="L30" title="All 4 branches missed.">                &amp;&amp; Objects.equals(nomeFile, file.nomeFile) &amp;&amp; tipo == file.tipo</span>
-<span class="nc bnc" id="L31" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, file.contenuto);</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        return altro instanceof FileSalvato file &amp;&amp; Objects.equals(comunicazioneId, file.comunicazioneId)</span>
+<span class="nc bnc" id="L34" title="All 4 branches missed.">                &amp;&amp; Objects.equals(nomeFile, file.nomeFile) &amp;&amp; tipo == file.tipo</span>
+<span class="nc bnc" id="L35" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, file.contenuto);</span>
     }
 
     @Override
     public int hashCode() {
-<span class="nc" id="L36">        return Objects.hash(comunicazioneId, nomeFile, tipo, Arrays.hashCode(contenuto));</span>
+<span class="nc" id="L40">        return Objects.hash(comunicazioneId, nomeFile, tipo, Arrays.hashCode(contenuto));</span>
     }
 
     /** Riporta i metadati e la dimensione del file. */
     @Override
     public String toString() {
-<span class="nc" id="L42">        return &quot;FileSalvato[comunicazioneId=&quot; + comunicazioneId + &quot;, nomeFile=&quot; + nomeFile</span>
+<span class="nc" id="L46">        return &quot;FileSalvato[comunicazioneId=&quot; + comunicazioneId + &quot;, nomeFile=&quot; + nomeFile</span>
                 + &quot;, tipo=&quot; + tipo + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;
     }
 }

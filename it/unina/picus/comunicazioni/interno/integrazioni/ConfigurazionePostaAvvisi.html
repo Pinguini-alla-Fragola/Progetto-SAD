@@ -66,7 +66,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#postaAvvisiSmtp(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">postaAvvisiSmtp(JavaMailSender, String, String, String)</a></li>
+<li><a href="#postaAvvisiSmtp(it.unina.picus.shared.SpedizioneEmail)" tabindex="0">postaAvvisiSmtp(SpedizioneEmail)</a></li>
 <li><a href="#postaAvvisiSimulata()" tabindex="0">postaAvvisiSimulata()</a></li>
 </ol>
 </li>
@@ -84,12 +84,10 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Configuration(proxyBeanMethods=false)
-@Profile("!skeleton")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConfigurazionePostaAvvisi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Sceglie come spedire gli avvisi delle comunicazioni con la stessa regola delle altre email di PICUS: SMTP solo con
-<code>spring.mail.host</code> configurato e fuori dai profili <code>dev</code> e <code>test</code>, altrimenti la spedizione
-simulata. Gli indirizzi del mittente e dell'applicazione sono quelli delle altre email.</div>
+<div class="block">Sceglie come spedire gli avvisi delle comunicazioni con la stessa regola delle altre email di PICUS
+(<a href="../../../shared/SmtpConfigurato.html" title="annotation interface in it.unina.picus.shared"><code>SmtpConfigurato</code></a>), altrimenti la spedizione simulata.</div>
 </div>
 </section>
 <section class="summary">
@@ -122,10 +120,7 @@ simulata. Gli indirizzi del mittente e dell'applicazione sono quelli delle altre
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#postaAvvisiSimulata()" class="member-name-link">postaAvvisiSimulata</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#postaAvvisiSmtp(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">postaAvvisiSmtp</a><wbr>(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#postaAvvisiSmtp(it.unina.picus.shared.SpedizioneEmail)" class="member-name-link">postaAvvisiSmtp</a><wbr>(<a href="../../../shared/SpedizioneEmail.html" title="class in it.unina.picus.shared">SpedizioneEmail</a>&nbsp;spedizione)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
@@ -161,20 +156,13 @@ simulata. Gli indirizzi del mittente e dell'applicazione sono quelli delle altre
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="postaAvvisiSmtp(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="postaAvvisiSmtp(it.unina.picus.shared.SpedizioneEmail)">
 <h3>postaAvvisiSmtp</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 @Primary
-@Profile("!dev &amp; !test")
-@ConditionalOnExpression("!'${spring.mail.host:}'.trim().isEmpty()")
-</span><span class="return-type"><a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></span>&nbsp;<span class="element-name">postaAvvisiSmtp</span><wbr><span class="parameters">(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
- @Value("${picus.app.base-url}")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
- @Value("${picus.mail.from}")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
- @Value("${picus.mail.from-name:Piattaforma PICUS}")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</span></div>
+<a href="../../../shared/SmtpConfigurato.html" title="annotation interface in it.unina.picus.shared">@SmtpConfigurato</a>
+</span><span class="return-type"><a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></span>&nbsp;<span class="element-name">postaAvvisiSmtp</span><wbr><span class="parameters">(<a href="../../../shared/SpedizioneEmail.html" title="class in it.unina.picus.shared">SpedizioneEmail</a>&nbsp;spedizione)</span></div>
 </div>
 </section>
 </li>

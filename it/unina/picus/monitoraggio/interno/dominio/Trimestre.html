@@ -77,6 +77,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#di(java.time.LocalDate)" tabindex="0">di(LocalDate)</a></li>
 <li><a href="#ultimoConcluso(java.time.LocalDate)" tabindex="0">ultimoConcluso(LocalDate)</a></li>
 <li><a href="#precedente()" tabindex="0">precedente()</a></li>
+<li><a href="#primo()" tabindex="0">primo()</a></li>
+<li><a href="#verificaConcluso(java.time.LocalDate)" tabindex="0">verificaConcluso(LocalDate)</a></li>
 <li><a href="#concluso(java.time.LocalDate)" tabindex="0">concluso(LocalDate)</a></li>
 <li><a href="#mesiDelModello()" tabindex="0">mesiDelModello()</a></li>
 <li><a href="#compareTo(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" tabindex="0">compareTo(Trimestre)</a></li>
@@ -215,14 +217,22 @@ correggere.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns il trimestre precedente.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#primo()" class="member-name-link">primo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns il primo trimestre rendicontabile.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#ultimoConcluso(java.time.LocalDate)" class="member-name-link">ultimoConcluso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#ultimoConcluso(java.time.LocalDate)" class="member-name-link">ultimoConcluso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaConcluso(java.time.LocalDate)" class="member-name-link">verificaConcluso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -361,6 +371,35 @@ correggere.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>il trimestre precedente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="primo()">
+<h3>primo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></span>&nbsp;<span class="element-name">primo</span>()</div>
+<div class="block">Returns il primo trimestre rendicontabile.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>il primo trimestre rendicontabile</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaConcluso(java.time.LocalDate)">
+<h3>verificaConcluso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></span>&nbsp;<span class="element-name">verificaConcluso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>oggi</code> - giorno corrente a Roma</dd>
+<dt>Returns:</dt>
+<dd>questo trimestre, se è già concluso</dd>
+<dt>Throws:</dt>
+<dd><code><a href="DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></code> - sul campo <code>trimestre</code> se non è ancora concluso</dd>
 </dl>
 </div>
 </section>

@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +21,6 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * di quelli non riusciti. Notifica in app e riscontri hanno le loro rotte e non cambiano.
  */
 @RestController
-@Profile(&quot;!skeleton&quot;)
 @RequestMapping(value = &quot;/api/comunicazioni/{comunicazioneId}/avvisi-email&quot;,
         produces = MediaType.APPLICATION_JSON_VALUE)
 public class AvvisiEmailComunicazioniController {
@@ -37,16 +35,16 @@ public class AvvisiEmailComunicazioniController {
      * @param tentativi tentativi automatici fatti nel giro corrente
      * @param aggiornatoIl istante dell'ultimo cambiamento
      */
-<span class="fc" id="L40">    public record AvvisoEmailJson(UUID destinatarioId, String nomeVisualizzato, String stato, int tentativi,</span>
+<span class="fc" id="L38">    public record AvvisoEmailJson(UUID destinatarioId, String nomeVisualizzato, String stato, int tentativi,</span>
             Instant aggiornatoIl) {
 
         static AvvisoEmailJson da(AvvisoEmail avviso) {
-<span class="fc" id="L44">            return new AvvisoEmailJson(avviso.destinatarioId(), avviso.nomeVisualizzato(), avviso.stato().name(),</span>
-<span class="fc" id="L45">                    avviso.tentativi(), avviso.aggiornatoIl());</span>
+<span class="fc" id="L42">            return new AvvisoEmailJson(avviso.destinatarioId(), avviso.nomeVisualizzato(), avviso.stato().name(),</span>
+<span class="fc" id="L43">                    avviso.tentativi(), avviso.aggiornatoIl());</span>
         }
 
         static List&lt;AvvisoEmailJson&gt; da(List&lt;AvvisoEmail&gt; avvisi) {
-<span class="fc" id="L49">            return avvisi.stream().map(AvvisoEmailJson::da).toList();</span>
+<span class="fc" id="L47">            return avvisi.stream().map(AvvisoEmailJson::da).toList();</span>
         }
     }
 
@@ -56,29 +54,29 @@ public class AvvisiEmailComunicazioniController {
      * @param rimessiInCoda avvisi non riusciti tornati in coda, zero se non ce n'erano
      * @param avvisi stato aggiornato di tutti gli avvisi
      */
-<span class="fc" id="L59">    public record RipetizioneJson(int rimessiInCoda, List&lt;AvvisoEmailJson&gt; avvisi) {</span>
+<span class="fc" id="L57">    public record RipetizioneJson(int rimessiInCoda, List&lt;AvvisoEmailJson&gt; avvisi) {</span>
 
         static RipetizioneJson da(RipetizioneAvvisiEmail ripetizione) {
-<span class="fc" id="L62">            return new RipetizioneJson(ripetizione.rimessiInCoda(), AvvisoEmailJson.da(ripetizione.avvisi()));</span>
+<span class="fc" id="L60">            return new RipetizioneJson(ripetizione.rimessiInCoda(), AvvisoEmailJson.da(ripetizione.avvisi()));</span>
         }
     }
 
     private final AvvisiEmailComunicazioni avvisi;
 
-<span class="fc" id="L68">    public AvvisiEmailComunicazioniController(AvvisiEmailComunicazioni avvisi) {</span>
-<span class="fc" id="L69">        this.avvisi = avvisi;</span>
-<span class="fc" id="L70">    }</span>
+<span class="fc" id="L66">    public AvvisiEmailComunicazioniController(AvvisiEmailComunicazioni avvisi) {</span>
+<span class="fc" id="L67">        this.avvisi = avvisi;</span>
+<span class="fc" id="L68">    }</span>
 
     /** Stato dell'avviso email di ogni destinatario, in ordine di nome come i riscontri. */
     @GetMapping
     public List&lt;AvvisoEmailJson&gt; elenco(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="fc" id="L75">        return AvvisoEmailJson.da(avvisi.elenco(attore, comunicazioneId));</span>
+<span class="fc" id="L73">        return AvvisoEmailJson.da(avvisi.elenco(attore, comunicazioneId));</span>
     }
 
     /** Rimette in coda gli avvisi non riusciti; ripetuta, non spedisce email in più. */
     @PostMapping(&quot;/ripetizione&quot;)
     public RipetizioneJson ripeti(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="fc" id="L81">        return RipetizioneJson.da(avvisi.ripeti(attore, comunicazioneId));</span>
+<span class="fc" id="L79">        return RipetizioneJson.da(avvisi.ripeti(attore, comunicazioneId));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -212,7 +212,9 @@ respinta.</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoAvvisiOperativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca gli avvisi del solo account autenticato.</div>
+<div class="block">Elenca gli avvisi del solo account autenticato, in ordine di registrazione e al massimo i 500 più recenti, più le
+richieste di disponibilità ancora in attesa di risposta rimaste fuori dal tetto: sono le più vecchie e vengono
+prima.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaSchedeComplete(int,int)" class="member-name-link">notificaSchedeComplete</a><wbr>(int&nbsp;anno,
@@ -261,7 +263,7 @@ respinta.</div>
 <section class="detail" id="avvisaDisponibilita(java.util.UUID,java.util.UUID,java.util.UUID)">
 <h3>avvisaDisponibilita</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaDisponibilita</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
@@ -463,15 +465,20 @@ notifica per account.</div>
 <h3>elencoAvvisiOperativi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</span>&nbsp;<span class="element-name">elencoAvvisiOperativi</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/AvvisiOperativiApi.html#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)">AvvisiOperativiApi</a></code></span></div>
-<div class="block">Elenca gli avvisi del solo account autenticato.</div>
+<div class="block">Elenca gli avvisi del solo account autenticato, in ordine di registrazione e al massimo i 500 più recenti, più le
+richieste di disponibilità ancora in attesa di risposta rimaste fuori dal tetto: sono le più vecchie e vengono
+prima. Gli annullamenti non ci sono: hanno il loro elenco paginato.
+
+<p>Solo un elenco arrivato al tetto può aver lasciato fuori una richiesta di disponibilità: in quel caso si
+chiedono al modulo del contatto quelli ancora in attesa di risposta e si aggiungono in testa le loro notifiche
+mancanti, più vecchie di tutte quelle elencate.</p></div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/AvvisiOperativiApi.html#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)">elencoAvvisiOperativi</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del destinatario</dd>
 <dt>Returns:</dt>
-<dd>avvisi di disponibilità, ritiro, risposta tardiva e annullamento, senza dati della pratica</dd>
+<dd>avvisi di disponibilità, ritiro e risposta tardiva, senza dati della pratica</dd>
 </dl>
 </div>
 </section>

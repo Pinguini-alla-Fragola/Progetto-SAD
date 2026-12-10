@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#nomeFile()" tabindex="0">nomeFile()</a></li>
 <li><a href="#contenuto()" tabindex="0">contenuto()</a></li>
 <li><a href="#contenutoCondiviso()" tabindex="0">contenutoCondiviso()</a></li>
+<li><a href="#tipoRiconosciuto()" tabindex="0">tipoRiconosciuto()</a></li>
 <li><a href="#dimensione()" tabindex="0">dimensione()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
@@ -155,9 +156,16 @@ preparazione dell'allegato da salvare leggono lo stesso array senza copiarlo (ve
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nomeFile()" class="member-name-link">nomeFile</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoRiconosciuto()" class="member-name-link">tipoRiconosciuto</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Tipo riconosciuto dal contenuto (<a href="TipoAllegato.html#riconosci(byte%5B%5D)"><code>TipoAllegato.riconosci(byte[])</code></a>), una sola volta per file: la regola e il
+servizio che prepara l'allegato da salvare lo chiedono entrambi, e per un testo il riconoscimento legge tutto il
+file.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Riporta il nome e la dimensione del file.</div>
 </div>
 </div>
@@ -240,6 +248,21 @@ preparazione dell'allegato da salvare leggono lo stesso array senza copiarlo (ve
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>array interno del file</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="tipoRiconosciuto()">
+<h3>tipoRiconosciuto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&gt;</span>&nbsp;<span class="element-name">tipoRiconosciuto</span>()</div>
+<div class="block">Tipo riconosciuto dal contenuto (<a href="TipoAllegato.html#riconosci(byte%5B%5D)"><code>TipoAllegato.riconosci(byte[])</code></a>), una sola volta per file: la regola e il
+servizio che prepara l'allegato da salvare lo chiedono entrambi, e per un testo il riconoscimento legge tutto il
+file.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>il tipo riconosciuto, oppure vuoto se il contenuto non è di un tipo ammesso</dd>
 </dl>
 </div>
 </section>

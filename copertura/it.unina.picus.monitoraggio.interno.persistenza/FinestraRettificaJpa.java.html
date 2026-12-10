@@ -3,16 +3,28 @@
 import java.time.Instant;
 
 import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import jakarta.persistence.Column;
-import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 /**
- * Regole di una finestra di rettifica salvate dal Banco: abilitazione, scadenza facoltativa e revisione, che fa
- * rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.
+ * Regole della finestra di rettifica di un tipo di scheda, salvate dal Banco: abilitazione, scadenza facoltativa e
+ * revisione, che fa rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate. Ogni tipo ha la propria
+ * riga e la propria revisione.
  */
-@MappedSuperclass
-abstract class FinestraRettificaJpa {
+@Entity
+@Table(name = &quot;monitoraggio_finestre_rettifica&quot;)
+class FinestraRettificaJpa {
+
+    @Id
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;tipo&quot;, length = 16)
+    private TipoScheda tipo;
 
     @Column(name = &quot;correzioni_abilitate&quot;, nullable = false)
     private boolean correzioniAbilitate;
@@ -25,29 +37,25 @@ abstract class FinestraRettificaJpa {
     private long versioneRecord;
 
     /** Costruttore riservato a JPA. */
-<span class="fc" id="L28">    protected FinestraRettificaJpa() {}</span>
+<span class="fc" id="L40">    protected FinestraRettificaJpa() {}</span>
 
-    /**
-     * @param correzioniAbilitate correzioni ammesse
-     * @param scadenzaCorrezioni ultimo istante ammesso; {@code null} se non c'è
-     */
-<span class="nc" id="L34">    protected FinestraRettificaJpa(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {</span>
-<span class="nc" id="L35">        this.correzioniAbilitate = correzioniAbilitate;</span>
-<span class="nc" id="L36">        this.scadenzaCorrezioni = scadenzaCorrezioni;</span>
-<span class="nc" id="L37">    }</span>
-
-<span class="nc" id="L39">    public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }</span>
-<span class="nc" id="L40">    public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }</span>
-<span class="fc" id="L41">    public long getVersioneRecord() { return versioneRecord; }</span>
+    /** {@return la revisione delle regole} */
+    public long getVersioneRecord() {
+<span class="fc" id="L44">        return versioneRecord;</span>
+    }
 
     /** {@return le regole come finestra del dominio} */
     public FinestraCorrezioni finestra() {
-<span class="fc" id="L45">        return new FinestraCorrezioni(correzioniAbilitate, scadenzaCorrezioni);</span>
+<span class="fc" id="L49">        return new FinestraCorrezioni(correzioniAbilitate, scadenzaCorrezioni);</span>
     }
 
+    /**
+     * @param abilitate rettifiche ammesse
+     * @param scadenza ultimo istante ammesso; {@code null} se non c'è
+     */
     public void aggiornaCorrezioni(boolean abilitate, Instant scadenza) {
-<span class="fc" id="L49">        this.correzioniAbilitate = abilitate;</span>
-<span class="fc" id="L50">        this.scadenzaCorrezioni = scadenza;</span>
-<span class="fc" id="L51">    }</span>
+<span class="fc" id="L57">        this.correzioniAbilitate = abilitate;</span>
+<span class="fc" id="L58">        this.scadenzaCorrezioni = scadenza;</span>
+<span class="fc" id="L59">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

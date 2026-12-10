@@ -39,6 +39,7 @@ it.unina.picus.shared.operazioni
 it.unina.picus.utenze.api
 it.unina.picus.utenze.interno.applicazione
 it.unina.picus.utenze.interno.dominio
+it.unina.picus.utenze.interno.integrazioni
 it.unina.picus.utenze.interno.localizzazione
 it.unina.picus.utenze.interno.persistenza
 it.unina.picus.utenze.web

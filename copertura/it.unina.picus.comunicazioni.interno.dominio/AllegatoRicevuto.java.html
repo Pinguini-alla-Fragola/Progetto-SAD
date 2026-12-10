@@ -2,6 +2,7 @@
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * File allegato dal Banco, così come è arrivato, prima dei controlli.
@@ -15,20 +16,26 @@ public final class AllegatoRicevuto {
 
     private final String nomeFile;
     private final byte[] contenuto;
+    /** Tipo riconosciuto dal contenuto, calcolato alla prima richiesta: il contenuto non cambia. */
+    private TipoAllegato riconosciuto;
+    /** Se il riconoscimento è già stato fatto: un contenuto non ammesso lascia {@link #riconosciuto} vuoto. */
+    private boolean riconoscimentoFatto;
 
     /**
      * @param nomeFile nome del file, già ripulito dal percorso
      * @param contenuto contenuto del file, copiato
      */
-<span class="fc" id="L23">    public AllegatoRicevuto(String nomeFile, byte[] contenuto) {</span>
-<span class="fc" id="L24">        this.nomeFile = nomeFile;</span>
-<span class="fc" id="L25">        this.contenuto = Objects.requireNonNull(contenuto, &quot;contenuto&quot;).clone();</span>
-<span class="fc" id="L26">    }</span>
-
-<span class="fc" id="L28">    private AllegatoRicevuto(AllegatoRicevuto origine, String nomeFile) {</span>
+<span class="fc" id="L28">    public AllegatoRicevuto(String nomeFile, byte[] contenuto) {</span>
 <span class="fc" id="L29">        this.nomeFile = nomeFile;</span>
-<span class="fc" id="L30">        this.contenuto = origine.contenuto;</span>
+<span class="fc" id="L30">        this.contenuto = Objects.requireNonNull(contenuto, &quot;contenuto&quot;).clone();</span>
 <span class="fc" id="L31">    }</span>
+
+<span class="fc" id="L33">    private AllegatoRicevuto(AllegatoRicevuto origine, String nomeFile) {</span>
+<span class="fc" id="L34">        this.nomeFile = nomeFile;</span>
+<span class="fc" id="L35">        this.contenuto = origine.contenuto;</span>
+<span class="fc" id="L36">        this.riconosciuto = origine.riconosciuto;</span>
+<span class="fc" id="L37">        this.riconoscimentoFatto = origine.riconoscimentoFatto;</span>
+<span class="fc" id="L38">    }</span>
 
     /**
      * Lo stesso file con un altro nome, senza copiarne il contenuto.
@@ -37,16 +44,16 @@ public final class AllegatoRicevuto {
      * @return allegato con il nome indicato e lo stesso contenuto
      */
     public AllegatoRicevuto conNomeFile(String nomeFile) {
-<span class="fc" id="L40">        return new AllegatoRicevuto(this, nomeFile);</span>
+<span class="fc" id="L47">        return new AllegatoRicevuto(this, nomeFile);</span>
     }
 
     public String nomeFile() {
-<span class="fc" id="L44">        return nomeFile;</span>
+<span class="fc" id="L51">        return nomeFile;</span>
     }
 
     /** Copia del contenuto del file. */
     public byte[] contenuto() {
-<span class="fc" id="L49">        return contenuto.clone();</span>
+<span class="fc" id="L56">        return contenuto.clone();</span>
     }
 
     /**
@@ -55,29 +62,44 @@ public final class AllegatoRicevuto {
      * @return array interno del file
      */
     byte[] contenutoCondiviso() {
-<span class="fc" id="L58">        return contenuto;</span>
+<span class="fc" id="L65">        return contenuto;</span>
+    }
+
+    /**
+     * Tipo riconosciuto dal contenuto ({@link TipoAllegato#riconosci}), una sola volta per file: la regola e il
+     * servizio che prepara l'allegato da salvare lo chiedono entrambi, e per un testo il riconoscimento legge tutto il
+     * file.
+     *
+     * @return il tipo riconosciuto, oppure vuoto se il contenuto non è di un tipo ammesso
+     */
+    Optional&lt;TipoAllegato&gt; tipoRiconosciuto() {
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!riconoscimentoFatto) {</span>
+<span class="fc" id="L77">            riconosciuto = TipoAllegato.riconosci(contenuto).orElse(null);</span>
+<span class="fc" id="L78">            riconoscimentoFatto = true;</span>
+        }
+<span class="fc" id="L80">        return Optional.ofNullable(riconosciuto);</span>
     }
 
     /** Dimensione in byte, senza copiare il contenuto. */
     public int dimensione() {
-<span class="fc" id="L63">        return contenuto.length;</span>
+<span class="fc" id="L85">        return contenuto.length;</span>
     }
 
     @Override
     public boolean equals(Object altro) {
-<span class="nc bnc" id="L68" title="All 2 branches missed.">        return altro instanceof AllegatoRicevuto allegato &amp;&amp; Objects.equals(nomeFile, allegato.nomeFile)</span>
-<span class="nc bnc" id="L69" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, allegato.contenuto);</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        return altro instanceof AllegatoRicevuto allegato &amp;&amp; Objects.equals(nomeFile, allegato.nomeFile)</span>
+<span class="nc bnc" id="L91" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, allegato.contenuto);</span>
     }
 
     @Override
     public int hashCode() {
-<span class="nc" id="L74">        return Objects.hash(nomeFile, Arrays.hashCode(contenuto));</span>
+<span class="nc" id="L96">        return Objects.hash(nomeFile, Arrays.hashCode(contenuto));</span>
     }
 
     /** Riporta il nome e la dimensione del file. */
     @Override
     public String toString() {
-<span class="nc" id="L80">        return &quot;AllegatoRicevuto[nomeFile=&quot; + nomeFile + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;</span>
+<span class="nc" id="L102">        return &quot;AllegatoRicevuto[nomeFile=&quot; + nomeFile + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

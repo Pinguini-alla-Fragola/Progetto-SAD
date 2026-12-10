@@ -18,8 +18,8 @@ class AllegatoComunicazioneJpa {
     private long dimensioneByte;
     private byte[] contenuto;
 
-<span class="fc" id="L21">    protected AllegatoComunicazioneJpa() {</span>
-<span class="fc" id="L22">    }</span>
+<span class="nc" id="L21">    protected AllegatoComunicazioneJpa() {</span>
+<span class="nc" id="L22">    }</span>
 
     /**
      * L'entità tiene l'array ricevuto senza copiarlo: l'archivio le passa sempre una copia tutta sua.
@@ -33,11 +33,11 @@ class AllegatoComunicazioneJpa {
 <span class="fc" id="L33">        this.contenuto = contenuto;</span>
 <span class="fc" id="L34">    }</span>
 
-<span class="fc" id="L36">    UUID getComunicazioneId() { return comunicazioneId; }</span>
-<span class="fc" id="L37">    String getNomeFile() { return nomeFile; }</span>
-<span class="fc" id="L38">    String getTipoMime() { return tipoMime; }</span>
+<span class="nc" id="L36">    UUID getComunicazioneId() { return comunicazioneId; }</span>
+<span class="nc" id="L37">    String getNomeFile() { return nomeFile; }</span>
+<span class="nc" id="L38">    String getTipoMime() { return tipoMime; }</span>
 
     /** Array gestito dall'entità, senza copia: chi lo legge ne fa una copia propria e non lo modifica. */
-<span class="fc" id="L41">    byte[] getContenuto() { return contenuto; }</span>
+<span class="nc" id="L41">    byte[] getContenuto() { return contenuto; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

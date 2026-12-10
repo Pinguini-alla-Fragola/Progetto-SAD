@@ -2,8 +2,9 @@
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.AvvisoAnnullamento;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.AvvisoAnnullamento;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,7 +13,10 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Avviso persistente destinato a un singolo account. */
+/**
+ * Avviso persistente destinato a un singolo account. La stessa riga è letta come avviso operativo, come notifica del
+ * centro notifiche e come avviso di annullamento.
+ */
 @Entity
 @Table(name = &quot;comunicazioni_avvisi_operativi&quot;)
 class AvvisoOperativoJpa {
@@ -20,12 +24,16 @@ class AvvisoOperativoJpa {
     private UUID id;
     private UUID richiestaId;
     private UUID contattoId;
+    private UUID comunicazioneId;
     private UUID destinatarioId;
     private String tipo;
     private Instant registratoIl;
     private String nomeMisura;
     private String comuneCodice;
     private Instant lettaIl;
+    // Trimestre delle schede complete (V54).
+    private Short anno;
+    private Short trimestre;
     // Riferimenti della richiesta annullata (V68), letti dall'elenco degli annullamenti.
     @Enumerated(EnumType.STRING)
     private DestinatarioMisura tipoDestinatario;
@@ -33,15 +41,25 @@ class AvvisoOperativoJpa {
     private UUID titolareId;
     private Instant appuntamentoIl;
 
-<span class="fc" id="L36">    protected AvvisoOperativoJpa() {}</span>
+<span class="fc" id="L44">    protected AvvisoOperativoJpa() {}</span>
 
     AvvisoOperativo aDto() {
-<span class="fc" id="L39">        return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl,</span>
+<span class="fc" id="L47">        return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl,</span>
                 nomeMisura, comuneCodice);
     }
 
+    Notifica aNotifica() {
+<span class="fc" id="L52">        TipoAvviso tipoAvviso = TipoAvviso.valueOf(tipo);</span>
+<span class="fc" id="L53">        return new Notifica(id, tipoAvviso, tipoAvviso.categoria().orElseThrow(), registratoIl, lettaIl, richiestaId,</span>
+<span class="fc" id="L54">                contattoId, comunicazioneId, intero(anno), intero(trimestre), nomeMisura, comuneCodice);</span>
+    }
+
+    private static Integer intero(Short valore) {
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        return valore == null ? null : valore.intValue();</span>
+    }
+
     AvvisoAnnullamento aAnnullamento() {
-<span class="fc" id="L44">        return new AvvisoAnnullamento(id, richiestaId, nomeMisura, comuneCodice, tipoDestinatario, inviataIl,</span>
+<span class="fc" id="L62">        return new AvvisoAnnullamento(id, richiestaId, nomeMisura, comuneCodice, tipoDestinatario, inviataIl,</span>
                 appuntamentoIl, registratoIl, lettaIl);
     }
 }

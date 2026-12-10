@@ -75,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#datiNonValidi(it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException)" tabindex="0">datiNonValidi(DatiComunicazioneNonValidiException)</a></li>
 <li><a href="#moduloTroppoGrande(org.springframework.web.multipart.MultipartException)" tabindex="0">moduloTroppoGrande(MultipartException)</a></li>
 <li><a href="#parteMancante()" tabindex="0">parteMancante()</a></li>
+<li><a href="#promemoriaRavvicinato(it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException)" tabindex="0">promemoriaRavvicinato(PromemoriaRavvicinatoException)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
 </ol>
 </li>
@@ -155,6 +156,11 @@ Il JSON illeggibile, i campi del tipo sbagliato e i parametri del tipo sbagliato
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parteMancante()" class="member-name-link">parteMancante</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#promemoriaRavvicinato(it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException)" class="member-name-link">promemoriaRavvicinato</a><wbr>(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Tutti i destinatari scelti hanno avuto un promemoria da poco: non parte nulla.</div>
 </div>
 </div>
 </div>
@@ -243,6 +249,16 @@ limite superato riguarda la dimensione dei file.</div>
 <div class="member-signature"><span class="annotations">@ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">parteMancante</span>()</div>
 <div class="block">Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="promemoriaRavvicinato(it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException)">
+<h3>promemoriaRavvicinato</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">promemoriaRavvicinato</span><wbr><span class="parameters">(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>&nbsp;ex)</span></div>
+<div class="block">Tutti i destinatari scelti hanno avuto un promemoria da poco: non parte nulla.</div>
 </div>
 </section>
 </li>

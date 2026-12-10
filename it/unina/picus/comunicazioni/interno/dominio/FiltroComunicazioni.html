@@ -58,24 +58,15 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#DIMENSIONE_PAGINA" tabindex="0">DIMENSIONE_PAGINA</a></li>
-<li><a href="#LUNGHEZZA_MAX_TESTO" tabindex="0">LUNGHEZZA_MAX_TESTO</a></li>
-<li><a href="#PAGINA_MASSIMA" tabindex="0">PAGINA_MASSIMA</a></li>
-</ol>
-</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,int)" tabindex="0">FiltroComunicazioni(String, ComunicazioniApi.TipoDestinatari, FiltroComunicazioni.FiltroAllegati, FiltroComunicazioni.FiltroRicezione, GenereComunicazione, int)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione)" tabindex="0">FiltroComunicazioni(String, ComunicazioniApi.TipoDestinatari, FiltroComunicazioni.FiltroAllegati, FiltroComunicazioni.FiltroRicezione, GenereComunicazione)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#primo()" tabindex="0">primo()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
@@ -84,7 +75,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#allegati()" tabindex="0">allegati()</a></li>
 <li><a href="#ricezione()" tabindex="0">ricezione()</a></li>
 <li><a href="#genere()" tabindex="0">genere()</a></li>
-<li><a href="#pagina()" tabindex="0">pagina()</a></li>
 </ol>
 </li>
 </ol>
@@ -107,15 +97,13 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-allegati">allegati</span></code> - presenza di allegati</dd>
 <dd><code><span id="param-ricezione">ricezione</span></code> - stato della conferma, solo per le comunicazioni ricevute</dd>
 <dd><code><span id="param-genere">genere</span></code> - genere delle comunicazioni cercate; <code>null</code> per tutti i generi</dd>
-<dd><code><span id="param-pagina">pagina</span></code> - numero della pagina, da zero</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">FiltroComunicazioni</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo, <a href="../../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;destinatari, <a href="FiltroComunicazioni.FiltroAllegati.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroAllegati</a>&nbsp;allegati, <a href="FiltroComunicazioni.FiltroRicezione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroRicezione</a>&nbsp;ricezione, <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere, int&nbsp;pagina)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">FiltroComunicazioni</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo, <a href="../../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;destinatari, <a href="FiltroComunicazioni.FiltroAllegati.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroAllegati</a>&nbsp;allegati, <a href="FiltroComunicazioni.FiltroRicezione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroRicezione</a>&nbsp;ricezione, <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Cosa cercare negli elenchi delle comunicazioni e quale pagina restituire. Ricerca e filtri valgono su tutto lo
-storico, non solo sulla pagina mostrata; le pagine hanno sempre <a href="#DIMENSIONE_PAGINA">20</a> comunicazioni, dalla
-più recente.</div>
+<div class="block">Cosa cercare negli elenchi delle comunicazioni. Ricerca e filtri valgono su tutto lo storico, non solo sulla pagina
+mostrata; la pagina arriva a parte (<a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared"><code>Paginazione</code></a>).</div>
 </div>
 </section>
 <section class="summary">
@@ -142,29 +130,6 @@ più recente.</div>
 </div>
 </section>
 </li>
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#DIMENSIONE_PAGINA" class="member-name-link">DIMENSIONE_PAGINA</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>static final int</code></div>
-<div class="col-second odd-row-color"><code><a href="#LUNGHEZZA_MAX_TESTO" class="member-name-link">LUNGHEZZA_MAX_TESTO</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><code>static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#PAGINA_MASSIMA" class="member-name-link">PAGINA_MASSIMA</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Oltre questa pagina non si va: con 20 comunicazioni per pagina sono già 200.000 comunicazioni.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -173,12 +138,11 @@ più recente.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,int)" class="member-name-link">FiltroComunicazioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione)" class="member-name-link">FiltroComunicazioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="../../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;destinatari,
  <a href="FiltroComunicazioni.FiltroAllegati.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroAllegati</a>&nbsp;allegati,
  <a href="FiltroComunicazioni.FiltroRicezione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroRicezione</a>&nbsp;ricezione,
- <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
- int&nbsp;pagina)</code></div>
+ <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>FiltroComunicazioni</code> record class.</div>
 </div>
@@ -221,14 +185,6 @@ più recente.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pagina()" class="member-name-link">pagina</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-pagina"><code>pagina</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#primo()" class="member-name-link">primo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="FiltroComunicazioni.FiltroRicezione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroRicezione</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricezione()" class="member-name-link">ricezione</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -256,78 +212,20 @@ più recente.</div>
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="DIMENSIONE_PAGINA">
-<h3>DIMENSIONE_PAGINA</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">DIMENSIONE_PAGINA</span></div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.DIMENSIONE_PAGINA">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="LUNGHEZZA_MAX_TESTO">
-<h3>LUNGHEZZA_MAX_TESTO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA_MAX_TESTO</span></div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.LUNGHEZZA_MAX_TESTO">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="PAGINA_MASSIMA">
-<h3>PAGINA_MASSIMA</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">PAGINA_MASSIMA</span></div>
-<div class="block">Oltre questa pagina non si va: con 20 comunicazioni per pagina sono già 200.000 comunicazioni.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.PAGINA_MASSIMA">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,int)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione)">
 <h3>FiltroComunicazioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">FiltroComunicazioni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="../../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;destinatari,
  <a href="FiltroComunicazioni.FiltroAllegati.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroAllegati</a>&nbsp;allegati,
  <a href="FiltroComunicazioni.FiltroRicezione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroRicezione</a>&nbsp;ricezione,
- <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
- int&nbsp;pagina)</span></div>
+ <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere)</span></div>
 <div class="block">Creates an instance of a <code>FiltroComunicazioni</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -336,7 +234,6 @@ più recente.</div>
 <dd><code>allegati</code> - the value for the <a href="#param-allegati"><code>allegati</code></a> record component</dd>
 <dd><code>ricezione</code> - the value for the <a href="#param-ricezione"><code>ricezione</code></a> record component</dd>
 <dd><code>genere</code> - the value for the <a href="#param-genere"><code>genere</code></a> record component</dd>
-<dd><code>pagina</code> - the value for the <a href="#param-pagina"><code>pagina</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -349,18 +246,6 @@ più recente.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
-<li>
-<section class="detail" id="primo()">
-<h3>primo</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">primo</span>()</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>posizione della prima comunicazione della pagina nell'elenco completo</dd>
-</dl>
-</div>
-</section>
-</li>
 <li>
 <section class="detail" id="toString()">
 <h3>toString</h3>
@@ -396,7 +281,7 @@ più recente.</div>
 <h3>equals</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">equals</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</span></div>
-<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. Reference components are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>; primitive components are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
+<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. All components in this record class are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a></code>&nbsp;in class&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></code></dd>
@@ -469,19 +354,6 @@ più recente.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-genere"><code>genere</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="pagina()">
-<h3>pagina</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">pagina</span>()</div>
-<div class="block">Returns the value of the <a href="#param-pagina"><code>pagina</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-pagina"><code>pagina</code></a> record component</dd>
 </dl>
 </div>
 </section>

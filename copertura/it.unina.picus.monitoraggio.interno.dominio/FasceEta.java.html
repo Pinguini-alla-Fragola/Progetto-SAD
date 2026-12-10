@@ -9,13 +9,11 @@
  * @param da30a64 da 30 a 64 anni
  * @param da65 65 anni e più
  */
-<span class="fc" id="L12">public record FasceEta(Integer minori, Integer da18a29, Integer da30a64, Integer da65) {</span>
+<span class="fc" id="L12">public record FasceEta(int minori, int da18a29, int da30a64, int da65) {</span>
 
-<span class="fc" id="L14">    static final FasceEta VUOTE = new FasceEta(null, null, null, null);</span>
-
-    /** {@return la somma delle quattro fasce; da chiamare solo su valori controllati} */
+    /** {@return la somma delle quattro fasce} */
     public int somma() {
-<span class="fc" id="L18">        return minori + da18a29 + da30a64 + da65;</span>
+<span class="nc" id="L16">        return minori + da18a29 + da30a64 + da65;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

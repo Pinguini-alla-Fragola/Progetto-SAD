@@ -117,66 +117,60 @@ class SchedaJpa {
      *
      * @param dati dati rettificati, già controllati
      * @param istante istante della rettifica
-     * @return la nuova versione in vigore
      */
-    VersioneScheda rettifica(DatiScheda dati, Instant istante) {
-<span class="fc" id="L123">        scrivi(dati);</span>
-<span class="fc" id="L124">        numeroVersione++;</span>
-<span class="fc" id="L125">        rettificataIl = istante;</span>
-<span class="fc" id="L126">        return versione();</span>
-    }
+    void rettifica(DatiScheda dati, Instant istante) {
+<span class="fc" id="L122">        scrivi(dati);</span>
+<span class="fc" id="L123">        numeroVersione++;</span>
+<span class="fc" id="L124">        rettificataIl = istante;</span>
+<span class="fc" id="L125">    }</span>
 
     private void scrivi(DatiScheda dati) {
-<span class="fc" id="L130">        Inquadramento inquadramento = dati.inquadramento();</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (inquadramento != null) {</span>
-<span class="fc" id="L132">            luogoNascita = inquadramento.luogoNascita();</span>
-<span class="fc" id="L133">            dataNascita = inquadramento.dataNascita();</span>
-<span class="fc" id="L134">            tipologiaOperatore = inquadramento.tipologia();</span>
-<span class="fc" id="L135">            tipologiaContratto = inquadramento.contratto();</span>
-<span class="fc" id="L136">            livello = inquadramento.livello();</span>
-<span class="fc" id="L137">            costoOrario = inquadramento.costoOrario();</span>
+<span class="fc" id="L128">        Inquadramento inquadramento = dati.inquadramento();</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (inquadramento != null) {</span>
+<span class="fc" id="L130">            luogoNascita = inquadramento.luogoNascita();</span>
+<span class="fc" id="L131">            dataNascita = inquadramento.dataNascita();</span>
+<span class="fc" id="L132">            tipologiaOperatore = inquadramento.tipologia();</span>
+<span class="fc" id="L133">            tipologiaContratto = inquadramento.contratto();</span>
+<span class="fc" id="L134">            livello = inquadramento.livello();</span>
+<span class="fc" id="L135">            costoOrario = inquadramento.costoOrario();</span>
         }
-<span class="fc" id="L139">        ore = dati.ore();</span>
-<span class="fc" id="L140">        Attivita attivita = dati.attivita();</span>
-<span class="fc" id="L141">        nucleiIncontrati = attivita.nuclei().incontrati();</span>
-<span class="fc" id="L142">        nucleiServiziPubblici = attivita.nuclei().serviziPubblici();</span>
-<span class="fc" id="L143">        nucleiServiziPrivati = attivita.nuclei().serviziPrivati();</span>
-<span class="fc" id="L144">        donne = attivita.destinatari().donne();</span>
-<span class="fc" id="L145">        uomini = attivita.destinatari().uomini();</span>
-<span class="fc" id="L146">        etaMinori = attivita.eta().minori();</span>
-<span class="fc" id="L147">        eta18a29 = attivita.eta().da18a29();</span>
-<span class="fc" id="L148">        eta30a64 = attivita.eta().da30a64();</span>
-<span class="fc" id="L149">        etaDa65 = attivita.eta().da65();</span>
-<span class="fc" id="L150">        disabilita = attivita.diCui().disabilita();</span>
-<span class="fc" id="L151">        paesiTerzi = attivita.diCui().paesiTerzi();</span>
-<span class="fc" id="L152">        stranieriMinoranze = attivita.diCui().stranieriMinoranze();</span>
-<span class="fc" id="L153">        senzaDimora = attivita.diCui().senzaDimora();</span>
-<span class="fc" id="L154">    }</span>
-
-    UUID autoreId() {
-<span class="nc" id="L157">        return autoreId;</span>
-    }
+<span class="fc" id="L137">        ore = dati.ore();</span>
+<span class="fc" id="L138">        Attivita attivita = dati.attivita();</span>
+<span class="fc" id="L139">        nucleiIncontrati = attivita.nuclei().incontrati();</span>
+<span class="fc" id="L140">        nucleiServiziPubblici = attivita.nuclei().serviziPubblici();</span>
+<span class="fc" id="L141">        nucleiServiziPrivati = attivita.nuclei().serviziPrivati();</span>
+<span class="fc" id="L142">        donne = attivita.destinatari().donne();</span>
+<span class="fc" id="L143">        uomini = attivita.destinatari().uomini();</span>
+<span class="fc" id="L144">        etaMinori = attivita.eta().minori();</span>
+<span class="fc" id="L145">        eta18a29 = attivita.eta().da18a29();</span>
+<span class="fc" id="L146">        eta30a64 = attivita.eta().da30a64();</span>
+<span class="fc" id="L147">        etaDa65 = attivita.eta().da65();</span>
+<span class="fc" id="L148">        disabilita = attivita.diCui().disabilita();</span>
+<span class="fc" id="L149">        paesiTerzi = attivita.diCui().paesiTerzi();</span>
+<span class="fc" id="L150">        stranieriMinoranze = attivita.diCui().stranieriMinoranze();</span>
+<span class="fc" id="L151">        senzaDimora = attivita.diCui().senzaDimora();</span>
+<span class="fc" id="L152">    }</span>
 
     SchedaSintesi aSintesi() {
-<span class="fc" id="L161">        return new SchedaSintesi(id, autoreId, tipo, new Trimestre(anno, trimestre), inviataIl, versione());</span>
+<span class="fc" id="L155">        return new SchedaSintesi(id, autoreId, tipo, new Trimestre(anno, trimestre), inviataIl, versione());</span>
     }
 
     Scheda aScheda() {
-<span class="fc bfc" id="L165" title="All 2 branches covered.">        Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? new Anagrafica(nome, cognome, codiceFiscale) : null;</span>
-<span class="fc bfc" id="L166" title="All 2 branches covered.">        Inquadramento inquadramento = tipo == TipoScheda.OPERATORE</span>
-<span class="fc" id="L167">                ? new Inquadramento(luogoNascita, dataNascita, tipologiaOperatore, tipologiaContratto, livello,</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? new Anagrafica(nome, cognome, codiceFiscale) : null;</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        Inquadramento inquadramento = tipo == TipoScheda.OPERATORE</span>
+<span class="fc" id="L161">                ? new Inquadramento(luogoNascita, dataNascita, tipologiaOperatore, tipologiaContratto, livello,</span>
                         costoOrario)
-<span class="fc" id="L169">                : null;</span>
-<span class="fc" id="L170">        Attivita attivita = new Attivita(</span>
-<span class="fc" id="L171">                new Nuclei(nucleiIncontrati, nucleiServiziPubblici, nucleiServiziPrivati),</span>
-<span class="fc" id="L172">                new Destinatari(donne, uomini),</span>
-<span class="fc" id="L173">                new FasceEta(etaMinori, eta18a29, eta30a64, etaDa65),</span>
-<span class="fc" id="L174">                new DiCui(disabilita, paesiTerzi, stranieriMinoranze, senzaDimora));</span>
-<span class="fc" id="L175">        return new Scheda(aSintesi(), anagrafica, new DatiScheda(inquadramento, ore, attivita));</span>
+<span class="fc" id="L163">                : null;</span>
+<span class="fc" id="L164">        Attivita attivita = new Attivita(</span>
+                new Nuclei(nucleiIncontrati, nucleiServiziPubblici, nucleiServiziPrivati),
+                new Destinatari(donne, uomini),
+                new FasceEta(etaMinori, eta18a29, eta30a64, etaDa65),
+                new DiCui(disabilita, paesiTerzi, stranieriMinoranze, senzaDimora));
+<span class="fc" id="L169">        return new Scheda(aSintesi(), anagrafica, new DatiScheda(inquadramento, ore, attivita));</span>
     }
 
     private VersioneScheda versione() {
-<span class="fc" id="L179">        return new VersioneScheda(numeroVersione, rettificataIl);</span>
+<span class="fc" id="L173">        return new VersioneScheda(numeroVersione, rettificataIl);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

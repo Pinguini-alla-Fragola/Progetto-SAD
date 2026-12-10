@@ -146,7 +146,7 @@ opzione. Richieste determina l'ordine finale e verifica la disponibilità per la
 <dt>Returns:</dt>
 <dd>opzioni nello stesso comune, limitrofe o Centro PICUS a distanza; lista vuota se non ce ne sono</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se misura o comune non esistono</dd>
+<dd><code><a href="RiferimentoCatalogoNonTrovatoException.html" title="class in it.unina.picus.catalogo.api">RiferimentoCatalogoNonTrovatoException</a></code> - se misura o comune non esistono</dd>
 </dl>
 </div>
 </section>
@@ -163,7 +163,8 @@ opzione. Richieste determina l'ordine finale e verifica la disponibilità per la
 Richiede una transazione di scrittura. Ordine: misura, account/profilo/competenza, offerta,
 adiacenza; ciascun modulo blocca esclusivamente i dati di propria competenza. L'ambito vale solo se è quello
 che la ricerca darebbe adesso: chi lavora anche nel comune della pratica non è più un'opzione da comune
-limitrofo. L'opzione a distanza resta indipendente.</div>
+limitrofo. L'opzione a distanza resta indipendente. Come nella ricerca, una misura disattivata dopo l'apertura
+della pratica non la rende incompatibile (Q-20).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>misuraId</code> - misura della pratica</dd>

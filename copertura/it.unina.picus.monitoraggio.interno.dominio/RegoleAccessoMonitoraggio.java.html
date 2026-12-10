@@ -2,6 +2,8 @@
 
 import java.util.UUID;
 
+import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -11,9 +13,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * conteggi di una OPT. L'identità arriva dalla sessione e il titolare dai dati salvati, mai da parametri del client.
  *
  * &lt;p&gt;Ciò che non è espressamente consentito è negato e un'identità incompleta non ha mai accesso. Un accesso non
- * consentito lancia {@link SecurityException}, che il livello web traduce in {@code 403} senza restituire dati.
+ * consentito passa da {@link ControlloAccesso}, che il livello web traduce in {@code 403} senza restituire dati.
  */
 public final class RegoleAccessoMonitoraggio {
+
+    private static final String RISERVATA_COMPILATORI = &quot;Operazione riservata a operatori e OPT&quot;;
 
     private RegoleAccessoMonitoraggio() {
     }
@@ -23,35 +27,36 @@ public final class RegoleAccessoMonitoraggio {
      *
      * @param attore identità verificata della sessione
      * @return il tipo di scheda che l'attore compila
-     * @throws SecurityException se l'identità è incompleta o l'attore è il Banco
+     * @throws AccessoNegatoException se l'identità è incompleta o l'attore è il Banco
      */
     public static TipoScheda verificaCompilatore(IdentitaAutenticata attore) {
-<span class="fc" id="L29">        richiedi(completa(attore), &quot;Operazione riservata a operatori e OPT&quot;);</span>
-<span class="fc" id="L30">        return TipoScheda.di(attore.ruolo())</span>
-<span class="fc" id="L31">                .orElseThrow(() -&gt; new SecurityException(&quot;Operazione riservata a operatori e OPT&quot;));</span>
+<span class="fc" id="L33">        ControlloAccesso.richiedi(completa(attore), RISERVATA_COMPILATORI);</span>
+<span class="fc" id="L34">        return TipoScheda.di(attore.ruolo()).orElseThrow(() -&gt; new AccessoNegatoException(RISERVATA_COMPILATORI));</span>
     }
 
     /**
      * Riepilogo del trimestre, file scaricabili e regole delle rettifiche: riservati al Banco.
      *
      * @param attore identità verificata della sessione
-     * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
+     * @throws AccessoNegatoException se l'identità è incompleta o l'attore non è il Banco
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
-<span class="fc bfc" id="L41" title="All 4 branches covered.">        richiedi(completa(attore) &amp;&amp; attore.ruolo() == RuoloUtente.BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L42">    }</span>
+<span class="fc bfc" id="L44" title="All 4 branches covered.">        ControlloAccesso.richiedi(completa(attore) &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
+                &quot;Operazione riservata al Banco&quot;);
+<span class="fc" id="L46">    }</span>
 
     /**
      * Consultazione di una scheda: il Banco oppure il titolare, e nessun altro.
      *
      * @param attore identità verificata della sessione
      * @param autoreId account titolare della scheda, oppure {@code null} se la scheda non esiste
-     * @throws SecurityException se l'attore non è il Banco né il titolare
+     * @throws AccessoNegatoException se l'attore non è il Banco né il titolare
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID autoreId) {
-<span class="fc bfc" id="L52" title="All 6 branches covered.">        richiedi(completa(attore) &amp;&amp; (attore.ruolo() == RuoloUtente.BANCO || titolare(attore, autoreId)),</span>
+<span class="fc" id="L56">        ControlloAccesso.richiedi(</span>
+<span class="fc bfc" id="L57" title="All 6 branches covered.">                completa(attore) &amp;&amp; (attore.ruolo() == RuoloUtente.BANCO || titolare(attore, autoreId)),</span>
                 &quot;Accesso negato alla scheda&quot;);
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L59">    }</span>
 
     /**
      * Rettifica di una scheda: solo il titolare. Chi non lo è riceve lo stesso rifiuto per la scheda di un altro e per
@@ -59,24 +64,19 @@ public final class RegoleAccessoMonitoraggio {
      *
      * @param attore identità verificata della sessione
      * @param autoreId account titolare della scheda, oppure {@code null} se la scheda non esiste
-     * @throws SecurityException se l'attore non è il titolare
+     * @throws AccessoNegatoException se l'attore non è il titolare
      */
     public static void verificaRettifica(IdentitaAutenticata attore, UUID autoreId) {
-<span class="fc bfc" id="L65" title="All 4 branches covered.">        richiedi(completa(attore) &amp;&amp; titolare(attore, autoreId), &quot;Solo chi ha inviato la scheda può rettificarla&quot;);</span>
-<span class="fc" id="L66">    }</span>
+<span class="fc bfc" id="L70" title="All 4 branches covered.">        ControlloAccesso.richiedi(completa(attore) &amp;&amp; titolare(attore, autoreId),</span>
+                &quot;Solo chi ha inviato la scheda può rettificarla&quot;);
+<span class="fc" id="L72">    }</span>
 
     private static boolean titolare(IdentitaAutenticata attore, UUID autoreId) {
-<span class="fc bfc" id="L69" title="All 4 branches covered.">        return attore.ruolo() != RuoloUtente.BANCO &amp;&amp; attore.accountId().equals(autoreId);</span>
+<span class="fc bfc" id="L75" title="All 4 branches covered.">        return attore.ruolo() != RuoloUtente.BANCO &amp;&amp; attore.accountId().equals(autoreId);</span>
     }
 
     private static boolean completa(IdentitaAutenticata attore) {
-<span class="fc bfc" id="L73" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
+<span class="fc bfc" id="L79" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
     }
-
-    private static void richiedi(boolean consentito, String messaggio) {
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (!consentito) {</span>
-<span class="fc" id="L78">            throw new SecurityException(messaggio);</span>
-        }
-<span class="fc" id="L80">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

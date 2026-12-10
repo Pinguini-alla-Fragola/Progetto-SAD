@@ -2,20 +2,22 @@
 
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumMap;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
+import it.unina.picus.monitoraggio.interno.dominio.Livello;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.shared.MappaCompleta;
 
 /**
  * File Excel del monitoraggio sui modelli del committente. La scheda dell'operatore usa il modello «Scheda operatore»
@@ -23,16 +25,27 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
  * ore, costo e firma; i totali del trimestre hanno una colonna per gli operatori, una per le OPT e il totale.
  */
 @Component
-<span class="fc" id="L26">public class FileExcelMonitoraggio {</span>
+<span class="fc" id="L28">public class FileExcelMonitoraggio {</span>
 
     private static final String CARTELLA = &quot;/modelli/monitoraggio/&quot;;
     private static final String X = &quot;X&quot;;
-<span class="fc" id="L30">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
+<span class="fc" id="L32">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
 
     private static final int RIGA_TRIMESTRE_OPERATORE = 48;
-<span class="fc" id="L33">    private static final int[] RIGHE_TIPOLOGIA = {12, 14, 16};</span>
-    private static final int PRIMA_RIGA_CONTRATTO = 22;
-    private static final int PRIMA_RIGA_LIVELLO = 34;
+<span class="fc" id="L35">    private static final Map&lt;TipologiaOperatore, Integer&gt; RIGHE_TIPOLOGIA = MappaCompleta.di(TipologiaOperatore.class,</span>
+<span class="fc" id="L36">            Map.of(TipologiaOperatore.ASSISTENTE_SOCIALE, 12,</span>
+<span class="fc" id="L37">                    TipologiaOperatore.PSICOLOGO, 14,</span>
+<span class="fc" id="L38">                    TipologiaOperatore.MEDIATORE_SOCIO_CULTURALE, 16));</span>
+<span class="fc" id="L39">    private static final Map&lt;TipologiaContratto, Integer&gt; RIGHE_CONTRATTO = MappaCompleta.di(TipologiaContratto.class,</span>
+<span class="fc" id="L40">            Map.of(TipologiaContratto.FULL_TIME_INDETERMINATO, 22,</span>
+<span class="fc" id="L41">                    TipologiaContratto.PART_TIME_INDETERMINATO, 23,</span>
+<span class="fc" id="L42">                    TipologiaContratto.FULL_TIME_DETERMINATO, 24,</span>
+<span class="fc" id="L43">                    TipologiaContratto.PART_TIME_DETERMINATO, 25,</span>
+<span class="fc" id="L44">                    TipologiaContratto.CO_CO_CO, 26,</span>
+<span class="fc" id="L45">                    TipologiaContratto.PRESTAZIONE_OPERA, 27,</span>
+<span class="fc" id="L46">                    TipologiaContratto.PRESTAZIONE_OCCASIONALE, 28));</span>
+<span class="fc" id="L47">    private static final Map&lt;Livello, Integer&gt; RIGHE_LIVELLO = MappaCompleta.di(Livello.class,</span>
+<span class="fc" id="L48">            Map.of(Livello.C3, 34, Livello.D1, 35, Livello.D2, 36, Livello.D3, 37, Livello.E1, 38, Livello.E2, 39));</span>
     /** Stile del modello per le ore con decimali: quello della cella, con due decimali invece di nessuno. */
     private static final int STILE_ORE_DECIMALI = 21;
 
@@ -40,36 +53,40 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 
     private static final int RIGA_TRIMESTRE_TOTALI = 5;
     private static final int RIGA_SCHEDE_TOTALI = 6;
-    private static final int PRIMA_RIGA_TIPOLOGIE = 46;
+<span class="fc" id="L56">    private static final Map&lt;TipologiaOperatore, Integer&gt; RIGHE_TIPOLOGIA_TOTALI = MappaCompleta.di(</span>
+            TipologiaOperatore.class,
+<span class="fc" id="L58">            Map.of(TipologiaOperatore.ASSISTENTE_SOCIALE, 46,</span>
+<span class="fc" id="L59">                    TipologiaOperatore.PSICOLOGO, 47,</span>
+<span class="fc" id="L60">                    TipologiaOperatore.MEDIATORE_SOCIO_CULTURALE, 48));</span>
     private static final int RIGA_TOTALE_TIPOLOGIE = 49;
 
-<span class="fc" id="L46">    private final ModelloXlsx operatore = ModelloXlsx.carica(CARTELLA + &quot;scheda-operatore.xlsx&quot;);</span>
-<span class="fc" id="L47">    private final ModelloXlsx opt = ModelloXlsx.carica(CARTELLA + &quot;conteggi-opt.xlsx&quot;);</span>
-<span class="fc" id="L48">    private final ModelloXlsx totali = ModelloXlsx.carica(CARTELLA + &quot;totali-trimestre.xlsx&quot;);</span>
+<span class="fc" id="L63">    private final ModelloXlsx operatore = ModelloXlsx.carica(CARTELLA + &quot;scheda-operatore.xlsx&quot;);</span>
+<span class="fc" id="L64">    private final ModelloXlsx opt = ModelloXlsx.carica(CARTELLA + &quot;conteggi-opt.xlsx&quot;);</span>
+<span class="fc" id="L65">    private final ModelloXlsx totali = ModelloXlsx.carica(CARTELLA + &quot;totali-trimestre.xlsx&quot;);</span>
 
     /**
      * @param scheda scheda di un operatore
      * @return la scheda compilata sul modello del committente
      */
     public byte[] schedaOperatore(Scheda scheda) {
-<span class="fc" id="L55">        Anagrafica anagrafica = scheda.anagrafica();</span>
-<span class="fc" id="L56">        Inquadramento inquadramento = scheda.dati().inquadramento();</span>
-<span class="fc" id="L57">        ModelloXlsx.Compilazione file = operatore.compila()</span>
-<span class="fc" id="L58">                .testo(&quot;B3&quot;, anagrafica.nome())</span>
-<span class="fc" id="L59">                .testo(&quot;B4&quot;, anagrafica.cognome())</span>
-<span class="fc" id="L60">                .testo(&quot;B5&quot;, inquadramento.luogoNascita())</span>
-<span class="fc" id="L61">                .testo(&quot;B6&quot;, DATA.format(inquadramento.dataNascita()))</span>
-<span class="fc" id="L62">                .testo(&quot;B7&quot;, anagrafica.codiceFiscale())</span>
-<span class="fc" id="L63">                .testo(&quot;B&quot; + RIGHE_TIPOLOGIA[inquadramento.tipologia().ordinal()], X)</span>
-<span class="fc" id="L64">                .testo(&quot;B&quot; + (PRIMA_RIGA_CONTRATTO + inquadramento.contratto().ordinal()), X)</span>
-<span class="fc" id="L65">                .numero(&quot;B43&quot;, inquadramento.costoOrario())</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">                .numero(&quot;B45&quot;, scheda.dati().ore(), conDecimali(scheda.dati().ore()) ? STILE_ORE_DECIMALI : null)</span>
-<span class="fc" id="L67">                .testo(&quot;B&quot; + RIGA_TRIMESTRE_OPERATORE, scheda.sintesi().trimestre().mesiDelModello());</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (inquadramento.livello() != null) {</span>
-<span class="fc" id="L69">            file.testo(&quot;B&quot; + (PRIMA_RIGA_LIVELLO + inquadramento.livello().ordinal()), X);</span>
+<span class="fc" id="L72">        Anagrafica anagrafica = scheda.anagrafica();</span>
+<span class="fc" id="L73">        Inquadramento inquadramento = scheda.dati().inquadramento();</span>
+<span class="fc" id="L74">        ModelloXlsx.Compilazione file = operatore.compila()</span>
+<span class="fc" id="L75">                .testo(&quot;B3&quot;, anagrafica.nome())</span>
+<span class="fc" id="L76">                .testo(&quot;B4&quot;, anagrafica.cognome())</span>
+<span class="fc" id="L77">                .testo(&quot;B5&quot;, inquadramento.luogoNascita())</span>
+<span class="fc" id="L78">                .testo(&quot;B6&quot;, DATA.format(inquadramento.dataNascita()))</span>
+<span class="fc" id="L79">                .testo(&quot;B7&quot;, anagrafica.codiceFiscale())</span>
+<span class="fc" id="L80">                .testo(&quot;B&quot; + RIGHE_TIPOLOGIA.get(inquadramento.tipologia()), X)</span>
+<span class="fc" id="L81">                .testo(&quot;B&quot; + RIGHE_CONTRATTO.get(inquadramento.contratto()), X)</span>
+<span class="fc" id="L82">                .numero(&quot;B43&quot;, inquadramento.costoOrario())</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                .numero(&quot;B45&quot;, scheda.dati().ore(), conDecimali(scheda.dati().ore()) ? STILE_ORE_DECIMALI : null)</span>
+<span class="fc" id="L84">                .testo(&quot;B&quot; + RIGA_TRIMESTRE_OPERATORE, scheda.sintesi().trimestre().mesiDelModello());</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (inquadramento.livello() != null) {</span>
+<span class="fc" id="L86">            file.testo(&quot;B&quot; + RIGHE_LIVELLO.get(inquadramento.livello()), X);</span>
         }
-<span class="fc" id="L71">        BloccoAttivita.scrivi(file, &quot;B&quot;, RIGA_TRIMESTRE_OPERATORE, voce -&gt; voce.di(scheda.dati().attivita()));</span>
-<span class="fc" id="L72">        return file.file();</span>
+<span class="fc" id="L88">        BloccoAttivita.scrivi(file, &quot;B&quot;, RIGA_TRIMESTRE_OPERATORE, voce -&gt; voce.di(scheda.dati().attivita()));</span>
+<span class="fc" id="L89">        return file.file();</span>
     }
 
     /**
@@ -79,12 +96,12 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
      * @return la scheda compilata sul modello delle OPT
      */
     public byte[] schedaOpt(Scheda scheda, String denominazione, String codiceStruttura) {
-<span class="fc" id="L82">        ModelloXlsx.Compilazione file = opt.compila()</span>
-<span class="fc" id="L83">                .testo(&quot;B3&quot;, denominazione)</span>
-<span class="fc" id="L84">                .testo(&quot;B4&quot;, codiceStruttura)</span>
-<span class="fc" id="L85">                .testo(&quot;B&quot; + RIGA_TRIMESTRE_OPT, scheda.sintesi().trimestre().mesiDelModello());</span>
-<span class="fc" id="L86">        BloccoAttivita.scrivi(file, &quot;B&quot;, RIGA_TRIMESTRE_OPT, voce -&gt; voce.di(scheda.dati().attivita()));</span>
-<span class="fc" id="L87">        return file.file();</span>
+<span class="fc" id="L99">        ModelloXlsx.Compilazione file = opt.compila()</span>
+<span class="fc" id="L100">                .testo(&quot;B3&quot;, denominazione)</span>
+<span class="fc" id="L101">                .testo(&quot;B4&quot;, codiceStruttura)</span>
+<span class="fc" id="L102">                .testo(&quot;B&quot; + RIGA_TRIMESTRE_OPT, scheda.sintesi().trimestre().mesiDelModello());</span>
+<span class="fc" id="L103">        BloccoAttivita.scrivi(file, &quot;B&quot;, RIGA_TRIMESTRE_OPT, voce -&gt; voce.di(scheda.dati().attivita()));</span>
+<span class="fc" id="L104">        return file.file();</span>
     }
 
     /**
@@ -93,42 +110,33 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
      * @return i totali compilati sul modello dei totali
      */
     public byte[] totali(Trimestre trimestre, TotaliTrimestre somme) {
-<span class="fc" id="L96">        Somme operatori = somme.perTipo().get(TipoScheda.OPERATORE);</span>
-<span class="fc" id="L97">        Somme dalleOpt = somme.perTipo().get(TipoScheda.OPT);</span>
-<span class="fc" id="L98">        ModelloXlsx.Compilazione file = totali.compila()</span>
-<span class="fc" id="L99">                .testo(&quot;B3&quot;, trimestre.mesiDelModello())</span>
-<span class="fc" id="L100">                .numero(&quot;B&quot; + RIGA_SCHEDE_TOTALI, operatori.schede())</span>
-<span class="fc" id="L101">                .numero(&quot;C&quot; + RIGA_SCHEDE_TOTALI, dalleOpt.schede())</span>
-<span class="fc" id="L102">                .numero(&quot;D&quot; + RIGA_SCHEDE_TOTALI, operatori.schede() + dalleOpt.schede());</span>
-<span class="fc" id="L103">        BloccoAttivita.scrivi(file, &quot;B&quot;, RIGA_TRIMESTRE_TOTALI, operatori::di);</span>
-<span class="fc" id="L104">        BloccoAttivita.scrivi(file, &quot;C&quot;, RIGA_TRIMESTRE_TOTALI, dalleOpt::di);</span>
-<span class="fc" id="L105">        BloccoAttivita.scrivi(file, &quot;D&quot;, RIGA_TRIMESTRE_TOTALI, voce -&gt; operatori.di(voce) + dalleOpt.di(voce));</span>
-<span class="fc" id="L106">        scriviTipologie(file, somme);</span>
-<span class="fc" id="L107">        return file.file();</span>
+<span class="fc" id="L113">        Somme operatori = somme.perTipo().get(TipoScheda.OPERATORE);</span>
+<span class="fc" id="L114">        Somme dalleOpt = somme.perTipo().get(TipoScheda.OPT);</span>
+<span class="fc" id="L115">        ModelloXlsx.Compilazione file = totali.compila()</span>
+<span class="fc" id="L116">                .testo(&quot;B3&quot;, trimestre.mesiDelModello())</span>
+<span class="fc" id="L117">                .numero(&quot;B&quot; + RIGA_SCHEDE_TOTALI, operatori.schede())</span>
+<span class="fc" id="L118">                .numero(&quot;C&quot; + RIGA_SCHEDE_TOTALI, dalleOpt.schede())</span>
+<span class="fc" id="L119">                .numero(&quot;D&quot; + RIGA_SCHEDE_TOTALI, operatori.schede() + dalleOpt.schede());</span>
+<span class="fc" id="L120">        BloccoAttivita.scrivi(file, &quot;B&quot;, RIGA_TRIMESTRE_TOTALI, operatori::di);</span>
+<span class="fc" id="L121">        BloccoAttivita.scrivi(file, &quot;C&quot;, RIGA_TRIMESTRE_TOTALI, dalleOpt::di);</span>
+<span class="fc" id="L122">        BloccoAttivita.scrivi(file, &quot;D&quot;, RIGA_TRIMESTRE_TOTALI, voce -&gt; operatori.di(voce) + dalleOpt.di(voce));</span>
+<span class="fc" id="L123">        scriviTipologie(file, somme);</span>
+<span class="fc" id="L124">        return file.file();</span>
     }
 
     private static void scriviTipologie(ModelloXlsx.Compilazione file, TotaliTrimestre somme) {
-<span class="fc" id="L111">        Map&lt;TipologiaOperatore, OreTipologia&gt; perTipologia = new EnumMap&lt;&gt;(TipologiaOperatore.class);</span>
-<span class="fc" id="L112">        somme.perTipologia().forEach(riga -&gt; perTipologia.put(riga.tipologia(), riga));</span>
-<span class="fc" id="L113">        long schede = 0;</span>
-<span class="fc" id="L114">        BigDecimal ore = BigDecimal.ZERO;</span>
-<span class="fc" id="L115">        BigDecimal costo = BigDecimal.ZERO;</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (TipologiaOperatore tipologia : TipologiaOperatore.values()) {</span>
-<span class="fc" id="L117">            OreTipologia riga = perTipologia.getOrDefault(tipologia,</span>
-                    new OreTipologia(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO));
-<span class="fc" id="L119">            int numero = PRIMA_RIGA_TIPOLOGIE + tipologia.ordinal();</span>
-<span class="fc" id="L120">            file.numero(&quot;B&quot; + numero, riga.schede()).numero(&quot;C&quot; + numero, riga.ore()).numero(&quot;D&quot; + numero, riga.costo());</span>
-<span class="fc" id="L121">            schede += riga.schede();</span>
-<span class="fc" id="L122">            ore = ore.add(riga.ore());</span>
-<span class="fc" id="L123">            costo = costo.add(riga.costo());</span>
-        }
-<span class="fc" id="L125">        file.numero(&quot;B&quot; + RIGA_TOTALE_TIPOLOGIE, schede)</span>
-<span class="fc" id="L126">                .numero(&quot;C&quot; + RIGA_TOTALE_TIPOLOGIE, ore)</span>
-<span class="fc" id="L127">                .numero(&quot;D&quot; + RIGA_TOTALE_TIPOLOGIE, costo);</span>
-<span class="fc" id="L128">    }</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        for (OreTipologia riga : somme.perTipologia()) {</span>
+<span class="fc" id="L129">            int numero = RIGHE_TIPOLOGIA_TOTALI.get(riga.tipologia());</span>
+<span class="fc" id="L130">            file.numero(&quot;B&quot; + numero, riga.schede()).numero(&quot;C&quot; + numero, riga.ore()).numero(&quot;D&quot; + numero, riga.costo());</span>
+<span class="fc" id="L131">        }</span>
+<span class="fc" id="L132">        OreTipologia.Complessive complessive = somme.complessive();</span>
+<span class="fc" id="L133">        file.numero(&quot;B&quot; + RIGA_TOTALE_TIPOLOGIE, complessive.schede())</span>
+<span class="fc" id="L134">                .numero(&quot;C&quot; + RIGA_TOTALE_TIPOLOGIE, complessive.ore())</span>
+<span class="fc" id="L135">                .numero(&quot;D&quot; + RIGA_TOTALE_TIPOLOGIE, complessive.costo());</span>
+<span class="fc" id="L136">    }</span>
 
     private static boolean conDecimali(BigDecimal numero) {
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        return numero.stripTrailingZeros().scale() &gt; 0;</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        return numero.stripTrailingZeros().scale() &gt; 0;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

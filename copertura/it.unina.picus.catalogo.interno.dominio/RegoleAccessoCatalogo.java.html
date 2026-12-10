@@ -54,6 +54,16 @@ public final class RegoleAccessoCatalogo {
     }
 
     /**
+     * Verifica che la OPT abbia un profilo attivo abilitato a dichiarare l'offerta.
+     *
+     * @param abilitato esito della lettura bloccante del profilo OPT
+     * @throws it.unina.picus.shared.AccessoNegatoException se il profilo manca o non è di una OPT
+     */
+    public static void verificaProfiloOpt(boolean abilitato) {
+<span class="fc" id="L63">        ControlloAccesso.richiedi(abilitato, &quot;Profilo OPT non abilitato&quot;);</span>
+<span class="fc" id="L64">    }</span>
+
+    /**
      * Verifica che l'attore autenticato possieda il ruolo del Banco di coordinamento.
      *
      * @param attore identità verificata della sessione corrente
@@ -61,7 +71,7 @@ public final class RegoleAccessoCatalogo {
      *                                                      o appartiene a un ruolo diverso da {@link RuoloUtente#BANCO}
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L64">        ControlloAccesso.richiedi(E_BANCO.test(attore), &quot;Gestione del catalogo riservata al Banco&quot;);</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L74">        ControlloAccesso.richiedi(E_BANCO.test(attore), &quot;Gestione del catalogo riservata al Banco&quot;);</span>
+<span class="fc" id="L75">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

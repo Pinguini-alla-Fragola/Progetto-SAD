@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#lunghezza(java.lang.String)" tabindex="0">lunghezza(String)</a></li>
 <li><a href="#contieneCaratteriDiControllo(java.lang.String,it.unina.picus.shared.Testo.Impaginazione)" tabindex="0">contieneCaratteriDiControllo(String, Testo.Impaginazione)</a></li>
 </ol>
 </li>
@@ -126,6 +127,12 @@ delle emoji, restano ammesse.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Cerca nel testo un carattere di controllo che il campo non ammette, o un surrogato spaiato.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#lunghezza(java.lang.String)" class="member-name-link">lunghezza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Lunghezza in caratteri Unicode, come la conta l'utente e la colonna <code>varchar</code> di PostgreSQL: un'emoji vale
+uno, non le due unità UTF-16 di <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#length()" title="class or interface in java.lang" class="external-link"><code>String.length()</code></a>.</div>
+</div>
 </div>
 </div>
 </div>
@@ -143,6 +150,22 @@ delle emoji, restano ammesse.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="lunghezza(java.lang.String)">
+<h3>lunghezza</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">lunghezza</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</span></div>
+<div class="block">Lunghezza in caratteri Unicode, come la conta l'utente e la colonna <code>varchar</code> di PostgreSQL: un'emoji vale
+uno, non le due unità UTF-16 di <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#length()" title="class or interface in java.lang" class="external-link"><code>String.length()</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>testo</code> - testo da misurare</dd>
+<dt>Returns:</dt>
+<dd>numero di caratteri Unicode</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="contieneCaratteriDiControllo(java.lang.String,it.unina.picus.shared.Testo.Impaginazione)">
 <h3>contieneCaratteriDiControllo</h3>

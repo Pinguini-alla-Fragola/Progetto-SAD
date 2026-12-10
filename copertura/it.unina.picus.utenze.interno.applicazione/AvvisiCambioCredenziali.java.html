@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import it.unina.picus.shared.InvioEmail;
 
 /**
  * Avvisa per email il titolare di un account quando cambiano le credenziali: passkey aggiunta o rimossa, password
@@ -15,22 +14,22 @@ import it.unina.picus.shared.InvioEmail;
 @Component
 class AvvisiCambioCredenziali {
 
-<span class="fc" id="L18">    private static final Logger LOG = LoggerFactory.getLogger(AvvisiCambioCredenziali.class);</span>
+<span class="fc" id="L17">    private static final Logger LOG = LoggerFactory.getLogger(AvvisiCambioCredenziali.class);</span>
 
     private final InvioEmail posta;
 
-<span class="fc" id="L22">    AvvisiCambioCredenziali(InvioEmail posta) {</span>
-<span class="fc" id="L23">        this.posta = posta;</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L21">    AvvisiCambioCredenziali(InvioEmail posta) {</span>
+<span class="fc" id="L22">        this.posta = posta;</span>
+<span class="fc" id="L23">    }</span>
 
     @TransactionalEventListener
     void avvisa(CambioCredenziali cambio) {
         try {
-<span class="fc" id="L29">            posta.inviaAvvisoSicurezza(cambio.email(), cambio.avviso());</span>
-<span class="fc" id="L30">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L31">            LOG.warn(&quot;Avviso di sicurezza non inviato (avviso={}, causa={})&quot;, cambio.avviso(),</span>
-<span class="fc" id="L32">                    e.getClass().getSimpleName());</span>
-<span class="fc" id="L33">        }</span>
-<span class="fc" id="L34">    }</span>
+<span class="fc" id="L28">            posta.inviaAvvisoSicurezza(cambio.email(), cambio.avviso());</span>
+<span class="fc" id="L29">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L30">            LOG.warn(&quot;Avviso di sicurezza non inviato (avviso={}, causa={})&quot;, cambio.avviso(),</span>
+<span class="fc" id="L31">                    e.getClass().getSimpleName());</span>
+<span class="fc" id="L32">        }</span>
+<span class="fc" id="L33">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -6,13 +6,11 @@
  * @param donne donne
  * @param uomini uomini
  */
-<span class="fc" id="L9">public record Destinatari(Integer donne, Integer uomini) {</span>
+<span class="fc" id="L9">public record Destinatari(int donne, int uomini) {</span>
 
-<span class="fc" id="L11">    static final Destinatari VUOTI = new Destinatari(null, null);</span>
-
-    /** {@return donne più uomini; da chiamare solo su valori controllati} */
+    /** {@return donne più uomini} */
     public int totale() {
-<span class="fc" id="L15">        return donne + uomini;</span>
+<span class="nc" id="L13">        return donne + uomini;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

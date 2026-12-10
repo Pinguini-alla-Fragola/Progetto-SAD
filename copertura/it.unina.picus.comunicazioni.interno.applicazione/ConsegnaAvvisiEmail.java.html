@@ -2,12 +2,13 @@
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -20,6 +21,7 @@ import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenot
 import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.EsitoSpedizione;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.Spedizione;
 import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.TentativiAvvisoEmail;
 import it.unina.picus.shared.LavoroSvegliabile;
@@ -32,10 +34,10 @@ import jakarta.annotation.PreDestroy;
 /**
  * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
  *
- * &lt;p&gt;A ogni ciclo riserva un avviso alla volta, cerca l'indirizzo dell'account, spedisce e registra l'esito, senza
- * tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Al primo
- * errore del server di posta il ciclo si ferma: gli altri avvisi restano in coda per il ciclo successivo, così un
- * server guasto non tiene occupato il lavoro. La spedizione è &quot;almeno una volta&quot;: se il processo si
+ * &lt;p&gt;A ogni ciclo riserva un lotto di avvisi, cerca gli indirizzi degli account, spedisce il lotto su una sola
+ * connessione e registra l'esito di ciascun avviso, senza tenere aperta una transazione durante la spedizione. Un
+ * account non più attivo non riceve l'avviso. Se il server di posta rifiuta qualche avviso il ciclo si ferma: gli
+ * altri restano in coda per il ciclo successivo, così un server guasto non tiene occupato il lavoro. La spedizione è &quot;almeno una volta&quot;: se il processo si
  * ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.&lt;/p&gt;
  *
  * &lt;p&gt;Il ciclo parte dopo il commit di chi accoda ({@link AvvisiEmailAccodati}), su un thread suo. Il controllo
@@ -43,29 +45,31 @@ import jakarta.annotation.PreDestroy;
  * di un riavvio.&lt;/p&gt;
  */
 @Component
-@Profile(&quot;!skeleton&quot;)
 class ConsegnaAvvisiEmail {
 
-<span class="fc" id="L49">    private static final Logger LOG = LoggerFactory.getLogger(ConsegnaAvvisiEmail.class);</span>
+<span class="fc" id="L50">    private static final Logger LOG = LoggerFactory.getLogger(ConsegnaAvvisiEmail.class);</span>
 
     /** Avvisi trattati al massimo in un ciclo: limita la durata di un ciclo prima del successivo. */
     static final int AVVISI_PER_CICLO = 50;
+
+    /** Avvisi spediti su una sola connessione al server di posta. */
+    static final int AVVISI_PER_LOTTO = 20;
 
     private final CodaAvvisiEmail coda;
     private final RecapitiAccountApi recapiti;
     private final PostaAvvisi posta;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
-<span class="fc" id="L59">    private final LavoroSvegliabile cicli = new LavoroSvegliabile(&quot;avvisi-email&quot;, this::consegnaDovuti);</span>
+<span class="fc" id="L63">    private final LavoroSvegliabile cicli = new LavoroSvegliabile(&quot;avvisi-email&quot;, this::consegnaDovuti);</span>
 
     ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta,
-<span class="fc" id="L62">            SegnalazioniApi segnalazioni, Clock clock) {</span>
-<span class="fc" id="L63">        this.coda = coda;</span>
-<span class="fc" id="L64">        this.recapiti = recapiti;</span>
-<span class="fc" id="L65">        this.posta = posta;</span>
-<span class="fc" id="L66">        this.segnalazioni = segnalazioni;</span>
-<span class="fc" id="L67">        this.clock = clock;</span>
-<span class="fc" id="L68">    }</span>
+<span class="fc" id="L66">            SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L67">        this.coda = coda;</span>
+<span class="fc" id="L68">        this.recapiti = recapiti;</span>
+<span class="fc" id="L69">        this.posta = posta;</span>
+<span class="fc" id="L70">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L71">        this.clock = clock;</span>
+<span class="fc" id="L72">    }</span>
 
     /**
      * Fa partire un ciclo dopo il commit della transazione che ha accodato degli avvisi.
@@ -74,78 +78,93 @@ class ConsegnaAvvisiEmail {
      */
     @TransactionalEventListener(fallbackExecution = true)
     void dopoLAccodamento(AvvisiEmailAccodati accodati) {
-<span class="fc" id="L77">        cicli.sveglia();</span>
-<span class="fc" id="L78">    }</span>
+<span class="fc" id="L81">        cicli.sveglia();</span>
+<span class="fc" id="L82">    }</span>
 
     @Scheduled(fixedDelayString = &quot;${picus.comunicazioni.avvisi-email.intervallo:PT60S}&quot;,
             initialDelayString = &quot;${picus.comunicazioni.avvisi-email.intervallo:PT60S}&quot;)
     void controlloPeriodico() {
-<span class="fc" id="L83">        cicli.sveglia();</span>
-<span class="fc" id="L84">    }</span>
+<span class="fc" id="L87">        cicli.sveglia();</span>
+<span class="fc" id="L88">    }</span>
 
     @PreDestroy
     void chiudi() {
-<span class="fc" id="L88">        cicli.chiudi();</span>
-<span class="fc" id="L89">    }</span>
+<span class="fc" id="L92">        cicli.chiudi();</span>
+<span class="fc" id="L93">    }</span>
 
     /**
-     * Spedisce gli avvisi dovuti, fino a {@value #AVVISI_PER_CICLO} per ciclo.
+     * Spedisce gli avvisi dovuti, a lotti di {@value #AVVISI_PER_LOTTO}, fino a {@value #AVVISI_PER_CICLO} per ciclo.
      *
      * @return vero se si è fermato al limite e la coda può avere altri avvisi dovuti
      */
     boolean consegnaDovuti() {
-<span class="fc" id="L97">        chiudiEsauriti();</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (int trattati = 0; trattati &lt; AVVISI_PER_CICLO; trattati++) {</span>
-<span class="fc" id="L99">            Instant ora = clock.instant();</span>
-<span class="fc" id="L100">            Optional&lt;AvvisoPrenotato&gt; avviso = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),</span>
-                    TentativiAvvisoEmail.MASSIMO_TENTATIVI);
-<span class="fc bfc" id="L102" title="All 4 branches covered.">            if (avviso.isEmpty() || !consegna(avviso.get())) {</span>
-<span class="fc" id="L103">                return false;</span>
+<span class="fc" id="L101">        chiudiEsauriti();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        for (int trattati = 0; trattati &lt; AVVISI_PER_CICLO; trattati += AVVISI_PER_LOTTO) {</span>
+<span class="fc" id="L103">            int quanti = Math.min(AVVISI_PER_LOTTO, AVVISI_PER_CICLO - trattati);</span>
+<span class="fc" id="L104">            Instant ora = clock.instant();</span>
+<span class="fc" id="L105">            List&lt;AvvisoPrenotato&gt; lotto = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),</span>
+                    TentativiAvvisoEmail.MASSIMO_TENTATIVI, quanti);
+<span class="fc bfc" id="L107" title="All 4 branches covered.">            if (!consegna(lotto) || lotto.size() &lt; quanti) {</span>
+<span class="fc" id="L108">                return false;</span>
             }
         }
-<span class="fc" id="L106">        return true;</span>
+<span class="fc" id="L111">        return true;</span>
     }
 
     /**
-     * Tratta un avviso riservato.
+     * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso, gli altri partono
+     * insieme.
      *
-     * @return falso se il server di posta ha rifiutato o non ha risposto
+     * @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto
      */
-    boolean consegna(AvvisoPrenotato avviso) {
-<span class="fc" id="L115">        Optional&lt;Recapito&gt; recapito = recapiti.recapitoAttivo(avviso.destinatarioId());</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (recapito.isEmpty()) {</span>
-<span class="fc" id="L117">            registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));</span>
-<span class="fc" id="L118">            return true;</span>
+    boolean consegna(List&lt;AvvisoPrenotato&gt; lotto) {
+<span class="fc" id="L121">        List&lt;Spedizione&gt; spedizioni = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        for (AvvisoPrenotato avviso : lotto) {</span>
+<span class="fc" id="L123">            Optional&lt;Recapito&gt; recapito = recapiti.recapitoAttivo(avviso.destinatarioId());</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (recapito.isPresent()) {</span>
+<span class="fc" id="L125">                spedizioni.add(new Spedizione(recapito.get(), avviso));</span>
+            } else {
+<span class="fc" id="L127">                registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));</span>
+            }
+<span class="fc" id="L129">        }</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (spedizioni.isEmpty()) {</span>
+<span class="fc" id="L131">            return true;</span>
         }
-<span class="fc" id="L120">        EsitoSpedizione spedizione = posta.spedisci(recapito.get(), avviso);</span>
-<span class="fc" id="L121">        registra(avviso, TentativiAvvisoEmail.dopo(spedizione, avviso.tentativo(), clock.instant()));</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">        return spedizione != EsitoSpedizione.NON_RIUSCITA;</span>
+<span class="fc" id="L133">        List&lt;EsitoSpedizione&gt; esiti = posta.spedisci(spedizioni);</span>
+<span class="fc" id="L134">        Instant ora = clock.instant();</span>
+<span class="fc" id="L135">        boolean riuscito = true;</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        for (int i = 0; i &lt; spedizioni.size(); i++) {</span>
+<span class="fc" id="L137">            AvvisoPrenotato avviso = spedizioni.get(i).avviso();</span>
+<span class="fc" id="L138">            registra(avviso, TentativiAvvisoEmail.dopo(esiti.get(i), avviso.tentativo(), ora));</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">            riuscito &amp;= esiti.get(i) != EsitoSpedizione.NON_RIUSCITA;</span>
+        }
+<span class="fc" id="L141">        return riuscito;</span>
     }
 
     private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (!coda.registraEsito(avviso, esito, clock.instant())) {</span>
-<span class="fc" id="L127">            LOG.warn(&quot;Esito dell'avviso email non registrato perché la riserva è scaduta &quot;</span>
-<span class="fc" id="L128">                    + &quot;(comunicazioneId={}, destinatarioId={})&quot;, avviso.comunicazioneId(), avviso.destinatarioId());</span>
-<span class="fc" id="L129">            return;</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (!coda.registraEsito(avviso, esito, clock.instant())) {</span>
+<span class="fc" id="L146">            LOG.warn(&quot;Esito dell'avviso email non registrato perché la riserva è scaduta &quot;</span>
+<span class="fc" id="L147">                    + &quot;(comunicazioneId={}, destinatarioId={})&quot;, avviso.comunicazioneId(), avviso.destinatarioId());</span>
+<span class="fc" id="L148">            return;</span>
         }
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {</span>
-<span class="fc" id="L132">            LOG.warn(&quot;Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})&quot;,</span>
-<span class="fc" id="L133">                    avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {</span>
+<span class="fc" id="L151">            LOG.warn(&quot;Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})&quot;,</span>
+<span class="fc" id="L152">                    avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());</span>
         }
-<span class="fc" id="L135">        segnalaEsitiAlBanco(avviso.comunicazioneId());</span>
-<span class="fc" id="L136">    }</span>
+<span class="fc" id="L154">        segnalaEsitiAlBanco(avviso.comunicazioneId());</span>
+<span class="fc" id="L155">    }</span>
 
     private void chiudiEsauriti() {
-<span class="fc" id="L139">        int chiusi = coda.chiudiEsauriti(clock.instant(), TentativiAvvisoEmail.MASSIMO_TENTATIVI);</span>
-<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (chiusi &gt; 0) {</span>
-<span class="nc" id="L141">            LOG.warn(&quot;Avvisi email chiusi come non riusciti dopo un ultimo tentativo senza esito: {}&quot;, chiusi);</span>
-<span class="nc" id="L142">            segnalaEsitiAlBanco(null);</span>
+<span class="fc" id="L158">        int chiusi = coda.chiudiEsauriti(clock.instant(), TentativiAvvisoEmail.MASSIMO_TENTATIVI);</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">        if (chiusi &gt; 0) {</span>
+<span class="nc" id="L160">            LOG.warn(&quot;Avvisi email chiusi come non riusciti dopo un ultimo tentativo senza esito: {}&quot;, chiusi);</span>
+<span class="nc" id="L161">            segnalaEsitiAlBanco(null);</span>
         }
-<span class="fc" id="L144">    }</span>
+<span class="fc" id="L163">    }</span>
 
     /** Il Banco rilegge gli esiti degli avvisi della comunicazione, o di tutte se non è nota. Esito già salvato. */
     private void segnalaEsitiAlBanco(UUID comunicazioneId) {
-<span class="fc" id="L148">        segnalazioni.segnalaSalvato(Argomento.COMUNICAZIONI, comunicazioneId, Destinatari.ruolo(RuoloUtente.BANCO));</span>
-<span class="fc" id="L149">    }</span>
+<span class="fc" id="L167">        segnalazioni.segnalaSalvato(Argomento.COMUNICAZIONI, comunicazioneId, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc" id="L168">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

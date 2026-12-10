@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.Inquadramento,java.math.BigDecimal,it.unina.picus.monitoraggio.interno.dominio.Attivita)" tabindex="0">DatiJson(Inquadramento, BigDecimal, Attivita)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.math.BigDecimal,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)" tabindex="0">DatiJson(DatiSchedaJson.InquadramentoJson, BigDecimal, DatiSchedaJson.AttivitaJson)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -103,7 +103,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="scheda",
               <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Usa solo i campi inquadramento, ore e attivita.")
-</span><span class="modifiers">static record </span><span class="element-name type-name-label">SchedeJson.DatiJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Controlla data di nascita e inquadramento.") <a href="../interno/dominio/Inquadramento.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Inquadramento</a>&nbsp;inquadramento, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le ore con un numero, al massimo con due decimali.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Usa numeri interi, anche 0.") <a href="../interno/dominio/Attivita.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a>&nbsp;attivita)
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">SchedeJson.DatiJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Controlla data di nascita e inquadramento.") <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le ore con un numero, al massimo con due decimali.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Usa numeri interi, anche 0.") <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati della scheda inviati da operatori e OPT. Le OPT mandano solo l'attività. Un numero mancante arriva al caso
 d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
@@ -119,9 +119,9 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.Inquadramento,java.math.BigDecimal,it.unina.picus.monitoraggio.interno.dominio.Attivita)" class="member-name-link">DatiJson</a><wbr>(<a href="../interno/dominio/Inquadramento.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Inquadramento</a>&nbsp;inquadramento,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.math.BigDecimal,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)" class="member-name-link">DatiJson</a><wbr>(<a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore,
- <a href="../interno/dominio/Attivita.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a>&nbsp;attivita)</code></div>
+ <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>DatiJson</code> record class.</div>
 </div>
@@ -139,12 +139,12 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Attivita.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attivita()" class="member-name-link">attivita</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-attivita"><code>attivita</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a></code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/dominio/DatiRicevuti.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dati()" class="member-name-link">dati</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
@@ -157,7 +157,7 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Inquadramento.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Inquadramento</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inquadramento()" class="member-name-link">inquadramento</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-inquadramento"><code>inquadramento</code></a> record component.</div>
@@ -190,12 +190,12 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.Inquadramento,java.math.BigDecimal,it.unina.picus.monitoraggio.interno.dominio.Attivita)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.math.BigDecimal,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)">
 <h3>DatiJson</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">DatiJson</span><wbr><span class="parameters">(<a href="../interno/dominio/Inquadramento.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Inquadramento</a>&nbsp;inquadramento,
+<div class="member-signature"><span class="element-name">DatiJson</span><wbr><span class="parameters">(<a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore,
- <a href="../interno/dominio/Attivita.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a>&nbsp;attivita)</span></div>
+ <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)</span></div>
 <div class="block">Creates an instance of a <code>DatiJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -218,7 +218,7 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <section class="detail" id="dati()">
 <h3>dati</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../interno/dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a></span>&nbsp;<span class="element-name">dati</span>()</div>
+<div class="member-signature"><span class="return-type"><a href="../interno/dominio/DatiRicevuti.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti</a></span>&nbsp;<span class="element-name">dati</span>()</div>
 </div>
 </section>
 </li>
@@ -273,7 +273,7 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <section class="detail" id="inquadramento()">
 <h3>inquadramento</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../interno/dominio/Inquadramento.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Inquadramento</a></span>&nbsp;<span class="element-name">inquadramento</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a></span>&nbsp;<span class="element-name">inquadramento</span>()</div>
 <div class="block">Returns the value of the <a href="#param-inquadramento"><code>inquadramento</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
@@ -299,7 +299,7 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <section class="detail" id="attivita()">
 <h3>attivita</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../interno/dominio/Attivita.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Attivita</a></span>&nbsp;<span class="element-name">attivita</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a></span>&nbsp;<span class="element-name">attivita</span>()</div>
 <div class="block">Returns the value of the <a href="#param-attivita"><code>attivita</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>

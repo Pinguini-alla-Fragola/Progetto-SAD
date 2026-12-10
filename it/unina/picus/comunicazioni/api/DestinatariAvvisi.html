@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#riferimento(java.util.UUID,java.util.UUID,java.util.UUID)" tabindex="0">riferimento(UUID, UUID, UUID)</a></li>
+<li><a href="#contattiInAttesa(java.util.UUID)" tabindex="0">contattiInAttesa(UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -78,7 +79,8 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">DestinatariAvvisi</span></div>
-<div class="block">Porta di verifica dei riferimenti, fornita dal modulo proprietario del contatto.</div>
+<div class="block">Porta fornita dal modulo proprietario del contatto: verifica i riferimenti degli avvisi e indica i contatti che
+aspettano ancora una risposta.</div>
 </div>
 </section>
 <section class="summary">
@@ -94,11 +96,17 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#riferimento(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">riferimento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#contattiInAttesa(java.util.UUID)" class="member-name-link">contattiInAttesa</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Contatti di disponibilità indirizzati all'account che aspettano ancora la sua risposta: l'elenco degli avvisi li
+include anche quando la loro notifica è più vecchia del tetto dell'elenco.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#riferimento(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">riferimento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Verifica che pratica e destinatario coincidano con quelli immutabili del contatto e ne restituisce i riferimenti
 da conservare nell'avviso.</div>
 </div>
@@ -132,6 +140,22 @@ da conservare nell'avviso.</div>
 <dd><code>destinatarioId</code> - account a cui consegnare</dd>
 <dt>Returns:</dt>
 <dd>misura e comune della pratica, vuoto se i riferimenti non sono coerenti con il contatto esistente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contattiInAttesa(java.util.UUID)">
+<h3>contattiInAttesa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">contattiInAttesa</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
+<div class="block">Contatti di disponibilità indirizzati all'account che aspettano ancora la sua risposta: l'elenco degli avvisi li
+include anche quando la loro notifica è più vecchia del tetto dell'elenco.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>destinatarioId</code> - account destinatario</dd>
+<dt>Returns:</dt>
+<dd>identificativi dei contatti in attesa di risposta</dd>
 </dl>
 </div>
 </section>

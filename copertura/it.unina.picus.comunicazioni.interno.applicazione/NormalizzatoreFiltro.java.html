@@ -1,38 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NormalizzatoreFiltro.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">NormalizzatoreFiltro.java</span></div><h1>NormalizzatoreFiltro.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
 
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
-import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
-import it.unina.picus.shared.Testo;
-import it.unina.picus.shared.Testo.Impaginazione;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.ParametriElenco;
 
 /**
- * Trasforma la ricerca ricevuta dalla pagina in un filtro controllato. Un valore che manca vuol dire «nessun
- * filtro»; un valore sbagliato non viene ignorato ma segnalato sul suo campo, senza ripeterlo nel messaggio.
+ * Trasforma la ricerca ricevuta dalla pagina in un filtro controllato, con le regole comuni degli elenchi
+ * ({@link ParametriElenco}). Un valore che manca vuol dire «nessun filtro»; un valore sbagliato non viene ignorato ma
+ * segnalato sul suo parametro, senza ripeterlo nel messaggio.
  */
 final class NormalizzatoreFiltro {
 
-    static final String CAMPO_TESTO = &quot;testo&quot;;
     static final String CAMPO_DESTINATARI = &quot;destinatari&quot;;
     static final String CAMPO_ALLEGATI = &quot;allegati&quot;;
     static final String CAMPO_RICEZIONE = &quot;ricezione&quot;;
     static final String CAMPO_GENERE = &quot;genere&quot;;
-    static final String CAMPO_PAGINA = &quot;pagina&quot;;
 
-<span class="fc" id="L28">    private static final int CIFRE_PAGINA_MASSIMA = String.valueOf(FiltroComunicazioni.PAGINA_MASSIMA).length();</span>
+<span class="fc" id="L29">    private static final Map&lt;String, TipoDestinatari&gt; DESTINATARI = Arrays.stream(TipoDestinatari.values())</span>
+<span class="fc" id="L30">            .collect(Collectors.toUnmodifiableMap(tipo -&gt; tipo.name().toLowerCase(Locale.ROOT), Function.identity()));</span>
+<span class="fc" id="L31">    private static final Map&lt;String, FiltroAllegati&gt; ALLEGATI =</span>
+<span class="fc" id="L32">            Map.of(&quot;con&quot;, FiltroAllegati.CON, &quot;senza&quot;, FiltroAllegati.SENZA);</span>
+<span class="fc" id="L33">    private static final Map&lt;String, FiltroRicezione&gt; RICEZIONE =</span>
+<span class="fc" id="L34">            Map.of(&quot;confermata&quot;, FiltroRicezione.CONFERMATA, &quot;da-confermare&quot;, FiltroRicezione.DA_CONFERMARE);</span>
+<span class="fc" id="L35">    private static final Map&lt;String, GenereComunicazione&gt; GENERE =</span>
+<span class="fc" id="L36">            Map.of(&quot;comunicazioni&quot;, GenereComunicazione.COMUNICAZIONE, &quot;promemoria&quot;, GenereComunicazione.PROMEMORIA);</span>
 
-<span class="fc" id="L30">    private static final Map&lt;String, FiltroAllegati&gt; ALLEGATI =</span>
-<span class="fc" id="L31">            Map.of(&quot;con&quot;, FiltroAllegati.CON, &quot;senza&quot;, FiltroAllegati.SENZA);</span>
-<span class="fc" id="L32">    private static final Map&lt;String, FiltroRicezione&gt; RICEZIONE =</span>
-<span class="fc" id="L33">            Map.of(&quot;confermata&quot;, FiltroRicezione.CONFERMATA, &quot;da-confermare&quot;, FiltroRicezione.DA_CONFERMARE);</span>
-<span class="fc" id="L34">    private static final Map&lt;String, GenereComunicazione&gt; GENERE =</span>
-<span class="fc" id="L35">            Map.of(&quot;comunicazioni&quot;, GenereComunicazione.COMUNICAZIONE, &quot;promemoria&quot;, GenereComunicazione.PROMEMORIA);</span>
+    /**
+     * Filtro e pagina da leggere.
+     *
+     * @param filtro ricerca e filtri
+     * @param paginazione pagina chiesta
+     */
+<span class="fc" id="L44">    record ElencoRichiesto(FiltroComunicazioni filtro, Paginazione paginazione) {}</span>
 
     private NormalizzatoreFiltro() {
     }
@@ -41,76 +50,28 @@ final class NormalizzatoreFiltro {
      * Controlla e converte la ricerca.
      *
      * @param richiesta valori ricevuti dalla pagina; {@code null} vale come nessun filtro
-     * @return il filtro da usare
-     * @throws DatiComunicazioneNonValidiException se un valore non è ammesso
+     * @return filtro e pagina da usare
+     * @throws it.unina.picus.shared.ParametriElencoNonValidiException se un valore non è ammesso
      */
-    static FiltroComunicazioni normalizza(RichiestaElenco richiesta) {
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        RichiestaElenco valori = richiesta != null ? richiesta : new RichiestaElenco(null, null, null, null, null, null);</span>
-<span class="fc" id="L49">        Errori errori = new Errori();</span>
-<span class="fc" id="L50">        String testo = testo(valori.testo(), errori);</span>
-<span class="fc" id="L51">        TipoDestinatari destinatari = destinatari(valori.destinatari(), errori);</span>
-<span class="fc" id="L52">        FiltroAllegati allegati = scelta(valori.allegati(), ALLEGATI, FiltroAllegati.QUALSIASI, CAMPO_ALLEGATI,</span>
-                errori);
-<span class="fc" id="L54">        FiltroRicezione ricezione = scelta(valori.ricezione(), RICEZIONE, FiltroRicezione.QUALSIASI,</span>
-                CAMPO_RICEZIONE, errori);
-<span class="fc" id="L56">        GenereComunicazione genere = scelta(valori.genere(), GENERE, null, CAMPO_GENERE, errori);</span>
-<span class="fc" id="L57">        int pagina = pagina(valori.pagina(), errori);</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
-<span class="fc" id="L59">            throw new DatiComunicazioneNonValidiException(errori.perCampo());</span>
-        }
-<span class="fc" id="L61">        return new FiltroComunicazioni(testo, destinatari, allegati, ricezione, genere, pagina);</span>
+    static ElencoRichiesto normalizza(RichiestaElenco richiesta) {
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        RichiestaElenco valori = richiesta != null ? richiesta</span>
+<span class="fc" id="L58">                : new RichiestaElenco(null, null, null, null, null, null, null);</span>
+<span class="fc" id="L59">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L60">        String testo = parametri.testo(valori.testo());</span>
+<span class="fc" id="L61">        TipoDestinatari destinatari = parametri.scelta(CAMPO_DESTINATARI, valori.destinatari(), DESTINATARI);</span>
+<span class="fc" id="L62">        FiltroAllegati allegati = qualsiasi(parametri.scelta(CAMPO_ALLEGATI, valori.allegati(), ALLEGATI),</span>
+                FiltroAllegati.QUALSIASI);
+<span class="fc" id="L64">        FiltroRicezione ricezione = qualsiasi(parametri.scelta(CAMPO_RICEZIONE, valori.ricezione(), RICEZIONE),</span>
+                FiltroRicezione.QUALSIASI);
+<span class="fc" id="L66">        GenereComunicazione genere = parametri.scelta(CAMPO_GENERE, valori.genere(), GENERE);</span>
+<span class="fc" id="L67">        Paginazione paginazione = parametri.paginazione(valori.pagina(), valori.dimensione());</span>
+<span class="fc" id="L68">        parametri.verifica();</span>
+<span class="fc" id="L69">        return new ElencoRichiesto(new FiltroComunicazioni(testo, destinatari, allegati, ricezione, genere),</span>
+                paginazione);
     }
 
-    private static String testo(String valore, Errori errori) {
-<span class="fc" id="L65">        String testo = Optional.ofNullable(NormalizzatoreComunicazione.testo(valore)).orElse(&quot;&quot;);</span>
-<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (testo.length() &gt; FiltroComunicazioni.LUNGHEZZA_MAX_TESTO) {</span>
-<span class="nc" id="L67">            errori.aggiungi(CAMPO_TESTO, &quot;La ricerca può avere al massimo &quot;</span>
-                    + FiltroComunicazioni.LUNGHEZZA_MAX_TESTO + &quot; caratteri&quot;);
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        } else if (Testo.contieneCaratteriDiControllo(testo, Impaginazione.VIETATA)) {</span>
-<span class="nc" id="L70">            errori.aggiungi(CAMPO_TESTO, &quot;La ricerca contiene caratteri non ammessi&quot;);</span>
-        }
-<span class="fc" id="L72">        return testo;</span>
-    }
-
-    private static TipoDestinatari destinatari(String valore, Errori errori) {
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (NormalizzatoreComunicazione.testo(valore) == null) {</span>
-<span class="fc" id="L77">            return null;</span>
-        }
-<span class="nc" id="L79">        TipoDestinatari tipo = NormalizzatoreComunicazione.tipo(valore);</span>
-<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (tipo == null) {</span>
-<span class="nc" id="L81">            errori.aggiungi(CAMPO_DESTINATARI, &quot;Tipo di destinatari non valido&quot;);</span>
-        }
-<span class="nc" id="L83">        return tipo;</span>
-    }
-
-    private static &lt;T&gt; T scelta(String valore, Map&lt;String, T&gt; ammesse, T qualsiasi, String campo, Errori errori) {
-<span class="fc" id="L87">        String nome = NormalizzatoreComunicazione.testo(valore);</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (nome == null) {</span>
-<span class="fc" id="L89">            return qualsiasi;</span>
-        }
-<span class="fc" id="L91">        T scelta = ammesse.get(nome);</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (scelta == null) {</span>
-<span class="fc" id="L93">            errori.aggiungi(campo, &quot;Filtro non valido&quot;);</span>
-<span class="fc" id="L94">            return qualsiasi;</span>
-        }
-<span class="fc" id="L96">        return scelta;</span>
-    }
-
-    private static int pagina(String valore, Errori errori) {
-<span class="fc" id="L100">        String numero = NormalizzatoreComunicazione.testo(valore);</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (numero == null) {</span>
-<span class="fc" id="L102">            return 0;</span>
-        }
-        // Non più cifre della pagina massima: un numero enorme non arriva nemmeno alla conversione.
-<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (numero.length() &lt;= CIFRE_PAGINA_MASSIMA</span>
-<span class="pc bpc" id="L106" title="3 of 6 branches missed.">                &amp;&amp; numero.chars().allMatch(carattere -&gt; carattere &gt;= '0' &amp;&amp; carattere &lt;= '9')) {</span>
-<span class="fc" id="L107">            int pagina = Integer.parseInt(numero);</span>
-<span class="pc bpc" id="L108" title="1 of 2 branches missed.">            if (pagina &lt;= FiltroComunicazioni.PAGINA_MASSIMA) {</span>
-<span class="fc" id="L109">                return pagina;</span>
-            }
-        }
-<span class="nc" id="L112">        errori.aggiungi(CAMPO_PAGINA, &quot;Pagina non valida&quot;);</span>
-<span class="nc" id="L113">        return 0;</span>
+    private static &lt;T&gt; T qualsiasi(T scelta, T qualsiasi) {
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        return scelta != null ? scelta : qualsiasi;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

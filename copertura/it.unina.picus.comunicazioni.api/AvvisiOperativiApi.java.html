@@ -83,28 +83,30 @@ public interface AvvisiOperativiApi {
     void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId);
 
     /**
-     * Elenca gli avvisi del solo account autenticato.
+     * Elenca gli avvisi del solo account autenticato, in ordine di registrazione e al massimo i 500 più recenti, più le
+     * richieste di disponibilità ancora in attesa di risposta rimaste fuori dal tetto: sono le più vecchie e vengono
+     * prima. Gli annullamenti non ci sono: hanno il loro elenco paginato.
      * @param attore identità verificata del destinatario
-     * @return avvisi di disponibilità, ritiro, risposta tardiva e annullamento, senza dati della pratica
+     * @return avvisi di disponibilità, ritiro e risposta tardiva, senza dati della pratica
      */
     List&lt;AvvisoOperativo&gt; elencoAvvisiOperativi(IdentitaAutenticata attore);
 
     /** Eventi dello scambio di proposte di appuntamento notificati all'altra parte. */
-<span class="fc" id="L93">    enum EventoTrattativa {</span>
+<span class="fc" id="L95">    enum EventoTrattativa {</span>
         /** Nuova proposta che sostituisce quella corrente. */
-<span class="fc" id="L95">        PROPOSTA(TipoAvviso.PROPOSTA_APPUNTAMENTO),</span>
+<span class="fc" id="L97">        PROPOSTA(TipoAvviso.PROPOSTA_APPUNTAMENTO),</span>
         /** Assenso alla proposta corrente. */
-<span class="fc" id="L97">        ASSENSO(TipoAvviso.PROPOSTA_ACCETTATA);</span>
+<span class="fc" id="L99">        ASSENSO(TipoAvviso.PROPOSTA_ACCETTATA);</span>
 
         private final TipoAvviso tipo;
 
-<span class="fc" id="L101">        EventoTrattativa(TipoAvviso tipo) {</span>
-<span class="fc" id="L102">            this.tipo = tipo;</span>
-<span class="fc" id="L103">        }</span>
+<span class="fc" id="L103">        EventoTrattativa(TipoAvviso tipo) {</span>
+<span class="fc" id="L104">            this.tipo = tipo;</span>
+<span class="fc" id="L105">        }</span>
 
         /** {@return tipo della notifica registrata} */
         public TipoAvviso tipo() {
-<span class="fc" id="L107">            return tipo;</span>
+<span class="fc" id="L109">            return tipo;</span>
         }
     }
 }

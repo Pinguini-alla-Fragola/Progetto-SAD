@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MappaCompleta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">MappaCompleta.java</span></div><h1>MappaCompleta.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Mappa con un valore per ogni costante di un enum, al posto di posizioni legate a {@code ordinal()}: aggiungere una
+ * costante senza il suo valore fa fallire il caricamento della classe che dichiara la mappa, non il risultato.
+ */
+public final class MappaCompleta {
+
+    private MappaCompleta() {
+    }
+
+    /**
+     * @param &lt;E&gt; enum delle chiavi
+     * @param &lt;V&gt; tipo dei valori
+     * @param tipo classe dell'enum
+     * @param valori un valore per ogni costante
+     * @return copia non modificabile, nell'ordine delle costanti
+     * @throws IllegalStateException se manca il valore di qualche costante
+     */
+    public static &lt;E extends Enum&lt;E&gt;, V&gt; Map&lt;E, V&gt; di(Class&lt;E&gt; tipo, Map&lt;E, V&gt; valori) {
+<span class="fc" id="L27">        Set&lt;E&gt; mancanti = EnumSet.allOf(tipo);</span>
+<span class="fc" id="L28">        mancanti.removeAll(valori.keySet());</span>
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">        if (!mancanti.isEmpty()) {</span>
+<span class="nc" id="L30">            throw new IllegalStateException(&quot;Valori mancanti per &quot; + tipo.getSimpleName() + &quot;: &quot; + mancanti);</span>
+        }
+<span class="fc" id="L32">        return Collections.unmodifiableMap(new EnumMap&lt;&gt;(valori));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

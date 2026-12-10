@@ -62,13 +62,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">FinestraRettificaJpa()</a></li>
-<li><a href="#%3Cinit%3E(boolean,java.time.Instant)" tabindex="0">FinestraRettificaJpa(boolean, Instant)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#isCorrezioniAbilitate()" tabindex="0">isCorrezioniAbilitate()</a></li>
-<li><a href="#getScadenzaCorrezioni()" tabindex="0">getScadenzaCorrezioni()</a></li>
 <li><a href="#getVersioneRecord()" tabindex="0">getVersioneRecord()</a></li>
 <li><a href="#finestra()" tabindex="0">finestra()</a></li>
 <li><a href="#aggiornaCorrezioni(boolean,java.time.Instant)" tabindex="0">aggiornaCorrezioni(boolean, Instant)</a></li>
@@ -85,17 +82,14 @@ loadScripts(document, 'script');</script>
 <div class="inheritance">it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa</div>
 </div>
 <section class="class-description" id="class-description">
-<dl class="notes">
-<dt>Direct Known Subclasses:</dt>
-<dd><code><a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>, <a href="RegoleRettificaSchedeJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">RegoleRettificaSchedeJpa</a></code></dd>
-</dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@MappedSuperclass
-</span><span class="modifiers">abstract class </span><span class="element-name type-name-label">FinestraRettificaJpa</span>
+<div class="type-signature"><span class="annotations">@Entity
+</span><span class="modifiers">class </span><span class="element-name type-name-label">FinestraRettificaJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Regole di una finestra di rettifica salvate dal Banco: abilitazione, scadenza facoltativa e revisione, che fa
-rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
+<div class="block">Regole della finestra di rettifica di un tipo di scheda, salvate dal Banco: abilitazione, scadenza facoltativa e
+revisione, che fa rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate. Ogni tipo ha la propria
+riga e la propria revisione.</div>
 </div>
 </section>
 <section class="summary">
@@ -114,10 +108,6 @@ rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
 <div class="col-last even-row-color">
 <div class="block">Costruttore riservato a JPA.</div>
 </div>
-<div class="col-first odd-row-color"><code>protected </code></div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(boolean,java.time.Instant)" class="member-name-link">FinestraRettificaJpa</a><wbr>(boolean&nbsp;correzioniAbilitate,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenzaCorrezioni)</code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -141,15 +131,11 @@ rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns le regole come finestra del dominio.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getScadenzaCorrezioni()" class="member-name-link">getScadenzaCorrezioni</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getVersioneRecord()" class="member-name-link">getVersioneRecord</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isCorrezioniAbilitate()" class="member-name-link">isCorrezioniAbilitate</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getVersioneRecord()" class="member-name-link">getVersioneRecord</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns la revisione delle regole.</div>
+</div>
 </div>
 </div>
 </div>
@@ -176,20 +162,6 @@ rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
 </div>
 </section>
 </li>
-<li>
-<section class="detail" id="&lt;init&gt;(boolean,java.time.Instant)">
-<h3>FinestraRettificaJpa</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="element-name">FinestraRettificaJpa</span><wbr><span class="parameters">(boolean&nbsp;correzioniAbilitate,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenzaCorrezioni)</span></div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>correzioniAbilitate</code> - correzioni ammesse</dd>
-<dd><code>scadenzaCorrezioni</code> - ultimo istante ammesso; <code>null</code> se non c'è</dd>
-</dl>
-</div>
-</section>
-</li>
 </ul>
 </section>
 </li>
@@ -199,26 +171,15 @@ rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="isCorrezioniAbilitate()">
-<h3>isCorrezioniAbilitate</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isCorrezioniAbilitate</span>()</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="getScadenzaCorrezioni()">
-<h3>getScadenzaCorrezioni</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">getScadenzaCorrezioni</span>()</div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="getVersioneRecord()">
 <h3>getVersioneRecord</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">getVersioneRecord</span>()</div>
+<div class="block">Returns la revisione delle regole.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>la revisione delle regole</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -241,6 +202,11 @@ rifiutare il salvataggio di chi ha letto regole nel frattempo cambiate.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiornaCorrezioni</span><wbr><span class="parameters">(boolean&nbsp;abilitate,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>abilitate</code> - rettifiche ammesse</dd>
+<dd><code>scadenza</code> - ultimo istante ammesso; <code>null</code> se non c'è</dd>
+</dl>
 </div>
 </section>
 </li>

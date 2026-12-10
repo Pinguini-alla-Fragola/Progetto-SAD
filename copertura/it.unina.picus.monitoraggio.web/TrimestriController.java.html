@@ -2,8 +2,6 @@
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +22,6 @@ import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanz
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
-import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
@@ -41,21 +38,21 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @RequestMapping(value = &quot;/api/monitoraggio/trimestri/{anno}/{trimestre}&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class TrimestriController {
 
-<span class="fc" id="L44">    private static final Map&lt;String, TipoScheda&gt; TIPI = Map.of(&quot;operatori&quot;, TipoScheda.OPERATORE, &quot;opt&quot;, TipoScheda.OPT);</span>
-<span class="fc" id="L45">    private static final Map&lt;String, FiltroInvii&gt; STATI = Map.of(</span>
+<span class="fc" id="L41">    private static final Map&lt;String, TipoScheda&gt; TIPI = Map.of(&quot;operatori&quot;, TipoScheda.OPERATORE, &quot;opt&quot;, TipoScheda.OPT);</span>
+<span class="fc" id="L42">    private static final Map&lt;String, FiltroInvii&gt; STATI = Map.of(</span>
             &quot;tutti&quot;, FiltroInvii.TUTTI, &quot;inviate&quot;, FiltroInvii.INVIATE, &quot;mancanti&quot;, FiltroInvii.MANCANTI);
 
     private final RiepilogoTrimestri riepiloghi;
     private final EsportazioneSchede esportazione;
 
-<span class="fc" id="L51">    TrimestriController(RiepilogoTrimestri riepiloghi, EsportazioneSchede esportazione) {</span>
-<span class="fc" id="L52">        this.riepiloghi = riepiloghi;</span>
-<span class="fc" id="L53">        this.esportazione = esportazione;</span>
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L48">    TrimestriController(RiepilogoTrimestri riepiloghi, EsportazioneSchede esportazione) {</span>
+<span class="fc" id="L49">        this.riepiloghi = riepiloghi;</span>
+<span class="fc" id="L50">        this.esportazione = esportazione;</span>
+<span class="fc" id="L51">    }</span>
 
     @GetMapping
     RiepilogoJson riepilogo(IdentitaAutenticata attore, @PathVariable Integer anno, @PathVariable Integer trimestre) {
-<span class="fc" id="L58">        return RiepilogoJson.da(riepiloghi.riepilogo(attore, Trimestre.leggi(anno, trimestre)));</span>
+<span class="fc" id="L55">        return RiepilogoJson.da(riepiloghi.riepilogo(attore, Trimestre.leggi(anno, trimestre)));</span>
     }
 
     /**
@@ -71,28 +68,28 @@ class TrimestriController {
             @RequestParam(required = false) String tipo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String testo, @RequestParam(required = false) String pagina,
             @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L74">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="fc" id="L75">        TipoScheda tipoScelto = parametri.scelta(&quot;tipo&quot;, tipo, TIPI);</span>
-<span class="fc" id="L76">        FiltroInvii filtro = parametri.scelta(&quot;stato&quot;, stato, STATI);</span>
-<span class="fc" id="L77">        String cercato = parametri.testo(testo);</span>
-<span class="fc" id="L78">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="fc" id="L79">        parametri.verifica();</span>
-<span class="fc" id="L80">        return riepiloghi.invii(attore, Trimestre.leggi(anno, trimestre),</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">                        tipoScelto == null ? TipoScheda.OPERATORE : tipoScelto,</span>
-<span class="fc bfc" id="L82" title="All 2 branches covered.">                        filtro == null ? FiltroInvii.TUTTI : filtro, cercato, paginazione)</span>
-<span class="fc" id="L83">                .map(InvioJson::da);</span>
+<span class="fc" id="L71">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L72">        TipoScheda tipoScelto = parametri.scelta(&quot;tipo&quot;, tipo, TIPI);</span>
+<span class="fc" id="L73">        FiltroInvii filtro = parametri.scelta(&quot;stato&quot;, stato, STATI);</span>
+<span class="fc" id="L74">        String cercato = parametri.testo(testo);</span>
+<span class="fc" id="L75">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L76">        parametri.verifica();</span>
+<span class="fc" id="L77">        return riepiloghi.invii(attore, Trimestre.leggi(anno, trimestre),</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                        tipoScelto == null ? TipoScheda.OPERATORE : tipoScelto,</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">                        filtro == null ? FiltroInvii.TUTTI : filtro, cercato, paginazione)</span>
+<span class="fc" id="L80">                .map(InvioJson::da);</span>
     }
 
     @GetMapping(value = &quot;/totali.xlsx&quot;, produces = MediaType.ALL_VALUE)
     ResponseEntity&lt;byte[]&gt; totali(IdentitaAutenticata attore, @PathVariable Integer anno,
             @PathVariable Integer trimestre) {
-<span class="fc" id="L89">        return Download.di(esportazione.totali(attore, Trimestre.leggi(anno, trimestre)));</span>
+<span class="fc" id="L86">        return Download.di(esportazione.totali(attore, Trimestre.leggi(anno, trimestre)));</span>
     }
 
     @GetMapping(value = &quot;/schede.zip&quot;, produces = MediaType.ALL_VALUE)
     ResponseEntity&lt;byte[]&gt; schede(IdentitaAutenticata attore, @PathVariable Integer anno,
             @PathVariable Integer trimestre) {
-<span class="fc" id="L95">        return Download.di(esportazione.tutte(attore, Trimestre.leggi(anno, trimestre)));</span>
+<span class="fc" id="L92">        return Download.di(esportazione.tutte(attore, Trimestre.leggi(anno, trimestre)));</span>
     }
 
     /**
@@ -101,13 +98,12 @@ class TrimestriController {
      * @param ricevute schede ricevute
      * @param attese schede attese
      * @param voci somma di ogni voce dell'attività
+     * @param destinatari destinatari finali, donne più uomini
      */
-<span class="fc" id="L105">    record SommeJson(long ricevute, long attese, Map&lt;Voce, Long&gt; voci) {</span>
+<span class="fc" id="L103">    record SommeJson(long ricevute, long attese, Map&lt;Voce, Long&gt; voci, long destinatari) {</span>
 
         static SommeJson da(Somme somme, Avanzamento avanzamento) {
-<span class="fc" id="L108">            Map&lt;Voce, Long&gt; voci = new EnumMap&lt;&gt;(Voce.class);</span>
-<span class="fc" id="L109">            Arrays.stream(Voce.values()).forEach(voce -&gt; voci.put(voce, somme.di(voce)));</span>
-<span class="fc" id="L110">            return new SommeJson(avanzamento.ricevute(), avanzamento.attese(), voci);</span>
+<span class="fc" id="L106">            return new SommeJson(avanzamento.ricevute(), avanzamento.attese(), somme.voci(), somme.destinatari());</span>
         }
     }
 
@@ -119,7 +115,16 @@ class TrimestriController {
      * @param ore ore prestate
      * @param costo costo lordo, ore per costo orario, in euro
      */
-<span class="fc" id="L122">    record TipologiaJson(TipologiaOperatore tipologia, long schede, BigDecimal ore, BigDecimal costo) {}</span>
+<span class="fc" id="L118">    record TipologiaJson(TipologiaOperatore tipologia, long schede, BigDecimal ore, BigDecimal costo) {}</span>
+
+    /**
+     * Ore e costo di tutte le figure professionali, sommati dal server.
+     *
+     * @param schede schede degli operatori
+     * @param ore ore prestate
+     * @param costo costo lordo in euro
+     */
+<span class="fc" id="L127">    record ComplessiveJson(long schede, BigDecimal ore, BigDecimal costo) {}</span>
 
     /**
      * Quadro del trimestre.
@@ -128,25 +133,23 @@ class TrimestriController {
      * @param operatori schede degli operatori
      * @param opt schede delle OPT
      * @param tipologie ore e costo per figura professionale, sempre tutte e tre
+     * @param complessive schede, ore e costo di tutte le figure insieme, come nel file dei totali
      */
-<span class="fc" id="L132">    record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List&lt;TipologiaJson&gt; tipologie) {</span>
+<span class="fc" id="L138">    record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List&lt;TipologiaJson&gt; tipologie,</span>
+            ComplessiveJson complessive) {
 
         static RiepilogoJson da(RiepilogoTrimestre riepilogo) {
-<span class="fc" id="L135">            Map&lt;TipologiaOperatore, OreTipologia&gt; perTipologia = new EnumMap&lt;&gt;(TipologiaOperatore.class);</span>
-<span class="fc" id="L136">            riepilogo.totali().perTipologia().forEach(riga -&gt; perTipologia.put(riga.tipologia(), riga));</span>
-<span class="fc" id="L137">            List&lt;TipologiaJson&gt; tipologie = Arrays.stream(TipologiaOperatore.values())</span>
-<span class="fc" id="L138">                    .map(tipologia -&gt; {</span>
-<span class="fc" id="L139">                        OreTipologia riga = perTipologia.get(tipologia);</span>
-<span class="fc bfc" id="L140" title="All 2 branches covered.">                        return riga == null ? new TipologiaJson(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO)</span>
-<span class="fc" id="L141">                                : new TipologiaJson(tipologia, riga.schede(), riga.ore(), riga.costo());</span>
-                    })
-<span class="fc" id="L143">                    .toList();</span>
-<span class="fc" id="L144">            return new RiepilogoJson(riepilogo.trimestre(), somme(riepilogo, TipoScheda.OPERATORE),</span>
-<span class="fc" id="L145">                    somme(riepilogo, TipoScheda.OPT), tipologie);</span>
+<span class="fc" id="L142">            List&lt;TipologiaJson&gt; tipologie = riepilogo.totali().perTipologia().stream()</span>
+<span class="fc" id="L143">                    .map(riga -&gt; new TipologiaJson(riga.tipologia(), riga.schede(), riga.ore(), riga.costo()))</span>
+<span class="fc" id="L144">                    .toList();</span>
+<span class="fc" id="L145">            var complessive = riepilogo.totali().complessive();</span>
+<span class="fc" id="L146">            return new RiepilogoJson(riepilogo.trimestre(), somme(riepilogo, TipoScheda.OPERATORE),</span>
+<span class="fc" id="L147">                    somme(riepilogo, TipoScheda.OPT), tipologie,</span>
+<span class="fc" id="L148">                    new ComplessiveJson(complessive.schede(), complessive.ore(), complessive.costo()));</span>
         }
 
         private static SommeJson somme(RiepilogoTrimestre riepilogo, TipoScheda tipo) {
-<span class="fc" id="L149">            return SommeJson.da(riepilogo.totali().perTipo().get(tipo), riepilogo.avanzamento().get(tipo));</span>
+<span class="fc" id="L152">            return SommeJson.da(riepilogo.totali().perTipo().get(tipo), riepilogo.avanzamento().get(tipo));</span>
         }
     }
 
@@ -162,17 +165,17 @@ class TrimestriController {
      * @param inviataIl istante del primo invio; {@code null} se la scheda manca
      * @param rettificataIl istante dell'ultima rettifica; {@code null} se non c'è
      */
-<span class="fc" id="L165">    record InvioJson(UUID id, String nome, String riferimento, boolean omonimo, TipologiaOperatore tipologia,</span>
+<span class="fc" id="L168">    record InvioJson(UUID id, String nome, String riferimento, boolean omonimo, TipologiaOperatore tipologia,</span>
             UUID schedaId, Instant inviataIl, Instant rettificataIl) {
 
         static InvioJson da(Invio invio) {
-<span class="fc bfc" id="L169" title="All 2 branches covered.">            if (invio.scheda() == null) {</span>
-<span class="fc" id="L170">                return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(), null, null,</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (invio.scheda() == null) {</span>
+<span class="fc" id="L173">                return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(), null, null,</span>
                         null, null);
             }
-<span class="fc" id="L173">            return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(),</span>
-<span class="fc" id="L174">                    invio.tipologia(), invio.scheda().id(), invio.scheda().inviataIl(),</span>
-<span class="fc" id="L175">                    invio.scheda().versione().rettificataIl());</span>
+<span class="fc" id="L176">            return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(),</span>
+<span class="fc" id="L177">                    invio.tipologia(), invio.scheda().id(), invio.scheda().inviataIl(),</span>
+<span class="fc" id="L178">                    invio.scheda().versione().rettificataIl());</span>
         }
     }
 }

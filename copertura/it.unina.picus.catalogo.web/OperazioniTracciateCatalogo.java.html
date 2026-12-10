@@ -31,8 +31,10 @@ import it.unina.picus.shared.operazioni.OperazioniTracciate;
 <span class="fc" id="L31">                        &quot;/api/catalogo/misure/{id}/disattivazione&quot;).conRisorsa(&quot;id&quot;, numero()),</span>
 <span class="fc" id="L32">                comando(CATALOGO, &quot;OFFERTA_DICHIARAZIONE&quot;, &quot;Dichiarazione di un'offerta&quot;, PUT, OFFERTA)</span>
 <span class="fc" id="L33">                        .conRisorsa(MISURA, numero()),</span>
-<span class="fc" id="L34">                comando(CATALOGO, &quot;OFFERTA_RITIRO&quot;, &quot;Ritiro di un'offerta&quot;, DELETE, OFFERTA)</span>
-<span class="fc" id="L35">                        .conRisorsa(MISURA, numero()));</span>
+<span class="fc" id="L34">                comando(CATALOGO, &quot;OFFERTA_DICHIARAZIONE_MULTIPLA&quot;, &quot;Dichiarazione di più misure nell'offerta&quot;, PUT,</span>
+                        &quot;/api/catalogo/offerte-opt/misure&quot;),
+<span class="fc" id="L36">                comando(CATALOGO, &quot;OFFERTA_RITIRO&quot;, &quot;Ritiro di un'offerta&quot;, DELETE, OFFERTA)</span>
+<span class="fc" id="L37">                        .conRisorsa(MISURA, numero()));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

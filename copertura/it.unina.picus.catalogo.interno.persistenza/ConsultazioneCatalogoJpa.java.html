@@ -103,8 +103,8 @@ class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
     @Override
     public Map&lt;String, Comune&gt; cercaComuni(Collection&lt;String&gt; codici) {
 <span class="fc" id="L105">        Set&lt;String&gt; richiesti = codici.stream().filter(Objects::nonNull).collect(Collectors.toSet());</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (richiesti.isEmpty()) {</span>
-<span class="fc" id="L107">            return Map.of();</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (richiesti.isEmpty()) {</span>
+<span class="nc" id="L107">            return Map.of();</span>
         }
 <span class="fc" id="L109">        Map&lt;String, Comune&gt; trovati = new HashMap&lt;&gt;();</span>
 <span class="fc" id="L110">        entityManager.createQuery(&quot;select c from ComuneJpa c where c.codice in :codici&quot;, ComuneJpa.class)</span>

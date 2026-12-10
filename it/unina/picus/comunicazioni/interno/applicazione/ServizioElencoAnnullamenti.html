@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.RicercaAnnullamenti)" tabindex="0">elenco(IdentitaAutenticata, ElencoAnnullamentiApi.RicercaAnnullamenti)</a></li>
+<li><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RicercaAnnullamenti)" tabindex="0">elenco(IdentitaAutenticata, ElencoAnnullamenti.RicercaAnnullamenti)</a></li>
 </ol>
 </li>
 </ol>
@@ -83,7 +83,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../../api/ElencoAnnullamentiApi.html" title="interface in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi</a></code></dd>
+<dd><code><a href="ElencoAnnullamenti.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -91,9 +91,9 @@ loadScripts(document, 'script');</script>
 @Transactional(readOnly=true)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioElencoAnnullamenti</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../../api/ElencoAnnullamentiApi.html" title="interface in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi</a></span></div>
-<div class="block">Elenco degli avvisi di annullamento dell'account: conteggi e pagina in due letture, qualunque sia la pagina. Le OPT
-richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.</div>
+implements <a href="ElencoAnnullamenti.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti</a></span></div>
+<div class="block">Elenco degli avvisi di annullamento dell'account: conteggi e pagina in due letture, qualunque sia la pagina, più una
+per i nomi dei comuni della pagina. Le OPT richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.</div>
 </div>
 </section>
 <section class="summary">
@@ -103,8 +103,8 @@ richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.</div>
 <section class="nested-class-summary" id="nested-class-summary">
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
-<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/ElencoAnnullamentiApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi</a></h3>
-<code><a href="../../api/ElencoAnnullamentiApi.AvvisoAnnullamento.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.AvvisoAnnullamento</a>, <a href="../../api/ElencoAnnullamentiApi.ConteggiAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.ConteggiAnnullamenti</a>, <a href="../../api/ElencoAnnullamentiApi.ElencoAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.ElencoAnnullamenti</a>, <a href="../../api/ElencoAnnullamentiApi.FiltroAnnullamenti.html" title="enum class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.FiltroAnnullamenti</a>, <a href="../../api/ElencoAnnullamentiApi.RicercaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.RicercaAnnullamenti</a></code></div>
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti">Nested classes/interfaces inherited from interface&nbsp;<a href="ElencoAnnullamenti.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti</a></h3>
+<code><a href="ElencoAnnullamenti.PaginaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.PaginaAnnullamenti</a>, <a href="ElencoAnnullamenti.RicercaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.RicercaAnnullamenti</a>, <a href="ElencoAnnullamenti.RigaAnnullamento.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.RigaAnnullamento</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -133,11 +133,12 @@ richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ElencoAnnullamentiApi.ElencoAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.ElencoAnnullamenti</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.RicercaAnnullamenti)" class="member-name-link">elenco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="../../api/ElencoAnnullamentiApi.RicercaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.RicercaAnnullamenti</a>&nbsp;ricerca)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ElencoAnnullamenti.PaginaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.PaginaAnnullamenti</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RicercaAnnullamenti)" class="member-name-link">elenco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="ElencoAnnullamenti.RicercaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.RicercaAnnullamenti</a>&nbsp;ricerca)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge una pagina degli avvisi di annullamento del solo account autenticato, con i conteggi delle voci del filtro.</div>
+<div class="block">Legge una pagina degli avvisi di annullamento del solo account autenticato, con i nomi dei comuni già risolti e
+i conteggi delle voci del filtro.</div>
 </div>
 </div>
 </div>
@@ -175,16 +176,17 @@ richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.RicercaAnnullamenti)">
+<section class="detail" id="elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RicercaAnnullamenti)">
 <h3>elenco</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/ElencoAnnullamentiApi.ElencoAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.ElencoAnnullamenti</a></span>&nbsp;<span class="element-name">elenco</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="../../api/ElencoAnnullamentiApi.RicercaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.RicercaAnnullamenti</a>&nbsp;ricerca)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ElencoAnnullamentiApi.html#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.RicercaAnnullamenti)">ElencoAnnullamentiApi</a></code></span></div>
-<div class="block">Legge una pagina degli avvisi di annullamento del solo account autenticato, con i conteggi delle voci del filtro.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ElencoAnnullamenti.PaginaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.PaginaAnnullamenti</a></span>&nbsp;<span class="element-name">elenco</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="ElencoAnnullamenti.RicercaAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.RicercaAnnullamenti</a>&nbsp;ricerca)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ElencoAnnullamenti.html#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RicercaAnnullamenti)">ElencoAnnullamenti</a></code></span></div>
+<div class="block">Legge una pagina degli avvisi di annullamento del solo account autenticato, con i nomi dei comuni già risolti e
+i conteggi delle voci del filtro.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/ElencoAnnullamentiApi.html#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.RicercaAnnullamenti)">elenco</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ElencoAnnullamentiApi.html" title="interface in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi</a></code></dd>
+<dd><code><a href="ElencoAnnullamenti.html#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RicercaAnnullamenti)">elenco</a></code>&nbsp;in interface&nbsp;<code><a href="ElencoAnnullamenti.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del destinatario</dd>
 <dd><code>ricerca</code> - parole cercate, filtro e pagina</dd>

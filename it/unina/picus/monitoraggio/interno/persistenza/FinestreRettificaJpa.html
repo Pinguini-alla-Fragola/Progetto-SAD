@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.RegoleRettificaSchedeRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository)" tabindex="0">FinestreRettificaJpa(RegoleRettificaSchedeRepository, ConfigurazioneMonitoraggioRepository)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaRepository)" tabindex="0">FinestreRettificaJpa(FinestraRettificaRepository)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -92,8 +92,7 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">FinestreRettificaJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../dominio/FinestreRettifica.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">FinestreRettifica</a></span></div>
-<div class="block">Le due righe di regole delle rettifiche: <code>monitoraggio_rettifiche_schede</code> per le schede degli operatori e
-<code>monitoraggio_configurazione</code> per quelle delle OPT.</div>
+<div class="block">Regole delle rettifiche in <code>monitoraggio_finestre_rettifica</code>, una riga per tipo di scheda (V79).</div>
 </div>
 </section>
 <section class="summary">
@@ -106,8 +105,7 @@ implements <a href="../dominio/FinestreRettifica.html" title="interface in it.un
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.RegoleRettificaSchedeRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository)" class="member-name-link">FinestreRettificaJpa</a><wbr>(<a href="RegoleRettificaSchedeRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">RegoleRettificaSchedeRepository</a>&nbsp;operatori,
- <a href="ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a>&nbsp;opt)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaRepository)" class="member-name-link">FinestreRettificaJpa</a><wbr>(<a href="FinestraRettificaRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">FinestraRettificaRepository</a>&nbsp;finestre)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -157,11 +155,10 @@ concorrente attende, e una rettifica che arriva dopo il cambio legge le regole n
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.persistenza.RegoleRettificaSchedeRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaRepository)">
 <h3>FinestreRettificaJpa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">FinestreRettificaJpa</span><wbr><span class="parameters">(<a href="RegoleRettificaSchedeRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">RegoleRettificaSchedeRepository</a>&nbsp;operatori,
- <a href="ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a>&nbsp;opt)</span></div>
+<div class="member-signature"><span class="element-name">FinestreRettificaJpa</span><wbr><span class="parameters">(<a href="FinestraRettificaRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">FinestraRettificaRepository</a>&nbsp;finestre)</span></div>
 </div>
 </section>
 </li>

@@ -5,6 +5,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.AttivitaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DestinatariRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DiCuiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.EtaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.InquadramentoRicevuto;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.NucleiRicevuti;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 
@@ -20,13 +26,13 @@ public final class RegoleScheda {
     /** Numero più alto accettato per ogni voce dell'attività. */
     public static final int MASSIMO_NUMERO = 999_999;
     /** Ore di un trimestre di 92 giorni. */
-<span class="fc" id="L23">    public static final BigDecimal ORE_MASSIME = new BigDecimal(&quot;2208&quot;);</span>
+<span class="fc" id="L29">    public static final BigDecimal ORE_MASSIME = new BigDecimal(&quot;2208&quot;);</span>
     /** Costo orario lordo più alto accettato, in euro. */
-<span class="fc" id="L25">    public static final BigDecimal COSTO_MASSIMO = new BigDecimal(&quot;9999.99&quot;);</span>
+<span class="fc" id="L31">    public static final BigDecimal COSTO_MASSIMO = new BigDecimal(&quot;9999.99&quot;);</span>
     /** Caratteri del luogo di nascita. */
     public static final int LUNGHEZZA_LUOGO = 100;
 
-<span class="fc" id="L29">    private static final LocalDate NASCITA_MINIMA = LocalDate.of(1900, 1, 1);</span>
+<span class="fc" id="L35">    private static final LocalDate NASCITA_MINIMA = LocalDate.of(1900, 1, 1);</span>
     private static final int ETA_MINIMA = 16;
     private static final String INQUADRAMENTO = &quot;inquadramento.&quot;;
     private static final String NUCLEI = &quot;attivita.nuclei.&quot;;
@@ -43,147 +49,161 @@ public final class RegoleScheda {
      * @param tipo tipo di scheda di chi la invia
      * @param ricevuti dati ricevuti, anche incompleti
      * @param oggi giorno corrente a Roma, per la data di nascita
-     * @return gli stessi dati, con il luogo di nascita senza spazi ai bordi e ore e costo con due decimali
+     * @return i dati controllati, con il luogo di nascita senza spazi ai bordi e ore e costo con due decimali
      * @throws DatiSchedaNonValidiException con un messaggio per ogni campo da correggere
      */
-    public static DatiScheda verifica(TipoScheda tipo, DatiScheda ricevuti, LocalDate oggi) {
-<span class="fc" id="L50">        ErroriCampi errori = new ErroriCampi();</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">        DatiScheda dati = ricevuti == null ? new DatiScheda(null, null, null) : ricevuti;</span>
-<span class="fc" id="L52">        Inquadramento inquadramento = null;</span>
-<span class="fc" id="L53">        BigDecimal ore = null;</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
-<span class="fc" id="L55">            inquadramento = inquadramento(dati.inquadramento(), oggi, errori);</span>
-<span class="fc" id="L56">            ore = decimale(errori, &quot;ore&quot;, dati.ore(), ORE_MASSIME, &quot;Indica le ore prestate nel trimestre.&quot;,</span>
+    public static DatiScheda verifica(TipoScheda tipo, DatiRicevuti ricevuti, LocalDate oggi) {
+<span class="fc" id="L56">        ErroriCampi errori = new ErroriCampi();</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        DatiRicevuti dati = ricevuti == null ? DatiRicevuti.NESSUNO : ricevuti;</span>
+<span class="fc" id="L58">        Inquadramento inquadramento = null;</span>
+<span class="fc" id="L59">        BigDecimal ore = null;</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
+<span class="fc" id="L61">            inquadramento = inquadramento(dati.inquadramento(), oggi, errori);</span>
+<span class="fc" id="L62">            ore = decimale(errori, &quot;ore&quot;, dati.ore(), ORE_MASSIME, &quot;Indica le ore prestate nel trimestre.&quot;,</span>
                     &quot;Usa un numero di ore fino a 2.208, con al massimo due decimali.&quot;);
         } else {
-<span class="fc" id="L59">            soloAttivita(dati, errori);</span>
+<span class="fc" id="L65">            soloAttivita(dati, errori);</span>
         }
-<span class="fc" id="L61">        Attivita attivita = attivita(dati.attivita(), errori);</span>
-<span class="fc" id="L62">        errori.lancia();</span>
-<span class="fc" id="L63">        return new DatiScheda(inquadramento, ore, attivita);</span>
+<span class="fc" id="L67">        verificaAttivita(dati.attivita(), errori);</span>
+<span class="fc" id="L68">        errori.lancia();</span>
+<span class="fc" id="L69">        return new DatiScheda(inquadramento, ore, attivita(dati.attivita()));</span>
     }
 
-    private static void soloAttivita(DatiScheda dati, ErroriCampi errori) {
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (dati.inquadramento() != null) {</span>
-<span class="fc" id="L68">            errori.aggiungi(&quot;inquadramento&quot;, &quot;Le OPT non indicano inquadramento e dati personali.&quot;);</span>
+    private static void soloAttivita(DatiRicevuti dati, ErroriCampi errori) {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (dati.inquadramento() != null) {</span>
+<span class="fc" id="L74">            errori.aggiungi(&quot;inquadramento&quot;, &quot;Le OPT non indicano inquadramento e dati personali.&quot;);</span>
         }
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (dati.ore() != null) {</span>
-<span class="fc" id="L71">            errori.aggiungi(&quot;ore&quot;, &quot;Le OPT non indicano le ore.&quot;);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (dati.ore() != null) {</span>
+<span class="fc" id="L77">            errori.aggiungi(&quot;ore&quot;, &quot;Le OPT non indicano le ore.&quot;);</span>
         }
-<span class="fc" id="L73">    }</span>
+<span class="fc" id="L79">    }</span>
 
-    private static Inquadramento inquadramento(Inquadramento ricevuto, LocalDate oggi, ErroriCampi errori) {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        Inquadramento dati = ricevuto == null ? new Inquadramento(null, null, null, null, null, null) : ricevuto;</span>
-<span class="fc" id="L77">        String luogo = luogo(dati.luogoNascita(), errori);</span>
-<span class="fc" id="L78">        dataNascita(dati.dataNascita(), oggi, errori);</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (dati.tipologia() == null) {</span>
-<span class="fc" id="L80">            errori.aggiungi(INQUADRAMENTO + &quot;tipologia&quot;, &quot;Scegli la tipologia di operatore.&quot;);</span>
+    private static Inquadramento inquadramento(InquadramentoRicevuto ricevuto, LocalDate oggi, ErroriCampi errori) {
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        InquadramentoRicevuto dati = ricevuto == null ? InquadramentoRicevuto.NESSUNO : ricevuto;</span>
+<span class="fc" id="L83">        String luogo = luogo(dati.luogoNascita(), errori);</span>
+<span class="fc" id="L84">        dataNascita(dati.dataNascita(), oggi, errori);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (dati.tipologia() == null) {</span>
+<span class="fc" id="L86">            errori.aggiungi(INQUADRAMENTO + &quot;tipologia&quot;, &quot;Scegli la tipologia di operatore.&quot;);</span>
         }
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (dati.contratto() == null) {</span>
-<span class="fc" id="L83">            errori.aggiungi(INQUADRAMENTO + &quot;contratto&quot;, &quot;Scegli la tipologia di contratto.&quot;);</span>
-<span class="fc bfc" id="L84" title="All 4 branches covered.">        } else if (dati.contratto().dipendente() &amp;&amp; dati.livello() == null) {</span>
-<span class="fc" id="L85">            errori.aggiungi(INQUADRAMENTO + &quot;livello&quot;, &quot;Scegli il livello: per un contratto da dipendente serve.&quot;);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (dati.contratto() == null) {</span>
+<span class="fc" id="L89">            errori.aggiungi(INQUADRAMENTO + &quot;contratto&quot;, &quot;Scegli la tipologia di contratto.&quot;);</span>
+<span class="fc bfc" id="L90" title="All 4 branches covered.">        } else if (dati.contratto().dipendente() &amp;&amp; dati.livello() == null) {</span>
+<span class="fc" id="L91">            errori.aggiungi(INQUADRAMENTO + &quot;livello&quot;, &quot;Scegli il livello: per un contratto da dipendente serve.&quot;);</span>
         }
-<span class="fc" id="L87">        BigDecimal costo = decimale(errori, INQUADRAMENTO + &quot;costoOrario&quot;, dati.costoOrario(), COSTO_MASSIMO,</span>
+<span class="fc" id="L93">        BigDecimal costo = decimale(errori, INQUADRAMENTO + &quot;costoOrario&quot;, dati.costoOrario(), COSTO_MASSIMO,</span>
                 &quot;Indica il costo orario lordo.&quot;, &quot;Usa un importo fino a 9.999,99 €, con al massimo due decimali.&quot;);
-<span class="fc" id="L89">        return new Inquadramento(luogo, dati.dataNascita(), dati.tipologia(), dati.contratto(), dati.livello(), costo);</span>
+<span class="fc" id="L95">        return new Inquadramento(luogo, dati.dataNascita(), dati.tipologia(), dati.contratto(), dati.livello(), costo);</span>
     }
 
     private static String luogo(String ricevuto, ErroriCampi errori) {
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        String luogo = ricevuto == null ? &quot;&quot; : ricevuto.strip();</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (luogo.isEmpty()) {</span>
-<span class="fc" id="L95">            errori.aggiungi(INQUADRAMENTO + &quot;luogoNascita&quot;, &quot;Indica il luogo di nascita.&quot;);</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        } else if (luogo.length() &gt; LUNGHEZZA_LUOGO</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">                || Testo.contieneCaratteriDiControllo(luogo, Impaginazione.VIETATA)) {</span>
-<span class="fc" id="L98">            errori.aggiungi(INQUADRAMENTO + &quot;luogoNascita&quot;, &quot;Usa al massimo 100 caratteri, senza caratteri speciali.&quot;);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        String luogo = ricevuto == null ? &quot;&quot; : ricevuto.strip();</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (luogo.isEmpty()) {</span>
+<span class="fc" id="L101">            errori.aggiungi(INQUADRAMENTO + &quot;luogoNascita&quot;, &quot;Indica il luogo di nascita.&quot;);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        } else if (luogo.length() &gt; LUNGHEZZA_LUOGO</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                || Testo.contieneCaratteriDiControllo(luogo, Impaginazione.VIETATA)) {</span>
+<span class="fc" id="L104">            errori.aggiungi(INQUADRAMENTO + &quot;luogoNascita&quot;, &quot;Usa al massimo 100 caratteri, senza caratteri speciali.&quot;);</span>
         }
-<span class="fc" id="L100">        return luogo;</span>
+<span class="fc" id="L106">        return luogo;</span>
     }
 
     private static void dataNascita(LocalDate data, LocalDate oggi, ErroriCampi errori) {
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (data == null) {</span>
-<span class="fc" id="L105">            errori.aggiungi(INQUADRAMENTO + &quot;dataNascita&quot;, &quot;Indica la data di nascita.&quot;);</span>
-<span class="fc bfc" id="L106" title="All 4 branches covered.">        } else if (data.isBefore(NASCITA_MINIMA) || data.isAfter(oggi.minusYears(ETA_MINIMA))) {</span>
-<span class="fc" id="L107">            errori.aggiungi(INQUADRAMENTO + &quot;dataNascita&quot;, &quot;Controlla la data di nascita.&quot;);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (data == null) {</span>
+<span class="fc" id="L111">            errori.aggiungi(INQUADRAMENTO + &quot;dataNascita&quot;, &quot;Indica la data di nascita.&quot;);</span>
+<span class="fc bfc" id="L112" title="All 4 branches covered.">        } else if (data.isBefore(NASCITA_MINIMA) || data.isAfter(oggi.minusYears(ETA_MINIMA))) {</span>
+<span class="fc" id="L113">            errori.aggiungi(INQUADRAMENTO + &quot;dataNascita&quot;, &quot;Controlla la data di nascita.&quot;);</span>
         }
-<span class="fc" id="L109">    }</span>
+<span class="fc" id="L115">    }</span>
 
     private static BigDecimal decimale(ErroriCampi errori, String campo, BigDecimal valore, BigDecimal massimo,
             String mancante, String fuoriLimite) {
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L114">            errori.aggiungi(campo, mancante);</span>
-<span class="fc" id="L115">            return null;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L120">            errori.aggiungi(campo, mancante);</span>
+<span class="fc" id="L121">            return null;</span>
         }
-<span class="fc bfc" id="L117" title="All 6 branches covered.">        if (valore.signum() &lt; 0 || valore.compareTo(massimo) &gt; 0 || valore.stripTrailingZeros().scale() &gt; 2) {</span>
-<span class="fc" id="L118">            errori.aggiungi(campo, fuoriLimite);</span>
-<span class="fc" id="L119">            return null;</span>
+<span class="fc bfc" id="L123" title="All 6 branches covered.">        if (valore.signum() &lt; 0 || valore.compareTo(massimo) &gt; 0 || valore.stripTrailingZeros().scale() &gt; 2) {</span>
+<span class="fc" id="L124">            errori.aggiungi(campo, fuoriLimite);</span>
+<span class="fc" id="L125">            return null;</span>
         }
-<span class="fc" id="L121">        return valore.setScale(2);</span>
+<span class="fc" id="L127">        return valore.setScale(2);</span>
     }
 
-    private static Attivita attivita(Attivita ricevuta, ErroriCampi errori) {
-<span class="fc bfc" id="L125" title="All 2 branches covered.">        Attivita attivita = ricevuta == null ? Attivita.VUOTA : ricevuta;</span>
-<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        Nuclei nuclei = attivita.nuclei() == null ? Nuclei.VUOTI : attivita.nuclei();</span>
-<span class="fc bfc" id="L127" title="All 2 branches covered.">        Destinatari destinatari = attivita.destinatari() == null ? Destinatari.VUOTI : attivita.destinatari();</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">        FasceEta eta = attivita.eta() == null ? FasceEta.VUOTE : attivita.eta();</span>
-<span class="fc bfc" id="L129" title="All 2 branches covered.">        DiCui diCui = attivita.diCui() == null ? DiCui.VUOTI : attivita.diCui();</span>
-<span class="fc" id="L130">        nuclei(nuclei, errori);</span>
-<span class="fc" id="L131">        boolean totaleNoto = numeri(errori, DESTINATARI, List.of(&quot;donne&quot;, &quot;uomini&quot;),</span>
-<span class="fc" id="L132">                destinatari.donne(), destinatari.uomini());</span>
-<span class="fc" id="L133">        boolean etaNota = numeri(errori, ETA, List.of(&quot;minori&quot;, &quot;da18a29&quot;, &quot;da30a64&quot;, &quot;da65&quot;),</span>
-<span class="fc" id="L134">                eta.minori(), eta.da18a29(), eta.da30a64(), eta.da65());</span>
-<span class="fc" id="L135">        boolean diCuiNoti = numeri(errori, DI_CUI, List.of(&quot;disabilita&quot;, &quot;paesiTerzi&quot;, &quot;stranieriMinoranze&quot;,</span>
-<span class="fc" id="L136">                &quot;senzaDimora&quot;), diCui.disabilita(), diCui.paesiTerzi(), diCui.stranieriMinoranze(), diCui.senzaDimora());</span>
-<span class="fc bfc" id="L137" title="All 6 branches covered.">        if (totaleNoto &amp;&amp; etaNota &amp;&amp; eta.somma() != destinatari.totale()) {</span>
-<span class="fc" id="L138">            errori.aggiungi(&quot;attivita.eta&quot;, String.format(Locale.ITALY,</span>
-<span class="fc" id="L139">                    &quot;Le fasce d'età fanno %,d: devono fare %,d, come donne più uomini.&quot;, eta.somma(), destinatari.totale()));</span>
+    private static void verificaAttivita(AttivitaRicevuta attivita, ErroriCampi errori) {
+<span class="fc" id="L131">        nuclei(attivita.nuclei(), errori);</span>
+<span class="fc" id="L132">        DestinatariRicevuti destinatari = attivita.destinatari();</span>
+<span class="fc" id="L133">        EtaRicevuta eta = attivita.eta();</span>
+<span class="fc" id="L134">        DiCuiRicevuti diCui = attivita.diCui();</span>
+<span class="fc" id="L135">        boolean totaleNoto = numeri(errori, DESTINATARI, List.of(&quot;donne&quot;, &quot;uomini&quot;),</span>
+<span class="fc" id="L136">                destinatari.donne(), destinatari.uomini());</span>
+<span class="fc" id="L137">        boolean etaNota = numeri(errori, ETA, List.of(&quot;minori&quot;, &quot;da18a29&quot;, &quot;da30a64&quot;, &quot;da65&quot;),</span>
+<span class="fc" id="L138">                eta.minori(), eta.da18a29(), eta.da30a64(), eta.da65());</span>
+<span class="fc" id="L139">        boolean diCuiNoti = numeri(errori, DI_CUI, List.of(&quot;disabilita&quot;, &quot;paesiTerzi&quot;, &quot;stranieriMinoranze&quot;,</span>
+<span class="fc" id="L140">                &quot;senzaDimora&quot;), diCui.disabilita(), diCui.paesiTerzi(), diCui.stranieriMinoranze(), diCui.senzaDimora());</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (!totaleNoto) {</span>
+<span class="fc" id="L142">            return;</span>
         }
-<span class="fc bfc" id="L141" title="All 4 branches covered.">        if (totaleNoto &amp;&amp; diCuiNoti) {</span>
-<span class="fc" id="L142">            String oltre = String.format(Locale.ITALY, &quot;Non può superare i destinatari finali (%,d).&quot;, destinatari.totale());</span>
-<span class="fc" id="L143">            nonOltre(errori, DI_CUI + &quot;disabilita&quot;, diCui.disabilita(), destinatari.totale(), oltre);</span>
-<span class="fc" id="L144">            nonOltre(errori, DI_CUI + &quot;paesiTerzi&quot;, diCui.paesiTerzi(), destinatari.totale(), oltre);</span>
-<span class="fc" id="L145">            nonOltre(errori, DI_CUI + &quot;stranieriMinoranze&quot;, diCui.stranieriMinoranze(), destinatari.totale(), oltre);</span>
-<span class="fc" id="L146">            nonOltre(errori, DI_CUI + &quot;senzaDimora&quot;, diCui.senzaDimora(), destinatari.totale(), oltre);</span>
+<span class="fc" id="L144">        int totale = destinatari.donne() + destinatari.uomini();</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        int somma = etaNota ? eta.minori() + eta.da18a29() + eta.da30a64() + eta.da65() : 0;</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">        if (etaNota &amp;&amp; somma != totale) {</span>
+<span class="fc" id="L147">            errori.aggiungi(&quot;attivita.eta&quot;, String.format(Locale.ITALY,</span>
+<span class="fc" id="L148">                    &quot;Le fasce d'età fanno %,d: devono fare %,d, come donne più uomini.&quot;, somma, totale));</span>
         }
-<span class="fc" id="L148">        return new Attivita(nuclei, destinatari, eta, diCui);</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (diCuiNoti) {</span>
+<span class="fc" id="L151">            String oltre = String.format(Locale.ITALY, &quot;Non può superare i destinatari finali (%,d).&quot;, totale);</span>
+<span class="fc" id="L152">            nonOltre(errori, DI_CUI + &quot;disabilita&quot;, diCui.disabilita(), totale, oltre);</span>
+<span class="fc" id="L153">            nonOltre(errori, DI_CUI + &quot;paesiTerzi&quot;, diCui.paesiTerzi(), totale, oltre);</span>
+<span class="fc" id="L154">            nonOltre(errori, DI_CUI + &quot;stranieriMinoranze&quot;, diCui.stranieriMinoranze(), totale, oltre);</span>
+<span class="fc" id="L155">            nonOltre(errori, DI_CUI + &quot;senzaDimora&quot;, diCui.senzaDimora(), totale, oltre);</span>
+        }
+<span class="fc" id="L157">    }</span>
+
+    /** L'attività controllata: ogni numero c'è, perché un numero mancante ha già fermato la verifica. */
+    private static Attivita attivita(AttivitaRicevuta ricevuta) {
+<span class="fc" id="L161">        NucleiRicevuti nuclei = ricevuta.nuclei();</span>
+<span class="fc" id="L162">        DestinatariRicevuti destinatari = ricevuta.destinatari();</span>
+<span class="fc" id="L163">        EtaRicevuta eta = ricevuta.eta();</span>
+<span class="fc" id="L164">        DiCuiRicevuti diCui = ricevuta.diCui();</span>
+<span class="fc" id="L165">        return new Attivita(new Nuclei(nuclei.incontrati(), nuclei.serviziPubblici(), nuclei.serviziPrivati()),</span>
+<span class="fc" id="L166">                new Destinatari(destinatari.donne(), destinatari.uomini()),</span>
+<span class="fc" id="L167">                new FasceEta(eta.minori(), eta.da18a29(), eta.da30a64(), eta.da65()),</span>
+<span class="fc" id="L168">                new DiCui(diCui.disabilita(), diCui.paesiTerzi(), diCui.stranieriMinoranze(), diCui.senzaDimora()));</span>
     }
 
-    private static void nuclei(Nuclei nuclei, ErroriCampi errori) {
-<span class="fc" id="L152">        boolean noti = numeri(errori, NUCLEI, List.of(&quot;incontrati&quot;, &quot;serviziPubblici&quot;, &quot;serviziPrivati&quot;),</span>
-<span class="fc" id="L153">                nuclei.incontrati(), nuclei.serviziPubblici(), nuclei.serviziPrivati());</span>
-<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (noti) {</span>
-<span class="fc" id="L155">            String oltre = String.format(Locale.ITALY, &quot;Non può superare i nuclei incontrati (%,d).&quot;, nuclei.incontrati());</span>
-<span class="fc" id="L156">            nonOltre(errori, NUCLEI + &quot;serviziPubblici&quot;, nuclei.serviziPubblici(), nuclei.incontrati(), oltre);</span>
-<span class="fc" id="L157">            nonOltre(errori, NUCLEI + &quot;serviziPrivati&quot;, nuclei.serviziPrivati(), nuclei.incontrati(), oltre);</span>
+    private static void nuclei(NucleiRicevuti nuclei, ErroriCampi errori) {
+<span class="fc" id="L172">        boolean noti = numeri(errori, NUCLEI, List.of(&quot;incontrati&quot;, &quot;serviziPubblici&quot;, &quot;serviziPrivati&quot;),</span>
+<span class="fc" id="L173">                nuclei.incontrati(), nuclei.serviziPubblici(), nuclei.serviziPrivati());</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (noti) {</span>
+<span class="fc" id="L175">            String oltre = String.format(Locale.ITALY, &quot;Non può superare i nuclei incontrati (%,d).&quot;, nuclei.incontrati());</span>
+<span class="fc" id="L176">            nonOltre(errori, NUCLEI + &quot;serviziPubblici&quot;, nuclei.serviziPubblici(), nuclei.incontrati(), oltre);</span>
+<span class="fc" id="L177">            nonOltre(errori, NUCLEI + &quot;serviziPrivati&quot;, nuclei.serviziPrivati(), nuclei.incontrati(), oltre);</span>
         }
-<span class="fc" id="L159">    }</span>
+<span class="fc" id="L179">    }</span>
 
     /** Controlla ogni numero, anche dopo un errore, così il client li vede tutti insieme. */
     private static boolean numeri(ErroriCampi errori, String gruppo, List&lt;String&gt; campi, Integer... valori) {
-<span class="fc" id="L163">        boolean validi = true;</span>
-<span class="fc bfc" id="L164" title="All 2 branches covered.">        for (int indice = 0; indice &lt; valori.length; indice++) {</span>
-<span class="fc" id="L165">            boolean valido = numero(errori, gruppo + campi.get(indice), valori[indice]);</span>
-<span class="fc bfc" id="L166" title="All 4 branches covered.">            validi = validi &amp;&amp; valido;</span>
+<span class="fc" id="L183">        boolean validi = true;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        for (int indice = 0; indice &lt; valori.length; indice++) {</span>
+<span class="fc" id="L185">            boolean valido = numero(errori, gruppo + campi.get(indice), valori[indice]);</span>
+<span class="fc bfc" id="L186" title="All 4 branches covered.">            validi = validi &amp;&amp; valido;</span>
         }
-<span class="fc" id="L168">        return validi;</span>
+<span class="fc" id="L188">        return validi;</span>
     }
 
     private static boolean numero(ErroriCampi errori, String campo, Integer valore) {
-<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L173">            errori.aggiungi(campo, &quot;Indica un numero, anche 0.&quot;);</span>
-<span class="fc" id="L174">            return false;</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L193">            errori.aggiungi(campo, &quot;Indica un numero, anche 0.&quot;);</span>
+<span class="fc" id="L194">            return false;</span>
         }
-<span class="fc bfc" id="L176" title="All 4 branches covered.">        if (valore &lt; 0 || valore &gt; MASSIMO_NUMERO) {</span>
-<span class="fc" id="L177">            errori.aggiungi(campo, &quot;Usa un numero intero da 0 a 999.999.&quot;);</span>
-<span class="fc" id="L178">            return false;</span>
+<span class="fc bfc" id="L196" title="All 4 branches covered.">        if (valore &lt; 0 || valore &gt; MASSIMO_NUMERO) {</span>
+<span class="fc" id="L197">            errori.aggiungi(campo, &quot;Usa un numero intero da 0 a 999.999.&quot;);</span>
+<span class="fc" id="L198">            return false;</span>
         }
-<span class="fc" id="L180">        return true;</span>
+<span class="fc" id="L200">        return true;</span>
     }
 
     private static void nonOltre(ErroriCampi errori, String campo, int valore, int massimo, String messaggio) {
-<span class="fc bfc" id="L184" title="All 2 branches covered.">        if (valore &gt; massimo) {</span>
-<span class="fc" id="L185">            errori.aggiungi(campo, messaggio);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (valore &gt; massimo) {</span>
+<span class="fc" id="L205">            errori.aggiungi(campo, messaggio);</span>
         }
-<span class="fc" id="L187">    }</span>
+<span class="fc" id="L207">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

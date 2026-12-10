@@ -62,18 +62,17 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(jakarta.persistence.EntityManager,it.unina.picus.comunicazioni.interno.persistenza.CodaAvvisiEmailJdbc,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi)" tabindex="0">ArchivioComunicazioniJpa(EntityManager, CodaAvvisiEmailJdbc, ArchivioAvvisi)</a></li>
+<li><a href="#%3Cinit%3E(jakarta.persistence.EntityManager)" tabindex="0">ArchivioComunicazioniJpa(EntityManager)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)" tabindex="0">registra(NuovaComunicazione)</a></li>
 <li><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">registraPrimaConferma(UUID, UUID, Instant)</a></li>
-<li><a href="#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)" tabindex="0">sollecitaChiNonHaLetto(UUID, Instant)</a></li>
-<li><a href="#sollecitaChiNonHaLetto(java.util.UUID,java.util.Set,java.time.Instant)" tabindex="0">sollecitaChiNonHaLetto(UUID, Set, Instant)</a></li>
+<li><a href="#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)" tabindex="0">bloccaChiNonHaLetto(UUID, Set)</a></li>
 <li><a href="#contaDaConfermare(java.util.UUID)" tabindex="0">contaDaConfermare(UUID)</a></li>
-<li><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">elencoInviate(FiltroComunicazioni)</a></li>
-<li><a href="#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">elencoRicevute(UUID, FiltroComunicazioni)</a></li>
+<li><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" tabindex="0">elencoInviate(FiltroComunicazioni, Paginazione)</a></li>
+<li><a href="#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" tabindex="0">elencoRicevute(UUID, FiltroComunicazioni, Paginazione)</a></li>
 <li><a href="#cerca(java.util.UUID,java.util.UUID)" tabindex="0">cerca(UUID, UUID)</a></li>
 <li><a href="#destinatari(java.util.UUID)" tabindex="0">destinatari(UUID)</a></li>
 <li><a href="#ricezioni(java.util.UUID)" tabindex="0">ricezioni(UUID)</a></li>
@@ -116,7 +115,7 @@ per tutte le comunicazioni della pagina.</div>
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni">Nested classes/interfaces inherited from interface&nbsp;<a href="../dominio/ArchivioComunicazioni.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></h3>
-<code><a href="../dominio/ArchivioComunicazioni.RicezioneDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.RicezioneDestinatario</a></code></div>
+<code><a href="../dominio/ArchivioComunicazioni.NonConfermati.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.NonConfermati</a>, <a href="../dominio/ArchivioComunicazioni.RicezioneDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.RicezioneDestinatario</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -127,9 +126,7 @@ per tutte le comunicazioni della pagina.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.EntityManager,it.unina.picus.comunicazioni.interno.persistenza.CodaAvvisiEmailJdbc,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi)" class="member-name-link">ArchivioComunicazioniJpa</a><wbr>(jakarta.persistence.EntityManager&nbsp;entityManager,
- <a href="CodaAvvisiEmailJdbc.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CodaAvvisiEmailJdbc</a>&nbsp;avvisiEmail,
- <a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;notifiche)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.EntityManager)" class="member-name-link">ArchivioComunicazioniJpa</a><wbr>(jakarta.persistence.EntityManager&nbsp;entityManager)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -150,72 +147,67 @@ per tutte le comunicazioni della pagina.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge un allegato con il suo contenuto.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cerca(java.util.UUID,java.util.UUID)" class="member-name-link">cerca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettoreId)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/ArchivioComunicazioni.NonConfermati.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.NonConfermati</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)" class="member-name-link">bloccaChiNonHaLetto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;soloTra)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Blocca fino al commit, in ordine di account, le righe dei destinatari che non hanno ancora confermato la
+lettura, con lo stesso lock che prende la conferma sulla propria riga: una conferma in corso finisce prima e il
+suo destinatario resta fuori, una conferma che arriva dopo aspetta il commit.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cerca(java.util.UUID,java.util.UUID)" class="member-name-link">cerca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettoreId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Cerca una comunicazione.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comunicazioneDellAllegato(java.util.UUID)" class="member-name-link">comunicazioneDellAllegato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comunicazioneDellAllegato(java.util.UUID)" class="member-name-link">comunicazioneDellAllegato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indica a quale comunicazione appartiene un allegato, senza leggerne il contenuto.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaDaConfermare(java.util.UUID)" class="member-name-link">contaDaConfermare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaDaConfermare(java.util.UUID)" class="member-name-link">contaDaConfermare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Conta le comunicazioni ricevute da un account e non ancora confermate.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatari(java.util.UUID)" class="member-name-link">destinatari</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatari(java.util.UUID)" class="member-name-link">destinatari</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce gli account registrati come destinatari al momento dell'invio.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" class="member-name-link">elencoInviate</a><wbr>(<a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" class="member-name-link">elencoInviate</a><wbr>(<a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;paginazione)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce una pagina delle comunicazioni inviate che rispettano il filtro, dalla più recente.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" class="member-name-link">elencoRicevute</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" class="member-name-link">elencoRicevute</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;paginazione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce una pagina delle comunicazioni ricevute da un account che rispettano il filtro, dalla più
 recente, ciascuna con la conferma di quell'account.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)" class="member-name-link">registra</a><wbr>(<a href="../dominio/NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a>&nbsp;comunicazione)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, registra per ogni destinatario la
-notifica in app (#383) e accoda l'avviso email (#261) che <a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>CodaAvvisiEmail</code></a> consegnerà dopo il commit.</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)" class="member-name-link">registra</a><wbr>(<a href="../dominio/NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a>&nbsp;comunicazione)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e li scrive subito nel database:
+notifiche in app e avvisi email, registrati dopo nella stessa transazione, leggono i destinatari salvati.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraPrimaConferma</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraPrimaConferma</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
 all'invio.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/ArchivioComunicazioni.RicezioneDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.RicezioneDestinatario</a>&gt;&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricezioni(java.util.UUID)" class="member-name-link">ricezioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge lo stato di ricezione di tutti i destinatari registrati all'invio.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)" class="member-name-link">sollecitaChiNonHaLetto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/ArchivioComunicazioni.RicezioneDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.RicezioneDestinatario</a>&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricezioni(java.util.UUID)" class="member-name-link">ricezioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Ricorda la comunicazione ai destinatari che non ne hanno ancora confermato la lettura: la loro notifica torna da
-leggere con l'istante del promemoria e l'avviso email, se la comunicazione ne ha, torna in coda.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitaChiNonHaLetto(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">sollecitaChiNonHaLetto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Come <a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)"><code>ArchivioComunicazioni.sollecitaChiNonHaLetto(UUID, Instant)</code></a>, ma solo per gli account indicati: gli altri destinatari, chi
-ha già confermato e gli account che non sono destinatari non ricevono nulla.</div>
+<div class="block">Legge lo stato di ricezione di tutti i destinatari registrati all'invio.</div>
 </div>
 </div>
 </div>
@@ -235,12 +227,10 @@ ha già confermato e gli account che non sono destinatari non ricevono nulla.</d
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(jakarta.persistence.EntityManager,it.unina.picus.comunicazioni.interno.persistenza.CodaAvvisiEmailJdbc,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi)">
+<section class="detail" id="&lt;init&gt;(jakarta.persistence.EntityManager)">
 <h3>ArchivioComunicazioniJpa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">ArchivioComunicazioniJpa</span><wbr><span class="parameters">(jakarta.persistence.EntityManager&nbsp;entityManager,
- <a href="CodaAvvisiEmailJdbc.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CodaAvvisiEmailJdbc</a>&nbsp;avvisiEmail,
- <a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;notifiche)</span></div>
+<div class="member-signature"><span class="element-name">ArchivioComunicazioniJpa</span><wbr><span class="parameters">(jakarta.persistence.EntityManager&nbsp;entityManager)</span></div>
 </div>
 </section>
 </li>
@@ -258,10 +248,8 @@ ha già confermato e gli account che non sono destinatari non ricevono nulla.</d
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="../dominio/NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a>&nbsp;comunicazione)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)">ArchivioComunicazioni</a></code></span></div>
-<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, registra per ogni destinatario la
-notifica in app (#383) e accoda l'avviso email (#261) che <a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>CodaAvvisiEmail</code></a> consegnerà dopo il commit. Se
-la registrazione fallisce non resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in
-app restano.</div>
+<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e li scrive subito nel database:
+notifiche in app e avvisi email, registrati dopo nella stessa transazione, leggono i destinatari salvati.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/ArchivioComunicazioni.html#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)">registra</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
@@ -300,48 +288,25 @@ anche per la prima conferma, e un destinatario già caricato nella stessa transa
 </section>
 </li>
 <li>
-<section class="detail" id="sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)">
-<h3>sollecitaChiNonHaLetto</h3>
+<section class="detail" id="bloccaChiNonHaLetto(java.util.UUID,java.util.Set)">
+<h3>bloccaChiNonHaLetto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></span>&nbsp;<span class="element-name">sollecitaChiNonHaLetto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)">ArchivioComunicazioni</a></code></span></div>
-<div class="block">Ricorda la comunicazione ai destinatari che non ne hanno ancora confermato la lettura: la loro notifica torna da
-leggere con l'istante del promemoria e l'avviso email, se la comunicazione ne ha, torna in coda. Va chiamato in
-una transazione.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/ArchivioComunicazioni.NonConfermati.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.NonConfermati</a>&gt;</span>&nbsp;<span class="element-name">bloccaChiNonHaLetto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;soloTra)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)">ArchivioComunicazioni</a></code></span></div>
+<div class="block">Blocca fino al commit, in ordine di account, le righe dei destinatari che non hanno ancora confermato la
+lettura, con lo stesso lock che prende la conferma sulla propria riga: una conferma in corso finisce prima e il
+suo destinatario resta fuori, una conferma che arriva dopo aspetta il commit. Serve al promemoria del Banco, che
+nella stessa transazione rimette da leggere la notifica e in coda l'avviso email di quei destinatari.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)">sollecitaChiNonHaLetto</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
+<dd><code><a href="../dominio/ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)">bloccaChiNonHaLetto</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
-<dd><code>istante</code> - istante del promemoria</dd>
+<dd><code>soloTra</code> - account scelti dal Banco, eventualmente nessuno; <code>null</code> per tutti i destinatari</dd>
 <dt>Returns:</dt>
-<dd>quanti destinatari non hanno ancora confermato; vuoto se la comunicazione non esiste</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="sollecitaChiNonHaLetto(java.util.UUID,java.util.Set,java.time.Instant)">
-<h3>sollecitaChiNonHaLetto</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></span>&nbsp;<span class="element-name">sollecitaChiNonHaLetto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.util.Set,java.time.Instant)">ArchivioComunicazioni</a></code></span></div>
-<div class="block">Come <a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.time.Instant)"><code>ArchivioComunicazioni.sollecitaChiNonHaLetto(UUID, Instant)</code></a>, ma solo per gli account indicati: gli altri destinatari, chi
-ha già confermato e gli account che non sono destinatari non ricevono nulla.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioComunicazioni.html#sollecitaChiNonHaLetto(java.util.UUID,java.util.Set,java.time.Instant)">sollecitaChiNonHaLetto</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
-<dd><code>destinatari</code> - account scelti dal Banco, eventualmente nessuno</dd>
-<dd><code>istante</code> - istante del promemoria</dd>
-<dt>Returns:</dt>
-<dd>quanti tra gli account indicati non hanno ancora confermato; vuoto se la comunicazione non esiste</dd>
+<dd>genere della comunicazione e destinatari bloccati; vuoto se la comunicazione non esiste</dd>
 </dl>
 </div>
 </section>
@@ -366,19 +331,21 @@ ha già confermato e gli account che non sono destinatari non ricevono nulla.</d
 </section>
 </li>
 <li>
-<section class="detail" id="elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">
+<section class="detail" id="elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)">
 <h3>elencoInviate</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></span>&nbsp;<span class="element-name">elencoInviate</span><wbr><span class="parameters">(<a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">ArchivioComunicazioni</a></code></span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</span>&nbsp;<span class="element-name">elencoInviate</span><wbr><span class="parameters">(<a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;paginazione)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)">ArchivioComunicazioni</a></code></span></div>
 <div class="block">Restituisce una pagina delle comunicazioni inviate che rispettano il filtro, dalla più recente. Il filtro
 sulla conferma di ricezione non vale per le inviate e viene ignorato.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioComunicazioni.html#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">elencoInviate</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
+<dd><code><a href="../dominio/ArchivioComunicazioni.html#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)">elencoInviate</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>filtro</code> - ricerca e pagina</dd>
+<dd><code>filtro</code> - ricerca e filtri</dd>
+<dd><code>paginazione</code> - pagina chiesta</dd>
 <dt>Returns:</dt>
 <dd>la pagina, senza il contenuto degli allegati, con il numero di conferme di ogni comunicazione</dd>
 </dl>
@@ -386,21 +353,23 @@ sulla conferma di ricezione non vale per le inviate e viene ignorato.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">
+<section class="detail" id="elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)">
 <h3>elencoRicevute</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></span>&nbsp;<span class="element-name">elencoRicevute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">ArchivioComunicazioni</a></code></span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</span>&nbsp;<span class="element-name">elencoRicevute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;paginazione)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)">ArchivioComunicazioni</a></code></span></div>
 <div class="block">Restituisce una pagina delle comunicazioni ricevute da un account che rispettano il filtro, dalla più
 recente, ciascuna con la conferma di quell'account.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioComunicazioni.html#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">elencoRicevute</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
+<dd><code><a href="../dominio/ArchivioComunicazioni.html#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)">elencoRicevute</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>destinatarioId</code> - account destinatario</dd>
-<dd><code>filtro</code> - ricerca e pagina</dd>
+<dd><code>filtro</code> - ricerca e filtri</dd>
+<dd><code>paginazione</code> - pagina chiesta</dd>
 <dt>Returns:</dt>
 <dd>la pagina, senza il contenuto degli allegati</dd>
 </dl>

@@ -73,15 +73,20 @@ class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
+    public Set&lt;UUID&gt; inAttesaPer(UUID erogatoreId) {
+<span class="fc" id="L77">        return Set.copyOf(contatti.idPerErogatoreEdEsito(erogatoreId, EsitoContatto.IN_ATTESA.name()));</span>
+    }
+
+    @Override
     public ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante) {
-<span class="fc" id="L78">        var richiesta = em.getReference(RichiestaJpa.class, richiestaId);</span>
-<span class="fc" id="L79">        return aDto(contatti.saveAndFlush(ContattoDisponibilitaJpa.crea(richiesta, erogatoreId, ambito, nomeMisura, istante)));</span>
+<span class="fc" id="L83">        var richiesta = em.getReference(RichiestaJpa.class, richiestaId);</span>
+<span class="fc" id="L84">        return aDto(contatti.saveAndFlush(ContattoDisponibilitaJpa.crea(richiesta, erogatoreId, ambito, nomeMisura, istante)));</span>
     }
 
     private static ContattoDisponibilita aDto(ContattoDisponibilitaJpa contatto) {
-<span class="fc" id="L83">        return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),</span>
-<span class="fc" id="L84">                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());</span>
+<span class="fc" id="L88">        return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),</span>
+<span class="fc" id="L89">                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

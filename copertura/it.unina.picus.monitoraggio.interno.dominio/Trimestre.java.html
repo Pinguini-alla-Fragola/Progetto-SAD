@@ -21,17 +21,18 @@ public record Trimestre(int anno, int numero) implements Comparable&lt;Trimestre
     /** Ultimo anno rendicontabile. */
     public static final int ANNO_MASSIMO = 2100;
 
-<span class="fc" id="L24">    private static final List&lt;String&gt; MESI = List.of(&quot;GENNAIO - FEBBRAIO - MARZO&quot;, &quot;APRILE - MAGGIO - GIUGNO&quot;,</span>
+    private static final String NON_CONCLUSO = &quot;Scegli un trimestre già concluso.&quot;;
+<span class="fc" id="L25">    private static final List&lt;String&gt; MESI = List.of(&quot;GENNAIO - FEBBRAIO - MARZO&quot;, &quot;APRILE - MAGGIO - GIUGNO&quot;,</span>
             &quot;LUGLIO - AGOSTO - SETTEMBRE&quot;, &quot;OTTOBRE - NOVEMBRE - DICEMBRE&quot;);
 
     /**
      * @throws IllegalArgumentException se anno o numero sono fuori intervallo
      */
-<span class="fc" id="L30">    public Trimestre {</span>
-<span class="pc bpc" id="L31" title="3 of 8 branches missed.">        if (anno &lt; ANNO_MINIMO || anno &gt; ANNO_MASSIMO || numero &lt; 1 || numero &gt; 4) {</span>
-<span class="fc" id="L32">            throw new IllegalArgumentException(&quot;Trimestre fuori intervallo&quot;);</span>
+<span class="fc" id="L31">    public Trimestre {</span>
+<span class="pc bpc" id="L32" title="3 of 8 branches missed.">        if (anno &lt; ANNO_MINIMO || anno &gt; ANNO_MASSIMO || numero &lt; 1 || numero &gt; 4) {</span>
+<span class="fc" id="L33">            throw new IllegalArgumentException(&quot;Trimestre fuori intervallo&quot;);</span>
         }
-<span class="fc" id="L34">    }</span>
+<span class="fc" id="L35">    }</span>
 
     /**
      * Legge il trimestre indicato dal client.
@@ -42,17 +43,17 @@ public record Trimestre(int anno, int numero) implements Comparable&lt;Trimestre
      * @throws DatiSchedaNonValidiException con i campi {@code anno} e {@code trimestre} da correggere
      */
     public static Trimestre leggi(Integer anno, Integer numero) {
-<span class="fc" id="L45">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L46" title="All 6 branches covered.">        if (anno == null || anno &lt; ANNO_MINIMO || anno &gt; ANNO_MASSIMO) {</span>
-<span class="fc" id="L47">            errori.put(&quot;anno&quot;, &quot;Indica un anno tra &quot; + ANNO_MINIMO + &quot; e &quot; + ANNO_MASSIMO + &quot;.&quot;);</span>
+<span class="fc" id="L46">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L47" title="All 6 branches covered.">        if (anno == null || anno &lt; ANNO_MINIMO || anno &gt; ANNO_MASSIMO) {</span>
+<span class="fc" id="L48">            errori.put(&quot;anno&quot;, &quot;Indica un anno tra &quot; + ANNO_MINIMO + &quot; e &quot; + ANNO_MASSIMO + &quot;.&quot;);</span>
         }
-<span class="fc bfc" id="L49" title="All 6 branches covered.">        if (numero == null || numero &lt; 1 || numero &gt; 4) {</span>
-<span class="fc" id="L50">            errori.put(&quot;trimestre&quot;, &quot;Indica un trimestre da 1 a 4.&quot;);</span>
+<span class="fc bfc" id="L50" title="All 6 branches covered.">        if (numero == null || numero &lt; 1 || numero &gt; 4) {</span>
+<span class="fc" id="L51">            errori.put(&quot;trimestre&quot;, &quot;Indica un trimestre da 1 a 4.&quot;);</span>
         }
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L53">            throw new DatiSchedaNonValidiException(errori);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L54">            throw new DatiSchedaNonValidiException(errori);</span>
         }
-<span class="fc" id="L55">        return new Trimestre(anno, numero);</span>
+<span class="fc" id="L56">        return new Trimestre(anno, numero);</span>
     }
 
     /**
@@ -60,7 +61,7 @@ public record Trimestre(int anno, int numero) implements Comparable&lt;Trimestre
      * @return il trimestre che contiene il giorno
      */
     public static Trimestre di(LocalDate giorno) {
-<span class="fc" id="L63">        return new Trimestre(giorno.getYear(), giorno.get(IsoFields.QUARTER_OF_YEAR));</span>
+<span class="fc" id="L64">        return new Trimestre(giorno.getYear(), giorno.get(IsoFields.QUARTER_OF_YEAR));</span>
     }
 
     /**
@@ -68,12 +69,29 @@ public record Trimestre(int anno, int numero) implements Comparable&lt;Trimestre
      * @return l'ultimo trimestre già concluso, quello che si rendiconta adesso
      */
     public static Trimestre ultimoConcluso(LocalDate oggi) {
-<span class="fc" id="L71">        return di(oggi).precedente();</span>
+<span class="fc" id="L72">        return di(oggi).precedente();</span>
     }
 
     /** {@return il trimestre precedente} */
     public Trimestre precedente() {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        return numero == 1 ? new Trimestre(anno - 1, 4) : new Trimestre(anno, numero - 1);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        return numero == 1 ? new Trimestre(anno - 1, 4) : new Trimestre(anno, numero - 1);</span>
+    }
+
+    /** {@return il primo trimestre rendicontabile} */
+    public static Trimestre primo() {
+<span class="fc" id="L82">        return new Trimestre(ANNO_MINIMO, 1);</span>
+    }
+
+    /**
+     * @param oggi giorno corrente a Roma
+     * @return questo trimestre, se è già concluso
+     * @throws DatiSchedaNonValidiException sul campo {@code trimestre} se non è ancora concluso
+     */
+    public Trimestre verificaConcluso(LocalDate oggi) {
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (!concluso(oggi)) {</span>
+<span class="fc" id="L92">            throw new DatiSchedaNonValidiException(NON_CONCLUSO, Map.of(&quot;trimestre&quot;, NON_CONCLUSO));</span>
+        }
+<span class="fc" id="L94">        return this;</span>
     }
 
     /**
@@ -81,17 +99,17 @@ public record Trimestre(int anno, int numero) implements Comparable&lt;Trimestre
      * @return se il trimestre è finito e quindi si può rendicontare
      */
     public boolean concluso(LocalDate oggi) {
-<span class="fc bfc" id="L84" title="All 2 branches covered.">        return compareTo(di(oggi)) &lt; 0;</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        return compareTo(di(oggi)) &lt; 0;</span>
     }
 
     /** {@return i mesi del trimestre come li scrive il modello del committente, per esempio «LUGLIO - AGOSTO - SETTEMBRE 2026»} */
     public String mesiDelModello() {
-<span class="fc" id="L89">        return MESI.get(numero - 1) + &quot; &quot; + anno;</span>
+<span class="fc" id="L107">        return MESI.get(numero - 1) + &quot; &quot; + anno;</span>
     }
 
     @Override
     public int compareTo(Trimestre altro) {
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        return anno != altro.anno ? Integer.compare(anno, altro.anno) : Integer.compare(numero, altro.numero);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        return anno != altro.anno ? Integer.compare(anno, altro.anno) : Integer.compare(numero, altro.numero);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

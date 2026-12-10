@@ -19,9 +19,5 @@ record Segnalazione(Argomento argomento, UUID risorsaId, Destinatari destinatari
 <span class="fc" id="L19">        Objects.requireNonNull(argomento, &quot;argomento&quot;);</span>
 <span class="fc" id="L20">        Objects.requireNonNull(destinatari, &quot;destinatari&quot;);</span>
 <span class="fc" id="L21">    }</span>
-
-    Messaggio messaggio() {
-<span class="nc" id="L24">        return Messaggio.segnale(argomento, risorsaId);</span>
-    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

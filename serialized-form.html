@@ -56,12 +56,12 @@ loadScripts(document, 'script');</script>
 <ul class="block-list">
 <li>
 <section class="serialized-package-container">
-<h2 title="Package">Package&nbsp;<a href="it/unina/picus/catalogo/interno/applicazione/package-summary.html">it.unina.picus.catalogo.interno.applicazione</a></h2>
+<h2 title="Package">Package&nbsp;<a href="it/unina/picus/catalogo/api/package-summary.html">it.unina.picus.catalogo.api</a></h2>
 <ul class="block-list">
 <li>
-<section class="serialized-class-details" id="it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException">
-<h3>Exception Class&nbsp;<a href="it/unina/picus/catalogo/interno/applicazione/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.applicazione">it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException</a></h3>
-<div class="type-signature">class MisuraNonOffribileException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+<section class="serialized-class-details" id="it.unina.picus.catalogo.api.RiferimentoCatalogoNonTrovatoException">
+<h3>Exception Class&nbsp;<a href="it/unina/picus/catalogo/api/RiferimentoCatalogoNonTrovatoException.html" title="class in it.unina.picus.catalogo.api">it.unina.picus.catalogo.api.RiferimentoCatalogoNonTrovatoException</a></h3>
+<div class="type-signature">class RiferimentoCatalogoNonTrovatoException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
 <dl class="name-value">
 <dt>serialVersionUID:</dt>
 <dd>1L</dd>
@@ -78,11 +78,34 @@ loadScripts(document, 'script');</script>
 <li>
 <section class="serialized-class-details" id="it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException">
 <h3>Exception Class&nbsp;<a href="it/unina/picus/catalogo/interno/dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException</a></h3>
-<div class="type-signature">class CodiceMisuraDuplicatoException extends <a href="it/unina/picus/catalogo/interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+<div class="type-signature">class CodiceMisuraDuplicatoException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
 <dl class="name-value">
 <dt>serialVersionUID:</dt>
 <dd>1L</dd>
 </dl>
+</section>
+</li>
+<li>
+<section class="serialized-class-details" id="it.unina.picus.catalogo.interno.dominio.ConsultazioneTroppoAmpiaException">
+<h3>Exception Class&nbsp;<a href="it/unina/picus/catalogo/interno/dominio/ConsultazioneTroppoAmpiaException.html" title="class in it.unina.picus.catalogo.interno.dominio">it.unina.picus.catalogo.interno.dominio.ConsultazioneTroppoAmpiaException</a></h3>
+<div class="type-signature">class ConsultazioneTroppoAmpiaException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+<dl class="name-value">
+<dt>serialVersionUID:</dt>
+<dd>1L</dd>
+</dl>
+<ul class="block-list">
+<li>
+<section class="detail">
+<h4>Serialized Fields</h4>
+<ul class="block-list">
+<li class="block-list">
+<h5>massimo</h5>
+<pre>int massimo</pre>
+</li>
+</ul>
+</section>
+</li>
+</ul>
 </section>
 </li>
 <li>
@@ -108,6 +131,16 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 </ul>
+</section>
+</li>
+<li>
+<section class="serialized-class-details" id="it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException">
+<h3>Exception Class&nbsp;<a href="it/unina/picus/catalogo/interno/dominio/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.dominio">it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException</a></h3>
+<div class="type-signature">class MisuraNonOffribileException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+<dl class="name-value">
+<dt>serialVersionUID:</dt>
+<dd>1L</dd>
+</dl>
 </section>
 </li>
 <li>
@@ -196,6 +229,12 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 </ul>
+</section>
+</li>
+<li>
+<section class="serialized-class-details" id="it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException">
+<h3>Exception Class&nbsp;<a href="it/unina/picus/comunicazioni/interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException</a></h3>
+<div class="type-signature">class PromemoriaRavvicinatoException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/RuntimeException.html" title="class or interface in java.lang" class="external-link">RuntimeException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
 </section>
 </li>
 <li>

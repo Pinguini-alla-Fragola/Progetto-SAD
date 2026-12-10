@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
+import it.unina.picus.catalogo.api.RiferimentoCatalogoNonTrovatoException;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Propagation;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 
@@ -44,64 +44,66 @@ class ServizioRicercaErogatori implements RicercaErogatoriApi {
 
     @Override
     public List&lt;ErogatoreCompatibile&gt; cercaErogatoriCompatibili(long misuraId, String comuneCodice) {
-<span class="fc" id="L47">        var misura = catalogo.cercaMisura(misuraId).orElseThrow(() -&gt; new NoSuchElementException(&quot;Misura non trovata&quot;));</span>
-<span class="pc bpc" id="L48" title="2 of 4 branches missed.">        if (comuneCodice == null || comuneCodice.length() &gt; LUNGHEZZA_MAX_CODICE_COMUNE</span>
-<span class="pc bpc" id="L49" title="1 of 2 branches missed.">                || Testo.contieneCaratteriDiControllo(comuneCodice, Impaginazione.VIETATA)) {</span>
-<span class="nc" id="L50">            throw new NoSuchElementException(&quot;Comune non trovato&quot;);</span>
+<span class="fc" id="L47">        var misura = catalogo.cercaMisura(misuraId)</span>
+<span class="fc" id="L48">                .orElseThrow(() -&gt; new RiferimentoCatalogoNonTrovatoException(&quot;Misura non trovata&quot;));</span>
+<span class="pc bpc" id="L49" title="2 of 4 branches missed.">        if (comuneCodice == null || comuneCodice.length() &gt; LUNGHEZZA_MAX_CODICE_COMUNE</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">                || Testo.contieneCaratteriDiControllo(comuneCodice, Impaginazione.VIETATA)) {</span>
+<span class="nc" id="L51">            throw new RiferimentoCatalogoNonTrovatoException(&quot;Comune non trovato&quot;);</span>
         }
-<span class="fc" id="L52">        String codiceCanonico = catalogo.cercaComune(comuneCodice)</span>
-<span class="fc" id="L53">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Comune non trovato&quot;))</span>
-<span class="fc" id="L54">                .codice();</span>
-<span class="fc" id="L55">        Set&lt;String&gt; limitrofi = Set.copyOf(offerta.comuniLimitrofi(codiceCanonico));</span>
-<span class="fc" id="L56">        Set&lt;String&gt; territorio = new HashSet&lt;&gt;(limitrofi);</span>
-<span class="fc" id="L57">        territorio.add(codiceCanonico);</span>
-<span class="fc" id="L58">        boolean aDistanza = misura.dati().erogabileADistanza();</span>
-<span class="fc" id="L59">        List&lt;ErogatoreCompatibile&gt; risultato = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L60">        var optConOfferta = Set.copyOf(offerta.optAttivePerMisura(misuraId));</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        for (var opt : utenze.elencoOptAttiveNeiComuni(optConOfferta, territorio)) {</span>
-<span class="fc" id="L62">            aggiungiLocale(risultato, opt, codiceCanonico, limitrofi);</span>
-<span class="fc" id="L63">        }</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (var operatore : utenze.elencoOperatoriAttiviPerMisura(misuraId, territorio, aDistanza)) {</span>
-<span class="fc" id="L65">            aggiungiLocale(risultato, operatore, codiceCanonico, limitrofi);</span>
-<span class="fc bfc" id="L66" title="All 4 branches covered.">            if (operatore.centroPicus() &amp;&amp; aDistanza) {</span>
-<span class="fc" id="L67">                risultato.add(new ErogatoreCompatibile(operatore.accountId(), operatore.nomeVisualizzato(),</span>
-<span class="fc" id="L68">                        operatore.tipo(), operatore.comuneCodice(), AmbitoErogazione.CENTRO_PICUS_A_DISTANZA));</span>
+<span class="fc" id="L53">        String codiceCanonico = catalogo.cercaComune(comuneCodice)</span>
+<span class="fc" id="L54">                .orElseThrow(() -&gt; new RiferimentoCatalogoNonTrovatoException(&quot;Comune non trovato&quot;))</span>
+<span class="fc" id="L55">                .codice();</span>
+<span class="fc" id="L56">        Set&lt;String&gt; limitrofi = Set.copyOf(offerta.comuniLimitrofi(codiceCanonico));</span>
+<span class="fc" id="L57">        Set&lt;String&gt; territorio = new HashSet&lt;&gt;(limitrofi);</span>
+<span class="fc" id="L58">        territorio.add(codiceCanonico);</span>
+<span class="fc" id="L59">        boolean aDistanza = misura.dati().erogabileADistanza();</span>
+<span class="fc" id="L60">        List&lt;ErogatoreCompatibile&gt; risultato = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L61">        var optConOfferta = Set.copyOf(offerta.optAttivePerMisura(misuraId));</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        for (var opt : utenze.elencoOptAttiveNeiComuni(optConOfferta, territorio)) {</span>
+<span class="fc" id="L63">            aggiungiLocale(risultato, opt, codiceCanonico, limitrofi);</span>
+<span class="fc" id="L64">        }</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        for (var operatore : utenze.elencoOperatoriAttiviPerMisura(misuraId, territorio, aDistanza)) {</span>
+<span class="fc" id="L66">            aggiungiLocale(risultato, operatore, codiceCanonico, limitrofi);</span>
+<span class="fc bfc" id="L67" title="All 4 branches covered.">            if (operatore.centroPicus() &amp;&amp; aDistanza) {</span>
+<span class="fc" id="L68">                risultato.add(new ErogatoreCompatibile(operatore.accountId(), operatore.nomeVisualizzato(),</span>
+<span class="fc" id="L69">                        operatore.tipo(), operatore.comuneCodice(), AmbitoErogazione.CENTRO_PICUS_A_DISTANZA));</span>
             }
-<span class="fc" id="L70">        }</span>
-<span class="fc" id="L71">        return List.copyOf(risultato);</span>
+<span class="fc" id="L71">        }</span>
+<span class="fc" id="L72">        return List.copyOf(risultato);</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaCompatibilita(long misuraId, String comune, UUID accountId, AmbitoErogazione ambito) {
-<span class="fc" id="L77">        var misura = misure.bloccaInLettura(misuraId);</span>
-<span class="pc bpc" id="L78" title="2 of 4 branches missed.">        if (misura.isEmpty() || !misura.get().attiva()) {</span>
-<span class="nc" id="L79">            return false;</span>
+        // Come la ricerca, una misura disattivata non ferma le pratiche già aperte (Q-20): conta solo che esista.
+<span class="fc" id="L79">        var misura = misure.bloccaInLettura(misuraId);</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (misura.isEmpty()) {</span>
+<span class="nc" id="L81">            return false;</span>
         }
-<span class="fc" id="L81">        var profilo = utenze.bloccaProfiloPerMisura(accountId, misuraId);</span>
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (profilo.isEmpty()) {</span>
-<span class="fc" id="L83">            return false;</span>
+<span class="fc" id="L83">        var profilo = utenze.bloccaProfiloPerMisura(accountId, misuraId);</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (profilo.isEmpty()) {</span>
+<span class="fc" id="L85">            return false;</span>
         }
-<span class="fc" id="L85">        var p = profilo.get();</span>
-<span class="fc bfc" id="L86" title="All 4 branches covered.">        if (p.tipo() == UtenzeApi.TipoErogatore.OPT &amp;&amp; !offerta.bloccaOfferta(accountId, misuraId)) {</span>
-<span class="fc" id="L87">            return false;</span>
+<span class="fc" id="L87">        var p = profilo.get();</span>
+<span class="fc bfc" id="L88" title="All 4 branches covered.">        if (p.tipo() == UtenzeApi.TipoErogatore.OPT &amp;&amp; !offerta.bloccaOfferta(accountId, misuraId)) {</span>
+<span class="fc" id="L89">            return false;</span>
         }
-<span class="fc" id="L89">        String codiceCanonico = catalogo.cercaComune(comune).map(it.unina.picus.catalogo.api.CatalogoApi.Comune::codice)</span>
-<span class="fc" id="L90">                .orElse(comune);</span>
-<span class="fc" id="L91">        var comuni = p.comuni();</span>
-<span class="fc bfc" id="L92" title="All 3 branches covered.">        return switch (ambito) {</span>
-<span class="fc" id="L93">            case STESSO_COMUNE -&gt; comuni.contains(codiceCanonico);</span>
+<span class="fc" id="L91">        String codiceCanonico = catalogo.cercaComune(comune).map(it.unina.picus.catalogo.api.CatalogoApi.Comune::codice)</span>
+<span class="fc" id="L92">                .orElse(comune);</span>
+<span class="fc" id="L93">        var comuni = p.comuni();</span>
+<span class="fc bfc" id="L94" title="All 3 branches covered.">        return switch (ambito) {</span>
+<span class="fc" id="L95">            case STESSO_COMUNE -&gt; comuni.contains(codiceCanonico);</span>
             // Stessa precedenza della ricerca: chi lavora anche nel comune della pratica è un'opzione dello stesso comune.
-<span class="fc bfc" id="L95" title="All 2 branches covered.">            case COMUNE_LIMITROFO -&gt; !comuni.contains(codiceCanonico)</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">                    &amp;&amp; comuni.stream().anyMatch(c -&gt; offerta.bloccaAdiacenza(codiceCanonico, c));</span>
-<span class="pc bpc" id="L97" title="2 of 4 branches missed.">            case CENTRO_PICUS_A_DISTANZA -&gt; p.centroPicus() &amp;&amp; misura.get().erogabileADistanza();</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            case COMUNE_LIMITROFO -&gt; !comuni.contains(codiceCanonico)</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                    &amp;&amp; comuni.stream().anyMatch(c -&gt; offerta.bloccaAdiacenza(codiceCanonico, c));</span>
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">            case CENTRO_PICUS_A_DISTANZA -&gt; p.centroPicus() &amp;&amp; misura.get().erogabileADistanza();</span>
         };
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaAbilitazioneADistanza(long misuraId) {
-<span class="fc" id="L104">        return misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::erogabileADistanza).isPresent();</span>
+<span class="fc" id="L106">        return misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::erogabileADistanza).isPresent();</span>
     }
 
     /**
@@ -111,16 +113,16 @@ class ServizioRicercaErogatori implements RicercaErogatoriApi {
      */
     private static void aggiungiLocale(List&lt;ErogatoreCompatibile&gt; risultato, ProfiloErogatore profilo,
             String comune, Set&lt;String&gt; limitrofi) {
-<span class="fc" id="L114">        var nelTerritorio = profilo.comuni().stream()</span>
-<span class="fc bfc" id="L115" title="All 4 branches covered.">                .filter(codice -&gt; codice.equals(comune) || limitrofi.contains(codice)).toList();</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (nelTerritorio.isEmpty()) {</span>
-<span class="fc" id="L117">            return;</span>
+<span class="fc" id="L116">        var nelTerritorio = profilo.comuni().stream()</span>
+<span class="fc bfc" id="L117" title="All 4 branches covered.">                .filter(codice -&gt; codice.equals(comune) || limitrofi.contains(codice)).toList();</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (nelTerritorio.isEmpty()) {</span>
+<span class="fc" id="L119">            return;</span>
         }
-<span class="fc" id="L119">        boolean stessoComune = nelTerritorio.contains(comune);</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        String principale = stessoComune ? comune : nelTerritorio.getFirst();</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">        var altri = nelTerritorio.stream().filter(codice -&gt; !codice.equals(principale)).toList();</span>
-<span class="fc" id="L122">        risultato.add(new ErogatoreCompatibile(profilo.accountId(), profilo.nomeVisualizzato(), profilo.tipo(),</span>
-<span class="fc bfc" id="L123" title="All 2 branches covered.">                principale, stessoComune ? AmbitoErogazione.STESSO_COMUNE : AmbitoErogazione.COMUNE_LIMITROFO, altri));</span>
-<span class="fc" id="L124">    }</span>
+<span class="fc" id="L121">        boolean stessoComune = nelTerritorio.contains(comune);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        String principale = stessoComune ? comune : nelTerritorio.getFirst();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        var altri = nelTerritorio.stream().filter(codice -&gt; !codice.equals(principale)).toList();</span>
+<span class="fc" id="L124">        risultato.add(new ErogatoreCompatibile(profilo.accountId(), profilo.nomeVisualizzato(), profilo.tipo(),</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                principale, stessoComune ? AmbitoErogazione.STESSO_COMUNE : AmbitoErogazione.COMUNE_LIMITROFO, altri));</span>
+<span class="fc" id="L126">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException;
+import it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException;
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
@@ -24,14 +25,14 @@ import it.unina.picus.shared.ErroreApi;
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class,
         AvvisiEmailComunicazioniController.class, SollecitoLetturaController.class})
-<span class="fc" id="L27">class ErroriComunicazioni {</span>
+<span class="fc" id="L28">class ErroriComunicazioni {</span>
 
     private static final String CONTROLLA_CAMPI = &quot;Controlla i campi della comunicazione&quot;;
     static final String MESSAGGIO_NOME_TROPPO_LUNGO = &quot;Il nome di un allegato è troppo lungo&quot;;
 
     @ExceptionHandler(DatiComunicazioneNonValidiException.class)
     public ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiComunicazioneNonValidiException ex) {
-<span class="fc" id="L34">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());</span>
+<span class="fc" id="L35">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());</span>
     }
 
     /**
@@ -44,46 +45,52 @@ import it.unina.picus.shared.ErroreApi;
     @ExceptionHandler(MultipartException.class)
     public ResponseEntity&lt;ErroreApi&gt; moduloTroppoGrande(MultipartException ex) {
         String messaggio;
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (causataDa(ex, FileCountLimitExceededException.class)) {</span>
-<span class="fc" id="L48">            messaggio = RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI;</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        } else if (intestazioneTroppoLunga(ex)) {</span>
-<span class="fc" id="L50">            messaggio = MESSAGGIO_NOME_TROPPO_LUNGO;</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (causataDa(ex, FileCountLimitExceededException.class)) {</span>
+<span class="fc" id="L49">            messaggio = RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        } else if (intestazioneTroppoLunga(ex)) {</span>
+<span class="fc" id="L51">            messaggio = MESSAGGIO_NOME_TROPPO_LUNGO;</span>
         } else {
-<span class="fc" id="L52">            messaggio = RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;</span>
+<span class="fc" id="L53">            messaggio = RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;</span>
         }
-<span class="fc" id="L54">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,</span>
-<span class="fc" id="L55">                Map.of(CampoComunicazione.ALLEGATI, messaggio));</span>
+<span class="fc" id="L55">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,</span>
+<span class="fc" id="L56">                Map.of(CampoComunicazione.ALLEGATI, messaggio));</span>
     }
 
     /** Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì. */
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity&lt;ErroreApi&gt; parteMancante() {
-<span class="nc" id="L61">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;);</span>
+<span class="nc" id="L62">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;);</span>
+    }
+
+    /** Tutti i destinatari scelti hanno avuto un promemoria da poco: non parte nulla. */
+    @ExceptionHandler(PromemoriaRavvicinatoException.class)
+    public ResponseEntity&lt;ErroreApi&gt; promemoriaRavvicinato(PromemoriaRavvicinatoException ex) {
+<span class="nc" id="L68">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
     }
 
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
     public ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
-<span class="fc" id="L66">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Comunicazione o allegato non trovati&quot;);</span>
+<span class="fc" id="L73">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Comunicazione o allegato non trovati&quot;);</span>
     }
 
     /** Il limite della richiesta intera è di decine di MB: uno sotto la dimensione di un file è quello dell'intestazione. */
     private static boolean intestazioneTroppoLunga(Throwable errore) {
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (causa instanceof SizeLimitExceededException limite</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">                    &amp;&amp; limite.getPermittedSize() &lt; RegolaAllegati.DIMENSIONE_MASSIMA_BYTE) {</span>
-<span class="fc" id="L74">                return true;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (causa instanceof SizeLimitExceededException limite</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">                    &amp;&amp; limite.getPermittedSize() &lt; RegolaAllegati.DIMENSIONE_MASSIMA_BYTE) {</span>
+<span class="fc" id="L81">                return true;</span>
             }
         }
-<span class="fc" id="L77">        return false;</span>
+<span class="fc" id="L84">        return false;</span>
     }
 
     private static boolean causataDa(Throwable errore, Class&lt;? extends Throwable&gt; tipo) {
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
-<span class="fc bfc" id="L82" title="All 2 branches covered.">            if (tipo.isInstance(causa)) {</span>
-<span class="fc" id="L83">                return true;</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (tipo.isInstance(causa)) {</span>
+<span class="fc" id="L90">                return true;</span>
             }
         }
-<span class="fc" id="L86">        return false;</span>
+<span class="fc" id="L93">        return false;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

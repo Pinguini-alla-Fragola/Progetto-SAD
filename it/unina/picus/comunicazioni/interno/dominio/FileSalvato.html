@@ -100,7 +100,11 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">FileSalvato</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeFile, <a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&nbsp;tipo, byte[]&nbsp;contenuto)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Allegato salvato, con il suo contenuto, pronto da scaricare.
-L'uguaglianza comprende tutti i metadati e i byte del file.</div>
+L'uguaglianza comprende tutti i metadati e i byte del file.
+
+<p>Il costruttore tiene l'array che riceve senza copiarlo: lo crea solo l'archivio, con i byte appena letti dal
+database, che nessun altro conserva. Chi legge il contenuto ne riceve una copia, quindi il file resta immutabile e
+uno scaricamento costa una sola copia oltre alla lettura.</p></div>
 </div>
 </section>
 <section class="summary">

@@ -67,9 +67,9 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#accoda(java.util.UUID,java.time.Instant)" tabindex="0">accoda(UUID, Instant)</a></li>
+<li><a href="#accoda(java.util.UUID,java.util.Set,java.time.Instant)" tabindex="0">accoda(UUID, Set, Instant)</a></li>
 <li><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)" tabindex="0">rimettiInCodaNonConfermati(UUID, Set, Instant)</a></li>
-<li><a href="#prenota(java.time.Instant,java.time.Instant,int)" tabindex="0">prenota(Instant, Instant, int)</a></li>
+<li><a href="#prenota(java.time.Instant,java.time.Instant,int,int)" tabindex="0">prenota(Instant, Instant, int, int)</a></li>
 <li><a href="#chiudiEsauriti(java.time.Instant,int)" tabindex="0">chiudiEsauriti(Instant, int)</a></li>
 <li><a href="#registraEsito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail,java.time.Instant)" tabindex="0">registraEsito(CodaAvvisiEmail.AvvisoPrenotato, EsitoAvvisoEmail, Instant)</a></li>
 <li><a href="#avvisi(java.util.UUID)" tabindex="0">avvisi(UUID)</a></li>
@@ -136,11 +136,12 @@ più istanze dell'applicazione non spediscono lo stesso avviso, e il lavoro peri
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accoda(java.util.UUID,java.time.Instant)" class="member-name-link">accoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accoda(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">accoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Accoda un avviso per ogni destinatario registrato della comunicazione, con una sola istruzione.</div>
+<div class="block">Un avviso per ogni destinatario, con una sola istruzione.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoDestinatario</a>&gt;&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisi(java.util.UUID)" class="member-name-link">avvisi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
@@ -154,10 +155,11 @@ più istanze dell'applicazione non spediscono lo stesso avviso, e il lavoro peri
 <div class="block">Chiude come <a href="../dominio/StatoAvvisoEmail.html#NON_RIUSCITO"><code>StatoAvvisoEmail.NON_RIUSCITO</code></a> gli avvisi che hanno finito i tentativi senza un esito,
 per esempio perché il processo si è fermato durante l'ultimo.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prenota(java.time.Instant,java.time.Instant,int)" class="member-name-link">prenota</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prenota(java.time.Instant,java.time.Instant,int,int)" class="member-name-link">prenota</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;fineRiserva,
- int&nbsp;massimoTentativi)</code></div>
+ int&nbsp;massimoTentativi,
+ int&nbsp;quanti)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga.</div>
 </div>
@@ -177,14 +179,13 @@ Banco, non lo sovrascrive.</div>
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
 riusciti della comunicazione, con il loro motivo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) int</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">rimettiInCodaNonConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari indicati che non
-hanno ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
-invio.</div>
+<div class="block">Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
+non è ancora partito e resta il primo invio.</div>
 </div>
 </div>
 </div>
@@ -220,17 +221,21 @@ invio.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="accoda(java.util.UUID,java.time.Instant)">
+<section class="detail" id="accoda(java.util.UUID,java.util.Set,java.time.Instant)">
 <h3>accoda</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="return-type">void</span>&nbsp;<span class="element-name">accoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">accoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block">Accoda un avviso per ogni destinatario registrato della comunicazione, con una sola istruzione. Va chiamato
-nella transazione che registra la comunicazione, dopo che i destinatari sono stati scritti.</div>
+<div class="block">Un avviso per ogni destinatario, con una sola istruzione. I destinatari arrivano dal chiamante: questa classe non
+legge la tabella dei destinatari.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/CodaAvvisiEmail.html#accoda(java.util.UUID,java.util.Set,java.time.Instant)">accoda</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione appena registrata</dd>
+<dd><code>destinatari</code> - destinatari registrati con la comunicazione</dd>
 <dd><code>istante</code> - istante dell'invio, da cui gli avvisi sono dovuti</dd>
 </dl>
 </div>
@@ -241,16 +246,20 @@ nella transazione che registra la comunicazione, dopo che i destinatari sono sta
 <h3>rimettiInCodaNonConfermati</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="return-type">int</span>&nbsp;<span class="element-name">rimettiInCodaNonConfermati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">rimettiInCodaNonConfermati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block">Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari indicati che non
-hanno ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
-invio. Una comunicazione inviata senza avvisi email resta senza.</div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)">CodaAvvisiEmail</a></code></span></div>
+<div class="block">Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
+non è ancora partito e resta il primo invio. Una comunicazione inviata senza avvisi email resta senza. Va
+chiamato nella transazione che ha bloccato le righe di quei destinatari
+(<a href="../dominio/ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)"><code>ArchivioComunicazioni.bloccaChiNonHaLetto(UUID, Set)</code></a>).</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/CodaAvvisiEmail.html#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)">rimettiInCodaNonConfermati</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione da ricordare</dd>
-<dd><code>destinatari</code> - account a cui ricordarla, almeno uno</dd>
+<dd><code>destinatari</code> - account che non hanno ancora confermato la lettura, almeno uno</dd>
 <dd><code>istante</code> - istante del promemoria, da cui gli avvisi sono dovuti</dd>
 <dt>Returns:</dt>
 <dd>avvisi rimessi in coda</dd>
@@ -259,23 +268,25 @@ invio. Una comunicazione inviata senza avvisi email resta senza.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="prenota(java.time.Instant,java.time.Instant,int)">
+<section class="detail" id="prenota(java.time.Instant,java.time.Instant,int,int)">
 <h3>prenota</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;</span>&nbsp;<span class="element-name">prenota</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;</span>&nbsp;<span class="element-name">prenota</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;fineRiserva,
- int&nbsp;massimoTentativi)</span></div>
+ int&nbsp;massimoTentativi,
+ int&nbsp;quanti)</span></div>
 <div class="block">La riserva e la lettura della comunicazione sono una sola istruzione: l'aggiornamento restituisce la riga.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/CodaAvvisiEmail.html#prenota(java.time.Instant,java.time.Instant,int)">prenota</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>
+<dd><code><a href="../dominio/CodaAvvisiEmail.html#prenota(java.time.Instant,java.time.Instant,int,int)">prenota</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>ora</code> - istante della richiesta</dd>
-<dd><code>fineRiserva</code> - fino a quando l'avviso resta riservato</dd>
-<dd><code>massimoTentativi</code> - tentativi oltre i quali l'avviso non si riserva più</dd>
+<dd><code>fineRiserva</code> - fino a quando gli avvisi restano riservati</dd>
+<dd><code>massimoTentativi</code> - tentativi oltre i quali un avviso non si riserva più</dd>
+<dd><code>quanti</code> - avvisi da riservare al massimo</dd>
 <dt>Returns:</dt>
-<dd>l'avviso riservato, oppure vuoto se non ce ne sono di dovuti</dd>
+<dd>gli avvisi riservati; vuoto se non ce ne sono di dovuti</dd>
 </dl>
 </div>
 </section>

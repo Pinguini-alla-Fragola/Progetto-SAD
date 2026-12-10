@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ErroriMonitoraggio.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.web</a> &gt; <span class="el_source">ErroriMonitoraggio.java</span></div><h1>ErroriMonitoraggio.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.web;
 
-import java.util.NoSuchElementException;
-import java.util.UUID;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,54 +12,26 @@ import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.shared.ErroreApi;
 
 /**
- * Risposte di errore del modulo Monitoraggio. Solo le eccezioni del modulo portano al client il proprio messaggio,
- * scritto per l'utente; le eccezioni generiche del JDK rispondono con lo stesso stato ma con un messaggio fisso e un
- * codice di riferimento, mentre il dettaglio resta nel log del server.
+ * Risposte di errore del modulo Monitoraggio: solo le eccezioni del modulo portano al client il proprio messaggio,
+ * scritto per l'utente. Un accesso negato è già un {@code 403} a corpo vuoto per {@code GestioneRifiuti}; ogni altro
+ * guasto resta un errore del server, con il trattamento comune e senza il messaggio interno.
  */
 @RestControllerAdvice(basePackages = &quot;it.unina.picus.monitoraggio.web&quot;)
-<span class="fc" id="L25">class ErroriMonitoraggio {</span>
-
-<span class="fc" id="L27">    private static final Logger LOG = LoggerFactory.getLogger(ErroriMonitoraggio.class);</span>
-
-    @ExceptionHandler(SecurityException.class)
-    ResponseEntity&lt;Void&gt; accessoNegato() {
-<span class="fc" id="L31">        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
-    }
+<span class="fc" id="L20">class ErroriMonitoraggio {</span>
 
     @ExceptionHandler(DatiSchedaNonValidiException.class)
     ResponseEntity&lt;ErroreApi&gt; validazione(DatiSchedaNonValidiException ex) {
-<span class="fc" id="L36">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
+<span class="fc" id="L24">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
     }
 
     @ExceptionHandler(RisorsaMonitoraggioNonTrovataException.class)
     ResponseEntity&lt;ErroreApi&gt; nonTrovata(RisorsaMonitoraggioNonTrovataException ex) {
-<span class="fc" id="L41">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+<span class="fc" id="L29">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
     }
 
     @ExceptionHandler({ConflittoMonitoraggioException.class, SchedaGiaInviataException.class})
     ResponseEntity&lt;ErroreApi&gt; conflitto(IllegalStateException ex) {
-<span class="fc" id="L46">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity&lt;ErroreApi&gt; argomentoNonValido(IllegalArgumentException ex) {
-<span class="nc" id="L51">        return generico(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;, ex);</span>
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity&lt;ErroreApi&gt; nonTrovato(NoSuchElementException ex) {
-<span class="nc" id="L56">        return generico(HttpStatus.NOT_FOUND, &quot;Dato non trovato&quot;, ex);</span>
-    }
-
-    @ExceptionHandler(IllegalStateException.class)
-    ResponseEntity&lt;ErroreApi&gt; statoNonConsentito(IllegalStateException ex) {
-<span class="nc" id="L61">        return generico(HttpStatus.CONFLICT, &quot;Operazione non consentita nello stato attuale&quot;, ex);</span>
-    }
-
-    private static ResponseEntity&lt;ErroreApi&gt; generico(HttpStatus stato, String messaggio, RuntimeException ex) {
-<span class="nc" id="L65">        String riferimento = UUID.randomUUID().toString().substring(0, 8);</span>
-<span class="nc" id="L66">        LOG.warn(&quot;Errore {} [rif. {}]: {}&quot;, stato.value(), riferimento, ex.toString());</span>
-<span class="nc" id="L67">        return ErroreApi.risposta(stato, messaggio + &quot; (rif. &quot; + riferimento + &quot;)&quot;);</span>
+<span class="fc" id="L34">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

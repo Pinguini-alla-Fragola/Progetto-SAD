@@ -30,7 +30,8 @@ public interface SollecitoLettura {
 
     /**
      * Manda il promemoria ai destinatari scelti che non hanno ancora confermato la lettura. Gli account che non sono
-     * destinatari della comunicazione, o che hanno già confermato, non ricevono nulla.
+     * destinatari della comunicazione, o che hanno già confermato, non ricevono nulla; chi ha ricevuto un promemoria
+     * della stessa comunicazione nelle ultime 24 ore non ne riceve un altro.
      *
      * @param attore identità verificata della sessione
      * @param comunicazioneId comunicazione inviata
@@ -41,6 +42,7 @@ public interface SollecitoLettura {
      * @throws SecurityException se l'attore non è il Banco
      * @throws DatiComunicazioneNonValidiException se gli account scelti sono troppi o uno non è un identificativo
      * @throws RisorsaComunicazioniNonTrovataException se la comunicazione non esiste
+     * @throws PromemoriaRavvicinatoException se tutti quelli da ricordare hanno avuto un promemoria nelle 24 ore
      */
     int sollecita(IdentitaAutenticata attore, UUID comunicazioneId, List&lt;String&gt; destinatari);
 }

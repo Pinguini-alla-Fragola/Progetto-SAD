@@ -68,9 +68,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elenco(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OffertaJson)" tabindex="0">registra(IdentitaAutenticata, long, OffertaJson)</a></li>
+<li><a href="#registraTutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.OfferteJson)" tabindex="0">registraTutte(IdentitaAutenticata, OfferteJson)</a></li>
 <li><a href="#ritira(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">ritira(IdentitaAutenticata, long)</a></li>
-<li><a href="#misuraNonOffribile(it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException)" tabindex="0">misuraNonOffribile(MisuraNonOffribileException)</a></li>
-<li><a href="#nonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)" tabindex="0">nonTrovata(OffertaNonTrovataException)</a></li>
 </ol>
 </li>
 </ol>
@@ -128,16 +127,6 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge l'offerta corrente dell'OPT indicata.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misuraNonOffribile(it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException)" class="member-name-link">misuraNonOffribile</a><wbr>(<a href="../interno/applicazione/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.applicazione">MisuraNonOffribileException</a>&nbsp;ex)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Traduce il rifiuto di una misura sconosciuta o disattivata in un errore sul campo.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)" class="member-name-link">nonTrovata</a><wbr>(<a href="../interno/dominio/OffertaNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">OffertaNonTrovataException</a>&nbsp;ex)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Segnala una OPT sconosciuta o una dichiarazione corrente assente.</div>
-</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OffertaJson)" class="member-name-link">registra</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId,
@@ -146,9 +135,15 @@ loadScripts(document, 'script');</script>
 <div class="block">Dichiara o aggiorna la misura offerta dall'OPT autenticata.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritira(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">ritira</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraTutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.OfferteJson)" class="member-name-link">registraTutte</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritira(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">ritira</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ritira la dichiarazione corrente della OPT autenticata.</div>
 </div>
 </div>
@@ -231,6 +226,25 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
+<section class="detail" id="registraTutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.OfferteJson)">
+<h3>registraTutte</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/misure",
+            consumes="application/json")
+@ResponseStatus(NO_CONTENT)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraTutte</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @RequestBody
+ <a href="OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a>&nbsp;corpo)</span></div>
+<div class="block">Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
+<dd><code>corpo</code> - corpo JSON con le misure (<code>misure</code>) e il booleano <code>tramiteProfessionista</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="ritira(it.unina.picus.utenze.api.IdentitaAutenticata,long)">
 <h3>ritira</h3>
 <div class="horizontal-scroll">
@@ -245,26 +259,6 @@ loadScripts(document, 'script');</script>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>misuraId</code> - identificativo della misura da ritirare</dd>
 </dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="misuraNonOffribile(it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException)">
-<h3>misuraNonOffribile</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.applicazione">MisuraNonOffribileException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">misuraNonOffribile</span><wbr><span class="parameters">(<a href="../interno/applicazione/MisuraNonOffribileException.html" title="class in it.unina.picus.catalogo.interno.applicazione">MisuraNonOffribileException</a>&nbsp;ex)</span></div>
-<div class="block">Traduce il rifiuto di una misura sconosciuta o disattivata in un errore sul campo.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="nonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)">
-<h3>nonTrovata</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/OffertaNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">OffertaNonTrovataException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span><wbr><span class="parameters">(<a href="../interno/dominio/OffertaNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">OffertaNonTrovataException</a>&nbsp;ex)</span></div>
-<div class="block">Segnala una OPT sconosciuta o una dichiarazione corrente assente.</div>
 </div>
 </section>
 </li>

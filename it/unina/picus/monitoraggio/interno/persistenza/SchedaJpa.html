@@ -68,7 +68,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" tabindex="0">rettifica(DatiScheda, Instant)</a></li>
-<li><a href="#autoreId()" tabindex="0">autoreId()</a></li>
 <li><a href="#aSintesi()" tabindex="0">aSintesi()</a></li>
 <li><a href="#aScheda()" tabindex="0">aScheda()</a></li>
 </ol>
@@ -132,13 +131,10 @@ nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aSintesi()" class="member-name-link">aSintesi</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#autoreId()" class="member-name-link">autoreId</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../dominio/VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" class="member-name-link">rettifica</a><wbr>(<a href="../dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" class="member-name-link">rettifica</a><wbr>(<a href="../dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sostituisce i dati con quelli rettificati; l'anagrafica resta quella del primo invio.</div>
 </div>
 </div>
@@ -191,24 +187,14 @@ nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo
 <section class="detail" id="rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)">
 <h3>rettifica</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../dominio/VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></span>&nbsp;<span class="element-name">rettifica</span><wbr><span class="parameters">(<a href="../dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">rettifica</span><wbr><span class="parameters">(<a href="../dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Sostituisce i dati con quelli rettificati; l'anagrafica resta quella del primo invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>dati</code> - dati rettificati, già controllati</dd>
 <dd><code>istante</code> - istante della rettifica</dd>
-<dt>Returns:</dt>
-<dd>la nuova versione in vigore</dd>
 </dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="autoreId()">
-<h3>autoreId</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></span>&nbsp;<span class="element-name">autoreId</span>()</div>
 </div>
 </section>
 </li>

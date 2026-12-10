@@ -2,7 +2,6 @@
 
 import java.util.Objects;
 
-import it.unina.picus.shared.AvvisoSicurezza;
 
 /**
  * Evento pubblicato nella transazione che cambia le credenziali di un account, perché il titolare ne riceva l'avviso
@@ -13,9 +12,9 @@ import it.unina.picus.shared.AvvisoSicurezza;
  */
 record CambioCredenziali(String email, AvvisoSicurezza avviso) {
 
-<span class="fc" id="L16">    CambioCredenziali {</span>
-<span class="fc" id="L17">        Objects.requireNonNull(email, &quot;email&quot;);</span>
-<span class="fc" id="L18">        Objects.requireNonNull(avviso, &quot;avviso&quot;);</span>
-<span class="fc" id="L19">    }</span>
+<span class="fc" id="L15">    CambioCredenziali {</span>
+<span class="fc" id="L16">        Objects.requireNonNull(email, &quot;email&quot;);</span>
+<span class="fc" id="L17">        Objects.requireNonNull(avviso, &quot;avviso&quot;);</span>
+<span class="fc" id="L18">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

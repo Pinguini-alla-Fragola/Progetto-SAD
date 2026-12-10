@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" tabindex="0">spedisci(RecapitiAccountApi.Recapito, CodaAvvisiEmail.AvvisoPrenotato)</a></li>
+<li><a href="#spedisci(java.util.List)" tabindex="0">spedisci(List)</a></li>
 </ol>
 </li>
 </ol>
@@ -100,6 +100,11 @@ destinatari autorizzati.</div>
 <div class="col-last even-row-color">
 <div class="block">Esito di un tentativo di spedizione.</div>
 </div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="PostaAvvisi.Spedizione.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Avviso da spedire.</div>
+</div>
 </div>
 </section>
 </li>
@@ -114,11 +119,10 @@ destinatari autorizzati.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">spedisci</a><wbr>(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario,
- <a href="CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#spedisci(java.util.List)" class="member-name-link">spedisci</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a>&gt;&nbsp;spedizioni)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Spedisce l'avviso e ne restituisce l'esito.</div>
+<div class="block">Spedisce un lotto di avvisi con una sola connessione al server di posta e restituisce l'esito di ciascuno.</div>
 </div>
 </div>
 </div>
@@ -135,19 +139,18 @@ destinatari autorizzati.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">
+<section class="detail" id="spedisci(java.util.List)">
 <h3>spedisci</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></span>&nbsp;<span class="element-name">spedisci</span><wbr><span class="parameters">(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario,
- <a href="CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</span></div>
-<div class="block">Spedisce l'avviso e ne restituisce l'esito. Non lancia errori di posta: un server che rifiuta o non risponde
-è l'esito <a href="PostaAvvisi.EsitoSpedizione.html#NON_RIUSCITA"><code>PostaAvvisi.EsitoSpedizione.NON_RIUSCITA</code></a>, da riprovare più tardi.</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a>&gt;</span>&nbsp;<span class="element-name">spedisci</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a>&gt;&nbsp;spedizioni)</span></div>
+<div class="block">Spedisce un lotto di avvisi con una sola connessione al server di posta e restituisce l'esito di ciascuno. Non
+lancia errori di posta: un'email che il server rifiuta, o un server che non risponde, è l'esito
+<a href="PostaAvvisi.EsitoSpedizione.html#NON_RIUSCITA"><code>PostaAvvisi.EsitoSpedizione.NON_RIUSCITA</code></a>, da riprovare più tardi.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>destinatario</code> - indirizzo e nome dell'account da avvisare</dd>
-<dd><code>avviso</code> - avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link</dd>
+<dd><code>spedizioni</code> - avvisi da spedire, ciascuno con il suo destinatario</dd>
 <dt>Returns:</dt>
-<dd>esito della spedizione</dd>
+<dd>un esito per spedizione, nello stesso ordine</dd>
 </dl>
 </div>
 </section>

@@ -15,11 +15,11 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.RicezioneDestinatario;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
-import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
-import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.NomiAccountApi.ProfiloAccount;
 
 /**
  * Restituisce le comunicazioni a chi può vederle. Il permesso si controlla prima di cercare la comunicazione:
@@ -32,56 +32,64 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
     private final ArchivioComunicazioni archivio;
     private final NomiAccountApi nomiAccount;
 
-<span class="fc" id="L35">    ServizioConsultazioneComunicazioni(ArchivioComunicazioni archivio, NomiAccountApi nomiAccount) {</span>
-<span class="fc" id="L36">        this.archivio = archivio;</span>
-<span class="fc" id="L37">        this.nomiAccount = nomiAccount;</span>
-<span class="fc" id="L38">    }</span>
+    private static final String DESTINATARIO_NON_DISPONIBILE = &quot;Destinatario non disponibile&quot;;
+
+<span class="fc" id="L37">    ServizioConsultazioneComunicazioni(ArchivioComunicazioni archivio, NomiAccountApi nomiAccount) {</span>
+<span class="fc" id="L38">        this.archivio = archivio;</span>
+<span class="fc" id="L39">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L40">    }</span>
 
     @Override
-    public PaginaComunicazioni inviate(IdentitaAutenticata attore, RichiestaElenco richiesta) {
-<span class="fc" id="L42">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="fc" id="L43">        return archivio.elencoInviate(NormalizzatoreFiltro.normalizza(richiesta));</span>
+    public Pagina&lt;ComunicazioneSalvata&gt; inviate(IdentitaAutenticata attore, RichiestaElenco richiesta) {
+<span class="fc" id="L44">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc" id="L45">        NormalizzatoreFiltro.ElencoRichiesto elenco = NormalizzatoreFiltro.normalizza(richiesta);</span>
+<span class="fc" id="L46">        return archivio.elencoInviate(elenco.filtro(), elenco.paginazione());</span>
     }
 
     @Override
-    public PaginaComunicazioni ricevute(IdentitaAutenticata attore, RichiestaElenco richiesta) {
-<span class="fc" id="L48">        RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);</span>
-<span class="fc" id="L49">        return archivio.elencoRicevute(attore.accountId(), NormalizzatoreFiltro.normalizza(richiesta));</span>
+    public Pagina&lt;ComunicazioneSalvata&gt; ricevute(IdentitaAutenticata attore, RichiestaElenco richiesta) {
+<span class="fc" id="L51">        RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);</span>
+<span class="fc" id="L52">        NormalizzatoreFiltro.ElencoRichiesto elenco = NormalizzatoreFiltro.normalizza(richiesta);</span>
+<span class="fc" id="L53">        return archivio.elencoRicevute(attore.accountId(), elenco.filtro(), elenco.paginazione());</span>
     }
 
     @Override
     public ComunicazioneSalvata consulta(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="fc" id="L54">        RegoleAccessoComunicazione.verificaConsultazione(attore, archivio.destinatari(comunicazioneId));</span>
-<span class="fc" id="L55">        return archivio.cerca(comunicazioneId, attore.accountId())</span>
-<span class="fc" id="L56">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="fc" id="L58">        RegoleAccessoComunicazione.verificaConsultazione(attore, archivio.destinatari(comunicazioneId));</span>
+<span class="fc" id="L59">        return archivio.cerca(comunicazioneId, attore.accountId())</span>
+<span class="fc" id="L60">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public List&lt;Riscontro&gt; elencoRiscontri(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="fc" id="L62">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="fc" id="L63">        List&lt;RicezioneDestinatario&gt; ricezioni = archivio.ricezioni(comunicazioneId)</span>
-<span class="fc" id="L64">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
-<span class="fc" id="L65">        Set&lt;UUID&gt; destinatari = ricezioni.stream().map(RicezioneDestinatario::destinatarioId)</span>
-<span class="fc" id="L66">                .collect(Collectors.toSet());</span>
-<span class="fc" id="L67">        Map&lt;UUID, String&gt; nomi = nomiAccount.nomiVisualizzati(destinatari);</span>
-<span class="fc" id="L68">        Map&lt;UUID, RuoloUtente&gt; ruoli = nomiAccount.ruoli(destinatari);</span>
-<span class="fc" id="L69">        Map&lt;UUID, String&gt; comuni = nomiAccount.comuni(destinatari);</span>
-<span class="fc" id="L70">        return ricezioni.stream().map(ricezione -&gt; new Riscontro(ricezione.destinatarioId(),</span>
-<span class="fc" id="L71">                        nomi.getOrDefault(ricezione.destinatarioId(), &quot;Destinatario non disponibile&quot;),</span>
-<span class="fc" id="L72">                        ruoli.get(ricezione.destinatarioId()), comuni.get(ricezione.destinatarioId()),</span>
-<span class="fc" id="L73">                        ricezione.confermataIl()))</span>
-<span class="fc" id="L74">                .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
-<span class="fc" id="L75">                        .thenComparing(Riscontro::destinatarioId))</span>
-<span class="fc" id="L76">                .toList();</span>
+<span class="fc" id="L66">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc" id="L67">        List&lt;RicezioneDestinatario&gt; ricezioni = archivio.ricezioni(comunicazioneId)</span>
+<span class="fc" id="L68">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="fc" id="L69">        Set&lt;UUID&gt; destinatari = ricezioni.stream().map(RicezioneDestinatario::destinatarioId)</span>
+<span class="fc" id="L70">                .collect(Collectors.toSet());</span>
+<span class="fc" id="L71">        Map&lt;UUID, ProfiloAccount&gt; profili = nomiAccount.profili(destinatari);</span>
+<span class="fc" id="L72">        return ricezioni.stream().map(ricezione -&gt; riscontro(ricezione, profili.get(ricezione.destinatarioId())))</span>
+<span class="fc" id="L73">                .sorted(Comparator.comparing(Riscontro::nomeVisualizzato, String.CASE_INSENSITIVE_ORDER)</span>
+<span class="fc" id="L74">                        .thenComparing(Riscontro::destinatarioId))</span>
+<span class="fc" id="L75">                .toList();</span>
+    }
+
+    private static Riscontro riscontro(RicezioneDestinatario ricezione, ProfiloAccount profilo) {
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (profilo == null) {</span>
+<span class="fc" id="L80">            return new Riscontro(ricezione.destinatarioId(), DESTINATARIO_NON_DISPONIBILE, null, null,</span>
+<span class="fc" id="L81">                    ricezione.confermataIl());</span>
+        }
+<span class="fc" id="L83">        return new Riscontro(ricezione.destinatarioId(), profilo.nome(), profilo.ruolo(), profilo.comune(),</span>
+<span class="fc" id="L84">                ricezione.confermataIl());</span>
     }
 
     @Override
     public FileSalvato scarica(IdentitaAutenticata attore, UUID allegatoId) {
-<span class="fc" id="L81">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
-<span class="fc" id="L82">                .map(archivio::destinatari).orElse(Set.of());</span>
-<span class="fc" id="L83">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
-<span class="fc" id="L84">        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="fc" id="L89">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
+<span class="fc" id="L90">                .map(archivio::destinatari).orElse(Set.of());</span>
+<span class="fc" id="L91">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
+<span class="fc" id="L92">        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

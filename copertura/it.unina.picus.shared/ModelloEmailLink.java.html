@@ -80,41 +80,38 @@ public final class ModelloEmailLink {
 
     private static final String PIEDE = &quot;Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.&quot;;
 
-    /** Durata scritta nelle regole degli accessi: è la stessa con cui scade il link, che non è configurabile. */
-<span class="fc" id="L84">    private static final Duration VALIDITA_RECUPERO = Duration.ofMinutes(15);</span>
-
     private static final String FONT =
             &quot;font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;&quot;;
 
     /** Stili in linea del tema chiaro su computer, per classe; il blocco {@code &lt;style&gt;} li adatta. */
-<span class="fc" id="L90">    private static final Map&lt;String, String&gt; STILI = Map.ofEntries(</span>
-<span class="fc" id="L91">            Map.entry(&quot;corpo&quot;, &quot;margin:0;padding:0;background-color:#f5f3ed;&quot;),</span>
-<span class="fc" id="L92">            Map.entry(&quot;esterno&quot;, &quot;background-color:#f5f3ed;&quot;),</span>
-<span class="fc" id="L93">            Map.entry(&quot;cella-esterna&quot;, &quot;padding:36px 16px 12px;&quot;),</span>
-<span class="fc" id="L94">            Map.entry(&quot;carta&quot;, &quot;width:100%;max-width:600px;background-color:#ffffff;border:1px solid #d5ddda;&quot;</span>
+<span class="fc" id="L87">    private static final Map&lt;String, String&gt; STILI = Map.ofEntries(</span>
+<span class="fc" id="L88">            Map.entry(&quot;corpo&quot;, &quot;margin:0;padding:0;background-color:#f5f3ed;&quot;),</span>
+<span class="fc" id="L89">            Map.entry(&quot;esterno&quot;, &quot;background-color:#f5f3ed;&quot;),</span>
+<span class="fc" id="L90">            Map.entry(&quot;cella-esterna&quot;, &quot;padding:36px 16px 12px;&quot;),</span>
+<span class="fc" id="L91">            Map.entry(&quot;carta&quot;, &quot;width:100%;max-width:600px;background-color:#ffffff;border:1px solid #d5ddda;&quot;</span>
                     + &quot;border-radius:14px;&quot;),
-<span class="fc" id="L96">            Map.entry(&quot;testata&quot;, &quot;padding:30px 40px 0 40px;&quot;),</span>
-<span class="fc" id="L97">            Map.entry(&quot;marchio&quot;, FONT + &quot;font-size:17px;font-weight:700;letter-spacing:.06em;color:#192c3a;&quot;</span>
+<span class="fc" id="L93">            Map.entry(&quot;testata&quot;, &quot;padding:30px 40px 0 40px;&quot;),</span>
+<span class="fc" id="L94">            Map.entry(&quot;marchio&quot;, FONT + &quot;font-size:17px;font-weight:700;letter-spacing:.06em;color:#192c3a;&quot;</span>
                     + &quot;padding-left:10px;&quot;),
-<span class="fc" id="L99">            Map.entry(&quot;contenuto&quot;, &quot;padding:26px 40px 36px 40px;&quot;),</span>
-<span class="fc" id="L100">            Map.entry(&quot;titolo&quot;, &quot;margin:0 0 12px 0;font-family:Georgia, 'Times New Roman', serif;font-size:28px;&quot;</span>
+<span class="fc" id="L96">            Map.entry(&quot;contenuto&quot;, &quot;padding:26px 40px 36px 40px;&quot;),</span>
+<span class="fc" id="L97">            Map.entry(&quot;titolo&quot;, &quot;margin:0 0 12px 0;font-family:Georgia, 'Times New Roman', serif;font-size:28px;&quot;</span>
                     + &quot;line-height:1.2;font-weight:400;letter-spacing:-.01em;color:#253f4c;&quot;),
-<span class="fc" id="L102">            Map.entry(&quot;paragrafo&quot;, &quot;margin:0 0 20px 0;&quot; + FONT + &quot;font-size:16px;line-height:1.6;color:#3a545e;&quot;),</span>
-<span class="fc" id="L103">            Map.entry(&quot;forte&quot;, &quot;color:#192c3a;font-weight:600;&quot;),</span>
-<span class="fc" id="L104">            Map.entry(&quot;dato&quot;, &quot;padding:12px 16px;background-color:#e6eef0;border-radius:8px;&quot; + FONT),</span>
-<span class="fc" id="L105">            Map.entry(&quot;dato-etichetta&quot;, &quot;display:block;font-size:13px;line-height:1.4;color:#536971;&quot;),</span>
-<span class="fc" id="L106">            Map.entry(&quot;dato-valore&quot;, &quot;display:block;font-size:16px;line-height:1.45;font-weight:600;color:#192c3a;&quot;</span>
+<span class="fc" id="L99">            Map.entry(&quot;paragrafo&quot;, &quot;margin:0 0 20px 0;&quot; + FONT + &quot;font-size:16px;line-height:1.6;color:#3a545e;&quot;),</span>
+<span class="fc" id="L100">            Map.entry(&quot;forte&quot;, &quot;color:#192c3a;font-weight:600;&quot;),</span>
+<span class="fc" id="L101">            Map.entry(&quot;dato&quot;, &quot;padding:12px 16px;background-color:#e6eef0;border-radius:8px;&quot; + FONT),</span>
+<span class="fc" id="L102">            Map.entry(&quot;dato-etichetta&quot;, &quot;display:block;font-size:13px;line-height:1.4;color:#536971;&quot;),</span>
+<span class="fc" id="L103">            Map.entry(&quot;dato-valore&quot;, &quot;display:block;font-size:16px;line-height:1.45;font-weight:600;color:#192c3a;&quot;</span>
                     + &quot;word-break:break-word;&quot;),
-<span class="fc" id="L108">            Map.entry(&quot;pulsante-tab&quot;, &quot;margin:4px 0 0 0;&quot;),</span>
-<span class="fc" id="L109">            Map.entry(&quot;pulsante-td&quot;, &quot;border-radius:8px;background-color:#253f4c;&quot;),</span>
-<span class="fc" id="L110">            Map.entry(&quot;pulsante&quot;, &quot;display:inline-block;padding:14px 24px;&quot; + FONT + &quot;font-size:16px;line-height:1.25;&quot;</span>
+<span class="fc" id="L105">            Map.entry(&quot;pulsante-tab&quot;, &quot;margin:4px 0 0 0;&quot;),</span>
+<span class="fc" id="L106">            Map.entry(&quot;pulsante-td&quot;, &quot;border-radius:8px;background-color:#253f4c;&quot;),</span>
+<span class="fc" id="L107">            Map.entry(&quot;pulsante&quot;, &quot;display:inline-block;padding:14px 24px;&quot; + FONT + &quot;font-size:16px;line-height:1.25;&quot;</span>
                     + &quot;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;&quot;),
-<span class="fc" id="L112">            Map.entry(&quot;note&quot;, &quot;padding-top:24px;margin-top:28px;border-top:1px solid #d5ddda;&quot;),</span>
-<span class="fc" id="L113">            Map.entry(&quot;nota&quot;, &quot;margin:0 0 10px 0;&quot; + FONT + &quot;font-size:14px;line-height:1.55;color:#536971;&quot;),</span>
-<span class="fc" id="L114">            Map.entry(&quot;riserva&quot;, &quot;margin:14px 0 0 0;&quot; + FONT + &quot;font-size:13px;line-height:1.5;color:#536971;&quot;</span>
+<span class="fc" id="L109">            Map.entry(&quot;note&quot;, &quot;padding-top:24px;margin-top:28px;border-top:1px solid #d5ddda;&quot;),</span>
+<span class="fc" id="L110">            Map.entry(&quot;nota&quot;, &quot;margin:0 0 10px 0;&quot; + FONT + &quot;font-size:14px;line-height:1.55;color:#536971;&quot;),</span>
+<span class="fc" id="L111">            Map.entry(&quot;riserva&quot;, &quot;margin:14px 0 0 0;&quot; + FONT + &quot;font-size:13px;line-height:1.5;color:#536971;&quot;</span>
                     + &quot;word-break:break-all;&quot;),
-<span class="fc" id="L116">            Map.entry(&quot;link&quot;, &quot;color:#116782;text-decoration:underline;&quot;),</span>
-<span class="fc" id="L117">            Map.entry(&quot;piede&quot;, &quot;padding:18px 40px 36px;&quot; + FONT + &quot;font-size:13px;line-height:1.5;color:#536971;&quot;));</span>
+<span class="fc" id="L113">            Map.entry(&quot;link&quot;, &quot;color:#116782;text-decoration:underline;&quot;),</span>
+<span class="fc" id="L114">            Map.entry(&quot;piede&quot;, &quot;padding:18px 40px 36px;&quot; + FONT + &quot;font-size:13px;line-height:1.5;color:#536971;&quot;));</span>
 
     /*
     Regole applicate sopra gli stili in linea dai programmi che le leggono: larghezza del telefono e tema scuro (Apple
@@ -205,49 +202,9 @@ public final class ModelloEmailLink {
 
     private static final String NOTA = &quot;&lt;p{{.nota}}&gt;{{nota}}&lt;/p&gt;\n&quot;;
 
-<span class="fc" id="L208">    private static final Pattern SEGNAPOSTO = Pattern.compile(&quot;\\{\\{(\\.?[a-z-]+)}}&quot;);</span>
+<span class="fc" id="L205">    private static final Pattern SEGNAPOSTO = Pattern.compile(&quot;\\{\\{(\\.?[a-z-]+)}}&quot;);</span>
 
     private ModelloEmailLink() {
-    }
-
-    /**
-     * Email con il link per attivare l'account appena creato dal Banco e scegliere la password.
-     *
-     * @param nome nome dell'organizzazione o della persona, se noto
-     * @param email indirizzo dell'account
-     * @param link indirizzo completo del link
-     * @param validita durata del link, dalla configurazione degli accessi
-     */
-    static Contenuto attivazione(String nome, String email, String link, Duration validita) {
-<span class="fc" id="L222">        String durata = inParole(validita);</span>
-<span class="fc" id="L223">        String seguito = &quot; Scegli una password per entrare la prima volta.&quot;;</span>
-<span class="fc bfc" id="L224" title="All 4 branches covered.">        Introduzione introduzione = nome == null || nome.isBlank()</span>
-<span class="fc" id="L225">                ? Introduzione.semplice(&quot;Il tuo account PICUS è pronto.&quot; + seguito)</span>
-<span class="fc" id="L226">                : new Introduzione(&quot;L’account PICUS di &quot;, nome.trim(), &quot; è pronto.&quot; + seguito);</span>
-<span class="fc" id="L227">        Testi testi = new Testi(&quot;Attiva il tuo account PICUS&quot;,</span>
-                &quot;Scegli la password per entrare la prima volta. Il link vale &quot; + durata + &quot;.&quot;,
-                &quot;Attiva il tuo account&quot;, &quot;Scegli la password&quot;,
-<span class="fc" id="L230">                List.of(&quot;Il link vale &quot; + durata + &quot; e una sola volta. Se è scaduto, aprilo lo stesso: dalla pagina ne &quot;</span>
-                                + &quot;chiedi uno nuovo.&quot;,
-                        &quot;Non aspettavi questa email? Puoi ignorarla: senza password l’account non si attiva.&quot;));
-<span class="fc" id="L233">        return componi(testi, introduzione, List.of(new Dato(&quot;Email dell’account&quot;, email)), link);</span>
-    }
-
-    /**
-     * Email con il link per scegliere una nuova password.
-     *
-     * @param email indirizzo dell'account
-     * @param link indirizzo completo del link
-     */
-    static Contenuto recuperoPassword(String email, String link) {
-<span class="fc" id="L243">        String durata = inParole(VALIDITA_RECUPERO);</span>
-<span class="fc" id="L244">        Testi testi = new Testi(&quot;Nuova password per PICUS&quot;, &quot;Il link vale &quot; + durata + &quot; e una sola volta.&quot;,</span>
-                &quot;Scegli una nuova password&quot;, &quot;Scegli la nuova password&quot;,
-<span class="fc" id="L246">                List.of(&quot;Il link vale &quot; + durata + &quot; e una sola volta. Se è scaduto, chiedine un altro dalla pagina di &quot;</span>
-                                + &quot;accesso.&quot;,
-                        &quot;Non l’hai chiesto tu? Ignora questa email: la password resta quella di adesso.&quot;));
-<span class="fc" id="L249">        return componi(testi, Introduzione.semplice(&quot;Hai chiesto di cambiare la password del tuo account PICUS.&quot;),</span>
-<span class="fc" id="L250">                List.of(new Dato(&quot;Email dell’account&quot;, email)), link);</span>
     }
 
     /**
@@ -260,8 +217,8 @@ public final class ModelloEmailLink {
      * @return oggetto e corpo dell'email
      */
     public static Contenuto componi(Testi testi, Introduzione introduzione, List&lt;Dato&gt; dati, String link) {
-<span class="fc" id="L263">        return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),</span>
-<span class="fc" id="L264">                html(testi, introduzione, dati, link));</span>
+<span class="fc" id="L220">        return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),</span>
+<span class="fc" id="L221">                html(testi, introduzione, dati, link));</span>
     }
 
     /**
@@ -273,90 +230,93 @@ public final class ModelloEmailLink {
      * @throws MessagingException se il messaggio non accetta le parti
      */
     public static void scrivi(MimeMessageHelper helper, Contenuto contenuto) throws MessagingException {
-<span class="fc" id="L276">        helper.setSubject(contenuto.oggetto());</span>
-<span class="fc" id="L277">        helper.setText(contenuto.testo(), contenuto.html());</span>
+<span class="fc" id="L233">        helper.setSubject(contenuto.oggetto());</span>
+<span class="fc" id="L234">        helper.setText(contenuto.testo(), contenuto.html());</span>
         // dopo setText, perché i programmi di posta trovino il logo richiamato dall'HTML
-<span class="fc" id="L279">        helper.addInline(CONTENT_ID_LOGO, &quot;picus-logo.png&quot;, LOGO, &quot;image/png&quot;);</span>
-<span class="fc" id="L280">    }</span>
+<span class="fc" id="L236">        helper.addInline(CONTENT_ID_LOGO, &quot;picus-logo.png&quot;, LOGO, &quot;image/png&quot;);</span>
+<span class="fc" id="L237">    }</span>
 
     /**
      * Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
      * «90 minuti», «45 secondi»; sotto il secondo, che la proprietà {@code Duration} ammette, «meno di un secondo».
+     *
+     * @param durata durata da scrivere
+     * @return la durata in parole
      */
-    static String inParole(Duration durata) {
-<span class="fc bfc" id="L287" title="All 2 branches covered.">        if (durata.toSeconds() &lt; 1) {</span>
-<span class="fc" id="L288">            return &quot;meno di un secondo&quot;;</span>
+    public static String inParole(Duration durata) {
+<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (durata.toSeconds() &lt; 1) {</span>
+<span class="fc" id="L248">            return &quot;meno di un secondo&quot;;</span>
         }
-<span class="fc bfc" id="L290" title="All 2 branches covered.">        if (durata.toSecondsPart() != 0) {</span>
-<span class="fc" id="L291">            long secondi = durata.toSeconds();</span>
-<span class="fc bfc" id="L292" title="All 2 branches covered.">            return secondi + (secondi == 1 ? &quot; secondo&quot; : &quot; secondi&quot;);</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (durata.toSecondsPart() != 0) {</span>
+<span class="fc" id="L251">            long secondi = durata.toSeconds();</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">            return secondi + (secondi == 1 ? &quot; secondo&quot; : &quot; secondi&quot;);</span>
         }
-<span class="pc bpc" id="L294" title="1 of 4 branches missed.">        if (durata.toMinutesPart() == 0 &amp;&amp; durata.toHours() &gt; 0) {</span>
-<span class="fc" id="L295">            long ore = durata.toHours();</span>
-<span class="fc bfc" id="L296" title="All 2 branches covered.">            return ore + (ore == 1 ? &quot; ora&quot; : &quot; ore&quot;);</span>
+<span class="pc bpc" id="L254" title="1 of 4 branches missed.">        if (durata.toMinutesPart() == 0 &amp;&amp; durata.toHours() &gt; 0) {</span>
+<span class="fc" id="L255">            long ore = durata.toHours();</span>
+<span class="fc bfc" id="L256" title="All 2 branches covered.">            return ore + (ore == 1 ? &quot; ora&quot; : &quot; ore&quot;);</span>
         }
-<span class="fc" id="L298">        long minuti = durata.toMinutes();</span>
-<span class="fc bfc" id="L299" title="All 2 branches covered.">        return minuti + (minuti == 1 ? &quot; minuto&quot; : &quot; minuti&quot;);</span>
+<span class="fc" id="L258">        long minuti = durata.toMinutes();</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">        return minuti + (minuti == 1 ? &quot; minuto&quot; : &quot; minuti&quot;);</span>
     }
 
     private static String testo(Testi testi, Introduzione introduzione, List&lt;Dato&gt; dati, String link) {
-<span class="fc" id="L303">        StringBuilder testo = new StringBuilder()</span>
-<span class="fc" id="L304">                .append(introduzione.inTesto()).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L305">                .append(testi.testoPulsante()).append(&quot;:\n&quot;)</span>
-<span class="fc" id="L306">                .append(link).append(&quot;\n\n&quot;);</span>
-<span class="fc bfc" id="L307" title="All 2 branches covered.">        if (!dati.isEmpty()) {</span>
-<span class="fc" id="L308">            dati.forEach(dato -&gt; testo.append(dato.etichetta()).append(&quot;: &quot;).append(dato.valore()).append('\n'));</span>
-<span class="fc" id="L309">            testo.append('\n');</span>
+<span class="fc" id="L263">        StringBuilder testo = new StringBuilder()</span>
+<span class="fc" id="L264">                .append(introduzione.inTesto()).append(&quot;\n\n&quot;)</span>
+<span class="fc" id="L265">                .append(testi.testoPulsante()).append(&quot;:\n&quot;)</span>
+<span class="fc" id="L266">                .append(link).append(&quot;\n\n&quot;);</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">        if (!dati.isEmpty()) {</span>
+<span class="fc" id="L268">            dati.forEach(dato -&gt; testo.append(dato.etichetta()).append(&quot;: &quot;).append(dato.valore()).append('\n'));</span>
+<span class="fc" id="L269">            testo.append('\n');</span>
         }
-<span class="fc" id="L311">        testi.note().forEach(nota -&gt; testo.append(nota).append('\n'));</span>
-<span class="fc" id="L312">        return testo.append(&quot;\n--\n&quot;).append(PIEDE).append('\n').toString();</span>
+<span class="fc" id="L271">        testi.note().forEach(nota -&gt; testo.append(nota).append('\n'));</span>
+<span class="fc" id="L272">        return testo.append(&quot;\n--\n&quot;).append(PIEDE).append('\n').toString();</span>
     }
 
     private static String html(Testi testi, Introduzione introduzione, List&lt;Dato&gt; dati, String link) {
-<span class="fc" id="L316">        StringBuilder righe = new StringBuilder();</span>
-<span class="fc" id="L317">        dati.forEach(dato -&gt; righe.append(riempi(RIGA_DATO,</span>
-<span class="fc" id="L318">                Map.of(&quot;etichetta&quot;, sicuro(dato.etichetta()), &quot;valore&quot;, sicuro(dato.valore())))));</span>
-<span class="fc" id="L319">        StringBuilder note = new StringBuilder();</span>
-<span class="fc" id="L320">        testi.note().forEach(nota -&gt; note.append(riempi(NOTA, Map.of(&quot;nota&quot;, sicuro(nota)))));</span>
-<span class="fc" id="L321">        return riempi(STRUTTURA, Map.of(</span>
-<span class="fc" id="L322">                &quot;oggetto&quot;, sicuro(testi.oggetto()),</span>
+<span class="fc" id="L276">        StringBuilder righe = new StringBuilder();</span>
+<span class="fc" id="L277">        dati.forEach(dato -&gt; righe.append(riempi(RIGA_DATO,</span>
+<span class="fc" id="L278">                Map.of(&quot;etichetta&quot;, sicuro(dato.etichetta()), &quot;valore&quot;, sicuro(dato.valore())))));</span>
+<span class="fc" id="L279">        StringBuilder note = new StringBuilder();</span>
+<span class="fc" id="L280">        testi.note().forEach(nota -&gt; note.append(riempi(NOTA, Map.of(&quot;nota&quot;, sicuro(nota)))));</span>
+<span class="fc" id="L281">        return riempi(STRUTTURA, Map.of(</span>
+<span class="fc" id="L282">                &quot;oggetto&quot;, sicuro(testi.oggetto()),</span>
                 &quot;regole&quot;, REGOLE,
-<span class="fc" id="L324">                &quot;anteprima&quot;, sicuro(testi.anteprima()),</span>
-<span class="fc" id="L325">                &quot;titolo&quot;, sicuro(testi.titolo()),</span>
-<span class="fc" id="L326">                &quot;introduzione&quot;, introduzioneHtml(introduzione),</span>
-<span class="fc bfc" id="L327" title="All 2 branches covered.">                &quot;dati&quot;, dati.isEmpty() ? &quot;&quot; : riempi(TABELLA_DATI, Map.of(&quot;righe&quot;, righe.toString())),</span>
-<span class="fc" id="L328">                &quot;link&quot;, sicuro(link),</span>
-<span class="fc" id="L329">                &quot;pulsante&quot;, sicuro(testi.testoPulsante()),</span>
-<span class="fc" id="L330">                &quot;note&quot;, note.toString(),</span>
-<span class="fc" id="L331">                &quot;piede&quot;, sicuro(PIEDE)));</span>
+<span class="fc" id="L284">                &quot;anteprima&quot;, sicuro(testi.anteprima()),</span>
+<span class="fc" id="L285">                &quot;titolo&quot;, sicuro(testi.titolo()),</span>
+<span class="fc" id="L286">                &quot;introduzione&quot;, introduzioneHtml(introduzione),</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">                &quot;dati&quot;, dati.isEmpty() ? &quot;&quot; : riempi(TABELLA_DATI, Map.of(&quot;righe&quot;, righe.toString())),</span>
+<span class="fc" id="L288">                &quot;link&quot;, sicuro(link),</span>
+<span class="fc" id="L289">                &quot;pulsante&quot;, sicuro(testi.testoPulsante()),</span>
+<span class="fc" id="L290">                &quot;note&quot;, note.toString(),</span>
+<span class="fc" id="L291">                &quot;piede&quot;, sicuro(PIEDE)));</span>
     }
 
     private static String introduzioneHtml(Introduzione introduzione) {
-<span class="fc bfc" id="L335" title="All 2 branches covered.">        String evidenza = introduzione.evidenziato().isEmpty() ? &quot;&quot;</span>
-<span class="fc" id="L336">                : riempi(&quot;&lt;strong{{.forte}}&gt;{{nome}}&lt;/strong&gt;&quot;, Map.of(&quot;nome&quot;, sicuro(introduzione.evidenziato())));</span>
-<span class="fc" id="L337">        return sicuro(introduzione.prima()) + evidenza + sicuro(introduzione.dopo());</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        String evidenza = introduzione.evidenziato().isEmpty() ? &quot;&quot;</span>
+<span class="fc" id="L296">                : riempi(&quot;&lt;strong{{.forte}}&gt;{{nome}}&lt;/strong&gt;&quot;, Map.of(&quot;nome&quot;, sicuro(introduzione.evidenziato())));</span>
+<span class="fc" id="L297">        return sicuro(introduzione.prima()) + evidenza + sicuro(introduzione.dopo());</span>
     }
 
     /** Riempie i segnaposto in un solo passaggio: i valori inseriti non vengono riletti. */
     private static String riempi(String modello, Map&lt;String, String&gt; valori) {
-<span class="fc" id="L342">        return SEGNAPOSTO.matcher(modello).replaceAll(segnaposto -&gt; {</span>
-<span class="fc" id="L343">            String chiave = segnaposto.group(1);</span>
-<span class="fc bfc" id="L344" title="All 2 branches covered.">            String valore = chiave.startsWith(&quot;.&quot;) ? attributi(chiave.substring(1)) : valori.get(chiave);</span>
-<span class="pc bpc" id="L345" title="1 of 2 branches missed.">            if (valore == null) {</span>
-<span class="nc" id="L346">                throw new IllegalStateException(&quot;Segnaposto senza valore: &quot; + chiave);</span>
+<span class="fc" id="L302">        return SEGNAPOSTO.matcher(modello).replaceAll(segnaposto -&gt; {</span>
+<span class="fc" id="L303">            String chiave = segnaposto.group(1);</span>
+<span class="fc bfc" id="L304" title="All 2 branches covered.">            String valore = chiave.startsWith(&quot;.&quot;) ? attributi(chiave.substring(1)) : valori.get(chiave);</span>
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">            if (valore == null) {</span>
+<span class="nc" id="L306">                throw new IllegalStateException(&quot;Segnaposto senza valore: &quot; + chiave);</span>
             }
-<span class="fc" id="L348">            return Matcher.quoteReplacement(valore);</span>
+<span class="fc" id="L308">            return Matcher.quoteReplacement(valore);</span>
         });
     }
 
     private static String attributi(String classe) {
-<span class="fc" id="L353">        String stile = STILI.get(classe);</span>
-<span class="pc bpc" id="L354" title="1 of 2 branches missed.">        return stile == null ? null : &quot; class=\&quot;&quot; + classe + &quot;\&quot; style=\&quot;&quot; + stile + &quot;\&quot;&quot;;</span>
+<span class="fc" id="L313">        String stile = STILI.get(classe);</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">        return stile == null ? null : &quot; class=\&quot;&quot; + classe + &quot;\&quot; style=\&quot;&quot; + stile + &quot;\&quot;&quot;;</span>
     }
 
     /** Solo i caratteri speciali dell'HTML: le lettere accentate restano com'è, il documento è UTF-8. */
     private static String sicuro(String valore) {
-<span class="fc" id="L359">        return HtmlUtils.htmlEscape(valore, &quot;UTF-8&quot;);</span>
+<span class="fc" id="L319">        return HtmlUtils.htmlEscape(valore, &quot;UTF-8&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

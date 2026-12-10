@@ -6,29 +6,37 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.monitoraggio.interno.applicazione.PeriodiMonitoraggio;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
-/** Anni che il Banco può scegliere nel monitoraggio: quelli con almeno una scheda ricevuta. */
+/**
+ * Periodi che il Banco può scegliere nel monitoraggio: gli anni con almeno una scheda ricevuta e i trimestri ammessi,
+ * dal primo all'ultimo concluso secondo il server.
+ */
 @RestController
 class AnniMonitoraggioController {
 
     private final RiepilogoTrimestri riepiloghi;
 
-<span class="fc" id="L18">    AnniMonitoraggioController(RiepilogoTrimestri riepiloghi) {</span>
-<span class="fc" id="L19">        this.riepiloghi = riepiloghi;</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L23">    AnniMonitoraggioController(RiepilogoTrimestri riepiloghi) {</span>
+<span class="fc" id="L24">        this.riepiloghi = riepiloghi;</span>
+<span class="fc" id="L25">    }</span>
 
     @GetMapping(value = &quot;/api/monitoraggio/trimestri&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     AnniJson anni(IdentitaAutenticata attore) {
-<span class="fc" id="L24">        return new AnniJson(riepiloghi.anni(attore));</span>
+<span class="fc" id="L29">        PeriodiMonitoraggio periodi = riepiloghi.periodi(attore);</span>
+<span class="fc" id="L30">        return new AnniJson(periodi.anni(), periodi.primo(), periodi.ultimoConcluso());</span>
     }
 
     /**
-     * Anni con schede.
+     * Anni con schede e trimestri ammessi.
      *
      * @param anni anni con almeno una scheda, dal più recente; vuoto se non ne è arrivata nessuna
+     * @param primo primo trimestre che si può scegliere
+     * @param ultimoConcluso trimestre concluso più recente, l'ultimo che si può scegliere
      */
-<span class="fc" id="L32">    record AnniJson(List&lt;Integer&gt; anni) {}</span>
+<span class="fc" id="L40">    record AnniJson(List&lt;Integer&gt; anni, Trimestre primo, Trimestre ultimoConcluso) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

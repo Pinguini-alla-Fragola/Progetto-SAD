@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TipoAllegato.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.dominio</a> &gt; <span class="el_source">TipoAllegato.java</span></div><h1>TipoAllegato.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
+import java.nio.CharBuffer;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -9,34 +11,34 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-import it.unina.picus.shared.Testo;
-import it.unina.picus.shared.Testo.Impaginazione;
-
 /**
  * I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice. Sono quelli già indicati nel
  * modulo della pagina del Banco. Il tipo si riconosce dal contenuto del file, non dal nome né da quello che
  * dichiara il browser: un file rinominato non può fingersi un altro tipo. Che un PDF o un'immagine siano anche
  * completi e si possano aprire lo controlla {@link VerificaStrutturaAllegato}.
  */
-<span class="fc" id="L21">public enum TipoAllegato {</span>
-<span class="fc" id="L22">    PDF(&quot;application/pdf&quot;, Set.of(&quot;pdf&quot;), Firme.PDF),</span>
-<span class="fc" id="L23">    PNG(&quot;image/png&quot;, Set.of(&quot;png&quot;), Firme.PNG),</span>
-<span class="fc" id="L24">    JPEG(&quot;image/jpeg&quot;, Set.of(&quot;jpg&quot;, &quot;jpeg&quot;), Firme.JPEG),</span>
+<span class="fc" id="L20">public enum TipoAllegato {</span>
+<span class="fc" id="L21">    PDF(&quot;application/pdf&quot;, Set.of(&quot;pdf&quot;), Firme.PDF),</span>
+<span class="fc" id="L22">    PNG(&quot;image/png&quot;, Set.of(&quot;png&quot;), Firme.PNG),</span>
+<span class="fc" id="L23">    JPEG(&quot;image/jpeg&quot;, Set.of(&quot;jpg&quot;, &quot;jpeg&quot;), Firme.JPEG),</span>
     /** Il testo non ha una firma: è l'ultima possibilità, se nessun formato binario corrisponde. */
-<span class="fc" id="L26">    TESTO(&quot;text/plain&quot;, Set.of(&quot;txt&quot;), Firme.NESSUNA);</span>
+<span class="fc" id="L25">    TESTO(&quot;text/plain&quot;, Set.of(&quot;txt&quot;), Firme.NESSUNA);</span>
+
+    /** Caratteri decodificati alla volta per riconoscere un testo. */
+    private static final int BLOCCO_DECODIFICA = 8192;
 
     private final String tipoMime;
     private final Set&lt;String&gt; estensioni;
     private final byte[] firma;
 
-<span class="fc" id="L32">    TipoAllegato(String tipoMime, Set&lt;String&gt; estensioni, byte[] firma) {</span>
-<span class="fc" id="L33">        this.tipoMime = tipoMime;</span>
-<span class="fc" id="L34">        this.estensioni = estensioni;</span>
-<span class="fc" id="L35">        this.firma = firma;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L34">    TipoAllegato(String tipoMime, Set&lt;String&gt; estensioni, byte[] firma) {</span>
+<span class="fc" id="L35">        this.tipoMime = tipoMime;</span>
+<span class="fc" id="L36">        this.estensioni = estensioni;</span>
+<span class="fc" id="L37">        this.firma = firma;</span>
+<span class="fc" id="L38">    }</span>
 
     public String tipoMime() {
-<span class="fc" id="L39">        return tipoMime;</span>
+<span class="fc" id="L41">        return tipoMime;</span>
     }
 
     /**
@@ -46,8 +48,8 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return vero se l'estensione è una di quelle del tipo
      */
     public boolean ammette(String nomeFile) {
-<span class="fc" id="L49">        int punto = nomeFile.lastIndexOf('.');</span>
-<span class="pc bpc" id="L50" title="1 of 4 branches missed.">        return punto &gt;= 0 &amp;&amp; estensioni.contains(nomeFile.substring(punto + 1).toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L51">        int punto = nomeFile.lastIndexOf('.');</span>
+<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        return punto &gt;= 0 &amp;&amp; estensioni.contains(nomeFile.substring(punto + 1).toLowerCase(Locale.ROOT));</span>
     }
 
     /**
@@ -57,7 +59,7 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return il tipo corrispondente, se è tra quelli ammessi
      */
     public static Optional&lt;TipoAllegato&gt; daTipoMime(String tipoMime) {
-<span class="fc" id="L60">        return Arrays.stream(values()).filter(tipo -&gt; tipo.tipoMime.equals(tipoMime)).findFirst();</span>
+<span class="fc" id="L62">        return Arrays.stream(values()).filter(tipo -&gt; tipo.tipoMime.equals(tipoMime)).findFirst();</span>
     }
 
     /**
@@ -69,35 +71,55 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return il tipo riconosciuto, oppure vuoto se il file non è di un tipo ammesso
      */
     public static Optional&lt;TipoAllegato&gt; riconosci(byte[] contenuto) {
-<span class="fc" id="L72">        return Arrays.stream(values())</span>
-<span class="fc bfc" id="L73" title="All 4 branches covered.">                .filter(tipo -&gt; tipo.firma.length &gt; 0 &amp;&amp; iniziaCon(contenuto, tipo.firma))</span>
-<span class="fc" id="L74">                .findFirst()</span>
-<span class="fc bfc" id="L75" title="All 2 branches covered.">                .or(() -&gt; testoSemplice(contenuto) ? Optional.of(TESTO) : Optional.empty());</span>
+<span class="fc" id="L74">        return Arrays.stream(values())</span>
+<span class="fc bfc" id="L75" title="All 4 branches covered.">                .filter(tipo -&gt; tipo.firma.length &gt; 0 &amp;&amp; iniziaCon(contenuto, tipo.firma))</span>
+<span class="fc" id="L76">                .findFirst()</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                .or(() -&gt; testoSemplice(contenuto) ? Optional.of(TESTO) : Optional.empty());</span>
     }
 
-    /** Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni. */
+    /**
+     * Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni. Il file si decodifica a
+     * blocchi in un solo buffer, senza costruire una stringa grande quanto il file. Il decodificatore UTF-8 rifiuta i
+     * surrogati scritti come byte, quindi basta guardare i caratteri di controllo.
+     */
     private static boolean testoSemplice(byte[] contenuto) {
-        try {
-<span class="fc" id="L81">            String testo = StandardCharsets.UTF_8.newDecoder()</span>
-<span class="fc" id="L82">                    .onMalformedInput(CodingErrorAction.REPORT)</span>
-<span class="fc" id="L83">                    .onUnmappableCharacter(CodingErrorAction.REPORT)</span>
-<span class="fc" id="L84">                    .decode(ByteBuffer.wrap(contenuto)).toString();</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">            return !Testo.contieneCaratteriDiControllo(testo, Impaginazione.AMMESSA);</span>
-<span class="fc" id="L86">        } catch (CharacterCodingException e) {</span>
-<span class="fc" id="L87">            return false;</span>
-        }
+<span class="fc" id="L86">        CharsetDecoder decodificatore = StandardCharsets.UTF_8.newDecoder()</span>
+<span class="fc" id="L87">                .onMalformedInput(CodingErrorAction.REPORT)</span>
+<span class="fc" id="L88">                .onUnmappableCharacter(CodingErrorAction.REPORT);</span>
+<span class="fc" id="L89">        ByteBuffer ingresso = ByteBuffer.wrap(contenuto);</span>
+<span class="fc" id="L90">        CharBuffer blocco = CharBuffer.allocate(BLOCCO_DECODIFICA);</span>
+        CoderResult esito;
+        do {
+<span class="fc" id="L93">            esito = decodificatore.decode(ingresso, blocco, true);</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">            if (esito.isError() || contieneControllo(blocco.flip())) {</span>
+<span class="fc" id="L95">                return false;</span>
+            }
+<span class="fc" id="L97">            blocco.clear();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        } while (esito.isOverflow());</span>
+<span class="fc" id="L99">        esito = decodificatore.flush(blocco);</span>
+<span class="pc bpc" id="L100" title="2 of 4 branches missed.">        return !esito.isError() &amp;&amp; !contieneControllo(blocco.flip());</span>
+    }
+
+    private static boolean contieneControllo(CharBuffer caratteri) {
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        while (caratteri.hasRemaining()) {</span>
+<span class="fc" id="L105">            char carattere = caratteri.get();</span>
+<span class="pc bpc" id="L106" title="1 of 8 branches missed.">            if (Character.isISOControl(carattere) &amp;&amp; carattere != '\n' &amp;&amp; carattere != '\r' &amp;&amp; carattere != '\t') {</span>
+<span class="fc" id="L107">                return true;</span>
+            }
+<span class="fc" id="L109">        }</span>
+<span class="fc" id="L110">        return false;</span>
     }
 
     private static boolean iniziaCon(byte[] contenuto, byte[] firma) {
-<span class="fc bfc" id="L92" title="All 4 branches covered.">        return contenuto.length &gt;= firma.length &amp;&amp; Arrays.equals(contenuto, 0, firma.length, firma, 0, firma.length);</span>
+<span class="fc bfc" id="L114" title="All 4 branches covered.">        return contenuto.length &gt;= firma.length &amp;&amp; Arrays.equals(contenuto, 0, firma.length, firma, 0, firma.length);</span>
     }
 
     /** Primi byte che identificano i formati binari. */
     private static final class Firme {
-<span class="fc" id="L97">        static final byte[] PDF = {'%', 'P', 'D', 'F', '-'};</span>
-<span class="fc" id="L98">        static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};</span>
-<span class="fc" id="L99">        static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};</span>
-<span class="fc" id="L100">        static final byte[] NESSUNA = {};</span>
+<span class="fc" id="L119">        static final byte[] PDF = {'%', 'P', 'D', 'F', '-'};</span>
+<span class="fc" id="L120">        static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};</span>
+<span class="fc" id="L121">        static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};</span>
+<span class="fc" id="L122">        static final byte[] NESSUNA = {};</span>
 
         private Firme() {
         }

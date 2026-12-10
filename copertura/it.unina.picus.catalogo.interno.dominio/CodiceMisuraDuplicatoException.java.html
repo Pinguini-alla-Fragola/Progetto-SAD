@@ -4,23 +4,28 @@ import java.io.Serial;
 import java.util.Map;
 
 /**
- * Segnala che il codice indicato è già assegnato a un'altra misura del catalogo.
- *
- * &lt;p&gt;Estende {@link DatiMisuraNonValidiException} (e quindi {@link IllegalArgumentException})
- * in aderenza a {@link it.unina.picus.catalogo.api.CatalogoApi}, consentendo al livello web
- * di tradurre il conflitto di unicità nello stato HTTP {@code 409 Conflict}.&lt;/p&gt;
+ * Segnala che il codice indicato è già assegnato a un'altra misura del catalogo: è un conflitto con i dati salvati,
+ * non un dato malformato, e il livello web lo traduce nello stato HTTP {@code 409 Conflict} con l'errore sul campo.
  */
-public final class CodiceMisuraDuplicatoException extends DatiMisuraNonValidiException {
+public final class CodiceMisuraDuplicatoException extends IllegalStateException {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    private static final String MESSAGGIO = &quot;Esiste già una misura con questo codice&quot;;
 
     /**
      * Crea l'eccezione con messaggio controllato associato al campo {@code codice}.
      */
     public CodiceMisuraDuplicatoException() {
-<span class="fc" id="L22">        super(&quot;Esiste già una misura con questo codice&quot;,</span>
-<span class="fc" id="L23">                Map.of(&quot;codice&quot;, &quot;Esiste già una misura con questo codice&quot;));</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L21">        super(MESSAGGIO);</span>
+<span class="fc" id="L22">    }</span>
+
+    /**
+     * @return l'errore sul campo {@code codice}
+     */
+    public Map&lt;String, String&gt; campi() {
+<span class="fc" id="L28">        return Map.of(&quot;codice&quot;, MESSAGGIO);</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

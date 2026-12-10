@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#idPerErogatoreEdEsito(java.util.UUID,java.lang.String)" tabindex="0">idPerErogatoreEdEsito(UUID, String)</a></li>
 <li><a href="#findAllByRichiesta_IdOrderByOrdineInvioAsc(java.util.UUID)" tabindex="0">findAllByRichiesta_IdOrderByOrdineInvioAsc(UUID)</a></li>
 <li><a href="#findOneById(java.util.UUID)" tabindex="0">findOneById(UUID)</a></li>
 <li><a href="#findAllByIdIn(java.util.Collection)" tabindex="0">findAllByIdIn(Collection)</a></li>
@@ -139,6 +140,12 @@ necessari prima dell'aggiornamento.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Cerca un contatto caricando anche la richiesta necessaria per il dettaglio.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#idPerErogatoreEdEsito(java.util.UUID,java.lang.String)" class="member-name-link">idPerErogatoreEdEsito</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;esito)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Identificativi dei contatti indirizzati all'erogatore con l'esito indicato.</div>
+</div>
 </div>
 </div>
 </div>
@@ -171,6 +178,26 @@ necessari prima dell'aggiornamento.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="idPerErogatoreEdEsito(java.util.UUID,java.lang.String)">
+<h3>idPerErogatoreEdEsito</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Query("select c.id from ContattoDisponibilitaJpa c where c.erogatoreId = :erogatore and c.esito = :esito")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">idPerErogatoreEdEsito</span><wbr><span class="parameters">(@Param("erogatore")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
+ @Param("esito")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;esito)</span></div>
+<div class="block">Identificativi dei contatti indirizzati all'erogatore con l'esito indicato.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>erogatoreId</code> - account destinatario</dd>
+<dd><code>esito</code> - esito cercato</dd>
+<dt>Returns:</dt>
+<dd>identificativi dei contatti</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="findAllByRichiesta_IdOrderByOrdineInvioAsc(java.util.UUID)">
 <h3>findAllByRichiesta_IdOrderByOrdineInvioAsc</h3>

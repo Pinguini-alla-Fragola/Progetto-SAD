@@ -62,12 +62,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">PostaAvvisiSmtp(JavaMailSender, String, String, String)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.shared.SpedizioneEmail)" tabindex="0">PostaAvvisiSmtp(SpedizioneEmail)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" tabindex="0">spedisci(RecapitiAccountApi.Recapito, CodaAvvisiEmail.AvvisoPrenotato)</a></li>
+<li><a href="#spedisci(java.util.List)" tabindex="0">spedisci(List)</a></li>
 </ol>
 </li>
 </ol>
@@ -90,9 +90,13 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">PostaAvvisiSmtp</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></span></div>
-<div class="block">Spedisce via SMTP l'avviso di una comunicazione, con il testo di <a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ModelloEmailAvviso</code></a>. Il link porta alla
+<div class="block">Spedisce via SMTP gli avvisi delle comunicazioni, con il testo di <a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ModelloEmailAvviso</code></a>. Il link porta alla
 pagina della comunicazione, che chiede l'accesso e si apre solo a mittente e destinatari: l'identificativo non
-dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai l'indirizzo.</div>
+dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai l'indirizzo.
+
+<p>Un lotto parte su una sola connessione al server di posta. Il server dice quali messaggi ha rifiutato
+(<code>MailSendException.getFailedMessages()</code>); gli altri risultano spediti. Se l'errore non dice quali, nessuno
+risulta spedito e il lotto si riprova: la spedizione resta "almeno una volta".</p></div>
 </div>
 </section>
 <section class="summary">
@@ -103,7 +107,7 @@ dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi">Nested classes/interfaces inherited from interface&nbsp;<a href="../dominio/PostaAvvisi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></h3>
-<code><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></code></div>
+<code><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a>, <a href="../dominio/PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -114,12 +118,9 @@ dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">PostaAvvisiSmtp</a><wbr>(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.shared.SpedizioneEmail)" class="member-name-link">PostaAvvisiSmtp</a><wbr>(<a href="../../../shared/SpedizioneEmail.html" title="class in it.unina.picus.shared">SpedizioneEmail</a>&nbsp;spedizione)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Crea l'adattatore con i valori della configurazione (<a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ConfigurazionePostaAvvisi</code></a>).</div>
+<div class="block">Crea l'adattatore (<a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ConfigurazionePostaAvvisi</code></a>).</div>
 </div>
 </div>
 </section>
@@ -135,11 +136,10 @@ dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">spedisci</a><wbr>(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario,
- <a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#spedisci(java.util.List)" class="member-name-link">spedisci</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a>&gt;&nbsp;spedizioni)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Spedisce l'avviso e ne restituisce l'esito.</div>
+<div class="block">Spedisce un lotto di avvisi con una sola connessione al server di posta e restituisce l'esito di ciascuno.</div>
 </div>
 </div>
 </div>
@@ -159,20 +159,14 @@ dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(org.springframework.mail.javamail.JavaMailSender,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.shared.SpedizioneEmail)">
 <h3>PostaAvvisiSmtp</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">PostaAvvisiSmtp</span><wbr><span class="parameters">(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</span></div>
-<div class="block">Crea l'adattatore con i valori della configurazione (<a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ConfigurazionePostaAvvisi</code></a>).</div>
+<div class="member-signature"><span class="element-name">PostaAvvisiSmtp</span><wbr><span class="parameters">(<a href="../../../shared/SpedizioneEmail.html" title="class in it.unina.picus.shared">SpedizioneEmail</a>&nbsp;spedizione)</span></div>
+<div class="block">Crea l'adattatore (<a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ConfigurazionePostaAvvisi</code></a>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>mailSender</code> - client SMTP</dd>
-<dd><code>baseUrl</code> - indirizzo pubblico dell'applicazione, base dei link</dd>
-<dd><code>mittente</code> - indirizzo del mittente</dd>
-<dd><code>nomeMittente</code> - nome mostrato del mittente</dd>
+<dd><code>spedizione</code> - infrastruttura comune delle email</dd>
 </dl>
 </div>
 </section>
@@ -186,22 +180,21 @@ dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">
+<section class="detail" id="spedisci(java.util.List)">
 <h3>spedisci</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></span>&nbsp;<span class="element-name">spedisci</span><wbr><span class="parameters">(<a href="../../../utenze/api/RecapitiAccountApi.Recapito.html" title="class in it.unina.picus.utenze.api">RecapitiAccountApi.Recapito</a>&nbsp;destinatario,
- <a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/PostaAvvisi.html#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">PostaAvvisi</a></code></span></div>
-<div class="block">Spedisce l'avviso e ne restituisce l'esito. Non lancia errori di posta: un server che rifiuta o non risponde
-è l'esito <a href="../dominio/PostaAvvisi.EsitoSpedizione.html#NON_RIUSCITA"><code>PostaAvvisi.EsitoSpedizione.NON_RIUSCITA</code></a>, da riprovare più tardi.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a>&gt;</span>&nbsp;<span class="element-name">spedisci</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a>&gt;&nbsp;spedizioni)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/PostaAvvisi.html#spedisci(java.util.List)">PostaAvvisi</a></code></span></div>
+<div class="block">Spedisce un lotto di avvisi con una sola connessione al server di posta e restituisce l'esito di ciascuno. Non
+lancia errori di posta: un'email che il server rifiuta, o un server che non risponde, è l'esito
+<a href="../dominio/PostaAvvisi.EsitoSpedizione.html#NON_RIUSCITA"><code>PostaAvvisi.EsitoSpedizione.NON_RIUSCITA</code></a>, da riprovare più tardi.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/PostaAvvisi.html#spedisci(it.unina.picus.utenze.api.RecapitiAccountApi.Recapito,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)">spedisci</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></code></dd>
+<dd><code><a href="../dominio/PostaAvvisi.html#spedisci(java.util.List)">spedisci</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>destinatario</code> - indirizzo e nome dell'account da avvisare</dd>
-<dd><code>avviso</code> - avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link</dd>
+<dd><code>spedizioni</code> - avvisi da spedire, ciascuno con il suo destinatario</dd>
 <dt>Returns:</dt>
-<dd>esito della spedizione</dd>
+<dd>un esito per spedizione, nello stesso ordine</dd>
 </dl>
 </div>
 </section>

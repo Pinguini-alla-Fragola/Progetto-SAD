@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -35,7 +34,7 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
     static final String CAMPO_EMAIL = &quot;email&quot;;
     static final String STESSO_INDIRIZZO = &quot;È già l'indirizzo di accesso di questo account.&quot;;
     /** L'email di un account del Banco non si cambia da qui. */
-<span class="fc" id="L38">    private static final Set&lt;RuoloUtente&gt; MODIFICABILI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L37">    private static final Set&lt;RuoloUtente&gt; MODIFICABILI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
     private static final String SOLO_OPT_E_OPERATORI =
             &quot;Il Banco cambia l'email di accesso solo alle organizzazioni partner e agli operatori.&quot;;
 
@@ -47,58 +46,58 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
     private final Clock clock;
 
     ServizioCambioEmailAccount(AccountRepository accounts, AccountBloccati bloccati, ReinvioInvitoBanco reinvio,
-<span class="fc" id="L50">            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {</span>
-<span class="fc" id="L51">        this.accounts = accounts;</span>
-<span class="fc" id="L52">        this.bloccati = bloccati;</span>
-<span class="fc" id="L53">        this.reinvio = reinvio;</span>
-<span class="fc" id="L54">        this.transazione = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L55">        this.eventi = eventi;</span>
-<span class="fc" id="L56">        this.clock = clock;</span>
-<span class="fc" id="L57">    }</span>
+<span class="fc" id="L49">            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {</span>
+<span class="fc" id="L50">        this.accounts = accounts;</span>
+<span class="fc" id="L51">        this.bloccati = bloccati;</span>
+<span class="fc" id="L52">        this.reinvio = reinvio;</span>
+<span class="fc" id="L53">        this.transazione = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L54">        this.eventi = eventi;</span>
+<span class="fc" id="L55">        this.clock = clock;</span>
+<span class="fc" id="L56">    }</span>
 
     @Override
     public EmailCambiata cambia(IdentitaAutenticata attore, RuoloUtente ruolo, UUID accountId, String nuovaEmail) {
-<span class="fc" id="L61">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L62">        String email = ValidazioneAnagraficaOpt.email(nuovaEmail);</span>
-<span class="fc" id="L63">        StatoUtenza stato = transazione.execute(esecuzione -&gt; sostituisci(ruolo, accountId, email));</span>
+<span class="fc" id="L60">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L61">        String email = ValidazioneAnagraficaOpt.email(nuovaEmail);</span>
+<span class="fc" id="L62">        StatoUtenza stato = transazione.execute(esecuzione -&gt; sostituisci(ruolo, accountId, email));</span>
         // Un account attivato o revocato subito dopo il cambio non ha più bisogno del link: non se ne invia nessuno.
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        Esito invito = stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE</span>
-<span class="fc" id="L66">                ? reinvio.reinviaSeInAttesa(attore, accountId, ruolo) : null;</span>
-<span class="fc" id="L67">        return new EmailCambiata(accountId, email, stato, invito);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        Esito invito = stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE</span>
+<span class="fc" id="L65">                ? reinvio.reinviaSeInAttesa(attore, accountId, ruolo) : null;</span>
+<span class="fc" id="L66">        return new EmailCambiata(accountId, email, stato, invito);</span>
     }
 
     private StatoUtenza sostituisci(RuoloUtente ruolo, UUID accountId, String email) {
-<span class="fc" id="L71">        AccountJpa account = nonRevocato(ruolo, accountId);</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (email.equalsIgnoreCase(account.getEmail())) {</span>
-<span class="fc" id="L73">            throw new DatiOptNonValidiException(CAMPO_EMAIL, STESSO_INDIRIZZO);</span>
+<span class="fc" id="L70">        AccountJpa account = nonRevocato(ruolo, accountId);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (email.equalsIgnoreCase(account.getEmail())) {</span>
+<span class="fc" id="L72">            throw new DatiOptNonValidiException(CAMPO_EMAIL, STESSO_INDIRIZZO);</span>
         }
-<span class="fc" id="L75">        accounts.findByEmailIgnoreCase(email).ifPresent(altro -&gt; {</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">            throw new EmailNonDisponibileException(altro.isRevocato()</span>
-<span class="fc" id="L77">                    ? RegolaUnicita.EMAIL_DI_ACCOUNT_REVOCATO : ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
+<span class="fc" id="L74">        accounts.findByEmailIgnoreCase(email).ifPresent(altro -&gt; {</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            throw new EmailNonDisponibileException(altro.isRevocato()</span>
+<span class="fc" id="L76">                    ? RegolaUnicita.EMAIL_DI_ACCOUNT_REVOCATO : ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
         });
-<span class="fc" id="L79">        String precedente = account.getEmail();</span>
-<span class="fc" id="L80">        account.cambiaEmail(email);</span>
+<span class="fc" id="L78">        String precedente = account.getEmail();</span>
+<span class="fc" id="L79">        account.cambiaEmail(email);</span>
         try {
-<span class="fc" id="L82">            accounts.flush();</span>
-<span class="fc" id="L83">        } catch (DataIntegrityViolationException e) {</span>
+<span class="fc" id="L81">            accounts.flush();</span>
+<span class="fc" id="L82">        } catch (DataIntegrityViolationException e) {</span>
             // Un altro account ha preso lo stesso indirizzo nello stesso momento: lo dice l'indice unico.
-<span class="fc" id="L85">            throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
-<span class="fc" id="L86">        }</span>
-<span class="fc" id="L87">        bloccati.invalidaLink(accountId, Instant.now(clock));</span>
+<span class="fc" id="L84">            throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);</span>
+<span class="fc" id="L85">        }</span>
+<span class="fc" id="L86">        bloccati.invalidaLink(accountId, Instant.now(clock));</span>
         // Solo chi ha già attivato l'account usava il vecchio indirizzo per entrare: a lui va l'avviso.
-<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (account.isAttivo()) {</span>
-<span class="fc" id="L90">            eventi.publishEvent(new CambioCredenziali(precedente, AvvisoSicurezza.EMAIL_CAMBIATA));</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (account.isAttivo()) {</span>
+<span class="fc" id="L89">            eventi.publishEvent(new CambioCredenziali(precedente, AvvisoSicurezza.EMAIL_CAMBIATA));</span>
         }
-<span class="fc" id="L92">        return account.getStato();</span>
+<span class="fc" id="L91">        return account.getStato();</span>
     }
 
     private AccountJpa nonRevocato(RuoloUtente ruolo, UUID accountId) {
-<span class="fc" id="L96">        AccountJpa account = bloccati.perOperazione(accountId, ruolo, SOLO_OPT_E_OPERATORI,</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">                a -&gt; !a.isRevocato(), &quot;L'account è revocato: riattivalo prima di cambiare l'email di accesso.&quot;);</span>
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (!MODIFICABILI.contains(ruolo)) {</span>
-<span class="nc" id="L99">            throw new OperazioneUtenzaNonConsentitaException(SOLO_OPT_E_OPERATORI);</span>
+<span class="fc" id="L95">        AccountJpa account = bloccati.perOperazione(accountId, ruolo, SOLO_OPT_E_OPERATORI,</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">                a -&gt; !a.isRevocato(), &quot;L'account è revocato: riattivalo prima di cambiare l'email di accesso.&quot;);</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        if (!MODIFICABILI.contains(ruolo)) {</span>
+<span class="nc" id="L98">            throw new OperazioneUtenzaNonConsentitaException(SOLO_OPT_E_OPERATORI);</span>
         }
-<span class="fc" id="L101">        return account;</span>
+<span class="fc" id="L100">        return account;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

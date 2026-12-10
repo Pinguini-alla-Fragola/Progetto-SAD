@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#elencoOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoOffertaOpt(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#registraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)" tabindex="0">registraOffertaOpt(IdentitaAutenticata, long, boolean)</a></li>
+<li><a href="#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)" tabindex="0">registraOfferteOpt(IdentitaAutenticata, List, boolean)</a></li>
 <li><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">ritiraOffertaOpt(IdentitaAutenticata, long)</a></li>
 </ol>
 </li>
@@ -110,9 +111,17 @@ loadScripts(document, 'script');</script>
 <div class="block">Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">ritiraOffertaOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)" class="member-name-link">registraOfferteOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misureIds,
+ boolean&nbsp;tramiteProfessionista)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Aggiunge all'offerta della OPT autenticata più misure attive con la stessa modalità, tutte o nessuna: se una
+misura non è offribile l'offerta resta com'era.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">ritiraOffertaOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.</div>
 </div>
 </div>
@@ -165,6 +174,27 @@ loadScripts(document, 'script');</script>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT autorizzata</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se la misura è sconosciuta o non è attiva</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)">
+<h3>registraOfferteOpt</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraOfferteOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misureIds,
+ boolean&nbsp;tramiteProfessionista)</span></div>
+<div class="block">Aggiunge all'offerta della OPT autenticata più misure attive con la stessa modalità, tutte o nessuna: se una
+misura non è offribile l'offerta resta com'era. Una misura già dichiarata prende la modalità indicata.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata dell'account organizzativo titolare</dd>
+<dd><code>misureIds</code> - identificativi delle misure offerte; i doppioni contano una volta</dd>
+<dd><code>tramiteProfessionista</code> - indica se la OPT si avvale di un professionista esterno</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT autorizzata</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se una delle misure è sconosciuta o non è attiva</dd>
 </dl>
 </div>
 </section>

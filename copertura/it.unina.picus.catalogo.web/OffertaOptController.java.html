@@ -2,15 +2,12 @@
 
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
-import it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException;
-import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,7 +17,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /** Adattatore REST per consultare, dichiarare e ritirare le offerte delle OPT. */
@@ -34,9 +30,9 @@ public class OffertaOptController {
      *
      * @param offerta servizio applicativo delle offerte OPT
      */
-<span class="fc" id="L37">    public OffertaOptController(GestioneOffertaOptApi offerta) {</span>
-<span class="fc" id="L38">        this.offerta = offerta;</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L33">    public OffertaOptController(GestioneOffertaOptApi offerta) {</span>
+<span class="fc" id="L34">        this.offerta = offerta;</span>
+<span class="fc" id="L35">    }</span>
 
     /**
      * Legge l'offerta corrente dell'OPT indicata.
@@ -47,7 +43,7 @@ public class OffertaOptController {
      */
     @GetMapping(&quot;/{optId}&quot;)
     public List&lt;OffertaOpt&gt; elenco(IdentitaAutenticata attore, @PathVariable UUID optId) {
-<span class="fc" id="L50">        return offerta.elencoOffertaOpt(attore, optId);</span>
+<span class="fc" id="L46">        return offerta.elencoOffertaOpt(attore, optId);</span>
     }
 
     /**
@@ -60,8 +56,20 @@ public class OffertaOptController {
     @PutMapping(value = &quot;/misure/{misuraId}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registra(IdentitaAutenticata attore, @PathVariable long misuraId, @RequestBody OffertaJson corpo) {
-<span class="fc" id="L63">        offerta.registraOffertaOpt(attore, misuraId, corpo.valore());</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L59">        offerta.registraOffertaOpt(attore, misuraId, corpo.valore());</span>
+<span class="fc" id="L60">    }</span>
+
+    /**
+     * Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param corpo corpo JSON con le misure ({@code misure}) e il booleano {@code tramiteProfessionista}
+     */
+    @PutMapping(value = &quot;/misure&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void registraTutte(IdentitaAutenticata attore, @RequestBody OfferteJson corpo) {
+<span class="fc" id="L71">        offerta.registraOfferteOpt(attore, corpo.misureScelte(), corpo.valore());</span>
+<span class="fc" id="L72">    }</span>
 
     /**
      * Ritira la dichiarazione corrente della OPT autenticata.
@@ -72,20 +80,7 @@ public class OffertaOptController {
     @DeleteMapping(&quot;/misure/{misuraId}&quot;)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void ritira(IdentitaAutenticata attore, @PathVariable long misuraId) {
-<span class="fc" id="L75">        offerta.ritiraOffertaOpt(attore, misuraId);</span>
-<span class="fc" id="L76">    }</span>
-
-    /** Traduce il rifiuto di una misura sconosciuta o disattivata in un errore sul campo. */
-    @ExceptionHandler(MisuraNonOffribileException.class)
-    ResponseEntity&lt;ErroreApi&gt; misuraNonOffribile(MisuraNonOffribileException ex) {
-<span class="fc" id="L81">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Misura non selezionabile&quot;,</span>
-<span class="fc" id="L82">                Map.of(&quot;misuraId&quot;, ex.getMessage()));</span>
-    }
-
-    /** Segnala una OPT sconosciuta o una dichiarazione corrente assente. */
-    @ExceptionHandler(OffertaNonTrovataException.class)
-    ResponseEntity&lt;ErroreApi&gt; nonTrovata(OffertaNonTrovataException ex) {
-<span class="fc" id="L88">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
-    }
+<span class="fc" id="L83">        offerta.ritiraOffertaOpt(attore, misuraId);</span>
+<span class="fc" id="L84">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

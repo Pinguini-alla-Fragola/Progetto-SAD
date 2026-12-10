@@ -72,6 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#nomiERuoli(java.util.Set)" tabindex="0">nomiERuoli(Set)</a></li>
 <li><a href="#nominativi(java.util.Set)" tabindex="0">nominativi(Set)</a></li>
 <li><a href="#comuni(java.util.Set)" tabindex="0">comuni(Set)</a></li>
+<li><a href="#profili(java.util.Set)" tabindex="0">profili(Set)</a></li>
 <li><a href="#cercaPerNome(java.lang.String,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">cercaPerNome(String, RuoloUtente)</a></li>
 <li><a href="#cercaAccount(java.util.UUID)" tabindex="0">cercaAccount(UUID)</a></li>
 <li><a href="#elencoAccountAttivi(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">elencoAccountAttivi(RuoloUtente)</a></li>
@@ -116,7 +117,7 @@ servizi propri (<a href="ServizioAutenticazioneUtenze.html" title="class in it.u
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.api.NomiAccountApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/NomiAccountApi.html#nested-class-summary" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a></h3>
-<code><a href="../../api/NomiAccountApi.NomeERuolo.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.NomeERuolo</a>, <a href="../../api/NomiAccountApi.Nominativo.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.Nominativo</a></code></div>
+<code><a href="../../api/NomiAccountApi.NomeERuolo.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.NomeERuolo</a>, <a href="../../api/NomiAccountApi.Nominativo.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.Nominativo</a>, <a href="../../api/NomiAccountApi.ProfiloAccount.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.ProfiloAccount</a></code></div>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.api.UtenzeApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/UtenzeApi.html#nested-class-summary" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></h3>
 <code><a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>, <a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>, <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></code></div>
@@ -223,9 +224,15 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge in blocco il nome visualizzato degli account indicati, anche se revocati.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli(java.util.Set)" class="member-name-link">ruoli</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/NomiAccountApi.ProfiloAccount.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.ProfiloAccount</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#profili(java.util.Set)" class="member-name-link">profili</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge in blocco nome, ruolo e comune degli account indicati, anche revocati: quello che serve a un elenco di
+destinatari, con una sola chiamata.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli(java.util.Set)" class="member-name-link">ruoli</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge in blocco il ruolo degli account indicati, anche revocati.</div>
 </div>
 </div>
@@ -351,6 +358,24 @@ per un operatore.</div>
 <dd><code>accountIds</code> - identificativi degli account da consultare</dd>
 <dt>Returns:</dt>
 <dd>nome del comune per identificativo, senza voci per gli account sconosciuti o senza comune</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="profili(java.util.Set)">
+<h3>profili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="../../api/NomiAccountApi.ProfiloAccount.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.ProfiloAccount</a>&gt;</span>&nbsp;<span class="element-name">profili</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block">Legge in blocco nome, ruolo e comune degli account indicati, anche revocati: quello che serve a un elenco di
+destinatari, con una sola chiamata.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/NomiAccountApi.html#profili(java.util.Set)">profili</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>accountIds</code> - identificativi degli account da consultare</dd>
+<dt>Returns:</dt>
+<dd>profili per identificativo, senza voci per gli account sconosciuti</dd>
 </dl>
 </div>
 </section>

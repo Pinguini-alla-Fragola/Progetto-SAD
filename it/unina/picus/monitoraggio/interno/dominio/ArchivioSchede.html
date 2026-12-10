@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#anniPerAutore(java.util.UUID)" tabindex="0">anniPerAutore(UUID)</a></li>
 <li><a href="#anni()" tabindex="0">anni()</a></li>
 <li><a href="#schedeDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" tabindex="0">schedeDelTrimestre(Trimestre, TipoScheda)</a></li>
+<li><a href="#inElencoDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" tabindex="0">inElencoDelTrimestre(Trimestre, TipoScheda)</a></li>
 <li><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" tabindex="0">totali(Trimestre)</a></li>
 <li><a href="#bloccaTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" tabindex="0">bloccaTrimestre(Trimestre)</a></li>
 <li><a href="#autoriDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" tabindex="0">autoriDelTrimestre(Trimestre, TipoScheda)</a></li>
@@ -141,35 +142,39 @@ schede degli invii già confermati.</div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#delTrimestre(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">delTrimestre</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId,
  <a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#perAutore(java.util.UUID,java.lang.Integer,it.unina.picus.shared.Paginazione)" class="member-name-link">perAutore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
- <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Una pagina delle schede di un account, dal trimestre più recente.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#piuRecente(java.util.UUID)" class="member-name-link">piuRecente</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.monitoraggio.interno.dominio.Scheda)" class="member-name-link">registra</a><wbr>(<a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Registra il primo invio di una scheda.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rettifica(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" class="member-name-link">rettifica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
- <a href="DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Sostituisce i dati di una scheda già bloccata con quelli rettificati.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#schedeDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">schedeDelTrimestre</a><wbr>(<a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SchedaInElenco.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaInElenco</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inElencoDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">inElencoDelTrimestre</a><wbr>(<a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
  <a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">totali</a><wbr>(<a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#perAutore(java.util.UUID,java.lang.Integer,it.unina.picus.shared.Paginazione)" class="member-name-link">perAutore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Una pagina delle schede di un account, dal trimestre più recente.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#piuRecente(java.util.UUID)" class="member-name-link">piuRecente</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.monitoraggio.interno.dominio.Scheda)" class="member-name-link">registra</a><wbr>(<a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Registra il primo invio di una scheda.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rettifica(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" class="member-name-link">rettifica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Sostituisce i dati di una scheda già bloccata con quelli rettificati.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#schedeDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">schedeDelTrimestre</a><wbr>(<a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
+ <a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">totali</a><wbr>(<a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -233,7 +238,7 @@ schede degli invii già confermati.</div>
 <section class="detail" id="rettifica(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)">
 <h3>rettifica</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="VersioneScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneScheda</a></span>&nbsp;<span class="element-name">rettifica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">rettifica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Sostituisce i dati di una scheda già bloccata con quelli rettificati.</div>
@@ -242,8 +247,6 @@ schede degli invii già confermati.</div>
 <dd><code>id</code> - scheda bloccata con <a href="#bloccaPerRettifica(java.util.UUID)"><code>bloccaPerRettifica(UUID)</code></a></dd>
 <dd><code>dati</code> - dati rettificati, già controllati</dd>
 <dd><code>istante</code> - istante della rettifica</dd>
-<dt>Returns:</dt>
-<dd>la nuova versione in vigore</dd>
 </dl>
 </div>
 </section>
@@ -352,6 +355,22 @@ schede degli invii già confermati.</div>
 <dd><code>tipo</code> - tipo di scheda</dd>
 <dt>Returns:</dt>
 <dd>schede del trimestre di quel tipo con i loro dati, in ordine di invio</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inElencoDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)">
+<h3>inElencoDelTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="SchedaInElenco.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaInElenco</a>&gt;</span>&nbsp;<span class="element-name">inElencoDelTrimestre</span><wbr><span class="parameters">(<a href="Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
+ <a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>trimestre</code> - trimestre rendicontato</dd>
+<dd><code>tipo</code> - tipo di scheda</dd>
+<dt>Returns:</dt>
+<dd>schede del trimestre di quel tipo, senza i loro numeri: bastano all'elenco degli invii</dd>
 </dl>
 </div>
 </section>

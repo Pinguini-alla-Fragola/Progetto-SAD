@@ -86,7 +86,7 @@ economici: la invia e la rettifica solo il titolare, la consultano il titolare e
 conteggi di una OPT. L'identità arriva dalla sessione e il titolare dai dati salvati, mai da parametri del client.
 
 <p>Ciò che non è espressamente consentito è negato e un'identità incompleta non ha mai accesso. Un accesso non
-consentito lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link"><code>SecurityException</code></a>, che il livello web traduce in <code>403</code> senza restituire dati.</div>
+consentito passa da <a href="../../../shared/ControlloAccesso.html" title="class in it.unina.picus.shared"><code>ControlloAccesso</code></a>, che il livello web traduce in <code>403</code> senza restituire dati.</div>
 </div>
 </section>
 <section class="summary">
@@ -153,7 +153,7 @@ consentito lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/ja
 <dt>Returns:</dt>
 <dd>il tipo di scheda che l'attore compila</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore è il Banco</dd>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'identità è incompleta o l'attore è il Banco</dd>
 </dl>
 </div>
 </section>
@@ -168,7 +168,7 @@ consentito lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/ja
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non è il Banco</dd>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'identità è incompleta o l'attore non è il Banco</dd>
 </dl>
 </div>
 </section>
@@ -185,7 +185,7 @@ consentito lancia <a href="https://docs.oracle.com/en/java/javase/25/docs/api/ja
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dd><code>autoreId</code> - account titolare della scheda, oppure <code>null</code> se la scheda non esiste</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco né il titolare</dd>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco né il titolare</dd>
 </dl>
 </div>
 </section>
@@ -203,7 +203,7 @@ una scheda che non esiste.</div>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dd><code>autoreId</code> - account titolare della scheda, oppure <code>null</code> se la scheda non esiste</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il titolare</dd>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il titolare</dd>
 </dl>
 </div>
 </section>

@@ -81,11 +81,12 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="AnniMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">AnniMonitoraggioController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Anni che il Banco può scegliere nel monitoraggio: quelli con almeno una scheda ricevuta.</div>
+<div class="block">Periodi che il Banco può scegliere nel monitoraggio: gli anni con almeno una scheda ricevuta e i trimestri ammessi,
+dal primo all'ultimo concluso secondo il server.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="AnniMonitoraggioController.AnniJson.html" title="class in it.unina.picus.monitoraggio.web">AnniMonitoraggioController.AnniJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Anni con schede.</div>
+<div class="block">Anni con schede e trimestri ammessi.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
@@ -100,6 +101,38 @@ una finestra per le schede delle OPT e una per quelle degli operatori.</div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Regole di una finestra di rettifica, per le schede delle OPT o degli operatori.</div>
 </div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="DatiSchedaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Parti della scheda nel contratto JSON, uguali in ingresso e in uscita.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.AnagraficaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AnagraficaJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Nome, cognome e codice fiscale dell'operatore, copiati dall'account all'invio.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Numeri dell'attività del trimestre.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.DestinatariJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.DestinatariJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Destinatari finali per sesso.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.DiCuiJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.DiCuiJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Destinatari finali con caratteristiche particolari.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.EtaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.EtaJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Destinatari finali per fascia d'età.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Dati di nascita e inquadramento dell'operatore.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="DatiSchedaJson.NucleiJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.NucleiJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Nuclei familiari incontrati e accompagnati.</div>
+</div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Finestra di rettifica come la vede chi ha inviato i dati.</div>
@@ -110,7 +143,8 @@ una finestra per le schede delle OPT e una per quelle degli operatori.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ErroriMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Risposte di errore del modulo Monitoraggio.</div>
+<div class="block">Risposte di errore del modulo Monitoraggio: solo le eccezioni del modulo portano al client il proprio messaggio,
+scritto per l'utente.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="OperazioniTracciateMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">OperazioniTracciateMonitoraggio</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
@@ -155,20 +189,24 @@ delle proprie schede, lettura e download in Excel.</div>
 <div class="block">Monitoraggio di un trimestre per il Banco: totali di operatori e OPT, ore e costo per figura professionale, chi ha
 inviato la scheda e chi no, e i download in Excel dei totali e di tutte le schede.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TrimestriController.InvioJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.InvioJson</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TrimestriController.ComplessiveJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.ComplessiveJson</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Ore e costo di tutte le figure professionali, sommati dal server.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TrimestriController.InvioJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.InvioJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Riga dell'elenco degli invii.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TrimestriController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.RiepilogoJson</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TrimestriController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.RiepilogoJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Quadro del trimestre.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Totali e avanzamento di un tipo di scheda.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Ore e costo di una figura professionale.</div>
 </div>
 </div>

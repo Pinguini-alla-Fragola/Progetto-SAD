@@ -2,8 +2,9 @@
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.AvvisoAnnullamento;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.ConteggiAnnullamenti;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.ParolaCercata;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.Pagina;
@@ -14,20 +15,21 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Elenco degli avvisi di annullamento dell'account: conteggi e pagina in due letture, qualunque sia la pagina. Le OPT
- * richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.
+ * Elenco degli avvisi di annullamento dell'account: conteggi e pagina in due letture, qualunque sia la pagina, più una
+ * per i nomi dei comuni della pagina. Le OPT richiedenti si cercano solo nell'elenco del Banco, l'unico che le vede.
  */
 @Service
 @Transactional(readOnly = true)
-class ServizioElencoAnnullamenti implements ElencoAnnullamentiApi {
+class ServizioElencoAnnullamenti implements ElencoAnnullamenti {
     /** Etichette dei destinatari scritte nelle righe: la ricerca libera trova anche queste. */
-<span class="fc" id="L30">    private static final Map&lt;DestinatarioMisura, String&gt; ETICHETTE = Map.of(</span>
+<span class="fc" id="L32">    private static final Map&lt;DestinatarioMisura, String&gt; ETICHETTE = Map.of(</span>
             DestinatarioMisura.PERSONA, &quot;Persona&quot;, DestinatarioMisura.NUCLEO, &quot;Nucleo familiare&quot;);
 
     private final ArchivioAnnullamenti archivio;
@@ -35,32 +37,44 @@ class ServizioElencoAnnullamenti implements ElencoAnnullamentiApi {
     private final NomiAccountApi nomiAccount;
 
     ServizioElencoAnnullamenti(ArchivioAnnullamenti archivio, ConsultazioneCatalogoApi catalogo,
-<span class="fc" id="L38">            NomiAccountApi nomiAccount) {</span>
-<span class="fc" id="L39">        this.archivio = archivio;</span>
-<span class="fc" id="L40">        this.catalogo = catalogo;</span>
-<span class="fc" id="L41">        this.nomiAccount = nomiAccount;</span>
-<span class="fc" id="L42">    }</span>
+<span class="fc" id="L40">            NomiAccountApi nomiAccount) {</span>
+<span class="fc" id="L41">        this.archivio = archivio;</span>
+<span class="fc" id="L42">        this.catalogo = catalogo;</span>
+<span class="fc" id="L43">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L44">    }</span>
 
     @Override
-    public ElencoAnnullamenti elenco(IdentitaAutenticata attore, RicercaAnnullamenti ricerca) {
-<span class="pc bpc" id="L46" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
+    public PaginaAnnullamenti elenco(IdentitaAutenticata attore, RicercaAnnullamenti ricerca) {
+<span class="pc bpc" id="L48" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
                 &quot;Identità verificata obbligatoria&quot;);
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        List&lt;ParolaCercata&gt; parole = parole(ricerca.testo(), attore.ruolo() == RuoloUtente.BANCO);</span>
-<span class="fc" id="L49">        ConteggiAnnullamenti conteggi = archivio.conta(attore.accountId(), parole);</span>
-<span class="fc" id="L50">        long totale = conteggi.di(ricerca.filtro());</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        List&lt;ParolaCercata&gt; parole = parole(ricerca.testo(), attore.ruolo() == RuoloUtente.BANCO);</span>
+<span class="fc" id="L51">        ConteggiAnnullamenti conteggi = archivio.conta(attore.accountId(), parole);</span>
+<span class="fc" id="L52">        long totale = conteggi.di(ricerca.filtro());</span>
         // Una pagina oltre l'ultima resta vuota con il totale: la pagina web torna all'ultima.
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        var elementi = totale &lt;= ricerca.pagina().primo() ? List.&lt;AvvisoAnnullamento&gt;of()</span>
-<span class="fc" id="L53">                : archivio.pagina(attore.accountId(), parole, ricerca.filtro(), ricerca.pagina());</span>
-<span class="fc" id="L54">        return new ElencoAnnullamenti(Pagina.di(elementi, ricerca.pagina(), totale), conteggi);</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        var avvisi = totale &lt;= ricerca.pagina().primo() ? List.&lt;AvvisoAnnullamento&gt;of()</span>
+<span class="fc" id="L55">                : archivio.pagina(attore.accountId(), parole, ricerca.filtro(), ricerca.pagina());</span>
+<span class="fc" id="L56">        return new PaginaAnnullamenti(Pagina.di(righe(avvisi), ricerca.pagina(), totale), conteggi);</span>
+    }
+
+    /** Il nome del comune si legge dal catalogo; se il catalogo non lo risolve la riga mostra il codice. */
+    private List&lt;RigaAnnullamento&gt; righe(List&lt;AvvisoAnnullamento&gt; avvisi) {
+<span class="fc" id="L61">        Set&lt;String&gt; codici = avvisi.stream().map(AvvisoAnnullamento::comuneCodice).filter(Objects::nonNull)</span>
+<span class="fc" id="L62">                .collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        Map&lt;String, String&gt; comuni = codici.isEmpty() ? Map.of() : catalogo.cercaComuni(codici).entrySet().stream()</span>
+<span class="fc" id="L64">                .collect(Collectors.toMap(Map.Entry::getKey, comune -&gt; comune.getValue().nome()));</span>
+<span class="fc" id="L65">        return avvisi.stream().map(avviso -&gt; new RigaAnnullamento(avviso.id(), avviso.richiestaId(),</span>
+<span class="fc" id="L66">                avviso.nomeMisura(), comuni.getOrDefault(avviso.comuneCodice(), avviso.comuneCodice()),</span>
+<span class="fc" id="L67">                avviso.destinatario(), avviso.inviataIl(), avviso.appuntamentoIl(), avviso.registratoIl(),</span>
+<span class="fc" id="L68">                avviso.lettaIl())).toList();</span>
     }
 
     private List&lt;ParolaCercata&gt; parole(String testo, boolean conOpt) {
-<span class="fc" id="L58">        return RicercaTestuale.termini(testo).stream().map(parola -&gt; new ParolaCercata(parola,</span>
-<span class="fc" id="L59">                catalogo.cercaComuniPerNome(parola),</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">                conOpt ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
-<span class="fc" id="L61">                Arrays.stream(DestinatarioMisura.values())</span>
-<span class="fc" id="L62">                        .filter(destinatario -&gt; RicercaTestuale.contieneParola(ETICHETTE.get(destinatario), parola))</span>
-<span class="fc" id="L63">                        .collect(Collectors.toUnmodifiableSet()))).toList();</span>
+<span class="fc" id="L72">        return RicercaTestuale.termini(testo).stream().map(parola -&gt; new ParolaCercata(parola,</span>
+<span class="fc" id="L73">                catalogo.cercaComuniPerNome(parola),</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                conOpt ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
+<span class="fc" id="L75">                Arrays.stream(DestinatarioMisura.values())</span>
+<span class="fc" id="L76">                        .filter(destinatario -&gt; RicercaTestuale.contieneParola(ETICHETTE.get(destinatario), parola))</span>
+<span class="fc" id="L77">                        .collect(Collectors.toUnmodifiableSet()))).toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

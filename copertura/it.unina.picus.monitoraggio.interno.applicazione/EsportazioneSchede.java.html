@@ -10,7 +10,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -20,7 +19,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
@@ -43,23 +44,31 @@ import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 public class EsportazioneSchede {
 
     /** Anche un surrogato spaiato, che nessuna codifica dei nomi delle voci ZIP sa scrivere. */
-<span class="fc" id="L46">    private static final Pattern VIETATI_NEI_NOMI = Pattern.compile(&quot;[\\\\/:*?\&quot;&lt;&gt;|\\p{Cntrl}\\p{Cs}]+&quot;);</span>
+<span class="fc" id="L47">    private static final Pattern VIETATI_NEI_NOMI = Pattern.compile(&quot;[\\\\/:*?\&quot;&lt;&gt;|\\p{Cntrl}\\p{Cs}]+&quot;);</span>
     private static final int LUNGHEZZA_NOME = 80;
     /** Byte UTF-8 di un nome di file su Linux e macOS, estensione compresa. */
     private static final int BYTE_NOME_FILE = 255;
     private static final String XLSX = &quot;.xlsx&quot;;
     /** Data delle voci dell'archivio: fissa, così due archivi con le stesse schede sono identici. */
-<span class="fc" id="L52">    private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);</span>
+<span class="fc" id="L53">    private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);</span>
 
     private final ArchivioSchede archivio;
+    private final ConsultazioneSchede consultazione;
     private final NomiAccountApi nomi;
     private final FileExcelMonitoraggio excel;
+    private final CalendarioMonitoraggio calendario;
+    private final TransactionTemplate solaLettura;
 
-<span class="fc" id="L58">    EsportazioneSchede(ArchivioSchede archivio, NomiAccountApi nomi, FileExcelMonitoraggio excel) {</span>
-<span class="fc" id="L59">        this.archivio = archivio;</span>
-<span class="fc" id="L60">        this.nomi = nomi;</span>
-<span class="fc" id="L61">        this.excel = excel;</span>
-<span class="fc" id="L62">    }</span>
+    EsportazioneSchede(ArchivioSchede archivio, ConsultazioneSchede consultazione, NomiAccountApi nomi,
+<span class="fc" id="L63">            FileExcelMonitoraggio excel, CalendarioMonitoraggio calendario, PlatformTransactionManager transazioni) {</span>
+<span class="fc" id="L64">        this.calendario = calendario;</span>
+<span class="fc" id="L65">        this.solaLettura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L66">        this.solaLettura.setReadOnly(true);</span>
+<span class="fc" id="L67">        this.archivio = archivio;</span>
+<span class="fc" id="L68">        this.consultazione = consultazione;</span>
+<span class="fc" id="L69">        this.nomi = nomi;</span>
+<span class="fc" id="L70">        this.excel = excel;</span>
+<span class="fc" id="L71">    }</span>
 
     /**
      * @param attore identità verificata
@@ -70,76 +79,85 @@ public class EsportazioneSchede {
      */
     @Transactional(readOnly = true)
     public FileScaricabile scheda(IdentitaAutenticata attore, UUID schedaId) {
-<span class="fc" id="L73">        Optional&lt;Scheda&gt; trovata = archivio.cerca(schedaId);</span>
-<span class="fc" id="L74">        RegoleAccessoMonitoraggio.verificaConsultazione(attore,</span>
-<span class="fc" id="L75">                trovata.map(scheda -&gt; scheda.sintesi().autoreId()).orElse(null));</span>
-<span class="pc" id="L76">        Scheda scheda = trovata.orElseThrow(() -&gt; new RisorsaMonitoraggioNonTrovataException(&quot;La scheda non esiste.&quot;));</span>
-<span class="fc" id="L77">        UUID autore = scheda.sintesi().autoreId();</span>
-<span class="fc" id="L78">        Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);</span>
-<span class="fc" id="L79">        String trimestre = periodo(scheda.sintesi().trimestre());</span>
-<span class="fc" id="L80">        return new FileScaricabile(nomeFile(&quot;Scheda &quot; + intestatario(scheda, nominativo) + &quot; &quot; + trimestre, XLSX),</span>
-<span class="fc" id="L81">                FileScaricabile.XLSX, excel(scheda, nominativo));</span>
+<span class="fc" id="L82">        Scheda scheda = consultazione.scheda(attore, schedaId);</span>
+<span class="fc" id="L83">        UUID autore = scheda.sintesi().autoreId();</span>
+<span class="fc" id="L84">        Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);</span>
+<span class="fc" id="L85">        String trimestre = periodo(scheda.sintesi().trimestre());</span>
+<span class="fc" id="L86">        return new FileScaricabile(nomeFile(&quot;Scheda &quot; + intestatario(scheda, nominativo) + &quot; &quot; + trimestre, XLSX),</span>
+<span class="fc" id="L87">                FileScaricabile.XLSX, excel(scheda, nominativo));</span>
     }
 
     /**
      * @param attore identità verificata del Banco
      * @param trimestre trimestre delle schede
-     * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt»
+     * @return tutte le schede del trimestre in un archivio zip, nelle cartelle «operatori» e «opt». Le schede si leggono
+     *     in una transazione; i file Excel e l'archivio si scrivono dopo, senza tenere una connessione al database.
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
-    @Transactional(readOnly = true)
     public FileScaricabile tutte(IdentitaAutenticata attore, Trimestre trimestre) {
-<span class="fc" id="L92">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L93">        List&lt;Scheda&gt; schede = new ArrayList&lt;&gt;(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));</span>
-<span class="fc" id="L94">        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        Map&lt;UUID, Nominativo&gt; nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(</span>
-<span class="fc" id="L96">                schede.stream().map(scheda -&gt; scheda.sintesi().autoreId()).collect(Collectors.toSet()));</span>
-<span class="fc" id="L97">        ByteArrayOutputStream uscita = new ByteArrayOutputStream();</span>
-<span class="fc" id="L98">        try (ZipOutputStream zip = new ZipOutputStream(uscita)) {</span>
-<span class="fc" id="L99">            Set&lt;String&gt; usati = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">            for (Scheda scheda : schede) {</span>
-<span class="fc" id="L101">                Nominativo nominativo = nominativi.get(scheda.sintesi().autoreId());</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">                String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? &quot;operatori/&quot; : &quot;opt/&quot;;</span>
-<span class="fc" id="L103">                aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati), excel(scheda, nominativo));</span>
-<span class="fc" id="L104">            }</span>
-<span class="nc" id="L105">        } catch (IOException ex) {</span>
-<span class="nc" id="L106">            throw new UncheckedIOException(&quot;Archivio delle schede non scritto&quot;, ex);</span>
-<span class="fc" id="L107">        }</span>
-<span class="fc" id="L108">        return new FileScaricabile(nomeFile(&quot;Schede &quot; + periodo(trimestre), &quot;.zip&quot;), FileScaricabile.ZIP,</span>
-<span class="fc" id="L109">                uscita.toByteArray());</span>
+<span class="fc" id="L99">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L100">        calendario.concluso(trimestre);</span>
+<span class="fc" id="L101">        SchedeLette lette = solaLettura.execute(stato -&gt; leggi(trimestre));</span>
+<span class="fc" id="L102">        ByteArrayOutputStream uscita = new ByteArrayOutputStream();</span>
+<span class="fc" id="L103">        try (ZipOutputStream zip = new ZipOutputStream(uscita)) {</span>
+<span class="fc" id="L104">            Set&lt;String&gt; usati = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            for (Scheda scheda : lette.schede()) {</span>
+<span class="fc" id="L106">                Nominativo nominativo = lette.nominativi().get(scheda.sintesi().autoreId());</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? &quot;operatori/&quot; : &quot;opt/&quot;;</span>
+<span class="fc" id="L108">                aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati), excel(scheda, nominativo));</span>
+<span class="fc" id="L109">            }</span>
+<span class="nc" id="L110">        } catch (IOException ex) {</span>
+<span class="nc" id="L111">            throw new UncheckedIOException(&quot;Archivio delle schede non scritto&quot;, ex);</span>
+<span class="fc" id="L112">        }</span>
+<span class="fc" id="L113">        return new FileScaricabile(nomeFile(&quot;Schede &quot; + periodo(trimestre), &quot;.zip&quot;), FileScaricabile.ZIP,</span>
+<span class="fc" id="L114">                uscita.toByteArray());</span>
     }
+
+    private SchedeLette leggi(Trimestre trimestre) {
+<span class="fc" id="L118">        List&lt;Scheda&gt; schede = new ArrayList&lt;&gt;(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));</span>
+<span class="fc" id="L119">        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        Map&lt;UUID, Nominativo&gt; nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(</span>
+<span class="fc" id="L121">                schede.stream().map(scheda -&gt; scheda.sintesi().autoreId()).collect(Collectors.toSet()));</span>
+<span class="fc" id="L122">        return new SchedeLette(schede, nominativi);</span>
+    }
+
+    /** Le schede di un trimestre con i nomi dei loro autori, lette insieme. */
+<span class="fc" id="L126">    private record SchedeLette(List&lt;Scheda&gt; schede, Map&lt;UUID, Nominativo&gt; nominativi) {}</span>
 
     /**
      * @param attore identità verificata del Banco
      * @param trimestre trimestre dei totali
      * @return i totali del trimestre in Excel
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public FileScaricabile totali(IdentitaAutenticata attore, Trimestre trimestre) {
-<span class="fc" id="L120">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L121">        return new FileScaricabile(nomeFile(&quot;Totali &quot; + periodo(trimestre), XLSX), FileScaricabile.XLSX,</span>
-<span class="fc" id="L122">                excel.totali(trimestre, archivio.totali(trimestre)));</span>
+<span class="fc" id="L137">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L138">        calendario.concluso(trimestre);</span>
+<span class="fc" id="L139">        return new FileScaricabile(nomeFile(&quot;Totali &quot; + periodo(trimestre), XLSX), FileScaricabile.XLSX,</span>
+<span class="fc" id="L140">                excel.totali(trimestre, archivio.totali(trimestre)));</span>
     }
 
     private byte[] excel(Scheda scheda, Nominativo nominativo) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (scheda.sintesi().tipo() == TipoScheda.OPERATORE) {</span>
-<span class="fc" id="L127">            return excel.schedaOperatore(scheda);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (scheda.sintesi().tipo() == TipoScheda.OPERATORE) {</span>
+<span class="fc" id="L145">            return excel.schedaOperatore(scheda);</span>
         }
-<span class="pc bpc" id="L129" title="1 of 2 branches missed.">        return nominativo == null ? excel.schedaOpt(scheda, null, null)</span>
-<span class="fc" id="L130">                : excel.schedaOpt(scheda, nominativo.nome(), nominativo.riferimento());</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        return nominativo == null ? excel.schedaOpt(scheda, null, null)</span>
+<span class="fc" id="L148">                : excel.schedaOpt(scheda, nominativo.nome(), nominativo.riferimento());</span>
     }
 
     private static String intestatario(Scheda scheda, Nominativo nominativo) {
-<span class="fc" id="L134">        Anagrafica anagrafica = scheda.anagrafica();</span>
-<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (anagrafica != null) {</span>
-<span class="fc" id="L136">            return (anagrafica.nome() + &quot; &quot; + anagrafica.cognome()).strip();</span>
+<span class="fc" id="L152">        Anagrafica anagrafica = scheda.anagrafica();</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (anagrafica != null) {</span>
+<span class="fc" id="L154">            return (anagrafica.nome() + &quot; &quot; + anagrafica.cognome()).strip();</span>
         }
-<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        return nominativo == null ? &quot;OPT&quot; : nominativo.nome();</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        return nominativo == null ? &quot;OPT&quot; : nominativo.nome();</span>
     }
 
     private static String periodo(Trimestre trimestre) {
-<span class="fc" id="L142">        return trimestre.anno() + &quot; T&quot; + trimestre.numero();</span>
+<span class="fc" id="L160">        return trimestre.anno() + &quot; T&quot; + trimestre.numero();</span>
     }
 
     /**
@@ -152,46 +170,46 @@ public class EsportazioneSchede {
      * @return il nome del file, finale compreso
      */
     static String nomeFile(String testo, String finale) {
-<span class="fc" id="L155">        String pulito = VIETATI_NEI_NOMI.matcher(testo).replaceAll(&quot; &quot;).replaceAll(&quot;\\s+&quot;, &quot; &quot;).strip();</span>
-<span class="fc" id="L156">        String tagliato = tronca(pulito, BYTE_NOME_FILE - finale.getBytes(StandardCharsets.UTF_8).length);</span>
-<span class="pc bpc" id="L157" title="3 of 6 branches missed.">        return (tagliato.isEmpty() || tagliato.chars().allMatch(c -&gt; c == '.') ? &quot;Scheda&quot; : tagliato) + finale;</span>
+<span class="fc" id="L173">        String pulito = VIETATI_NEI_NOMI.matcher(testo).replaceAll(&quot; &quot;).replaceAll(&quot;\\s+&quot;, &quot; &quot;).strip();</span>
+<span class="fc" id="L174">        String tagliato = tronca(pulito, BYTE_NOME_FILE - finale.getBytes(StandardCharsets.UTF_8).length);</span>
+<span class="pc bpc" id="L175" title="3 of 6 branches missed.">        return (tagliato.isEmpty() || tagliato.chars().allMatch(c -&gt; c == '.') ? &quot;Scheda&quot; : tagliato) + finale;</span>
     }
 
     /** Taglia sul confine di un carattere Unicode, al primo dei due limiti raggiunto. */
     private static String tronca(String testo, int byteDisponibili) {
-<span class="fc" id="L162">        int fine = 0;</span>
-<span class="fc bfc" id="L163" title="All 4 branches covered.">        for (int caratteri = 0; fine &lt; testo.length() &amp;&amp; caratteri &lt; LUNGHEZZA_NOME; caratteri++) {</span>
-<span class="fc" id="L164">            int dopo = testo.offsetByCodePoints(fine, 1);</span>
-<span class="fc bfc" id="L165" title="All 2 branches covered.">            if (testo.substring(0, dopo).getBytes(StandardCharsets.UTF_8).length &gt; byteDisponibili) {</span>
-<span class="fc" id="L166">                break;</span>
+<span class="fc" id="L180">        int fine = 0;</span>
+<span class="fc bfc" id="L181" title="All 4 branches covered.">        for (int caratteri = 0; fine &lt; testo.length() &amp;&amp; caratteri &lt; LUNGHEZZA_NOME; caratteri++) {</span>
+<span class="fc" id="L182">            int dopo = testo.offsetByCodePoints(fine, 1);</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">            if (testo.substring(0, dopo).getBytes(StandardCharsets.UTF_8).length &gt; byteDisponibili) {</span>
+<span class="fc" id="L184">                break;</span>
             }
-<span class="fc" id="L168">            fine = dopo;</span>
+<span class="fc" id="L186">            fine = dopo;</span>
         }
-<span class="fc" id="L170">        return testo.substring(0, fine).strip();</span>
+<span class="fc" id="L188">        return testo.substring(0, fine).strip();</span>
     }
 
     /** Due schede con lo stesso nome, per esempio di due omonimi, restano due file distinti. */
     static String unico(String cartella, String testo, Set&lt;String&gt; usati) {
-<span class="fc" id="L175">        String candidato = cartella + nomeFile(testo, XLSX);</span>
-<span class="fc bfc" id="L176" title="All 2 branches covered.">        for (int copia = 2; !usati.add(candidato.toLowerCase(Locale.ROOT)); copia++) {</span>
-<span class="fc" id="L177">            candidato = cartella + nomeFile(testo, &quot; (&quot; + copia + &quot;)&quot; + XLSX);</span>
+<span class="fc" id="L193">        String candidato = cartella + nomeFile(testo, XLSX);</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        for (int copia = 2; !usati.add(candidato.toLowerCase(Locale.ROOT)); copia++) {</span>
+<span class="fc" id="L195">            candidato = cartella + nomeFile(testo, &quot; (&quot; + copia + &quot;)&quot; + XLSX);</span>
         }
-<span class="fc" id="L179">        return candidato;</span>
+<span class="fc" id="L197">        return candidato;</span>
     }
 
     /** I file Excel sono già compressi: nell'archivio vanno così come sono. */
     private static void aggiungi(ZipOutputStream zip, String nome, byte[] contenuto) throws IOException {
-<span class="fc" id="L184">        ZipEntry voce = new ZipEntry(nome);</span>
-<span class="fc" id="L185">        CRC32 controllo = new CRC32();</span>
-<span class="fc" id="L186">        controllo.update(contenuto);</span>
-<span class="fc" id="L187">        voce.setMethod(ZipEntry.STORED);</span>
-<span class="fc" id="L188">        voce.setSize(contenuto.length);</span>
-<span class="fc" id="L189">        voce.setCompressedSize(contenuto.length);</span>
-<span class="fc" id="L190">        voce.setCrc(controllo.getValue());</span>
-<span class="fc" id="L191">        voce.setTimeLocal(DATA_VOCI);</span>
-<span class="fc" id="L192">        zip.putNextEntry(voce);</span>
-<span class="fc" id="L193">        zip.write(contenuto);</span>
-<span class="fc" id="L194">        zip.closeEntry();</span>
-<span class="fc" id="L195">    }</span>
+<span class="fc" id="L202">        ZipEntry voce = new ZipEntry(nome);</span>
+<span class="fc" id="L203">        CRC32 controllo = new CRC32();</span>
+<span class="fc" id="L204">        controllo.update(contenuto);</span>
+<span class="fc" id="L205">        voce.setMethod(ZipEntry.STORED);</span>
+<span class="fc" id="L206">        voce.setSize(contenuto.length);</span>
+<span class="fc" id="L207">        voce.setCompressedSize(contenuto.length);</span>
+<span class="fc" id="L208">        voce.setCrc(controllo.getValue());</span>
+<span class="fc" id="L209">        voce.setTimeLocal(DATA_VOCI);</span>
+<span class="fc" id="L210">        zip.putNextEntry(voce);</span>
+<span class="fc" id="L211">        zip.write(contenuto);</span>
+<span class="fc" id="L212">        zip.closeEntry();</span>
+<span class="fc" id="L213">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

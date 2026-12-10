@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#verificaLetturaOfferta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaLetturaOfferta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#verificaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaOpt(IdentitaAutenticata)</a></li>
+<li><a href="#verificaProfiloOpt(boolean)" tabindex="0">verificaProfiloOpt(boolean)</a></li>
 <li><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaBanco(IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -116,6 +117,11 @@ server e delegano il diniego a <a href="../../../shared/ControlloAccesso.html" t
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Verifica che l'attore sia una OPT, l'unico ruolo che dichiara o ritira la propria offerta.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaProfiloOpt(boolean)" class="member-name-link">verificaProfiloOpt</a><wbr>(boolean&nbsp;abilitato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Verifica che la OPT abbia un profilo attivo abilitato a dichiarare l'offerta.</div>
+</div>
 </div>
 </div>
 </div>
@@ -163,6 +169,21 @@ server e delegano il diniego a <a href="../../../shared/ControlloAccesso.html" t
 <dd>identificativo della OPT</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è una OPT</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaProfiloOpt(boolean)">
+<h3>verificaProfiloOpt</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaProfiloOpt</span><wbr><span class="parameters">(boolean&nbsp;abilitato)</span></div>
+<div class="block">Verifica che la OPT abbia un profilo attivo abilitato a dichiarare l'offerta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>abilitato</code> - esito della lettura bloccante del profilo OPT</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se il profilo manca o non è di una OPT</dd>
 </dl>
 </div>
 </section>

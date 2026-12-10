@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#conta(java.util.UUID,java.util.List)" tabindex="0">conta(UUID, List)</a></li>
-<li><a href="#pagina(java.util.UUID,java.util.List,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.FiltroAnnullamenti,it.unina.picus.shared.Paginazione)" tabindex="0">pagina(UUID, List, ElencoAnnullamentiApi.FiltroAnnullamenti, Paginazione)</a></li>
+<li><a href="#pagina(java.util.UUID,java.util.List,it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.FiltroAnnullamenti,it.unina.picus.shared.Paginazione)" tabindex="0">pagina(UUID, List, ArchivioAnnullamenti.FiltroAnnullamenti, Paginazione)</a></li>
 </ol>
 </li>
 </ol>
@@ -75,7 +75,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Known Implementing Classes:</dt>
-<dd><code><a href="../persistenza/ArchivioAnnullamentiJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioAnnullamentiJpa</a></code></dd>
+<dd><code><a href="../persistenza/ArchivioAvvisiOperativiJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioAvvisiOperativiJpa</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -96,8 +96,23 @@ deve comparire nella misura, nel comune, nella OPT richiedente o nel destinatari
 <div class="table-header col-second">Interface</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ArchivioAnnullamenti.ParolaCercata.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a></code></div>
+<div class="col-second even-row-color"><code><a href="ArchivioAnnullamenti.AvvisoAnnullamento.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.AvvisoAnnullamento</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Riga dell'elenco, con i riferimenti conservati nell'avviso.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ArchivioAnnullamenti.ConteggiAnnullamenti.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ConteggiAnnullamenti</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Quanti avvisi trova la ricerca, in tutto e per voce del filtro.</div>
+</div>
+<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ArchivioAnnullamenti.FiltroAnnullamenti.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.FiltroAnnullamenti</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Voci del filtro dell'elenco.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ArchivioAnnullamenti.ParolaCercata.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Una parola cercata e ciò che la contiene fuori dall'avviso: i comuni e le OPT si cercano per nome nei loro moduli.</div>
 </div>
 </div>
@@ -114,16 +129,16 @@ deve comparire nella misura, nel comune, nella OPT richiedente o nel destinatari
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../api/ElencoAnnullamentiApi.ConteggiAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.ConteggiAnnullamenti</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ArchivioAnnullamenti.ConteggiAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ConteggiAnnullamenti</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#conta(java.util.UUID,java.util.List)" class="member-name-link">conta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioAnnullamenti.ParolaCercata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a>&gt;&nbsp;parole)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Conta gli avvisi che rispettano le parole cercate, in tutto e per voce del filtro.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ElencoAnnullamentiApi.AvvisoAnnullamento.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.AvvisoAnnullamento</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#pagina(java.util.UUID,java.util.List,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.FiltroAnnullamenti,it.unina.picus.shared.Paginazione)" class="member-name-link">pagina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ArchivioAnnullamenti.AvvisoAnnullamento.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.AvvisoAnnullamento</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#pagina(java.util.UUID,java.util.List,it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.FiltroAnnullamenti,it.unina.picus.shared.Paginazione)" class="member-name-link">pagina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioAnnullamenti.ParolaCercata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a>&gt;&nbsp;parole,
- <a href="../../api/ElencoAnnullamentiApi.FiltroAnnullamenti.html" title="enum class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.FiltroAnnullamenti</a>&nbsp;filtro,
+ <a href="ArchivioAnnullamenti.FiltroAnnullamenti.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.FiltroAnnullamenti</a>&nbsp;filtro,
  <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge una pagina degli avvisi, dal più recente, con l'identificativo come spareggio.</div>
@@ -146,7 +161,7 @@ deve comparire nella misura, nel comune, nella OPT richiedente o nel destinatari
 <section class="detail" id="conta(java.util.UUID,java.util.List)">
 <h3>conta</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../api/ElencoAnnullamentiApi.ConteggiAnnullamenti.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.ConteggiAnnullamenti</a></span>&nbsp;<span class="element-name">conta</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+<div class="member-signature"><span class="return-type"><a href="ArchivioAnnullamenti.ConteggiAnnullamenti.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ConteggiAnnullamenti</a></span>&nbsp;<span class="element-name">conta</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioAnnullamenti.ParolaCercata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a>&gt;&nbsp;parole)</span></div>
 <div class="block">Conta gli avvisi che rispettano le parole cercate, in tutto e per voce del filtro.</div>
 <dl class="notes">
@@ -160,12 +175,12 @@ deve comparire nella misura, nel comune, nella OPT richiedente o nel destinatari
 </section>
 </li>
 <li>
-<section class="detail" id="pagina(java.util.UUID,java.util.List,it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.FiltroAnnullamenti,it.unina.picus.shared.Paginazione)">
+<section class="detail" id="pagina(java.util.UUID,java.util.List,it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.FiltroAnnullamenti,it.unina.picus.shared.Paginazione)">
 <h3>pagina</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/ElencoAnnullamentiApi.AvvisoAnnullamento.html" title="class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.AvvisoAnnullamento</a>&gt;</span>&nbsp;<span class="element-name">pagina</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioAnnullamenti.AvvisoAnnullamento.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.AvvisoAnnullamento</a>&gt;</span>&nbsp;<span class="element-name">pagina</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ArchivioAnnullamenti.ParolaCercata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a>&gt;&nbsp;parole,
- <a href="../../api/ElencoAnnullamentiApi.FiltroAnnullamenti.html" title="enum class in it.unina.picus.comunicazioni.api">ElencoAnnullamentiApi.FiltroAnnullamenti</a>&nbsp;filtro,
+ <a href="ArchivioAnnullamenti.FiltroAnnullamenti.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.FiltroAnnullamenti</a>&nbsp;filtro,
  <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</span></div>
 <div class="block">Legge una pagina degli avvisi, dal più recente, con l'identificativo come spareggio.</div>
 <dl class="notes">

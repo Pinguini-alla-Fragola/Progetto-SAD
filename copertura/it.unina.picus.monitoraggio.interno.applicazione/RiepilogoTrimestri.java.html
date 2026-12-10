@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanzamento;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.shared.Pagina;
@@ -47,30 +47,35 @@ public class RiepilogoTrimestri {
     private final ArchivioSchede archivio;
     private final UtenzeApi utenze;
     private final NomiAccountApi nomi;
+    private final CalendarioMonitoraggio calendario;
 
-<span class="fc" id="L51">    RiepilogoTrimestri(ArchivioSchede archivio, UtenzeApi utenze, NomiAccountApi nomi) {</span>
-<span class="fc" id="L52">        this.archivio = archivio;</span>
-<span class="fc" id="L53">        this.utenze = utenze;</span>
-<span class="fc" id="L54">        this.nomi = nomi;</span>
-<span class="fc" id="L55">    }</span>
+    RiepilogoTrimestri(ArchivioSchede archivio, UtenzeApi utenze, NomiAccountApi nomi,
+<span class="fc" id="L53">            CalendarioMonitoraggio calendario) {</span>
+<span class="fc" id="L54">        this.archivio = archivio;</span>
+<span class="fc" id="L55">        this.utenze = utenze;</span>
+<span class="fc" id="L56">        this.nomi = nomi;</span>
+<span class="fc" id="L57">        this.calendario = calendario;</span>
+<span class="fc" id="L58">    }</span>
 
     /**
      * @param attore identità verificata del Banco
      * @param trimestre trimestre da riepilogare
      * @return totali e avanzamento del trimestre
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public RiepilogoTrimestre riepilogo(IdentitaAutenticata attore, Trimestre trimestre) {
-<span class="fc" id="L65">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L66">        Map&lt;TipoScheda, Avanzamento&gt; avanzamento = new EnumMap&lt;&gt;(TipoScheda.class);</span>
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        for (TipoScheda tipo : TipoScheda.values()) {</span>
-<span class="fc" id="L68">            Set&lt;UUID&gt; autori = archivio.autoriDelTrimestre(trimestre, tipo);</span>
-<span class="fc" id="L69">            Set&lt;UUID&gt; attesi = attivi(tipo);</span>
-<span class="fc" id="L70">            attesi.addAll(autori);</span>
-<span class="fc" id="L71">            avanzamento.put(tipo, new Avanzamento(autori.size(), attesi.size()));</span>
+<span class="fc" id="L69">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L70">        calendario.concluso(trimestre);</span>
+<span class="fc" id="L71">        Map&lt;TipoScheda, Avanzamento&gt; avanzamento = new EnumMap&lt;&gt;(TipoScheda.class);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (TipoScheda tipo : TipoScheda.values()) {</span>
+<span class="fc" id="L73">            Set&lt;UUID&gt; autori = archivio.autoriDelTrimestre(trimestre, tipo);</span>
+<span class="fc" id="L74">            Set&lt;UUID&gt; attesi = attivi(tipo);</span>
+<span class="fc" id="L75">            attesi.addAll(autori);</span>
+<span class="fc" id="L76">            avanzamento.put(tipo, new Avanzamento(autori.size(), attesi.size()));</span>
         }
-<span class="fc" id="L73">        return new RiepilogoTrimestre(trimestre, archivio.totali(trimestre), avanzamento);</span>
+<span class="fc" id="L78">        return new RiepilogoTrimestre(trimestre, archivio.totali(trimestre), avanzamento);</span>
     }
 
     /**
@@ -82,53 +87,55 @@ public class RiepilogoTrimestri {
      * @param pagina pagina richiesta
      * @return una pagina degli account attesi, prima chi manca
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public Pagina&lt;Invio&gt; invii(IdentitaAutenticata attore, Trimestre trimestre, TipoScheda tipo, FiltroInvii filtro,
             String testo, Paginazione pagina) {
-<span class="fc" id="L89">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L90">        Map&lt;UUID, Scheda&gt; schede = archivio.schedeDelTrimestre(trimestre, tipo).stream()</span>
-<span class="fc" id="L91">                .collect(Collectors.toMap(scheda -&gt; scheda.sintesi().autoreId(), Function.identity()));</span>
-<span class="fc" id="L92">        Set&lt;UUID&gt; attesi = attivi(tipo);</span>
-<span class="fc" id="L93">        attesi.addAll(schede.keySet());</span>
-<span class="fc" id="L94">        Map&lt;UUID, Nominativo&gt; nominativi = nomi.nominativi(attesi);</span>
-<span class="fc" id="L95">        List&lt;String&gt; termini = RicercaTestuale.termini(testo);</span>
-<span class="fc" id="L96">        List&lt;Invio&gt; righe = attesi.stream()</span>
-<span class="fc" id="L97">                .map(id -&gt; invio(id, nominativi.get(id), schede.get(id)))</span>
-<span class="fc" id="L98">                .filter(filtro::ammette)</span>
-<span class="fc" id="L99">                .filter(invio -&gt; termini.stream().allMatch(termine -&gt; trovato(invio, termine)))</span>
-<span class="fc" id="L100">                .sorted(ORDINE)</span>
-<span class="fc" id="L101">                .toList();</span>
-<span class="fc" id="L102">        int primo = Math.min(pagina.primo(), righe.size());</span>
-<span class="fc" id="L103">        return Pagina.di(righe.subList(primo, Math.min(primo + pagina.dimensione(), righe.size())), pagina,</span>
-<span class="fc" id="L104">                righe.size());</span>
+<span class="fc" id="L95">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L96">        calendario.concluso(trimestre);</span>
+<span class="fc" id="L97">        Map&lt;UUID, SchedaInElenco&gt; schede = archivio.inElencoDelTrimestre(trimestre, tipo).stream()</span>
+<span class="fc" id="L98">                .collect(Collectors.toMap(scheda -&gt; scheda.sintesi().autoreId(), Function.identity()));</span>
+<span class="fc" id="L99">        Set&lt;UUID&gt; attesi = attivi(tipo);</span>
+<span class="fc" id="L100">        attesi.addAll(schede.keySet());</span>
+<span class="fc" id="L101">        Map&lt;UUID, Nominativo&gt; nominativi = nomi.nominativi(attesi);</span>
+<span class="fc" id="L102">        List&lt;String&gt; termini = RicercaTestuale.termini(testo);</span>
+<span class="fc" id="L103">        List&lt;Invio&gt; righe = attesi.stream()</span>
+<span class="fc" id="L104">                .map(id -&gt; invio(id, nominativi.get(id), schede.get(id)))</span>
+<span class="fc" id="L105">                .filter(filtro::ammette)</span>
+<span class="fc" id="L106">                .filter(invio -&gt; termini.stream().allMatch(termine -&gt; trovato(invio, termine)))</span>
+<span class="fc" id="L107">                .sorted(ORDINE)</span>
+<span class="fc" id="L108">                .toList();</span>
+<span class="fc" id="L109">        int primo = Math.min(pagina.primo(), righe.size());</span>
+<span class="fc" id="L110">        return Pagina.di(righe.subList(primo, Math.min(primo + pagina.dimensione(), righe.size())), pagina,</span>
+<span class="fc" id="L111">                righe.size());</span>
     }
 
     /**
      * @param attore identità verificata del Banco
-     * @return gli anni con almeno una scheda, dal più recente, per scegliere il trimestre da consultare
+     * @return gli anni con almeno una scheda, dal più recente, e i trimestri che si possono scegliere
      * @throws SecurityException se l'attore non è il Banco
      */
     @Transactional(readOnly = true)
-    public List&lt;Integer&gt; anni(IdentitaAutenticata attore) {
-<span class="fc" id="L114">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L115">        return archivio.anni();</span>
+    public PeriodiMonitoraggio periodi(IdentitaAutenticata attore) {
+<span class="fc" id="L121">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L122">        return new PeriodiMonitoraggio(archivio.anni(), Trimestre.primo(), calendario.ultimoConcluso());</span>
     }
 
     private Set&lt;UUID&gt; attivi(TipoScheda tipo) {
-<span class="fc" id="L119">        return utenze.elencoAccountAttivi(tipo.ruolo()).stream()</span>
-<span class="fc" id="L120">                .map(AccountSintetico::id)</span>
-<span class="fc" id="L121">                .collect(Collectors.toCollection(HashSet::new));</span>
+<span class="fc" id="L126">        return utenze.elencoAccountAttivi(tipo.ruolo()).stream()</span>
+<span class="fc" id="L127">                .map(AccountSintetico::id)</span>
+<span class="fc" id="L128">                .collect(Collectors.toCollection(HashSet::new));</span>
     }
 
-    private static Invio invio(UUID accountId, Nominativo nominativo, Scheda scheda) {
-<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        return nominativo == null ? Invio.di(accountId, SENZA_NOME, null, false, scheda)</span>
-<span class="fc" id="L126">                : Invio.di(accountId, nominativo.nome(), nominativo.riferimento(), nominativo.omonimo(), scheda);</span>
+    private static Invio invio(UUID accountId, Nominativo nominativo, SchedaInElenco scheda) {
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">        return nominativo == null ? Invio.di(accountId, SENZA_NOME, null, false, scheda)</span>
+<span class="fc" id="L133">                : Invio.di(accountId, nominativo.nome(), nominativo.riferimento(), nominativo.omonimo(), scheda);</span>
     }
 
     private static boolean trovato(Invio invio, String termine) {
-<span class="fc bfc" id="L130" title="All 2 branches covered.">        return RicercaTestuale.contieneParola(invio.nome(), termine)</span>
-<span class="pc bpc" id="L131" title="2 of 4 branches missed.">                || (invio.riferimento() != null &amp;&amp; RicercaTestuale.contieneParola(invio.riferimento(), termine));</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        return RicercaTestuale.contieneParola(invio.nome(), termine)</span>
+<span class="pc bpc" id="L138" title="2 of 4 branches missed.">                || (invio.riferimento() != null &amp;&amp; RicercaTestuale.contieneParola(invio.riferimento(), termine));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
