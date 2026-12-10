@@ -81,6 +81,17 @@ for (const [frammento, sezioni, pagine] of [
     });
 }
 
+test('il frammento testata precarica le entry del menu dell’account e del centro notifiche con i loro import', () => {
+    const entry = ['avvio-menu-account.js', 'avvio-centro-notifiche.js'];
+    const attesi = new Set([...entry, ...entry.flatMap(grafoStatico)]);
+    assert.deepEqual(precaricati('testata'), [...attesi].sort());
+    for (const pagina of ['banco/dashboard.html', 'opt/dashboard.html', 'operatore/dashboard.html', 'richieste/dettaglio.html',
+        'richieste/dettaglio-titolare.html', 'comunicazioni/dettaglio.html']) {
+        const html = readFileSync(new URL(pagina, TEMPLATE), 'utf8');
+        assert.match(html, /<th:block th:replace="~\{fragments\/precarica :: testata\}"><\/th:block>/, pagina);
+    }
+});
+
 test('ogni dashboard scarica solo le sezioni del suo ruolo', () => {
     const comuni = grafoStatico('area.js');
     const banco = grafoStatico('dashboard-banco.js');
