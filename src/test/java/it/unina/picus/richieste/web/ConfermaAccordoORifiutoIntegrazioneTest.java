@@ -52,6 +52,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpHeaders;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -396,6 +399,29 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.stato").value("RIFIUTATA"));
 
         assertRifiutataPerLaTitolare(richiestaId);
+    }
+
+    @Test
+    @DisplayName("STATE-105 - con If-Match superato rifiuto e conferma rispondono 409 e la pratica non cambia")
+    void statoVistoSuperato() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+        HttpHeaders ricerca = new HttpHeaders();
+        ricerca.setIfMatch("\"PRESA_IN_CARICO\"");
+
+        come(banco).post("/api/richieste/{id}/rifiuta", null, ricerca, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE))
+                .andExpect(jsonPath("$.messaggio").value(VersioneVista.PRATICA_CAMBIATA));
+        come(banco).post("/api/richieste/{id}/conferma", json(inPresenza()), ricerca, richiestaId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE));
+        assertEquals("IN_PROGRAMMAZIONE", rigaDellaRichiesta(richiestaId).get("stato"));
+
+        HttpHeaders programmazione = new HttpHeaders();
+        programmazione.setIfMatch("\"IN_PROGRAMMAZIONE\"");
+        come(banco).post("/api/richieste/{id}/rifiuta", null, programmazione, richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("RIFIUTATA"));
     }
 
     @Test

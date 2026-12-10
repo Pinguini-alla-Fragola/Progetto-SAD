@@ -347,6 +347,24 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
                 "la ricerca resta chiusa");
     }
 
+    // ------------------------------------------------------------------ STATE-105
+
+    @Test
+    @DisplayName("STATE-105 · con uno stato visto superato non annulla; ripetere dopo l'annullamento resta idempotente")
+    void statoVistoSuperato() {
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
+        Account titolare = scenario.optRichiedente();
+        UUID id = scenario.richiestaCreata(titolare);
+
+        assertThrows(IllegalStateException.class, () -> richieste.annullaRichiesta(titolare.identita(), id, null,
+                StatoRichiesta.PRESA_IN_CARICO));
+        assertEquals(StatoRichiesta.CREATA, scenario.istantanea(id).richiesta().stato());
+
+        richieste.annullaRichiesta(titolare.identita(), id, null, StatoRichiesta.CREATA);
+        RichiestaSintesi ripetuta = richieste.annullaRichiesta(titolare.identita(), id, null, StatoRichiesta.CREATA);
+        assertEquals(StatoRichiesta.ANNULLATA, ripetuta.stato());
+    }
+
     // ------------------------------------------------------------------ supporto
 
     /** Stato Annullata con titolare, erogatore, dati della richiesta e accordo invariati. */
