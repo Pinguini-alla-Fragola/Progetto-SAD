@@ -110,6 +110,9 @@ jobs:
           python3 scripts/suddividi_test_java.py dividi --parti "$PARTI" --tempi tempi-test-java.json \
             --uscita "$RUNNER_TEMP/suddivisione" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Gli artefatti che passano da un job all'altro (suddivisione, report, copertura e classi delle parti) restano
+      # 30 giorni, quanto GitHub permette di rilanciare una run: «Re-run failed jobs» riusa i job verdi e deve
+      # ritrovare i loro artefatti anche giorni dopo.
       - name: Conserva la suddivisione
         if: steps.project.outputs.present == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -117,7 +120,7 @@ jobs:
           name: suddivisione-test-java
           path: ${{ runner.temp }}/suddivisione/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   test:
     name: Test Java (parte ${{ matrix.parte }})
@@ -174,7 +177,7 @@ jobs:
           name: report-test-java-${{ matrix.parte }}
           path: target/surefire-reports/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 30
 
       - name: Conserva la copertura della parte
         if: steps.maven.outcome == 'success' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
@@ -183,7 +186,7 @@ jobs:
           name: jacoco-test-java-${{ matrix.parte }}
           path: target/jacoco.exec
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
       # Le classi compilate sono le stesse in ogni parte: per report di copertura e Sonar basta la prima.
       - name: Conserva le classi compilate
@@ -195,7 +198,7 @@ jobs:
             target/classes/**/*.class
             target/test-classes/**/*.class
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
       - name: Riepiloga i test Java falliti
         if: failure() && steps.maven.outcome == 'failure'
