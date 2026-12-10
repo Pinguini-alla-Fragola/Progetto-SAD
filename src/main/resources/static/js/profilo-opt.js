@@ -37,6 +37,11 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     let scelta = null;
     let attesa = null;
     let ricerca = 0;
+    /**
+     * Pressione iniziata su un indirizzo e non ancora diventata un click. Su iPhone il tocco toglie il focus al campo
+     * prima del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
+     */
+    let sceltaInCorso = false;
 
     /** La ricerca in attesa o in corso non mostra più nulla. */
     const interrompi = () => {
@@ -46,6 +51,7 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     };
 
     const chiudi = () => {
+        sceltaInCorso = false;
         interrompi();
         opzioni = [];
         elenco.replaceChildren();
@@ -94,8 +100,11 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
             nodo.setAttribute('role', 'option');
             nodo.setAttribute('aria-selected', 'false');
             nodo.append(el('strong', suggerimento.indirizzo), el('span', suggerimento.dettaglio));
-            // Il clic non toglie il focus al campo: l'elenco resta aperto fino alla scelta.
-            nodo.addEventListener('pointerdown', evento => evento.preventDefault());
+            // Sul computer annullare pointerdown tiene il focus nel campo; su iPhone il campo lo perde comunque.
+            nodo.addEventListener('pointerdown', evento => {
+                sceltaInCorso = true;
+                evento.preventDefault();
+            });
             nodo.addEventListener('click', () => scegli(i));
             return { nodo, suggerimento };
         });
@@ -131,6 +140,7 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     });
 
     campo.addEventListener('keydown', evento => {
+        sceltaInCorso = false;
         if (evento.key === 'Escape') {
             // Anche a elenco chiuso: la ricerca in attesa o in corso non lo riapre.
             if (!riquadro.hidden) evento.preventDefault();
@@ -149,7 +159,11 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
         }
     });
 
-    campo.addEventListener('blur', chiudi);
+    // Il click sull'indirizzo toccato arriva dopo e lo sceglie.
+    campo.addEventListener('blur', () => { if (!sceltaInCorso) chiudi(); });
+    // Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta.
+    elenco.addEventListener('pointercancel', () => { sceltaInCorso = false; });
+    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') sceltaInCorso = false; });
 
     return {
         scelta: () => scelta,
