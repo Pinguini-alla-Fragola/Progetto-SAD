@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.yubico.webauthn.RelyingParty;
@@ -63,9 +64,9 @@ class ServiziPasskeyTest {
     private final ApplicationEventPublisher eventi = mock(ApplicationEventPublisher.class);
     private final Clock clock = Clock.fixed(ORA, ZoneOffset.UTC);
     private final CerimonieWebAuthn cerimonie = new CerimonieWebAuthn(rp, clock, Duration.ofMinutes(5));
-    private final RegolePasskey regole = new RegolePasskey(accounts, passkey, clock);
+    private final RegolePasskey regole = new RegolePasskey(accounts, passkey, handles, clock);
     private final ServizioGestionePasskey servizio = new ServizioGestionePasskey(cerimonie, regole, accounts,
-            passkey, handles, encoder, eventi, clock, 2);
+            passkey, handles, encoder, eventi, clock, mock(PlatformTransactionManager.class), 2);
     private final ServizioAccessoPasskey accesso = new ServizioAccessoPasskey(cerimonie, regole, accounts, passkey);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.OPT);
 

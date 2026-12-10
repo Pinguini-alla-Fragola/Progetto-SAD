@@ -74,7 +74,7 @@ class ConfermaPasskeyTest {
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final Clock clock = Clock.fixed(ORA, ZoneOffset.UTC);
     private final ServizioConfermaPasskey servizio = new ServizioConfermaPasskey(
-            new CerimonieWebAuthn(rp, clock, Duration.ofMinutes(5)), new RegolePasskey(accounts, passkey, clock),
+            new CerimonieWebAuthn(rp, clock, Duration.ofMinutes(5)), new RegolePasskey(accounts, passkey, handles, clock),
             accounts, passkey, handles);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.BANCO);
 
