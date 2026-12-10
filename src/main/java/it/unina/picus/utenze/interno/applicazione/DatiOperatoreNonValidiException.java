@@ -4,8 +4,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import it.unina.picus.utenze.interno.dominio.ErroreDiCampo;
+
 /** Indica quali campi del modulo vanno corretti, con un messaggio per ciascuno. */
-public class DatiOperatoreNonValidiException extends IllegalArgumentException {
+public class DatiOperatoreNonValidiException extends IllegalArgumentException implements ErroreDiCampo {
 
     private final Map<String, String> campi;
 
@@ -21,6 +23,7 @@ public class DatiOperatoreNonValidiException extends IllegalArgumentException {
      * @return i campi da correggere, nello stesso ordine in cui sono stati controllati, ciascuno con il suo
      *         messaggio; non contiene i valori inseriti
      */
+    @Override
     public Map<String, String> campi() {
         return campi;
     }

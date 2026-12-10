@@ -20,13 +20,11 @@ import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
-import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.IndirizzoSuggerito;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ModificaProfiloOpt;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
-import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 /**
@@ -77,16 +75,6 @@ class ProfiloOptController {
     ProfiloJson aggiorna(IdentitaAutenticata opt, @RequestBody CorpoProfilo corpo) {
         return ProfiloJson.di(profili.aggiorna(opt, new ModificaProfiloOpt(corpo.sede(), corpo.nome(),
                 corpo.cognome(), corpo.telefono())));
-    }
-
-    @ExceptionHandler(ProfiloNonValidoException.class)
-    ResponseEntity<ErroreApi> nonValido(ProfiloNonValidoException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
-    }
-
-    @ExceptionHandler(SedeOptNonValidaException.class)
-    ResponseEntity<ErroreApi> sedeNonValida(SedeOptNonValidaException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));
     }
 
     @ExceptionHandler(LocalizzazioneNonDisponibileException.class)

@@ -67,11 +67,6 @@ class SedeOptController {
         return sedi.rimuoviFoto(opt);
     }
 
-    @ExceptionHandler(SedeOptNonValidaException.class)
-    ResponseEntity<ErroreApi> nonValida(SedeOptNonValidaException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));
-    }
-
     /** Caricamenti della foto oltre il limite per account. */
     static final class TroppiCaricamentiException extends RuntimeException {
         private static final long serialVersionUID = 1L;

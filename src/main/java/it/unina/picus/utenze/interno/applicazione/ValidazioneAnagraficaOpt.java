@@ -37,7 +37,7 @@ final class ValidazioneAnagraficaOpt {
             "Il nome della OPT è obbligatorio.", LUNGHEZZA_MAX_NOME,
             "Il nome della OPT non può superare " + LUNGHEZZA_MAX_NOME + " caratteri.",
             UnaryOperator.identity());
-    private static final RegolaTesto COMUNE = new RegolaTesto("comuneCodice",
+    private static final RegolaTesto COMUNE = new RegolaTesto("comune",
             "Il comune è obbligatorio.", LUNGHEZZA_MAX_COMUNE_CODICE,
             "Il codice del comune non può superare " + LUNGHEZZA_MAX_COMUNE_CODICE + " caratteri.",
             testo -> testo.toLowerCase(Locale.ROOT));

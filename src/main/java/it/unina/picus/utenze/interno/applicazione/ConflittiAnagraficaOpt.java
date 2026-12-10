@@ -28,7 +28,7 @@ final class ConflittiAnagraficaOpt {
     private static final List<Conflitto> CONFLITTI = List.of(
             new Conflitto(VINCOLO_EMAIL, "email", EMAIL_GIA_USATA),
             new Conflitto(VINCOLO_CODICE_STRUTTURA, "codiceStruttura", CODICE_STRUTTURA_GIA_USATO),
-            new Conflitto(VINCOLO_COMUNE, "comuneCodice", COMUNE_NON_VALIDO));
+            new Conflitto(VINCOLO_COMUNE, "comune", COMUNE_NON_VALIDO));
 
     private ConflittiAnagraficaOpt() {
     }
