@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,8 +60,13 @@ final class ProiezioniRichiesta {
         }).toList();
     }
 
+    /** Dettaglio di una pratica letta come lo vede l'attore, con l'istante dell'esito salvato sulla pratica. */
+    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
+        return dettaglio(attore, richiesta, richiesta.esitoIl());
+    }
+
     /**
-     * Dettaglio di una pratica come lo vede l'attore.
+     * Dettaglio di una pratica appena cambiata da un comando, che conosce l'istante della transizione.
      *
      * @param esitoIl istante in cui la pratica ha raggiunto lo stato attuale, se noto; conta solo per un esito
      */
@@ -70,15 +74,10 @@ final class ProiezioniRichiesta {
         return dettaglio(attore, richiesta, nomeMisura(richiesta), esitoIl);
     }
 
-    /**
-     * Dettagli di più pratiche come le vede l'attore.
-     *
-     * @param ingressi istante in cui ogni pratica ha raggiunto lo stato attuale, se noto
-     */
-    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste,
-            Map<UUID, Instant> ingressi) {
+    /** Dettagli di più pratiche lette come le vede l'attore. */
+    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste) {
         Map<Long, String> nomiMisure = nomiMisure(richieste);
-        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure, ingressi.get(r.id()))).toList();
+        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure, r.esitoIl())).toList();
     }
 
     private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,

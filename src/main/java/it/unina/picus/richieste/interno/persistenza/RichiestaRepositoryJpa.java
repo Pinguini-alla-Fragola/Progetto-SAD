@@ -208,26 +208,6 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti) {
-        if (statiLetti.isEmpty()) {
-            return Map.of();
-        }
-        // Lo stato viene da chi ha letto la pratica, non dalla riga attuale: una transizione
-        // registrata nel frattempo non può dare a quello stato l'istante di un altro.
-        var righe = entityManager.createQuery("""
-                select t.richiestaId, t.statoA, max(t.avvenutaIl) from TransizioneRichiestaJpa t
-                where t.richiestaId in :ids
-                group by t.richiestaId, t.statoA
-                """, Object[].class)
-                .setParameter("ids", Set.copyOf(statiLetti.keySet()))
-                .getResultList();
-        Map<UUID, Instant> risultato = new HashMap<>();
-        righe.stream().filter(r -> r[1] == statiLetti.get((UUID) r[0]))
-                .forEach(r -> risultato.put((UUID) r[0], (Instant) r[2]));
-        return Map.copyOf(risultato);
-    }
-
-    @Override
     public Optional<OrigineTransizione> origineIngresso(UUID richiestaId, StatoRichiesta stato) {
         return entityManager.createQuery("""
                 select t from TransizioneRichiestaJpa t where t.richiestaId = :richiesta and t.statoA = :stato
