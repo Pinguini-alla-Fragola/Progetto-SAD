@@ -95,6 +95,15 @@ test('riepilogo, servizi, incidenti in corso, manutenzioni future e storico sepa
     assert.deepEqual(p.storico.children.map(s => s.querySelector('h3').textContent), ['Accesso lento', 'Backup']);
 });
 
+test('con la rilevazione scaduta nessun servizio risulta operativo e la pagina lo avvisa', t => {
+    conDocumento(t);
+    const p = pagina();
+    disegna(p, DATI, Date.parse('2026-12-05T09:00:00Z'));
+    assert.equal(p.riepilogoTesto.textContent, 'Stato non aggiornato');
+    assert.equal(p.avviso.hidden, false);
+    assert.ok(p.servizi.children.every(s => s.querySelector('.etichetta').textContent === 'Stato non rilevato'));
+});
+
 test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
     conDocumento(t);
     const p = pagina();
