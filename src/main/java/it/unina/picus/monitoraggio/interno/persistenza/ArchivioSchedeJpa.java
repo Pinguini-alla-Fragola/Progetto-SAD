@@ -4,17 +4,21 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Selection;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
@@ -70,11 +74,6 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     /** Colonne dopo tipo e conteggio: una per voce, nell'ordine di {@link #ATTRIBUTI}. */
     private static final List<Voce> VOCI_IN_COLONNA = List.copyOf(ATTRIBUTI.keySet());
     private static final int PRIMA_COLONNA_VOCI = 2;
-    /** Somme del trimestre per tipo di scheda. */
-    private static final String SOMME_PER_TIPO = "select s.tipo, count(s), "
-            + VOCI_IN_COLONNA.stream().map(voce -> "sum(s." + ATTRIBUTI.get(voce) + ")")
-                    .collect(Collectors.joining(", "))
-            + " from SchedaJpa s" + DEL_TRIMESTRE + " group by s.tipo";
 
     private final EntityManager entita;
 
@@ -192,7 +191,7 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     @Override
     public TotaliTrimestre totali(Trimestre trimestre) {
         Map<TipoScheda, Somme> perTipo = new EnumMap<>(TipoScheda.class);
-        for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {
+        for (Object[] riga : entita.createQuery(sommePerTipo(trimestre)).getResultList()) {
             Map<Voce, Long> voci = new EnumMap<>(Voce.class);
             for (int colonna = 0; colonna < VOCI_IN_COLONNA.size(); colonna++) {
                 voci.put(VOCI_IN_COLONNA.get(colonna), ((Number) riga[PRIMA_COLONNA_VOCI + colonna]).longValue());
@@ -229,6 +228,21 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
                         + " and s.tipo = :tipo", UUID.class), trimestre)
                 .setParameter("tipo", tipo)
                 .getResultList());
+    }
+
+    /** Somme del trimestre per tipo di scheda: tipo, conteggio, poi una colonna per voce, come {@link #VOCI_IN_COLONNA}. */
+    private CriteriaQuery<Object[]> sommePerTipo(Trimestre trimestre) {
+        CriteriaBuilder criteri = entita.getCriteriaBuilder();
+        CriteriaQuery<Object[]> query = criteri.createQuery(Object[].class);
+        Root<SchedaJpa> s = query.from(SchedaJpa.class);
+        List<Selection<?>> colonne = new ArrayList<>(List.of(s.get("tipo"), criteri.count(s)));
+        for (Voce voce : VOCI_IN_COLONNA) {
+            colonne.add(criteri.sum(s.<Integer>get(ATTRIBUTI.get(voce))));
+        }
+        return query.multiselect(colonne)
+                .where(criteri.equal(s.get("anno"), trimestre.anno()),
+                        criteri.equal(s.get("trimestre"), trimestre.numero()))
+                .groupBy(s.get("tipo"));
     }
 
     private static <T> TypedQuery<T> trimestre(TypedQuery<T> query, Trimestre trimestre) {
