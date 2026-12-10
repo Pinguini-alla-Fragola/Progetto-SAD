@@ -453,7 +453,7 @@ async function preparaVistaBanco(t, server, { schedaVisibile = true } = {}) {
         '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
     );
     initOfferteLatoBanco();
-    await attendiCoda();
+    await attendiGiri();
     return interfacciaBanco(dom);
 }
 
@@ -470,7 +470,7 @@ test('lato Banco: le organizzazioni si leggono dalla rubrica solo quando la sche
     assert.deepEqual(ui.select.options.map(o => o.value), ['']);
 
     mostraSchedaOfferte(globalThis.document);
-    await attendiCoda();
+    await attendiGiri();
 
     assert.deepEqual(server.chiamate.filter(c => c.url.startsWith('/api/utenze/rubrica')).map(c => c.url),
         ['/api/utenze/rubrica?ruolo=OPT&pagina=0&dimensione=100']);
@@ -497,7 +497,7 @@ test('lato Banco: senza la rubrica l’errore è mostrato, e gli omonimi arrivan
         { id: 'opt-c', nome: 'OPT Gamma', riferimento: '', stato: 'ATTIVO', omonimo: false }
     ];
     mostraSchedaOfferte(globalThis.document);
-    await attendiCoda();
+    await attendiGiri();
 
     assert.equal(ui.esito.textContent, '');
     assert.deepEqual(ui.select.options.map(o => o.textContent),
