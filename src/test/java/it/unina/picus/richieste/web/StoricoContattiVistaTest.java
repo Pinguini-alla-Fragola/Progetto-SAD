@@ -72,6 +72,23 @@ class StoricoContattiVistaTest {
                 .containsExactly("1 disponibile", "2 non disponibili");
         assertThat(vista.conteggi()).extracting(StoricoContattiVista.Conteggio::esito)
                 .containsExactly(EsitoContatto.DISPONIBILE, EsitoContatto.NON_DISPONIBILE);
+        assertThat(vista.conteggi()).extracting(StoricoContattiVista.Conteggio::quanti).containsExactly(1, 2);
+    }
+
+    @Test
+    @DisplayName("I riquadri della scheda contano gli erogatori per esito dell'ultimo contatto, anche quando sono zero")
+    void erogatoriPerEsito() {
+        Instant ora = Instant.parse("2026-12-05T09:00:00Z");
+        StoricoContattiVista vista = StoricoContattiVista.di(List.of(
+                contatto(AURORA, EsitoContatto.NON_DISPONIBILE, ora.minusSeconds(7200)),
+                contatto(AURORA, EsitoContatto.DISPONIBILE, ora.minusSeconds(3600)),
+                contatto(BORGO, EsitoContatto.IN_ATTESA, ora)), Map.of());
+
+        // Aurora ha due contatti ma conta una volta, con il suo ultimo esito.
+        assertThat(vista.erogatoriCon("DISPONIBILE")).isEqualTo(1);
+        assertThat(vista.erogatoriCon("IN_ATTESA")).isEqualTo(1);
+        assertThat(vista.erogatoriCon("NON_DISPONIBILE")).isZero();
+        assertThat(StoricoContattiVista.di(List.of(), Map.of()).erogatoriCon("DISPONIBILE")).isZero();
     }
 
     @Test

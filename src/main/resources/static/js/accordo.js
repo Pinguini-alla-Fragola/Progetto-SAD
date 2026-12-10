@@ -25,7 +25,7 @@ export function preparaAccordo(dati) {
     const dataOra = dati.istante || dati.dataOra;
     const campi = {};
     if (!(dati.istante ? istanteConFuso(dati.istante) : istanteDaOraDiRoma(dati.dataOra))) {
-        campi.dataOra = 'Inserisci una data e un orario esistenti, in ora di Roma.';
+        campi.dataOra = 'Inserisci una data e un orario esistenti.';
     }
     const corpo = { modalita: dati.modalita, dataOra };
     // La revisione delle proposte letta: se intanto qualcuno ha proposto o accettato, il server risponde 409.
@@ -145,11 +145,11 @@ export function avviaEsitoRichiesta(pagina) {
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
         const confermata = await confermaOperazione({
-            titolo: 'Confermare l’accordo?', azione: 'Conferma',
+            titolo: 'Confermare l’appuntamento?', azione: 'Conferma',
             testo: riassuntoAccordo(corpo) + ' OPT ed erogatore ricevono un avviso.'
         });
         if (!confermata) { blocca(false); invia.focus(); return; }
-        esito.textContent = 'Registrazione dell’accordo…';
+        esito.textContent = 'Conferma dell’appuntamento…';
         try {
             await api('/api/richieste/' + id + '/conferma',
                 conStatoVisto(pagina.dataset.stato, { method: 'POST', body: corpo }));

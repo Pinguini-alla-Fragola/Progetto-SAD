@@ -67,6 +67,27 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     /**
      * {@inheritDoc}
      *
+     * <p>Blocca le misure in ordine crescente di identificativo, come una dichiarazione alla volta, così due
+     * comandi sulle stesse misure non restano bloccati l'uno sull'altro; registra solo dopo averle verificate tutte.</p>
+     */
+    @Override
+    @Transactional
+    public void registraOfferteOpt(IdentitaAutenticata attore, List<Long> misureIds, boolean tramiteProfessionista) {
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
+        List<Long> ordinate = misureIds.stream().distinct().sorted().toList();
+        for (long misuraId : ordinate) {
+            misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)
+                    .orElseThrow(MisuraNonOffribileException::new);
+        }
+        for (long misuraId : ordinate) {
+            bloccaProfiloOpt(optId, misuraId);
+            offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * <p>La dichiarazione può essere ritirata anche se la misura è stata disattivata.
      */
     @Override

@@ -97,7 +97,7 @@ record AccordoJson(
         try {
             return OraDiRoma.leggi(testo);
         } catch (DateTimeParseException ex) {
-            errori.aggiungi("dataOra", "Indica una data e un orario esistenti, in ora di Roma");
+            errori.aggiungi("dataOra", "Indica una data e un orario esistenti");
             return null;
         }
     }
