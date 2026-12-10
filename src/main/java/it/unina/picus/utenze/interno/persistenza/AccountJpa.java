@@ -48,14 +48,6 @@ public class AccountJpa {
     protected AccountJpa() {
     }
 
-    AccountJpa(String email, String passwordHash, String nome, RuoloUtente ruolo, StatoUtenza stato) {
-        this.email = chiaveEmail(email);
-        this.passwordHash = passwordHash;
-        this.nome = nome;
-        this.ruolo = ruolo;
-        this.stato = stato;
-    }
-
     public static AccountJpa inAttesaDiAttivazione(String email, String nome, RuoloUtente ruolo) {
         AccountJpa account = new AccountJpa();
         account.email = chiaveEmail(Objects.requireNonNull(email, "email obbligatoria"));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { leggiTokenDelLink } from '../../main/resources/static/js/link-monouso.js';
+import { leggiTokenDelLink, messaggiDelLink } from '../../main/resources/static/js/link-monouso.js';
 
 // Lettura del token dei link monouso (attivazione e recupero della password) e pulizia dell'indirizzo.
 
@@ -25,10 +25,10 @@ test('token codificato nel frammento: lo restituisce decodificato, come lo ha em
     assert.equal(leggiTokenDelLink(indirizzo({ hash: '#token=a%2Bb%2Fc%3D' }), cronologia()), 'a+b/c=');
 });
 
-test('token nella query string dei link già spediti: lo restituisce e ripulisce l’indirizzo', () => {
+test('token nella query string: non vale, ma l’indirizzo viene ripulito', () => {
     const storia = cronologia();
 
-    assert.equal(leggiTokenDelLink(indirizzo({ pathname: '/attiva', search: '?token=vecchio' }), storia), 'vecchio');
+    assert.equal(leggiTokenDelLink(indirizzo({ pathname: '/attiva', search: '?token=vecchio' }), storia), null);
     assert.deepEqual(storia.sostituzioni, [[null, '', '/attiva']]);
 });
 
@@ -49,4 +49,15 @@ test('token vuoto, fatto di spazi o assente: nessun token, ma l’indirizzo è c
         assert.equal(leggiTokenDelLink(indirizzo({ hash }), storia), null, hash);
         assert.deepEqual(storia.sostituzioni, [[null, '', '/recupera']], hash);
     }
+});
+
+test('messaggi del link: il limite ha il suo testo, la richiesta non partita lo dice senza dettagli', () => {
+    const { descriviErrore, descriviRichiestaNonInviata } = messaggiDelLink('hai chiesto troppi link per questo indirizzo');
+
+    assert.equal(descriviErrore({ stato: 429 }), 'Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.');
+    assert.equal(descriviRichiestaNonInviata({ stato: 429 }),
+        'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.');
+    assert.equal(descriviRichiestaNonInviata({ stato: 503 }), 'Richiesta non inviata. Riprova tra qualche minuto.');
+    assert.equal(descriviRichiestaNonInviata(new TypeError('Failed to fetch')),
+        'Richiesta non inviata. Riprova tra qualche minuto.');
 });

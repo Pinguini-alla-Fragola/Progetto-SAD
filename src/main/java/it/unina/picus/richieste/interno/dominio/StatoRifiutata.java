@@ -1,5 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
+import java.util.OptionalInt;
+
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 /**
@@ -13,5 +15,12 @@ record StatoRifiutata() implements StatoPratica {
     @Override
     public StatoRichiesta codice() {
         return StatoRichiesta.RIFIUTATA;
+    }
+
+    /** Il rifiuto ferma la ricerca, oppure la programmazione se l'erogatore era già assegnato. */
+    @Override
+    public OptionalInt tappaRaggiunta(RichiestaDiMisura pratica) {
+        return StatiPratica.di(pratica.erogatoreId() != null ? StatoRichiesta.IN_PROGRAMMAZIONE
+                : StatoRichiesta.PRESA_IN_CARICO).tappa();
     }
 }

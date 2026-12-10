@@ -19,8 +19,4 @@ record Segnalazione(Argomento argomento, UUID risorsaId, Destinatari destinatari
         Objects.requireNonNull(argomento, "argomento");
         Objects.requireNonNull(destinatari, "destinatari");
     }
-
-    Messaggio messaggio() {
-        return Messaggio.segnale(argomento, risorsaId);
-    }
 }

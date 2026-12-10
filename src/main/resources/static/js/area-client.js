@@ -4,6 +4,21 @@ import { EVENTI, pubblica } from './eventi-area.js';
 export const CODICE_IMPOSTAZIONI_BLOCCATE = 'IMPOSTAZIONI_BLOCCATE';
 /** Intestazione con la chiave dello sblocco delle impostazioni del Banco, che vale per una sola apertura. */
 export const INTESTAZIONE_SBLOCCO = 'X-Sblocco-Impostazioni';
+/** Codice del 409 con cui il server segnala che la pratica è cambiata dopo che la pagina l'ha letta. */
+export const CODICE_PRATICA_CAMBIATA = 'PRATICA_CAMBIATA';
+
+/**
+ * Opzioni di un comando sulla pratica con lo stato che la pagina ha mostrato: se nel frattempo la pratica è cambiata,
+ * il server rifiuta il comando con {@link CODICE_PRATICA_CAMBIATA} invece di eseguirlo su una pratica diversa.
+ *
+ * @param {string|undefined} stato stato della pratica mostrato, per esempio `PRESA_IN_CARICO`; senza, nessun controllo
+ * @param {object} opzioni opzioni della chiamata
+ * @returns {object} le stesse opzioni, con l'intestazione `If-Match` se c'è uno stato
+ */
+export function conStatoVisto(stato, opzioni) {
+    if (!stato) return opzioni;
+    return { ...opzioni, headers: { ...opzioni.headers, 'If-Match': '"' + stato + '"' } };
+}
 
 export class ErroreHttp extends Error {
     constructor(stato, dati) {
@@ -15,8 +30,10 @@ export class ErroreHttp extends Error {
             429: 'Troppi tentativi. Attendi un minuto prima di riprovare.'
         };
         const messaggioServer = dati?.messaggio || dati?.detail || null;
-        // Le impostazioni bloccate non sono un permesso mancante: il testo del server dice come sbloccarle.
-        const proprio = dati?.codice === CODICE_IMPOSTAZIONI_BLOCCATE ? messaggioServer : messaggi[stato];
+        // Le impostazioni bloccate non sono un permesso mancante e una pratica cambiata va riletta: il testo del server
+        // dice che cosa fare.
+        const parlaIlServer = [CODICE_IMPOSTAZIONI_BLOCCATE, CODICE_PRATICA_CAMBIATA].includes(dati?.codice);
+        const proprio = parlaIlServer ? messaggioServer : messaggi[stato];
         super(proprio || messaggioServer || 'Operazione non riuscita. Riprova tra poco.');
         this.stato = stato;
         this.campi = dati?.campi || {};

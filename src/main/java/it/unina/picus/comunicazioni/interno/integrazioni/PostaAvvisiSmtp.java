@@ -1,26 +1,32 @@
 package it.unina.picus.comunicazioni.interno.integrazioni;
 
 import java.io.UnsupportedEncodingException;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.mail.MailSendException;
 
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
-import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
-import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
+import it.unina.picus.shared.SpedizioneEmail;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 /**
- * Spedisce via SMTP l'avviso di una comunicazione, con il testo di {@link ModelloEmailAvviso}. Il link porta alla
+ * Spedisce via SMTP gli avvisi delle comunicazioni, con il testo di {@link ModelloEmailAvviso}. Il link porta alla
  * pagina della comunicazione, che chiede l'accesso e si apre solo a mittente e destinatari: l'identificativo non
  * dice nulla a chi non può entrare. Nei log finiscono solo il tipo di errore, mai l'indirizzo.
+ *
+ * <p>Un lotto parte su una sola connessione al server di posta. Il server dice quali messaggi ha rifiutato
+ * ({@link MailSendException#getFailedMessages()}); gli altri risultano spediti. Se l'errore non dice quali, nessuno
+ * risulta spedito e il lotto si riprova: la spedizione resta "almeno una volta".</p>
  */
 final class PostaAvvisiSmtp implements PostaAvvisi {
 
@@ -29,53 +35,84 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
     /** Pagina di una comunicazione; dopo l'accesso si torna qui. */
     private static final String PERCORSO_COMUNICAZIONI = "/comunicazioni/";
 
-    private final JavaMailSender mailSender;
-    private final String base;
-    private final String mittente;
-    private final String nomeMittente;
+    private final SpedizioneEmail spedizione;
 
     /**
-     * Crea l'adattatore con i valori della configurazione ({@link ConfigurazionePostaAvvisi}).
+     * Crea l'adattatore ({@link ConfigurazionePostaAvvisi}).
      *
-     * @param mailSender client SMTP
-     * @param baseUrl indirizzo pubblico dell'applicazione, base dei link
-     * @param mittente indirizzo del mittente
-     * @param nomeMittente nome mostrato del mittente
+     * @param spedizione infrastruttura comune delle email
      */
-    PostaAvvisiSmtp(JavaMailSender mailSender, String baseUrl, String mittente, String nomeMittente) {
-        this.mailSender = mailSender;
-        this.base = senzaBarraFinale(baseUrl);
-        this.mittente = mittente;
-        this.nomeMittente = nomeMittente;
+    PostaAvvisiSmtp(SpedizioneEmail spedizione) {
+        this.spedizione = spedizione;
     }
 
     @Override
-    public EsitoSpedizione spedisci(Recapito destinatario, AvvisoPrenotato avviso) {
+    public List<EsitoSpedizione> spedisci(List<Spedizione> spedizioni) {
+        List<EsitoSpedizione> esiti = new ArrayList<>(Collections.nCopies(spedizioni.size(),
+                EsitoSpedizione.NON_RIUSCITA));
+        List<MimeMessage> messaggi = new ArrayList<>();
+        List<Integer> posizioni = new ArrayList<>();
+        for (int i = 0; i < spedizioni.size(); i++) {
+            MimeMessage messaggio = prepara(spedizioni.get(i));
+            if (messaggio != null) {
+                messaggi.add(messaggio);
+                posizioni.add(i);
+            }
+        }
+        if (messaggi.isEmpty()) {
+            return esiti;
+        }
+        Map<Object, Exception> rifiutati = rifiutati(messaggi);
+        for (int i = 0; i < messaggi.size(); i++) {
+            if (!rifiutati.containsKey(messaggi.get(i))) {
+                esiti.set(posizioni.get(i), EsitoSpedizione.INVIATA);
+            }
+        }
+        return esiti;
+    }
+
+    /** Il messaggio dell'avviso, oppure {@code null} se non si riesce a scriverlo. */
+    private MimeMessage prepara(Spedizione daSpedire) {
+        AvvisoPrenotato avviso = daSpedire.avviso();
         try {
             Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(),
-                    base + PERCORSO_COMUNICAZIONI + avviso.comunicazioneId());
-            MimeMessage messaggio = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());
-            helper.setFrom(mittente, nomeMittente);
-            helper.setTo(destinatario.email());
-            ModelloEmailLink.scrivi(helper, contenuto);
-            mailSender.send(messaggio);
-            return EsitoSpedizione.INVIATA;
-        } catch (MessagingException | MailException | UnsupportedEncodingException e) {
+                    spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId()));
+            return spedizione.messaggio(daSpedire.destinatario().email(), contenuto);
+        } catch (MessagingException | UnsupportedEncodingException e) {
             LOG.warn("Avviso email non spedito (trasporto=SMTP, causa={})", e.getClass().getSimpleName());
-            return EsitoSpedizione.NON_RIUSCITA;
+            return null;
         } catch (RuntimeException e) {
             // Errore inatteso, per esempio un difetto del modello: il messaggio può contenere l'indirizzo.
             LOG.error("Avviso email non spedito per un errore inatteso (causa={})", e.getClass().getSimpleName());
-            return EsitoSpedizione.NON_RIUSCITA;
+            return null;
         }
     }
 
-    private static String senzaBarraFinale(String baseUrl) {
-        String base = baseUrl.strip();
-        while (base.endsWith("/")) {
-            base = base.substring(0, base.length() - 1);
+    /**
+     * Spedisce i messaggi.
+     *
+     * @return i messaggi rifiutati dal server, vuoto se sono partiti tutti; tutti se non si sa quali
+     */
+    private Map<Object, Exception> rifiutati(List<MimeMessage> messaggi) {
+        try {
+            spedizione.spedisci(messaggi.toArray(MimeMessage[]::new));
+            return Map.of();
+        } catch (MailSendException e) {
+            LOG.warn("Avvisi email non spediti (trasporto=SMTP, causa={}, rifiutati={} su {})",
+                    e.getClass().getSimpleName(), e.getFailedMessages().size(), messaggi.size());
+            return e.getFailedMessages().isEmpty() ? tutti(messaggi, e) : e.getFailedMessages();
+        } catch (MailException e) {
+            LOG.warn("Avvisi email non spediti (trasporto=SMTP, causa={})", e.getClass().getSimpleName());
+            return tutti(messaggi, e);
+        } catch (RuntimeException e) {
+            LOG.error("Avvisi email non spediti per un errore inatteso (causa={})", e.getClass().getSimpleName());
+            return tutti(messaggi, e);
         }
-        return base;
+    }
+
+    private static Map<Object, Exception> tutti(List<MimeMessage> messaggi, Exception causa) {
+        Map<Object, Exception> rifiutati = new IdentityHashMap<>();
+        messaggi.forEach(messaggio -> rifiutati.put(messaggio, causa));
+        return rifiutati;
     }
 }

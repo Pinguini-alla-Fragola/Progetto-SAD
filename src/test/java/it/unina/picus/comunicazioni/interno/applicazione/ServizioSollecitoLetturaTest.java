@@ -2,6 +2,8 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -13,7 +15,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.OptionalInt;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -30,12 +32,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.NonConfermati;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
-/** Promemoria del Banco a chi non ha letto, a tutti o agli account scelti con i filtri, con l'archivio simulato. */
+/**
+ * Promemoria del Banco a chi non ha letto, a tutti o agli account scelti con i filtri, con archivio, notifiche e coda
+ * delle email simulati: il servizio blocca i non confermati e solo per loro rimette notifica e avviso email.
+ */
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
 @DisplayName("Promemoria a chi non ha letto: servizio")
@@ -47,6 +57,12 @@ class ServizioSollecitoLetturaTest {
     private ArchivioComunicazioni archivio;
 
     @Mock
+    private ArchivioAvvisi notifiche;
+
+    @Mock
+    private CodaAvvisiEmail coda;
+
+    @Mock
     private ApplicationEventPublisher eventi;
 
     private SollecitoLettura servizio;
@@ -55,35 +71,41 @@ class ServizioSollecitoLetturaTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioSollecitoLettura(archivio, eventi, Clock.fixed(ORA, ZoneOffset.UTC));
+        servizio = new ServizioSollecitoLettura(archivio, notifiche, coda, eventi, Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
     @Test
     @DisplayName("Il Banco sollecita con l'istante del server, sa quanti hanno avuto il promemoria e le email partono")
     void sollecita() {
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, ORA)).thenReturn(OptionalInt.of(3));
+        Set<UUID> nonConfermati = Set.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        when(archivio.bloccaChiNonHaLetto(comunicazione, null))
+                .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.COMUNICAZIONE, nonConfermati)));
+        when(notifiche.sollecitaComunicazione(comunicazione, nonConfermati, TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA))
+                .thenReturn(3);
 
         assertThat(servizio.sollecita(banco, comunicazione)).isEqualTo(3);
+        verify(coda).rimettiInCodaNonConfermati(comunicazione, nonConfermati, ORA);
         verify(eventi).publishEvent(new AvvisiEmailAccodati(comunicazione));
     }
 
     @Test
     @DisplayName("Se hanno già confermato tutti non ci sono email da far partire")
     void nessunoDaSollecitare() {
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, ORA)).thenReturn(OptionalInt.of(0));
+        when(archivio.bloccaChiNonHaLetto(comunicazione, null))
+                .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.COMUNICAZIONE, Set.of())));
 
         assertThat(servizio.sollecita(banco, comunicazione)).isZero();
-        verifyNoInteractions(eventi);
+        verifyNoInteractions(notifiche, coda, eventi);
     }
 
     @Test
     @DisplayName("Comunicazione inesistente: RisorsaComunicazioniNonTrovataException")
     void inesistente() {
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, ORA)).thenReturn(OptionalInt.empty());
+        when(archivio.bloccaChiNonHaLetto(comunicazione, null)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione))
                 .isInstanceOf(RisorsaComunicazioniNonTrovataException.class);
-        verifyNoInteractions(eventi);
+        verifyNoInteractions(notifiche, coda, eventi);
     }
 
     @Test
@@ -91,13 +113,17 @@ class ServizioSollecitoLetturaTest {
     void soloAgliScelti() {
         UUID primo = UUID.randomUUID();
         UUID secondo = UUID.randomUUID();
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, Set.of(primo, secondo), ORA)).thenReturn(OptionalInt.of(2));
+        when(archivio.bloccaChiNonHaLetto(comunicazione, Set.of(primo, secondo)))
+                .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.PROMEMORIA, Set.of(primo, secondo))));
+        when(notifiche.sollecitaComunicazione(comunicazione, Set.of(primo, secondo), TipoAvviso.PROMEMORIA_RICEVUTO,
+                ORA)).thenReturn(2);
 
         int sollecitati = servizio.sollecita(banco, comunicazione,
                 List.of(primo.toString(), " " + secondo + " ", primo.toString()));
 
         assertThat(sollecitati).isEqualTo(2);
-        verify(archivio, never()).sollecitaChiNonHaLetto(comunicazione, ORA);
+        verify(archivio, never()).bloccaChiNonHaLetto(comunicazione, null);
+        verify(coda).rimettiInCodaNonConfermati(comunicazione, Set.of(primo, secondo), ORA);
         verify(eventi).publishEvent(new AvvisiEmailAccodati(comunicazione));
     }
 
@@ -105,17 +131,19 @@ class ServizioSollecitoLetturaTest {
     @DisplayName("Se tra gli scelti hanno già confermato tutti, zero e nessuna email")
     void sceltiGiaConfermati() {
         UUID scelto = UUID.randomUUID();
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, Set.of(scelto), ORA)).thenReturn(OptionalInt.of(0));
+        when(archivio.bloccaChiNonHaLetto(comunicazione, Set.of(scelto)))
+                .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.COMUNICAZIONE, Set.of())));
 
         assertThat(servizio.sollecita(banco, comunicazione, List.of(scelto.toString()))).isZero();
-        verifyNoInteractions(eventi);
+        verify(notifiche, never()).sollecitaComunicazione(any(), anySet(), any(), any());
+        verifyNoInteractions(coda, eventi);
     }
 
     @Test
     @DisplayName("Con gli account scelti, una comunicazione inesistente resta RisorsaComunicazioniNonTrovataException")
     void sceltiComunicazioneInesistente() {
         UUID scelto = UUID.randomUUID();
-        when(archivio.sollecitaChiNonHaLetto(comunicazione, Set.of(scelto), ORA)).thenReturn(OptionalInt.empty());
+        when(archivio.bloccaChiNonHaLetto(comunicazione, Set.of(scelto))).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, List.of(scelto.toString())))
                 .isInstanceOf(RisorsaComunicazioniNonTrovataException.class);
@@ -130,7 +158,7 @@ class ServizioSollecitoLetturaTest {
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, troppi))
                 .isInstanceOfSatisfying(DatiComunicazioneNonValidiException.class, e -> assertThat(e.campi())
                         .containsEntry(SollecitoLettura.CAMPO_DESTINATARI, ServizioSollecitoLettura.MESSAGGIO_TROPPI));
-        verifyNoInteractions(archivio, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi);
     }
 
     @ParameterizedTest(name = "Account non riconosciuto «{0}»: errore sul campo, senza ripetere il valore")
@@ -142,7 +170,7 @@ class ServizioSollecitoLetturaTest {
                 .isInstanceOfSatisfying(DatiComunicazioneNonValidiException.class, e -> assertThat(e.campi())
                         .containsEntry(SollecitoLettura.CAMPO_DESTINATARI,
                                 ServizioSollecitoLettura.MESSAGGIO_ILLEGGIBILE));
-        verifyNoInteractions(archivio, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi);
     }
 
     @Test
@@ -153,7 +181,7 @@ class ServizioSollecitoLetturaTest {
 
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, scelti))
                 .isInstanceOf(DatiComunicazioneNonValidiException.class);
-        verifyNoInteractions(archivio, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi);
     }
 
     @ParameterizedTest(name = "Un account {0} non sollecita e l'archivio non viene toccato")
@@ -162,6 +190,38 @@ class ServizioSollecitoLetturaTest {
         var attore = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
 
         assertThatThrownBy(() -> servizio.sollecita(attore, comunicazione)).isInstanceOf(SecurityException.class);
-        verifyNoInteractions(archivio, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi);
+    }
+
+    @Test
+    @DisplayName("Chi ha avuto un promemoria nelle 24 ore è escluso; gli altri lo ricevono")
+    void escludeISollecitatiDiRecente() {
+        UUID recente = UUID.randomUUID();
+        UUID altro = UUID.randomUUID();
+        when(archivio.bloccaChiNonHaLetto(comunicazione, null))
+                .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.COMUNICAZIONE, Set.of(recente, altro))));
+        when(notifiche.sollecitatiDal(comunicazione, Set.of(recente, altro), ORA.minus(java.time.Duration.ofHours(24))))
+                .thenReturn(Set.of(recente));
+        when(notifiche.sollecitaComunicazione(comunicazione, Set.of(altro), TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA))
+                .thenReturn(1);
+
+        assertThat(servizio.sollecita(banco, comunicazione)).isEqualTo(1);
+        verify(coda).rimettiInCodaNonConfermati(comunicazione, Set.of(altro), ORA);
+    }
+
+    @Test
+    @DisplayName("Se li hanno avuti tutti nelle 24 ore il promemoria è rifiutato e non parte nulla")
+    void rifiutaIlPromemoriaRavvicinato() {
+        Set<UUID> nonConfermati = Set.of(UUID.randomUUID(), UUID.randomUUID());
+        when(archivio.bloccaChiNonHaLetto(comunicazione, null))
+                .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.PROMEMORIA, nonConfermati)));
+        when(notifiche.sollecitatiDal(comunicazione, nonConfermati, ORA.minus(java.time.Duration.ofHours(24))))
+                .thenReturn(nonConfermati);
+
+        assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione))
+                .isInstanceOf(PromemoriaRavvicinatoException.class)
+                .hasMessage(ServizioSollecitoLettura.MESSAGGIO_RAVVICINATO);
+        verify(notifiche, never()).sollecitaComunicazione(any(), anySet(), any(), any());
+        verifyNoInteractions(coda, eventi);
     }
 }

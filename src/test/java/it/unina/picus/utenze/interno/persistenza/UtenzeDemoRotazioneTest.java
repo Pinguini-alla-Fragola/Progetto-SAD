@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.persistenza;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -43,8 +44,8 @@ class UtenzeDemoRotazioneTest {
         jdbc.update("delete from picus_demo.fixture where nome = 'registro-account-di-prova-v1'");
         jdbc.update("insert into picus_demo.fixture (nome) values ('simulazione-campania-v1')");
         jdbc.update("""
-                insert into utenze_token_recupero_password (id, account_id, token_hash, scadenza, creato_il)
-                values (?, ?, 'impronta-di-prova', now() + interval '15 minutes', now())
+                insert into utenze_token_recupero_password (id, account_id, token_hash, scadenza, creato_il, ordine_emissione)
+                values (?, ?, 'impronta-di-prova', now() + interval '15 minutes', now(), 1)
                 """, UUID.randomUUID(), banco.id());
 
         avviaCon(NUOVA);
@@ -72,7 +73,7 @@ class UtenzeDemoRotazioneTest {
     }
 
     private void avviaCon(String password) {
-        new UtenzeDemo(jdbc, encoder, recuperi, accounts, password).run(new DefaultApplicationArguments());
+        new UtenzeDemo(jdbc, encoder, recuperi, accounts, password, Clock.systemUTC()).run(new DefaultApplicationArguments());
     }
 
     private void inserisci(String email, String hash) {

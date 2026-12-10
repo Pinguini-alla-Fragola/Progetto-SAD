@@ -60,7 +60,7 @@ const avviso = (n, campi = {}) => ({
 const riepilogo = (n, campi = {}) => ({
     richiestaId: 'r' + n, nomeMisura: 'Misura ' + n, comune: 'Magliano Vetere (SA)', tipoDestinatario: 'NUCLEO',
     personeNucleo: 3, inviataIl: '2026-11-20T15:36:00Z', annullataIl: '2026-11-20T23:36:00Z', autore: 'OPT_RICHIEDENTE',
-    motivo: 'Il supporto non è più necessario.', statoPrimaAnnullamento: 'IN_PROGRAMMAZIONE',
+    motivo: 'Il supporto non è più necessario.', statoPrimaAnnullamento: 'IN_PROGRAMMAZIONE', tappa: 2,
     optRichiedente: 'OPT sintetica 371', erogatore: 'Sportello demo',
     appuntamento: { dataOra: '2026-11-28T16:36:00Z', luogo: 'Sportello demo – Magliano Vetere', aDistanza: false },
     ...campi
@@ -165,7 +165,7 @@ test('il pannello mostra fatti, esito con il motivo, tappe raggiunte, appuntamen
 test('chi non vede i dati riservati legge il pannello senza motivo, OPT e tappe; l’annullamento automatico lo dice', t => {
     installaDocumento(t);
     const blocchi = corpoAnnullamento(riepilogo(1, {
-        motivo: null, optRichiedente: null, statoPrimaAnnullamento: null, autore: 'AUTOMATICO', tipoDestinatario: 'PERSONA',
+        motivo: null, optRichiedente: null, statoPrimaAnnullamento: null, tappa: null, autore: 'AUTOMATICO', tipoDestinatario: 'PERSONA',
         appuntamento: { dataOra: '2026-11-28T16:36:00Z', luogo: null, aDistanza: true }
     }));
     assert.deepEqual(blocchi.map(blocco => blocco.className),

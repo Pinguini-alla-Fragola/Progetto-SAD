@@ -45,11 +45,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.utenze.interno.applicazione.AvvisoSicurezza;
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -414,21 +414,13 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
         mvc.perform(get("/banco/dashboard").session(sessioneBanco)).andExpect(status().isOk());
         // L'elenco mostra una pagina alla volta: l'operatore si cerca per email su tutti gli account.
-        MvcResult pagina = mvc.perform(get("/banco/dashboard/account").param("testo", operatore.email())
-                .session(sessioneBanco))
+        String voce = "$.elementi[?(@.id == '" + operatore.id() + "')]";
+        mvc.perform(get("/api/utenze/account").param("testo", operatore.email()).session(sessioneBanco))
             .andExpect(status().isOk())
-            .andReturn();
-        @SuppressWarnings("unchecked")
-        List<AccountAmministrativo> elenco =
-            (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("accountElenco");
-        AccountAmministrativo voce = elenco.stream()
-            .filter(a -> a.id().equals(operatore.id()))
-            .findFirst()
-            .orElseThrow(() -> new AssertionError("Operatore revocato assente dall'elenco Account"));
-        assertEquals("REVOCATO", voce.stato().name());
-        assertEquals(operatore.email(), voce.email());
-        assertEquals("ESTERNO_PAGATO_BANCO", voce.riferimento());
-        assertEquals("napoli", voce.comuneCodice());
+            .andExpect(jsonPath(voce + ".stato").value("REVOCATO"))
+            .andExpect(jsonPath(voce + ".email").value(operatore.email()))
+            .andExpect(jsonPath(voce + ".riferimento").value("ESTERNO_PAGATO_BANCO"))
+            .andExpect(jsonPath(voce + ".comune").value("Napoli"));
     }
 
     //AC5 – revoca negata a OPT e Operatori, senza modifiche
@@ -721,6 +713,11 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         @Override
         public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
             registra(new Email(Tipo.RECUPERO, emailDestinatario, tokenInChiaro));
+        }
+
+        @Override
+        public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+            // gli avvisi non portano link: non servono alle verifiche della revoca
         }
 
         private synchronized void registra(Email email) {

@@ -25,6 +25,7 @@ import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.NomeERuolo;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /** Calendario degli appuntamenti di operatori e OPT, letto dalla sezione «Calendario» della dashboard. */
@@ -73,12 +74,11 @@ class CalendarioAppuntamentiController {
                 .collect(Collectors.toSet());
         Set<String> codici = appuntamenti.stream().map(Appuntamento::comuneCodice).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<UUID, String> nomi = erogatori.isEmpty() ? Map.of() : utenze.nomiVisualizzati(erogatori);
-        Map<UUID, RuoloUtente> ruoli = erogatori.isEmpty() ? Map.of() : utenze.ruoli(erogatori);
+        Map<UUID, NomeERuolo> nomi = erogatori.isEmpty() ? Map.of() : utenze.nomiERuoli(erogatori);
         Map<String, Comune> comuni = codici.isEmpty() ? Map.of() : catalogo.cercaComuni(codici);
         return appuntamenti.stream().map(a -> new RigaAppuntamento(a.richiestaId(), a.ruolo(), a.stato(),
                 a.dataOra(), a.modalita(), a.nomeMisura(), a.tipoDestinatario(),
-                nomeComune(a.comuneCodice(), comuni), a.luogo(), erogatore(a.erogatoreId(), nomi, ruoli),
+                nomeComune(a.comuneCodice(), comuni), a.luogo(), erogatore(a.erogatoreId(), nomi),
                 a.referente())).toList();
     }
 
@@ -88,11 +88,12 @@ class CalendarioAppuntamentiController {
         return comune == null ? codice : comune.nome();
     }
 
-    private static Erogatore erogatore(UUID id, Map<UUID, String> nomi, Map<UUID, RuoloUtente> ruoli) {
+    private static Erogatore erogatore(UUID id, Map<UUID, NomeERuolo> nomi) {
         if (id == null) {
             return null;
         }
-        return new Erogatore(nomi.getOrDefault(id, EROGATORE_NON_DISPONIBILE), ruoli.get(id));
+        NomeERuolo nome = nomi.get(id);
+        return nome == null ? new Erogatore(EROGATORE_NON_DISPONIBILE, null) : new Erogatore(nome.nome(), nome.ruolo());
     }
 
     /**

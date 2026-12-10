@@ -17,6 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import it.unina.picus.monitoraggio.interno.applicazione.FileScaricabile;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -103,6 +106,9 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.tipo").value("OPERATORE"))
                 .andExpect(jsonPath("$.trimestre.anno").value(2026))
                 .andExpect(jsonPath("$.trimestre.numero").value(2))
+                .andExpect(jsonPath("$.primo.anno").value(2000))
+                .andExpect(jsonPath("$.ultimoConcluso.anno")
+                        .value(Trimestre.ultimoConcluso(LocalDate.now(OraDiRoma.FUSO)).anno()))
                 .andExpect(jsonPath("$.anagrafica.nome").value("Marco"))
                 .andExpect(jsonPath("$.anagrafica.cognome").value("Esposito"))
                 .andExpect(jsonPath("$.anagrafica.codiceFiscale").value(CODICE_FISCALE))
@@ -307,7 +313,12 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.tipologie[0].schede").value(1))
                 .andExpect(jsonPath("$.tipologie[0].ore").value(126.5))
                 .andExpect(jsonPath("$.tipologie[0].costo").value(2327.6))
-                .andExpect(jsonPath("$.tipologie[1].schede").value(0));
+                .andExpect(jsonPath("$.tipologie[1].schede").value(0))
+                .andExpect(jsonPath("$.operatori.destinatari").value(58))
+                .andExpect(jsonPath("$.opt.destinatari").value(9))
+                .andExpect(jsonPath("$.complessive.schede").value(1))
+                .andExpect(jsonPath("$.complessive.ore").value(126.5))
+                .andExpect(jsonPath("$.complessive.costo").value(2327.6));
 
         come(banco, get(TRIMESTRE + "/invii"))
                 .andExpect(status().isOk())
@@ -334,7 +345,12 @@ class SchedeTrimestraliIntegrazioneTest {
     @DisplayName("#472 Il Banco legge gli anni con almeno una scheda, dal più recente, per scegliere il trimestre; "
             + "operatori e OPT no")
     void anniConSchede() throws Exception {
-        come(banco, get(ANNI)).andExpect(status().isOk()).andExpect(jsonPath("$.anni.length()").value(0));
+        Trimestre ultimo = Trimestre.ultimoConcluso(LocalDate.now(OraDiRoma.FUSO));
+        come(banco, get(ANNI)).andExpect(status().isOk()).andExpect(jsonPath("$.anni.length()").value(0))
+                .andExpect(jsonPath("$.primo.anno").value(2000))
+                .andExpect(jsonPath("$.primo.numero").value(1))
+                .andExpect(jsonPath("$.ultimoConcluso.anno").value(ultimo.anno()))
+                .andExpect(jsonPath("$.ultimoConcluso.numero").value(ultimo.numero()));
 
         invia(marco, 2025, 4, schedaOperatore(24));
         invia(optA, 2026, 2, ATTIVITA_OPT);
@@ -348,6 +364,19 @@ class SchedeTrimestraliIntegrazioneTest {
         come(marco, get(ANNI)).andExpect(status().isForbidden()).andExpect(content().string(""));
         come(optA, get(ANNI)).andExpect(status().isForbidden());
         mvc.perform(get(ANNI)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Il trimestre in corso non si consulta: quadro, invii e download rispondono 400 sul campo trimestre")
+    void trimestreInCorsoRifiutato() throws Exception {
+        Trimestre inCorso = Trimestre.di(LocalDate.now(OraDiRoma.FUSO));
+        String indirizzo = ANNI + "/" + inCorso.anno() + "/" + inCorso.numero();
+        for (String percorso : List.of("", "/invii", "/totali.xlsx", "/schede.zip")) {
+            come(banco, get(indirizzo + percorso))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.trimestre").value("Scegli un trimestre già concluso."));
+        }
+        come(marco, get(indirizzo)).andExpect(status().isForbidden()).andExpect(content().string(""));
     }
 
     @Test

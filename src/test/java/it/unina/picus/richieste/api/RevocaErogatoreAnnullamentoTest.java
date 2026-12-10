@@ -108,7 +108,10 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
     }
 
     private long avvisiDiAnnullamento(Account account, UUID richiestaId) {
-        return scenario.avvisi().elencoAvvisiOperativi(account.identita()).stream()
+        return scenario.notifiche().elenco(account.identita(),
+                        it.unina.picus.comunicazioni.interno.dominio.FiltroNotifiche.TUTTE,
+                        new it.unina.picus.shared.Paginazione(0, it.unina.picus.shared.Paginazione.DIMENSIONE_MASSIMA))
+                .elementi().stream()
                 .filter(a -> a.tipo() == TipoAvviso.RICHIESTA_ANNULLATA && a.richiestaId().equals(richiestaId))
                 .count();
     }

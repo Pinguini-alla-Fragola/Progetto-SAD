@@ -1,28 +1,9 @@
 import { api } from './area-client.js';
 import { collegaConferma, collegaOcchi, collegaRobustezza } from './campo-password.js';
-import { messaggioErrore } from './esiti-form.js';
-import { leggiTokenDelLink } from './link-monouso.js';
+import { collegaVerificaDelLink, messaggiDelLink, scriviEsito as scrivi } from './link-monouso.js';
 
-const MESSAGGIO_TROPPE_RICHIESTE = 'Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
-const RICHIESTA_NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
-const TROPPI_LINK_NON_INVIATA =
-    'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
-
-/** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
-function descriviErrore(causa) {
-    if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return messaggioErrore(causa);
-}
-
-/**
- * Richiesta di un nuovo link che non è partita: un'email da correggere ha il testo del server, il limite il suo; per
- * servizio occupato, errore del server o rete basta dire che la richiesta non è stata inviata.
- */
-function descriviRichiestaNonInviata(causa) {
-    if (causa?.stato === 429) return TROPPI_LINK_NON_INVIATA;
-    if (causa?.stato === 400) return messaggioErrore(causa);
-    return RICHIESTA_NON_INVIATA;
-}
+const { descriviErrore, descriviRichiestaNonInviata } =
+    messaggiDelLink('hai chiesto troppi link per questo indirizzo');
 
 /**
  * Attivazione dell'account o richiesta di un nuovo link. Senza link, o con un link non più valido, il modulo chiede
@@ -44,11 +25,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     collegaOcchi(form);
     let tokenLink = null;
 
-    /** Scrive l'esito della pagina; un errore è in rosso. */
-    function scriviEsito(testo, errore = false) {
-        esito.textContent = testo;
-        esito.classList.toggle('picus-errore', errore);
-    }
+    const scriviEsito = (testo, errore = false) => scrivi(esito, testo, errore);
 
     /** Abilita un gruppo di campi e disabilita l'altro: i campi disabilitati non si validano e non si inviano. */
     function mostraGruppo(gruppoAttivo, gruppoInattivo) {
@@ -78,53 +55,6 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         button.textContent = button.dataset.testoPassword;
         password.focus();
     }
-
-    const riprova = document.getElementById('riprova-verifica');
-    const pulsanteRiprova = document.getElementById('pulsante-riprova-verifica');
-    // Token del link non ancora verificato: resta in memoria finché il server non lo dichiara non valido, così una
-    // verifica non riuscita si può ripetere senza riaprire l'email. Non va nel documento, nell'URL o nello storage.
-    let tokenDaVerificare = null;
-
-    /**
-     * Link valido: si sceglie la password. Link scaduto, già usato o inventato: si chiede un nuovo link. Errori di
-     * rete, del server o del limite non dicono nulla sul link: si può riprovare la verifica.
-     */
-    async function verificaLink(token) {
-        scriviEsito('');
-        document.getElementById('troppi-tentativi').hidden = true;
-        try {
-            const { valido, email } = await api('/api/auth/attiva/verifica', { method: 'POST', body: { token } });
-            if (valido === false) {
-                riprova.hidden = true;
-                tokenDaVerificare = null;
-                mostraAvviso('link-non-valido');
-                return;
-            }
-            if (valido !== true) {
-                scriviEsito('Verifica del link non confermata. Riprova.', true);
-                riprova.hidden = false;
-                return;
-            }
-            riprova.hidden = true;
-            tokenDaVerificare = null;
-            tokenLink = token;
-            mostraSceltaPassword(email);
-        } catch (causa) {
-            if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else scriviEsito(descriviErrore(causa), true);
-            riprova.hidden = false;
-        }
-    }
-
-    pulsanteRiprova?.addEventListener('click', async () => {
-        if (pulsanteRiprova.disabled || !tokenDaVerificare) return;
-        pulsanteRiprova.disabled = true;
-        try {
-            await verificaLink(tokenDaVerificare);
-        } finally {
-            pulsanteRiprova.disabled = false;
-        }
-    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -161,6 +91,14 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         }
     });
 
-    tokenDaVerificare = leggiTokenDelLink();
-    if (tokenDaVerificare) await verificaLink(tokenDaVerificare);
+    await collegaVerificaDelLink({
+        verifica: token => api('/api/auth/attiva/verifica', { method: 'POST', body: { token } }),
+        valido(token, { email }) {
+            tokenLink = token;
+            mostraSceltaPassword(email);
+        },
+        avviso: mostraAvviso,
+        esito: scriviEsito,
+        descriviErrore
+    });
 }

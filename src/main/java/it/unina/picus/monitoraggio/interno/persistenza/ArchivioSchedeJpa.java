@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,10 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Selection;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
@@ -22,6 +27,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
@@ -31,11 +37,12 @@ import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
+import it.unina.picus.shared.MappaCompleta;
 import it.unina.picus.shared.Paginazione;
 
 /** Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. */
 @Repository
-public class ArchivioSchedeJpa implements ArchivioSchede {
+class ArchivioSchedeJpa implements ArchivioSchede {
 
     private static final String VINCOLO_TRIMESTRE = "uq_monitoraggio_schede_trimestre";
     private static final String DEL_TRIMESTRE = " where s.anno = :anno and s.trimestre = :trimestre";
@@ -49,12 +56,24 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     private static final String CONTEGGIO_DELL_AUTORE = "select count(s) from SchedaJpa s" + DELL_AUTORE;
     private static final String CONTEGGIO_DELL_AUTORE_NELL_ANNO = CONTEGGIO_DELL_AUTORE + NELL_ANNO;
 
-    /** Somme del trimestre per tipo di scheda: dopo tipo e conteggio, una colonna per {@link Voce}, in ordine. */
-    private static final String SOMME_PER_TIPO = "select s.tipo, count(s), sum(s.nucleiIncontrati),"
-            + " sum(s.nucleiServiziPubblici), sum(s.nucleiServiziPrivati), sum(s.donne), sum(s.uomini),"
-            + " sum(s.etaMinori), sum(s.eta18a29), sum(s.eta30a64), sum(s.etaDa65), sum(s.disabilita),"
-            + " sum(s.paesiTerzi), sum(s.stranieriMinoranze), sum(s.senzaDimora)"
-            + " from SchedaJpa s" + DEL_TRIMESTRE + " group by s.tipo";
+    /** Attributo di {@link SchedaJpa} di ogni voce: manca una voce e la classe non si carica. */
+    private static final Map<Voce, String> ATTRIBUTI = MappaCompleta.di(Voce.class, Map.ofEntries(
+            Map.entry(Voce.NUCLEI_INCONTRATI, "nucleiIncontrati"),
+            Map.entry(Voce.NUCLEI_SERVIZI_PUBBLICI, "nucleiServiziPubblici"),
+            Map.entry(Voce.NUCLEI_SERVIZI_PRIVATI, "nucleiServiziPrivati"),
+            Map.entry(Voce.DONNE, "donne"),
+            Map.entry(Voce.UOMINI, "uomini"),
+            Map.entry(Voce.ETA_MINORI, "etaMinori"),
+            Map.entry(Voce.ETA_18_29, "eta18a29"),
+            Map.entry(Voce.ETA_30_64, "eta30a64"),
+            Map.entry(Voce.ETA_DA_65, "etaDa65"),
+            Map.entry(Voce.DISABILITA, "disabilita"),
+            Map.entry(Voce.PAESI_TERZI, "paesiTerzi"),
+            Map.entry(Voce.STRANIERI_MINORANZE, "stranieriMinoranze"),
+            Map.entry(Voce.SENZA_DIMORA, "senzaDimora")));
+    /** Colonne dopo tipo e conteggio: una per voce, nell'ordine di {@link #ATTRIBUTI}. */
+    private static final List<Voce> VOCI_IN_COLONNA = List.copyOf(ATTRIBUTI.keySet());
+    private static final int PRIMA_COLONNA_VOCI = 2;
 
     private final EntityManager entita;
 
@@ -90,12 +109,11 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
-    public VersioneScheda rettifica(UUID id, DatiScheda dati, Instant istante) {
+    public void rettifica(UUID id, DatiScheda dati, Instant istante) {
         SchedaJpa scheda = Optional.ofNullable(entita.find(SchedaJpa.class, id))
                 .orElseThrow(() -> new IllegalStateException("Scheda da rettificare non bloccata"));
-        VersioneScheda versione = scheda.rettifica(dati, istante);
+        scheda.rettifica(dati, istante);
         entita.flush();
-        return versione;
     }
 
     @Override
@@ -158,15 +176,25 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
+    public List<SchedaInElenco> inElencoDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
+        return trimestre(entita.createQuery("select s.id, s.autoreId, s.inviataIl, s.numeroVersione, s.rettificataIl,"
+                        + " s.tipologiaOperatore from SchedaJpa s" + DEL_TRIMESTRE + " and s.tipo = :tipo",
+                        Object[].class), trimestre)
+                .setParameter("tipo", tipo)
+                .getResultList().stream()
+                .map(riga -> new SchedaInElenco(new SchedaSintesi((UUID) riga[0], (UUID) riga[1], tipo, trimestre,
+                        (Instant) riga[2], new VersioneScheda((Integer) riga[3], (Instant) riga[4])),
+                        (TipologiaOperatore) riga[5]))
+                .toList();
+    }
+
+    @Override
     public TotaliTrimestre totali(Trimestre trimestre) {
         Map<TipoScheda, Somme> perTipo = new EnumMap<>(TipoScheda.class);
-        for (TipoScheda tipo : TipoScheda.values()) {
-            perTipo.put(tipo, new Somme(0, Map.of()));
-        }
-        for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {
+        for (Object[] riga : entita.createQuery(sommePerTipo(trimestre)).getResultList()) {
             Map<Voce, Long> voci = new EnumMap<>(Voce.class);
-            for (Voce voce : Voce.values()) {
-                voci.put(voce, ((Number) riga[voce.ordinal() + 2]).longValue());
+            for (int colonna = 0; colonna < VOCI_IN_COLONNA.size(); colonna++) {
+                voci.put(VOCI_IN_COLONNA.get(colonna), ((Number) riga[PRIMA_COLONNA_VOCI + colonna]).longValue());
             }
             perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));
         }
@@ -200,6 +228,21 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
                         + " and s.tipo = :tipo", UUID.class), trimestre)
                 .setParameter("tipo", tipo)
                 .getResultList());
+    }
+
+    /** Somme del trimestre per tipo di scheda: tipo, conteggio, poi una colonna per voce, come {@link #VOCI_IN_COLONNA}. */
+    private CriteriaQuery<Object[]> sommePerTipo(Trimestre trimestre) {
+        CriteriaBuilder criteri = entita.getCriteriaBuilder();
+        CriteriaQuery<Object[]> query = criteri.createQuery(Object[].class);
+        Root<SchedaJpa> s = query.from(SchedaJpa.class);
+        List<Selection<?>> colonne = new ArrayList<>(List.of(s.get("tipo"), criteri.count(s)));
+        for (Voce voce : VOCI_IN_COLONNA) {
+            colonne.add(criteri.sum(s.<Integer>get(ATTRIBUTI.get(voce))));
+        }
+        return query.multiselect(colonne)
+                .where(criteri.equal(s.get("anno"), trimestre.anno()),
+                        criteri.equal(s.get("trimestre"), trimestre.numero()))
+                .groupBy(s.get("tipo"));
     }
 
     private static <T> TypedQuery<T> trimestre(TypedQuery<T> query, Trimestre trimestre) {

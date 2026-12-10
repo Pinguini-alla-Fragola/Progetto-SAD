@@ -1,10 +1,10 @@
 package it.unina.picus.monitoraggio.interno.esportazione;
 
-import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.ToLongFunction;
 
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
+import it.unina.picus.shared.MappaCompleta;
 
 /**
  * Blocco dell'attività del modello del committente, uguale nei tre file: ogni voce sta a un numero fisso di righe da
@@ -13,7 +13,7 @@ import it.unina.picus.monitoraggio.interno.dominio.Voce;
  */
 final class BloccoAttivita {
 
-    private static final Map<Voce, Integer> RIGHE = new EnumMap<>(Map.ofEntries(
+    private static final Map<Voce, Integer> RIGHE = MappaCompleta.di(Voce.class, Map.ofEntries(
             Map.entry(Voce.NUCLEI_INCONTRATI, 3),
             Map.entry(Voce.DONNE, 7),
             Map.entry(Voce.UOMINI, 9),

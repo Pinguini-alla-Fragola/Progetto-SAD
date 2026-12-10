@@ -30,17 +30,18 @@ import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
-import it.unina.picus.monitoraggio.interno.dominio.Attivita;
-import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
-import it.unina.picus.monitoraggio.interno.dominio.DiCui;
-import it.unina.picus.monitoraggio.interno.dominio.Destinatari;
-import it.unina.picus.monitoraggio.interno.dominio.FasceEta;
-import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
-import it.unina.picus.monitoraggio.interno.dominio.Nuclei;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.AttivitaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DestinatariRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DiCuiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.EtaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.InquadramentoRicevuto;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.NucleiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
@@ -158,12 +159,21 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Invio, elenco proprio, coda del Banco e consultazione della richiesta.
+     * Invio della richiesta.
      *
      * @return capacità consegnata
      */
     public InvioRichiesteApi invio() {
         return capacita(Capacita.INVIO_RICHIESTE, InvioRichiesteApi.class);
+    }
+
+    /**
+     * Elenco proprio, coda del Banco e consultazione della richiesta.
+     *
+     * @return capacità consegnata
+     */
+    public ConsultazioneRichiesteApi consultazione() {
+        return capacita(Capacita.CONSULTAZIONE_RICHIESTE, ConsultazioneRichiesteApi.class);
     }
 
     /**
@@ -200,6 +210,15 @@ public final class ScenarioAccessi {
      */
     public AvvisiOperativiApi avvisi() {
         return capacita(Capacita.AVVISI_OPERATIVI, AvvisiOperativiApi.class);
+    }
+
+    /**
+     * Centro notifiche dell'account: l'annullamento di una pratica arriva qui e non tra gli avvisi operativi.
+     *
+     * @return servizio delle notifiche
+     */
+    public it.unina.picus.comunicazioni.interno.applicazione.ServizioNotifiche notifiche() {
+        return contesto.getBean(it.unina.picus.comunicazioni.interno.applicazione.ServizioNotifiche.class);
     }
 
     /**
@@ -646,22 +665,22 @@ public final class ScenarioAccessi {
      * @return dettaglio visibile al Banco
      */
     public RichiestaDettaglio istantanea(UUID richiestaId) {
-        return invio().consultaRichiesta(banco().identita(), richiestaId);
+        return consultazione().consultaRichiesta(banco().identita(), richiestaId);
     }
 
     // ------------------------------------------------------------------ monitoraggio
 
     /** Attività sintetica che rispetta le quadrature del modello; nessun dato reale. */
-    private static final Attivita ATTIVITA = new Attivita(new Nuclei(4, 1, 0), new Destinatari(3, 2),
-            new FasceEta(1, 1, 2, 1), new DiCui(0, 1, 1, 0));
+    private static final AttivitaRicevuta ATTIVITA = new AttivitaRicevuta(new NucleiRicevuti(4, 1, 0),
+            new DestinatariRicevuti(3, 2), new EtaRicevuta(1, 1, 2, 1), new DiCuiRicevuti(0, 1, 1, 0));
 
     /**
      * Scheda sintetica di un operatore, con un inquadramento senza livello.
      *
      * @return dati della scheda
      */
-    public static DatiScheda datiSchedaOperatore() {
-        return new DatiScheda(new Inquadramento("Napoli", LocalDate.of(1980, 1, 1), TipologiaOperatore.PSICOLOGO,
+    public static DatiRicevuti datiSchedaOperatore() {
+        return new DatiRicevuti(new InquadramentoRicevuto("Napoli", LocalDate.of(1980, 1, 1), TipologiaOperatore.PSICOLOGO,
                 TipologiaContratto.CO_CO_CO, null, new BigDecimal("20.00")), new BigDecimal("10"), ATTIVITA);
     }
 
@@ -670,8 +689,8 @@ public final class ScenarioAccessi {
      *
      * @return dati della scheda
      */
-    public static DatiScheda datiSchedaOpt() {
-        return new DatiScheda(null, null, ATTIVITA);
+    public static DatiRicevuti datiSchedaOpt() {
+        return new DatiRicevuti(null, null, ATTIVITA);
     }
 
     /**

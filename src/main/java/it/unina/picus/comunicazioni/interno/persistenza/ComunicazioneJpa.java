@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 /** Comunicazione inviata dal Banco. */
 @Entity
 @Table(name = "comunicazioni")
-public class ComunicazioneJpa {
+class ComunicazioneJpa {
     @Id
     private UUID id;
     private UUID mittenteId;
