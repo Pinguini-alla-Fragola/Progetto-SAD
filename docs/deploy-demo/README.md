@@ -145,6 +145,10 @@ Dalla radice del checkout, prepara l’immagine con `docker build -f servizio-st
 
 L’oscuratore RizzoPII gira sulla rete Docker interna. Prepara l’immagine con `/opt/picus-demo/compose build picus-oscuramento` e avvia il servizio con `/opt/picus-demo/compose up -d --no-deps picus-oscuramento`. La dashboard controlla `/health`, disponibile quando il modello è pronto. Conserva nel file `/opt/picus-demo/runtime.env` una chiave stabile `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE`, generata con `openssl rand -base64 32`.
 
+### App Android
+
+L'app Android usa le passkey della demo solo se il sito la riconosce. Dopo il primo rilascio dell'app, imposta in `/opt/picus-demo/runtime.env` la variabile `PICUS_APP_ANDROID_IMPRONTE` con l'impronta SHA-256 del certificato che firma l'APK, riportata nel riepilogo del workflow «App desktop e mobile», e ricrea la webapp. Caddy inoltra `/.well-known/assetlinks.json` a PICUS senza passare dagli inviti: Android lo legge senza cookie e non segue i redirect. Senza la variabile il file è una lista vuota e l'app funziona con la password.
+
 ### Indirizzi delle sedi con Photon
 
 La webapp cerca gli indirizzi della sede delle OPT su `picus-photon`, un'istanza Photon con i soli dati della Campania: il servizio pubblico `photon.komoot.io` non risponde all'IP del VPS. Photon gira sulla rete Docker interna `localizzazione`, senza uscita verso internet, con 1 GB di memoria. L'indice resta nel volume `indice-photon`.
