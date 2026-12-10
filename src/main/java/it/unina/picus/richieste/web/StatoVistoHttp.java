@@ -11,7 +11,7 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
  * com'è. {@code If-Match} usa il confronto forte su valori opachi (RFC 9110, §8.8.3 e §13.1.1): i tag deboli
  * ({@code W/"…"}) e i tag forti che non sono uno stato della richiesta non corrispondono mai, e il comando vale solo se
  * la pratica è in uno degli stati indicati dai tag forti. Le virgole separano i tag solo fuori dalle virgolette; un
- * valore malformato non corrisponde a nessuno stato.
+ * valore malformato, compreso un {@code *} dentro un elenco, non corrisponde a nessuno stato.
  */
 final class StatoVistoHttp {
     static final String INTESTAZIONE = "If-Match";
@@ -58,6 +58,10 @@ final class StatoVistoHttp {
                 // Forma senza virgolette, tollerata per i client che scrivono lo stato nudo.
                 fine = fineSenzaVirgolette(intestazione, inizio);
                 opaco = intestazione.substring(inizio, fine);
+                if (opaco.equals("*")) {
+                    // Il jolly vale solo come intestazione intera: dentro un elenco la rende malformata.
+                    return Set.of();
+                }
             }
             if (!separatoreOFine(intestazione, fine)) {
                 return Set.of();
