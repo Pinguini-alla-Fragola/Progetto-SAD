@@ -29,6 +29,8 @@ class LavoroSvegliabileTest {
         if (lavoro != null) {
             lavoro.chiudi();
         }
+        // Il contatore vale per tutta la JVM: un giro rimasto contato farebbe aspettare DatiSintetici.svuota().
+        assertThat(LavoroSvegliabile.nessunGiroInCorso()).as("nessun giro lasciato in corso dal test").isTrue();
     }
 
     @Test
@@ -164,6 +166,24 @@ class LavoroSvegliabileTest {
         assertThat(lavoro.fermo()).isTrue();
     }
 
+    @Test
+    @DisplayName("Un giro ancora in attesa alla chiusura non resta contato fra i giri in corso")
+    void giroInAttesaAllaChiusura() {
+        GiriAMano esecuzioni = new GiriAMano();
+        AtomicInteger giri = new AtomicInteger();
+        lavoro = new LavoroSvegliabile("prova", () -> giri.incrementAndGet() < 0, esecuzioni);
+
+        lavoro.sveglia();
+        lavoro.sveglia();
+        assertThat(LavoroSvegliabile.nessunGiroInCorso()).as("giro accettato e in attesa").isFalse();
+        lavoro.chiudi();
+
+        assertThat(esecuzioni.inAttesa()).isZero();
+        assertThat(giri).hasValue(1);
+        assertThat(LavoroSvegliabile.nessunGiroInCorso()).isTrue();
+        lavoro = null;
+    }
+
     /** Esecutore che tiene i giri da parte e li esegue nel thread del test quando il test lo chiede. */
     private static final class GiriAMano extends AbstractExecutorService {
 
@@ -195,17 +215,20 @@ class LavoroSvegliabileTest {
             return eseguiti;
         }
 
+        /**
+         * Chiude ed esegue i giri rimasti: un giro scartato resterebbe contato in {@code LavoroSvegliabile} per
+         * tutta la JVM. A esecutore chiuso ogni giro fa un solo passaggio e si ferma.
+         */
         @Override
         public void shutdown() {
             chiuso = true;
+            eseguiTutti();
         }
 
         @Override
         public List<Runnable> shutdownNow() {
-            chiuso = true;
-            List<Runnable> rimasti = List.copyOf(inAttesa);
-            inAttesa.clear();
-            return rimasti;
+            shutdown();
+            return List.of();
         }
 
         @Override

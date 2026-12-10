@@ -72,10 +72,13 @@ public final class LavoroSvegliabile {
 
     /** Fa partire il lavoro ora, o chiede un altro giro se è già in corso. */
     public void sveglia() {
+        // Il contatore sale prima che lo stato passi a «in corso»: chi legge nessunGiroInCorso() non vede mai un
+        // giro già accettato ma non ancora contato. Se la sveglia si riunisce a un giro esistente, si annulla.
+        GIRI_IN_CORSO.incrementAndGet();
         if (stato.getAndUpdate(attuale -> attuale == FERMO ? IN_CORSO : DA_RIPETERE) != FERMO) {
+            GIRI_IN_CORSO.decrementAndGet();
             return;
         }
-        GIRI_IN_CORSO.incrementAndGet();
         try {
             esecuzioni.execute(this::esegui);
         } catch (RejectedExecutionException chiuso) {
