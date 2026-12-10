@@ -240,8 +240,8 @@
                                     <goal>report</goal>
                                 </goals>
                             </execution>
-                            <!-- Soglia sul totale: i valori misurati il 10 dicembre 2026 (95,2% righe, 83,8% rami),
-                                 arrotondati per difetto. Il refactor dei test non deve far scendere la copertura. -->
+                            <!-- Soglia sul totale: la copertura di main misurata il 10 dicembre 2026 prima del refactor dei test
+                                 (95,40% righe, 84,11% rami), arrotondata per difetto. Il refactor non deve farla scendere. -->
                             <execution>
                                 <id>soglia-copertura</id>
                                 <configuration>
