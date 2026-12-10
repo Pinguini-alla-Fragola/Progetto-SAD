@@ -3,6 +3,7 @@ package it.unina.picus.shared;
 import java.util.Map;
 
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -57,9 +58,13 @@ public class PostgresqlDiProva {
     /**
      * Nessuna prova spedisce email: i link arrivano a {@link PostaDiProva}, che li registra per i test. Un solo bean
      * per tutti i contesti, al posto dei mock di Mockito che ne creerebbero uno per ogni combinazione.
+     *
+     * <p>Manca solo nei contesti che impostano {@code spring.mail.host}: lì PICUS sceglie l'adattatore SMTP vero, che
+     * spedisce a un server di posta di prova, e i test ne leggono le email complete.</p>
      */
     @Bean
     @Primary
+    @ConditionalOnExpression("'${spring.mail.host:}'.trim().isEmpty()")
     PostaDiProva postaDiProva() {
         return new PostaDiProva();
     }
