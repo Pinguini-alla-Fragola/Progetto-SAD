@@ -16,7 +16,7 @@ import org.springframework.data.repository.query.Param;
  * <p>Raccoglie le query per consultare i contatti, ricostruire lo storico e leggere i riferimenti
  * necessari prima dell'aggiornamento.
  */
-public interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
+interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponibilitaJpa, UUID> {
 
     /** Ordine persistente dei tentativi, anche quando due invii hanno lo stesso istante. */
     List<ContattoDisponibilitaJpa> findAllByRichiesta_IdOrderByOrdineInvioAsc(UUID richiestaId);

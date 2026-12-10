@@ -1,0 +1,29 @@
+{
+  "name": "picus-desktop",
+  "productName": "PICUS",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App desktop di PICUS per Windows, macOS e Linux: apre il sito di PICUS in una finestra dedicata.",
+  "homepage": "https://github.com/Pinguini-alla-Fragola/Progetto-SAD",
+  "author": "Pinguini alla Fragola",
+  "license": "UNLICENSED",
+  "desktopName": "picus.desktop",
+  "main": "src/main.js",
+  "scripts": {
+    "prepara": "node ../prepara-pagine.mjs pagine",
+    "avvia": "npm run prepara && electron .",
+    "test": "node --test test/*.test.mjs",
+    "installer": "npm run prepara && electron-builder --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "minimatch@>=7": "^11.0.8"
+  }
+}

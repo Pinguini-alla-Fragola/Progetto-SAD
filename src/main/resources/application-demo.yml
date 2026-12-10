@@ -1,0 +1,7 @@
+# Profilo demo: account di prova, mai in esercizio.
+picus:
+  utenze:
+    impostazioni-banco:
+      # Senza PICUS_IMPOSTAZIONI_PASSWORD le impostazioni del Banco della demo restano aperte; con la password si
+      # proteggono come in esercizio.
+      protezione: "${PICUS_IMPOSTAZIONI_PROTEZIONE:spenta}"

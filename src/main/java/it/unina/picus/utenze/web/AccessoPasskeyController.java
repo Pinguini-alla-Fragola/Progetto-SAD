@@ -5,13 +5,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.savedrequest.DefaultSavedRequest;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
@@ -25,7 +19,6 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVe
 import it.unina.picus.utenze.interno.applicazione.SfidaPasskey;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 /**
  * Accesso con passkey, senza sessione: {@code POST /api/auth/passkey/opzioni} avvia la sfida,
@@ -50,11 +43,12 @@ class AccessoPasskeyController {
     private static final Pattern PERCORSO_INTERNO = Pattern.compile("/(?![/\\\\])[^\\\\\\s]*");
 
     private final AccessoPasskey accesso;
-    private final SecurityContextRepository contesti = new HttpSessionSecurityContextRepository();
+    private final SessioniPicus sessioni;
     private final RequestCache pagineRichieste = new HttpSessionRequestCache();
 
-    AccessoPasskeyController(AccessoPasskey accesso) {
+    AccessoPasskeyController(AccessoPasskey accesso, SessioniPicus sessioni) {
         this.accesso = accesso;
+        this.sessioni = sessioni;
     }
 
     @PostMapping(value = "/opzioni", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -97,17 +91,7 @@ class AccessoPasskeyController {
 
     private void apriSessione(AccessoVerificato verificato, HttpServletRequest richiesta,
             HttpServletResponse risposta) {
-        HttpSession precedente = richiesta.getSession(false);
-        if (precedente != null) {
-            precedente.invalidate();
-        }
-        richiesta.getSession(true);
-        Authentication autenticazione = PrincipalePicus.autenticazione(verificato.identita(),
-                verificato.versioneCredenziali(), new WebAuthenticationDetailsSource().buildDetails(richiesta));
-        SecurityContext contesto = new SecurityContextImpl(autenticazione);
-        // Come i filtri di login di Spring Security, anche nel contesto della richiesta in corso: il registro delle
-        // operazioni vi riconosce un accesso riuscito.
-        SecurityContextHolder.setContext(contesto);
-        contesti.saveContext(contesto, richiesta, risposta);
+        sessioni.apri(PrincipalePicus.autenticazione(verificato.identita(), verificato.versioneCredenziali(),
+                new WebAuthenticationDetailsSource().buildDetails(richiesta)), richiesta, risposta);
     }
 }

@@ -1,0 +1,81 @@
+package it.unina.picus.app;
+
+import android.os.Bundle;
+import android.webkit.WebView;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
+import com.getcapacitor.BridgeActivity;
+
+/**
+ * Apre PICUS nella WebView di Capacitor e aggiunge quello che il sito da solo non può fare:
+ * passkey, download dei file, tasto Indietro e avviso di una nuova versione dell'app.
+ */
+public class MainActivity extends BridgeActivity {
+
+    private ControlloVersione controlloVersione;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        if (getBridge() == null) {
+            return;
+        }
+        WebView webView = getBridge().getWebView();
+        abilitaPasskey(webView);
+        webView.setDownloadListener(new Scaricamenti(this));
+        getOnBackPressedDispatcher().addCallback(this, new IndietroNellaPagina(webView));
+        String aggiornamenti = getBridge().getConfig()
+                .getPluginConfiguration("AggiornamentiPicus")
+                .getString("indirizzo");
+        controlloVersione = new ControlloVersione(this, aggiornamenti);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (controlloVersione != null) {
+            controlloVersione.controllaSeServe();
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (controlloVersione != null) {
+            controlloVersione.chiudi();
+        }
+        super.onDestroy();
+    }
+
+    /** Le passkey passano dal Gestore credenziali di Android, legato al sito da assetlinks.json. */
+    private static void abilitaPasskey(WebView webView) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+            WebSettingsCompat.setWebAuthenticationSupport(
+                    webView.getSettings(), WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
+        }
+    }
+
+    /** Indietro torna alla pagina precedente; dalla prima pagina chiude l'app come al solito. */
+    private final class IndietroNellaPagina extends OnBackPressedCallback {
+
+        private final WebView webView;
+
+        IndietroNellaPagina(WebView webView) {
+            super(true);
+            this.webView = webView;
+        }
+
+        @Override
+        public void handleOnBackPressed() {
+            if (webView.canGoBack()) {
+                webView.goBack();
+                return;
+            }
+            setEnabled(false);
+            getOnBackPressedDispatcher().onBackPressed();
+            setEnabled(true);
+        }
+    }
+}

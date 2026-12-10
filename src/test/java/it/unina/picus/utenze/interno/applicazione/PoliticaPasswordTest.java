@@ -82,4 +82,39 @@ class PoliticaPasswordTest {
     void compatibileConLaGestioneDellAttivazione() {
         assertInstanceOf(IllegalArgumentException.class, new PasswordNonValidaException("x"));
     }
+
+    // parole del contesto (SEC-112)
+
+    static Stream<Arguments> conParoleDelContesto() {
+        return Stream.of(
+                Arguments.of("parte locale dell'email", "mario.rossi2026!"),
+                Arguments.of("parola della parte locale", "Rossi-e-la-sua-casa"),
+                Arguments.of("parola del nome, maiuscole diverse", "parrocchiaSANGIOVANNI"),
+                Arguments.of("nome del servizio", "la-mia-Picus-sicura"),
+                Arguments.of("Banco", "bancoalimentare12"),
+                Arguments.of("alimentare", "Alimentare!-2026"));
+    }
+
+    @ParameterizedTest(name = "rifiutata: {0}")
+    @MethodSource("conParoleDelContesto")
+    void rifiutaLeParoleDelContesto(String caso, String password) {
+        PasswordNonValidaException errore = assertThrows(PasswordNonValidaException.class,
+                () -> PoliticaPassword.verifica(password, "mario.rossi@picus.test", "Parrocchia San Giovanni"), caso);
+        assertTrue(errore.getMessage().contains("non deve contenere il tuo nome"), errore.getMessage());
+    }
+
+    @Test
+    @DisplayName("Parole di meno di 4 caratteri e il dominio dell'email non contano")
+    void paroleCorteEDominioIgnorati() {
+        assertDoesNotThrow(() -> PoliticaPassword.verifica("opt-San-Rua-esempio", "opt@esempio.it", "San Rua"));
+    }
+
+    @Test
+    @DisplayName("Senza nome vale comunque l'email; la regola di base resta prima di tutto")
+    void senzaNome() {
+        assertDoesNotThrow(() -> PoliticaPassword.verifica("Password-di-prova-1", "a.b@picus.test", null));
+        PasswordNonValidaException corta = assertThrows(PasswordNonValidaException.class,
+                () -> PoliticaPassword.verifica("corta", "a.b@picus.test", null));
+        assertTrue(corta.getMessage().contains("almeno 12 caratteri"));
+    }
 }

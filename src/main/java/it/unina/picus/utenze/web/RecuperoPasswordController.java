@@ -94,8 +94,15 @@ class RecuperoPasswordController {
         }
         boolean valido = corpo.token() instanceof String token && !token.isBlank()
                 && recupero.isLinkValido(token);
-        return ResponseEntity.ok(Map.of("valido", valido));
+        return ResponseEntity.ok(new EsitoVerificaRecupero(valido));
     }
+
+    /**
+     * Esito della verifica del link di recupero, senza dati dell'account.
+     *
+     * @param valido se il link si può ancora usare
+     */
+    record EsitoVerificaRecupero(boolean valido) {}
 
     /**
      * Corpo della scelta della nuova password. Token e password non compaiono mai nel testo del record, così non
@@ -134,7 +141,7 @@ class RecuperoPasswordController {
         recupero.cambiaPassword(corpo.token(), corpo.nuovaPassword());
         RequestContextUtils.getOutputFlashMap(richiestaHttp).put("passwordAggiornata", MESSAGGIO_PASSWORD_CAMBIATA);
         RequestContextUtils.saveOutputFlashMap("/login", richiestaHttp, rispostaHttp);
-        return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA));
+        return ResponseEntity.ok(new MessaggioJson(MESSAGGIO_PASSWORD_CAMBIATA));
     }
 
     @ExceptionHandler(LinkRecuperoNonValidoException.class)
@@ -167,6 +174,6 @@ class RecuperoPasswordController {
             limitatore.rilascia(ammissione.get());
             return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);
         }
-        return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_CONFERMA));
+        return ResponseEntity.ok(new MessaggioJson(MESSAGGIO_CONFERMA));
     }
 }

@@ -92,5 +92,15 @@ node_modules/
 .mypy_cache/
 .ruff_cache/
 
+# App desktop e mobile: file generati da «npm run prepara» e dalle build. Il Gradle wrapper di Android si versiona.
+/app/desktop/dist/
+/app/desktop/pagine/
+/app/mobile/www/
+/app/mobile/ios/App/CapApp-SPM/symlinks/
+!/app/mobile/android/gradle/wrapper/gradle-wrapper.jar
+
 # Il sorgente Word si mantiene nell’area OneDrive condivisa.
 Documentazione_SAD_2026.docx
+
+# Backup del database (scripts/db/backup.sh): contengono dati personali, mai nel repository.
+/backup/

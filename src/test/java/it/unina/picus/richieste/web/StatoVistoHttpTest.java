@@ -1,7 +1,6 @@
 package it.unina.picus.richieste.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -10,7 +9,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 @Tag("unit")
@@ -43,8 +41,49 @@ class StatoVistoHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"\"in_programmazione\"", "W/\"in_programmazione\"", "\"CREATA\", \"ALTRO\""})
-    void unValoreSconosciutoEUnErroreDelClient(String valore) {
-        assertThatThrownBy(() -> StatoVistoHttp.di(valore)).isInstanceOf(DatiRichiestaNonValidiException.class);
+    @ValueSource(strings = {"\"in_programmazione\"", "\"precedente\"", "W/\"in_programmazione\"",
+        "\"CREATA\", \"ALTRO\""})
+    void unTagSconosciutoNonCorrisponde(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).doesNotContain(StatoRichiesta.IN_PROGRAMMAZIONE);
+    }
+
+    @Test
+    void unTagDeboleSconosciutoNonImpedisceUnTagForteCheCorrisponde() {
+        assertThat(StatoVistoHttp.di("W/\"precedente\", \"IN_PROGRAMMAZIONE\""))
+                .containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE);
+        assertThat(StatoVistoHttp.di("\"precedente\", \"IN_PROGRAMMAZIONE\""))
+                .containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE);
+    }
+
+    @Test
+    void unaListaSenzaTagRiconosciutiNonAmmetteNessunoStato() {
+        assertThat(StatoVistoHttp.di("W/\"precedente\", \"altro\"")).isNotNull().isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"a,IN_PROGRAMMAZIONE\"", "\"x, IN_PROGRAMMAZIONE ,y\"", "\"a,*,b\"",
+        "W/\"a,\"IN_PROGRAMMAZIONE", "\"a, *\""})
+    void leVirgoleDentroUnTagNonSeparano(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).isNotNull().isEmpty();
+    }
+
+    @Test
+    void unTagConVirgoleNonNascondeUnSecondoTagForte() {
+        assertThat(StatoVistoHttp.di("\"a,CREATA,*\", \"IN_PROGRAMMAZIONE\""))
+                .containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE);
+        assertThat(StatoVistoHttp.di("W/\"x,IN_PROGRAMMAZIONE\",\"CREATA\""))
+                .containsExactly(StatoRichiesta.CREATA);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"CREATA\", *", "*, \"CREATA\"", "\"CREATA\", *, \"IN_PROGRAMMAZIONE\"",
+        "\"IN_PROGRAMMAZIONE"})
+    void ilJollyDentroUnElencoEIlTagNonChiusoNonCorrispondonoANulla(String valore) {
+        assertThat(StatoVistoHttp.di(valore)).isNotNull().isEmpty();
+    }
+
+    @Test
+    void ilJollyTraVirgoletteEUnTagOpacoQualsiasi() {
+        assertThat(StatoVistoHttp.di("\"*\", \"CREATA\"")).containsExactly(StatoRichiesta.CREATA);
     }
 }

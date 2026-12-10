@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -158,18 +157,19 @@ class OffertaOptVisteTest {
     class VistaBanco {
 
         @Test
-        @DisplayName("La pagina elenca le OPT da consultare e il pannello dell'offerta, senza anteprime inattive")
+        @DisplayName("La pagina ha la scelta della OPT e il pannello dell'offerta, senza anteprime né elenco completo")
         void paginaConElencoOrganizzazioni() throws Exception {
             String pagina = risposta("/banco/dashboard", banco, "BANCO");
 
             String pannello = sezione(pagina, "id=\"catalogo-view-offerte\"", "id=\"offerta-banco\"");
             assertThat(MARCATORI_INATTIVI.matcher(pannello).find()).isFalse();
 
+            // Le organizzazioni arrivano dalla rubrica quando la scheda si apre: la pagina ha solo la voce vuota.
             String modulo = sezione(pagina, "<form id=\"consulta-offerta\"", "</form>");
             assertThat(modulo).containsPattern("<select[^>]*name=\"optId\"");
-            assertThat(opzione(modulo, optA)).contains("data-nome=\"OPT Alfa\"").contains("data-stato=\"ATTIVO\"");
-            assertThat(opzione(modulo, optB)).contains("data-nome=\"OPT Beta\"");
-            assertThat(modulo).doesNotContain(banco.toString()).doesNotContain(operatore.toString());
+            assertThat(Pattern.compile("<option").matcher(modulo).results().count()).isEqualTo(1);
+            assertThat(modulo).doesNotContain(optA.toString()).doesNotContain(optB.toString())
+                    .doesNotContain(banco.toString()).doesNotContain(operatore.toString());
             assertThat(pagina).containsPattern("<div[^>]*id=\"offerta-banco\"[^>]*\\bhidden\\b");
         }
 
@@ -241,13 +241,6 @@ class OffertaOptVisteTest {
         int a = pagina.indexOf(fine, da + inizio.length());
         assertThat(a).as("%s dopo %s", fine, inizio).isNotNegative();
         return pagina.substring(da, a + fine.length());
-    }
-
-    /** Tag di apertura dell'opzione con il valore indicato. */
-    private static String opzione(String modulo, UUID valore) {
-        Matcher m = Pattern.compile("<option[^>]*value=\"" + valore + "\"[^>]*>").matcher(modulo);
-        assertThat(m.find()).as("opzione per %s", valore).isTrue();
-        return m.group();
     }
 
     private void disattiva(long misura) {

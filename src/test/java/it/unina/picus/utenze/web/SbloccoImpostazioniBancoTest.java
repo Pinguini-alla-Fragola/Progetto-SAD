@@ -40,7 +40,7 @@ class SbloccoImpostazioniBancoTest {
     }
 
     @Test
-    @DisplayName("Senza password configurata la protezione è spenta e tutto è consentito, anche senza chiave")
+    @DisplayName("Con la protezione spenta per scelta e senza password tutto è consentito, anche senza chiave")
     void senzaPassword() {
         var sblocco = sblocco("");
         accediCome("banco-1");
@@ -232,7 +232,7 @@ class SbloccoImpostazioniBancoTest {
     }
 
     private SbloccoImpostazioniBanco sblocco(String password) {
-        return new SbloccoImpostazioniBanco(new PasswordImpostazioni(encoder, password));
+        return new SbloccoImpostazioniBanco(impostazioni(password));
     }
 
     /** Una chiave diversa con la stessa lunghezza: cambia solo il primo carattere. */
@@ -257,5 +257,10 @@ class SbloccoImpostazioniBancoTest {
     private static void accediCome(String account) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 account, null, List.of(new SimpleGrantedAuthority("ROLE_BANCO"))));
+    }
+
+    /** Senza password la protezione è spenta per scelta esplicita, come nei profili demo e mailpit. */
+    private PasswordImpostazioni impostazioni(String password) {
+        return new PasswordImpostazioni(encoder, password, password.isEmpty() ? "spenta" : "attiva");
     }
 }

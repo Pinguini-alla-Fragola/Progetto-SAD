@@ -1,0 +1,24 @@
+{
+  "name": "picus-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Android e iOS di PICUS: apre il sito di PICUS in una WebView nativa.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepara": "node ../prepara-pagine.mjs www --in-linea",
+    "sincronizza": "npm run prepara && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/ios": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1"
+  },
+  "overrides": {
+    "tar": "8.1.6"
+  }
+}

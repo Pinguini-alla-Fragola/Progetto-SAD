@@ -40,7 +40,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 @Transactional(readOnly = true)
-public class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
+class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
     private static final Comparator<Appuntamento> ORDINE = Comparator.comparing(Appuntamento::dataOra)
             .thenComparing(Appuntamento::richiestaId);
 

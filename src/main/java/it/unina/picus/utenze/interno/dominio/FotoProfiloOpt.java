@@ -21,7 +21,6 @@ import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
 
 /**
  * Foto profilo di un'OPT. Il file caricato non si salva mai così com'è: si decodifica, si ritaglia al centro in un

@@ -174,7 +174,9 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
                 campo("email senza parte locale", r -> r.conEmail("@picus.test")),
                 campo("email senza dominio", r -> r.conEmail("opt-sintetica@")),
                 campo("email con spazio interno", r -> r.conEmail("opt sintetica@picus.test")),
-                campo("email con due chiocciole", r -> r.conEmail("opt@sintetica@picus.test")));
+                campo("email con due chiocciole", r -> r.conEmail("opt@sintetica@picus.test")),
+                campo("nome_opt con il carattere nullo", r -> r.conNome("OPT\u0000sporca")),
+                campo("codice_struttura con un carattere di controllo", r -> r.conCodice("T24\u0007X")));
     }
 
     private static Arguments campo(String classe, UnaryOperator<Riga> difetto) {
