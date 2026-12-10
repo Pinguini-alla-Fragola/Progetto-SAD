@@ -22,7 +22,7 @@ class ConflittiAnagraficaOptTest {
     @CsvSource({
             "UTENZE_ACCOUNT_EMAIL_KEY, email, Esiste già un account associato a questa email.",
             "utenze_profili_opt_codice_struttura_key, codiceStruttura, Esiste già una OPT registrata con questo codice struttura.",
-            "utenze_profili_opt_comune_codice_fkey, comuneCodice, Il comune selezionato non è valido."
+            "utenze_profili_opt_comune_codice_fkey, comune, Il comune selezionato non è valido."
     })
     @DisplayName("Il nome esatto del vincolo violato indica il campo, senza distinguere le maiuscole")
     void conflittoNoto(String vincolo, String campo, String messaggio) {

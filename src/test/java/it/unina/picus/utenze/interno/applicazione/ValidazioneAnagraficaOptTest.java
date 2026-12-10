@@ -31,7 +31,7 @@ class ValidazioneAnagraficaOptTest {
     void primoCampoMancante() {
         assertErrore(comando(null, null, null, null), "codiceStruttura", "Il codice struttura è obbligatorio.");
         assertErrore(comando("OPT-1", " ", null, null), "nome", "Il nome della OPT è obbligatorio.");
-        assertErrore(comando("OPT-1", "Ente", "", null), "comuneCodice", "Il comune è obbligatorio.");
+        assertErrore(comando("OPT-1", "Ente", "", null), "comune", "Il comune è obbligatorio.");
         assertErrore(comando("OPT-1", "Ente", "napoli", null), "email", "Inserisci un indirizzo email valido.");
     }
 
@@ -47,7 +47,7 @@ class ValidazioneAnagraficaOptTest {
                 "Il codice struttura non può superare 30 caratteri.");
         assertErrore(comando(codice, nome + "n", comune, "ente@picus.test"), "nome",
                 "Il nome della OPT non può superare 200 caratteri.");
-        assertErrore(comando(codice, nome, comune + "m", "ente@picus.test"), "comuneCodice",
+        assertErrore(comando(codice, nome, comune + "m", "ente@picus.test"), "comune",
                 "Il codice del comune non può superare 50 caratteri.");
     }
 
@@ -58,7 +58,7 @@ class ValidazioneAnagraficaOptTest {
         assertErrore(comando("OPT\u00001", "Ente", "napoli", "ente@picus.test"), "codiceStruttura", messaggio);
         assertErrore(comando("OPT-1", "Ente\u0000sporco", "napoli", "ente@picus.test"), "nome", messaggio);
         assertErrore(comando("OPT-1", "Ente\nsu due righe", "napoli", "ente@picus.test"), "nome", messaggio);
-        assertErrore(comando("OPT-1", "Ente", "nap\u001Boli", "ente@picus.test"), "comuneCodice", messaggio);
+        assertErrore(comando("OPT-1", "Ente", "nap\u001Boli", "ente@picus.test"), "comune", messaggio);
     }
 
     @ParameterizedTest
