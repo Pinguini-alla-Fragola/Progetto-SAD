@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    ACCORPAMENTO, ATTESA_MINIMA, CHIUSURA_NASCOSTA, GUARDIA, PERCORSO_EVENTI, RIPIEGO_DOPO, RIPIEGO_OGNI,
-    creaAggiornamenti
+    ACCORPAMENTO, ATTESA_MINIMA, CHIUSURA_NASCOSTA, GUARDIA, PERCORSO_EVENTI, PRIMA_LETTURA_ENTRO, RIPIEGO_DOPO,
+    RIPIEGO_OGNI, creaAggiornamenti
 } from '../../main/resources/static/js/aggiornamenti.js';
 
 /** EventSource finto: il test sceglie quali eventi arrivano e quando il browser lo chiude. */
@@ -149,6 +149,65 @@ test('un segnale rilegge solo le viste del suo argomento, una volta per i segnal
     ultimo().invia('comunicazioni', { id: 'c1' });
     await avanza(t, ACCORPAMENTO);
     assert.equal(notifiche.letture.length, 1);
+});
+
+/** Vista che registra le occasioni di ogni lettura: {@code prima} per la sua prima lettura, {@code dopo} per le altre. */
+function vistaConPrima() {
+    const letture = [];
+    const aggiorna = async occasione => { letture.push(['dopo', occasione.automatica]); };
+    const prima = async occasione => { letture.push(['prima', occasione.automatica]); };
+    return { letture, aggiorna, prima };
+}
+
+test('la prima lettura lasciata agli aggiornamenti parte al pronto, una sola volta, e non conta come automatica',
+    async t => {
+        const { aggiornamenti, ultimo } = prepara(t);
+        aggiornamenti.avvia();
+        const vista = vistaConPrima();
+        aggiornamenti.iscrivi('richieste', vista.aggiorna, { primaLettura: vista.prima });
+        await finisci();
+        assert.deepEqual(vista.letture, [], 'prima del pronto il server può non seguire ancora la pagina');
+
+        ultimo().invia('pronto');
+        await finisci();
+        assert.deepEqual(vista.letture, [['prima', false]], 'parte subito, senza l’accorpamento');
+        await avanza(t, PRIMA_LETTURA_ENTRO);
+        assert.deepEqual(vista.letture, [['prima', false]], 'nessun riallineamento né lettura di riserva in più');
+
+        ultimo().invia('richieste');
+        await avanza(t, ACCORPAMENTO);
+        assert.deepEqual(vista.letture, [['prima', false], ['dopo', true]], 'i segnali usano la rilettura della vista');
+    });
+
+test('senza pronto entro un secondo la prima lettura parte comunque, e il pronto successivo riallinea', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const vista = vistaConPrima();
+    aggiornamenti.iscrivi('richieste', vista.aggiorna, { primaLettura: true });
+    await avanza(t, PRIMA_LETTURA_ENTRO - 1);
+    assert.deepEqual(vista.letture, []);
+    await avanza(t, 1);
+    assert.deepEqual(vista.letture, [['dopo', false]], 'con true la prima lettura è quella della vista');
+
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(vista.letture, [['dopo', false], ['dopo', true]], 'la lettura arrivata prima del pronto si riallinea');
+});
+
+test('con il flusso già attivo la prima lettura parte subito; una vista tolta prima non legge', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const tolta = vistaConPrima();
+    const togli = aggiornamenti.iscrivi('richieste', tolta.aggiorna, { primaLettura: tolta.prima });
+    togli();
+    ultimo().invia('pronto');
+    await avanza(t, PRIMA_LETTURA_ENTRO);
+    assert.deepEqual(tolta.letture, []);
+
+    const tarda = vistaConPrima();
+    aggiornamenti.iscrivi('richieste', tarda.aggiorna, { primaLettura: tarda.prima });
+    await finisci();
+    assert.deepEqual(tarda.letture, [['prima', false]]);
 });
 
 test('il dettaglio aperto rilegge solo per la sua risorsa o per un segnale su tutto l’argomento', async t => {
