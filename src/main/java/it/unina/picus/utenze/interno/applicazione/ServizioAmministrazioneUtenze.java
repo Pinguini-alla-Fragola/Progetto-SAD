@@ -15,9 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -27,8 +25,6 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
 
 /** Elenco e revoca degli account per il Banco, e anagrafica della propria organizzazione per le OPT. */
 @Service
@@ -38,29 +34,25 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
     private final ProfiloOperatoreRepository profiliOperatore;
-    private final TokenAttivazioneRepository tokensAttivazione;
-    private final TokenRecuperoPasswordRepository tokensRecupero;
+    private final AccountBloccati bloccati;
     private final PasskeyRepository passkey;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     @Autowired
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-            ProfiloOperatoreRepository profiliOperatore, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, PasskeyRepository passkey,
+            ProfiloOperatoreRepository profiliOperatore, AccountBloccati bloccati, PasskeyRepository passkey,
             ApplicationEventPublisher eventi) {
-        this(accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, passkey, eventi, Clock.systemUTC());
+        this(accounts, profiliOpt, profiliOperatore, bloccati, passkey, eventi, Clock.systemUTC());
     }
 
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-            ProfiloOperatoreRepository profiliOperatore, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, PasskeyRepository passkey,
+            ProfiloOperatoreRepository profiliOperatore, AccountBloccati bloccati, PasskeyRepository passkey,
             ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
-        this.tokensAttivazione = tokensAttivazione;
-        this.tokensRecupero = tokensRecupero;
+        this.bloccati = bloccati;
         this.passkey = passkey;
         this.eventi = eventi;
         this.clock = Objects.requireNonNull(clock);
@@ -128,34 +120,19 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
     }
 
     private void revocaAccount(UUID accountId, RuoloUtente ruoloAtteso, String messaggioErroreRuolo) {
-        if (accountId == null) {
-            throw new UtenzaNonTrovataException("Identificativo account obbligatorio.");
-        }
+        // 1. Lock dell'account, poi ruolo e stato sotto lock (ordine: account -> token -> passkey)
+        AccountJpa account = bloccati.perOperazione(accountId, ruoloAtteso, messaggioErroreRuolo,
+                a -> !a.isRevocato(), "L'account è già stato revocato.");
 
-        // 1. Punto unico di serializzazione: prima AccountJpa, poi TokenAttivazioneJpa
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
-
-        // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-        if (!account.haRuolo(ruoloAtteso)) {
-            throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);
-        }
-
-        if (account.isRevocato()) {
-            throw new OperazioneUtenzaNonConsentitaException("L'account è già stato revocato.");
-        }
-
-        // 3. Invalida i token ancora attivi dopo il lock dell'account (ordine: account -> token)
+        // 2. Revoca, poi chiusura dei link di attivazione e di recupero password ancora validi
         Instant ora = Instant.now(clock);
         account.revoca(ora);
         accounts.flush();
-        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);
-        // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
-        tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
+        bloccati.invalidaLink(accountId, ora);
         // Anche le passkey sono credenziali: si eliminano come i link, così un account riattivato in futuro non
         // ritrova passkey vecchie ancora valide. Resta solo lo user handle, casuale e senza dati personali.
         passkey.rimuoviTutteDellAccount(accountId);
-        // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
+        // 3. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
         //    senza tenere il lock dell'account (BUG-001).
         eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));
     }

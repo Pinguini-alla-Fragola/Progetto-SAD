@@ -14,9 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -33,6 +31,7 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 public class AttivazioneUtenzaService {
 
     private final AccountRepository accounts;
+    private final AccountBloccati bloccati;
     private final TokenAttivazioneRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final Duration durataValidita;
@@ -41,19 +40,22 @@ public class AttivazioneUtenzaService {
     @Autowired
     public AttivazioneUtenzaService(
             AccountRepository accounts,
+            AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
             @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita) {
-        this(accounts, tokens, passwordEncoder, durataValidita, Clock.systemUTC());
+        this(accounts, bloccati, tokens, passwordEncoder, durataValidita, Clock.systemUTC());
     }
 
     AttivazioneUtenzaService(
             AccountRepository accounts,
+            AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
             Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
+        this.bloccati = Objects.requireNonNull(bloccati);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
         this.durataValidita = Objects.requireNonNull(durataValidita);
@@ -113,26 +115,12 @@ public class AttivazioneUtenzaService {
         return preparaTokenAttivazione(account);
     }
 
+    /** Prima l'account, poi i suoi token: ruolo e stato si controllano sotto il lock dell'account. */
     private AccountJpa bloccaAccountPerReinvio(UUID accountId, RuoloUtente ruoloAtteso) {
-        if (accountId == null) {
-            throw new UtenzaNonTrovataException("Identificativo account obbligatorio.");
-        }
         Objects.requireNonNull(ruoloAtteso, "ruoloAtteso obbligatorio");
-
-        // 1. Punto unico di serializzazione: prima AccountJpa, poi TokenAttivazioneJpa
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
-
-        // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-        if (!account.haRuolo(ruoloAtteso)) {
-            throw new OperazioneUtenzaNonConsentitaException(
-                    "Il reinvio dell'invito è consentito solo per account con ruolo " + ruoloAtteso.name() + ".");
-        }
-        if (!account.isInAttesaDiAttivazione()) {
-            throw new OperazioneUtenzaNonConsentitaException("L'account non è in attesa di attivazione.");
-        }
-
-        return account;
+        return bloccati.perOperazione(accountId, ruoloAtteso,
+                "Il reinvio dell'invito è consentito solo per account con ruolo " + ruoloAtteso.name() + ".",
+                AccountJpa::isInAttesaDiAttivazione, "L'account non è in attesa di attivazione.");
     }
 
     /**
