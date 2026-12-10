@@ -2,12 +2,15 @@ package it.unina.picus.stato.interno.applicazione;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Set;
@@ -15,6 +18,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
@@ -26,9 +31,21 @@ import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Un episodio per componente dalla conferma del disservizio al primo campione operativo. */
+/**
+ * Un episodio per componente dalla conferma del disservizio al primo campione operativo. Un disservizio che si
+ * ripresenta poco dopo il ripristino riapre lo stesso episodio, così un servizio che oscilla intorno alla soglia
+ * produce un solo episodio con la sua cronologia. Episodi conclusi e aggiornamenti hanno comunque un tetto, per
+ * file e risposta pubblica di dimensione limitata.
+ */
 @Component
 class RegistroDisservizi {
+    private static final Logger LOG = LoggerFactory.getLogger(RegistroDisservizi.class);
+    /** Entro questo tempo dal ripristino un nuovo disservizio riapre l'episodio appena concluso. */
+    static final Duration RIAPERTURA = Duration.ofMinutes(15);
+    /** Episodi conclusi conservati per componente, i più recenti. */
+    static final int EPISODI_CONCLUSI = 200;
+    /** Aggiornamenti conservati per episodio: il primo e i più recenti. */
+    static final int AGGIORNAMENTI = 100;
     private static final Set<String> IMPATTI =
             Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
 
@@ -127,8 +144,11 @@ class RegistroDisservizi {
         var base = a.iniziatoIl().isAfter(b.iniziatoIl()) ? b : a;
         var aggiornamenti = Stream.concat(a.aggiornamenti().stream(), b.aggiornamenti().stream())
                 .distinct().sorted(Comparator.comparing(Aggiornamento::pubblicatoIl)).toList();
-        var impatto = Impatto.valueOf(a.impatto()).compareTo(Impatto.valueOf(b.impatto())) >= 0 ? a.impatto() : b.impatto();
-        return new Incidente(base.id(), base.titolo(), impatto, base.componenti(), base.iniziatoIl(), null, aggiornamenti);
+        return new Incidente(base.id(), base.titolo(), impattoPiuGrave(a.impatto(), b.impatto()), base.componenti(), base.iniziatoIl(), null, aggiornamenti);
+    }
+
+    private static String impattoPiuGrave(String a, String b) {
+        return Impatto.valueOf(a).compareTo(Impatto.valueOf(b)) >= 0 ? a : b;
     }
 
     /** Disservizi rilevati e se lo storico era leggibile: con l'archivio illeggibile l'elenco è sconosciuto. */
@@ -157,7 +177,12 @@ class RegistroDisservizi {
         String impatto = stato == StatoServizio.DEGRADATO ? "MINORE" : servizio.essenziale() ? "CRITICO" : "RILEVANTE";
         String testo = stato == StatoServizio.DEGRADATO ? "La sonda ha rilevato un rallentamento."
                 : "La sonda ha rilevato l’indisponibilità.";
-        if (aperto.isEmpty()) {
+        var recente = aperto.isPresent() ? Optional.<Incidente>empty() : risoltoDaPoco(servizio.id(), quando);
+        if (recente.isPresent()) {
+            var riaperto = recente.get();
+            aggiorna(riaperto, impattoPiuGrave(riaperto.impatto(), impatto), quando, false,
+                    "Il disservizio si è ripresentato. " + testo);
+        } else if (aperto.isEmpty()) {
             eventi.add(new Incidente(UUID.randomUUID().toString(), "Disservizio di " + servizio.nome(), impatto,
                     List.of(servizio.id()), quando, null, List.of(new Aggiornamento(quando, testo))));
             modificato = true;
@@ -166,21 +191,45 @@ class RegistroDisservizi {
         }
     }
 
+    /** L'ultimo episodio del componente concluso da meno di {@link #RIAPERTURA}. */
+    private Optional<Incidente> risoltoDaPoco(String componente, Instant quando) {
+        var limite = quando.minus(RIAPERTURA);
+        return eventi.stream().filter(e -> e.risoltoIl() != null && componente(e).equals(componente)
+                && !e.risoltoIl().isBefore(limite)).max(Comparator.comparing(Incidente::risoltoIl));
+    }
+
     private void aggiorna(Incidente evento, String impatto, Instant quando, boolean risolto, String testo) {
         // Un aggiustamento dell'orologio non può invertire l'ordine degli estremi pubblicati.
         Instant precedente = evento.aggiornamenti().getLast().pubblicatoIl();
         Instant fine = quando.isBefore(precedente) ? precedente : quando;
         var aggiornamenti = new ArrayList<>(evento.aggiornamenti());
         aggiornamenti.add(new Aggiornamento(fine, testo));
+        if (aggiornamenti.size() > AGGIORNAMENTI) aggiornamenti.subList(1, aggiornamenti.size() - AGGIORNAMENTI + 1).clear();
         eventi.set(eventi.indexOf(evento), new Incidente(evento.id(), evento.titolo(), impatto, evento.componenti(),
                 evento.iniziatoIl(), risolto ? fine : null, List.copyOf(aggiornamenti)));
         modificato = true;
+    }
+
+    /** Tiene per ogni componente i {@link #EPISODI_CONCLUSI} episodi conclusi più recenti. */
+    private boolean limitaConclusi() {
+        var perComponente = eventi.stream().filter(e -> e.risoltoIl() != null)
+                .collect(Collectors.groupingBy(RegistroDisservizi::componente));
+        var esclusi = new HashSet<Incidente>();
+        perComponente.forEach((componente, conclusi) -> {
+            if (conclusi.size() <= EPISODI_CONCLUSI) return;
+            conclusi.stream().sorted(Comparator.comparing(Incidente::risoltoIl).reversed()).skip(EPISODI_CONCLUSI)
+                    .forEach(esclusi::add);
+            LOG.warn("Disservizi di {}: oltre {} episodi conclusi, tolti i {} più vecchi", componente,
+                    EPISODI_CONCLUSI, conclusi.size() - EPISODI_CONCLUSI);
+        });
+        return eventi.removeIf(esclusi::contains);
     }
 
     /** Un nuovo avvio conserva gli incidenti aperti. Il primo campione successivo può chiuderli. */
     void pubblica(Instant ora) {
         var dal = FinestraConservazione.inizio(ora);
         modificato |= eventi.removeIf(e -> !conservato(e, dal));
+        modificato |= limitaConclusi();
         if (modificato && file.salva(eventi)) modificato = false;
         pubblicati = visibili(ora);
     }
