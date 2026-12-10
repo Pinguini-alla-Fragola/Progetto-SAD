@@ -29,19 +29,37 @@ class Elemento {
     }
 
     setAttribute(nome, valore) { this.attributi[nome] = String(valore); }
+    getAttribute(nome) { return this.attributi[nome] ?? null; }
     removeAttribute(nome) { delete this.attributi[nome]; }
+    setCustomValidity(messaggio) { this.validita = messaggio; }
     focus() { this.messoAFuoco++; }
-    addEventListener(evento, azione) { this.ascoltatori[evento] = azione; }
+    querySelector() { return null; }
+
+    /** Più ascoltatori dello stesso evento: {@code ascoltatori[evento]} li esegue tutti e attende quelli asincroni. */
+    addEventListener(evento, azione) {
+        const precedente = this.ascoltatori[evento];
+        this.ascoltatori[evento] = precedente
+            ? (...argomenti) => Promise.all([precedente(...argomenti), azione(...argomenti)])
+            : azione;
+    }
+}
+
+/** Pulsante a occhio accanto al campo indicato. */
+function occhio(campo) {
+    const icona = new Elemento();
+    const pulsante = new Elemento({ querySelector: () => icona });
+    pulsante.setAttribute('aria-controls', campo);
+    return pulsante;
 }
 
 /** Modulo finto: risponde ai selettori usati da recupero.js e conta i reset. */
-function modulo(dataset, { campi = {}, nascosto = false, campiDisattivati = false } = {}) {
+function modulo(dataset, { occhi = [], nascosto = false, campiDisattivati = false } = {}) {
     const fieldset = new Elemento({ disabled: campiDisattivati });
     const pulsante = new Elemento();
     return new Elemento({
         dataset,
         hidden: nascosto,
-        elements: campi,
+        querySelectorAll: selettore => selettore === 'button[data-occhio]' ? occhi : [],
         reset() { this.azzerato = (this.azzerato || 0) + 1; },
         querySelector(selettore) {
             if (selettore === 'fieldset') return fieldset;
@@ -112,19 +130,31 @@ function pagina() {
     const nuovaRichiesta = new Elemento({ hidden: true });
     const riprova = new Elemento({ hidden: true });
     const pulsanteRiprova = new Elemento();
-    const password = new Elemento({ value: 'Password-nuova-2026' });
-    const conferma = new Elemento({ value: password.value });
-    const erroreConferma = new Elemento();
+    const password = new Elemento({ value: 'Password-nuova-2026', type: 'password' });
+    const conferma = new Elemento({ value: password.value, type: 'password' });
+    const occhi = [occhio('password'), occhio('conferma-password')];
+    const parolaRobustezza = new Elemento({ parentElement: new Elemento({ hidden: true }) });
+    const notaRobustezza = new Elemento();
+    const robustezza = new Elemento({
+        dataset: {},
+        querySelector: selettore => selettore === '[data-robustezza]' ? parolaRobustezza : notaRobustezza
+    });
+    const testoVerifica = new Elemento();
+    const verifica = new Elemento({
+        hidden: true, dataset: {},
+        querySelector: selettore => selettore === '[data-verifica]' ? testoVerifica : null
+    });
     const richiesta = modulo({ endpoint: '/api/auth/recupera' });
     const cambio = modulo({ endpoint: CAMBIO, endpointVerifica: VERIFICA },
-        { campi: { nuovaPassword: password, confermaPassword: conferma }, nascosto: true, campiDisattivati: true });
+        { occhi, nascosto: true, campiDisattivati: true });
     return {
-        richiesta, cambio, esito, titolo, descrizione, linkNonValido, troppiTentativi,
-        errore, erroreConferma, nuovaRichiesta, password, conferma, riprova, pulsanteRiprova,
+        richiesta, cambio, esito, titolo, descrizione, linkNonValido, troppiTentativi, occhi, robustezza,
+        notaRobustezza, verifica, testoVerifica, errore, nuovaRichiesta, password, conferma, riprova, pulsanteRiprova,
         elementi: {
             'richiesta-recupero': richiesta, 'cambio-password': cambio, esito, 'titolo-recupero': titolo,
             'descrizione-richiesta': descrizione, 'link-non-valido': linkNonValido, 'troppi-tentativi': troppiTentativi,
-            'errore-password': errore, 'errore-conferma-password': erroreConferma, 'nuova-richiesta': nuovaRichiesta,
+            password, 'conferma-password': conferma, robustezza, 'verifica-password': verifica,
+            'errore-password': errore, 'nuova-richiesta': nuovaRichiesta,
             'riprova-verifica': riprova, 'pulsante-riprova-verifica': pulsanteRiprova
         }
     };
@@ -445,32 +475,35 @@ test('una conferma diversa blocca ogni richiesta, anche tentando l’invio da ta
     p.conferma.ascoltatori.input();
     const primaDellInvio = richieste.length;
 
-    assert.equal(p.cambio.pulsante.disabled, true);
+    assert.equal(p.conferma.validita, 'Le due password non coincidono.', 'il browser blocca l’invio');
     await invia(p.cambio);
 
     assert.equal(richieste.length, primaDellInvio);
     assert.equal(p.conferma.attributi['aria-invalid'], 'true');
-    assert.match(p.erroreConferma.textContent, /non coincidono/);
+    assert.equal(p.testoVerifica.textContent, 'Le due password non coincidono');
+    assert.equal(p.verifica.hidden, false);
     assert.equal(p.conferma.messoAFuoco, 1);
     assert.equal(p.cambio.fieldset.disabled, false);
 });
 
-test('una conferma vuota blocca l’invio e incollare il valore corretto riattiva il salvataggio', async t => {
+test('una conferma vuota blocca l’invio e incollare il valore corretto lo riattiva', async t => {
     const richieste = [];
     const p = await paginaCambio(t, () => Response.json({}), { richieste });
     p.conferma.value = '';
     p.conferma.ascoltatori.input();
     const primaDellInvio = richieste.length;
 
-    assert.equal(p.cambio.pulsante.disabled, true);
     await invia(p.cambio);
     assert.equal(richieste.length, primaDellInvio);
-    assert.equal(p.erroreConferma.textContent, '');
+    assert.equal(p.verifica.hidden, true, 'nessuna verifica finché la conferma è vuota');
 
     p.conferma.value = p.password.value;
     p.conferma.ascoltatori.input();
-    assert.equal(p.cambio.pulsante.disabled, false);
+    assert.equal(p.testoVerifica.textContent, 'Le due password coincidono');
+    assert.equal(p.conferma.validita, '');
     assert.equal(p.conferma.attributi['aria-invalid'], undefined);
+    await invia(p.cambio);
+    assert.equal(richieste.length, primaDellInvio + 1);
 });
 
 test('link scaduto o già usato al salvataggio (410): messaggio del server, modulo chiuso e invito a una nuova richiesta', async t => {
@@ -544,12 +577,12 @@ test('collaudo #281: conferma diversa, password rifiutata ed errore di rete, poi
     digita(p.conferma, p.password.value + '!');
     await invia(p.cambio);
     assert.equal(cambi().length, 0);
-    assert.equal(p.erroreConferma.textContent, 'Le password non coincidono.');
+    assert.equal(p.testoVerifica.textContent, 'Le due password non coincidono');
 
     // Password comune rifiutata dal server: errore sul campo, si resta nel recupero.
     digita(p.password, 'qwerty123456');
     digita(p.conferma, 'qwerty123456');
-    assert.equal(p.erroreConferma.textContent, '');
+    assert.equal(p.testoVerifica.textContent, 'Le due password coincidono');
     assert.equal(p.cambio.pulsante.disabled, false);
     await invia(p.cambio);
     assert.equal(p.errore.textContent, comune);
@@ -579,4 +612,19 @@ test('collaudo #281: conferma diversa, password rifiutata ed errore di rete, poi
     assert.deepEqual(navigazioni, ['/login']);
     assert.equal(p.cambio.azzerato, 1, 'la password digitata va svuotata');
     assert.ok(richieste.every(url => !url.includes(TOKEN) && !url.includes('Password-nuova-2026')));
+});
+
+test('la nuova password ha occhio, robustezza e verifica della conferma come all’attivazione', async t => {
+    const p = await paginaCambio(t, () => Response.json({}));
+
+    assert.equal(p.occhi[0].attributi['aria-pressed'], 'false');
+    await p.occhi[0].ascoltatori.click();
+    assert.equal(p.password.type, 'text');
+    assert.equal(p.occhi[0].attributi['aria-pressed'], 'true');
+
+    p.password.value = 'corta';
+    p.password.ascoltatori.input();
+    assert.equal(p.robustezza.dataset.livello, '1');
+    assert.equal(p.notaRobustezza.textContent, '5 di 12 caratteri');
+    assert.equal(p.testoVerifica.textContent, 'Le due password non coincidono');
 });

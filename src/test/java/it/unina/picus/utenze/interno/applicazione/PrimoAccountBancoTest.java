@@ -63,7 +63,7 @@ class PrimoAccountBancoTest {
 
     private static final String EMAIL = "primo.banco@picus.test";
     private static final String ALTRA_EMAIL = "altro.banco@picus.test";
-    private static final String PASSWORD = "Password-del-primo-accesso-1";
+    private static final String PASSWORD = "Password-della-prima-entrata-1";
 
     @Autowired
     private MockMvc mvc;

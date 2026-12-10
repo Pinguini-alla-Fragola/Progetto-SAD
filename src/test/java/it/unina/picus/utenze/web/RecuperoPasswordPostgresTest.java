@@ -572,7 +572,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                     "riprova-verifica", "pulsante-riprova-verifica");
     /** Elementi che recupero.js cerca per id nel modulo di cambio password. */
     private static final List<String> ID_MODULO_CAMBIO =
-            List.of("errore-password", "errore-conferma-password", "nuova-richiesta");
+            List.of("errore-password", "robustezza", "verifica-password", "nuova-richiesta");
     private static final String AVVISO_LINK_NON_VALIDO =
             "Il link di recupero non è valido, è scaduto oppure è già stato utilizzato.";
 
@@ -629,7 +629,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
         assertCaricaLoScript(pagina);
         assertFalse(html.contains(token), "il token non passa dal server con la pagina");
-        assertTrue(testo(pagina).contains("Usa almeno 12 caratteri."));
+        assertTrue(testo(pagina).contains("almeno 12 caratteri"));
         Element modulo = modulo(pagina, "cambio-password");
         assertContiene(modulo, "il modulo #cambio-password", ID_MODULO_CAMBIO);
         assertEquals(1, elementi(modulo, "fieldset").size(), "lo script disattiva il fieldset del modulo");
