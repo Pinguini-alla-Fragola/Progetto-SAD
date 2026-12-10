@@ -1,9 +1,13 @@
 package it.unina.picus.shared;
 
+import java.util.Map;
+
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.DynamicPropertyRegistrar;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore;
 
@@ -22,14 +26,21 @@ public class PostgresqlDiProva {
     /** Immagine allineata a {@code docker-compose.yml}. */
     public static final String IMMAGINE = PostgresqlCondiviso.IMMAGINE;
 
-    /** Collega la datasource del contesto a un database nuovo del container condiviso. */
+    /**
+     * Collega la datasource del contesto a un database nuovo del container condiviso.
+     *
+     * <p>Le proprietà entrano nell'ambiente quando Spring elabora la definizione dei bean, prima che qualunque bean
+     * nasca. Un {@code DynamicPropertyRegistrar} arriverebbe tardi nei contesti con Tomcat vero: il server parte
+     * prima degli altri singleton e crea subito i filtri, che dipendono dalla datasource.</p>
+     */
     @Bean
-    static DynamicPropertyRegistrar databaseDelContesto() {
-        PostgresqlCondiviso.Database database = PostgresqlCondiviso.databaseMigrato("contesto");
-        return proprieta -> {
-            proprieta.add("spring.datasource.url", database::url);
-            proprieta.add("spring.datasource.username", database::utente);
-            proprieta.add("spring.datasource.password", database::password);
+    static BeanFactoryPostProcessor databaseDelContesto(ConfigurableEnvironment ambiente) {
+        return fabbrica -> {
+            PostgresqlCondiviso.Database database = PostgresqlCondiviso.databaseMigrato("contesto");
+            ambiente.getPropertySources().addFirst(new MapPropertySource("postgresqlDiProva", Map.of(
+                    "spring.datasource.url", database.url(),
+                    "spring.datasource.username", database.utente(),
+                    "spring.datasource.password", database.password())));
         };
     }
 
@@ -42,4 +53,5 @@ public class PostgresqlDiProva {
     Geocodificatore geocodificatoreDiProva() {
         return new GeocodificatoreDiProva();
     }
+
 }
