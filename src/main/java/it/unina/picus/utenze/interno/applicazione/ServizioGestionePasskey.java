@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;

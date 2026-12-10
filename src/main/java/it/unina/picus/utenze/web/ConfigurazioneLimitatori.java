@@ -28,6 +28,7 @@ class ConfigurazioneLimitatori {
     static final String USO_LINK_RECUPERO = "limitatoreUsoLinkRecupero";
     static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
     static final String REINVIO_ATTIVAZIONE = "limitatoreReinvioAttivazione";
+    static final String EMAIL_SENZA_SESSIONE_GIORNALIERE = "limitatoreEmailSenzaSessioneGiornaliere";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
     static final String INDIRIZZI_PROFILO = "limitatoreIndirizziProfilo";
     static final String INGRESSI_PER_IP = "limitatoreIngressiPerIp";
@@ -36,6 +37,7 @@ class ConfigurazioneLimitatori {
     static final int RECUPERI_MAX_RICHIESTE = 3;
     static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);
     static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);
+    static final Duration GIORNO = Duration.ofHours(24);
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
     static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
@@ -47,6 +49,18 @@ class ConfigurazioneLimitatori {
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
         return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Email che chi non ha una sessione può far arrivare allo stesso indirizzo nelle 24 ore, fra recupero della
+     * password e nuovi link di attivazione: un solo contatore per i due flussi, accanto ai rispettivi limiti di 5
+     * minuti. La chiave è l'email normalizzata, quindi il passaggio da invitato ad attivo non azzera il conto. Oltre
+     * {@code maxAlGiorno} la risposta resta quella del limite breve, così non si capisce se l'account esiste.
+     */
+    @Bean(EMAIL_SENZA_SESSIONE_GIORNALIERE)
+    LimitatoreRichieste limitatoreEmailSenzaSessioneGiornaliere(Clock clock,
+            @Value("${picus.utenze.email-senza-sessione.max-al-giorno}") int maxAlGiorno) {
+        return new LimitatoreRichieste(clock, maxAlGiorno, GIORNO, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**
@@ -121,7 +135,7 @@ class ConfigurazioneLimitatori {
      */
     @Bean(GESTIONE_PASSKEY)
     LimitatoreRichieste limitatoreGestionePasskey(Clock clock,
-            @Value("${picus.utenze.passkey.max-conferme:10}") int maxRichieste) {
+            @Value("${picus.utenze.passkey.max-conferme}") int maxRichieste) {
         return new LimitatoreRichieste(clock, maxRichieste, GESTIONE_PASSKEY_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 

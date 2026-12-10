@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import it.unina.picus.shared.InvioEmail;
 
 /**
  * Avvisa per email il titolare di un account quando cambiano le credenziali: passkey aggiunta o rimossa, password

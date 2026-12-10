@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
 
 /**

@@ -121,6 +121,18 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         return Map.copyOf(comuni);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public Map<UUID, ProfiloAccount> profili(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, String> comuni = comuni(accountIds);
+        return nomiERuoli(accountIds).entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                voce -> new ProfiloAccount(voce.getValue().nome(), voce.getValue().ruolo(),
+                        comuni.get(voce.getKey()))));
+    }
+
     @Override
     public Set<UUID> cercaPerNome(String parola, RuoloUtente ruolo) {
         return new LinkedHashSet<>(elenco.idPerNome(parola, ruolo));

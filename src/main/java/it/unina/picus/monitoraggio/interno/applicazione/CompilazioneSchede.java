@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
@@ -63,7 +64,7 @@ public class CompilazioneSchede {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
         LocalDate oggi = oggi(adesso);
-        Trimestre trimestre = scelto == null ? Trimestre.ultimoConcluso(oggi) : concluso(scelto, oggi);
+        Trimestre trimestre = scelto == null ? Trimestre.ultimoConcluso(oggi) : scelto.verificaConcluso(oggi);
         Optional<Scheda> inviata = archivio.delTrimestre(attore.accountId(), trimestre);
         Anagrafica anagrafica = null;
         Inquadramento inquadramento = null;
@@ -74,7 +75,8 @@ public class CompilazioneSchede {
                     .orElse(null);
         }
         return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),
-                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso));
+                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso), Trimestre.primo(),
+                Trimestre.ultimoConcluso(oggi));
     }
 
     /**
@@ -91,11 +93,11 @@ public class CompilazioneSchede {
      * @throws it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException se il trimestre ha già una scheda
      */
     @Transactional
-    public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiScheda ricevuti) {
+    public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
         LocalDate oggi = oggi(adesso);
-        concluso(trimestre, oggi);
+        trimestre.verificaConcluso(oggi);
         DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, oggi);
         Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;
         Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,
@@ -123,7 +125,7 @@ public class CompilazioneSchede {
      * @throws DatiSchedaNonValidiException se la versione manca o i dati non rispettano le regole
      */
     @Transactional
-    public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiScheda ricevuti) {
+    public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         if (versioneAttesa == null) {
             throw new DatiSchedaNonValidiException(
@@ -144,14 +146,6 @@ public class CompilazioneSchede {
 
     private static LocalDate oggi(Instant adesso) {
         return LocalDate.ofInstant(adesso, OraDiRoma.FUSO);
-    }
-
-    private static Trimestre concluso(Trimestre trimestre, LocalDate oggi) {
-        if (!trimestre.concluso(oggi)) {
-            throw new DatiSchedaNonValidiException("Scegli un trimestre già concluso.",
-                    Map.of("trimestre", "Scegli un trimestre già concluso."));
-        }
-        return trimestre;
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {

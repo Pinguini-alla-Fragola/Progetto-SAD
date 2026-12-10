@@ -16,6 +16,7 @@ import it.unina.picus.shared.DatiJsonNonValidiException;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
@@ -40,7 +41,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 class RecuperoPasswordController {
 
-    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo. Il link vale 15 minuti.";
+    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo. Il link vale "
+            + ModelloEmailLink.inParole(RecuperoPasswordService.DURATA_VALIDITA) + ".";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
@@ -61,16 +63,18 @@ class RecuperoPasswordController {
 
     private final RecuperoPasswordService recupero;
     private final RichiestaRecuperoPassword richiesta;
-    private final LimitatoreRichieste limitatore;
+    private final LimitiPerEmail limitatore;
     private final LimitatoreRichieste limitatoreLink;
 
     RecuperoPasswordController(RecuperoPasswordService recupero,
             RichiestaRecuperoPassword richiesta,
             @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD) LimitatoreRichieste limitatore,
+            @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_GIORNALIERE)
+            LimitatoreRichieste limitatoreGiornaliero,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_RECUPERO) LimitatoreRichieste limitatoreLink) {
         this.recupero = recupero;
         this.richiesta = richiesta;
-        this.limitatore = limitatore;
+        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
         this.limitatoreLink = limitatoreLink;
     }
 
@@ -165,7 +169,7 @@ class RecuperoPasswordController {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
                     Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA));
         }
-        Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email.get());
+        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email.get());
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }

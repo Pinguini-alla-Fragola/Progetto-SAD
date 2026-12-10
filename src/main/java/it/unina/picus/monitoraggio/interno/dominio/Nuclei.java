@@ -7,7 +7,4 @@ package it.unina.picus.monitoraggio.interno.dominio;
  * @param serviziPubblici nuclei accompagnati ai servizi pubblici
  * @param serviziPrivati nuclei accompagnati ai servizi privati
  */
-public record Nuclei(Integer incontrati, Integer serviziPubblici, Integer serviziPrivati) {
-
-    static final Nuclei VUOTI = new Nuclei(null, null, null);
-}
+public record Nuclei(int incontrati, int serviziPubblici, int serviziPrivati) {}

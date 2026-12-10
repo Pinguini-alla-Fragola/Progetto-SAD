@@ -3,8 +3,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 import java.time.Instant;
 import java.util.UUID;
 
-import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
-import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 
@@ -21,13 +20,11 @@ import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 public record Invio(UUID accountId, String nome, String riferimento, boolean omonimo, SchedaSintesi scheda,
         TipologiaOperatore tipologia) {
 
-    static Invio di(UUID accountId, String nome, String riferimento, boolean omonimo, Scheda scheda) {
+    static Invio di(UUID accountId, String nome, String riferimento, boolean omonimo, SchedaInElenco scheda) {
         if (scheda == null) {
             return new Invio(accountId, nome, riferimento, omonimo, null, null);
         }
-        Inquadramento inquadramento = scheda.dati().inquadramento();
-        return new Invio(accountId, nome, riferimento, omonimo, scheda.sintesi(),
-                inquadramento == null ? null : inquadramento.tipologia());
+        return new Invio(accountId, nome, riferimento, omonimo, scheda.sintesi(), scheda.tipologia());
     }
 
     /** {@return l'ultimo momento in cui la scheda è cambiata, o {@code null} se manca} */

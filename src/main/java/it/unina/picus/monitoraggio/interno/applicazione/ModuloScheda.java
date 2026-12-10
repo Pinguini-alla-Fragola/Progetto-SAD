@@ -17,6 +17,8 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
  *        modulo; {@code null} per le OPT e per il primo invio
  * @param inviata scheda già inviata per il trimestre; {@code null} se manca
  * @param rettifica se le schede inviate si possono rettificare ora
+ * @param primo primo trimestre che si può inviare
+ * @param ultimoConcluso trimestre concluso più recente, l'ultimo che si può inviare
  */
 public record ModuloScheda(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,
-        Scheda inviata, DisponibilitaRettifica rettifica) {}
+        Scheda inviata, DisponibilitaRettifica rettifica, Trimestre primo, Trimestre ultimoConcluso) {}

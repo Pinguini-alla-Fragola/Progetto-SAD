@@ -8,6 +8,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+
 /**
  * Ricerca libera negli elenchi, con la stessa regola che la pagina applicava alle righe caricate: il testo si divide
  * in parole e ogni parola deve comparire in almeno un campo della riga, senza distinguere maiuscole e accenti. I
@@ -114,6 +118,20 @@ public final class RicercaTestuale {
      */
     public static String contiene(String campo, String parametro) {
         return FUNZIONE + "(" + campo + ") like " + FUNZIONE + "(:" + parametro + ") escape '" + ESCAPE + "'";
+    }
+
+    /**
+     * Condizione JPA Criteria vera se il campo contiene il termine, con la stessa regola di
+     * {@link #contiene(String, String)}.
+     *
+     * @param criteri costruttore della query
+     * @param campo espressione di tipo testo
+     * @param termine parola da cercare, una di {@link #termini(String)}
+     * @return condizione da aggiungere alla query
+     */
+    public static Predicate contiene(CriteriaBuilder criteri, Expression<String> campo, String termine) {
+        return criteri.like(criteri.function(FUNZIONE, String.class, campo),
+                criteri.function(FUNZIONE, String.class, criteri.literal(modello(termine))), ESCAPE);
     }
 
     private static String normalizza(String testo) {

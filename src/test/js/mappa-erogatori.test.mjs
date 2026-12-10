@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoArea, geoMercator, geoPath } from '../../main/resources/static/js/vendor/d3-geo.js';
 import { avviaMappaErogatori, fermaMappaErogatori } from '../../main/resources/static/js/mappa-erogatori.js';
-import { calcolaAdiacenzeComuni, calcolaConfini, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-dati.js';
+import { classificaComuneSuMappa } from '../../main/resources/static/js/mappa-dati.js';
 import { avviaCoordinamento } from '../../main/resources/static/js/coordinamento-richiesta.js';
 
 const GEOJSON_REALE = JSON.parse(
@@ -262,7 +262,7 @@ test('evidenzia comune richiesta, limitrofi, disponibilità confermata e filtra 
         if (url.endsWith('/contatti')) return Response.json(contatti);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
@@ -313,7 +313,7 @@ test('nessun candidato locale: mostra stato vuoto, nessun punto remoto fittizio,
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
@@ -340,7 +340,7 @@ test('fallimento caricamento cartografia: avviso fallback e azioni coordinamento
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return new Response(null, { status: 500 });
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return new Response(null, { status: 500 });
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -381,7 +381,7 @@ test('pan col puntatore: sposta la vista, sopprime il click residuo e mantiene a
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
@@ -420,7 +420,7 @@ test('dito sulla mappa: un piccolo tremolio resta un tocco, uno spostamento spos
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
@@ -459,7 +459,7 @@ test('rotellina del mouse: zoom in/out centrato sotto il puntatore', async t => 
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json([]);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -509,7 +509,7 @@ test('gesto touch a due dita (pinch) e rilascio a un dito: ingrandisce e sposta 
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json([]);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -553,8 +553,8 @@ test('estratti stradali reali presenti e non vuoti su comuni urbani, multipoligo
     }
 });
 
-test('calcolaAdiacenzeComuni riproduce le 1.508 adiacenze ISTAT escludendo isole e contatti puntiformi', () => {
-    const adiacenze = calcolaAdiacenzeComuni(GEOJSON_REALE);
+test('il GeoJSON porta le 1.508 adiacenze ISTAT, escluse isole e contatti puntiformi', () => {
+    const adiacenze = new Map(GEOJSON_REALE.features.map(f => [f.properties.codiceCatalogo, f.properties.adiacenti]));
     let coppie = 0;
     for (const vicini of adiacenze.values()) coppie += vicini.length;
     assert.equal(coppie / 2, 1508);
@@ -583,7 +583,7 @@ test('selezione comune mostra confine, carica strade proprie e adiacenti con riu
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         const match = url.match(/\/dati\/strade\/(\d{6})\.json$/);
         if (match) {
             codiciRichiesti.push(match[1]);
@@ -685,7 +685,7 @@ test('cambio rapido tra comuni ignora una risposta stradale tardiva fuori ordine
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.endsWith('/dati/strade/061005.json')) return attesaAversa;
         const match = url.match(/\/dati\/strade\/(\d{6})\.json$/);
         if (match) {
@@ -740,7 +740,7 @@ test('errore caricamento dati stradali lascia intatti confine comunale, filtro e
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.includes('/dati/strade/')) {
             if (modo === 'fallisci_tutto') return new Response(null, { status: 404 });
             if (url.endsWith('/dati/strade/061094.json')) {
@@ -779,14 +779,12 @@ test('errore caricamento dati stradali lascia intatti confine comunale, filtro e
     assert.equal(idMap.get('mappa-stato-strade').hidden, true);
 });
 
-test('confini: la costa appartiene a un solo comune, i confini provinciali a comuni di province diverse', () => {
-    const quadrato = (x, siglaProvincia) => ({
-        properties: { siglaProvincia },
-        geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] }
-    });
-    const { esterni, province } = calcolaConfini({ features: [quadrato(0, 'NA'), quadrato(1, 'NA'), quadrato(2, 'CE')] });
-    assert.equal(esterni.coordinates.length, 8);
-    assert.deepEqual(province.coordinates, [[[2, 0], [2, 1]]]);
+test('il GeoJSON porta la costa e i confini tra province, già concatenati in poche linee', () => {
+    const { esterni, province } = GEOJSON_REALE.confini;
+    const segmenti = linee => linee.coordinates.reduce((totale, linea) => totale + linea.length - 1, 0);
+    assert.equal(segmenti(esterni), 3526);
+    assert.equal(segmenti(province), 1575);
+    assert.ok(esterni.coordinates.length < 50 && province.coordinates.length < 20);
 });
 
 test('strade della vista: si caricano con lo zoom, quattro per volta, e restano disegnate quando la mappa si muove', async t => {
@@ -797,7 +795,7 @@ test('strade della vista: si caricano con lo zoom, quattro per volta, e restano 
     let contemporanee = 0;
     let massimoContemporanee = 0;
     globalThis.fetch = async url => {
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (!url.includes('/dati/strade/')) return Response.json([]);
         strade.push(url);
         massimoContemporanee = Math.max(massimoContemporanee, ++contemporanee);

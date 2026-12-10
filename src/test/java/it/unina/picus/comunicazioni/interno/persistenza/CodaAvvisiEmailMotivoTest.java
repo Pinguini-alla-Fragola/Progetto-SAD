@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -141,13 +142,15 @@ class CodaAvvisiEmailMotivoTest {
                     """, id, banco, OffsetDateTime.ofInstant(INVIATA, ZoneOffset.UTC), genere.name());
             jdbc.update("insert into comunicazioni_destinatari (comunicazione_id, destinatario_id) values (?, ?)", id,
                     opt);
-            coda.accoda(id, FUTURO);
+            coda.accoda(id, Set.of(opt), FUTURO);
         });
         return id;
     }
 
     private AvvisoPrenotato prenota() {
-        return coda.prenota(FUTURO, FUTURO.plus(Duration.ofMinutes(1)), MASSIMO).orElseThrow();
+        List<AvvisoPrenotato> riservati = coda.prenota(FUTURO, FUTURO.plus(Duration.ofMinutes(1)), MASSIMO, 1);
+        assertThat(riservati).hasSize(1);
+        return riservati.getFirst();
     }
 
     private void chiudi(AvvisoPrenotato avviso, StatoAvvisoEmail stato) {

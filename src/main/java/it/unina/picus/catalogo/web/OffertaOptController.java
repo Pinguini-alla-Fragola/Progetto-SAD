@@ -2,15 +2,12 @@ package it.unina.picus.catalogo.web;
 
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
-import it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException;
-import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,7 +17,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /** Adattatore REST per consultare, dichiarare e ritirare le offerte delle OPT. */
@@ -73,18 +69,5 @@ public class OffertaOptController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void ritira(IdentitaAutenticata attore, @PathVariable long misuraId) {
         offerta.ritiraOffertaOpt(attore, misuraId);
-    }
-
-    /** Traduce il rifiuto di una misura sconosciuta o disattivata in un errore sul campo. */
-    @ExceptionHandler(MisuraNonOffribileException.class)
-    ResponseEntity<ErroreApi> misuraNonOffribile(MisuraNonOffribileException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Misura non selezionabile",
-                Map.of("misuraId", ex.getMessage()));
-    }
-
-    /** Segnala una OPT sconosciuta o una dichiarazione corrente assente. */
-    @ExceptionHandler(OffertaNonTrovataException.class)
-    ResponseEntity<ErroreApi> nonTrovata(OffertaNonTrovataException ex) {
-        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 }

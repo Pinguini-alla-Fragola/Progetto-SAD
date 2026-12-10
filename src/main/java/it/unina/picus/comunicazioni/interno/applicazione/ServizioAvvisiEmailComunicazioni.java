@@ -9,7 +9,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +23,6 @@ import it.unina.picus.utenze.api.NomiAccountApi;
  * prima di cercare la comunicazione, come per i riscontri: chi non è il Banco riceve sempre lo stesso diniego.
  */
 @Service
-@Profile("!skeleton")
 class ServizioAvvisiEmailComunicazioni implements AvvisiEmailComunicazioni {
 
     private static final String NOME_NON_DISPONIBILE = "Destinatario non disponibile";

@@ -80,9 +80,6 @@ public final class ModelloEmailLink {
 
     private static final String PIEDE = "Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.";
 
-    /** Durata scritta nelle regole degli accessi: è la stessa con cui scade il link, che non è configurabile. */
-    private static final Duration VALIDITA_RECUPERO = Duration.ofMinutes(15);
-
     private static final String FONT =
             "font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;";
 
@@ -211,46 +208,6 @@ public final class ModelloEmailLink {
     }
 
     /**
-     * Email con il link per attivare l'account appena creato dal Banco e scegliere la password.
-     *
-     * @param nome nome dell'organizzazione o della persona, se noto
-     * @param email indirizzo dell'account
-     * @param link indirizzo completo del link
-     * @param validita durata del link, dalla configurazione degli accessi
-     */
-    static Contenuto attivazione(String nome, String email, String link, Duration validita) {
-        String durata = inParole(validita);
-        String seguito = " Scegli una password per entrare la prima volta.";
-        Introduzione introduzione = nome == null || nome.isBlank()
-                ? Introduzione.semplice("Il tuo account PICUS è pronto." + seguito)
-                : new Introduzione("L’account PICUS di ", nome.trim(), " è pronto." + seguito);
-        Testi testi = new Testi("Attiva il tuo account PICUS",
-                "Scegli la password per entrare la prima volta. Il link vale " + durata + ".",
-                "Attiva il tuo account", "Scegli la password",
-                List.of("Il link vale " + durata + " e una sola volta. Se è scaduto, aprilo lo stesso: dalla pagina ne "
-                                + "chiedi uno nuovo.",
-                        "Non aspettavi questa email? Puoi ignorarla: senza password l’account non si attiva."));
-        return componi(testi, introduzione, List.of(new Dato("Email dell’account", email)), link);
-    }
-
-    /**
-     * Email con il link per scegliere una nuova password.
-     *
-     * @param email indirizzo dell'account
-     * @param link indirizzo completo del link
-     */
-    static Contenuto recuperoPassword(String email, String link) {
-        String durata = inParole(VALIDITA_RECUPERO);
-        Testi testi = new Testi("Nuova password per PICUS", "Il link vale " + durata + " e una sola volta.",
-                "Scegli una nuova password", "Scegli la nuova password",
-                List.of("Il link vale " + durata + " e una sola volta. Se è scaduto, chiedine un altro dalla pagina di "
-                                + "accesso.",
-                        "Non l’hai chiesto tu? Ignora questa email: la password resta quella di adesso."));
-        return componi(testi, Introduzione.semplice("Hai chiesto di cambiare la password del tuo account PICUS."),
-                List.of(new Dato("Email dell’account", email)), link);
-    }
-
-    /**
      * Compone un'email: titolo, frase d'apertura, dati, pulsante verso il link e note.
      *
      * @param testi testi fissi dell'email
@@ -282,8 +239,11 @@ public final class ModelloEmailLink {
     /**
      * Scrive una durata in ore se sono intere, in minuti se sono interi, altrimenti in secondi: «72 ore», «1 ora»,
      * «90 minuti», «45 secondi»; sotto il secondo, che la proprietà {@code Duration} ammette, «meno di un secondo».
+     *
+     * @param durata durata da scrivere
+     * @return la durata in parole
      */
-    static String inParole(Duration durata) {
+    public static String inParole(Duration durata) {
         if (durata.toSeconds() < 1) {
             return "meno di un secondo";
         }

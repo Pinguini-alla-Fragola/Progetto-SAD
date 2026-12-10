@@ -34,7 +34,9 @@ const DASHBOARD = {
 const SCHEDE = '/api/monitoraggio/schede';
 const TRIMESTRI = '/api/monitoraggio/trimestri';
 const TERZO = { anno: 2026, numero: 3 };
-const OGGI = new Date('2026-12-09T10:00:00Z');
+/** Trimestri ammessi, decisi dal server: il primo che si può inviare e l'ultimo concluso, il terzo del 2026. */
+const PRIMO_AMMESSO = { anno: 2025, numero: 1 };
+const PERIODI = { anni: [2025, 2026], primo: PRIMO_AMMESSO, ultimoConcluso: TERZO };
 const CHIUSA = { stato: 'CHIUSA', scadenza: null, aperta: false };
 const ANAGRAFICA = { nome: 'Nomeprova', cognome: 'Cognomeprova', codiceFiscale: 'TSTPRV80A01F839X' };
 const ID_SCHEDA = '00000000-0000-4000-8000-000000000368';
@@ -178,11 +180,7 @@ function paginaBanco(h) {
             h('div', { class: 'segmenti' }, h('button', { 'data-tipo': 'operatori', type: 'button' }),
                 h('button', { 'data-tipo': 'opt', type: 'button' })),
             h('button', { 'data-promemoria': '', disabled: true, type: 'button' }, h('span', { 'data-promemoria-conta': '' })),
-            h('div', { class: 'picus-list mon-invii', id: 'monitoraggio-invii' })),
-        h('dialog', { id: 'monitoraggio-scheda' },
-            h('p', { 'data-pannello-tipo': '' }), h('h2', { id: 'monitoraggio-scheda-nome' }),
-            h('p', { 'data-pannello-stato': '' }), h('div', { 'data-pannello-corpo': '' }),
-            h('a', { 'data-pannello-scarica': '' })));
+            h('div', { class: 'picus-list mon-invii', id: 'monitoraggio-invii' })));
     return { sezione };
 }
 
@@ -190,6 +188,11 @@ function paginaBanco(h) {
 
 const json = (dati, status = 200) => Response.json(dati, { status });
 const vietato = () => new Response(null, { status: 403 });
+
+/** Le rotte del quadro del Banco con, in più, i trimestri ammessi letti dal server prima di ogni quadro. */
+function conPeriodi(rotte) {
+    return (metodo, url, corpo) => (metodo === 'GET' && url === TRIMESTRI ? json(PERIODI) : rotte(metodo, url, corpo));
+}
 
 /** window, location, history e storage minimi per la navigazione della dashboard. */
 const browser = hash => ({
@@ -288,9 +291,14 @@ function quadroPronto(sezione, trimestre = null) {
     return esito.textContent === '' && sezione.querySelector('#monitoraggio-tipologie').children.length > 0;
 }
 
-/** Il pannello della scheda ha finito di caricare: mostra le voci oppure un errore. */
-function pannelloPronto(sezione) {
-    const corpo = sezione.querySelector('[data-pannello-corpo]');
+/** Il pannello laterale comune, aggiunto alla pagina alla prima scheda aperta. */
+const pannelloScheda = documento => documento.body.querySelector('dialog.pannello-laterale');
+
+/** Il pannello della scheda è aperto e ha finito di caricare: mostra le voci oppure un errore. */
+function pannelloPronto(documento) {
+    const pannello = pannelloScheda(documento);
+    if (!pannello?.open) return false;
+    const corpo = pannello.querySelector('.pannello-contenuto');
     return corpo.querySelectorAll('dl').length > 0 || corpo.querySelectorAll('.picus-errore').length > 0;
 }
 
@@ -356,7 +364,7 @@ const CAMPI_ATTIVITA = ['nuclei-incontrati', 'nuclei-serviziPubblici', 'nuclei-s
     'diCui-paesiTerzi', 'diCui-stranieriMinoranze', 'diCui-senzaDimora'];
 
 const moduloOperatore = (campi = {}) => ({ tipo: 'OPERATORE', trimestre: TERZO, anagrafica: ANAGRAFICA,
-    inquadramento: null, inviata: null, rettifica: CHIUSA, ...campi });
+    inquadramento: null, inviata: null, rettifica: CHIUSA, primo: PRIMO_AMMESSO, ultimoConcluso: TERZO, ...campi });
 
 /** Pagina dell'operatore (o della OPT) con il modulo reale avviato e la sezione già mostrata. */
 async function apriScheda(t, tipo, rotte) {
@@ -397,6 +405,8 @@ test('catena reale: le tre dashboard caricano area.js e il frammento della sched
     for (const aggancio of banco.agganci) {
         assert.ok(DASHBOARD.banco.includes(aggancio), `aggancio del quadro assente da banco/dashboard.html: ${aggancio}`);
     }
+    assert.ok(!DASHBOARD.banco.includes('id="monitoraggio-scheda"') && !DASHBOARD.banco.includes('data-pannello-'),
+        'la scheda del Banco si apre nel pannello laterale comune, non in un dialog del template');
 });
 
 /**
@@ -439,11 +449,12 @@ test('catena reale, operatore: area.js avvia avvio-dashboard.js, che carica sche
 test('catena reale, Banco: area.js avvia monitoraggio-banco.js, che legge il quadro del trimestre', async t => {
     const { h } = costruttore();
     const { sezione } = paginaBanco(h);
-    const { chiamate } = await avviaArea(t, 'banco', sezione, (metodo, url) =>
-        (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d+\/\d$/.test(url) ? json(riepilogo(VALORI_A)) : undefined),
+    const { chiamate } = await avviaArea(t, 'banco', sezione, conPeriodi((metodo, url) =>
+        (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d+\/\d$/.test(url) ? json(riepilogo(VALORI_A)) : undefined)),
     'quadro del trimestre con i suoi dati, oppure errore del caricamento', () => quadroPronto(sezione));
 
-    assert.ok(chiamate.some(c => /^\/api\/monitoraggio\/trimestri\/\d+\/\d$/.test(c.url)), 'il quadro si legge dal server');
+    assert.ok(chiamate.some(c => c.metodo === 'GET' && c.url === TRIMESTRI), 'i trimestri ammessi si leggono dal server');
+    assert.ok(chiamate.some(c => c.url === `${TRIMESTRI}/2026/3`), 'il quadro si apre sull’ultimo trimestre concluso');
     assert.deepEqual(righe(sezione, 'nuclei').map(r => r[1]), ['111', '112', '113']);
 });
 
@@ -661,38 +672,49 @@ const VALORI_A = { NUCLEI_INCONTRATI: 111, NUCLEI_SERVIZI_PUBBLICI: 112, NUCLEI_
     STRANIERI_MINORANZE: 143, SENZA_DIMORA: 144 };
 const VALORI_B = Object.fromEntries(Object.entries(VALORI_A).map(([voce, valore]) => [voce, valore + 600]));
 
-/** Riepilogo con valori diversi per operatori (v) e OPT (v + 50), ore e costo propri del periodo. */
+/**
+ * Riepilogo con valori diversi per operatori (v) e OPT (v + 50), ore e costo propri del periodo. Come il server, dà
+ * già sommati i destinatari di operatori e OPT e le ore e il costo complessivi.
+ */
 function riepilogo(valori, trimestre = TERZO) {
     const opt = Object.fromEntries(Object.entries(valori).map(([voce, valore]) => [voce, valore + 50]));
     const base = valori.DONNE;
+    const tipologie = [
+        { tipologia: 'ASSISTENTE_SOCIALE', schede: 1, ore: base + 0.5, costo: base * 10 },
+        { tipologia: 'PSICOLOGO', schede: 1, ore: base + 1.5, costo: base * 20 },
+        { tipologia: 'MEDIATORE_SOCIO_CULTURALE', schede: 0, ore: 0, costo: 0 }
+    ];
     return {
         trimestre,
-        operatori: { ricevute: 2, attese: 5, voci: valori },
-        opt: { ricevute: 1, attese: 4, voci: opt },
-        tipologie: [
-            { tipologia: 'ASSISTENTE_SOCIALE', schede: 1, ore: base + 0.5, costo: base * 10 },
-            { tipologia: 'PSICOLOGO', schede: 1, ore: base + 1.5, costo: base * 20 },
-            { tipologia: 'MEDIATORE_SOCIO_CULTURALE', schede: 0, ore: 0, costo: 0 }
-        ]
+        operatori: { ricevute: 2, attese: 5, voci: valori, destinatari: valori.DONNE + valori.UOMINI },
+        opt: { ricevute: 1, attese: 4, voci: opt, destinatari: opt.DONNE + opt.UOMINI },
+        tipologie,
+        complessive: {
+            ore: tipologie.reduce((somma, { ore }) => somma + ore, 0),
+            costo: tipologie.reduce((somma, { costo }) => somma + costo, 0)
+        }
     };
 }
 
 const righe = (radice, gruppo) => radice.querySelector(`[data-totali="${gruppo}"] tbody`).children
     .map(riga => riga.children.map(cella => cella.textContent));
 
-/** Quadro del Banco avviato con il giorno OGGI: si apre sull'ultimo trimestre concluso, il terzo del 2026. */
+/**
+ * Quadro del Banco con il pannello laterale vero: si apre sull'ultimo trimestre concluso che dà il server, il terzo
+ * del 2026.
+ */
 async function apriQuadro(t, rotte) {
     const { h } = costruttore();
     const { sezione } = paginaBanco(h);
     const body = new Nodo('body');
     body.append(sezione);
     const documento = documentoPer(body);
-    const chiamate = installa(t, documento, rotte);
-    initMonitoraggioBanco(documento, { oggi: OGGI });
+    const chiamate = installa(t, documento, conPeriodi(rotte));
+    initMonitoraggioBanco(documento, { periodo: null });
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
     await attendiChe(`quadro del ${titoloTrimestre(TERZO)} con i suoi dati, oppure errore del caricamento`,
         () => quadroPronto(sezione, TERZO));
-    return { sezione, chiamate };
+    return { sezione, chiamate, documento };
 }
 
 const SECONDO = { anno: 2026, numero: 2 };
@@ -780,7 +802,7 @@ test('Banco: «65 anni e più» è una riga propria della tabella dell’età', 
 test('Banco: con 403 sul quadro compare un errore e nessun numero; con 403 sulla scheda il pannello non mostra dati', async t => {
     const invio = { id: '00000000-0000-4000-8000-000000000001', nome: 'Operatore di prova', riferimento: 'INTERNO_BANCO',
         omonimo: false, tipologia: 'PSICOLOGO', schedaId: ID_SCHEDA, inviataIl: '2026-10-05T08:00:00Z', rettificataIl: null };
-    const { sezione } = await apriQuadro(t, (metodo, url) => {
+    const { sezione, documento } = await apriQuadro(t, (metodo, url) => {
         if (url === `${TRIMESTRI}/2026/3`) return vietato();
         if (url.startsWith(`${TRIMESTRI}/2026/3/invii`)) return json({ elementi: [invio], pagina: 0, dimensione: 20, totale: 1 });
         if (url === `${SCHEDE}/${ID_SCHEDA}`) return vietato();
@@ -797,8 +819,11 @@ test('Banco: con 403 sul quadro compare un errore e nessun numero; con 403 sulla
 
     const apri = () => sezione.querySelector('#monitoraggio-invii').querySelector('button.riga-apri');
     await attendiChe('riga della scheda inviata nell’elenco degli invii', apri);
-    await clicca(apri(), 'Operatore di prova', 'pannello della scheda con le voci, oppure errore', () => pannelloPronto(sezione));
-    const corpo = sezione.querySelector('[data-pannello-corpo]');
+    await clicca(apri(), 'Operatore di prova', 'pannello della scheda con le voci, oppure errore',
+        () => pannelloPronto(documento));
+    const pannello = pannelloScheda(documento);
+    assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Operatore di prova');
+    const corpo = pannello.querySelector('.pannello-contenuto');
     assert.match(corpo.textContent, /permesso/);
     assert.equal(corpo.querySelectorAll('dl').length, 0, 'nessuna voce della scheda');
 });
