@@ -8,6 +8,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -185,6 +186,18 @@ public record RichiestaDiMisura(
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
                 motivoRegistrato, stato, personeNucleo, null);
+    }
+
+    /**
+     * Verifica che la pratica sia ancora nello stato visto da chi ha avviato il comando.
+     *
+     * @param statoVisto stato visto; {@code null} se il client non lo indica
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura
+     */
+    public void verificaStatoVisto(StatoRichiesta statoVisto) {
+        if (statoVisto != null && statoVisto != stato) {
+            throw new PraticaCambiataException();
+        }
     }
 
     /** {@return se la pratica ha un appuntamento confermato che vale ancora} */

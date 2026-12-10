@@ -101,6 +101,21 @@ public interface CoordinamentoRichiesteApi {
     RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId, DettagliAccordo accordo);
 
     /**
+     * Conferma l'accordo solo se pratica e trattativa sono ancora quelle viste da chi conferma: una proposta arrivata
+     * dopo la lettura non viene confermata con i dati di quella precedente.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della pratica In programmazione
+     * @param accordo dettagli concordati per la modalità prescelta
+     * @param vista stato della pratica e revisione delle proposte viste, se il client le indica
+     * @return dettaglio della richiesta confermata
+     * @throws ConflittoRichiestaException se la pratica o lo scambio di proposte sono cambiati dopo la lettura, oltre
+     *         ai casi di {@link #confermaAccordo(IdentitaAutenticata, UUID, DettagliAccordo)}
+     */
+    RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId, DettagliAccordo accordo,
+            VersioneVista vista);
+
+    /**
      * Registra il rifiuto definitivo deciso dal Banco quando mancano soluzioni praticabili.
      * La OPT titolare vede l'esito Rifiutata con il messaggio «Nessun erogatore disponibile».
      *
@@ -112,4 +127,17 @@ public interface CoordinamentoRichiesteApi {
      * @throws IllegalStateException se la richiesta non è Presa in carico o In programmazione
      */
     RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
+
+    /**
+     * Registra il rifiuto solo se la pratica è ancora nello stato visto: il rifiuto durante la ricerca e quello della
+     * trattativa hanno regole ed esiti diversi.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della pratica
+     * @param vista stato della pratica visto, se il client lo indica
+     * @return richiesta passata a Rifiutata
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, oltre ai casi di
+     *         {@link #rifiutaRichiesta(IdentitaAutenticata, UUID)}
+     */
+    RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId, VersioneVista vista);
 }

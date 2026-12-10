@@ -10,6 +10,8 @@ import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -84,10 +86,32 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {
+        return annullaRichiesta(attore, richiestaId, motivo, null);
+    }
+
+    /**
+     * Annulla la richiesta solo se è ancora nello stato visto da chi annulla: il motivo e chi viene avvisato dipendono
+     * dallo stato di partenza. La ripetizione su una pratica già Annullata resta idempotente.
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @param motivo motivo facoltativo da Creata, ignorato in caso di ripetizione autorizzata
+     * @param statoVisto stato visto da chi annulla; {@code null} se il client non lo indica
+     * @return sintesi della richiesta Annullata
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, senza essere già Annullata
+     * @see #annullaRichiesta(IdentitaAutenticata, UUID, String)
+     */
+    @Transactional
+    public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo,
+            StatoRichiesta statoVisto) {
         var richiesta = richieste.cercaPerAggiornamento(richiestaId)
             .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         var soggetti = richiesta.soggetti();
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);
+        // La ripetizione dopo un annullamento riuscito risponde con l'esito, qualunque stato avesse visto.
+        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {
+            richiesta.verificaStatoVisto(statoVisto);
+        }
 
         var annullata = richiesta.annulla(motivo);
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.

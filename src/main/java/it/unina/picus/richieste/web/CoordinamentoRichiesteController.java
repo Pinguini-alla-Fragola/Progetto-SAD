@@ -6,6 +6,7 @@ import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RitiroContattiApi;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.shared.ComandoSenzaCampiJson;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
@@ -90,14 +92,17 @@ public class CoordinamentoRichiesteController {
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param id identificativo della richiesta
-     * @param corpo proprietà JSON specifiche della modalità
+     * @param corpo proprietà JSON specifiche della modalità e revisione facoltativa delle proposte viste
+     * @param statoVisto intestazione {@code If-Match} facoltativa con lo stato visto
      * @return dettaglio della richiesta Confermata
      * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @PostMapping(value = "/richieste/{id}/conferma", consumes = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody AccordoJson corpo) {
-        return coordinamento.confermaAccordo(attore, id, corpo.dettagli());
+            @RequestBody AccordoJson corpo,
+            @RequestHeader(name = StatoVistoHttp.INTESTAZIONE, required = false) String statoVisto) {
+        return coordinamento.confermaAccordo(attore, id, corpo.dettagli(),
+                new VersioneVista(StatoVistoHttp.di(statoVisto), corpo.revisione()));
     }
 
     /**
@@ -106,12 +111,14 @@ public class CoordinamentoRichiesteController {
      * @param attore identità verificata ricavata dalla sessione
      * @param id identificativo della richiesta
      * @param corpo corpo assente o oggetto JSON vuoto
+     * @param statoVisto intestazione {@code If-Match} facoltativa con lo stato visto
      * @return sintesi della richiesta Rifiutata
      * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     @PostMapping("/richieste/{id}/rifiuta")
     public RichiestaSintesi rifiuta(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-        return coordinamento.rifiutaRichiesta(attore, id);
+            @RequestBody(required = false) ComandoSenzaCampiJson corpo,
+            @RequestHeader(name = StatoVistoHttp.INTESTAZIONE, required = false) String statoVisto) {
+        return coordinamento.rifiutaRichiesta(attore, id, VersioneVista.stato(StatoVistoHttp.di(statoVisto)));
     }
 }

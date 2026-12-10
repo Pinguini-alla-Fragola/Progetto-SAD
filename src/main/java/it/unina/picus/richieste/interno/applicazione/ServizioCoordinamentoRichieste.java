@@ -23,6 +23,10 @@ import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RicercaPratica;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.TrattativaAppuntamento;
+import it.unina.picus.richieste.interno.dominio.ProposteRepository;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import org.springframework.stereotype.Service;
@@ -39,6 +43,7 @@ import java.util.UUID;
 public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
+    private final ProposteRepository proposte;
     private final RicercaErogatoriApi catalogo;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
@@ -52,6 +57,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      *
      * @param richieste accesso alle pratiche e al loro lock
      * @param contatti accesso alle richieste di disponibilità
+     * @param proposte proposte di appuntamento, per confermare solo lo scambio visto
      * @param catalogo ricerca di erogatori compatibili
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi e delle notifiche di rifiuto e accordo
@@ -60,10 +66,11 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
-            RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
+            ProposteRepository proposte, RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
             SegnaliRichieste segnali, UtenzeApi utenze, Clock clock) {
         this.richieste = richieste;
         this.contatti = contatti;
+        this.proposte = proposte;
         this.catalogo = catalogo;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.avvisi = avvisi;
@@ -164,8 +171,21 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Transactional
     public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
             DettagliAccordo accordo) {
+        return confermaAccordo(attore, richiestaId, accordo, VersioneVista.QUALSIASI);
+    }
+
+    @Override
+    @Transactional
+    public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
+            DettagliAccordo accordo, VersioneVista vista) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
         var richiesta = blocca(richiestaId);
+        richiesta.verificaStatoVisto(vista.stato());
+        // Le proposte si leggono sotto il lock della pratica, che ogni proposta e ogni assenso prendono.
+        if (vista.revisioneProposte() != null && vista.revisioneProposte()
+                != new TrattativaAppuntamento(richiestaId, proposte.elenco(richiestaId)).revisione()) {
+            throw new PraticaCambiataException();
+        }
         var confermata = richiesta.conferma(accordo, clock.instant());
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
@@ -200,8 +220,15 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
+        return rifiutaRichiesta(attore, richiestaId, VersioneVista.QUALSIASI);
+    }
+
+    @Override
+    @Transactional
+    public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId, VersioneVista vista) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RIFIUTA, attore);
         var richiesta = blocca(richiestaId);
+        richiesta.verificaStatoVisto(vista.stato());
         var rifiutata = richiesta.rifiuta(ricerca(richiesta));
         salva(attore, richiesta, rifiutata);
         var sintesi = proiezioni.sintesi(rifiutata);
