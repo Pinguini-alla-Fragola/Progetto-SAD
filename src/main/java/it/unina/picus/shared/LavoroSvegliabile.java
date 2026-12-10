@@ -31,6 +31,9 @@ public final class LavoroSvegliabile {
     private static final int IN_CORSO = 1;
     private static final int DA_RIPETERE = 2;
 
+    /** Giri in corso in tutti i lavori della JVM, dalla sveglia accettata alla fine dell'ultimo giro ripetuto. */
+    private static final AtomicInteger GIRI_IN_CORSO = new AtomicInteger();
+
     private final String nome;
     private final BooleanSupplier giro;
     private final ExecutorService esecuzioni;
@@ -44,9 +47,27 @@ public final class LavoroSvegliabile {
      *         eccezioni si annotano e non fermano le sveglie successive
      */
     public LavoroSvegliabile(String nome, BooleanSupplier giro) {
+        this(nome, giro, Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name(nome + "-", 0).factory()));
+    }
+
+    /** Per i test: i giri partono sull'esecutore indicato, per esempio uno che li esegue quando il test lo chiede. */
+    LavoroSvegliabile(String nome, BooleanSupplier giro, ExecutorService esecuzioni) {
         this.nome = Objects.requireNonNull(nome);
         this.giro = Objects.requireNonNull(giro);
-        this.esecuzioni = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name(nome + "-", 0).factory());
+        this.esecuzioni = Objects.requireNonNull(esecuzioni);
+    }
+
+    /** Vero se il lavoro non ha giri in corso né chiesti. */
+    boolean fermo() {
+        return stato.get() == FERMO;
+    }
+
+    /**
+     * Vero se nessun lavoro della JVM ha un giro in corso: i test lo aspettano prima di cancellare i dati, così un
+     * giro partito nel test precedente non scrive su tabelle già svuotate.
+     */
+    static boolean nessunGiroInCorso() {
+        return GIRI_IN_CORSO.get() == 0;
     }
 
     /** Fa partire il lavoro ora, o chiede un altro giro se è già in corso. */
@@ -54,10 +75,12 @@ public final class LavoroSvegliabile {
         if (stato.getAndUpdate(attuale -> attuale == FERMO ? IN_CORSO : DA_RIPETERE) != FERMO) {
             return;
         }
+        GIRI_IN_CORSO.incrementAndGet();
         try {
             esecuzioni.execute(this::esegui);
         } catch (RejectedExecutionException chiuso) {
             stato.set(FERMO);
+            GIRI_IN_CORSO.decrementAndGet();
         }
     }
 
@@ -78,12 +101,16 @@ public final class LavoroSvegliabile {
     }
 
     private void esegui() {
-        do {
-            stato.set(IN_CORSO);
-            if (giro()) {
-                stato.compareAndSet(IN_CORSO, DA_RIPETERE);
-            }
-        } while (!stato.compareAndSet(IN_CORSO, FERMO) && !esecuzioni.isShutdown());
+        try {
+            do {
+                stato.set(IN_CORSO);
+                if (giro()) {
+                    stato.compareAndSet(IN_CORSO, DA_RIPETERE);
+                }
+            } while (!stato.compareAndSet(IN_CORSO, FERMO) && !esecuzioni.isShutdown());
+        } finally {
+            GIRI_IN_CORSO.decrementAndGet();
+        }
     }
 
     private boolean giro() {

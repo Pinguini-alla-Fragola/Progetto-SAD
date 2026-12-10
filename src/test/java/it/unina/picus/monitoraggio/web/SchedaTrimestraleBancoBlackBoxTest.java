@@ -17,6 +17,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -124,6 +125,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     private WebApplicationContext web;
     @Autowired
     private JdbcTemplate jdbc;
+    /** Orologio dell'applicazione: il test calcola i trimestri con lo stesso istante di riferimento del servizio. */
+    @Autowired
+    private Clock orologio;
 
     private ClientHttp http;
     private final Map<UUID, MockHttpSession> sessioni = new HashMap<>();
@@ -322,8 +326,30 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     @DisplayName("C1 · L'ultimo trimestre concluso (ora di Roma) è accettato; il trimestre in corso e uno futuro sono "
             + "rifiutati senza registrazione")
     void periodiDiInvio() throws Exception {
-        LocalDate oggi = LocalDate.now(ROMA);
-        int[] inCorso = {oggi.getYear(), (oggi.getMonthValue() - 1) / 3 + 1};
+        LocalDate oggi = oggiARoma();
+        try {
+            verificaPeriodiDiInvio(oggi);
+        } catch (AssertionError errore) {
+            LocalDate dopo = oggiARoma();
+            if (trimestre(dopo) == trimestre(oggi) && dopo.getYear() == oggi.getYear()) {
+                throw errore;
+            }
+            // Il trimestre è cambiato durante la prova, con l'orologio dell'applicazione: si ripete con quello nuovo.
+            verificaPeriodiDiInvio(dopo);
+        }
+    }
+
+    /** Data di oggi a Roma secondo l'orologio dell'applicazione, lo stesso che decide quali trimestri sono conclusi. */
+    private LocalDate oggiARoma() {
+        return LocalDate.now(orologio.withZone(ROMA));
+    }
+
+    private static int trimestre(LocalDate data) {
+        return (data.getMonthValue() - 1) / 3 + 1;
+    }
+
+    private void verificaPeriodiDiInvio(LocalDate oggi) throws Exception {
+        int[] inCorso = {oggi.getYear(), trimestre(oggi)};
         int[] ultimoConcluso = inCorso[1] == 1 ? new int[] {inCorso[0] - 1, 4} : new int[] {inCorso[0], inCorso[1] - 1};
         int[] futuro = inCorso[1] == 4 ? new int[] {inCorso[0] + 1, 1} : new int[] {inCorso[0], inCorso[1] + 1};
 

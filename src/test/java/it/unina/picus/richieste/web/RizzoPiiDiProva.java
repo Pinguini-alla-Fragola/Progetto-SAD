@@ -46,7 +46,7 @@ final class RizzoPiiDiProva {
     }
 
     /** Ritardo della risposta {@link Comportamento#LENTO} se il test non ne sceglie un altro. */
-    private static final Duration RITARDO_INIZIALE = Duration.ofMillis(3_000);
+    private static final Duration RITARDO_INIZIALE = Duration.ofMillis(1_500);
 
     /** {@code 127.0.0.1} senza risoluzione dei nomi: il loopback scelto dalla JVM potrebbe essere {@code ::1}. */
     private static final InetAddress LOOPBACK_IPV4 = loopbackIpv4();

@@ -31,6 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
@@ -38,8 +39,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import it.unina.picus.shared.IntegrazioneTomcat;
 import it.unina.picus.shared.PostaDiProva;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
+import it.unina.picus.utenze.interno.applicazione.GiriInvitiOpt;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -62,6 +65,8 @@ class ImportazioneOptTomcatTest {
     private JsonMapper json;
     @Autowired
     private AttivazioneUtenzaService attivazione;
+    @Autowired
+    private ApplicationContext contesto;
     @Autowired
     private PostaDiProva posta;
     @MockitoSpyBean
@@ -230,7 +235,7 @@ class ImportazioneOptTomcatTest {
         assertThat(risposta.statusCode()).isEqualTo(200);
         assertThat(primaConsegna.await(5, SECONDS)).isTrue();
         assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
-        rendiDisponibile(email);
+        riprovaSubito(email);
         assertThat(secondaConsegna.await(5, SECONDS)).isTrue();
         assertThat(attivazione.isTokenValido(secondoToken.get())).isTrue();
         assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
@@ -254,17 +259,19 @@ class ImportazioneOptTomcatTest {
         var risposta = carica(INTESTAZIONE + "RIFIUTATA,OPT sintetica,napoli," + email + "\n", tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);
 
-        for (int numero = 1; numero <= 5; numero++) {
-            assertThat(tentativi.poll(5, SECONDS)).isTrue();
-            if (numero < 5) {
-                rendiDisponibile(email);
-            }
+        assertThat(tentativi.poll(5, SECONDS)).as("primo tentativo, al commit").isTrue();
+        for (int numero = 2; numero <= 5; numero++) {
+            DatiSintetici.attendiQuiete();
+            assertThat(tentativiInCoda(email)).as("tentativi registrati in coda").containsExactly(numero - 1);
+            riprovaSubito(email);
+            assertThat(tentativi.poll(5, SECONDS)).as("tentativo " + numero).isTrue();
         }
-        assertThat(tentativi.poll(3, SECONDS)).isNull();
-        assertThat(jdbc.queryForObject("""
-                select count(*) from utenze_inviti_importazione_opt
-                 where account_id = (select id from utenze_account where email = ?)
-                """, Integer.class, email)).as("l'ultimo tentativo toglie la riga dalla coda").isZero();
+        DatiSintetici.attendiQuiete();
+        assertThat(tentativiInCoda(email)).as("l'ultimo tentativo toglie la riga dalla coda").isEmpty();
+
+        GiriInvitiOpt.esegui(contesto);
+        DatiSintetici.attendiQuiete();
+        assertThat(tentativi).as("nessun tentativo dopo il quinto").isEmpty();
     }
 
     @Test
@@ -291,7 +298,7 @@ class ImportazioneOptTomcatTest {
         assertThat(linkManuale).isNotNull();
         assertThat(attivazione.isTokenValido(linkManuale)).isFalse();
 
-        rendiDisponibile(email);
+        riprovaSubito(email);
         String nuovoLinkCsv = tentativi.poll(5, SECONDS);
         assertThat(nuovoLinkCsv).isNotNull();
         assertThat(attivazione.isTokenValido(nuovoLinkCsv)).isTrue();
@@ -345,6 +352,25 @@ class ImportazioneOptTomcatTest {
     private int invitiAccodati(UUID account) {
         return jdbc.queryForObject("select count(*) from utenze_inviti_importazione_opt where account_id = ?",
                 Integer.class, account);
+    }
+
+    /** Tentativi registrati per l'invito in coda dell'indirizzo; vuoto se la riga non c'è più. */
+    private List<Integer> tentativiInCoda(String email) {
+        return jdbc.queryForList("""
+                select tentativi from utenze_inviti_importazione_opt
+                 where account_id = (select id from utenze_account where email = ?)
+                """, Integer.class, email);
+    }
+
+    /**
+     * Rende subito disponibile l'invito in coda e lo consegna con un giro eseguito dal test, a giri in corso finiti,
+     * invece di aspettare il controllo periodico. Se il controllo periodico lo prenota per primo, il tentativo parte
+     * comunque, sul suo thread.
+     */
+    private void riprovaSubito(String email) {
+        DatiSintetici.attendiQuiete();
+        rendiDisponibile(email);
+        GiriInvitiOpt.esegui(contesto);
     }
 
     private void rendiDisponibile(String email) {

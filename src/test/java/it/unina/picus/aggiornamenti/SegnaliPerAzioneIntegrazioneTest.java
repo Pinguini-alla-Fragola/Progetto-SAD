@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.aggiornamenti.interno.applicazione.CanaleDiProva;
+import it.unina.picus.aggiornamenti.interno.applicazione.Connessione;
 import it.unina.picus.aggiornamenti.interno.applicazione.Messaggio;
 import it.unina.picus.aggiornamenti.interno.applicazione.RegistroConnessioni;
 import it.unina.picus.shared.AccessoDiProva;
@@ -45,7 +46,6 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("#440 Segnali dopo il commit: destinatari per ogni azione")
 class SegnaliPerAzioneIntegrazioneTest {
 
-    private static final Duration QUIETE = Duration.ofMillis(400);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Autowired
@@ -61,6 +61,7 @@ class SegnaliPerAzioneIntegrazioneTest {
     private AccessoDiProva accesso;
     private final Map<UUID, SessioneDiProva> sessioni = new HashMap<>();
     private final Map<UUID, CanaleDiProva> canali = new LinkedHashMap<>();
+    private final Map<UUID, Connessione> connessioni = new HashMap<>();
 
     private long misuraId;
     private UUID banco;
@@ -77,6 +78,7 @@ class SegnaliPerAzioneIntegrazioneTest {
         accesso = new AccessoDiProva(mvc, jdbc, encoder);
         sessioni.clear();
         canali.clear();
+        connessioni.clear();
         misuraId = dati.misura("M01");
         banco = dati.banco("Banco di prova");
         secondoBanco = dati.banco("Secondo account del Banco");
@@ -252,16 +254,26 @@ class SegnaliPerAzioneIntegrazioneTest {
 
     private void collega(UUID account, RuoloUtente ruolo) throws InterruptedException {
         CanaleDiProva canale = new CanaleDiProva();
-        assertThat(registro.apri(new IdentitaAutenticata(account, ruolo), new MockHttpSession(), canale)).isPresent();
+        Optional<Connessione> connessione =
+                registro.apri(new IdentitaAutenticata(account, ruolo), new MockHttpSession(), canale);
+        assertThat(connessione).isPresent();
         assertThat(canale.prossimo().evento()).isEqualTo("pronto");
         canali.put(account, canale);
+        connessioni.put(account, connessione.orElseThrow());
     }
 
-    /** Eventi arrivati a ogni account dall'ultima lettura, solo per chi ne ha ricevuti; i battiti non contano. */
+    /**
+     * Eventi arrivati a ogni account dall'ultima lettura, solo per chi ne ha ricevuti; i battiti non contano.
+     *
+     * <p>I segnali si accodano alle connessioni in modo sincrono al commit, prima della risposta HTTP, e quelli dei
+     * lavori in secondo piano al commit del loro giro: finiti i giri, il recinto di ogni canale raccoglie l'insieme
+     * completo senza finestre di tempo.</p>
+     */
     private Map<UUID, Set<Messaggio>> arrivati() throws InterruptedException {
+        DatiSintetici.attendiQuiete();
         Map<UUID, Set<Messaggio>> perAccount = new HashMap<>();
         for (var voce : canali.entrySet()) {
-            Set<Messaggio> eventi = voce.getValue().arrivatiEntro(QUIETE).stream()
+            Set<Messaggio> eventi = voce.getValue().arrivatiFinoAlRecinto(connessioni.get(voce.getKey())).stream()
                     .filter(messaggio -> !"battito".equals(messaggio.evento())).collect(Collectors.toSet());
             if (!eventi.isEmpty()) {
                 perAccount.put(voce.getKey(), eventi);

@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -39,6 +40,7 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.shared.PostgresqlDiProva;
@@ -84,8 +86,6 @@ abstract class ImportazioneOptBlackBox {
 
     /** Tempo massimo per la consegna asincrona di un invito. */
     private static final Duration ATTESA_INVIO = Duration.ofSeconds(8);
-    /** Finestra in cui un invio non dovuto avrebbe il tempo di partire. */
-    private static final Duration FINESTRA_DI_QUIETE = Duration.ofMillis(2500);
 
     /** Riga del CSV; i metodi {@code con…} ne cambiano un solo campo. */
     record Riga(String codice, String nome, String comune, String email) {
@@ -347,7 +347,7 @@ abstract class ImportazioneOptBlackBox {
     }
 
     private void assertNessunInvitoPendente(List<String> destinatari) {
-        assertEquals(List.of(), invitiPendenti(destinatari), "nessun invito atteso in coda");
+        assertThat(invitiPendenti(destinatari)).as("nessun invito atteso in coda").isEmpty();
     }
 
     /** Conteggio degli invii per destinatario. */
@@ -358,14 +358,18 @@ abstract class ImportazioneOptBlackBox {
     }
 
     /**
-     * Verifica che nessun nuovo invito sia in coda per i destinatari né li raggiunga entro la finestra di quiete.
-     * La coda si legge prima degli invii: un invito che ne esce nel frattempo risulta già inviato.
+     * Verifica che nessun nuovo invito sia in coda per i destinatari né li raggiunga.
+     *
+     * <p>Un invito entra in coda nella stessa transazione dell'azione e ne esce solo dopo l'invio, mentre il giro
+     * che lo consegna è svegliato al commit, prima della risposta. Quindi, finiti i giri in corso, una coda vuota per
+     * i destinatari e un conteggio invariato bastano: nessun invio per loro può partire dopo. Senza finestre di
+     * tempo, anche l'ultimo tentativo automatico, che toglie la riga prima dell'invio, è già concluso.</p>
      */
-    void assertInviiInvariati(Map<String, Integer> prima) throws InterruptedException {
+    void assertInviiInvariati(Map<String, Integer> prima) {
         List<String> destinatari = List.copyOf(prima.keySet());
         assertNessunInvitoPendente(destinatari);
-        Thread.sleep(FINESTRA_DI_QUIETE);
+        DatiSintetici.attendiQuiete();
         assertNessunInvitoPendente(destinatari);
-        assertEquals(prima, invii(destinatari), "nessun nuovo invio email atteso");
+        assertThat(invii(destinatari)).as("nessun nuovo invio email atteso").isEqualTo(prima);
     }
 }
