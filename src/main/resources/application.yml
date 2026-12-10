@@ -153,7 +153,8 @@ picus:
     # Da cambiare solo per usare un'istanza Photon propria.
     url: "${PICUS_LOCALIZZAZIONE_URL:https://photon.komoot.io/api}"
   mail:
-    from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
+    # Mittente delle email: in esercizio va impostato con un indirizzo del proprio dominio (SPF e DMARC).
+    from: "${PICUS_MAIL_FROM:noreply@localhost}"
   comunicazioni:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.

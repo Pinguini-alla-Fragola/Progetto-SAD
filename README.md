@@ -98,7 +98,9 @@ Il comando stampa i controlli di Docker, della configurazione e delle porte prim
 di avviare PICUS su <http://localhost:8080>. La barra mostra le fasi completate.
 Quando hai finito, premi Invio nel terminale per arrestare lo stack e conservare
 i dati. Per eseguire solo i controlli dello stack di esercizio, usa
-`python scripts/doctor.py --solo-avvio`.
+`python scripts/doctor.py --solo-avvio`: segnala anche le variabili obbligatorie
+in esercizio rimaste ai valori di sviluppo (indirizzo pubblico, mittente,
+password delle impostazioni, chiave delle impronte).
 
 Su un server puoi avviare direttamente lo stack di esercizio con
 `docker compose up -d --build` e arrestarlo con `docker compose --profile "*" down`.
