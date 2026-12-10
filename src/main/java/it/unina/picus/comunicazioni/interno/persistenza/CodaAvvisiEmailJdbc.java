@@ -35,15 +35,10 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
         this.jdbc = jdbc;
     }
 
-    /**
-     * Accoda un avviso per ogni destinatario registrato della comunicazione, con una sola istruzione. Va chiamato
-     * nella transazione che registra la comunicazione, dopo che i destinatari sono stati scritti.
-     *
-     * @param comunicazioneId comunicazione appena registrata
-     * @param istante istante dell'invio, da cui gli avvisi sono dovuti
-     */
+    /** Un avviso per ogni destinatario registrato, con una sola istruzione. */
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    void accoda(UUID comunicazioneId, Instant istante) {
+    public void accoda(UUID comunicazioneId, Instant istante) {
         jdbc.sql("""
                 insert into comunicazioni_avvisi_email
                     (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il)
@@ -56,18 +51,10 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 .update();
     }
 
-    /**
-     * Rimette in coda come sollecito, per il promemoria del Banco, l'avviso email dei destinatari indicati che non
-     * hanno ancora confermato la lettura, se non è già in coda: un avviso in coda non è ancora partito e resta il primo
-     * invio. Una comunicazione inviata senza avvisi email resta senza.
-     *
-     * @param comunicazioneId comunicazione da ricordare
-     * @param destinatari account a cui ricordarla, almeno uno
-     * @param istante istante del promemoria, da cui gli avvisi sono dovuti
-     * @return avvisi rimessi in coda
-     */
+    /** La condizione sulla conferma ripete quella del blocco: chi ha confermato non riceve il sollecito. */
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
+    public int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email a
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,

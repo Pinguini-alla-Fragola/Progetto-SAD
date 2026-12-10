@@ -1,10 +1,10 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 
@@ -12,7 +12,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.NonConfermati;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -29,11 +32,16 @@ class ServizioSollecitoLettura implements SollecitoLettura {
     static final String MESSAGGIO_ILLEGGIBILE = "Il promemoria contiene un account non riconosciuto";
 
     private final ArchivioComunicazioni archivio;
+    private final ArchivioAvvisi notifiche;
+    private final CodaAvvisiEmail codaEmail;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    ServizioSollecitoLettura(ArchivioComunicazioni archivio, ApplicationEventPublisher eventi, Clock clock) {
+    ServizioSollecitoLettura(ArchivioComunicazioni archivio, ArchivioAvvisi notifiche, CodaAvvisiEmail codaEmail,
+            ApplicationEventPublisher eventi, Clock clock) {
         this.archivio = archivio;
+        this.notifiche = notifiche;
+        this.codaEmail = codaEmail;
         this.eventi = eventi;
         this.clock = clock;
     }
@@ -42,10 +50,17 @@ class ServizioSollecitoLettura implements SollecitoLettura {
     @Transactional
     public int sollecita(IdentitaAutenticata attore, UUID comunicazioneId, List<String> destinatari) {
         RegoleAccessoComunicazione.verificaBanco(attore);
-        OptionalInt esito = destinatari == null
-                ? archivio.sollecitaChiNonHaLetto(comunicazioneId, clock.instant())
-                : archivio.sollecitaChiNonHaLetto(comunicazioneId, leggi(destinatari), clock.instant());
-        int sollecitati = esito.orElseThrow(RisorsaComunicazioniNonTrovataException::new);
+        Set<UUID> scelti = destinatari == null ? null : leggi(destinatari);
+        Instant istante = clock.instant();
+        NonConfermati daSollecitare = archivio.bloccaChiNonHaLetto(comunicazioneId, scelti)
+                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);
+        if (daSollecitare.destinatari().isEmpty()) {
+            return 0;
+        }
+        // Le righe dei destinatari restano bloccate fino al commit: una conferma concorrente aspetta il promemoria.
+        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, daSollecitare.destinatari(),
+                daSollecitare.genere().tipoNotifica(), istante);
+        codaEmail.rimettiInCodaNonConfermati(comunicazioneId, daSollecitare.destinatari(), istante);
         if (sollecitati > 0) {
             eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));
         }

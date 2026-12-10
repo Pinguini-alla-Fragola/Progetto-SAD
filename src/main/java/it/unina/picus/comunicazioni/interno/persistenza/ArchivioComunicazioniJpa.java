@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -16,13 +15,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
-import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
-import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
@@ -62,13 +58,9 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             """;
 
     private final EntityManager entityManager;
-    private final CodaAvvisiEmailJdbc avvisiEmail;
-    private final ArchivioAvvisi notifiche;
 
-    ArchivioComunicazioniJpa(EntityManager entityManager, CodaAvvisiEmailJdbc avvisiEmail, ArchivioAvvisi notifiche) {
+    ArchivioComunicazioniJpa(EntityManager entityManager) {
         this.entityManager = entityManager;
-        this.avvisiEmail = avvisiEmail;
-        this.notifiche = notifiche;
     }
 
     @Override
@@ -83,11 +75,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             entityManager.persist(new AllegatoComunicazioneJpa(allegato.id(), comunicazione.id(),
                     allegato.nomeFile(), allegato.tipo().tipoMime(), allegato.contenuto()));
         }
-        // Notifiche e avvisi email leggono dal database i destinatari appena registrati: vanno scritti prima.
+        // Notifiche e avvisi email si scrivono dopo, fuori da JPA, e leggono i destinatari: vanno scritti subito.
         entityManager.flush();
-        notifiche.registraComunicazione(comunicazione.id(), tipoNotifica(comunicazione.genere()),
-                comunicazione.inviataIl());
-        avvisiEmail.accoda(comunicazione.id(), comunicazione.inviataIl());
     }
 
     /**
@@ -118,43 +107,19 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
                 .getResultStream()
                 .findFirst();
         rileggiSeCaricato(new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, destinatarioId));
-        if (confermata.isPresent()) {
-            notifiche.segnaLettaComunicazione(comunicazioneId, destinatarioId, istante);
-        }
         return confermata;
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante) {
-        return sollecita(comunicazioneId, null, istante);
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
-        return sollecita(comunicazioneId, Set.copyOf(destinatari), istante);
-    }
-
-    /**
-     * Il promemoria va a chi resta da confermare dopo il blocco, tra gli account scelti se il Banco li indica:
-     * notifica e avviso email si rimettono per quegli account e solo per loro.
-     *
-     * @param soloTra account scelti dal Banco, {@code null} per tutti i destinatari
-     */
-    private OptionalInt sollecita(UUID comunicazioneId, Set<UUID> soloTra, Instant istante) {
+    public Optional<NonConfermati> bloccaChiNonHaLetto(UUID comunicazioneId, Set<UUID> soloTra) {
         ComunicazioneJpa comunicazione = entityManager.find(ComunicazioneJpa.class, comunicazioneId);
         if (comunicazione == null) {
-            return OptionalInt.empty();
+            return Optional.empty();
         }
-        Set<UUID> daSollecitare = Set.copyOf(bloccaChiNonHaConfermato(comunicazioneId, soloTra));
-        if (daSollecitare.isEmpty()) {
-            return OptionalInt.of(0);
-        }
-        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, daSollecitare,
-                tipoNotifica(comunicazione.getGenere()), istante);
-        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, daSollecitare, istante);
-        return OptionalInt.of(sollecitati);
+        Set<UUID> scelti = soloTra == null ? null : Set.copyOf(soloTra);
+        return Optional.of(new NonConfermati(comunicazione.getGenere(),
+                Set.copyOf(bloccaChiNonHaConfermato(comunicazioneId, scelti))));
     }
 
     /**
@@ -179,11 +144,6 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         }
         List<?> righe = blocco.getResultList();
         return righe.stream().map(UUID.class::cast).toList();
-    }
-
-    private static TipoAvviso tipoNotifica(GenereComunicazione genere) {
-        return genere == GenereComunicazione.PROMEMORIA ? TipoAvviso.PROMEMORIA_RICEVUTO
-                : TipoAvviso.COMUNICAZIONE_RICEVUTA;
     }
 
     /** L'aggiornamento non passa dal contesto di persistenza: un destinatario già caricato va riletto. */

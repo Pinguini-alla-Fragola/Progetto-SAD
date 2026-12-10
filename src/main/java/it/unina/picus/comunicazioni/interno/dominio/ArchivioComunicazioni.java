@@ -3,7 +3,6 @@ package it.unina.picus.comunicazioni.interno.dominio;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 
@@ -14,10 +13,8 @@ import java.util.UUID;
 public interface ArchivioComunicazioni {
 
     /**
-     * Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, registra per ogni destinatario la
-     * notifica in app (#383) e accoda l'avviso email (#261) che {@link CodaAvvisiEmail} consegnerà dopo il commit. Se
-     * la registrazione fallisce non resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in
-     * app restano.
+     * Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e li scrive subito nel database:
+     * notifiche in app e avvisi email, registrati dopo nella stessa transazione, leggono i destinatari salvati.
      *
      * @param comunicazione la comunicazione già controllata
      */
@@ -36,26 +33,29 @@ public interface ArchivioComunicazioni {
     Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante);
 
     /**
-     * Ricorda la comunicazione ai destinatari che non ne hanno ancora confermato la lettura: la loro notifica torna da
-     * leggere con l'istante del promemoria e l'avviso email, se la comunicazione ne ha, torna in coda. Va chiamato in
-     * una transazione.
+     * Blocca fino al commit, in ordine di account, le righe dei destinatari che non hanno ancora confermato la
+     * lettura, con lo stesso lock che prende la conferma sulla propria riga: una conferma in corso finisce prima e il
+     * suo destinatario resta fuori, una conferma che arriva dopo aspetta il commit. Serve al promemoria del Banco, che
+     * nella stessa transazione rimette da leggere la notifica e in coda l'avviso email di quei destinatari.
      *
      * @param comunicazioneId comunicazione da ricordare
-     * @param istante istante del promemoria
-     * @return quanti destinatari non hanno ancora confermato; vuoto se la comunicazione non esiste
+     * @param soloTra account scelti dal Banco, eventualmente nessuno; {@code null} per tutti i destinatari
+     * @return genere della comunicazione e destinatari bloccati; vuoto se la comunicazione non esiste
      */
-    OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante);
+    Optional<NonConfermati> bloccaChiNonHaLetto(UUID comunicazioneId, Set<UUID> soloTra);
 
     /**
-     * Come {@link #sollecitaChiNonHaLetto(UUID, Instant)}, ma solo per gli account indicati: gli altri destinatari, chi
-     * ha già confermato e gli account che non sono destinatari non ricevono nulla.
+     * Destinatari che non hanno ancora confermato la lettura, bloccati fino al commit.
      *
-     * @param comunicazioneId comunicazione da ricordare
-     * @param destinatari account scelti dal Banco, eventualmente nessuno
-     * @param istante istante del promemoria
-     * @return quanti tra gli account indicati non hanno ancora confermato; vuoto se la comunicazione non esiste
+     * @param genere genere della comunicazione, che decide il tipo di notifica
+     * @param destinatari account bloccati, eventualmente nessuno
      */
-    OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Set<UUID> destinatari, Instant istante);
+    record NonConfermati(GenereComunicazione genere, Set<UUID> destinatari) {
+
+        public NonConfermati {
+            destinatari = Set.copyOf(destinatari);
+        }
+    }
 
     /**
      * Conta le comunicazioni ricevute da un account e non ancora confermate.
