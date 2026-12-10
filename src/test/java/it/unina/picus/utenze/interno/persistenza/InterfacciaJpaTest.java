@@ -41,14 +41,15 @@ class InterfacciaJpaTest {
     @Test
     @DisplayName("Senza scelta si salvano i predefiniti")
     void nullSalvaIPredefiniti() {
-        assertThat(tema.convertToDatabaseColumn(null)).isEqualTo("PINGUINI_ALLA_FRAGOLA");
-        assertThat(aspetto.convertToDatabaseColumn(null)).isEqualTo("CHIARO");
+        assertThat(tema.convertToDatabaseColumn(null)).as("tema").isEqualTo("PINGUINI_ALLA_FRAGOLA");
+        assertThat(aspetto.convertToDatabaseColumn(null)).as("aspetto").isEqualTo("CHIARO");
     }
 
     @ParameterizedTest(name = "«{0}»")
     @NullSource
     @ValueSource(strings = {"CHIARO", "SCURO", "DISPOSITIVO", "TEMA_TOLTO"})
-    @DisplayName("Un tema non più previsto, come i codici d'aspetto della vecchia colonna, si legge come il predefinito")
+    @DisplayName("Un tema non più previsto, come i codici d'aspetto della vecchia colonna, "
+            + "si legge come il predefinito")
     void temaSconosciuto(String codice) {
         assertThat(tema.convertToEntityAttribute(codice)).isEqualTo(TemaInterfaccia.PREDEFINITO);
     }

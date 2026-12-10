@@ -4,23 +4,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * #363 · Nome e cognome della scheda trimestrale, ricavati dal nome dell'account dell'operatore. Con più di due parole
- * decide il codice fiscale; senza un codice utile il nome è la prima parola.
+ * #363 · Nome e cognome della scheda trimestrale, ricavati dal nome dell'account dell'operatore. Con più di due
+ * parole decide il codice fiscale; senza un codice utile il nome è la prima parola.
  */
 @Tag("unit")
 @DisplayName("Nome e cognome dell'operatore")
 class NomeCognomeTest {
 
-    @Test
+    @ParameterizedTest(name = "«{0}» con {1}")
+    @CsvSource(nullValues = "NULLO", ignoreLeadingAndTrailingWhitespace = false, value = {
+        "'  Mario   Rossi ',NULLO,Mario,Rossi",
+        "Cher,CHRXXX80A41F839X,Cher,''"})
     @DisplayName("Due parole: nome e cognome, anche con spazi in più e senza codice fiscale")
-    void dueParole() {
-        assertThat(NomeCognome.dividi("  Mario   Rossi ", null)).isEqualTo(new NomeCognome("Mario", "Rossi"));
-        assertThat(NomeCognome.dividi("Cher", "CHRXXX80A41F839X")).isEqualTo(new NomeCognome("Cher", ""));
+    void dueParole(String completo, String codice, String nome, String cognome) {
+        assertThat(NomeCognome.dividi(completo, codice)).isEqualTo(new NomeCognome(nome, cognome));
     }
 
     @ParameterizedTest(name = "{0} con {1}")
@@ -34,22 +37,26 @@ class NomeCognomeTest {
         assertThat(NomeCognome.dividi(completo, codice.toLowerCase())).isEqualTo(new NomeCognome(nome, cognome));
     }
 
-    @Test
+    @ParameterizedTest(name = "codice {0}")
+    @NullSource
+    @ValueSource(strings = {"RSS", "VRDLGU80A01F839X"})
     @DisplayName("Un codice mancante, corto o che non indica un confine lascia il nome alla prima parola")
-    void senzaConfine() {
-        NomeCognome primaParola = new NomeCognome("Maria", "Grazia Rossi");
-        assertThat(NomeCognome.dividi("Maria Grazia Rossi", null)).isEqualTo(primaParola);
-        assertThat(NomeCognome.dividi("Maria Grazia Rossi", "RSS")).isEqualTo(primaParola);
-        assertThat(NomeCognome.dividi("Maria Grazia Rossi", "VRDLGU80A01F839X")).isEqualTo(primaParola);
+    void senzaConfine(String codice) {
+        assertThat(NomeCognome.dividi("Maria Grazia Rossi", codice))
+                .isEqualTo(new NomeCognome("Maria", "Grazia Rossi"));
     }
 
-    @Test
-    @DisplayName("Le lettere seguono le regole del codice fiscale: consonanti, vocali, X; per il nome 1ª, 3ª e 4ª")
-    void lettereDelCodice() {
-        assertThat(NomeCognome.codiceCognome("Fo")).isEqualTo("FOX");
-        assertThat(NomeCognome.codiceCognome("D'Amico")).isEqualTo("DMC");
-        assertThat(NomeCognome.codiceNome("Giuseppe")).isEqualTo("GPP");
-        assertThat(NomeCognome.codiceNome("Nicolò")).isEqualTo("NCL");
-        assertThat(NomeCognome.codiceNome("Ida")).isEqualTo("DIA");
+    @ParameterizedTest(name = "cognome «{0}»: {1}")
+    @CsvSource(quoteCharacter = '"', value = {"Fo, FOX", "D'Amico, DMC"})
+    @DisplayName("Le lettere del cognome seguono le regole del codice fiscale: consonanti, vocali, X")
+    void lettereDelCognome(String cognome, String lettere) {
+        assertThat(NomeCognome.codiceCognome(cognome)).isEqualTo(lettere);
+    }
+
+    @ParameterizedTest(name = "nome «{0}»: {1}")
+    @CsvSource({"Giuseppe, GPP", "Nicolò, NCL", "Ida, DIA"})
+    @DisplayName("Le lettere del nome seguono le stesse regole; con quattro consonanti o più la 1ª, 3ª e 4ª")
+    void lettereDelNome(String nome, String lettere) {
+        assertThat(NomeCognome.codiceNome(nome)).isEqualTo(lettere);
     }
 }
