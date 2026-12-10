@@ -17,7 +17,6 @@ import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
  * simulata. Gli indirizzi del mittente e dell'applicazione sono quelli delle altre email.
  */
 @Configuration(proxyBeanMethods = false)
-@Profile("!skeleton")
 class ConfigurazionePostaAvvisi {
 
     // Le condizioni attivano un solo adattatore; @Primary rende esplicita la preferenza per l'SMTP quando è configurato.
