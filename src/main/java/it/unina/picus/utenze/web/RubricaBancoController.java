@@ -3,7 +3,9 @@ package it.unina.picus.utenze.web;
 import java.io.Serial;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -69,7 +71,11 @@ class RubricaBancoController {
         StatoUtenza filtroStato = parametri.scelta("stato", stato, ParametriAccount.STATI);
         Paginazione paginazione = parametri.paginazione(pagina, dimensione);
         parametri.verifica();
-        return elenco.cerca(attore, new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);
+        Pagina<AccountAmministrativo> letta = elenco.cerca(attore,
+                new RicercaAccount(cercato, target, filtroStato, paginazione));
+        Set<UUID> omonimi = elenco.omonimi(attore, letta.elementi().stream().map(AccountAmministrativo::id)
+                .collect(Collectors.toSet()));
+        return letta.map(account -> VoceRubricaJson.da(account, omonimi.contains(account.id())));
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)
@@ -91,12 +97,14 @@ class RubricaBancoController {
      * @param stato stato corrente dell'account
      * @param referente nome e cognome della persona che il Banco contatta per l'OPT, {@code null} se non indicato
      *                  o per un operatore
+     * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, in qualsiasi pagina
      */
-    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato, String referente) {
-        static VoceRubricaJson da(AccountAmministrativo account) {
+    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato, String referente,
+            boolean omonimo) {
+        static VoceRubricaJson da(AccountAmministrativo account, boolean omonimo) {
             String referente = account.referente() == null ? null : account.referente().nomeCompleto();
             return new VoceRubricaJson(account.id(), account.nomeVisualizzato(), account.riferimento(),
-                    account.stato().name(), referente);
+                    account.stato().name(), referente, omonimo);
         }
     }
 }

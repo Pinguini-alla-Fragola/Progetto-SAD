@@ -106,6 +106,24 @@ public class ElencoAccountJpa {
     }
 
     /**
+     * Account indicati che hanno un omonimo: un altro account dello stesso ruolo, in qualsiasi stato, con lo stesso
+     * nome senza contare le maiuscole.
+     *
+     * @param ids account da controllare
+     * @return identificativi degli account con un omonimo
+     */
+    public Set<UUID> omonimi(Set<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(entita.createQuery("""
+                select a.id from AccountJpa a
+                where a.id in :ids and exists (select altro.id from AccountJpa altro
+                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
+                """, UUID.class).setParameter("ids", ids).getResultList());
+    }
+
+    /**
      * Nominativi degli account indicati, in qualsiasi stato. Gli omonimi si cercano fra tutti gli account dello stesso
      * ruolo, come nella rubrica completa.
      *
@@ -113,11 +131,7 @@ public class ElencoAccountJpa {
      * @return nominativi per identificativo, senza voci per gli account sconosciuti
      */
     public Map<UUID, Nominativo> nominativi(Set<UUID> ids) {
-        Set<UUID> omonimi = Set.copyOf(entita.createQuery("""
-                select a.id from AccountJpa a
-                where a.id in :ids and exists (select altro.id from AccountJpa altro
-                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
-                """, UUID.class).setParameter("ids", ids).getResultList());
+        Set<UUID> omonimi = omonimi(ids);
         Map<UUID, Nominativo> nominativi = new HashMap<>();
         // Solo nome, riferimento e stato: autore e ultimo invito servono all'elenco, non ai nominativi.
         entita.createQuery(QueryHql.componi("""

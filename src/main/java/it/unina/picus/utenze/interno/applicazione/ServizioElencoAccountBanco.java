@@ -133,6 +133,12 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
                         .sorted(ordine).toList()));
     }
 
+    @Override
+    public Set<UUID> omonimi(IdentitaAutenticata attore, Set<UUID> accountIds) {
+        RegoleAccessoUtenze.verificaBanco(attore);
+        return elenco.omonimi(accountIds);
+    }
+
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
         ReferenteOpt referente = riga.referenteNome() == null ? null
                 : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());

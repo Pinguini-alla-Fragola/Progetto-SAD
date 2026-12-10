@@ -51,6 +51,17 @@ public interface ElencoAccountBanco {
     Map<UUID, List<String>> altriComuni(IdentitaAutenticata attore, Set<UUID> accountIds);
 
     /**
+     * Account indicati che hanno un omonimo fra tutti quelli dello stesso ruolo, in qualsiasi stato e in qualsiasi
+     * pagina: chi li mostra aggiunge l'identificativo per distinguerli.
+     *
+     * @param attore identità ricavata dal server: solo il Banco legge gli omonimi
+     * @param accountIds account della pagina mostrata
+     * @return identificativi degli account con un omonimo
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    Set<UUID> omonimi(IdentitaAutenticata attore, Set<UUID> accountIds);
+
+    /**
      * Ricerca nell'elenco degli account.
      *
      * @param testo parole cercate in nome, email, codice struttura, tipologia, nome del comune, ruolo e stato; vuoto
