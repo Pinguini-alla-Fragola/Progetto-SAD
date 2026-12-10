@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -63,16 +62,16 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVe
 
 /**
  * Fixture dei test #28. Crea account sintetici e porta le pratiche negli stati richiesti con le capacità
- * pubbliche già consegnate ({@link Capacita}) e con gli endpoint HTTP reali dei contatti
+ * pubbliche dei moduli e con gli endpoint HTTP reali dei contatti
  * ({@link ContattiDisponibilitaHttp}), come farebbero gli utenti.
  *
- * <p>Il database si usa solo per preparare ciò che nessuna capacità consegnata permette ancora di creare,
+ * <p>Il database si usa solo per preparare ciò che nessuna capacità pubblica permette di creare,
  * sempre con dati sintetici: account e profili, una misura dedicata al singolo test, l'offerta delle OPT
  * erogatrici, l'abilitazione degli operatori alla misura e la revoca di un account. La misura dedicata isola
  * i candidati del test: compaiono soltanto gli erogatori che il test ha abilitato.</p>
  *
- * <p>Se una capacità non è ancora consegnata il caso viene <em>sospeso</em>; se una capacità consegnata
- * manca, o se un erogatore abilitato dalla fixture non compare tra i candidati, il caso <em>fallisce</em>.</p>
+ * <p>Se un contratto manca dal contesto, o se un erogatore abilitato dalla fixture non compare tra i candidati,
+ * il caso <em>fallisce</em>.</p>
  */
 public final class ScenarioAccessi {
 
@@ -135,125 +134,131 @@ public final class ScenarioAccessi {
         this.encoder = contesto.getBean(PasswordEncoder.class);
     }
 
-    // ------------------------------------------------------------------ capacità
+    // ------------------------------------------------------------------ contratti dei moduli
 
     /**
-     * Restituisce l'implementazione della capacità. Se manca: il test fallisce quando la capacità è già
-     * consegnata (regressione), altrimenti viene sospeso.
+     * Restituisce l'implementazione del contratto presente nel contesto; se manca il test fallisce, perché è una
+     * regressione.
      *
      * @param <T> tipo del contratto
-     * @param capacita capacità richiesta dal caso
-     * @param tipo contratto atteso, uguale a {@link Capacita#contratto()}
+     * @param tipo interfaccia {@code *Api} del modulo, oppure il servizio che implementa il caso d'uso
+     * @return implementazione presente nel contesto
+     */
+    public <T> T contratto(Class<T> tipo) {
+        T bean = contesto.getBeanProvider(tipo).getIfAvailable();
+        assertNotNull(bean, () -> tipo.getSimpleName() + " assente dal contesto: regressione");
+        return bean;
+    }
+
+    /**
+     * Come {@link #contratto(Class)}: resta solo per i test che nominano ancora {@link Capacita}.
+     *
+     * @param <T> tipo del contratto
+     * @param capacita capacità richiesta dal caso, non più usata
+     * @param tipo contratto atteso
      * @return implementazione presente nel contesto
      */
     public <T> T capacita(Capacita capacita, Class<T> tipo) {
-        assertEquals(capacita.contratto(), tipo, "contratto non corrispondente alla capacità " + capacita);
-        T bean = contesto.getBeanProvider(tipo).getIfAvailable();
-        if (bean == null && capacita.consegnata()) {
-            fail("Capacità " + capacita + " consegnata ma assente dal contesto (" + tipo.getSimpleName()
-                    + "): regressione");
-        }
-        assumeTrue(bean != null, () -> "capacità " + capacita + " non ancora consegnata: caso sospeso");
-        return bean;
+        return contratto(tipo);
     }
 
     /**
      * Invio, elenco proprio, coda del Banco e consultazione della richiesta.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public InvioRichiesteApi invio() {
-        return capacita(Capacita.INVIO_RICHIESTE, InvioRichiesteApi.class);
+        return contratto(InvioRichiesteApi.class);
     }
 
     /**
      * Presa in carico, ricerca, contatto, assegnazione, conferma e rifiuto definitivo.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public CoordinamentoRichiesteApi coordinamento() {
-        return capacita(Capacita.COORDINAMENTO_RICHIESTE, CoordinamentoRichiesteApi.class);
+        return contratto(CoordinamentoRichiesteApi.class);
     }
 
     /**
      * Misure e comuni del catalogo.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public ConsultazioneCatalogoApi consultazioneCatalogo() {
-        return capacita(Capacita.CONSULTAZIONE_CATALOGO, ConsultazioneCatalogoApi.class);
+        return contratto(ConsultazioneCatalogoApi.class);
     }
 
     /**
      * Erogatori compatibili con misura e comune.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public RicercaErogatoriApi ricercaErogatori() {
-        return capacita(Capacita.RICERCA_EROGATORI, RicercaErogatoriApi.class);
+        return contratto(RicercaErogatoriApi.class);
     }
 
     /**
      * Avvisi operativi dell'account.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public AvvisiOperativiApi avvisi() {
-        return capacita(Capacita.AVVISI_OPERATIVI, AvvisiOperativiApi.class);
+        return contratto(AvvisiOperativiApi.class);
     }
 
     /**
      * Annullamento della richiesta da parte del Banco, della OPT titolare o dell'erogatore assegnato.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public ServizioAnnullamentoRichieste annullamento() {
-        return capacita(Capacita.ANNULLAMENTO_RICHIESTE, ServizioAnnullamentoRichieste.class);
+        return contratto(ServizioAnnullamentoRichieste.class);
     }
 
     /**
      * Offerta delle OPT.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public GestioneOffertaOptApi offertaOpt() {
-        return capacita(Capacita.OFFERTA_OPT, GestioneOffertaOptApi.class);
+        return contratto(GestioneOffertaOptApi.class);
     }
 
     /**
      * Invio e rettifica delle schede trimestrali.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public CompilazioneSchede schede() {
-        return capacita(Capacita.SCHEDE_TRIMESTRALI, CompilazioneSchede.class);
+        return contratto(CompilazioneSchede.class);
     }
 
     /**
      * Lettura delle schede inviate.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public ConsultazioneSchede consultazioneSchede() {
-        return capacita(Capacita.CONSULTAZIONE_SCHEDE, ConsultazioneSchede.class);
+        return contratto(ConsultazioneSchede.class);
     }
 
     /**
      * Quadro di un trimestre per il Banco.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public RiepilogoTrimestri riepilogoTrimestri() {
-        return capacita(Capacita.RIEPILOGO_TRIMESTRI, RiepilogoTrimestri.class);
+        return contratto(RiepilogoTrimestri.class);
     }
 
     /**
      * Contratto del modulo Utenze.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public UtenzeApi utenze() {
-        return capacita(Capacita.UTENZE, UtenzeApi.class);
+        return contratto(UtenzeApi.class);
     }
 
     /**

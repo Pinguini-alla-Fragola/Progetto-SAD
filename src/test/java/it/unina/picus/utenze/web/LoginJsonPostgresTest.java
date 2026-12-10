@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -197,7 +196,6 @@ class LoginJsonPostgresTest {
     }
 
     @Test
-    @Disabled("Bug #119: l'unicità dell'email in persistenza distingue le maiuscole e il login risponde 500")
     @DisplayName("Due email che differiscono solo per le maiuscole non possono coesistere")
     void emailEquivalentiNonCoesistono() throws Exception {
         String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);

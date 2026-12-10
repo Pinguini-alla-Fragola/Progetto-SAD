@@ -54,11 +54,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
-import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
-import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.shared.BlackBoxPostgresTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ScenarioAccessi;
@@ -138,9 +134,6 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     @BeforeEach
     void prepara() throws Exception {
         http = new ClientHttp(web);
-        scenario.capacita(Capacita.SCHEDE_TRIMESTRALI, CompilazioneSchede.class);
-        scenario.capacita(Capacita.CONSULTAZIONE_SCHEDE, ConsultazioneSchede.class);
-        scenario.capacita(Capacita.RIEPILOGO_TRIMESTRI, RiepilogoTrimestri.class);
         MockHttpServletResponse finestra = esegui(scenario.banco(), get(FINESTRA));
         assertEquals(200, finestra.getStatus(), "il Banco legge la finestra delle rettifiche");
         finestraIniziale = JsonPath.read(finestra.getContentAsString(), "$.correzioniAbilitate");

@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,16 +62,6 @@ class RevocaEConcorrenzaOptPostgresTest {
 
     private static final String PASSWORD_TEST = "Password-Test-123";
     private static final Pattern PATTERN_ACCOUNT_ID = Pattern.compile("\"accountId\"\\s*:\\s*\"([^\"]+)\"");
-
-    /** Sessioni bloccate dal processo indicato, direttamente o attraverso altre sessioni in coda. */
-    private static final String SESSIONI_IN_CODA_DIETRO_AL_BLOCCO = """
-            with recursive in_coda(pid) as (
-                select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                union
-                select a.pid from pg_stat_activity a join in_coda c on c.pid = any(pg_blocking_pids(a.pid))
-            )
-            select count(*) from in_coda
-            """;
 
     /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
     private IdentitaAutenticata attoreBanco;
@@ -446,7 +437,7 @@ class RevocaEConcorrenzaOptPostgresTest {
                     for (int i = 0; i < operazioni.length; i++) {
                         Operazione operazione = operazioni[i];
                         esiti.add(pool.submit(() -> esito(operazione)));
-                        attendiInAttesaDiLock(processoDelBlocco, i + 1);
+                        AttesaLock.attendiInCoda(jdbc, processoDelBlocco, i + 1, "operazioni sul lock dell'account");
                     }
                 } finally {
                     blocco.rollback();
@@ -458,27 +449,6 @@ class RevocaEConcorrenzaOptPostgresTest {
             }
             return risultati;
         }
-    }
-
-    /**
-     * Attende che almeno {@code attesi} sessioni siano in coda dietro al lock del test, al più 10 secondi.
-     *
-     * Conta solo le sessioni bloccate, direttamente o attraverso un'altra sessione in coda, dal processo
-     * che tiene il lock: un'attesa estranea nello stesso database non fa partire l'operazione successiva
-     * prima che la precedente sia davvero in coda sull'account.
-     */
-    private void attendiInAttesaDiLock(int processoDelBlocco, int attesi) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        int inCoda = 0;
-        while (System.nanoTime() < limite) {
-            inCoda = jdbc.queryForObject(SESSIONI_IN_CODA_DIETRO_AL_BLOCCO, Integer.class, processoDelBlocco);
-            if (inCoda >= attesi) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError("dopo 10 secondi solo " + inCoda + " operazioni su " + attesi
-                + " risultano in coda sul lock dell'account");
     }
 
     private MockHttpSession creaEAccedi(String ruolo) throws Exception {

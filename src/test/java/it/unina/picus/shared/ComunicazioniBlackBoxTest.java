@@ -28,7 +28,7 @@ import org.springframework.web.context.WebApplicationContext;
  * <ul>
  *   <li>I test passano soltanto dalle rotte HTTP reali, con la catena di Spring Security attiva, il login JSON e
  *       il token CSRF ({@link ClientHttp}). {@code ComunicazioniApi} contiene solo tipi condivisi:
- *       le comunicazioni non hanno un contratto Java e {@link Capacita} non le elenca.</li>
+ *       le comunicazioni non hanno un contratto Java.</li>
  *   <li>Il database si usa solo per creare account e profili con {@link ScenarioAccessi}, nuovi per ogni test;
  *       comunicazioni e allegati nascono e si leggono solo attraverso le API.</li>
  *   <li>Il database è condiviso tra i test: nessun confronto su valori assoluti condivisi. Le viste si leggono

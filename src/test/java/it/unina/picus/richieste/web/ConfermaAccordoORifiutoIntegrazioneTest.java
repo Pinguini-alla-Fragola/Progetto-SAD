@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,6 +56,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -883,7 +883,8 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                         int indice = i;
                         futuri.add(esecutore.submit(() -> comando.esegui(sessione, indice).andReturn()));
                     }
-                    attendiComandiFermiSulLock(processoDelBlocco, COMANDI_CONCORRENTI);
+                    AttesaLock.attendiInCoda(jdbc, processoDelBlocco, COMANDI_CONCORRENTI,
+                            "comandi sul lock della richiesta");
                     assertEquals("IN_PROGRAMMAZIONE", dati.stato(richiestaId),
                             "nessun comando applicato prima del rilascio del lock");
                 } finally {
@@ -917,31 +918,6 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
             assertTrue(processo.next());
             return processo.getInt(1);
         }
-    }
-
-    /**
-     * Attende che le transazioni in attesa dietro il lock siano almeno quelle indicate. La prima
-     * aspetta direttamente il processo del blocco, le successive si accodano dietro la prima: per
-     * questo la catena delle attese si segue in modo ricorsivo.
-     */
-    private void attendiComandiFermiSulLock(int processoDelBlocco, int attese) throws InterruptedException {
-        long scadenza = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        int inAttesa;
-        do {
-            inAttesa = jdbc.queryForObject("""
-                    with recursive in_attesa(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_attesa b on b.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_attesa
-                    """, Integer.class, processoDelBlocco);
-            if (inAttesa >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        } while (System.nanoTime() < scadenza);
-        fail("dopo 30 secondi solo " + inAttesa + " comandi su " + attese + " attendono il lock della richiesta");
     }
 
     /**

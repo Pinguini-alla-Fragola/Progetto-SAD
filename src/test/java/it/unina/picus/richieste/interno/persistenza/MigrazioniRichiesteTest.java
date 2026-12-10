@@ -10,18 +10,12 @@ import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * Aggiornamento di un database PostgreSQL esistente alle migrazioni del coordinamento (#49,
@@ -29,15 +23,11 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * l'upgrade e il preflight ferma l'aggiornamento davanti a uno storico incoerente senza
  * modificarlo.
  *
- * <p>Ogni test crea un database vuoto nel container, lo porta a una versione precedente con le
+ * <p>Ogni test parte da una copia nuova di un database già portato a una versione precedente con le
  * stesse location di {@code application.yml}, inserisce dati sintetici e completa l'upgrade.</p>
  */
-@Testcontainers
 @DisplayName("Migrazioni del coordinamento su database PostgreSQL esistente")
 class MigrazioniRichiesteTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     /** SQLSTATE PostgreSQL: foreign_key_violation. */
     private static final String VIOLAZIONE_CHIAVE_ESTERNA = "23503";
@@ -47,21 +37,13 @@ class MigrazioniRichiesteTest {
     private static final Instant T1 = Instant.parse("2026-10-01T09:00:00Z");
     private static final Instant T2 = Instant.parse("2026-10-02T09:00:00Z");
 
-    private String url;
+    private PostgresqlCondiviso.Database database;
     private JdbcTemplate jdbc;
-
-    @BeforeEach
-    void nuovoDatabase() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        jdbc = new JdbcTemplate(sorgente(url));
-    }
 
     @Test
     @DisplayName("Da V8 (prima del coordinamento) all'ultima versione: richieste e contatti sono conservati")
     void upgradeDaV8SenzaPerditaDiDati() {
-        flyway("8").migrate();
+        allaVersione("8");
         long m01 = misura("M01");
         UUID titolare = opt("OPT titolare");
         UUID erogatore = opt("OPT erogatrice");
@@ -94,7 +76,7 @@ class MigrazioniRichiesteTest {
     @Test
     @DisplayName("Da V10 con avvisi coerenti: avvisi conservati e vincolo V11 attivo dopo l'upgrade")
     void upgradeDaV10ConAvvisi() {
-        flyway("10").migrate();
+        allaVersione("10");
         long m01 = misura("M01");
         UUID titolare = opt("OPT titolare");
         UUID erogatoreA = opt("OPT A");
@@ -122,7 +104,7 @@ class MigrazioniRichiesteTest {
     @Test
     @DisplayName("Dopo l'upgrade la FK V13 rifiuta un avviso con destinatario diverso su un contatto ancora senza avvisi")
     void chiaveEsternaAvvisoDestinatario() {
-        flyway("10").migrate();
+        allaVersione("10");
         long m01 = misura("M01");
         UUID titolare = opt("OPT titolare");
         UUID erogatore = opt("OPT erogatrice");
@@ -149,7 +131,7 @@ class MigrazioniRichiesteTest {
     @Test
     @DisplayName("Dopo l'upgrade un secondo avviso dello stesso tipo per lo stesso contatto viola l'unicità")
     void unicitaAvvisoPerContatto() {
-        flyway("10").migrate();
+        allaVersione("10");
         long m01 = misura("M01");
         UUID titolare = opt("OPT titolare");
         UUID erogatore = opt("OPT erogatrice");
@@ -169,7 +151,7 @@ class MigrazioniRichiesteTest {
     @Test
     @DisplayName("Due contatti in attesa sulla stessa richiesta fermano l'upgrade prima di V11 senza modifiche")
     void preflightV11() {
-        flyway("10").migrate();
+        allaVersione("10");
         long m01 = misura("M01");
         UUID titolare = opt("OPT titolare");
         UUID erogatoreA = opt("OPT A");
@@ -191,7 +173,7 @@ class MigrazioniRichiesteTest {
     @Test
     @DisplayName("Un avviso indirizzato a un account diverso dal contatto ferma l'upgrade prima di V13 senza modifiche")
     void preflightV13() {
-        flyway("10").migrate();
+        allaVersione("10");
         long m01 = misura("M01");
         UUID titolare = opt("OPT titolare");
         UUID erogatore = opt("OPT erogatrice");
@@ -210,23 +192,21 @@ class MigrazioniRichiesteTest {
         assertThat(esito(aperto)).isEqualTo("IN_ATTESA");
     }
 
+    /** Un database nuovo, copiato da un modello già migrato fino a {@code versione}, su cui il test prepara i dati. */
+    private void allaVersione(String versione) {
+        database = PostgresqlCondiviso.databaseAllaVersione(versione);
+        jdbc = database.jdbc();
+    }
+
+    /** Flyway sul database del test con il preflight dell'applicazione, che interviene solo prima di V11 e V13. */
     private Flyway flyway(String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql")
-                .callbacks(new PreflightMigrazioniRichieste());
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
+        return PostgresqlCondiviso.flyway(database.url(), versioneObiettivo)
+                .callbacks(new PreflightMigrazioniRichieste())
+                .load();
     }
 
     private String versioneCorrente() {
         return flyway(null).info().current().getVersion().getVersion();
-    }
-
-    private DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
     private long misura(String codice) {

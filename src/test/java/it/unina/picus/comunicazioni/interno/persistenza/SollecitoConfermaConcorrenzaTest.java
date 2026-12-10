@@ -33,6 +33,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -185,7 +186,7 @@ class SollecitoConfermaConcorrenzaTest {
             Future<S> futuraSeconda = pool.submit(() -> new TransactionTemplate(transazioni)
                     .execute(stato -> chiama(seconda)));
             try {
-                attendiBloccata(pidPrima.get());
+                AttesaLock.attendiInCoda(jdbc, pidPrima.get(), 1, "transazioni dietro ai lock della prima");
             } finally {
                 rilascia.countDown();
             }
@@ -254,21 +255,6 @@ class SollecitoConfermaConcorrenzaTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(ex);
         }
-    }
-
-    private void attendiBloccata(int pidBloccante) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (System.nanoTime() < limite) {
-            Integer inAttesa = jdbc.queryForObject(
-                    "select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))",
-                    Integer.class, pidBloccante);
-            if (inAttesa != null && inAttesa > 0) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError(
-                "La seconda transazione doveva aspettare i lock della prima (pid " + pidBloccante + ")");
     }
 
     /** Comunicazione a due OPT, con le notifiche registrate e gli avvisi email già spediti. */

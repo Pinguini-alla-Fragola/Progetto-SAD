@@ -7,34 +7,21 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /** Gli avvisi di annullamento già registrati ricevono misura e comune della richiesta, gli altri restano vuoti. */
-@Testcontainers
 @DisplayName("Migrazione dei riferimenti negli avvisi di annullamento su database PostgreSQL esistente")
 class MigrazioneRiferimentiAvvisiTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     @Test
     @DisplayName("Da V32 all'ultima versione gli avvisi storici diventano ricercabili per misura e comune")
     void avvisiStoriciConMisuraEComune() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        String url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "32").migrate();
+        var database = PostgresqlCondiviso.databaseAllaVersione("32");
+        JdbcTemplate jdbc = database.jdbc();
         UUID opt = UUID.randomUUID();
         jdbc.update("""
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
@@ -55,25 +42,11 @@ class MigrazioneRiferimentiAvvisiTest {
                 values (?, ?, ?, 'RICHIESTA_ANNULLATA', now())
                 """, annullamento, richiesta, opt);
 
-        assertThat(flyway(url, null).migrate().success).isTrue();
+        assertThat(database.flyway(null).migrate().success).isTrue();
 
         Map<String, Object> avviso = jdbc.queryForMap(
                 "select nome_misura, comune_codice from comunicazioni_avvisi_operativi where id = ?", annullamento);
         assertThat(avviso.get("nome_misura")).isEqualTo(misura.get("nome"));
         assertThat(avviso.get("comune_codice")).isEqualTo("napoli");
-    }
-
-    private static Flyway flyway(String url, String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
-    }
-
-    private static DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 }

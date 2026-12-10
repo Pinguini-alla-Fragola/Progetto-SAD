@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,6 +49,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -602,7 +602,7 @@ class ProposteAppuntamentoIntegrazioneTest {
             for (Callable<MvcResult> comando : comandi) {
                 inCorso.add(esecutore.submit(comando));
             }
-            attendiComandiFermiSulLock(processo, comandi.size());
+            AttesaLock.attendiInCoda(jdbc, processo, comandi.size(), "comandi sul lock della richiesta");
             blocco.commit();
             List<MvcResult> esiti = new ArrayList<>();
             for (Future<MvcResult> comando : inCorso) {
@@ -612,26 +612,6 @@ class ProposteAppuntamentoIntegrazioneTest {
         } finally {
             esecutore.shutdownNow();
         }
-    }
-
-    private void attendiComandiFermiSulLock(int processoDelBlocco, int attese) throws InterruptedException {
-        long scadenza = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        int inAttesa;
-        do {
-            inAttesa = jdbc.queryForObject("""
-                    with recursive in_attesa(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_attesa b on b.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_attesa
-                    """, Integer.class, processoDelBlocco);
-            if (inAttesa >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        } while (System.nanoTime() < scadenza);
-        fail("dopo 30 secondi solo " + inAttesa + " comandi su " + attese + " attendono il lock della richiesta");
     }
 
     // ------------------------------------------------------------------ corpi JSON

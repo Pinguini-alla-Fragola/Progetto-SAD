@@ -19,36 +19,28 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * Criterio 1 della #92: su PostgreSQL, Flyway applica V6 a un database già migrato a V5 e
  * crea i vincoli attesi, senza toccare le tabelle precedenti.
  *
- * <p>Ogni test crea un database vuoto nel container, lo porta a V5 con le stesse location di
+ * <p>Ogni test parte da una copia nuova di un database già portato a V5 con le stesse location di
  * {@code application.yml}, inserisce una richiesta con {@link DatiSintetici}, fotografa lo
  * schema esistente e la riga della richiesta, poi applica V6. La fotografia dello schema
  * confronta, prima e dopo V6, tipo completo, obbligatorietà e valore predefinito delle colonne,
  * definizione dei vincoli e degli indici delle tabelle precedenti; quella della riga confronta
  * tutti i valori della richiesta.</p>
  */
-@Testcontainers
 @DisplayName("#92 C1 - Migrazione V6 dei contatti di disponibilità su PostgreSQL")
 @Tag("issue-51")
 class MigrazioneContattiDisponibilitaTest {
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
-
     private static final String CONTATTI = "richieste_contatti_disponibilita";
 
-    private String url;
+    private PostgresqlCondiviso.Database database;
     private JdbcTemplate jdbc;
     private DatiSintetici dati;
     private UUID titolare;
@@ -63,12 +55,9 @@ class MigrazioneContattiDisponibilitaTest {
 
     @BeforeEach
     void migraDaV5AV6() {
-        String nome = "verifica_v6_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        jdbc = new JdbcTemplate(sorgente(url));
+        database = PostgresqlCondiviso.databaseAllaVersione("5");
+        jdbc = database.jdbc();
 
-        flyway("5").migrate();
         assertEquals("5", flyway("5").info().current().getVersion().getVersion());
 
         dati = new DatiSintetici(jdbc);
@@ -221,16 +210,9 @@ class MigrazioneContattiDisponibilitaTest {
 
     /** Flyway sul database del test, con le stesse location e lo stesso preflight dell'applicazione. */
     private Flyway flyway(String versioneObiettivo) {
-        return Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql")
+        return PostgresqlCondiviso.flyway(database.url(), versioneObiettivo)
                 .callbacks(new PreflightMigrazioniRichieste())
-                .target(versioneObiettivo)
                 .load();
-    }
-
-    private DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
     private UUID inserisci(UUID id, UUID richiestaId, UUID erogatoreId, String ambito, String esito) {

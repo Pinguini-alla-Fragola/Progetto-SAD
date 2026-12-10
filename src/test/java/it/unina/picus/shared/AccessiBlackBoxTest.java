@@ -16,9 +16,10 @@ import org.junit.jupiter.api.Tag;
  *
  * <h2>Approccio</h2>
  * <ul>
- *   <li>I test usano soltanto le capacità pubbliche dei moduli ({@code *.api}, elencate in {@link Capacita})
- *       e, dove una funzione consegnata non ha un contratto, gli endpoint HTTP reali
- *       ({@link ContattiDisponibilitaHttp}). Le classi {@code interno} dei moduli non vengono usate.</li>
+ *   <li>I test usano soltanto le capacità pubbliche dei moduli ({@code *.api}, lette con
+ *       {@link ScenarioAccessi#contratto(Class)}) e, dove una funzione consegnata non ha un contratto, gli
+ *       endpoint HTTP reali ({@link ContattiDisponibilitaHttp}). Le classi {@code interno} dei moduli non
+ *       vengono usate.</li>
  *   <li>Le pratiche si portano negli stati richiesti con le stesse operazioni degli utenti (invio, presa
  *       in carico, ricerca, contatto, risposta, assegnazione, conferma, rifiuto). Il database si usa solo per
  *       preparare ciò che nessuna capacità consegnata permette ancora di creare: account e profili, una
