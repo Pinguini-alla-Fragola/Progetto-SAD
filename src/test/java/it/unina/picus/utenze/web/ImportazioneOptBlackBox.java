@@ -1,11 +1,6 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -215,7 +210,7 @@ abstract class ImportazioneOptBlackBox {
     /** Importazione riuscita del Banco: report per numero di riga (l'intestazione è la 1). */
     Map<Integer, EsitoRiga> importa(String csv) throws Exception {
         MockHttpServletResponse risposta = carica(scenario.banco(), csv.getBytes(StandardCharsets.UTF_8));
-        assertEquals(200, risposta.getStatus(), "un CSV leggibile deve produrre il report");
+        assertThat(risposta.getStatus()).as("un CSV leggibile deve produrre il report").isEqualTo(200);
         return report(risposta);
     }
 
@@ -228,15 +223,15 @@ abstract class ImportazioneOptBlackBox {
             List<String> motivi = (List<String>) riga.get("motivi");
             EsitoRiga doppia = report.put(((Number) riga.get("numeroRiga")).intValue(),
                     new EsitoRiga((String) riga.get("esito"), motivi));
-            assertNull(doppia, "numero di riga ripetuto nel report");
+            assertThat(doppia).as("numero di riga ripetuto nel report").isNull();
         }
         return report;
     }
 
     static void assertEsito(String atteso, Map<Integer, EsitoRiga> report, int numero) {
         EsitoRiga riga = report.get(numero);
-        assertNotNull(riga, () -> "riga " + numero + " assente dal report " + report);
-        assertEquals(atteso, riga.esito(), () -> "esito della riga " + numero + ": " + riga);
+        assertThat(riga).as(() -> "riga " + numero + " assente dal report " + report).isNotNull();
+        assertThat(riga.esito()).as(() -> "esito della riga " + numero + ": " + riga).isEqualTo(atteso);
     }
 
     static void assertScartata(Map<Integer, EsitoRiga> report, int numero) {
@@ -247,10 +242,10 @@ abstract class ImportazioneOptBlackBox {
     /** La riga è nel report con almeno un motivo, senza fissarne il testo. */
     static void assertSegnalata(Map<Integer, EsitoRiga> report, int numero) {
         EsitoRiga riga = report.get(numero);
-        assertNotNull(riga, () -> "riga " + numero + " assente dal report " + report);
-        assertNotNull(riga.motivi(), () -> "riga " + numero + " senza motivi");
-        assertFalse(riga.motivi().isEmpty(), () -> "riga " + numero + " senza motivi");
-        assertTrue(riga.motivi().stream().noneMatch(String::isBlank), () -> "motivo vuoto alla riga " + numero);
+        assertThat(riga).as(() -> "riga " + numero + " assente dal report " + report).isNotNull();
+        assertThat(riga.motivi()).as(() -> "motivi della riga " + numero + ": almeno uno e nessuno vuoto")
+                .isNotEmpty()
+                .noneMatch(String::isBlank);
     }
 
     // ------------------------------------------------------------------ riletture
@@ -289,19 +284,19 @@ abstract class ImportazioneOptBlackBox {
     AccountAmministrativo optConCodice(String codice) {
         List<AccountAmministrativo> trovate = account(RuoloUtente.OPT).stream()
                 .filter(a -> codice.equalsIgnoreCase(a.riferimento())).toList();
-        assertTrue(trovate.size() <= 1, () -> "più account per la stessa OPT: " + trovate);
+        assertThat(trovate.size()).as(() -> "più account per la stessa OPT: " + trovate).isLessThanOrEqualTo(1);
         return trovate.isEmpty() ? null : trovate.getFirst();
     }
 
     /** Verifica che, rispetto a prima, siano nate soltanto le OPT indicate e nulla sia cambiato nelle altre. */
     void assertSoloNuove(Istantanea prima, Riga... attese) {
         Istantanea dopo = istantanea();
-        assertEquals(prima.account() + attese.length, dopo.account(), "numero di account");
-        assertEquals(prima.profiliOpt() + attese.length, dopo.profiliOpt(), "numero di profili OPT");
+        assertThat(dopo.account()).as("numero di account").isEqualTo(prima.account() + attese.length);
+        assertThat(dopo.profiliOpt()).as("numero di profili OPT").isEqualTo(prima.profiliOpt() + attese.length);
         prima.utenze().forEach((id, utenza) ->
-                assertEquals(utenza, dopo.utenze().get(id), "utenza esistente alterata"));
+                assertThat(dopo.utenze().get(id)).as("utenza esistente alterata").isEqualTo(utenza));
         for (Riga attesa : attese) {
-            assertNotNull(optConCodice(attesa.codice()), () -> "OPT non importata: " + attesa);
+            assertThat(optConCodice(attesa.codice())).as(() -> "OPT non importata: " + attesa).isNotNull();
         }
     }
 
@@ -321,7 +316,7 @@ abstract class ImportazioneOptBlackBox {
             while (tokenInviati(nuova.email()).isEmpty() && System.nanoTime() < scadenza) {
                 Thread.sleep(100);
             }
-            assertEquals(1, tokenInviati(nuova.email()).size(), () -> "inviti inviati a " + nuova.email());
+            assertThat(tokenInviati(nuova.email()).size()).as(() -> "inviti inviati a " + nuova.email()).isEqualTo(1);
         }
     }
 

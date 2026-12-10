@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_NOME_MANCANTE;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_NON_TROVATA;
@@ -9,10 +10,6 @@ import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_SFIDA_NON_VALIDA
 import static it.unina.picus.utenze.web.ClientPasskey.PASSWORD;
 import static it.unina.picus.utenze.web.ClientPasskey.assertAccessoNegato;
 import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -95,37 +92,41 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         String opzioni = client.opzioniRegistrazione(sessione, "Telefono di prova");
 
-        assertEquals("localhost", JsonPath.read(opzioni, "$.publicKey.rp.id"), "rp-id dall'indirizzo dell'app");
-        assertEquals(account.email(), JsonPath.read(opzioni, "$.publicKey.user.name"));
-        assertEquals("required", JsonPath.read(opzioni, "$.publicKey.authenticatorSelection.userVerification"),
-            "il dispositivo deve verificare l'utente");
-        assertEquals("required", JsonPath.read(opzioni, "$.publicKey.authenticatorSelection.residentKey"),
-            "la passkey deve essere rilevabile, per l'accesso senza email");
-        assertFalse(((String) JsonPath.read(opzioni, "$.publicKey.challenge")).isBlank());
-        assertFalse(opzioni.contains(PASSWORD), "la password non torna mai al browser");
+        assertThat(JsonPath.<Object>read(opzioni, "$.publicKey.rp.id")).as("rp-id dall'indirizzo dell'app").isEqualTo("localhost");
+        assertThat(JsonPath.<Object>read(opzioni, "$.publicKey.user.name")).isEqualTo(account.email());
+        assertThat(JsonPath.<Object>read(opzioni, "$.publicKey.authenticatorSelection.userVerification"))
+                .as("il dispositivo deve verificare l'utente")
+                .isEqualTo("required");
+        assertThat(JsonPath.<Object>read(opzioni, "$.publicKey.authenticatorSelection.residentKey"))
+                .as("la passkey deve essere rilevabile, per l'accesso senza email")
+                .isEqualTo("required");
+        assertThat(((String) JsonPath.read(opzioni, "$.publicKey.challenge"))).isNotBlank();
+        assertThat(opzioni).as("la password non torna mai al browser").doesNotContain(PASSWORD);
 
         MvcResult conferma = client.confermaRegistrazione(sessione, dispositivo.crea(opzioni));
 
-        assertEquals(201, conferma.getResponse().getStatus());
+        assertThat(conferma.getResponse().getStatus()).isEqualTo(201);
         String corpo = conferma.getResponse().getContentAsString();
         Map<String, Object> registrata = JsonPath.read(corpo, "$");
-        assertEquals(Set.of("id", "etichetta", "creataIl", "ultimoUsoIl"), registrata.keySet(),
-            "nessun dato della credenziale nella risposta");
-        assertEquals("Telefono di prova", registrata.get("etichetta"));
-        assertNull(registrata.get("ultimoUsoIl"), "mai usata");
+        assertThat(registrata.keySet())
+                .as("nessun dato della credenziale nella risposta")
+                .isEqualTo(Set.of("id", "etichetta", "creataIl", "ultimoUsoIl"));
+        assertThat(registrata.get("etichetta")).isEqualTo("Telefono di prova");
+        assertThat(registrata.get("ultimoUsoIl")).as("mai usata").isNull();
 
         MvcResult elenco = client.elenco(sessione);
-        assertEquals(200, elenco.getResponse().getStatus());
+        assertThat(elenco.getResponse().getStatus()).isEqualTo(200);
         List<String> ids = JsonPath.read(elenco.getResponse().getContentAsString(), "$[*].id");
-        assertEquals(List.of(registrata.get("id")), ids, "la passkey compare tra quelle registrate");
+        assertThat(ids).as("la passkey compare tra quelle registrate").isEqualTo(List.of(registrata.get("id")));
 
         Map<String, Object> riga = jdbc.queryForMap(
             "select credential_id, chiave_pubblica, contatore_firme from utenze_passkey where account_id = ?",
             account.id());
-        assertEquals(dispositivo.credentialId(), riga.get("credential_id"));
-        assertEquals(dispositivo.chiavePubblicaCose(), riga.get("chiave_pubblica"),
-            "si salva la chiave pubblica creata dal dispositivo");
-        assertEquals(0L, ((Number) riga.get("contatore_firme")).longValue());
+        assertThat(riga.get("credential_id")).isEqualTo(dispositivo.credentialId());
+        assertThat(riga.get("chiave_pubblica"))
+                .as("si salva la chiave pubblica creata dal dispositivo")
+                .isEqualTo(dispositivo.chiavePubblicaCose());
+        assertThat(((Number) riga.get("contatore_firme")).longValue()).isEqualTo(0L);
     }
 
     @ParameterizedTest(name = "CA-1 · nome \"{0}\": 400 sul campo etichetta, prima di controllare la password")
@@ -137,9 +138,9 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         MvcResult esito = client.opzioniRegistrazione(sessione, "Password-sbagliata-1", etichetta);
 
-        assertEquals(400, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
         assertErrore(esito, "BAD_REQUEST", MESSAGGIO_NOME_MANCANTE, Map.of("etichetta", MESSAGGIO_NOME_MANCANTE));
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
     }
 
     @Test
@@ -150,17 +151,17 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         MockHttpSession altra = client.accediConPassword(client.nuovoAccount("OPT"));
 
         MvcResult rinominata = client.rinomina(sessione, id, "  Telefono di lavoro ");
-        assertEquals(200, rinominata.getResponse().getStatus());
-        assertEquals("Telefono di lavoro", JsonPath.read(rinominata.getResponse().getContentAsString(), "$.etichetta"));
+        assertThat(rinominata.getResponse().getStatus()).isEqualTo(200);
+        assertThat(JsonPath.<Object>read(rinominata.getResponse().getContentAsString(), "$.etichetta")).isEqualTo("Telefono di lavoro");
 
         MvcResult vuoto = client.rinomina(sessione, id, " ");
         assertErrore(vuoto, "BAD_REQUEST", MESSAGGIO_NOME_MANCANTE, Map.of("etichetta", MESSAGGIO_NOME_MANCANTE));
         MvcResult altrui = client.rinomina(altra, id, "Preso");
-        assertEquals(404, altrui.getResponse().getStatus());
+        assertThat(altrui.getResponse().getStatus()).isEqualTo(404);
         assertErrore(altrui, "NOT_FOUND", MESSAGGIO_NON_TROVATA, Map.of());
 
-        assertEquals(List.of("Telefono di lavoro"),
-            JsonPath.read(client.elenco(sessione).getResponse().getContentAsString(), "$[*].etichetta"));
+        assertThat(JsonPath.<Object>read(client.elenco(sessione).getResponse().getContentAsString(), "$[*].etichetta"))
+                .isEqualTo(List.of("Telefono di lavoro"));
     }
 
     @Test
@@ -171,7 +172,7 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         for (String password : new String[] {"Password-sbagliata-1", ""}) {
             MvcResult esito = client.opzioniRegistrazione(sessione, password, "Telefono");
-            assertEquals(400, esito.getResponse().getStatus());
+            assertThat(esito.getResponse().getStatus()).isEqualTo(400);
             assertErrore(esito, "BAD_REQUEST", MESSAGGIO_PASSWORD_ERRATA, Map.of("password", MESSAGGIO_PASSWORD_ERRATA));
         }
 
@@ -180,9 +181,9 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         String rispostaAltrui = client.nuovoAutenticatore().crea(client.opzioniRegistrazione(altra, "Telefono"));
         MvcResult conferma = client.confermaRegistrazione(sessione, rispostaAltrui);
 
-        assertEquals(400, conferma.getResponse().getStatus());
+        assertThat(conferma.getResponse().getStatus()).isEqualTo(400);
         assertErrore(conferma, "BAD_REQUEST", MESSAGGIO_SFIDA_NON_VALIDA, Map.of());
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
     }
 
     @Test
@@ -198,8 +199,8 @@ class PasskeyRegistrazioneRimozionePostgresTest {
             client.rimuovi(anonima, passkeyId, PASSWORD).getResponse());
 
         for (MockHttpServletResponse risposta : risposte) {
-            assertEquals(401, risposta.getStatus());
-            assertEquals("", risposta.getContentAsString());
+            assertThat(risposta.getStatus()).isEqualTo(401);
+            assertThat(risposta.getContentAsString()).isEqualTo("");
         }
     }
 
@@ -214,11 +215,11 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         client.opzioniRegistrazione(sessione, "Telefono");
         // L'utente annulla la verifica sul dispositivo: il browser non chiama più il server.
 
-        assertEquals("[]", client.elenco(sessione).getResponse().getContentAsString());
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.elenco(sessione).getResponse().getContentAsString()).isEqualTo("[]");
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
 
         client.registra(sessione, client.nuovoAutenticatore(), "Secondo tentativo");
-        assertEquals(1, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(1);
     }
 
     /** Cause di fallimento della registrazione, una per verifica della libreria WebAuthn. */
@@ -245,13 +246,13 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         MvcResult esito = client.confermaRegistrazione(sessione, causa.dispositivo.apply(client.nuovoAutenticatore()).crea(opzioni));
 
-        assertEquals(400, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
         assertErrore(esito, "BAD_REQUEST", MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA, Map.of());
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
         // La sfida è monouso anche se la verifica fallisce: una risposta corretta alla stessa sfida è respinta.
         MvcResult ripresa = client.confermaRegistrazione(sessione, client.nuovoAutenticatore().crea(opzioni));
         assertErrore(ripresa, "BAD_REQUEST", MESSAGGIO_SFIDA_NON_VALIDA, Map.of());
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
     }
 
     @Test
@@ -261,12 +262,12 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         MockHttpSession sessione = client.accediConPassword(account);
         String prima = client.opzioniRegistrazione(sessione, "Primo");
         String seconda = client.opzioniRegistrazione(sessione, "Secondo");
-        assertFalse(JsonPath.read(prima, "$.publicKey.challenge").equals(JsonPath.read(seconda, "$.publicKey.challenge")));
+        assertThat(JsonPath.<Object>read(prima, "$.publicKey.challenge")).isNotEqualTo(JsonPath.read(seconda, "$.publicKey.challenge"));
 
         MvcResult esito = client.confermaRegistrazione(sessione, client.nuovoAutenticatore().crea(prima));
 
         assertErrore(esito, "BAD_REQUEST", MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA, Map.of());
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
     }
 
     @Test
@@ -275,12 +276,12 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         Account account = client.nuovoAccount("OPT");
         MockHttpSession sessione = client.accediConPassword(account);
         String risposta = client.nuovoAutenticatore().crea(client.opzioniRegistrazione(sessione, "Telefono"));
-        assertEquals(201, client.confermaRegistrazione(sessione, risposta).getResponse().getStatus());
+        assertThat(client.confermaRegistrazione(sessione, risposta).getResponse().getStatus()).isEqualTo(201);
 
         MvcResult ripetuta = client.confermaRegistrazione(sessione, risposta);
 
         assertErrore(ripetuta, "BAD_REQUEST", MESSAGGIO_SFIDA_NON_VALIDA, Map.of());
-        assertEquals(1, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(1);
     }
 
     @Test
@@ -293,13 +294,14 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         String opzioni = client.opzioniRegistrazione(sessione, "Di nuovo");
         List<String> escluse = JsonPath.read(opzioni, "$.publicKey.excludeCredentials[*].id");
-        assertEquals(List.of(dispositivo.credentialId()), escluse,
-            "il browser deve sapere che questa passkey c'è già");
+        assertThat(escluse)
+                .as("il browser deve sapere che questa passkey c'è già")
+                .isEqualTo(List.of(dispositivo.credentialId()));
 
         MvcResult forzata = client.confermaRegistrazione(sessione, dispositivo.crea(opzioni));
 
-        assertEquals(400, forzata.getResponse().getStatus());
-        assertEquals(1, client.passkeyDi(account));
+        assertThat(forzata.getResponse().getStatus()).isEqualTo(400);
+        assertThat(client.passkeyDi(account)).isEqualTo(1);
     }
 
     // rimozione
@@ -318,14 +320,20 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         MvcResult esito = client.rimuovi(conPassword, idPersa, PASSWORD);
 
-        assertEquals(204, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         assertAccessoNegato(client.accediConPasskey(persa));
-        assertEquals(List.of("Portatile"),
-            JsonPath.read(client.elenco(conPassword).getResponse().getContentAsString(), "$[*].etichetta"),
-            "la sessione di chi ha rimosso resta aperta");
-        assertEquals(401, client.statoDi(ClientPasskey.ELENCO, apertaConLaPersa), "sessione della passkey tolta chiusa");
-        assertEquals(401, client.statoDi(ClientPasskey.ELENCO, apertaColPortatile), "anche le altre sessioni si chiudono");
-        assertEquals(204, client.accediConPasskey(portatile).getResponse().getStatus(), "l'altra passkey funziona ancora");
+        assertThat(JsonPath.<Object>read(client.elenco(conPassword).getResponse().getContentAsString(), "$[*].etichetta"))
+                .as("la sessione di chi ha rimosso resta aperta")
+                .isEqualTo(List.of("Portatile"));
+        assertThat(client.statoDi(ClientPasskey.ELENCO, apertaConLaPersa))
+                .as("sessione della passkey tolta chiusa")
+                .isEqualTo(401);
+        assertThat(client.statoDi(ClientPasskey.ELENCO, apertaColPortatile))
+                .as("anche le altre sessioni si chiudono")
+                .isEqualTo(401);
+        assertThat(client.accediConPasskey(portatile).getResponse().getStatus())
+                .as("l'altra passkey funziona ancora")
+                .isEqualTo(204);
     }
 
     @Test
@@ -336,12 +344,12 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         String id = client.registra(client.accediConPassword(account), dispositivo, "Telefono");
         MockHttpSession conPasskey = client.sessioneConPasskey(dispositivo);
 
-        assertEquals(204, client.rimuovi(conPasskey, id, PASSWORD).getResponse().getStatus());
+        assertThat(client.rimuovi(conPasskey, id, PASSWORD).getResponse().getStatus()).isEqualTo(204);
 
-        assertEquals(200, client.statoDi(ClientPasskey.ELENCO, conPasskey));
-        assertEquals(200, client.statoDi("/operatore/dashboard", conPasskey));
+        assertThat(client.statoDi(ClientPasskey.ELENCO, conPasskey)).isEqualTo(200);
+        assertThat(client.statoDi("/operatore/dashboard", conPasskey)).isEqualTo(200);
         assertAccessoNegato(client.accediConPasskey(dispositivo));
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
     }
 
     @Test
@@ -355,11 +363,11 @@ class PasskeyRegistrazioneRimozionePostgresTest {
 
         MvcResult esito = client.rimuovi(conPassword, id, "Password-sbagliata-1");
 
-        assertEquals(400, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
         assertErrore(esito, "BAD_REQUEST", MESSAGGIO_PASSWORD_ERRATA, Map.of("password", MESSAGGIO_PASSWORD_ERRATA));
-        assertEquals(1, client.passkeyDi(account));
-        assertEquals(200, client.statoDi(ClientPasskey.ELENCO, altra), "nessuna sessione chiusa");
-        assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus());
+        assertThat(client.passkeyDi(account)).isEqualTo(1);
+        assertThat(client.statoDi(ClientPasskey.ELENCO, altra)).as("nessuna sessione chiusa").isEqualTo(200);
+        assertThat(client.accediConPasskey(dispositivo).getResponse().getStatus()).isEqualTo(204);
     }
 
     @Test
@@ -375,12 +383,14 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         MvcResult inesistente = client.rimuovi(estranea, UUID.randomUUID().toString(), PASSWORD);
 
         for (MvcResult esito : List.of(altrui, inesistente)) {
-            assertEquals(404, esito.getResponse().getStatus());
+            assertThat(esito.getResponse().getStatus()).isEqualTo(404);
             assertErrore(esito, "NOT_FOUND", MESSAGGIO_NON_TROVATA, Map.of());
         }
-        assertEquals(1, client.passkeyDi(titolare));
-        assertEquals(200, client.statoDi(ClientPasskey.ELENCO, titolareConPasskey), "le sessioni del titolare restano");
-        assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus());
+        assertThat(client.passkeyDi(titolare)).isEqualTo(1);
+        assertThat(client.statoDi(ClientPasskey.ELENCO, titolareConPasskey))
+                .as("le sessioni del titolare restano")
+                .isEqualTo(200);
+        assertThat(client.accediConPasskey(dispositivo).getResponse().getStatus()).isEqualTo(204);
     }
 
     @Test
@@ -390,8 +400,8 @@ class PasskeyRegistrazioneRimozionePostgresTest {
         MockHttpSession seconda = client.accediConPassword(client.nuovoAccount("OPT"));
         String id = client.registra(prima, client.nuovoAutenticatore(), "Della prima");
 
-        assertEquals("[]", client.elenco(seconda).getResponse().getContentAsString());
-        assertTrue(client.elenco(prima).getResponse().getContentAsString().contains(id));
+        assertThat(client.elenco(seconda).getResponse().getContentAsString()).isEqualTo("[]");
+        assertThat(client.elenco(prima).getResponse().getContentAsString()).contains(id);
     }
 
     @Test
@@ -409,10 +419,12 @@ class PasskeyRegistrazioneRimozionePostgresTest {
                 .contentType(MediaType.APPLICATION_JSON).content(ClientPasskey.json(Map.of("password", PASSWORD))))
             .andReturn().getResponse().getStatus();
 
-        assertEquals(403, opzioni);
-        assertEquals(403, rimozione);
-        assertEquals(1, client.passkeyDi(account));
-        assertEquals(200, mvc.perform(get(ClientPasskey.ELENCO).session(sessione).with(csrf()))
-            .andReturn().getResponse().getStatus(), "la sessione resta valida");
+        assertThat(opzioni).isEqualTo(403);
+        assertThat(rimozione).isEqualTo(403);
+        assertThat(client.passkeyDi(account)).isEqualTo(1);
+        assertThat(mvc.perform(get(ClientPasskey.ELENCO).session(sessione).with(csrf()))
+            .andReturn().getResponse().getStatus())
+                .as("la sessione resta valida")
+                .isEqualTo(200);
     }
 }

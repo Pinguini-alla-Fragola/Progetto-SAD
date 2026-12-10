@@ -1,12 +1,7 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -161,37 +156,37 @@ class RecuperoPasswordPostgresTest {
 
         // AC1: conferma a video e un solo link inviato all'indirizzo dell'account, con il suo nome
         MvcResult richiesta = richiediRecupero(account.email());
-        assertEquals(200, richiesta.getResponse().getStatus());
-        assertEquals("Richiesta inviata con successo. Il link vale 15 minuti.", messaggio(richiesta));
+        assertThat(richiesta.getResponse().getStatus()).isEqualTo(200);
+        assertThat(messaggio(richiesta)).isEqualTo("Richiesta inviata con successo. Il link vale 15 minuti.");
         attendiElaborazioni();
         List<PostaDiProva.Email> ricevute = posta.recuperiConsegnati(account.email());
-        assertEquals(1, ricevute.size());
-        assertEquals(account.nome(), ricevute.get(0).nome());
+        assertThat(ricevute.size()).isEqualTo(1);
+        assertThat(ricevute.get(0).nome()).isEqualTo(account.nome());
         String token = ricevute.get(0).token();
 
         // Il link apre il modulo di cambio password
-        assertTrue(linkValido(token));
+        assertThat(linkValido(token)).isTrue();
 
         // AC3: password aggiornata e conferma del cambiamento
         MvcResult cambio = conferma(token, PASSWORD_NUOVA);
-        assertEquals(200, cambio.getResponse().getStatus());
-        assertEquals(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA, messaggio(cambio));
-        assertNotEquals(hashPrima, hashDi(account));
+        assertThat(cambio.getResponse().getStatus()).isEqualTo(200);
+        assertThat(messaggio(cambio)).isEqualTo(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA);
+        assertThat(hashDi(account)).isNotEqualTo(hashPrima);
 
         // AC4: accesso con la nuova password, negato con la precedente
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
-        assertEquals(401, statoLogin(account.email(), PASSWORD_VECCHIA));
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
+        assertThat(statoLogin(account.email(), PASSWORD_VECCHIA)).isEqualTo(401);
 
         // AC3: il link non è più utilizzabile, né per cambiare password né per aprire il modulo
         MvcResult riuso = conferma(token, "Un-altra-password-99");
-        assertEquals(410, riuso.getResponse().getStatus());
-        assertTrue(messaggio(riuso).contains(INVITO_NUOVA_RICHIESTA));
-        assertFalse(linkValido(token));
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+        assertThat(riuso.getResponse().getStatus()).isEqualTo(410);
+        assertThat(messaggio(riuso)).contains(INVITO_NUOVA_RICHIESTA);
+        assertThat(linkValido(token)).isFalse();
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
 
         // Il titolare riceve l'avviso del cambio, senza link d'azione
-        assertEquals(List.of(new PostaDiProva.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)),
-                posta.avvisiA(account.email()));
+        assertThat(posta.avvisiA(account.email()))
+                .isEqualTo(List.of(new PostaDiProva.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)));
     }
 
     @Test
@@ -199,15 +194,15 @@ class RecuperoPasswordPostgresTest {
     void cambioPasswordChiudeLeSessioniPrecedenti() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         MockHttpSession primaDelCambio = sessioneDi(account.email(), PASSWORD_VECCHIA);
-        assertEquals(200, statoAvvisi(primaDelCambio));
+        assertThat(statoAvvisi(primaDelCambio)).isEqualTo(200);
 
         String token = richiediLinkValido(account);
-        assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
+        assertThat(conferma(token, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(200);
 
-        assertEquals(401, statoAvvisi(primaDelCambio), "la sessione aperta con la vecchia password è chiusa");
+        assertThat(statoAvvisi(primaDelCambio)).as("la sessione aperta con la vecchia password è chiusa").isEqualTo(401);
         MockHttpSession dopoIlCambio = sessioneDi(account.email(), PASSWORD_NUOVA);
-        assertEquals(200, statoAvvisi(dopoIlCambio));
-        assertEquals(200, statoAvvisi(dopoIlCambio), "la nuova sessione resta valida");
+        assertThat(statoAvvisi(dopoIlCambio)).isEqualTo(200);
+        assertThat(statoAvvisi(dopoIlCambio)).as("la nuova sessione resta valida").isEqualTo(200);
     }
 
     @Test
@@ -217,15 +212,18 @@ class RecuperoPasswordPostgresTest {
 
         String token = richiediLinkValido(account);
 
-        assertEquals(1, jdbc.queryForObject(
-                "select count(*) from utenze_token_recupero_password where account_id = ?", Integer.class, account.id()));
+        assertThat(jdbc.queryForObject(
+                "select count(*) from utenze_token_recupero_password where account_id = ?", Integer.class, account.id()))
+                .isEqualTo(1);
         Timestamp scadenza = jdbc.queryForObject(
                 "select scadenza from utenze_token_recupero_password where account_id = ?", Timestamp.class, account.id());
-        assertEquals(T0.plus(VALIDITA_DELLA_STORIA), scadenza.toInstant());
-        assertEquals(0, jdbc.queryForObject(
-                "select count(*) from utenze_token_recupero_password where token_hash = ?", Integer.class, token));
-        assertEquals(1, jdbc.queryForObject(
-                "select count(*) from utenze_token_recupero_password where token_hash = ?", Integer.class, sha256(token)));
+        assertThat(scadenza.toInstant()).isEqualTo(T0.plus(VALIDITA_DELLA_STORIA));
+        assertThat(jdbc.queryForObject(
+                "select count(*) from utenze_token_recupero_password where token_hash = ?", Integer.class, token))
+                .isEqualTo(0);
+        assertThat(jdbc.queryForObject(
+                "select count(*) from utenze_token_recupero_password where token_hash = ?", Integer.class, sha256(token)))
+                .isEqualTo(1);
     }
 
     @Test
@@ -236,8 +234,8 @@ class RecuperoPasswordPostgresTest {
         MvcResult esito = richiediRecupero("  " + account.email().toUpperCase(Locale.ROOT) + " ");
         attendiElaborazioni();
 
-        assertEquals(200, esito.getResponse().getStatus());
-        assertEquals(1, posta.recuperiConsegnati(account.email()).size());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
+        assertThat(posta.recuperiConsegnati(account.email()).size()).isEqualTo(1);
     }
 
     // AC2: stessa conferma e nessun link per gli account non idonei
@@ -249,7 +247,7 @@ class RecuperoPasswordPostgresTest {
         Account revocato = nuovoAccount("OPT", "REVOCATO");
         Account inAttesa = nuovoAccount("OPERATORE", "IN_ATTESA_DI_ATTIVAZIONE");
         String sconosciuta = "sconosciuta-" + UUID.randomUUID() + "@picus.test";
-        assertNull(hashDi(inAttesa), "un account in attesa di attivazione non ha ancora una password");
+        assertThat(hashDi(inAttesa)).as("un account in attesa di attivazione non ha ancora una password").isNull();
 
         Map<String, MvcResult> casi = new LinkedHashMap<>();
         casi.put("account attivo", richiediRecupero(attivo.email()));
@@ -260,17 +258,18 @@ class RecuperoPasswordPostgresTest {
 
         String rispostaAttivo = casi.get("account attivo").getResponse().getContentAsString(StandardCharsets.UTF_8);
         for (Map.Entry<String, MvcResult> caso : casi.entrySet()) {
-            assertEquals(200, caso.getValue().getResponse().getStatus(), caso.getKey());
-            assertEquals(rispostaAttivo, caso.getValue().getResponse().getContentAsString(StandardCharsets.UTF_8),
-                    caso.getKey());
+            assertThat(caso.getValue().getResponse().getStatus()).as(caso.getKey()).isEqualTo(200);
+            assertThat(caso.getValue().getResponse().getContentAsString(StandardCharsets.UTF_8))
+                    .as(caso.getKey())
+                    .isEqualTo(rispostaAttivo);
         }
-        assertEquals(1, posta.recuperiConsegnati(attivo.email()).size());
+        assertThat(posta.recuperiConsegnati(attivo.email()).size()).isEqualTo(1);
         for (String indirizzo : List.of(sconosciuta, revocato.email(), inAttesa.email())) {
-            assertTrue(posta.recuperiConsegnati(indirizzo).isEmpty(), "email inviata a " + indirizzo);
-            assertTrue(posta.recuperiTentati(indirizzo).isEmpty(), "invio tentato verso " + indirizzo);
+            assertThat(posta.recuperiConsegnati(indirizzo)).as("email inviata a " + indirizzo).isEmpty();
+            assertThat(posta.recuperiTentati(indirizzo)).as("invio tentato verso " + indirizzo).isEmpty();
         }
         for (Account nonIdoneo : List.of(revocato, inAttesa)) {
-            assertEquals(0, linkDi(nonIdoneo), "link creato per " + nonIdoneo.email());
+            assertThat(linkDi(nonIdoneo)).as("link creato per " + nonIdoneo.email()).isEqualTo(0);
         }
     }
 
@@ -302,17 +301,17 @@ class RecuperoPasswordPostgresTest {
                         .content("{\"token\":\"" + token + "\",\"nuovaPassword\":" + nuovaPasswordJson + "}"))
                 .andReturn();
 
-        assertEquals(400, esito.getResponse().getStatus(), caso);
+        assertThat(esito.getResponse().getStatus()).as(caso).isEqualTo(400);
         String corpo = esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
         String suCampo = JsonPath.read(corpo, "$.campi.nuovaPassword");
-        assertTrue(suCampo.contains(cosaCorreggere), caso + ": " + suCampo);
-        assertEquals(hashPrima, hashDi(account), caso);
-        assertEquals(204, statoLogin(account.email(), PASSWORD_VECCHIA), caso);
+        assertThat(suCampo).as(caso + ": " + suCampo).contains(cosaCorreggere);
+        assertThat(hashDi(account)).as(caso).isEqualTo(hashPrima);
+        assertThat(statoLogin(account.email(), PASSWORD_VECCHIA)).as(caso).isEqualTo(204);
 
         // Corretta la password, lo stesso link funziona
-        assertTrue(linkValido(token), caso);
-        assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus(), caso);
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA), caso);
+        assertThat(linkValido(token)).as(caso).isTrue();
+        assertThat(conferma(token, PASSWORD_NUOVA).getResponse().getStatus()).as(caso).isEqualTo(200);
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).as(caso).isEqualTo(204);
     }
 
     @ParameterizedTest(name = "password al limite della regola accettata: {0}")
@@ -321,13 +320,13 @@ class RecuperoPasswordPostgresTest {
             "èèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèè", // 36 caratteri da 2 byte = 72 byte
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}) // 72 byte ASCII
     void passwordAlLimiteAccettata(String nuovaPassword) throws Exception {
-        assertTrue(nuovaPassword.codePointCount(0, nuovaPassword.length()) >= 12);
-        assertTrue(nuovaPassword.getBytes(StandardCharsets.UTF_8).length <= 72);
+        assertThat(nuovaPassword.codePointCount(0, nuovaPassword.length())).isGreaterThanOrEqualTo(12);
+        assertThat(nuovaPassword.getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(72);
         Account account = nuovoAccount("BANCO", "ATTIVO");
         String token = richiediLinkValido(account);
 
-        assertEquals(200, conferma(token, nuovaPassword).getResponse().getStatus());
-        assertEquals(204, statoLogin(account.email(), nuovaPassword));
+        assertThat(conferma(token, nuovaPassword).getResponse().getStatus()).isEqualTo(200);
+        assertThat(statoLogin(account.email(), nuovaPassword)).isEqualTo(204);
     }
 
     // AC6 e AC1: link scaduto, già usato, inventato
@@ -340,9 +339,9 @@ class RecuperoPasswordPostgresTest {
 
         orologio.imposta(T0.plus(VALIDITA_DELLA_STORIA).minus(UN_MS));
 
-        assertTrue(linkValido(token));
-        assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+        assertThat(linkValido(token)).isTrue();
+        assertThat(conferma(token, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(200);
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
     }
 
     @Test
@@ -355,18 +354,18 @@ class RecuperoPasswordPostgresTest {
         orologio.imposta(T0.plus(VALIDITA_DELLA_STORIA));
 
         MvcResult esito = conferma(token, PASSWORD_NUOVA);
-        assertEquals(410, esito.getResponse().getStatus());
-        assertTrue(messaggio(esito).contains(INVITO_NUOVA_RICHIESTA));
-        assertEquals(hashPrima, hashDi(account));
-        assertEquals(204, statoLogin(account.email(), PASSWORD_VECCHIA));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(410);
+        assertThat(messaggio(esito)).contains(INVITO_NUOVA_RICHIESTA);
+        assertThat(hashDi(account)).isEqualTo(hashPrima);
+        assertThat(statoLogin(account.email(), PASSWORD_VECCHIA)).isEqualTo(204);
 
         // La verifica del link dice solo che non vale: la pagina propone una nuova richiesta
-        assertFalse(linkValido(token));
+        assertThat(linkValido(token)).isFalse();
 
         // Si può chiedere subito un nuovo link, che funziona
         String nuovo = richiediLinkValido(account);
-        assertEquals(200, conferma(nuovo, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+        assertThat(conferma(nuovo, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(200);
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
     }
 
     @Test
@@ -374,11 +373,11 @@ class RecuperoPasswordPostgresTest {
     void linkInventato() throws Exception {
         for (String token : List.of("token-inventato", "", "   ")) {
             MvcResult esito = conferma(token, PASSWORD_NUOVA);
-            assertEquals(410, esito.getResponse().getStatus(), "token «" + token + "»");
-            assertTrue(messaggio(esito).contains(INVITO_NUOVA_RICHIESTA));
+            assertThat(esito.getResponse().getStatus()).as("token «" + token + "»").isEqualTo(410);
+            assertThat(messaggio(esito)).contains(INVITO_NUOVA_RICHIESTA);
         }
         for (String token : List.of("token-inventato", "", "   ")) {
-            assertFalse(linkValido(token), "token «" + token + "»");
+            assertThat(linkValido(token)).as("token «" + token + "»").isFalse();
         }
     }
 
@@ -390,10 +389,10 @@ class RecuperoPasswordPostgresTest {
                         .content("{\"token\":12345,\"nuovaPassword\":\"" + PASSWORD_NUOVA + "\"}"))
                 .andReturn();
 
-        assertEquals(400, esito.getResponse().getStatus());
-        assertEquals("Formato dei dati non valido", messaggio(esito));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
+        assertThat(messaggio(esito)).isEqualTo("Formato dei dati non valido");
         String corpo = esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(RecuperoPasswordController.MESSAGGIO_TOKEN, JsonPath.read(corpo, "$.campi.token"));
+        assertThat(JsonPath.<Object>read(corpo, "$.campi.token")).isEqualTo(RecuperoPasswordController.MESSAGGIO_TOKEN);
     }
 
     // un solo link valido per volta
@@ -404,14 +403,14 @@ class RecuperoPasswordPostgresTest {
         Account account = nuovoAccount("OPT", "ATTIVO");
         String primo = richiediLinkValido(account);
         String secondo = richiediLinkValido(account);
-        assertNotEquals(primo, secondo);
+        assertThat(secondo).isNotEqualTo(primo);
 
-        assertFalse(linkValido(primo));
-        assertEquals(410, conferma(primo, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(204, statoLogin(account.email(), PASSWORD_VECCHIA));
+        assertThat(linkValido(primo)).isFalse();
+        assertThat(conferma(primo, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(410);
+        assertThat(statoLogin(account.email(), PASSWORD_VECCHIA)).isEqualTo(204);
 
-        assertEquals(200, conferma(secondo, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(0, linkAperti(account));
+        assertThat(conferma(secondo, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(200);
+        assertThat(linkAperti(account)).isEqualTo(0);
     }
 
     @Test
@@ -424,15 +423,15 @@ class RecuperoPasswordPostgresTest {
         MvcResult esito = richiediRecupero(account.email());
         attendiElaborazioni();
 
-        assertEquals(200, esito.getResponse().getStatus());
-        assertEquals(RecuperoPasswordController.MESSAGGIO_CONFERMA, messaggio(esito));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
+        assertThat(messaggio(esito)).isEqualTo(RecuperoPasswordController.MESSAGGIO_CONFERMA);
         List<PostaDiProva.Email> tentate = posta.recuperiRifiutati(account.email());
-        assertEquals(1, tentate.size());
+        assertThat(tentate.size()).isEqualTo(1);
         String nonConsegnato = tentate.get(0).token();
 
-        assertEquals(410, conferma(nonConsegnato, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(200, conferma(ricevuto, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+        assertThat(conferma(nonConsegnato, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(410);
+        assertThat(conferma(ricevuto, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(200);
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
     }
 
     @Test
@@ -444,11 +443,11 @@ class RecuperoPasswordPostgresTest {
 
         amministrazione.revocaUtenzaOpt(BANCO, account.id());
 
-        assertEquals(410, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
-        assertFalse(linkValido(token));
-        assertEquals(hashPrima, hashDi(account));
-        assertEquals(401, statoLogin(account.email(), PASSWORD_NUOVA));
-        assertEquals(0, linkAperti(account));
+        assertThat(conferma(token, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(410);
+        assertThat(linkValido(token)).isFalse();
+        assertThat(hashDi(account)).isEqualTo(hashPrima);
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(401);
+        assertThat(linkAperti(account)).isEqualTo(0);
     }
 
     @Test
@@ -470,7 +469,7 @@ class RecuperoPasswordPostgresTest {
                     return conferma(token, password).getResponse().getStatus();
                 }));
             }
-            assertTrue(pronti.await(10, TimeUnit.SECONDS));
+            assertThat(pronti.await(10, TimeUnit.SECONDS)).isTrue();
             via.countDown();
 
             List<Integer> riusciti = new ArrayList<>();
@@ -479,15 +478,15 @@ class RecuperoPasswordPostgresTest {
                 if (stato == 200) {
                     riusciti.add(i);
                 } else {
-                    assertEquals(410, stato, "tentativo " + i);
+                    assertThat(stato).as("tentativo " + i).isEqualTo(410);
                 }
             }
-            assertEquals(1, riusciti.size(), "conferme riuscite: " + riusciti);
+            assertThat(riusciti.size()).as("conferme riuscite: " + riusciti).isEqualTo(1);
             String hash = hashDi(account);
             for (int i = 0; i < tentativi; i++) {
-                assertEquals(riusciti.contains(i), encoder.matches(PASSWORD_NUOVA + "-" + i, hash), "password " + i);
+                assertThat(encoder.matches(PASSWORD_NUOVA + "-" + i, hash)).as("password " + i).isEqualTo(riusciti.contains(i));
             }
-            assertEquals(0, linkAperti(account));
+            assertThat(linkAperti(account)).isEqualTo(0);
         } finally {
             pool.shutdownNow();
         }
@@ -502,12 +501,12 @@ class RecuperoPasswordPostgresTest {
                 "{\"email\":[\"a@picus.test\"]}", "{}")) {
             MvcResult esito = mvc.perform(post("/api/auth/recupera").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn();
-            assertEquals(400, esito.getResponse().getStatus(), corpo);
+            assertThat(esito.getResponse().getStatus()).as(corpo).isEqualTo(400);
             String risposta = esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
-            assertNotNull(JsonPath.read(risposta, "$.campi.email"), corpo);
+            assertThat(JsonPath.<Object>read(risposta, "$.campi.email")).as(corpo).isEqualTo(EmailDigitata.MESSAGGIO_NON_VALIDA);
         }
         attendiElaborazioni();
-        assertEquals(List.of(), posta.recuperiConsegnatiTranneSentinelle());
+        assertThat(posta.recuperiConsegnatiTranneSentinelle()).isEqualTo(List.of());
     }
 
     @Test
@@ -518,19 +517,21 @@ class RecuperoPasswordPostgresTest {
         // Soglia proposta in regole-accessi.md (3 richieste ogni 5 minuti), ancora da validare con il PO.
         for (String indirizzo : List.of(account.email(), sconosciuta)) {
             for (int i = 0; i < 3; i++) {
-                assertEquals(200, richiediRecupero(indirizzo).getResponse().getStatus(), indirizzo + " richiesta " + (i + 1));
+                assertThat(richiediRecupero(indirizzo).getResponse().getStatus())
+                        .as(indirizzo + " richiesta " + (i + 1))
+                        .isEqualTo(200);
             }
             MvcResult quarta = richiediRecupero(indirizzo);
-            assertEquals(429, quarta.getResponse().getStatus(), indirizzo);
-            assertEquals(RecuperoPasswordController.MESSAGGIO_TROPPE_RICHIESTE, messaggio(quarta));
+            assertThat(quarta.getResponse().getStatus()).as(indirizzo).isEqualTo(429);
+            assertThat(messaggio(quarta)).isEqualTo(RecuperoPasswordController.MESSAGGIO_TROPPE_RICHIESTE);
         }
         attendiElaborazioni();
-        assertEquals(3, posta.recuperiConsegnati(account.email()).size());
+        assertThat(posta.recuperiConsegnati(account.email()).size()).isEqualTo(3);
 
         orologio.imposta(T0.plus(Duration.ofMinutes(5)).plus(UN_MS));
-        assertEquals(200, richiediRecupero(account.email()).getResponse().getStatus());
+        assertThat(richiediRecupero(account.email()).getResponse().getStatus()).isEqualTo(200);
         attendiElaborazioni();
-        assertEquals(4, posta.recuperiConsegnati(account.email()).size());
+        assertThat(posta.recuperiConsegnati(account.email()).size()).isEqualTo(4);
     }
 
     @Test
@@ -540,16 +541,18 @@ class RecuperoPasswordPostgresTest {
         String token = richiediLinkValido(account);
         String hashPrima = hashDi(account);
 
-        assertEquals(401, mvc.perform(post("/api/auth/recupera").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + account.email() + "\"}")).andReturn().getResponse().getStatus());
-        assertEquals(401, mvc.perform(post("/api/auth/recupera/conferma").contentType(MediaType.APPLICATION_JSON)
+        assertThat(mvc.perform(post("/api/auth/recupera").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + account.email() + "\"}")).andReturn().getResponse().getStatus())
+                .isEqualTo(401);
+        assertThat(mvc.perform(post("/api/auth/recupera/conferma").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + PASSWORD_NUOVA + "\"}"))
-                .andReturn().getResponse().getStatus());
+                .andReturn().getResponse().getStatus())
+                .isEqualTo(401);
         attendiElaborazioni();
 
-        assertEquals(1, posta.recuperiConsegnati(account.email()).size());
-        assertEquals(hashPrima, hashDi(account));
-        assertTrue(linkValido(token));
+        assertThat(posta.recuperiConsegnati(account.email()).size()).isEqualTo(1);
+        assertThat(hashDi(account)).isEqualTo(hashPrima);
+        assertThat(linkValido(token)).isTrue();
     }
 
     // pagina /recupera: elementi del documento renderizzato che recupero.js usa
@@ -582,10 +585,10 @@ class RecuperoPasswordPostgresTest {
         for (String script : List.of(INGRESSO_RECUPERO, SCRIPT_RECUPERO)) {
             MvcResult esito = mvc.perform(get(script)).andReturn();
 
-            assertEquals(200, esito.getResponse().getStatus(), script);
+            assertThat(esito.getResponse().getStatus()).as(script).isEqualTo(200);
             String tipo = esito.getResponse().getContentType();
-            assertNotNull(tipo, script);
-            assertTrue(tipo.contains("javascript"), tipo);
+            assertThat(tipo).as(script).isNotNull();
+            assertThat(tipo).as(tipo).contains("javascript");
         }
     }
 
@@ -598,24 +601,24 @@ class RecuperoPasswordPostgresTest {
 
         assertCaricaLoScript(pagina);
         assertContiene(pagina, "la pagina", ID_PAGINA);
-        assertTrue(testo(pagina).contains("Il link vale 15 minuti."));
+        assertThat(testo(pagina)).contains("Il link vale 15 minuti.");
         for (String nascosto : List.of("link-non-valido", "troppi-tentativi", "riprova-verifica")) {
-            assertTrue(conId(pagina, nascosto).get(0).hasAttribute("hidden"), "#" + nascosto + " visibile");
+            assertThat(conId(pagina, nascosto).get(0).hasAttribute("hidden")).as("#" + nascosto + " visibile").isTrue();
         }
-        assertTrue(modulo(pagina, "cambio-password").hasAttribute("hidden"), "cambio password visibile senza link");
+        assertThat(modulo(pagina, "cambio-password").hasAttribute("hidden")).as("cambio password visibile senza link").isTrue();
         Element modulo = modulo(pagina, "richiesta-recupero");
-        assertFalse(modulo.hasAttribute("hidden"));
+        assertThat(modulo.hasAttribute("hidden")).isFalse();
         assertPulsanteDiInvio(modulo);
-        assertEquals(List.of("email"), nomiDeiCampi(modulo));
+        assertThat(nomiDeiCampi(modulo)).isEqualTo(List.of("email"));
 
         // Invio come fa lo script: endpoint e nome del campo letti dal documento
         MvcResult invio = mvc.perform(post(endpoint(modulo)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"" + nomiDeiCampi(modulo).get(0) + "\":\"" + account.email() + "\"}"))
                 .andReturn();
-        assertEquals(200, invio.getResponse().getStatus());
+        assertThat(invio.getResponse().getStatus()).isEqualTo(200);
         attendiElaborazioni();
-        assertEquals(1, posta.recuperiConsegnati(account.email()).size());
+        assertThat(posta.recuperiConsegnati(account.email()).size()).isEqualTo(1);
     }
 
     @Test
@@ -628,38 +631,38 @@ class RecuperoPasswordPostgresTest {
         Document pagina = documento(html);
 
         assertCaricaLoScript(pagina);
-        assertFalse(html.contains(token), "il token non passa dal server con la pagina");
-        assertTrue(testo(pagina).contains("almeno 12 caratteri"));
+        assertThat(html).as("il token non passa dal server con la pagina").doesNotContain(token);
+        assertThat(testo(pagina)).contains("almeno 12 caratteri");
         Element modulo = modulo(pagina, "cambio-password");
         assertContiene(modulo, "il modulo #cambio-password", ID_MODULO_CAMBIO);
-        assertEquals(1, elementi(modulo, "fieldset").size(), "lo script disattiva il fieldset del modulo");
+        assertThat(elementi(modulo, "fieldset").size()).as("lo script disattiva il fieldset del modulo").isEqualTo(1);
         assertPulsanteDiInvio(modulo);
-        assertEquals(Set.of("nuovaPassword", "confermaPassword"), Set.copyOf(nomiDeiCampi(modulo)));
+        assertThat(Set.copyOf(nomiDeiCampi(modulo))).isEqualTo(Set.of("nuovaPassword", "confermaPassword"));
         for (String nome : List.of("nuovaPassword", "confermaPassword")) {
-            assertEquals("password", campo(modulo, nome).getAttributeValue("type"));
-            assertEquals("new-password", campo(modulo, nome).getAttributeValue("autocomplete"));
+            assertThat(campo(modulo, nome).getAttributeValue("type")).isEqualTo("password");
+            assertThat(campo(modulo, nome).getAttributeValue("autocomplete")).isEqualTo("new-password");
         }
 
         // Verifica come fa lo script: endpoint letto dal documento, token letto dal frammento
         MvcResult verifica = verificaLink(endpointVerifica(modulo), token);
-        assertEquals(200, verifica.getResponse().getStatus());
-        assertEquals("{\"valido\":true}", verifica.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(verifica.getResponse().getStatus()).isEqualTo(200);
+        assertThat(verifica.getResponse().getContentAsString(StandardCharsets.UTF_8)).isEqualTo("{\"valido\":true}");
 
         // Invio come fa lo script: endpoint letto dal documento, token tenuto in memoria
         MvcResult invio = mvc.perform(post(endpoint(modulo)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + PASSWORD_NUOVA + "\"}"))
                 .andReturn();
-        assertEquals(200, invio.getResponse().getStatus());
+        assertThat(invio.getResponse().getStatus()).isEqualTo(200);
         var sessione = (MockHttpSession) invio.getRequest().getSession(false);
-        assertNotNull(sessione);
+        assertThat(sessione).isNotNull();
         String htmlLogin = mvc.perform(get("/login").session(sessione))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertTrue(testo(documento(htmlLogin)).contains(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA));
+        assertThat(testo(documento(htmlLogin))).contains(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA);
         String htmlRicaricato = mvc.perform(get("/login").session(sessione))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertFalse(testo(documento(htmlRicaricato)).contains(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA));
-        assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
+        assertThat(testo(documento(htmlRicaricato))).doesNotContain(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA);
+        assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
     }
 
     @Test
@@ -667,16 +670,16 @@ class RecuperoPasswordPostgresTest {
     void paginaConLinkUsato() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         String token = richiediLinkValido(account);
-        assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
+        assertThat(conferma(token, PASSWORD_NUOVA).getResponse().getStatus()).isEqualTo(200);
 
         Document pagina = documento(htmlRecupero());
 
         MvcResult verifica = verificaLink(endpointVerifica(modulo(pagina, "cambio-password")), token);
-        assertEquals(200, verifica.getResponse().getStatus());
-        assertEquals("{\"valido\":false}", verifica.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(verifica.getResponse().getStatus()).isEqualTo(200);
+        assertThat(verifica.getResponse().getContentAsString(StandardCharsets.UTF_8)).isEqualTo("{\"valido\":false}");
         assertCaricaLoScript(pagina);
-        assertTrue(testo(conId(pagina, "link-non-valido").get(0)).contains(AVVISO_LINK_NON_VALIDO));
-        assertEquals("/api/auth/recupera", endpoint(modulo(pagina, "richiesta-recupero")));
+        assertThat(testo(conId(pagina, "link-non-valido").get(0))).contains(AVVISO_LINK_NON_VALIDO);
+        assertThat(endpoint(modulo(pagina, "richiesta-recupero"))).isEqualTo("/api/auth/recupera");
     }
 
     // helper
@@ -710,10 +713,10 @@ class RecuperoPasswordPostgresTest {
 
     /** Chiede il link per un account attivo e restituisce il token dell'ultima email ricevuta. */
     private String richiediLinkValido(Account account) throws Exception {
-        assertEquals(200, richiediRecupero(account.email()).getResponse().getStatus());
+        assertThat(richiediRecupero(account.email()).getResponse().getStatus()).isEqualTo(200);
         attendiElaborazioni();
         List<PostaDiProva.Email> ricevute = posta.recuperiConsegnati(account.email());
-        assertFalse(ricevute.isEmpty(), "nessuna email per " + account.email());
+        assertThat(ricevute).as("nessuna email per " + account.email()).isNotEmpty();
         return ricevute.get(ricevute.size() - 1).token();
     }
 
@@ -724,7 +727,7 @@ class RecuperoPasswordPostgresTest {
     private void attendiElaborazioni() throws InterruptedException {
         Account sentinella = nuovoAccount("BANCO", "ATTIVO");
         posta.segnaSentinella(sentinella.email());
-        assertTrue(richiestaRecupero.richiedi(sentinella.email()), "coda del recupero piena");
+        assertThat(richiestaRecupero.richiedi(sentinella.email())).as("coda del recupero piena").isTrue();
         posta.attendiRecuperi(sentinella.email(), 1, Duration.ofSeconds(20));
     }
 
@@ -745,13 +748,13 @@ class RecuperoPasswordPostgresTest {
     /** Verifica del link come la fa recupero.js: vero se il link apre la scelta della nuova password. */
     private boolean linkValido(String token) throws Exception {
         MvcResult esito = verificaLink("/api/auth/recupera/verifica", token);
-        assertEquals(200, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
         return JsonPath.read(esito.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.valido");
     }
 
     private String htmlRecupero() throws Exception {
         MvcResult esito = mvc.perform(get("/recupera").accept(MediaType.TEXT_HTML)).andReturn();
-        assertEquals(200, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
         return esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
@@ -760,7 +763,7 @@ class RecuperoPasswordPostgresTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
                 .andReturn();
-        assertEquals(204, accesso.getResponse().getStatus());
+        assertThat(accesso.getResponse().getStatus()).isEqualTo(204);
         return (MockHttpSession) accesso.getRequest().getSession(false);
     }
 
@@ -837,37 +840,40 @@ class RecuperoPasswordPostgresTest {
         List<Element> script = elementi(pagina, "script").stream()
                 .filter(e -> INGRESSO_RECUPERO.equals(e.getAttributeValue("src")))
                 .toList();
-        assertEquals(1, script.size(), "la pagina deve caricare " + INGRESSO_RECUPERO + " una volta");
-        assertEquals("module", script.get(0).getAttributeValue("type"), "pagina-recupero.js usa import: va caricato come modulo");
+        assertThat(script.size()).as("la pagina deve caricare " + INGRESSO_RECUPERO + " una volta").isEqualTo(1);
+        assertThat(script.get(0).getAttributeValue("type"))
+                .as("pagina-recupero.js usa import: va caricato come modulo")
+                .isEqualTo("module");
     }
 
     private static Element modulo(Document pagina, String id) {
         List<Element> trovati = conId(pagina, id);
-        assertEquals(1, trovati.size(), "modulo #" + id);
-        assertTrue(trovati.get(0).elementNameMatches("form"), "#" + id + " non è un form");
+        assertThat(trovati.size()).as("modulo #" + id).isEqualTo(1);
+        assertThat(trovati.get(0).elementNameMatches("form")).as("#" + id + " non è un form").isTrue();
         return trovati.get(0);
     }
 
     private static void assertContiene(INestableNode radice, String dove, List<String> id) {
         for (String atteso : id) {
-            assertEquals(1, conId(radice, atteso).size(), "#" + atteso + " in " + dove);
+            assertThat(conId(radice, atteso).size()).as("#" + atteso + " in " + dove).isEqualTo(1);
         }
     }
 
     private static void assertPulsanteDiInvio(Element modulo) {
-        assertTrue(elementi(modulo, "button").stream().anyMatch(b -> "submit".equals(b.getAttributeValue("type"))),
-                "pulsante di invio assente nel modulo #" + modulo.getAttributeValue("id"));
+        assertThat(elementi(modulo, "button"))
+                .as("pulsante di invio assente nel modulo #" + modulo.getAttributeValue("id"))
+                .anyMatch(b -> "submit".equals(b.getAttributeValue("type")));
     }
 
     private static String endpoint(Element modulo) {
         String endpoint = modulo.getAttributeValue("data-endpoint");
-        assertNotNull(endpoint, "data-endpoint assente nel modulo #" + modulo.getAttributeValue("id"));
+        assertThat(endpoint).as("data-endpoint assente nel modulo #" + modulo.getAttributeValue("id")).isNotNull();
         return endpoint;
     }
 
     private static String endpointVerifica(Element modulo) {
         String endpoint = modulo.getAttributeValue("data-endpoint-verifica");
-        assertNotNull(endpoint, "data-endpoint-verifica assente nel modulo #" + modulo.getAttributeValue("id"));
+        assertThat(endpoint).as("data-endpoint-verifica assente nel modulo #" + modulo.getAttributeValue("id")).isNotNull();
         return endpoint;
     }
 
@@ -880,7 +886,7 @@ class RecuperoPasswordPostgresTest {
         List<Element> trovati = elementi(modulo, "input").stream()
                 .filter(e -> nome.equals(e.getAttributeValue("name")))
                 .toList();
-        assertEquals(1, trovati.size(), "campo " + nome);
+        assertThat(trovati.size()).as("campo " + nome).isEqualTo(1);
         return trovati.get(0);
     }
 

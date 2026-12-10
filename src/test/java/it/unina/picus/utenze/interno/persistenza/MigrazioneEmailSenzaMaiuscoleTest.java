@@ -2,7 +2,7 @@ package it.unina.picus.utenze.interno.persistenza;
 
 import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,7 +89,8 @@ class MigrazioneEmailSenzaMaiuscoleTest {
         var account = jdbc.queryForList("select * from utenze_account order by id");
         String vincolo = definizioneDelVincoloEmail();
 
-        var errore = assertThrows(FlywayException.class, () -> database.flyway("43").migrate());
+        Throwable errore = catchThrowable(() -> database.flyway("43").migrate());
+        assertThat(errore).isInstanceOf(FlywayException.class);
 
         SQLException causa = causaSql(errore);
         assertThat(causa.getSQLState()).as("eccezione sollevata da V43").isEqualTo("P0001");

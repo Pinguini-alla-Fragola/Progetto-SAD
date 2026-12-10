@@ -1,10 +1,7 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -157,25 +154,25 @@ class RevocaManualeAccountPostgresTest {
         Operatore operatore = operatoreAttivo(tipologia);
         MockHttpSession primaSessione = accedi(operatore.email());
         MockHttpSession secondaSessione = accedi(operatore.email());
-        assertEquals(200, statoDi(get(SCHEDE + "/mie"), primaSessione));
-        assertEquals(200, statoDi(get("/operatore/dashboard"), secondaSessione));
+        assertThat(statoDi(get(SCHEDE + "/mie"), primaSessione)).isEqualTo(200);
+        assertThat(statoDi(get("/operatore/dashboard"), secondaSessione)).isEqualTo(200);
 
         revocaDalBanco(operatore.id())
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.accountId").value(operatore.id().toString()))
             .andExpect(jsonPath("$.stato").value("REVOCATO"));
 
-        assertEquals("REVOCATO", statoAccount(operatore.id()));
+        assertThat(statoAccount(operatore.id())).isEqualTo("REVOCATO");
         // API: 401 senza dati e sessione invalidata.
         mvc.perform(get(SCHEDE + "/mie").session(primaSessione))
             .andExpect(status().isUnauthorized())
             .andExpect(content().string(""));
-        assertTrue(primaSessione.isInvalid());
+        assertThat(primaSessione.isInvalid()).isTrue();
         // Pagina HTML: rimando al login e sessione invalidata.
         mvc.perform(get("/operatore/dashboard").session(secondaSessione))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/login?error"));
-        assertTrue(secondaSessione.isInvalid());
+        assertThat(secondaSessione.isInvalid()).isTrue();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -184,15 +181,16 @@ class RevocaManualeAccountPostgresTest {
     void revocaOperatoreAttivo_invalidaIlLinkDiRecupero(String tipologia) throws Exception {
         Operatore operatore = operatoreAttivo(tipologia);
         DatiInvioRecupero link = linkDiRecuperoConsegnato(operatore.email());
-        assertTrue(recupero.isLinkValido(link.tokenInChiaro()));
-        assertEquals(1, linkDiRecuperoAperti(operatore.id()));
+        assertThat(recupero.isLinkValido(link.tokenInChiaro())).isTrue();
+        assertThat(linkDiRecuperoAperti(operatore.id())).isEqualTo(1);
 
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
-        assertNotNull(jdbc.queryForObject(
-            "select usato_il from utenze_token_recupero_password where id = ?", Object.class, link.idLink()));
-        assertEquals(0, linkDiRecuperoAperti(operatore.id()));
-        assertFalse(recupero.isLinkValido(link.tokenInChiaro()));
+        assertThat(jdbc.queryForObject(
+            "select usato_il from utenze_token_recupero_password where id = ?", Object.class, link.idLink()))
+                .isNotNull();
+        assertThat(linkDiRecuperoAperti(operatore.id())).isEqualTo(0);
+        assertThat(recupero.isLinkValido(link.tokenInChiaro())).isFalse();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -200,17 +198,17 @@ class RevocaManualeAccountPostgresTest {
     @DisplayName("Operatore in attesa di attivazione: la revoca lo porta a REVOCATO e invalida il link di attivazione")
     void revocaOperatoreInAttesa_invalidaIlLinkDiAttivazione(String tipologia) throws Exception {
         Operatore operatore = operatoreInAttesa(tipologia);
-        assertEquals("IN_ATTESA_DI_ATTIVAZIONE", statoAccount(operatore.id()));
-        assertTrue(attivazione.isTokenValido(operatore.tokenAttivazione()));
-        assertEquals(1, linkDiAttivazioneAperti(operatore.id()));
+        assertThat(statoAccount(operatore.id())).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
+        assertThat(attivazione.isTokenValido(operatore.tokenAttivazione())).isTrue();
+        assertThat(linkDiAttivazioneAperti(operatore.id())).isEqualTo(1);
 
         revocaDalBanco(operatore.id())
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.stato").value("REVOCATO"));
 
-        assertEquals("REVOCATO", statoAccount(operatore.id()));
-        assertEquals(0, linkDiAttivazioneAperti(operatore.id()));
-        assertFalse(attivazione.isTokenValido(operatore.tokenAttivazione()));
+        assertThat(statoAccount(operatore.id())).isEqualTo("REVOCATO");
+        assertThat(linkDiAttivazioneAperti(operatore.id())).isEqualTo(0);
+        assertThat(attivazione.isTokenValido(operatore.tokenAttivazione())).isFalse();
     }
 
     //AC2 – accesso negato dopo la revoca
@@ -224,9 +222,9 @@ class RevocaManualeAccountPostgresTest {
 
         MvcResult esito = login(operatore.email(), PASSWORD);
 
-        assertEquals(401, esito.getResponse().getStatus());
-        assertEquals(ERRORE_GENERICO, esito.getResponse().getContentAsString());
-        assertFalse(autenticata((MockHttpSession) esito.getRequest().getSession(false)));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(401);
+        assertThat(esito.getResponse().getContentAsString()).isEqualTo(ERRORE_GENERICO);
+        assertThat(autenticata((MockHttpSession) esito.getRequest().getSession(false))).isFalse();
     }
 
     @Test
@@ -242,9 +240,9 @@ class RevocaManualeAccountPostgresTest {
             .andExpect(status().isUnauthorized());
         mvc.perform(invioScheda().session(senzaToken))
             .andExpect(status().isUnauthorized());
-        assertEquals(0, schedeDi(operatore.id()));
+        assertThat(schedeDi(operatore.id())).isEqualTo(0);
         // Anche il secondo tentativo con la stessa sessione resta negato.
-        assertEquals(401, statoDi(get(SCHEDE + "/mie"), conToken));
+        assertThat(statoDi(get(SCHEDE + "/mie"), conToken)).isEqualTo(401);
     }
 
     @Test
@@ -265,9 +263,9 @@ class RevocaManualeAccountPostgresTest {
                 .content(corpoConToken(operatore.tokenAttivazione(), NUOVA_PASSWORD)))
             .andExpect(status().isBadRequest());
 
-        assertEquals("REVOCATO", statoAccount(operatore.id()));
-        assertEquals(hashPrima, hashPassword(operatore.id()));
-        assertEquals(401, login(operatore.email(), NUOVA_PASSWORD).getResponse().getStatus());
+        assertThat(statoAccount(operatore.id())).isEqualTo("REVOCATO");
+        assertThat(hashPassword(operatore.id())).isEqualTo(hashPrima);
+        assertThat(login(operatore.email(), NUOVA_PASSWORD).getResponse().getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -288,9 +286,9 @@ class RevocaManualeAccountPostgresTest {
                 .content(corpoConToken(link.tokenInChiaro(), NUOVA_PASSWORD)))
             .andExpect(status().isGone());
 
-        assertEquals(hashPrima, hashPassword(operatore.id()));
-        assertEquals("REVOCATO", statoAccount(operatore.id()));
-        assertEquals(401, login(operatore.email(), NUOVA_PASSWORD).getResponse().getStatus());
+        assertThat(hashPassword(operatore.id())).isEqualTo(hashPrima);
+        assertThat(statoAccount(operatore.id())).isEqualTo("REVOCATO");
+        assertThat(login(operatore.email(), NUOVA_PASSWORD).getResponse().getStatus()).isEqualTo(401);
     }
 
     //AC3 – nessun nuovo link e nessuna email dopo la revoca
@@ -305,11 +303,11 @@ class RevocaManualeAccountPostgresTest {
         mvc.perform(post("/api/operatori/" + operatore.id() + "/reinvia-invito").session(sessioneBanco).with(csrf()))
             .andExpect(status().isConflict());
 
-        assertEquals(tokenPrima, linkDiAttivazioneTotali(operatore.id()));
-        assertEquals(0, linkDiAttivazioneAperti(operatore.id()));
-        assertEquals("REVOCATO", statoAccount(operatore.id()));
+        assertThat(linkDiAttivazioneTotali(operatore.id())).isEqualTo(tokenPrima);
+        assertThat(linkDiAttivazioneAperti(operatore.id())).isEqualTo(0);
+        assertThat(statoAccount(operatore.id())).isEqualTo("REVOCATO");
         // L'unica email di attivazione resta quella della creazione.
-        assertEquals(1, posta.attivazioniConsegnate(operatore.email()).size());
+        assertThat(posta.attivazioniConsegnate(operatore.email()).size()).isEqualTo(1);
     }
 
     @ParameterizedTest(name = "revocato da {0}")
@@ -333,22 +331,22 @@ class RevocaManualeAccountPostgresTest {
         // La risposta pubblica è la stessa per l'account revocato e per quelli idonei. L'ordine conta: prima la
         // richiesta per l'account revocato, poi quella di controllo sullo stesso esecutore.
         String rispostaRecupero = richiestaPubblica("/api/auth/recupera", revocato.email());
-        assertEquals(rispostaRecupero, richiestaPubblica("/api/auth/recupera", controlloAttivo.email()));
+        assertThat(richiestaPubblica("/api/auth/recupera", controlloAttivo.email())).isEqualTo(rispostaRecupero);
         String rispostaReinvio = richiestaPubblica("/api/auth/attiva/reinvio", revocato.email());
-        assertEquals(rispostaReinvio, richiestaPubblica("/api/auth/attiva/reinvio", controlloInAttesa.email()));
+        assertThat(richiestaPubblica("/api/auth/attiva/reinvio", controlloInAttesa.email())).isEqualTo(rispostaReinvio);
 
         posta.attendiRecuperi(controlloAttivo.email(), recuperoControllo + 1, ATTESA_MASSIMA);
         posta.attendiAttivazioniConsegnate(controlloInAttesa.email(), attivazioneControllo + 1, ATTESA_MASSIMA);
-        assertEquals(List.of(), posta.recuperiConsegnati(revocato.email()));
+        assertThat(posta.recuperiConsegnati(revocato.email())).isEqualTo(List.of());
         // L'unica email di attivazione resta quella della creazione.
-        assertEquals(1, posta.attivazioniConsegnate(revocato.email()).size());
+        assertThat(posta.attivazioniConsegnate(revocato.email()).size()).isEqualTo(1);
 
         // Nessun link creato, neanche chiedendolo direttamente ai servizi che quelle richieste usano.
-        assertTrue(recupero.preparaLink(revocato.email()).isEmpty());
-        assertTrue(attivazione.preparaTokenPerEmail(revocato.email()).isEmpty());
-        assertEquals(attivazionePrima, linkDiAttivazioneTotali(revocato.id()));
-        assertEquals(recuperoPrima, linkDiRecuperoTotali(revocato.id()));
-        assertEquals("REVOCATO", statoAccount(revocato.id()));
+        assertThat(recupero.preparaLink(revocato.email())).isEmpty();
+        assertThat(attivazione.preparaTokenPerEmail(revocato.email())).isEmpty();
+        assertThat(linkDiAttivazioneTotali(revocato.id())).isEqualTo(attivazionePrima);
+        assertThat(linkDiRecuperoTotali(revocato.id())).isEqualTo(recuperoPrima);
+        assertThat(statoAccount(revocato.id())).isEqualTo("REVOCATO");
     }
 
     //AC4 – schede inviate prima della revoca disponibili e invariate per il Banco
@@ -365,24 +363,24 @@ class RevocaManualeAccountPostgresTest {
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
         // Dettaglio: stessa risposta di prima della revoca, con l'anagrafica copiata all'invio.
-        assertEquals(dettaglioPrima, dettaglioSchedaPerIlBanco(schedaId));
-        assertEquals("Revoca", JsonPath.read(dettaglioPrima, "$.anagrafica.cognome"));
+        assertThat(dettaglioSchedaPerIlBanco(schedaId)).isEqualTo(dettaglioPrima);
+        assertThat(JsonPath.<Object>read(dettaglioPrima, "$.anagrafica.cognome")).isEqualTo("Revoca");
         // Gli invii e i totali del trimestre la includono ancora.
         String invii = mvc.perform(get(QUADRO + "/invii").param("stato", "inviate").param("dimensione", "100")
                 .session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
         List<String> schedeInviate = JsonPath.read(invii, "$.elementi[*].schedaId");
-        assertTrue(schedeInviate.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dagli invii");
+        assertThat(schedeInviate).as("scheda dell'Operatore revocato assente dagli invii").contains(schedaId.toString());
         String quadro = mvc.perform(get(QUADRO).session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
         // Le schede non si cancellano: altri test possono solo aggiungerne tra le due letture.
         int ricevute = JsonPath.read(quadro, "$.operatori.ricevute");
         int inviate = JsonPath.read(invii, "$.totale");
-        assertTrue(ricevute >= inviate, "scheda dell'Operatore revocato assente dai totali");
+        assertThat(ricevute).as("scheda dell'Operatore revocato assente dai totali").isGreaterThanOrEqualTo(inviate);
         // Database: la scheda non cambia.
-        assertEquals(rigaPrima, riga("select * from monitoraggio_schede where id = ?", schedaId));
+        assertThat(riga("select * from monitoraggio_schede where id = ?", schedaId)).isEqualTo(rigaPrima);
     }
 
     @Test
@@ -395,15 +393,15 @@ class RevocaManualeAccountPostgresTest {
 
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
-        assertEquals(profiloPrima, riga("select * from utenze_profili_operatore where account_id = ?", operatore.id()));
+        assertThat(riga("select * from utenze_profili_operatore where account_id = ?", operatore.id())).isEqualTo(profiloPrima);
         Map<String, Object> accountDopo = riga("select * from utenze_account where id = ?", operatore.id());
-        assertEquals("REVOCATO", accountDopo.get("stato"));
-        assertNotNull(accountDopo.get("revocato_il"), "la revoca registra il proprio istante");
+        assertThat(accountDopo.get("stato")).isEqualTo("REVOCATO");
+        assertThat(accountDopo.get("revocato_il")).as("la revoca registra il proprio istante").isNotNull();
         for (String colonna : List.of("stato", "revocato_il")) {
             accountPrima.remove(colonna);
             accountDopo.remove(colonna);
         }
-        assertEquals(accountPrima, accountDopo);
+        assertThat(accountDopo).isEqualTo(accountPrima);
 
         mvc.perform(get("/banco/dashboard").session(sessioneBanco)).andExpect(status().isOk());
         // L'elenco mostra una pagina alla volta: l'operatore si cerca per email su tutti gli account.
@@ -450,17 +448,17 @@ class RevocaManualeAccountPostgresTest {
 
         for (Map.Entry<String, MockHttpServletRequestBuilder> tentativo : tentativi.entrySet()) {
             int stato = mvc.perform(tentativo.getValue()).andReturn().getResponse().getStatus();
-            assertEquals(attesi.get(tentativo.getKey()), stato, tentativo.getKey());
+            assertThat(stato).as(tentativo.getKey()).isEqualTo(attesi.get(tentativo.getKey()));
         }
 
         // Nessuna modifica: stati invariati, sessione ancora valida, link ancora utilizzabili.
-        assertEquals("ATTIVO", statoAccount(bersaglio.id()));
-        assertEquals("IN_ATTESA_DI_ATTIVAZIONE", statoAccount(inAttesa.id()));
-        assertEquals(200, statoDi(get(SCHEDE + "/mie"), sessioneBersaglio));
-        assertFalse(sessioneBersaglio.isInvalid());
-        assertTrue(recupero.isLinkValido(link.tokenInChiaro()));
-        assertTrue(attivazione.isTokenValido(inAttesa.tokenAttivazione()));
-        assertEquals(204, login(bersaglio.email(), PASSWORD).getResponse().getStatus());
+        assertThat(statoAccount(bersaglio.id())).isEqualTo("ATTIVO");
+        assertThat(statoAccount(inAttesa.id())).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
+        assertThat(statoDi(get(SCHEDE + "/mie"), sessioneBersaglio)).isEqualTo(200);
+        assertThat(sessioneBersaglio.isInvalid()).isFalse();
+        assertThat(recupero.isLinkValido(link.tokenInChiaro())).isTrue();
+        assertThat(attivazione.isTokenValido(inAttesa.tokenAttivazione())).isTrue();
+        assertThat(login(bersaglio.email(), PASSWORD).getResponse().getStatus()).isEqualTo(204);
     }
 
     @Test
@@ -478,10 +476,10 @@ class RevocaManualeAccountPostgresTest {
         mvc.perform(post("/api/operatori/non-un-uuid/revoca").session(sessioneBanco).with(csrf()))
             .andExpect(status().isBadRequest());
 
-        assertEquals("ATTIVO", statoAccount(opt.id()));
-        assertEquals("ATTIVO", statoAccount(banco.id()));
-        assertEquals("REVOCATO", statoAccount(giaRevocato.id()));
-        assertEquals(204, login(opt.email(), PASSWORD).getResponse().getStatus());
+        assertThat(statoAccount(opt.id())).isEqualTo("ATTIVO");
+        assertThat(statoAccount(banco.id())).isEqualTo("ATTIVO");
+        assertThat(statoAccount(giaRevocato.id())).isEqualTo("REVOCATO");
+        assertThat(login(opt.email(), PASSWORD).getResponse().getStatus()).isEqualTo(204);
     }
 
     //helper
@@ -503,7 +501,7 @@ class RevocaManualeAccountPostgresTest {
 
         // La creazione consegna il link prima di rispondere: l'email è già nella posta.
         List<PostaDiProva.Email> inviate = posta.attivazioniConsegnate(email);
-        assertEquals(1, inviate.size(), "email di attivazione per " + email);
+        assertThat(inviate.size()).as("email di attivazione per " + email).isEqualTo(1);
         return new Operatore(id, email, inviate.get(0).token());
     }
 
@@ -511,7 +509,7 @@ class RevocaManualeAccountPostgresTest {
     private Operatore operatoreAttivo(String tipologia) throws Exception {
         Operatore operatore = operatoreInAttesa(tipologia);
         attivazione.attivaAccount(operatore.tokenAttivazione(), PASSWORD);
-        assertEquals("ATTIVO", statoAccount(operatore.id()));
+        assertThat(statoAccount(operatore.id())).isEqualTo("ATTIVO");
         return operatore;
     }
 
@@ -522,7 +520,7 @@ class RevocaManualeAccountPostgresTest {
         EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
             "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", email));
         attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD);
-        assertEquals("ATTIVO", statoAccount(esito.accountId()));
+        assertThat(statoAccount(esito.accountId())).isEqualTo("ATTIVO");
         return new Account(esito.accountId(), email);
     }
 
@@ -616,9 +614,9 @@ class RevocaManualeAccountPostgresTest {
     /* Login con {@link #PASSWORD}, con esito 204 atteso. */
     private MockHttpSession accedi(String email) throws Exception {
         MvcResult esito = login(email, PASSWORD);
-        assertEquals(204, esito.getResponse().getStatus(), "login di " + email);
+        assertThat(esito.getResponse().getStatus()).as("login di " + email).isEqualTo(204);
         MockHttpSession sessione = (MockHttpSession) esito.getRequest().getSession(false);
-        assertNotNull(sessione);
+        assertThat(sessione).isNotNull();
         return sessione;
     }
 
