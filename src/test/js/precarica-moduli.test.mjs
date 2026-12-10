@@ -61,8 +61,44 @@ for (const [frammento, entry, pagine] of [
     });
 }
 
+for (const [frammento, sezioni, pagine] of [
+    ['dashboard-banco', 'dashboard-banco.js', ['banco/dashboard.html']],
+    ['dashboard-persone', 'dashboard-persone.js', ['opt/dashboard.html', 'operatore/dashboard.html']]
+]) {
+    test(`il frammento ${frammento} precarica le sezioni del ruolo e i loro import, oltre alla parte comune`, () => {
+        const comuni = grafoStatico('area.js');
+        const attesi = [sezioni, ...grafoStatico(sezioni)].filter(nome => nome !== 'area.js' && !comuni.includes(nome));
+        assert.deepEqual(precaricati(frammento), [...new Set(attesi)].sort(),
+            'aggiorna fragments/precarica.html: un modulo aggiunto va precaricato, uno tolto va rimosso');
+    });
+
+    test(`le dashboard di ${sezioni} includono ${frammento} subito dopo la parte comune`, () => {
+        for (const pagina of pagine) {
+            const html = readFileSync(new URL(pagina, TEMPLATE), 'utf8');
+            assert.match(html, new RegExp('<th:block th:replace="~\\{fragments/precarica :: dashboard\\}"></th:block>\\s*'
+                + `<th:block th:replace="~\\{fragments/precarica :: ${frammento}\\}"></th:block>`), pagina);
+        }
+    });
+}
+
+test('ogni dashboard scarica solo le sezioni del suo ruolo', () => {
+    const comuni = grafoStatico('area.js');
+    const banco = grafoStatico('dashboard-banco.js');
+    const persone = grafoStatico('dashboard-persone.js');
+    for (const soloBanco of ['account-banco.js', 'importazione-opt.js', 'offerte-lato-banco.js', 'sblocco-impostazioni.js']) {
+        assert.ok(!comuni.includes(soloBanco) && !persone.includes(soloBanco), soloBanco);
+        assert.ok(banco.includes(soloBanco), soloBanco);
+    }
+    for (const soloPersone of ['offerte-lato-opt.js', 'profilo-opt.js', 'calendario-appuntamenti.js']) {
+        assert.ok(!comuni.includes(soloPersone) && !banco.includes(soloPersone), soloPersone);
+    }
+    for (const mappa of ['mappa-sedi.js', 'mappa-dati.js']) {
+        assert.ok(![...comuni, ...banco, ...persone].includes(mappa), `${mappa} arriva solo con la mappa`);
+    }
+});
+
 test('la mappa non è tra i moduli precaricati: si scarica solo quando serve', () => {
-    for (const frammento of ['dashboard', 'richiesta']) {
+    for (const frammento of ['dashboard', 'dashboard-banco', 'dashboard-persone', 'richiesta']) {
         const moduli = precaricati(frammento);
         assert.ok(!moduli.includes('mappa-erogatori.js'), frammento);
         assert.ok(!moduli.some(nome => nome.startsWith('vendor/')), frammento);
