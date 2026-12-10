@@ -4,10 +4,10 @@ import { renderList, listRow } from './list-view.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { el as elemento } from './dom.js';
+import { ETICHETTE_STATO, STATI_CODA, STATI_RICHIESTA } from './stati-richiesta.js';
 
 export const etichette = Object.freeze({
-    CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
-    CONFERMATA: 'Confermata', RIFIUTATA: 'Rifiutata', ANNULLATA: 'Annullata',
+    ...ETICHETTE_STATO,
     IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile',
     RITIRATO: 'Contatto ritirato',
     STESSO_COMUNE: 'Stesso comune', COMUNE_LIMITROFO: 'Comune limitrofo',
@@ -99,8 +99,6 @@ export function mostraErroreLista(box, causa, riprova) {
     if (causa.stato === 401) box.append(link('Accedi di nuovo', '/login'));
 }
 
-const STATI_CODA = ['CREATA', 'PRESA_IN_CARICO', 'IN_PROGRAMMAZIONE'];
-const STATI_RICHIESTA = [...STATI_CODA, 'CONFERMATA', 'RIFIUTATA', 'ANNULLATA'];
 const elenchiRichieste = new WeakMap();
 
 /**
@@ -124,7 +122,9 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
                 const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
                     { automatica });
                 const richieste = banco
-                    ? dati.elementi.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune }))
+                    ? dati.elementi.map(r => ({
+                        ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune, azioni: r.azioni
+                    }))
                     : dati.elementi;
                 return { ...dati, righe: richieste.map(r => rigaElenco(r, area)) };
             },
@@ -159,9 +159,10 @@ export function aggiornaRichieste(area, occasione) {
     return box ? elenchiRichieste.get(box)?.aggiorna(occasione) : undefined;
 }
 
+/** Le azioni della riga sono quelle che il server consente ora al Banco su quella richiesta. */
 function rigaElenco(r, area) {
     const azioni = [];
-    if (area === 'banco' && r.stato === 'CREATA') {
+    if (r.azioni?.includes('PRENDI_IN_CARICO')) {
         azioni.push(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
             await caricaRichieste(area);
@@ -184,7 +185,7 @@ function rigaRichiesta(r, azioni, banco, href) {
     if (r.comune) misura.append(elemento('span', r.comune, 'picus-meta'));
     nodo.append(campo('Misura', misura, 'request-measure'));
     if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente || 'OPT non disponibile'), 'request-organization'));
-    const stato = elemento('span', etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
+    const stato = elemento('span', r.etichettaStato || etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
     nodo.append(campo('Stato', stato, 'request-status'));
     const orario = elemento('time');
     orario.dateTime = r.inviataIl;

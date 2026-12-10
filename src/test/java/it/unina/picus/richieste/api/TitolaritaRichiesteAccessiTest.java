@@ -22,7 +22,7 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.shared.Paginazione;
 
 /**
@@ -44,7 +44,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(titolare.identita(), id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(titolare.identita(), id);
 
         assertEquals(id, dettaglio.richiesta().id());
         assertEquals(titolare.id(), dettaglio.titolareId());
@@ -59,9 +59,9 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertNegatoSenzaModifiche(id, () -> scenario.invio().consultaRichiesta(estranea.identita(), id));
+        assertNegatoSenzaModifiche(id, () -> scenario.consultazione().consultaRichiesta(estranea.identita(), id));
         // stessa risorsa, account titolare: resta consultabile
-        assertEquals(id, scenario.invio().consultaRichiesta(titolare.identita(), id).richiesta().id());
+        assertEquals(id, scenario.consultazione().consultaRichiesta(titolare.identita(), id).richiesta().id());
     }
 
     @Test
@@ -71,9 +71,9 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertTrue(scenario.invio().elencoRichiesteOpt(titolare.identita(), PIU_RECENTI).elementi().stream()
+        assertTrue(scenario.consultazione().elencoRichiesteOpt(titolare.identita(), PIU_RECENTI).elementi().stream()
                 .map(RichiestaSintesi::id).anyMatch(id::equals));
-        assertFalse(scenario.invio().elencoRichiesteOpt(estranea.identita(), PIU_RECENTI).elementi().stream()
+        assertFalse(scenario.consultazione().elencoRichiesteOpt(estranea.identita(), PIU_RECENTI).elementi().stream()
                 .map(RichiestaSintesi::id).anyMatch(id::equals), "la OPT estranea non deve vedere la richiesta");
     }
 

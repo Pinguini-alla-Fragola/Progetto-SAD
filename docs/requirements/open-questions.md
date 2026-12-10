@@ -146,3 +146,17 @@ Resta da chiarire se l’account del Banco spetta al direttore o se più
 segretari lo usano per coordinare le richieste. Da questa scelta dipendono
 gli accessi per la gestione delle utenze e la tracciabilità delle operazioni.
 [#84](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/84)
+
+## Q-22 Ciclo di vita da confermare
+
+Il codice segue già queste regole, che né l’[ADR-002](../adr/ADR-002-ciclo-di-vita-richiesta.md) né le
+[regole funzionali](regole-funzionali.md) dichiarano. Il team deve confermarle o chiedere un cambiamento, che diventa
+un intervento separato.
+
+- L’erogatore assegnato conserva consultazione e annullamento anche quando la pratica è Rifiutata.
+- Il rifiuto durante la trattativa non avvisa l’erogatore assegnato.
+- L’assegnazione non manda un avviso dedicato all’erogatore.
+- Una Confermata resta annullabile anche dopo la data dell’appuntamento.
+- Alla chiusura le proposte di appuntamento ancora aperte non vengono segnate come superate.
+- Nessuna regola per le pratiche aperte di una OPT titolare revocata (vedi [Q-18](#q-18-subentro-nelle-pratiche-dopo-revoca)).
+- Lo storico delle transizioni registra stato e istante, non il comando che le ha causate.
