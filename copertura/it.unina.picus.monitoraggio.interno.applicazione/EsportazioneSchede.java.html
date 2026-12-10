@@ -92,7 +92,7 @@ public class EsportazioneSchede {
 <span class="fc" id="L92">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
 <span class="fc" id="L93">        List&lt;Scheda&gt; schede = new ArrayList&lt;&gt;(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPERATORE));</span>
 <span class="fc" id="L94">        schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));</span>
-<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        Map&lt;UUID, Nominativo&gt; nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        Map&lt;UUID, Nominativo&gt; nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(</span>
 <span class="fc" id="L96">                schede.stream().map(scheda -&gt; scheda.sintesi().autoreId()).collect(Collectors.toSet()));</span>
 <span class="fc" id="L97">        ByteArrayOutputStream uscita = new ByteArrayOutputStream();</span>
 <span class="fc" id="L98">        try (ZipOutputStream zip = new ZipOutputStream(uscita)) {</span>

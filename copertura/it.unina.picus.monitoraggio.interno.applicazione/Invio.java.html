@@ -32,8 +32,8 @@ import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 
     /** {@return l'ultimo momento in cui la scheda è cambiata, o {@code null} se manca} */
     Instant ultimaModifica() {
-<span class="pc bpc" id="L35" title="1 of 2 branches missed.">        if (scheda == null) {</span>
-<span class="nc" id="L36">            return null;</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (scheda == null) {</span>
+<span class="fc" id="L36">            return null;</span>
         }
 <span class="fc" id="L38">        Instant rettificata = scheda.versione().rettificataIl();</span>
 <span class="pc bpc" id="L39" title="1 of 2 branches missed.">        return rettificata == null ? scheda.inviataIl() : rettificata;</span>

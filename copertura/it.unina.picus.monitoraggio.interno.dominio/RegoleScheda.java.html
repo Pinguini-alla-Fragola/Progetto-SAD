@@ -134,11 +134,11 @@ public final class RegoleScheda {
 <span class="fc" id="L134">                eta.minori(), eta.da18a29(), eta.da30a64(), eta.da65());</span>
 <span class="fc" id="L135">        boolean diCuiNoti = numeri(errori, DI_CUI, List.of(&quot;disabilita&quot;, &quot;paesiTerzi&quot;, &quot;stranieriMinoranze&quot;,</span>
 <span class="fc" id="L136">                &quot;senzaDimora&quot;), diCui.disabilita(), diCui.paesiTerzi(), diCui.stranieriMinoranze(), diCui.senzaDimora());</span>
-<span class="pc bpc" id="L137" title="1 of 6 branches missed.">        if (totaleNoto &amp;&amp; etaNota &amp;&amp; eta.somma() != destinatari.totale()) {</span>
+<span class="fc bfc" id="L137" title="All 6 branches covered.">        if (totaleNoto &amp;&amp; etaNota &amp;&amp; eta.somma() != destinatari.totale()) {</span>
 <span class="fc" id="L138">            errori.aggiungi(&quot;attivita.eta&quot;, String.format(Locale.ITALY,</span>
 <span class="fc" id="L139">                    &quot;Le fasce d'età fanno %,d: devono fare %,d, come donne più uomini.&quot;, eta.somma(), destinatari.totale()));</span>
         }
-<span class="pc bpc" id="L141" title="1 of 4 branches missed.">        if (totaleNoto &amp;&amp; diCuiNoti) {</span>
+<span class="fc bfc" id="L141" title="All 4 branches covered.">        if (totaleNoto &amp;&amp; diCuiNoti) {</span>
 <span class="fc" id="L142">            String oltre = String.format(Locale.ITALY, &quot;Non può superare i destinatari finali (%,d).&quot;, destinatari.totale());</span>
 <span class="fc" id="L143">            nonOltre(errori, DI_CUI + &quot;disabilita&quot;, diCui.disabilita(), destinatari.totale(), oltre);</span>
 <span class="fc" id="L144">            nonOltre(errori, DI_CUI + &quot;paesiTerzi&quot;, diCui.paesiTerzi(), destinatari.totale(), oltre);</span>
