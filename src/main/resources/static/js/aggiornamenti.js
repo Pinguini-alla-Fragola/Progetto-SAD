@@ -8,9 +8,10 @@ import { registraErrore } from './registro-errori.js';
  *
  * <p>Il flusso resta aperto solo nella scheda visibile: si chiude dopo un minuto nascosta e si riapre al ritorno. A ogni
  * {@code pronto}, la prima apertura e ogni riconnessione, ogni vista si riallinea una volta, perché può aver letto i
- * suoi dati prima che il server la seguisse: così si chiude qualunque buco. Anche il ritorno alla scheda con il flusso
- * ancora aperto riallinea le viste. Se il flusso resta giù, le viste rileggono ogni minuto e la testata mostra «Non
- * aggiornato» con «Ricarica».
+ * suoi dati prima che il server la seguisse: così si chiude qualunque buco. Al ritorno alla scheda con il flusso
+ * ancora aperto i segnali non sono andati persi: si rileggono solo le viste la cui ultima lettura non è riuscita e
+ * quelle che chiedono di rileggersi a ogni ritorno, come la Coda del Banco che registra la sua apertura. Se il
+ * flusso resta giù, le viste rileggono ogni minuto e la testata mostra «Non aggiornato» con «Ricarica».
  * Con la sessione terminata (401) tutto si ferma: la prossima azione dell'utente mostra il messaggio di sempre.</p>
  */
 
@@ -110,9 +111,12 @@ export function creaAggiornamenti({
                 try {
                     // Solo la rilettura chiesta con «Ricarica» è attività di chi usa la pagina.
                     await iscrizione.aggiorna({ chiesta, segnale, automatica: !chiesta, collegato });
+                    iscrizione.fallita = false;
                 } catch (causa) {
                     // Una lettura annullata da una più recente non è un errore: quella nuova porta i dati.
-                    if (!annullata(causa)) registraErrore('Aggiornamento automatico non riuscito', causa);
+                    if (annullata(causa)) continue;
+                    iscrizione.fallita = true;
+                    registraErrore('Aggiornamento automatico non riuscito', causa);
                 }
             } while (iscrizione.daRipetere && iscrizioni.has(iscrizione));
         })().finally(() => { iscrizione.inCorso = null; });
@@ -131,6 +135,13 @@ export function creaAggiornamenti({
     /** Ogni vista si riallinea una volta, insieme alle riletture già in attesa. */
     function riallinea() {
         for (const iscrizione of iscrizioni) programma(iscrizione);
+    }
+
+    /** Si rileggono le viste la cui ultima lettura automatica non è riuscita e quelle da rileggere a ogni ritorno. */
+    function recuperaAlRitorno() {
+        for (const iscrizione of iscrizioni) {
+            if (iscrizione.fallita || iscrizione.alRitorno) programma(iscrizione);
+        }
     }
 
     /**
@@ -292,9 +303,9 @@ export function creaAggiornamenti({
             return;
         }
         ferma('nascosta');
-        // Con il flusso attivo un riallineamento recupera quello che la scheda in secondo piano può non aver mostrato,
-        // per esempio una lettura non riuscita; senza, la riapertura riallinea al suo pronto.
-        if (attivo) riallinea();
+        // Con il flusso attivo i segnali sono arrivati anche in secondo piano: si recuperano solo le letture non
+        // riuscite. Senza flusso la riapertura riallinea tutte le viste al suo pronto.
+        if (attivo) recuperaAlRitorno();
         else riapri();
     }
 
@@ -327,16 +338,17 @@ export function creaAggiornamenti({
          *     cambiamento dei suoi dati; altrimenti è un riallineamento e i dati possono essere gli stessi.
          *     {@code collegato()} dice se il flusso è attivo nel momento in cui la vista lo chiede: false nel
          *     ripiego, anche per una lettura partita prima di {@code sostituito}.
-         * @param {{id?: string | null}} [opzioni] con {@code id} la vista segue solo quella risorsa (il dettaglio aperto)
+         * @param {{id?: string | null, alRitorno?: boolean}} [opzioni] con {@code id} la vista segue solo quella risorsa
+         *     (il dettaglio aperto); con {@code alRitorno} si rilegge anche a ogni ritorno sulla scheda del browser
          * @returns {() => void} funzione che toglie l'iscrizione
          */
-        iscrivi(argomenti, aggiorna, { id = null } = {}) {
+        iscrivi(argomenti, aggiorna, { id = null, alRitorno = false } = {}) {
             const elenco = [argomenti].flat();
             const ignoti = elenco.filter(argomento => !ARGOMENTI.includes(argomento));
             if (ignoti.length || !elenco.length) throw new TypeError('Argomenti sconosciuti: ' + ignoti.join(', '));
             const iscrizione = {
                 argomenti: new Set(elenco), aggiorna, id, attesa: null, inCorso: null, daRipetere: false,
-                chiesta: false, segnalata: false
+                chiesta: false, segnalata: false, fallita: false, alRitorno
             };
             iscrizioni.add(iscrizione);
             return () => {
@@ -388,7 +400,8 @@ function aggiornamentiDellaPagina() {
  *     => unknown} aggiorna rilettura della vista; {@code chiesta} se l'ha chiesta chi usa la pagina con «Ricarica»,
  *     altrimenti {@code automatica} da passare alle chiamate all'API; {@code segnale} se il server ha segnalato un
  *     cambiamento, non per un riallineamento; {@code collegato()} se il flusso è attivo in quel momento
- * @param {{id?: string | null}} [opzioni] la risorsa seguita, per il dettaglio aperto
+ * @param {{id?: string | null, alRitorno?: boolean}} [opzioni] la risorsa seguita, per il dettaglio aperto; se la
+ *     vista si rilegge a ogni ritorno sulla scheda del browser
  * @returns {() => void} funzione che toglie l'iscrizione
  */
 export function iscrivi(argomenti, aggiorna, opzioni) {
