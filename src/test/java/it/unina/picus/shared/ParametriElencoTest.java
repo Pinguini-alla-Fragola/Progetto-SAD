@@ -6,11 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Parametri degli elenchi paginati: valori predefiniti, limiti e segnalazione di tutti i campi da correggere. */
+@Tag("unit")
 @DisplayName("Parametri degli elenchi paginati")
 class ParametriElencoTest {
 
@@ -29,7 +31,8 @@ class ParametriElencoTest {
     }
 
     @Test
-    @DisplayName("Pagina e dimensione si leggono entro i limiti; testo e scelta senza spazi e senza distinguere le maiuscole")
+    @DisplayName("Pagina e dimensione si leggono entro i limiti; testo e scelta senza spazi e senza distinguere "
+            + "le maiuscole")
     void valoriAmmessi() {
         var parametri = new ParametriElenco();
 
@@ -42,7 +45,7 @@ class ParametriElencoTest {
         parametri.verifica();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "pagina «{0}»")
     @ValueSource(strings = {"-1", "abc", "1.5", "10001", "99999999999999999999"})
     @DisplayName("Una pagina non ammessa si segnala, senza eccezioni di conversione")
     void paginaNonAmmessa(String pagina) {
@@ -53,7 +56,7 @@ class ParametriElencoTest {
                 errore -> assertThat(errore.campi()).containsOnlyKeys("pagina"));
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "dimensione «{0}»")
     @ValueSource(strings = {"0", "101", "-5", "venti"})
     @DisplayName("La dimensione va da 1 a 100")
     void dimensioneNonAmmessa(String dimensione) {
@@ -61,15 +64,17 @@ class ParametriElencoTest {
 
         parametri.paginazione("0", dimensione);
         assertThatThrownBy(parametri::verifica).isInstanceOfSatisfying(ParametriElencoNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsEntry("dimensione", "Indica da 1 a 100 elementi per pagina"));
+                errore -> assertThat(errore.campi())
+                        .containsEntry("dimensione", "Indica da 1 a 100 elementi per pagina"));
     }
 
     @Test
-    @DisplayName("Testo troppo lungo o con caratteri di controllo, filtro e numero sconosciuti si segnalano tutti insieme")
+    @DisplayName("Testo troppo lungo, filtro, numero, pagina e dimensione non ammessi si segnalano tutti insieme")
     void erroriRaccolti() {
         var parametri = new ParametriElenco();
 
-        assertThat(parametri.testo("x".repeat(ParametriElenco.LUNGHEZZA_MASSIMA_TESTO))).hasSize(100);
+        assertThat(parametri.testo("x".repeat(ParametriElenco.LUNGHEZZA_MASSIMA_TESTO)))
+                .hasSize(ParametriElenco.LUNGHEZZA_MASSIMA_TESTO);
         assertThat(parametri.testo("x".repeat(ParametriElenco.LUNGHEZZA_MASSIMA_TESTO + 1))).isEmpty();
         assertThat(parametri.scelta("stato", "sospeso", STATI)).isNull();
         assertThat(parametri.numero("anno", "10000", 9999)).isNull();
@@ -77,17 +82,24 @@ class ParametriElencoTest {
 
         assertThatThrownBy(parametri::verifica).isInstanceOfSatisfying(ParametriElencoNonValidiException.class,
                 errore -> {
-                    assertThat(errore.campi()).containsOnlyKeys("testo", "stato", "anno", "pagina", "dimensione");
-                    assertThat(errore.campi()).containsEntry("stato", "Filtro non valido")
+                    assertThat(errore.campi()).containsOnlyKeys("testo", "stato", "anno", "pagina", "dimensione")
+                            .containsEntry("stato", "Filtro non valido")
                             .containsEntry("anno", "Valore non valido");
                     assertThat(errore.risposta().getStatusCode().value()).isEqualTo(400);
-                    assertThat(errore.risposta().getBody().messaggio()).isEqualTo(ParametriElencoNonValidiException.MESSAGGIO);
+                    assertThat(errore.risposta().getBody().messaggio())
+                            .isEqualTo(ParametriElencoNonValidiException.MESSAGGIO);
                 });
+    }
 
-        var controllo = new ParametriElenco();
-        assertThat(controllo.testo("riga\nseconda")).isEmpty();
-        assertThatThrownBy(controllo::verifica).isInstanceOfSatisfying(ParametriElencoNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsEntry("testo", "Il testo da cercare contiene caratteri non ammessi"));
+    @Test
+    @DisplayName("Un testo con caratteri di controllo si scarta e si segnala")
+    void testoConCaratteriDiControllo() {
+        var parametri = new ParametriElenco();
+
+        assertThat(parametri.testo("riga\nseconda")).isEmpty();
+        assertThatThrownBy(parametri::verifica).isInstanceOfSatisfying(ParametriElencoNonValidiException.class,
+                errore -> assertThat(errore.campi())
+                        .containsEntry("testo", "Il testo da cercare contiene caratteri non ammessi"));
     }
 
     @Test
