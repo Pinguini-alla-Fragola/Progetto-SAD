@@ -84,7 +84,8 @@ function pagina(t) {
     for (const figlio of campi.slice(1)) figlio.form = form;
     const corpo = new NodoFinto('body');
     corpo.append(form, ...Object.values(elementi).filter(elemento => !elemento.parentElement));
-    const documento = { getElementById: id => corpo.querySelector('#' + id), activeElement: null };
+    const perId = new Map(corpo.discendenti().filter(elemento => elemento.id).map(elemento => [elemento.id, elemento]));
+    const documento = { getElementById: id => perId.get(id) ?? null, activeElement: null };
     return { documento, form, fieldset, pulsante, occhi, parolaRobustezza, notaRobustezza, testoVerifica, ...elementi };
 }
 

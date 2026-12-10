@@ -16,12 +16,8 @@ const CAMBIO = '/api/auth/recupera/conferma';
 const TOKEN = 'token-del-link';
 const NUOVA_PASSWORD = 'Password-nuova-2026';
 
-/** Nodo con id e proprietà indicati; il fuoco ricevuto si conta con focus.mock.callCount(). */
-function nodo(t, tag, id, proprieta = {}) {
-    const elemento = Object.assign(new NodoFinto(tag, { id }), proprieta);
-    t.mock.method(elemento, 'focus');
-    return elemento;
-}
+/** Nodo con id e proprietà indicati. */
+const nodo = (t, tag, id, proprieta = {}) => Object.assign(new NodoFinto(tag, { id }), proprieta);
 
 /**
  * Modulo con fieldset e pulsante d'invio, come quelli della pagina; reset() è contato con reset.mock.callCount().
@@ -42,6 +38,9 @@ function modulo(t, id, dataset, { campi = {}, altri = [], nascosto = false, camp
 function pagina(t) {
     const password = nodo(t, 'input', 'nuova-password', { value: NUOVA_PASSWORD });
     const conferma = nodo(t, 'input', 'conferma-password', { value: NUOVA_PASSWORD });
+    // Il fuoco ricevuto dai due campi si conta con focus.mock.callCount().
+    t.mock.method(password, 'focus');
+    t.mock.method(conferma, 'focus');
     const errore = nodo(t, 'p', 'errore-password', { hidden: true });
     const erroreConferma = nodo(t, 'p', 'errore-conferma-password');
     const p = {
@@ -66,7 +65,8 @@ function pagina(t) {
     p.riprova.append(p.pulsanteRiprova);
     const corpo = new NodoFinto('body');
     corpo.append(...Object.values(p).filter(elemento => !elemento.parentElement));
-    p.documento = { getElementById: id => corpo.querySelector('#' + id) };
+    const perId = new Map(corpo.discendenti().filter(elemento => elemento.id).map(elemento => [elemento.id, elemento]));
+    p.documento = { getElementById: id => perId.get(id) ?? null };
     return p;
 }
 
