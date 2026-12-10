@@ -211,6 +211,16 @@ lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
 quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
 `{"valido": false}`, senza dati dell'account.
 
+## Avvisi dopo un cambio delle credenziali
+
+Quando a un account si aggiunge o si toglie una passkey, quando la password
+viene reimpostata con il link di recupero e quando il Banco cambia l'email di
+accesso di un account già attivato, il titolare riceve un'email di avviso; per
+il cambio di email va al vecchio indirizzo. L'avviso parte dopo il commit e
+non porta token né azioni da confermare: il pulsante apre solo la pagina di
+accesso. Se l'invio fallisce l'operazione resta valida e il log registra solo
+il tipo di avviso e la causa, senza indirizzo.
+
 ## Avvisi email delle comunicazioni
 
 Ogni comunicazione del Banco accoda un avviso email per destinatario. La

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -173,6 +174,7 @@ public class RecuperoPasswordService {
         // passkey: si eliminano tutte, nella stessa transazione. Registrarne una nuova richiede pochi secondi.
         passkey.rimuoviTutteDellAccount(accountId);
         eventi.publishEvent(new CredenzialiAggiornate(accountId));
+        eventi.publishEvent(new CambioCredenziali(link.account().getEmail(), AvvisoSicurezza.PASSWORD_REIMPOSTATA));
     }
 
     /**

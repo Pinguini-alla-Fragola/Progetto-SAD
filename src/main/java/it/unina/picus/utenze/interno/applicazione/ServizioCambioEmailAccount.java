@@ -6,11 +6,13 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -41,14 +43,16 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
     private final AccountBloccati bloccati;
     private final ReinvioInvitoBanco reinvio;
     private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     ServizioCambioEmailAccount(AccountRepository accounts, AccountBloccati bloccati, ReinvioInvitoBanco reinvio,
-            PlatformTransactionManager transazioni, Clock clock) {
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.bloccati = bloccati;
         this.reinvio = reinvio;
         this.transazione = new TransactionTemplate(transazioni);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -72,6 +76,7 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
             throw new EmailNonDisponibileException(altro.isRevocato()
                     ? RegolaUnicita.EMAIL_DI_ACCOUNT_REVOCATO : ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
         });
+        String precedente = account.getEmail();
         account.cambiaEmail(email);
         try {
             accounts.flush();
@@ -80,6 +85,10 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
             throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
         }
         bloccati.invalidaLink(accountId, Instant.now(clock));
+        // Solo chi ha già attivato l'account usava il vecchio indirizzo per entrare: a lui va l'avviso.
+        if (account.isAttivo()) {
+            eventi.publishEvent(new CambioCredenziali(precedente, AvvisoSicurezza.EMAIL_CAMBIATA));
+        }
         return account.getStato();
     }
 

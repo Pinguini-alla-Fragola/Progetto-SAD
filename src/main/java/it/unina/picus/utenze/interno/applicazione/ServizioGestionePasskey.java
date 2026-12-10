@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
@@ -104,9 +105,11 @@ class ServizioGestionePasskey implements GestionePasskey {
         rifiutaOltreIlLimite(accountId);
         CredenzialeRegistrata credenziale = cerimonie.verificaRegistrazione(sfida, risposta);
         richiediUserHandleDellAccount(accountId, credenziale);
-        return salva(new PasskeyJpa(accountId, credenziale.credentialId(), credenziale.chiavePubblica(),
-                credenziale.contatore(), sfida.etichetta(), Instant.now(clock), credenziale.backupIdoneo(),
-                credenziale.backupAttivo()));
+        PasskeyRegistrata registrata = salva(new PasskeyJpa(accountId, credenziale.credentialId(),
+                credenziale.chiavePubblica(), credenziale.contatore(), sfida.etichetta(), Instant.now(clock),
+                credenziale.backupIdoneo(), credenziale.backupAttivo()));
+        eventi.publishEvent(new CambioCredenziali(account.getEmail(), AvvisoSicurezza.PASSKEY_AGGIUNTA));
+        return registrata;
     }
 
     @Override
@@ -128,10 +131,11 @@ class ServizioGestionePasskey implements GestionePasskey {
     public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password, long versioneSessione) {
         AccountJpa account = regole.accountAttivo(identita);
         confermaIdentita(account, password);
-        return transazione.execute(stato -> rimuoviConfermata(account.getId(), passkeyId, versioneSessione));
+        return transazione.execute(stato -> rimuoviConfermata(account, passkeyId, versioneSessione));
     }
 
-    private long rimuoviConfermata(UUID accountId, UUID passkeyId, long versioneSessione) {
+    private long rimuoviConfermata(AccountJpa account, UUID passkeyId, long versioneSessione) {
+        UUID accountId = account.getId();
         // Prima l'account, poi le sue passkey, come revoca e recupero della password: con l'ordine opposto una
         // rimozione e una revoca concorrenti si bloccherebbero a vicenda. L'aggiornamento della versione blocca la
         // riga dell'account dopo BCrypt e riesce solo se le credenziali sono ancora quelle della sessione: se nel
@@ -146,6 +150,7 @@ class ServizioGestionePasskey implements GestionePasskey {
         }
         // Le sessioni aperte con la versione di prima si chiudono, comprese quelle aperte con la passkey tolta.
         eventi.publishEvent(new CredenzialiAggiornate(accountId));
+        eventi.publishEvent(new CambioCredenziali(account.getEmail(), AvvisoSicurezza.PASSKEY_RIMOSSA));
         return versioneSessione + 1;
     }
 
