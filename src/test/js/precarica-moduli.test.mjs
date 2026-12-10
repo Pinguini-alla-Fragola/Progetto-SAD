@@ -46,7 +46,7 @@ for (const [frammento, entry, pagine] of [
 ]) {
     test(`il frammento ${frammento} precarica esattamente gli import statici di ${entry}`, () => {
         const attesi = grafoStatico(entry);
-        assert.ok(attesi.length > 0);
+        assert.ok(attesi.length > 0, `${entry} importa altri moduli`);
         assert.deepEqual(precaricati(frammento), attesi,
             'aggiorna fragments/precarica.html: un modulo aggiunto va precaricato, uno tolto va rimosso');
     });
@@ -64,7 +64,7 @@ for (const [frammento, entry, pagine] of [
 test('la mappa non è tra i moduli precaricati: si scarica solo quando serve', () => {
     for (const frammento of ['dashboard', 'richiesta']) {
         const moduli = precaricati(frammento);
-        assert.ok(!moduli.includes('mappa-erogatori.js'), frammento);
-        assert.ok(!moduli.some(nome => nome.startsWith('vendor/')), frammento);
+        assert.ok(!moduli.includes('mappa-erogatori.js'), `${frammento}: la mappa non si precarica`);
+        assert.ok(!moduli.some(nome => nome.startsWith('vendor/')), `${frammento}: le librerie della mappa non si precaricano`);
     }
 });

@@ -8,16 +8,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { percentualeConferme, rigaConferme, seguiPanoramica } from '../../main/resources/static/js/area-banco.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
 
+/** Elemento finto con lo stile in linea, che la barra delle conferme imposta. */
+const creaElemento = tag => Object.assign(new NodoFinto(tag), { style: {} });
+
 function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = { createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }) };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', { createElement: creaElemento });
 }
 
 test('la percentuale si arrotonda ma dice 100 solo con tutti e 0 solo con nessuno', () => {
@@ -114,12 +115,9 @@ test('chi passa a un altro riquadro durante la rilettura automatica resta su que
     const body = new NodoFinto('body');
     const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista', 'pan-comunicazioni']
         .map(id => [id, new NodoFinto('div', { id })]));
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: {
-        activeElement: body, body, createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }),
-        getElementById: id => parti[id] ?? null
-    }, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
     let trattieni = null;
     t.mock.method(globalThis, 'fetch', async () => {
         await trattieni;
@@ -142,11 +140,11 @@ test('chi passa a un altro riquadro durante la rilettura automatica resta su que
     const riquadro = indice => stati.children[indice];
 
     riquadro(0).focus();
-    let rilascia;
-    trattieni = new Promise(resolve => { rilascia = resolve; });
+    const { risposta, consegna } = rispostaInSospeso();
+    trattieni = risposta;
     const lettura = gestori.get('richieste')({ automatica: true });
     riquadro(1).focus();
-    rilascia();
+    consegna();
     await lettura;
     assert.equal(document.activeElement, riquadro(1), 'il fuoco resta su «Presa in carico», scelto durante l’attesa');
 });
