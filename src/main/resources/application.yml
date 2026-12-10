@@ -99,11 +99,9 @@ picus:
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
-      reinvio:
-        # Nuovi link di attivazione chiesti senza sessione per la stessa email nelle 24 ore (oltre a 3 ogni 5 minuti).
-        max-al-giorno: 10
-    recupero:
-      # Richieste di recupero della password per la stessa email nelle 24 ore (oltre a 3 ogni 5 minuti).
+    email-senza-sessione:
+      # Email che arrivano allo stesso indirizzo nelle 24 ore fra recupero della password e nuovi link di attivazione
+      # chiesti senza sessione, in tutto (oltre ai limiti di 3 ogni 5 minuti di ciascuno dei due flussi).
       max-al-giorno: 10
     banco-iniziale:
       # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.

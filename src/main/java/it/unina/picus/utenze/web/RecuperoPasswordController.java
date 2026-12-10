@@ -69,7 +69,8 @@ class RecuperoPasswordController {
     RecuperoPasswordController(RecuperoPasswordService recupero,
             RichiestaRecuperoPassword richiesta,
             @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD) LimitatoreRichieste limitatore,
-            @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD_GIORNALIERO) LimitatoreRichieste limitatoreGiornaliero,
+            @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_GIORNALIERE)
+            LimitatoreRichieste limitatoreGiornaliero,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_RECUPERO) LimitatoreRichieste limitatoreLink) {
         this.recupero = recupero;
         this.richiesta = richiesta;

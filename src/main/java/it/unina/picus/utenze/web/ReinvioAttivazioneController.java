@@ -46,7 +46,8 @@ class ReinvioAttivazioneController {
 
     ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
             @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore,
-            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE_GIORNALIERO) LimitatoreRichieste limitatoreGiornaliero) {
+            @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_GIORNALIERE)
+            LimitatoreRichieste limitatoreGiornaliero) {
         this.reinvio = reinvio;
         this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
     }
