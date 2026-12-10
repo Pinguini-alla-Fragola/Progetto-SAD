@@ -2,7 +2,6 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
-import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -36,7 +35,7 @@ public class ServizioAnnullamentoRichieste {
     private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
-    private final SegnaliRichieste segnali;
+    private final TransizioniPratica transizioni;
     private final ServizioRitiroContatti ritiro;
     private final Clock clock;
 
@@ -58,7 +57,7 @@ public class ServizioAnnullamentoRichieste {
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
-        this.segnali = segnali;
+        this.transizioni = new TransizioniPratica(richieste, segnali);
         this.ritiro = ritiro;
         this.clock = clock;
     }
@@ -143,19 +142,14 @@ public class ServizioAnnullamentoRichieste {
 
         var annullata = richiesta.annulla(motivo);
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
-        if (annullata.stato() != richiesta.stato()) {
-            if (!richieste.aggiorna(richiesta.stato(), annullata,
-                    OrigineTransizione.comando(attore, clock.instant()))) {
-                throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
-            }
-            ritiro.ritiraContattiInAttesa(richiestaId);
-            segnali.pratica(annullata);
-            var sintesi = proiezioni.sintesi(annullata);
-            avvisi.avvisaAnnullamento(RiferimentiAnnullamento.di(annullata, sintesi.nomeMisura()),
-                    destinatari(soggetti, attore));
-            return sintesi;
+        if (transizioni.applica(richiesta, annullata, OrigineTransizione.comando(attore, clock.instant())).isEmpty()) {
+            return proiezioni.sintesi(richiesta);
         }
-        return proiezioni.sintesi(richiesta);
+        ritiro.ritiraContattiInAttesa(richiestaId);
+        var sintesi = proiezioni.sintesi(annullata);
+        avvisi.avvisaAnnullamento(RiferimentiAnnullamento.di(annullata, sintesi.nomeMisura()),
+                destinatari(soggetti, attore));
+        return sintesi;
     }
 
     /**

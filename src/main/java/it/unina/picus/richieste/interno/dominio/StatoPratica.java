@@ -39,6 +39,17 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
     }
 
     /**
+     * Stati in cui la pratica può passare da questo, cioè gli archi del ciclo di vita (ADR-002). Ogni transizione
+     * salvata deve seguirne uno: {@link Transizione} lo verifica prima della scrittura. La ripetizione
+     * dell'annullamento non cambia stato e non è un arco.
+     *
+     * @return stati di arrivo ammessi, non modificabile; per difetto solo Annullata
+     */
+    default Set<StatoRichiesta> successori() {
+        return Set.of(StatoRichiesta.ANNULLATA);
+    }
+
+    /**
      * Esegue la presa in carico esplicita del Banco.
      *
      * @param pratica pratica nello stato corrente
@@ -120,6 +131,18 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
             throw new DatiRichiestaNonValidiException(Map.of("motivo", "Motivo obbligatorio"));
         }
         return pratica.annullata(RegoleAnnullamento.motivoDaRegistrare(motivo));
+    }
+
+    /**
+     * Annulla la pratica dopo la revoca dell'account dell'erogatore assegnato (#67), con il motivo fisso
+     * {@link RegoleAnnullamento#MOTIVO_REVOCA_EROGATORE}.
+     *
+     * @param pratica pratica nello stato corrente
+     * @return pratica Annullata; la stessa pratica se lo stato non si annulla per revoca
+     */
+    default RichiestaDiMisura annullaPerRevocaErogatore(RichiestaDiMisura pratica) {
+        return annullabilePerRevocaErogatore() ? pratica.annullata(RegoleAnnullamento.MOTIVO_REVOCA_EROGATORE)
+                : pratica;
     }
 
     /** {@return se per annullare partendo da questo stato serve un motivo} */

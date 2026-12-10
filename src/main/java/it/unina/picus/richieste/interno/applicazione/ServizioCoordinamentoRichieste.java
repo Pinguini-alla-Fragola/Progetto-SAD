@@ -18,7 +18,6 @@ import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
@@ -48,6 +47,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
     private final SegnaliRichieste segnali;
+    private final TransizioniPratica transizioni;
     private final UtenzeApi utenze;
     private final Clock clock;
 
@@ -72,6 +72,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.avvisi = avvisi;
         this.segnali = segnali;
+        this.transizioni = new TransizioniPratica(richieste, segnali);
         this.utenze = utenze;
         this.clock = clock;
     }
@@ -89,7 +90,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
         var richiesta = blocca(richiestaId);
         var presa = richiesta.prendiInCarico();
-        salva(attore, richiesta.stato(), presa);
+        salva(attore, richiesta, presa);
         return proiezioni.sintesi(presa);
     }
 
@@ -162,7 +163,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
         var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());
-        salva(attore, richiesta.stato(), assegnata);
+        salva(attore, richiesta, assegnata);
         return proiezioni.sintesi(assegnata);
     }
 
@@ -200,7 +201,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
-        var confermataIl = salva(attore, richiesta.stato(), confermata);
+        var confermataIl = salva(attore, richiesta, confermata);
         var dettaglio = proiezioni.dettaglio(attore, confermata, confermataIl);
         avvisi.avvisaAccordo(riferimento(confermata, dettaglio.richiesta().nomeMisura()), confermata.titolareId(),
                 confermata.erogatoreId());
@@ -233,7 +234,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()) {
             verificaOpzioniEsaurite(richiesta, contatti.storico(richiestaId));
         }
-        salva(attore, richiesta.stato(), rifiutata);
+        salva(attore, richiesta, rifiutata);
         var sintesi = proiezioni.sintesi(rifiutata);
         avvisi.avvisaRifiuto(riferimento(rifiutata, sintesi.nomeMisura()), rifiutata.titolareId());
         return sintesi;
@@ -250,18 +251,14 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     }
 
     /**
-     * Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato,
-     * e la registra nello storico a nome dell'attore.
+     * Salva la transizione calcolata dalla pratica bloccata e la registra nello storico a nome dell'attore. Ogni
+     * comando di coordinamento cambia lo stato.
      *
      * @return istante registrato per la transizione
      */
-    private Instant salva(IdentitaAutenticata attore, StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
-        var origine = OrigineTransizione.comando(attore, clock.instant());
-        if (!richieste.aggiorna(statoAtteso, richiesta, origine)) {
-            throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
-        }
-        segnali.pratica(richiesta);
-        return origine.avvenutaIl();
+    private Instant salva(IdentitaAutenticata attore, RichiestaDiMisura prima, RichiestaDiMisura dopo) {
+        return transizioni.applica(prima, dopo, OrigineTransizione.comando(attore, clock.instant()))
+                .orElseThrow(() -> new IllegalStateException("Il comando non cambia lo stato della pratica"));
     }
 
     /**

@@ -21,6 +21,11 @@ record StatoInProgrammazione() implements StatoPratica {
     }
 
     @Override
+    public Set<StatoRichiesta> successori() {
+        return Set.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);
+    }
+
+    @Override
     public Set<AzioneRichiesta> azioniAmmesse() {
         return Set.of(AzioneRichiesta.CONFERMA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);
     }

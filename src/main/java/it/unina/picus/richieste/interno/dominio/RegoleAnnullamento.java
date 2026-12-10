@@ -17,6 +17,9 @@ import it.unina.picus.shared.Testo.Impaginazione;
  */
 public final class RegoleAnnullamento {
 
+    /** Motivo registrato automaticamente quando il Banco revoca l'utenza dell'erogatore assegnato (#67). */
+    public static final String MOTIVO_REVOCA_EROGATORE = "Revoca dell'utenza dell'erogatore assegnato";
+
     private static final int LUNGHEZZA_MASSIMA_MOTIVO = 500;
 
     private RegoleAnnullamento() {

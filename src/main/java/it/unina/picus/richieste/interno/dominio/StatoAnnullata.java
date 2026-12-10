@@ -13,6 +13,12 @@ record StatoAnnullata() implements StatoPratica {
         return StatoRichiesta.ANNULLATA;
     }
 
+    /** Stato terminale: nessun arco in uscita. */
+    @Override
+    public Set<StatoRichiesta> successori() {
+        return Set.of();
+    }
+
     /** Nessun comando: la ripetizione dell'annullamento è accettata ma non proposta. */
     @Override
     public Set<AzioneRichiesta> azioniAmmesse() {

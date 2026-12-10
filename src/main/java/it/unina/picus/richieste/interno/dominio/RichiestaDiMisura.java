@@ -143,6 +143,15 @@ public record RichiestaDiMisura(
         return statoPratica().annulla(this, motivo);
     }
 
+    /**
+     * Annulla la pratica dopo la revoca dell'account dell'erogatore assegnato (#67), se lo stato lo prevede.
+     *
+     * @return pratica Annullata con il motivo fisso della revoca; la stessa pratica se lo stato non si annulla per revoca
+     */
+    public RichiestaDiMisura annullaPerRevocaErogatore() {
+        return statoPratica().annullaPerRevocaErogatore(this);
+    }
+
     /** Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo. */
     RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoContatto ambito, DettagliAccordo dettagli) {
