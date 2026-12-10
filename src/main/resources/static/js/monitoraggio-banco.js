@@ -4,6 +4,7 @@ import { ElencoPaginato } from './elenco-paginato.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { linkScarica } from './monitoraggio-dom.js';
+import { PannelloLaterale } from './pannello-laterale.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { registraErrore } from './registro-errori.js';
 import {
@@ -155,7 +156,7 @@ function rigaInvio(invio, tipo, apri) {
     if (invio.schedaId) {
         const apriScheda = el('button', invio.nome, 'riga-apri');
         apriScheda.type = 'button';
-        apriScheda.addEventListener('click', () => apri(invio));
+        apriScheda.addEventListener('click', () => apri(invio, apriScheda));
         nome.append(apriScheda);
     } else nome.append(el('strong', invio.nome));
     const { sotto, dettaglio, giorno } = colonneInvio(invio, tipo);
@@ -167,6 +168,14 @@ function rigaInvio(invio, tipo, apri) {
         ? linkScarica(`${SCHEDE}/${encodeURIComponent(invio.schedaId)}/excel`, `Scarica in Excel la scheda di ${invio.nome}`)
         : el('span', null, 'mon-invio-vuoto'));
     return riga;
+}
+
+/** Quando la scheda è stata inviata o rettificata, nel colore del suo stato. */
+function chipScheda(invio) {
+    const chip = el('p', invio.rettificataIl ? `Rettificata il ${formattaGiorno(invio.rettificataIl)}`
+        : `Inviata il ${formattaGiorno(invio.inviataIl)}`, `chip chip-${statoInvio(invio).stato}`);
+    chip.dataset.pannelloStato = '';
+    return chip;
 }
 
 function bloccoScheda({ titolo, voci }) {
@@ -222,17 +231,21 @@ function periodoDellaPagina() {
  * legge nessun trimestre, e se la lettura non riesce lo dice un avviso con «Riprova».
  *
  * @param {Document} documento pagina della dashboard
- * @param {{periodo?: {anno: number, numero: number} | null}} opzioni il trimestre da aprire, per esempio quello di
- *     una notifica; senza, quello dell'indirizzo o l'ultimo concluso
+ * @param {object} [opzioni]
+ * @param {{anno: number, numero: number} | null} [opzioni.periodo] il trimestre da aprire, per esempio quello di una
+ *     notifica; senza, quello dell'indirizzo o l'ultimo concluso
+ * @param {() => PannelloLaterale} [opzioni.creaPannello] crea il pannello delle schede alla prima apertura
  */
-export function initMonitoraggioBanco(documento = document, { periodo } = {}) {
+export function initMonitoraggioBanco(documento = document, {
+    periodo, creaPannello = () => new PannelloLaterale({ etichetta: 'Scheda', chiudi: 'Chiudi la scheda' })
+} = {}) {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
     if (!radice || !sezione) return undefined;
     const nodo = selettore => radice.querySelector(selettore);
     const anno = documento.getElementById('monitoraggio-anno');
     const esito = documento.getElementById('monitoraggio-esito');
-    const pannello = documento.getElementById('monitoraggio-scheda');
+    let pannello = null;
     const segmenti = [...radice.querySelectorAll('.segmenti [data-tipo]')];
     const trimestri = [...radice.querySelectorAll('.mon-trimestri [data-trimestre]')];
     const promemoria = nodo('[data-promemoria]');
@@ -253,7 +266,8 @@ export function initMonitoraggioBanco(documento = document, { periodo } = {}) {
             const pagina = await api(`${indirizzo(trimestre)}/invii?${parametri}`);
             return {
                 ...pagina,
-                righe: pagina.elementi.map(invio => rigaInvio(invio, tipo, () => apriScheda(invio, { tipo, trimestre })))
+                righe: pagina.elementi.map(invio => rigaInvio(invio, tipo,
+                    (scelto, origine) => apriScheda(scelto, { tipo, trimestre }, origine)))
             };
         },
         cercaEtichetta: 'Cerca per nome',
@@ -408,38 +422,30 @@ export function initMonitoraggioBanco(documento = document, { periodo } = {}) {
         await invii;
     }
 
-    async function apriScheda(invio, { tipo, trimestre }) {
+    /** Il pannello laterale di una scheda: stato e download subito, le voci appena arrivano dal server. */
+    async function apriScheda(invio, { tipo, trimestre }, origine) {
         const richiesta = ++stato.scheda;
-        const corpo = pannello.querySelector('[data-pannello-corpo]');
-        const { stato: tono } = statoInvio(invio);
-        pannello.querySelector('#monitoraggio-scheda-nome').textContent = invio.nome;
-        pannello.querySelector('[data-pannello-tipo]').textContent = `${TIPI[tipo].scheda} · ${nomeTrimestre(trimestre)}`;
-        const quando = pannello.querySelector('[data-pannello-stato]');
-        quando.className = `chip chip-${tono}`;
-        quando.textContent = invio.rettificataIl ? `Rettificata il ${formattaGiorno(invio.rettificataIl)}`
-            : `Inviata il ${formattaGiorno(invio.inviataIl)}`;
-        pannello.querySelector('[data-pannello-scarica]').href = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}/excel`;
-        corpo.replaceChildren(el('p', 'Caricamento in corso…', 'picus-meta'));
-        if (!pannello.open) pannello.showModal();
+        const scheda = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}`;
+        const voci = el('div', null, 'scheda-xl');
+        voci.setAttribute('aria-live', 'polite');
+        voci.append(el('p', 'Caricamento in corso…', 'picus-meta'));
+        pannello ??= creaPannello();
+        pannello.apri({
+            titolo: invio.nome, etichetta: `${TIPI[tipo].scheda} · ${nomeTrimestre(trimestre)}`, origine,
+            corpo: [chipScheda(invio), voci],
+            piede: [linkScarica(`${scheda}/excel`, null, { testo: 'Scarica Excel', classe: 'btn btn-primary' })]
+        });
         try {
-            const scheda = await api(`${SCHEDE}/${encodeURIComponent(invio.schedaId)}`);
-            if (richiesta === stato.scheda) corpo.replaceChildren(...descriviScheda(scheda).map(bloccoScheda));
+            const letta = await api(scheda);
+            if (richiesta === stato.scheda) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
         } catch (causa) {
             if (richiesta !== stato.scheda) return;
             const problema = el('p', messaggioErrore(causa), 'picus-errore');
             problema.setAttribute('role', 'alert');
-            corpo.replaceChildren(problema);
+            voci.replaceChildren(problema);
         }
     }
 
-    // Il pannello si chiude anche toccando lo sfondo: un clic fuori dal suo riquadro arriva al dialog stesso.
-    pannello.addEventListener('click', evento => {
-        if (evento.target !== pannello) return;
-        const r = pannello.getBoundingClientRect();
-        const dentro = evento.clientX >= r.left && evento.clientX <= r.right
-            && evento.clientY >= r.top && evento.clientY <= r.bottom;
-        if (!dentro) pannello.close();
-    });
     anno.addEventListener('change', () => {
         if (!stato.trimestre) return;
         stato.trimestre = trimestreNellAnno(Number(anno.value), stato.trimestre.numero, stato.ultimo);
