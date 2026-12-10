@@ -47,6 +47,14 @@ python scripts/genera_catalogo_campania.py --cache-dir ../work/istat-cache --sql
 
 `V27__catalogo_comuni_campania.sql` è già applicata e non va rigenerata: cambiarne il contenuto modifica il checksum e Flyway rifiuta l'avvio sui database esistenti. Per questo `--sql-out` è obbligatorio e lo script si ferma se il file esiste già. Il file prodotto ripete lo schema di V27, comprese le `alter table`: per aggiornare il catalogo se ne ricava una nuova migrazione con le sole istruzioni necessarie.
 
+Il GeoJSON porta anche la topologia che serve alla mappa, così il browser non la ricalcola: in ogni comune `adiacenti`, i codici di catalogo dei comuni con un lato di confine in comune, e in `confini` la costa con il confine regionale (`esterni`, i lati di un solo comune) e i confini tra province (`province`), già uniti in poche linee. Per ricalcolarla su un GeoJSON già generato, senza scaricare le fonti:
+
+```bash
+python scripts/genera_catalogo_campania.py --solo-topologia
+```
+
+Quando cambia la forma del file, la mappa lo chiede con un nuovo `?versione=` (`URL_CONFINI_CAMPANIA` in `mappa-erogatori.js`): il browser tiene i dati cartografici per una settimana.
+
 ## Rete stradale comunale su richiesta (`dati/strade/{codiceIstat}.json`)
 
 Al momento della selezione di un comune nella mappa erogatori del Banco, l'interfaccia calcola i comuni adiacenti secondo la stessa regola del tratto di confine condiviso e carica su richiesta (con riuso della cache client) i file statici della rete stradale del comune selezionato e dei suoi comuni confinanti:
