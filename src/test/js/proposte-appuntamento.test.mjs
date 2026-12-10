@@ -1,12 +1,13 @@
 /*
  * Sezione «Appuntamento» della pagina della richiesta (#400): tagliando della proposta corrente, modulo sempre aperto
- * finché la parte può proporre, assenso che non è la conferma, conferma dell'accordo del Banco preparata dalla
- * proposta accettata, proposte sostituite, conflitti e errori sui campi. Il DOM è quello minimo condiviso dai test.
+ * finché la parte può proporre, assenso che non è la conferma, conferma dell'accordo del Banco con o senza proposta
+ * accettata, proposte sostituite, conflitti e errori sui campi. Il DOM è quello minimo condiviso dai test.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
+import { preparaAccordo } from '../../main/resources/static/js/accordo.js';
 import {
     bollinoProposta, corpoProposta, descriviProposta, etichettaProponi, passoPerLaParte, propostaCorrente, quandoRelativo,
     riportaNellAccordo, ScambioProposte, statoPerLaParte
@@ -96,17 +97,26 @@ function sezione(t, risposte, { accordo = null } = {}) {
     return { scambio, nodi, campi, chiamate, pulsanti, pulsante, sezioneNodo };
 }
 
-/** Modulo «Conferma l’accordo» del Banco: campi riportati dalla proposta, referente o link, invio e nota. */
+/**
+ * Modulo «Conferma l’accordo» del Banco: data e luogo scritti dal Banco o riportati dalla proposta accettata, con il
+ * suo istante esatto; referente o link, invio e nota.
+ */
 function moduloAccordo() {
-    const { form, campi } = modulo(['modalita', 'dataOra', 'luogo']);
+    const { form, campi } = modulo(['modalita', 'istante', 'dataOra', 'luogo']);
+    const quando = Object.assign(new NodoFinto('fieldset', { id: 'accordo-quando' }), { hidden: true });
+    const campoLuogo = new NodoFinto('label', { id: 'accordo-campo-luogo' });
+    quando.append(campoLuogo);
     const referente = Object.assign(new NodoFinto('fieldset', { id: 'accordo-referente' }), { hidden: true, disabled: true });
     const link = Object.assign(new NodoFinto('fieldset', { id: 'accordo-link' }), { hidden: true, disabled: true });
     const invio = Object.assign(new NodoFinto('button', { id: 'conferma-accordo' }), { type: 'submit' });
     invio.setAttribute('aria-disabled', 'true');
     const nota = new NodoFinto('p', { id: 'accordo-nota' });
-    form.append(referente, link, invio, nota);
-    return { form, campi, referente, link, invio, nota };
+    form.append(quando, referente, link, invio, nota);
+    return { form, campi, quando, campoLuogo, referente, link, invio, nota };
 }
+
+/** I dati che il modulo invierebbe, come Object.fromEntries(new FormData(form)) nella pagina. */
+const datiAccordo = campi => Object.fromEntries(Object.entries(campi).map(([nome, { nodo }]) => [nome, nodo.value ?? '']));
 
 test('la proposta corrente è la più recente non sostituita; l’etichetta dice che cosa si propone', () => {
     assert.equal(propostaCorrente(trattativa('BANCO')), null);
@@ -359,14 +369,15 @@ test('una rilettura non riuscita lascia in vista l’ultimo scambio letto', asyn
     assert.match(nodi['proposta-corrente'].textContent, /via Roma/);
 });
 
-test('la proposta accettata si riporta nell’accordo: data in ora di Roma, modalità e luogo, nient’altro', t => {
+test('la proposta accettata si riporta nell’accordo: istante esatto, modalità e luogo, nient’altro', t => {
     installaDocumento(t);
-    const { form, campi } = modulo(['modalita', 'dataOra', 'luogo', 'nomeReferente', 'link']);
+    const { form, campi } = modulo(['modalita', 'istante', 'dataOra', 'luogo', 'nomeReferente', 'link']);
     campi.nomeReferente.nodo.value = 'Anna';
 
     assert.equal(riportaNellAccordo(proposta(2, 'EROGATORE', 'ACCETTATA'), form), true);
 
     assert.equal(campi.modalita.nodo.value, 'IN_PRESENZA');
+    assert.equal(campi.istante.nodo.value, '2030-03-14T09:30:00Z');
     assert.equal(campi.dataOra.nodo.value, '2030-03-14T10:30');
     assert.equal(campi.luogo.nodo.value, 'Sede di via Roma 1');
     assert.equal(campi.nomeReferente.nodo.value, 'Anna', 'il referente resta quello scritto dal Banco');
@@ -374,33 +385,77 @@ test('la proposta accettata si riporta nell’accordo: data in ora di Roma, moda
     assert.equal(riportaNellAccordo(proposta(2, 'EROGATORE', 'ACCETTATA'), null), false);
 });
 
-test('la conferma dell’accordo si attiva solo con l’assenso e chiede il referente o il link', async t => {
+test('il Banco conferma l’accordo anche senza assenso, scrivendo data e luogo concordati (#479)', async t => {
     const attesa = moduloAccordo();
-    const inAttesa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO')], ['PROPONI'])], { accordo: attesa.form });
+    const inAttesa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO')], ['PROPONI']),
+        trattativa('BANCO', [proposta(1, 'BANCO')], ['PROPONI'])], { accordo: attesa.form });
     await inAttesa.scambio.rileggi();
     assert.equal(attesa.form.hidden, false);
-    assert.equal(attesa.invio.getAttribute('aria-disabled'), 'true');
+    assert.equal(attesa.invio.hasAttribute('aria-disabled'), false, 'la conferma non aspetta l’assenso');
+    assert.equal(attesa.quando.hidden, false, 'data e luogo si scrivono nel modulo');
+    assert.equal(attesa.campoLuogo.hidden, false);
     assert.equal(attesa.nota.hidden, false);
-    assert.equal(attesa.nota.textContent, 'Si conferma dopo l’assenso dell’erogatore.');
-    assert.equal(attesa.referente.hidden, true);
-    assert.equal(attesa.referente.disabled, true);
+    assert.equal(attesa.nota.textContent, 'Se avete concordato i dettagli fuori dall’app, scrivili qui e conferma l’accordo.');
+    assert.deepEqual([attesa.referente.hidden, attesa.referente.disabled], [false, false]);
+    assert.deepEqual([attesa.link.hidden, attesa.link.disabled], [true, true]);
+    assert.deepEqual(datiAccordo(attesa.campi), { modalita: 'IN_PRESENZA', istante: '', dataOra: '', luogo: '' },
+        'la proposta ancora in attesa non riempie il modulo');
+    assert.equal(attesa.campi.dataOra.nodo.min, '2030-03-02T11:00');
+
+    attesa.campi.dataOra.nodo.value = '2030-04-01T10:00';
+    attesa.campi.luogo.nodo.value = 'Sede concordata';
+    await inAttesa.scambio.rileggi();
+    assert.equal(attesa.campi.dataOra.nodo.value, '2030-04-01T10:00', 'una rilettura non cancella quello che si scrive');
+    assert.equal(attesa.campi.luogo.nodo.value, 'Sede concordata');
 
     const daAssentire = moduloAccordo();
     const ricevuta = sezione(t, [trattativa('BANCO', [proposta(2, 'EROGATORE')], ['PROPONI', 'ASSENTI'])],
         { accordo: daAssentire.form });
     await ricevuta.scambio.rileggi();
-    assert.equal(daAssentire.nota.textContent, 'Dai l’assenso alla proposta dell’erogatore, poi conferma l’accordo.');
+    assert.equal(daAssentire.invio.hasAttribute('aria-disabled'), false);
+    assert.equal(daAssentire.nota.textContent,
+        'Dai l’assenso alla proposta dell’erogatore, oppure scrivi qui i dettagli concordati fuori dall’app.');
 
+    const senzaProposte = moduloAccordo();
+    const distanza = sezione(t, [trattativa('BANCO', [], ['PROPONI'], { modalita: 'A_DISTANZA' })],
+        { accordo: senzaProposte.form });
+    await distanza.scambio.rileggi();
+    assert.equal(senzaProposte.invio.hasAttribute('aria-disabled'), false);
+    assert.equal(senzaProposte.quando.hidden, false);
+    assert.equal(senzaProposte.campoLuogo.hidden, true, 'a distanza il luogo non serve');
+    assert.deepEqual([senzaProposte.link.hidden, senzaProposte.referente.hidden], [false, true]);
+    assert.equal(senzaProposte.campi.modalita.nodo.value, 'A_DISTANZA', 'la modalità è quella dell’assegnazione');
+
+    const chiuso = moduloAccordo();
+    const chiusa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO', 'ACCETTATA')], [], { aperta: false })],
+        { accordo: chiuso.form });
+    await chiusa.scambio.rileggi();
+    assert.equal(chiuso.form.hidden, true);
+    assert.equal(chiuso.invio.getAttribute('aria-disabled'), 'true');
+});
+
+test('con l’assenso la conferma usa la proposta accettata e il suo istante esatto (#480)', async t => {
+    // Le 2:30:45 della seconda occorrenza del 31 ottobre 2027, già in ora solare: la data di Roma da sola è ambigua.
+    const accettata = proposta(2, 'EROGATORE', 'ACCETTATA', { dataOra: '2027-10-31T01:30:45Z' });
     const pronto = moduloAccordo();
-    const accettata = sezione(t, [trattativa('BANCO', [proposta(2, 'EROGATORE', 'ACCETTATA')], ['PROPONI'])],
+    const nuova = [proposta(3, 'BANCO'), { ...accettata, stato: 'SUPERATA' }];
+    const scambio = sezione(t, [trattativa('BANCO', [accettata], ['PROPONI']), trattativa('BANCO', nuova, ['PROPONI'])],
         { accordo: pronto.form });
-    await accettata.scambio.rileggi();
+    await scambio.scambio.rileggi();
     assert.equal(pronto.invio.hasAttribute('aria-disabled'), false);
     assert.equal(pronto.nota.hidden, true);
+    assert.equal(pronto.quando.hidden, true, 'data e luogo sono quelli accettati');
     assert.deepEqual([pronto.referente.hidden, pronto.referente.disabled], [false, false]);
-    assert.deepEqual([pronto.link.hidden, pronto.link.disabled], [true, true]);
-    assert.equal(pronto.campi.dataOra.nodo.value, '2030-03-14T10:30');
-    assert.equal(pronto.campi.luogo.nodo.value, 'Sede di via Roma 1');
+    assert.deepEqual(datiAccordo(pronto.campi), {
+        modalita: 'IN_PRESENZA', istante: '2027-10-31T01:30:45Z', dataOra: '2027-10-31T02:30', luogo: 'Sede di via Roma 1'
+    });
+    const corpo = preparaAccordo({ ...datiAccordo(pronto.campi), nomeReferente: 'Anna', cognomeReferente: 'Rossi',
+        telefonoReferente: '081 0000000' });
+    assert.equal(corpo.dataOra, '2027-10-31T01:30:45Z', 'parte l’istante accettato, con secondi e fuso');
+
+    await scambio.scambio.rileggi();
+    assert.equal(pronto.quando.hidden, false, 'una nuova proposta toglie i dati di quella accettata');
+    assert.deepEqual(datiAccordo(pronto.campi), { modalita: 'IN_PRESENZA', istante: '', dataOra: '', luogo: '' });
 
     const remoto = moduloAccordo();
     const distanza = sezione(t, [trattativa('BANCO',
@@ -410,10 +465,4 @@ test('la conferma dell’accordo si attiva solo con l’assenso e chiede il refe
     assert.deepEqual([remoto.link.hidden, remoto.referente.hidden], [false, true]);
     assert.equal(remoto.campi.modalita.nodo.value, 'A_DISTANZA');
     assert.equal(remoto.campi.luogo.nodo.value, '');
-
-    const chiuso = moduloAccordo();
-    const chiusa = sezione(t, [trattativa('BANCO', [proposta(1, 'BANCO', 'ACCETTATA')], [], { aperta: false })],
-        { accordo: chiuso.form });
-    await chiusa.scambio.rileggi();
-    assert.equal(chiuso.form.hidden, true);
 });

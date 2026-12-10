@@ -19,6 +19,8 @@ final class ValidazioneAccordo {
     private static final Pattern TELEFONO = Pattern.compile("\\+?[0-9(). /-]+");
     private static final Instant PRIMA_DATA = Instant.parse("0001-01-01T00:00:00Z");
     private static final Instant LIMITE_DATA = Instant.parse("+10000-01-01T00:00:00Z");
+    /** Una porta esplicita oltre questa non si apre: URI la accetta comunque, purché sia un numero. */
+    private static final int PORTA_MASSIMA = 65_535;
 
     private ValidazioneAccordo() {}
 
@@ -59,7 +61,7 @@ final class ValidazioneAccordo {
     private static AccordoADistanza validaDistanza(AccordoADistanza accordo, Instant ora, Map<String, String> errori) {
         Instant dataOra = validaData(accordo.dataOra(), ora, errori);
         URI link = accordo.link();
-        if (link == null || link.getHost() == null || link.getUserInfo() != null
+        if (link == null || link.getHost() == null || link.getUserInfo() != null || link.getPort() > PORTA_MASSIMA
                 || (!"https".equalsIgnoreCase(link.getScheme()) && !"http".equalsIgnoreCase(link.getScheme()))
                 || link.toString().length() > 2048) {
             errori.put("link", "Indica un link HTTP o HTTPS completo, fino a 2048 caratteri");

@@ -1,6 +1,27 @@
--- Dati sintetici per il progetto Compose picus-demo-coordinamento.
+-- Dati sintetici per il progetto Compose picus-demo-coordinamento. Eseguire con psql e ON_ERROR_STOP.
+-- Si applicano una sola volta per volume: i riavvii conservano le modifiche fatte durante le prove.
 begin;
+select pg_advisory_xact_lock(250, 230000);
 
+-- Le versioni senza marcatore applicavano la fixture a ogni avvio: lasciavano sempre un'offerta di OPT B e le
+-- misure dell'operatore demo, righe che PICUS disattiva ma non cancella. Su un volume nuovo non esistono, perché
+-- gli account demo nascono senza e la simulazione Campania non tocca questi due account. Il riconoscimento non
+-- guarda il codice della misura, che il Banco può cambiare: un volume con quelle righe e senza marcatore è già
+-- inizializzato, si registra il passaggio e si conservano codici e valori scelti durante le prove.
+with stato as (
+    select not exists (select 1 from picus_demo.fixture where nome = 'coordinamento-v1') as senza_marcatore,
+           exists (select 1 from catalogo_offerte_opt o
+                   join utenze_account a on a.id = o.opt_id and a.email = 'opt-b@picus.test' and a.ruolo = 'OPT')
+           or exists (select 1 from utenze_operatori_misure om
+                      join utenze_account a on a.id = om.account_id
+                                           and a.email = 'operatore@picus.test' and a.ruolo = 'OPERATORE')
+               as gia_inizializzato
+)
+select senza_marcatore and not gia_inizializzato as carica_coordinamento,
+       senza_marcatore and gia_inizializzato as registra_volume_esistente
+from stato \gset
+
+\if :carica_coordinamento
 do $$
 begin
     if (select count(*) from utenze_account where stato = 'ATTIVO' and
@@ -34,4 +55,11 @@ where account_id in (select id from utenze_account where email = 'operatore@picu
 
 update catalogo_misure set erogabile_a_distanza = true where codice = 'M04';
 
+insert into picus_demo.fixture (nome) values ('coordinamento-v1');
+\elif :registra_volume_esistente
+\echo Volume gia inizializzato da una versione precedente: dati della demo di coordinamento conservati.
+insert into picus_demo.fixture (nome) values ('coordinamento-v1');
+\else
+\echo Dati della demo di coordinamento gia caricati in questo volume.
+\endif
 commit;

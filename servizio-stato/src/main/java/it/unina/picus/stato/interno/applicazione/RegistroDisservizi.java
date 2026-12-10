@@ -1,5 +1,6 @@
 package it.unina.picus.stato.interno.applicazione;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -39,11 +40,21 @@ class RegistroDisservizi {
     private volatile List<Incidente> pubblicati;
 
     RegistroDisservizi(ProprietaStato proprieta, JsonMapper json) {
-        var giornaliero = proprieta.archivio();
-        file = new FileStorico(giornaliero.resolveSibling(giornaliero.getFileName() + ".incidenti.json"), json);
+        file = new FileStorico(archivio(proprieta.archivio()), json);
         this.attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
         eventi = leggi();
         pubblicati = visibili(Instant.now());
+    }
+
+    /**
+     * File dei disservizi automatici, accanto allo storico giornaliero: {@link PercorsiArchivi} controlla che non
+     * coincida con gli archivi del team.
+     *
+     * @param giornaliero storico giornaliero della disponibilità
+     * @return il file degli episodi rilevati dalle sonde
+     */
+    static Path archivio(Path giornaliero) {
+        return giornaliero.resolveSibling(giornaliero.getFileName() + ".incidenti.json");
     }
 
     private List<Incidente> leggi() {

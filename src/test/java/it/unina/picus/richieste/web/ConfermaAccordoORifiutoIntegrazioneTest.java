@@ -276,6 +276,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 Arguments.of("con link non HTTP", con(aDistanza(), "link", "ftp://file.example/stanza"), "link"),
                 Arguments.of("con link relativo", con(aDistanza(), "link", "/stanza-di-prova"), "link"),
                 Arguments.of("con credenziali nel link", con(aDistanza(), "link", "https://utente:segreto@video.example/s"), "link"),
+                Arguments.of("con una porta fuori intervallo (#120)", con(aDistanza(), "link", "https://video.example:99999/s"), "link"),
                 Arguments.of("senza data e ora", senza(aDistanza(), "dataOra"), "dataOra"),
                 Arguments.of("con un luogo, non previsto a distanza", con(aDistanza(), "luogo", LUOGO), "luogo"),
                 Arguments.of("in presenza su un'assegnazione a distanza", inPresenza(), "modalita"));

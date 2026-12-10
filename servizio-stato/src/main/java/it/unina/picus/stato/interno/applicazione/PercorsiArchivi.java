@@ -5,8 +5,10 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * I file in cui il servizio scrive. Devono essere tutti diversi, compresi i file temporanei, altrimenti due archivi
- * si sovrascriverebbero: in quel caso il servizio non parte e segnala la configurazione errata.
+ * I file in cui il servizio scrive. Devono essere tutti diversi, compresi i file temporanei e quello dei disservizi
+ * automatici accanto allo storico, altrimenti due archivi si sovrascriverebbero (#495): in quel caso il servizio non
+ * parte e segnala la configurazione errata. Il confronto avviene sui percorsi assoluti, così {@code ./a.json} e
+ * {@code a.json} sono lo stesso file.
  *
  * @param storico      storico giornaliero della disponibilità
  * @param incidenti    incidenti pubblicati dal team
@@ -17,15 +19,18 @@ record PercorsiArchivi(Path storico, Path incidenti, Path manutenzioni) {
     private static final String NOME_MANUTENZIONI = "manutenzioni.json";
 
     PercorsiArchivi {
-        var tutti = List.of(storico, incidenti, manutenzioni);
+        var tutti = List.of(storico, incidenti, manutenzioni, RegistroDisservizi.archivio(storico));
         var visti = new HashSet<Path>();
         for (Path archivio : tutti) {
-            visti.add(archivio);
-            visti.add(ArchivioElencoSuFile.temporaneo(archivio));
+            Path assoluto = archivio.toAbsolutePath().normalize();
+            visti.add(assoluto);
+            visti.add(ArchivioElencoSuFile.temporaneo(assoluto));
         }
         if (visti.size() != tutti.size() * 2) {
             throw new IllegalArgumentException("stato.archivio, stato.gestione.archivio-incidenti e "
-                    + "stato.gestione.archivio-manutenzioni devono indicare file diversi");
+                    + "stato.gestione.archivio-manutenzioni devono indicare file diversi, anche da "
+                    + RegistroDisservizi.archivio(storico).getFileName() + ", dove il servizio registra i disservizi "
+                    + "rilevati dalle sonde");
         }
     }
 

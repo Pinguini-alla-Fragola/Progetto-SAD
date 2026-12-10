@@ -180,8 +180,8 @@
                     <header class="vista-testata"><h2>Nuova misura</h2><div class="picus-actions"></div></header>
                     <form id="nuova-misura" class="picus-form" novalidate><fieldset class="campi-form modulo modulo-singolo">
                         <div class="modulo-riquadro"><div class="modulo-campi modulo-campi-uno">
-                            <label class="campo">Titolo<input class="form-control" name="titolo" type="text" maxlength="255" data-character-count required></label>
-                            <label class="campo">Descrizione<textarea class="form-control" name="descrizione" rows="4" maxlength="255"></textarea></label>
+                            <label class="campo">Titolo<input class="form-control" name="titolo" type="text" maxlength="255" data-character-count data-caratteri-unicode required></label>
+                            <label class="campo">Descrizione<textarea class="form-control" name="descrizione" rows="4" maxlength="255" data-caratteri-unicode></textarea></label>
                             <label class="picus-check interruttore"><input name="remoto" type="checkbox"><span>Si può erogare anche a distanza</span></label>
                         </div></div>
                         <div class="form-submit"><button class="btn btn-primary" type="submit">Salva misura</button><p class="picus-esito" id="nuova-misura-esito" role="status"></p></div>
@@ -226,8 +226,8 @@
                     <form id="comunicazione" class="picus-form" method="post" novalidate>
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
-                                <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count></label>
-                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" required></textarea></label>
+                                <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count data-caratteri-unicode></label>
+                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea></label>
                                 <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
                             </div></fieldset>
                             <!--/* Ricerca, comune, tipo, selezione e pagine li aggiunge lo script. */-->

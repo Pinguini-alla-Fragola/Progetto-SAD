@@ -12,6 +12,16 @@ test('il codice segue il più alto della serie e ignora gli altri formati', () =
     assert.equal(prossimoCodice([misura('M99')]), 'M100');
 });
 
+test('il codice resta entro i 10 caratteri ammessi anche dopo M999999999 (#488)', () => {
+    assert.equal(prossimoCodice([misura('M999999998')]), 'M999999999');
+    assert.equal(prossimoCodice([misura('M01'), misura('M999999999')]), 'M02', 'il primo della serie ancora libero');
+    assert.equal(prossimoCodice([misura('m01'), misura('M02'), misura('M999999999')]), 'M03', 'senza badare alle maiuscole');
+    assert.equal(prossimoCodice([misura('M999999999')]), 'M01');
+    for (const codice of [prossimoCodice([misura('M999999999')]), prossimoCodice([misura('M999999998')])]) {
+        assert.ok(codice.length <= 10, codice);
+    }
+});
+
 test('se il codice è appena stato usato, rilegge il catalogo e prova il successivo', async () => {
     const catalogo = [misura('M12')];
     const inviati = [];

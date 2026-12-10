@@ -185,19 +185,25 @@ function vocePrecedente(proposta, parte) {
 }
 
 /**
- * Riporta data, modalità e luogo di una proposta accettata nel modulo di conferma dell'accordo del Banco, che resta
- * l'unico comando che fissa l'appuntamento: il Banco aggiunge solo il referente o il link.
+ * Riporta modalità, data e luogo di una proposta accettata nel modulo di conferma dell'accordo del Banco, che resta
+ * l'unico comando che fissa l'appuntamento: il Banco aggiunge solo il referente o il link. L'istante della proposta
+ * parte com'è, con i secondi e il fuso: la data e l'ora di Roma da sole non distinguono le due occorrenze dell'ora che
+ * si ripete quando torna l'ora solare.
  */
 export function riportaNellAccordo(proposta, form) {
     if (!form) return false;
-    const imposta = (nome, valore) => {
+    impostaCampi(form, {
+        modalita: proposta.modalita, istante: proposta.dataOra, dataOra: daIsoAOraDiRoma(proposta.dataOra),
+        luogo: proposta.luogo
+    });
+    return true;
+}
+
+function impostaCampi(form, valori) {
+    for (const [nome, valore] of Object.entries(valori)) {
         const campo = form.elements.namedItem(nome);
         if (campo) campo.value = valore ?? '';
-    };
-    imposta('modalita', proposta.modalita);
-    imposta('dataOra', daIsoAOraDiRoma(proposta.dataOra));
-    imposta('luogo', proposta.luogo);
-    return true;
+    }
 }
 
 function pulsante(testo, classe, azione, nomeIcona) {
@@ -210,8 +216,8 @@ function pulsante(testo, classe, azione, nomeIcona) {
 
 /**
  * Sezione «Appuntamento» della pagina di una richiesta. Mostra la proposta corrente nel tagliando, il modulo per
- * proporre e le azioni che il server consente alla parte; per il Banco prepara la conferma dell'accordo quando la
- * proposta ha l'assenso. Dopo un conflitto rilegge lo scambio, perché l'altra parte ha appena risposto.
+ * proporre e le azioni che il server consente alla parte; per il Banco prepara la conferma dell'accordo, con i dati
+ * della proposta accettata o con quelli che scrive. Dopo un conflitto rilegge lo scambio, perché l'altra parte ha appena risposto.
  */
 export class ScambioProposte {
 
@@ -229,6 +235,7 @@ export class ScambioProposte {
         };
         this.trattativa = null;
         this.compilataPer = undefined;
+        this.accordoPer = undefined;
         this.occupato = false;
         this.nodi.form.addEventListener('submit', evento => {
             evento.preventDefault();
@@ -315,36 +322,51 @@ export class ScambioProposte {
         pulisciErroriForm(form);
     }
 
-    /** Conferma dell'accordo del Banco: attiva solo con una proposta accettata, che ne dà data, modalità e luogo. */
+    /**
+     * Conferma dell'accordo del Banco, possibile finché la richiesta è In programmazione, con o senza una proposta
+     * accettata. Con l'assenso modalità, data e luogo sono quelli della proposta; senza, il Banco scrive data e luogo
+     * concordati fuori dall'app, nella modalità dell'assegnazione. Come nel modulo delle proposte, quello che si sta
+     * scrivendo resta a ogni rilettura e si azzera solo quando cambia la proposta accettata o la modalità.
+     */
     mostraAccordo() {
         const form = this.nodi.accordo;
         if (!form) return;
-        const corrente = propostaCorrente(this.trattativa);
-        const pronta = this.trattativa.aperta && corrente?.stato === 'ACCETTATA';
-        form.hidden = !this.trattativa.aperta;
+        const { aperta, modalita } = this.trattativa;
+        const invia = form.querySelector('[type="submit"]');
+        form.hidden = !aperta;
+        if (!aperta) {
+            invia?.setAttribute('aria-disabled', 'true');
+            return;
+        }
         const byId = id => form.querySelector('#' + id);
-        const remoto = corrente?.modalita === 'A_DISTANZA';
-        for (const [id, visibile] of [['accordo-referente', pronta && !remoto], ['accordo-link', pronta && remoto]]) {
+        const corrente = propostaCorrente(this.trattativa);
+        const accettata = corrente?.stato === 'ACCETTATA' ? corrente : null;
+        const remoto = (accettata?.modalita ?? modalita) === 'A_DISTANZA';
+        for (const [id, visibile] of [['accordo-referente', !remoto], ['accordo-link', remoto]]) {
             const gruppo = byId(id);
             if (!gruppo) continue;
             gruppo.hidden = !visibile;
             gruppo.disabled = !visibile;
         }
-        const invia = form.querySelector('[type="submit"]');
+        const quando = byId('accordo-quando');
+        if (quando) quando.hidden = Boolean(accettata);
+        const campoLuogo = byId('accordo-campo-luogo');
+        if (campoLuogo) campoLuogo.hidden = remoto;
+        const data = form.elements.namedItem('dataOra');
+        if (data) data.min = daIsoAOraDiRoma(this.adesso().toISOString());
+        invia?.removeAttribute('aria-disabled');
         const nota = byId('accordo-nota');
-        if (pronta) {
-            riportaNellAccordo(corrente, form);
-            invia?.removeAttribute('aria-disabled');
-            if (nota) nota.hidden = true;
-            return;
-        }
-        invia?.setAttribute('aria-disabled', 'true');
         if (nota) {
-            nota.hidden = false;
-            nota.textContent = corrente && corrente.autore !== 'BANCO'
-                ? 'Dai l’assenso alla proposta dell’erogatore, poi conferma l’accordo.'
-                : 'Si conferma dopo l’assenso dell’erogatore.';
+            nota.hidden = Boolean(accettata);
+            nota.textContent = corrente && !accettata && corrente.autore !== 'BANCO'
+                ? 'Dai l’assenso alla proposta dell’erogatore, oppure scrivi qui i dettagli concordati fuori dall’app.'
+                : 'Se avete concordato i dettagli fuori dall’app, scrivili qui e conferma l’accordo.';
         }
+        const chiave = accettata ? 'proposta ' + accettata.numero : 'modalità ' + modalita;
+        if (chiave === this.accordoPer) return;
+        this.accordoPer = chiave;
+        if (accettata) riportaNellAccordo(accettata, form);
+        else impostaCampi(form, { modalita, istante: '', dataOra: '', luogo: '' });
     }
 
     mostraPrecedenti() {

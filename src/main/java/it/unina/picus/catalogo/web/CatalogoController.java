@@ -124,6 +124,9 @@ public class CatalogoController {
      * Per la sola disattivazione usare
      * {@code POST /api/catalogo/misure/{id}/disattivazione}.</p>
      *
+     * <p>Con il facoltativo {@code attivaLetta}, lo stato letto prima della modifica, il server risponde
+     * {@code 409 Conflict} se un'altra sessione ha cambiato lo stato e la modifica lo riporterebbe indietro.</p>
+     *
      * @param attore identità verificata del Banco di coordinamento
      * @param id identificativo stabile della misura da aggiornare
      * @param corpo proprietà JSON aggiornate della misura
@@ -132,7 +135,7 @@ public class CatalogoController {
     @PutMapping(value = "/misure/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Misura aggiornaMisura(
             IdentitaAutenticata attore, @PathVariable long id, @RequestBody MisuraJson.Aggiornamento corpo) {
-        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva());
+        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva(), corpo.attivaLetta());
     }
 
     /**

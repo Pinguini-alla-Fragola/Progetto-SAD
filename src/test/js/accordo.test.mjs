@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preparaAccordo, motivoBloccoRifiuto } from '../../main/resources/static/js/accordo.js';
+import { preparaAccordo, motivoBloccoRifiuto, riassuntoAccordo } from '../../main/resources/static/js/accordo.js';
 
 test('invia data e ora come sono scritte, in ora di Roma, e solo i campi della modalità scelta', () => {
     const dati = { modalita: 'IN_PRESENZA', dataOra: '2026-12-03T10:30', luogo: ' Sede ',
@@ -32,6 +32,37 @@ test('controlla data e ora sul calendario di Roma, qualunque sia il fuso del dis
         if (precedente === undefined) delete process.env.TZ;
         else process.env.TZ = precedente;
     }
+});
+
+test('con una proposta accettata parte il suo istante esatto, non la data e l’ora di Roma (#480)', () => {
+    const precedente = process.env.TZ;
+    try {
+        for (const fuso of ['Europe/Rome', 'UTC', 'America/New_York']) {
+            process.env.TZ = fuso;
+            const corpo = preparaAccordo({ modalita: 'IN_PRESENZA', istante: '2027-10-31T01:30:45Z',
+                dataOra: '2027-10-31T02:30', luogo: 'Sede', nomeReferente: 'Anna', cognomeReferente: 'Rossi',
+                telefonoReferente: '081 0000000' });
+            assert.equal(corpo.dataOra, '2027-10-31T01:30:45Z', fuso);
+            assert.equal(riassuntoAccordo(corpo), 'Domenica 31 ott, 02:30 in Sede.', fuso);
+        }
+    } finally {
+        if (precedente === undefined) delete process.env.TZ;
+        else process.env.TZ = precedente;
+    }
+    assert.throws(() => preparaAccordo({ modalita: 'A_DISTANZA', istante: '2027-10-31T02:30', dataOra: '' }),
+        e => !!e.campi.dataOra, 'l’istante senza fuso non è quello di una proposta');
+});
+
+test('senza proposta accettata il luogo in presenza si controlla prima del dialog di conferma (#479)', () => {
+    assert.throws(() => preparaAccordo({ modalita: 'IN_PRESENZA', istante: '', dataOra: '2030-04-01T10:00', luogo: '  ' }),
+        e => !!e.campi.luogo && !e.campi.dataOra);
+    assert.throws(() => preparaAccordo({ modalita: 'IN_PRESENZA', dataOra: '', luogo: '' }),
+        e => !!e.campi.luogo && !!e.campi.dataOra, 'gli errori si mostrano insieme');
+    const corpo = preparaAccordo({ modalita: 'IN_PRESENZA', istante: '', dataOra: '2030-04-01T10:00', luogo: ' Sede ' });
+    assert.equal(corpo.dataOra, '2030-04-01T10:00');
+    assert.equal(riassuntoAccordo(corpo), 'Lunedì 1 apr, 10:00 in Sede.');
+    assert.equal(preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2030-04-01T10:00', link: 'https://example.test' }).link,
+        'https://example.test');
 });
 
 test('il rifiuto richiede l’ultimo diniego di ogni opzione e nessun contatto in attesa', () => {

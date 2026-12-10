@@ -19,6 +19,7 @@ final class MisuraJson {
     static final String DESCRIZIONE = "Indica una descrizione in formato testuale";
     static final String EROGABILE_A_DISTANZA = "Indica vero o falso per l'erogazione a distanza";
     static final String ATTIVA = "Indica se la misura è attiva";
+    static final String ATTIVA_LETTA = "Indica vero o falso per lo stato della misura letto prima della modifica";
 
     private MisuraJson() {
     }
@@ -44,20 +45,25 @@ final class MisuraJson {
     }
 
     /**
-     * Sostituzione dei dati e dello stato di una misura: i due booleani vanno sempre indicati.
+     * Sostituzione dei dati e dello stato di una misura: i due booleani vanno sempre indicati. Lo stato letto è
+     * facoltativo: se c'è, una modifica che riporterebbe indietro un'attivazione o una disattivazione fatta nel
+     * frattempo da un'altra sessione è un conflitto.
      *
      * @param codice codice univoco
      * @param nome nome della misura
      * @param descrizione descrizione
      * @param erogabileADistanza erogazione a distanza ammessa
      * @param attiva stato di attivazione richiesto
+     * @param attivaLetta stato di attivazione letto prima della modifica, {@code null} se assente
      */
     @JsonRigoroso(campo = "misura", messaggio = CAMPI_AMMESSI)
     record Aggiornamento(@FormatoJson(CODICE) String codice,
                          @FormatoJson(NOME) String nome,
                          @FormatoJson(DESCRIZIONE) String descrizione,
                          @FormatoJson(EROGABILE_A_DISTANZA) Boolean erogabileADistanza,
-                         @FormatoJson(ATTIVA) Boolean attiva) {
+                         @FormatoJson(ATTIVA) Boolean attiva,
+                         @FormatoJson(ATTIVA_LETTA)
+                         @JsonDeserialize(using = LettoreBooleanoFacoltativo.class) Boolean attivaLetta) {
 
         /**
          * Dati descrittivi della misura.
