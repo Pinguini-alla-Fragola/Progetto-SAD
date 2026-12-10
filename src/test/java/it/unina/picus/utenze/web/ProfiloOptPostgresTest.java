@@ -16,8 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -233,11 +231,11 @@ class ProfiloOptPostgresTest {
         mvc.perform(get("/api/utenze/rubrica").param("ruolo", "OPT").session(banco).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + opt + "')].referente").value("Maria Esposito"));
-        String elenco = mvc.perform(get("/banco/dashboard/account").param("testo", "esposito").session(banco))
+        String elenco = mvc.perform(get("/api/utenze/account").param("testo", "esposito").session(banco))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(elenco).contains("data-id=\"" + opt + "\"", "data-referente=\"Maria Esposito\"",
-                "data-referente-telefono=\"081 555 0123\"")
-                .doesNotContain("data-orari", "data-referente-email");
+        assertThat(voce(elenco, opt)).containsEntry("referente", "Maria Esposito")
+                .containsEntry("referenteTelefono", "081 555 0123")
+                .doesNotContainKeys("orari", "referenteEmail");
         assertThat(recapiti.recapitoAttivo(opt)).hasValueSatisfying(r -> assertThat(r.email()).isEqualTo(emailOpt));
     }
 
@@ -260,16 +258,19 @@ class ProfiloOptPostgresTest {
                 """, UUID.randomUUID(), daAttivare, UUID.randomUUID().toString(),
                 Timestamp.from(inviato.plus(Duration.ofHours(72))), Timestamp.from(inviato));
 
-        String elenco = mvc.perform(get("/banco/dashboard/account").session(account.accedi(emailBanco)))
+        String elenco = mvc.perform(get("/api/utenze/account").session(account.accedi(emailBanco)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
-        assertThat(riga(elenco, opt)).contains("data-referente=\"Maria Esposito\"",
-                "data-referente-telefono=\"081 555 0123\"",
-                "data-creato-il=\"2026-11-02T09:30:00Z\"",
-                "data-creato-da=\"Account BANCO\"").doesNotContain("data-invito-");
-        assertThat(riga(elenco, daAttivare)).contains("data-stato=\"IN_ATTESA_DI_ATTIVAZIONE\"",
-                "data-creato-da=\"Account BANCO\"", "data-invito-inviato-il=\"2026-12-05T08:12:00Z\"",
-                "data-invito-scadenza=\"2026-12-08T08:12:00Z\"").doesNotContain("data-referente");
+        assertThat(voce(elenco, opt)).containsEntry("referente", "Maria Esposito")
+                .containsEntry("referenteTelefono", "081 555 0123")
+                .containsEntry("creatoIl", "2026-11-02T09:30:00Z")
+                .containsEntry("creatoDa", "Account BANCO")
+                .containsEntry("invitoInviatoIl", null).containsEntry("invitoScadenza", null);
+        assertThat(voce(elenco, daAttivare)).containsEntry("stato", "IN_ATTESA_DI_ATTIVAZIONE")
+                .containsEntry("creatoDa", "Account BANCO")
+                .containsEntry("invitoInviatoIl", "2026-12-05T08:12:00Z")
+                .containsEntry("invitoScadenza", "2026-12-08T08:12:00Z")
+                .containsEntry("referente", null);
     }
 
     @Test
@@ -325,11 +326,11 @@ class ProfiloOptPostgresTest {
         return email;
     }
 
-    /** La riga nascosta da cui il pannello del Banco legge i dati dell'account. */
-    private static String riga(String elenco, UUID id) {
-        Matcher riga = Pattern.compile("<div[^>]*\\bdata-id=\"" + id + "\"[^>]*>").matcher(elenco);
-        assertThat(riga.find()).as("riga dell'account %s", id).isTrue();
-        return riga.group();
+    /** La voce dell'account nell'elenco Account del Banco, da cui il pannello legge i dati; una sola. */
+    private static Map<String, Object> voce(String elenco, UUID id) {
+        List<Map<String, Object>> voci = JsonPath.read(elenco, "$.elementi[?(@.id == '" + id + "')]");
+        assertThat(voci).as("voce dell'account %s", id).hasSize(1);
+        return voci.getFirst();
     }
 
     private String[] referenteNelDatabase(UUID id) {

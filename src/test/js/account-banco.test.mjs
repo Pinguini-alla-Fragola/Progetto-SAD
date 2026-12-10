@@ -1,6 +1,6 @@
 /*
  * Elenco Account del Banco: righe compatte con pallino e stato, filtri a pillole con i conteggi di tutti gli account e
- * dettaglio nel pannello laterale, dove stanno le azioni. Revoche, rinvii ed esiti restano coerenti anche quando una
+ * dettaglio nel pannello laterale, dove stanno le azioni. Le pagine arrivano dall'API in JSON, la prima all'avvio. Revoche, rinvii ed esiti restano coerenti anche quando una
  * rilettura sostituisce le righe o arriva in ritardo. Il pannello è quello vero, su un DOM minimo.
  */
 import test from 'node:test';
@@ -21,9 +21,9 @@ const OPERATORE_ATTIVO = {
 };
 const OPT_REVOCATA = {
     id: 'opt-2', nome: 'OPT Beta', email: 'beta@picus.test', comune: 'Aversa', riferimento: 'OPT-02', ruolo: 'OPT',
-    stato: 'REVOCATO', conservatoFino: '2031-11-30T23:00:00Z', profiloConservato: 'true'
+    stato: 'REVOCATO', conservatoFino: '2031-11-30T23:00:00Z', profiloConservato: true
 };
-const CONTEGGI = { accountAttivo: '7', accountInAttesaDiAttivazione: '2', accountRevocato: '1' };
+const CONTEGGI = { ATTIVO: 7, IN_ATTESA_DI_ATTIVAZIONE: 2, REVOCATO: 1 };
 
 class DialogFinto extends NodoFinto {
     open = false;
@@ -51,10 +51,10 @@ const attendi = async (giri = 20) => {
     for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
 };
 
-/** Pagina dell'elenco come la scrive il server: righe che portano solo i dati e i conteggi sull'elenco. */
-const pagina = (righe, conteggi = CONTEGGI) => JSON.stringify({ righe, conteggi });
+/** Pagina dell'elenco come la restituisce {@code GET /api/utenze/account}. */
+const pagina = (righe, perStato = CONTEGGI) => ({ elementi: righe, pagina: 0, dimensione: 20, totale: righe.length, perStato });
 
-function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte = {}, conferma = () => true } = {}) {
+async function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte = {}, conferma = () => true } = {}) {
     const documento = { activeElement: null };
     const body = new NodoFinto('body');
     for (const Classe of [NodoFinto, DialogFinto]) {
@@ -77,24 +77,11 @@ function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte =
         getElementById: id => body.discendenti().find(nodo => nodo.id === id) ?? null,
         querySelector: selettore => body.querySelector(selettore)
     });
-    const elencoDa = json => {
-        const dati = JSON.parse(json);
-        const elenco = new NodoFinto('div', { id: 'account' });
-        elenco.dataset = { pagina: '0', dimensione: '20', totale: String(dati.righe.length), ...dati.conteggi };
-        elenco.append(...dati.righe.map(voce => Object.assign(new NodoFinto('div'), { hidden: true, dataset: { ...voce } })));
-        return elenco;
-    };
-    class DOMParserFinto {
-        parseFromString(json) { return { getElementById: id => (id === 'account' ? elencoDa(json) : null) }; }
-    }
-    const precedenti = Object.fromEntries(['document', 'DOMParser'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    Object.defineProperty(globalThis, 'DOMParser', { value: DOMParserFinto, configurable: true });
     t.after(() => {
-        for (const [nome, descrittore] of Object.entries(precedenti)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
+        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
+        else delete globalThis.document;
     });
 
     const chiamate = [];
@@ -109,7 +96,7 @@ function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte =
     const scheda = new NodoFinto('section');
     scheda.setAttribute('role', 'tabpanel');
     const titolo = new NodoFinto('h2', { id: 'account-titolo' });
-    const utenti = elencoDa(pagina(righe, conteggi));
+    const utenti = new NodoFinto('div', { id: 'account' });
     scheda.append(titolo, utenti);
     body.append(scheda);
 
@@ -118,7 +105,8 @@ function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte =
     const conferme = [];
     const aggiorna = collegaElencoAccountBanco(utenti, {
         conferma: async dati => { conferme.push(dati); return conferma(dati); },
-        caricaHtmlDashboard: async parametri => { letture.push(String(parametri)); return prossimaPagina(); },
+        // Ogni lettura porta oggetti nuovi, come una risposta del server.
+        leggiAccount: async parametri => { letture.push(String(parametri)); return structuredClone(await prossimaPagina()); },
         aggiornaOfferte: async () => {},
         adesso: () => ORA
     });
@@ -134,14 +122,15 @@ function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risposte =
         esito: () => ui.pannello().querySelector('.account-esito'),
         pillola: testo => utenti.querySelectorAll('.list-pill').find(nodo => nodo.textContent.startsWith(testo))
     };
+    await attendi();
     return ui;
 }
 
 const riuscita = corpo => Response.json(corpo);
 const rifiutata = (stato, corpo) => Response.json(corpo, { status: stato });
 
-test('le righe del server diventano righe compatte con stato, ruolo e comune, e i dati che la rubrica legge', t => {
-    const ui = prepara(t, { righe: [OPT_DA_ATTIVARE, OPERATORE_ATTIVO, OPT_REVOCATA] });
+test('la prima pagina si legge dall’API all’avvio e diventa righe compatte con stato, ruolo e comune', async t => {
+    const ui = await prepara(t, { righe: [OPT_DA_ATTIVARE, OPERATORE_ATTIVO, OPT_REVOCATA] });
 
     const [alfa, mario, beta] = ui.righe();
     assert.equal(alfa.querySelector('strong').textContent, 'OPT Alfa');
@@ -153,17 +142,18 @@ test('le righe del server diventano righe compatte con stato, ruolo e comune, e 
     assert.equal(mario.querySelector('.riga-punto').dataset.punto, 'ok');
     assert.equal(beta.querySelector('.riga-quando').textContent, 'Revocato');
     assert.equal(beta.querySelector('.riga-punto').dataset.punto, 'spento');
-    assert.deepEqual({ ...mario.dataset }, { id: 'op-1', ruolo: 'OPERATORE', nome: 'Mario Rossi', riferimento: 'INTERNO_BANCO', stato: 'ATTIVO' });
-    assert.equal(ui.letture.length, 0, 'la prima pagina arriva con il documento');
+    assert.deepEqual({ ...mario.dataset }, { id: 'op-1', stato: 'ATTIVO' }, 'la riga non porta i dati dell’account');
+    assert.equal(ui.letture.length, 1, 'una sola lettura all’avvio');
 });
 
 test('le pillole dello stato mostrano i conteggi di tutti gli account e chiedono al server la pagina filtrata', async t => {
-    const ui = prepara(t);
+    const ui = await prepara(t);
     assert.deepEqual(ui.utenti.querySelectorAll('.list-pill').map(pillola => pillola.textContent),
         ['Tutti10', 'Attivi7', 'Da attivare2', 'Revocati1']);
 
-    ui.servi(() => pagina([OPT_REVOCATA], { accountAttivo: '7', accountInAttesaDiAttivazione: '1', accountRevocato: '2' }));
+    ui.servi(() => pagina([OPT_REVOCATA], { ATTIVO: 7, IN_ATTESA_DI_ATTIVAZIONE: 1, REVOCATO: 2 }));
     await ui.pillola('Revocati').dispatch('click');
+    await attendi();
 
     assert.equal(new URLSearchParams(ui.letture.at(-1)).get('stato'), 'REVOCATO');
     assert.equal(ui.pillola('Revocati').getAttribute('aria-pressed'), 'true');
@@ -173,7 +163,7 @@ test('le pillole dello stato mostrano i conteggi di tutti gli account e chiedono
 });
 
 test('il dettaglio di una OPT da attivare: fatti, link inviato e scadenza, referente, chi l’ha creata e le azioni', async t => {
-    const ui = prepara(t);
+    const ui = await prepara(t);
     await ui.apriRiga('opt-1');
 
     const pannello = ui.pannello();
@@ -198,7 +188,7 @@ test('il dettaglio di una OPT da attivare: fatti, link inviato e scadenza, refer
 });
 
 test('il dettaglio di un operatore non ha i dati del referente né il rinvio del link', async t => {
-    const ui = prepara(t, { righe: [OPERATORE_ATTIVO] });
+    const ui = await prepara(t, { righe: [OPERATORE_ATTIVO] });
     await ui.apriRiga('op-1');
 
     const pannello = ui.pannello();
@@ -211,8 +201,8 @@ test('il dettaglio di un operatore non ha i dati del referente né il rinvio del
 });
 
 test('un operatore che lavora in più comuni: «+N» nella riga, tutti i comuni nel dettaglio', async t => {
-    const suPiuComuni = { ...OPERATORE_ATTIVO, altriComuni: 'Aversa|Marcianise' };
-    const ui = prepara(t, { righe: [suPiuComuni] });
+    const suPiuComuni = { ...OPERATORE_ATTIVO, altriComuni: ['Aversa', 'Marcianise'] };
+    const ui = await prepara(t, { righe: [suPiuComuni] });
 
     const [riga] = ui.righe();
     assert.equal(riga.querySelector('.riga-fase').textContent, 'Operatore interno · Caserta +2');
@@ -222,15 +212,15 @@ test('un operatore che lavora in più comuni: «+N» nella riga, tutti i comuni 
 
 test('i comuni dell’account: solo il comune del Banco se non ce ne sono altri', () => {
     assert.equal(comuniAccount({ comune: 'Caserta' }), 'Caserta');
-    assert.equal(comuniAccount({ comune: 'Caserta', altriComuni: 'Aversa' }), 'Caserta e Aversa');
-    assert.equal(comuniAccount({ comune: undefined, altriComuni: 'Aversa' }), undefined);
-    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: '' }), 'Caserta');
-    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: 'Aversa' }), 'Caserta +1');
+    assert.equal(comuniAccount({ comune: 'Caserta', altriComuni: ['Aversa'] }), 'Caserta e Aversa');
+    assert.equal(comuniAccount({ comune: undefined, altriComuni: ['Aversa'] }), undefined);
+    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: [] }), 'Caserta');
+    assert.equal(comuneRiga({ comune: 'Caserta', altriComuni: ['Aversa'] }), 'Caserta +1');
 });
 
 test('il dettaglio di una OPT senza referente non mostra voci vuote', async t => {
     const senzaProfilo = { ...OPT_DA_ATTIVARE, referente: undefined, referenteTelefono: undefined };
-    const ui = prepara(t, { righe: [senzaProfilo] });
+    const ui = await prepara(t, { righe: [senzaProfilo] });
     await ui.apriRiga('opt-1');
 
     assert.deepEqual(ui.pannello().querySelectorAll('dt').map(voce => voce.textContent), ['Creato da', 'Creato il']);
@@ -238,7 +228,7 @@ test('il dettaglio di una OPT senza referente non mostra voci vuote', async t =>
 });
 
 test('il dettaglio di una OPT revocata dice cosa ritrova e offre solo la riattivazione', async t => {
-    const ui = prepara(t, { righe: [OPT_REVOCATA] });
+    const ui = await prepara(t, { righe: [OPT_REVOCATA] });
     await ui.apriRiga('opt-2');
 
     assert.match(ui.pannello().querySelector('.pannello-esito').textContent,
@@ -249,7 +239,7 @@ test('il dettaglio di una OPT revocata dice cosa ritrova e offre solo la riattiv
 });
 
 test('chiuso il dettaglio, il fuoco torna alla riga che lo ha aperto e la riga non è più segnata', async t => {
-    const ui = prepara(t);
+    const ui = await prepara(t);
     await ui.apriRiga('opt-1');
     ui.pannello().querySelector('.pannello-chiudi').dispatch('click');
 
@@ -279,7 +269,7 @@ test('riquadro dello stato: link scaduto, nessun link valido, nessun riquadro pe
 
 test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura con la nuova scadenza', async t => {
     let rispondi;
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         risposte: { '/api/opt/opt-1/reinvia-invito': () => new Promise(resolve => { rispondi = resolve; }) }
     });
     await ui.apriRiga('opt-1');
@@ -306,7 +296,7 @@ test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura 
 });
 
 test('rinvio annullato: nessuna richiesta al server', async t => {
-    const ui = prepara(t, { conferma: () => false });
+    const ui = await prepara(t, { conferma: () => false });
     await ui.apriRiga('opt-1');
     await ui.pulsante('Rinvia il link di attivazione').dispatch('click');
 
@@ -316,7 +306,7 @@ test('rinvio annullato: nessuna richiesta al server', async t => {
 });
 
 test('rinvio rifiutato: il testo del server resta nel dettaglio anche dopo una rilettura e si può riprovare', async t => {
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         risposte: { '/api/opt/opt-1/reinvia-invito': rifiutata(409, { messaggio: 'L’account è già attivo.' }) }
     });
     await ui.apriRiga('opt-1');
@@ -330,7 +320,7 @@ test('rinvio rifiutato: il testo del server resta nel dettaglio anche dopo una r
 });
 
 test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettaglio revocati con la riattivazione', async t => {
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         righe: [OPERATORE_ATTIVO],
         risposte: { '/api/operatori/op-1/revoca': riuscita({ messaggio: 'Accesso revocato.' }) }
     });
@@ -353,7 +343,7 @@ test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettagl
 
 test('una rilettura che sostituisce le righe durante la revoca tiene bloccata l’azione, e una più vecchia non annulla la revoca', async t => {
     let rispondi;
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         risposte: { '/api/opt/opt-1/revoca': () => new Promise(resolve => { rispondi = resolve; }) }
     });
     await ui.apriRiga('opt-1');
@@ -378,7 +368,7 @@ test('una rilettura che sostituisce le righe durante la revoca tiene bloccata l�
 });
 
 test('revoca rifiutata: errore nel dettaglio, account ancora attivo e revoca di nuovo possibile', async t => {
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         righe: [OPERATORE_ATTIVO],
         risposte: { '/api/operatori/op-1/revoca': rifiutata(409, { messaggio: 'L’account è cambiato nel frattempo.' }) }
     });
@@ -392,12 +382,12 @@ test('revoca rifiutata: errore nel dettaglio, account ancora attivo e revoca di 
 });
 
 test('riattivazione: la conferma dice cosa ritrova l’OPT e il dettaglio passa allo stato restituito', async t => {
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         righe: [OPT_REVOCATA],
         risposte: { '/api/opt/opt-2/riattiva': riuscita({ stato: 'ATTIVO', messaggio: 'Accesso riattivato.' }) }
     });
     await ui.apriRiga('opt-2');
-    ui.servi(() => pagina([{ ...OPT_REVOCATA, stato: 'ATTIVO', conservatoFino: '', profiloConservato: '' }]));
+    ui.servi(() => pagina([{ ...OPT_REVOCATA, stato: 'ATTIVO', conservatoFino: null, profiloConservato: null }]));
     await ui.pulsante('Riattiva l’accesso').dispatch('click');
     await attendi();
 
@@ -413,7 +403,7 @@ test('riattivazione: la conferma dice cosa ritrova l’OPT e il dettaglio passa 
 });
 
 test('una nuova azione toglie le conferme riuscite degli altri account ma non i loro errori', async t => {
-    const ui = prepara(t, {
+    const ui = await prepara(t, {
         righe: [OPT_DA_ATTIVARE, OPERATORE_ATTIVO, { ...OPT_DA_ATTIVARE, id: 'opt-3', nome: 'OPT Gamma' }],
         risposte: {
             '/api/opt/opt-1/reinvia-invito': riuscita({ messaggio: 'Link inviato.' }),
@@ -437,7 +427,7 @@ test('una nuova azione toglie le conferme riuscite degli altri account ma non i 
 });
 
 test('se la rilettura toglie la riga con il fuoco, il fuoco va alla stessa riga ricaricata o a un controllo stabile', async t => {
-    const ui = prepara(t, { righe: [OPT_DA_ATTIVARE, OPERATORE_ATTIVO] });
+    const ui = await prepara(t, { righe: [OPT_DA_ATTIVARE, OPERATORE_ATTIVO] });
     ui.riga('opt-1').querySelector('button').focus();
     await ui.aggiorna();
     await attendi();

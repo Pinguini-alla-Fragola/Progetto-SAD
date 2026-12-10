@@ -83,6 +83,9 @@ function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {
             const ids = decodeURIComponent(url.split('=')[1]).split(',');
             return json(stato.misure.filter(m => ids.includes(String(m.id))));
         }
+        if (metodo === 'GET' && url.startsWith('/api/utenze/rubrica?') && stato.rubricaNonDisponibile) {
+            return json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile', campi: {} }, 503);
+        }
         if (metodo === 'GET' && url.startsWith('/api/utenze/rubrica?')) {
             const parametri = new URLSearchParams(url.split('?')[1]);
             const voci = parametri.get('ruolo') === 'OPT' ? stato.rubricaOpt : [];
@@ -488,6 +491,29 @@ test('lato Banco: le organizzazioni si leggono dalla rubrica solo quando la sche
         ['opt-a', 'OPT Alfa'],
         ['opt-b', 'OPT Beta · B-1 · Account revocato']
     ]);
+});
+
+test('lato Banco: senza la rubrica l’errore è mostrato, e gli omonimi arrivano segnati dal server', async t => {
+    const server = serverFinto();
+    server.rubricaNonDisponibile = true;
+    const ui = await preparaVistaBanco(t, server);
+
+    assert.equal(ui.esito.classList.contains('picus-errore'), true);
+    assert.match(ui.esito.textContent, /Impossibile leggere l’elenco delle organizzazioni/);
+    assert.deepEqual(ui.select.options.map(o => o.value), [''], 'nessun elenco ricavato dalla pagina');
+
+    server.rubricaNonDisponibile = false;
+    // L'omonima di OPT Alfa sta in un'altra pagina della rubrica: lo sa solo il server.
+    server.rubricaOpt = [
+        { id: 'opt-a', nome: 'OPT Alfa', riferimento: 'A-1', stato: 'ATTIVO', omonimo: true },
+        { id: 'opt-c', nome: 'OPT Gamma', riferimento: '', stato: 'ATTIVO', omonimo: false }
+    ];
+    mostraSchedaOfferte(globalThis.document);
+    await attendiCoda();
+
+    assert.equal(ui.esito.textContent, '');
+    assert.deepEqual(ui.select.options.map(o => o.textContent),
+        ['Seleziona un’organizzazione', 'OPT Alfa · A-1 · ID opt-a', 'OPT Gamma']);
 });
 
 test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizzazione', async t => {

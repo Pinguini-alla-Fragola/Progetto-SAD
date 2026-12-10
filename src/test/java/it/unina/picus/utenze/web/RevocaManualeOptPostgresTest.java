@@ -333,31 +333,33 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Il frammento Account del Banco riporta la OPT revocata con la conservazione del profilo")
-    void frammentoAccount_mostraLaOptRevocata() throws Exception {
+    @DisplayName("L'elenco Account del Banco riporta la OPT revocata con la conservazione del profilo")
+    void elencoAccount_mostraLaOptRevocata() throws Exception {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
         // L'elenco mostra una pagina alla volta: la OPT si cerca per email su tutti gli account.
-        String html = mvc.perform(get("/banco/dashboard/account").param("testo", opt.email()).session(sessioneBanco))
+        String voce = "$.elementi[?(@.id == '" + opt.id() + "')]";
+        mvc.perform(get("/api/utenze/account").param("testo", opt.email()).session(sessioneBanco))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-
-        assertTrue(html.startsWith("<div class=\"picus-list\" id=\"account\""), "atteso il solo elenco Account");
-        int riga = html.indexOf("data-id=\"" + opt.id() + "\"");
-        assertTrue(riga >= 0, "OPT revocata assente dal frammento");
-        String dati = html.substring(riga, html.indexOf('>', riga));
-        assertTrue(dati.contains("data-stato=\"REVOCATO\""));
-        assertTrue(dati.contains("data-conservato-fino=\""), "il dettaglio dice fino a quando resta il profilo");
-        assertFalse(html.contains("id=\"nuova-opt\""), "il frammento non deve includere il resto della pagina");
+                .andExpect(jsonPath(voce + ".stato").value("REVOCATO"))
+                // Il dettaglio dice fino a quando resta il profilo.
+                .andExpect(jsonPath(voce + ".conservatoFino").isNotEmpty())
+                .andExpect(jsonPath(voce + ".profiloConservato").value(true));
     }
 
     @Test
-    @DisplayName("Il frammento Account del Banco è riservato al Banco")
-    void frammentoAccount_riservatoAlBanco() throws Exception {
+    @DisplayName("L'elenco Account è riservato al Banco e la dashboard non lo scrive più nella pagina")
+    void elencoAccount_riservatoAlBanco() throws Exception {
         Opt opt = optAttiva();
-        mvc.perform(get("/banco/dashboard/account").session(accedi(opt.email())))
+        mvc.perform(get("/api/utenze/account").session(accedi(opt.email())))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/banco/dashboard/account").session(sessioneBanco))
+                .andExpect(status().isNotFound());
+        String dashboard = mvc.perform(get("/banco/dashboard").session(sessioneBanco))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(dashboard.contains("data-id=\"" + opt.id() + "\""), "le righe arrivano dall'API");
     }
 
     //AC4 – revoca negata senza permesso Banco, senza modifiche
