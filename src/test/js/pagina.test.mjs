@@ -39,6 +39,25 @@ test('un errore immediato o asincrono non ferma le altre sezioni e resta nella c
     assert.equal(esito.textContent, 'Una sezione della pagina non si è caricata. Ricarica la pagina.');
 });
 
+test('ogni sezione che non parte è annunciata alla pagina, con la sua causa, come errore gestito', async t => {
+    t.mock.method(console, 'error', () => {});
+    const annunciati = [];
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'dispatchEvent');
+    Object.defineProperty(globalThis, 'dispatchEvent', { value: evento => annunciati.push(evento), configurable: true, writable: true });
+    t.after(() => precedente ? Object.defineProperty(globalThis, 'dispatchEvent', precedente) : delete globalThis.dispatchEvent);
+    const moduloMancante = new TypeError('Failed to fetch dynamically imported module: /js/0000000000/archivio-esiti.js');
+    const esito = { textContent: '' };
+
+    const falliti = await avviaSezioni([
+        ['archivio degli esiti', () => Promise.reject(moduloMancante)],
+        ['catalogo', () => {}]
+    ], esito);
+
+    assert.deepEqual(falliti, ['archivio degli esiti']);
+    assert.deepEqual(annunciati.map(evento => [evento.type, evento.detail]), [['picus:errore-gestito', moduloMancante]]);
+    assert.equal(esito.textContent, 'Una sezione della pagina non si è caricata. Ricarica la pagina.');
+});
+
 test('senza un elemento per l\'esito il guasto resta comunque nella console', async t => {
     const errori = t.mock.method(console, 'error', () => {});
     assert.deepEqual(await avviaSezioni([['sola', () => { throw new Error('guasto'); }]]), ['sola']);

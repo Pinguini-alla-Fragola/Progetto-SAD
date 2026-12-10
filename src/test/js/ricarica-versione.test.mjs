@@ -42,6 +42,7 @@ function finestra({ adesso = () => 1_000_000, memoria = new Map(), memoriaRotta 
     vm.runInNewContext(CODICE, contesto);
     stato.errore = target => ascolta.error({ target });
     stato.rifiuto = reason => ascolta.unhandledrejection({ reason });
+    stato.gestito = detail => ascolta['picus:errore-gestito']({ detail });
     return stato;
 }
 
@@ -75,6 +76,16 @@ test('un import() senza gestione dell’errore che non trova il modulo ricarica;
         altra.rifiuto(new TypeError(testo));
         assert.equal(altra.ricariche, 1, testo);
     }
+});
+
+test('un import() il cui errore è gestito e annunciato ricarica se non trova il modulo; gli altri errori gestiti no', () => {
+    const pagina = finestra();
+    pagina.gestito(new Error('contenuto assente'));
+    pagina.gestito(new TypeError('Failed to fetch'));
+    pagina.gestito(undefined);
+    assert.equal(pagina.ricariche, 0, 'gli errori effettivi di inizializzazione restano segnalati, senza ricaricare');
+    pagina.gestito(new TypeError('Failed to fetch dynamically imported module: /js/0000000000/archivio-esiti.js'));
+    assert.equal(pagina.ricariche, 1);
 });
 
 test('gli altri errori non ricaricano, e senza memoria della scheda nemmeno i moduli', () => {
