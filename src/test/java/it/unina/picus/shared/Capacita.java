@@ -9,6 +9,7 @@ import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -29,8 +30,10 @@ public enum Capacita {
     UTENZE(UtenzeApi.class, true),
     /** Importazione delle OPT da CSV (#24), consegnata con la #202: solo rotta HTTP, dati riletti da Utenze. */
     IMPORTAZIONE_OPT(UtenzeApi.class, true),
-    /** Invio, elenco proprio, coda del Banco e consultazione della richiesta (#48). */
+    /** Invio della richiesta (#48). */
     INVIO_RICHIESTE(InvioRichiesteApi.class, true),
+    /** Elenco proprio, coda del Banco e consultazione della richiesta (#48). */
+    CONSULTAZIONE_RICHIESTE(ConsultazioneRichiesteApi.class, true),
     /** Presa in carico, ricerca, contatto, assegnazione, conferma e rifiuto definitivo (#49, #52). */
     COORDINAMENTO_RICHIESTE(CoordinamentoRichiesteApi.class, true),
     /** Misure e comuni del catalogo. */
