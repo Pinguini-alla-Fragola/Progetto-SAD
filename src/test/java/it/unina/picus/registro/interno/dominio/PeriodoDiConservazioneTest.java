@@ -7,8 +7,8 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -37,39 +37,20 @@ class PeriodoDiConservazioneTest {
                 .withMessageContaining(String.valueOf(mesi));
     }
 
-    @Test
-    @DisplayName("Il limite è lo stesso giorno alla stessa ora di Roma, sei mesi prima")
-    void stessoGiornoStessaOra() {
-        Instant ora = Instant.parse("2026-10-15T08:00:00Z");
-
-        assertThat(new PeriodoDiConservazione(6).limite(ora)).isEqualTo(Instant.parse("2026-04-15T08:00:00Z"));
-    }
-
-    @Test
-    @DisplayName("Tra ora solare e ora legale conta l'ora di Roma, non le 24 ore UTC")
-    void cambioOraLegale() {
-        // 15 novembre ore 10 a Roma (UTC+1) -> 15 maggio ore 10 a Roma (UTC+2)
-        Instant ora = Instant.parse("2026-11-15T09:00:00Z");
-
-        assertThat(new PeriodoDiConservazione(6).limite(ora)).isEqualTo(Instant.parse("2026-05-15T08:00:00Z"));
-    }
-
-    @Test
-    @DisplayName("Se il mese di arrivo è più corto, il limite è il suo ultimo giorno")
-    void meseCorto() {
-        // 31 agosto ore 12 a Roma -> 28 febbraio ore 12 a Roma (2026 non è bisestile)
-        Instant ora = Instant.parse("2026-08-31T10:00:00Z");
-
-        assertThat(new PeriodoDiConservazione(6).limite(ora)).isEqualTo(Instant.parse("2026-02-28T11:00:00Z"));
-    }
-
-    @Test
-    @DisplayName("Con un mese il limite è il mese prima; con il massimo dieci anni prima")
-    void limitiEstremi() {
-        Instant ora = Instant.parse("2026-12-10T11:00:00Z");
-
-        assertThat(new PeriodoDiConservazione(1).limite(ora)).isEqualTo(Instant.parse("2026-11-10T11:00:00Z"));
-        assertThat(new PeriodoDiConservazione(PeriodoDiConservazione.MESI_MASSIMI).limite(ora))
-                .isEqualTo(Instant.parse("2016-12-10T11:00:00Z"));
+    @ParameterizedTest(name = "{0} mesi prima di {1}: {2}")
+    @CsvSource({
+        // stesso giorno alla stessa ora di Roma
+        "6, 2026-10-15T08:00:00Z, 2026-04-15T08:00:00Z",
+        // 15 novembre ore 10 a Roma (UTC+1) -> 15 maggio ore 10 a Roma (UTC+2): conta l'ora di Roma, non l'UTC
+        "6, 2026-11-15T09:00:00Z, 2026-05-15T08:00:00Z",
+        // 31 agosto ore 12 a Roma -> 28 febbraio ore 12 a Roma: il mese di arrivo è più corto (2026 non è bisestile)
+        "6, 2026-08-31T10:00:00Z, 2026-02-28T11:00:00Z",
+        // valori limite del periodo: un mese e dieci anni
+        "1, 2026-12-10T11:00:00Z, 2026-11-10T11:00:00Z",
+        "120, 2026-12-10T11:00:00Z, 2016-12-10T11:00:00Z"
+    })
+    @DisplayName("Il limite è lo stesso giorno alla stessa ora di Roma, anche tra ora legale e solare e nei mesi corti")
+    void limite(int mesi, Instant ora, Instant atteso) {
+        assertThat(new PeriodoDiConservazione(mesi).limite(ora)).isEqualTo(atteso);
     }
 }

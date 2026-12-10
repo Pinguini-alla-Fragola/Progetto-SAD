@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -44,10 +43,7 @@ class AttoreRichiestaTest {
     @Test
     @DisplayName("Un utente anonimo non è un attore")
     void anonimo() {
-        var anonimo = new AnonymousAuthenticationToken("chiave", "anonymousUser",
-                AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
-
-        assertThat(AttoreRichiesta.da(anonimo)).isEmpty();
+        assertThat(AttoreRichiesta.da(AutenticazioniDiProva.anonimo())).isEmpty();
     }
 
     @Test
@@ -62,7 +58,7 @@ class AttoreRichiestaTest {
     @EnumSource(RuoloUtente.class)
     @DisplayName("Il nome è l'identificativo dell'account e l'autorità ROLE_ dà il ruolo")
     void accountERuolo(RuoloUtente ruolo) {
-        assertThat(AttoreRichiesta.da(autenticato(ACCOUNT.toString(), "ROLE_" + ruolo.name())))
+        assertThat(AttoreRichiesta.da(AutenticazioniDiProva.utente(ACCOUNT, ruolo)))
                 .contains(new AttoreRichiesta(ACCOUNT, ruolo));
     }
 

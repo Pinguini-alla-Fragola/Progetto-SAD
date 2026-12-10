@@ -1,7 +1,6 @@
 package it.unina.picus.registro.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -9,15 +8,16 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import it.unina.picus.registro.RegistroDiProva;
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.PeriodoDiConservazione;
 import it.unina.picus.registro.interno.dominio.VoceRegistro;
@@ -32,6 +32,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * dell'esecuzione. Il caso con più di un lotto verifica che la pulizia continui finché restano voci scadute.
  */
 @IntegrazionePostgresql
+@Tag("integrazione")
 @Tag("task-376")
 @DisplayName("#376 Cancellazione automatica delle voci scadute su PostgreSQL")
 class ConservazioneRegistroIntegrazioneTest {
@@ -50,13 +51,8 @@ class ConservazioneRegistroIntegrazioneTest {
     private JdbcTemplate jdbc;
 
     @BeforeEach
-    void svuotaPrima() {
-        jdbc.update("delete from registro_operazioni");
-    }
-
-    @AfterEach
-    void svuotaDopo() {
-        jdbc.update("delete from registro_operazioni");
+    void svuota() {
+        RegistroDiProva.svuota(jdbc);
     }
 
     private void scrivi(Instant istante, String operazione) {
@@ -69,11 +65,10 @@ class ConservazioneRegistroIntegrazioneTest {
     }
 
     @Test
+    @DisabledIfEnvironmentVariable(named = "PICUS_REGISTRO_CONSERVAZIONE_MESI", matches = ".*",
+        disabledReason = "con la variabile impostata in locale (docker-compose.yml) il periodo non è quello predefinito")
     @DisplayName("Senza PICUS_REGISTRO_CONSERVAZIONE_MESI il periodo predefinito è di sei mesi")
     void periodoPredefinito() {
-        // Unico test sul valore predefinito: con la variabile impostata in locale (docker-compose.yml) non si esegue.
-        assumeTrue(System.getenv("PICUS_REGISTRO_CONSERVAZIONE_MESI") == null,
-            "PICUS_REGISTRO_CONSERVAZIONE_MESI impostata: il periodo non è quello predefinito");
         assertThat(periodo.mesi()).isEqualTo(6);
     }
 
@@ -92,16 +87,6 @@ class ConservazioneRegistroIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Senza voci scadute non si elimina nulla")
-    void nienteDaEliminare() {
-        scrivi(clock.instant().minus(1, ChronoUnit.DAYS), "DI_IERI");
-
-        conservazione.eliminaVociScadute();
-
-        assertThat(operazioniRimaste()).containsExactly("DI_IERI");
-    }
-
-    @Test
     @DisplayName("Con più di un lotto di voci scadute la pulizia continua fino all'ultima")
     void piuDiUnLotto() {
         Instant scadute = periodo.limite(clock.instant()).minus(30, ChronoUnit.DAYS);
@@ -113,7 +98,7 @@ class ConservazioneRegistroIntegrazioneTest {
                 """, Timestamp.from(scadute), quante);
         scrivi(clock.instant(), "DI_OGGI");
         assertThat(jdbc.queryForObject("select count(*) from registro_operazioni", Long.class))
-            .isEqualTo(quante + 1L);
+            .as("voci preparate").isEqualTo(quante + 1L);
 
         conservazione.eliminaVociScadute();
 

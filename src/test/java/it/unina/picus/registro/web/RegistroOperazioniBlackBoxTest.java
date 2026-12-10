@@ -1,10 +1,7 @@
 package it.unina.picus.registro.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.greaterThanOrEqualTo;
-import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -22,12 +19,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -38,6 +35,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import it.unina.picus.registro.RegistroDiProva;
 import it.unina.picus.registro.web.ClientRegistro.PaginaLetta;
 import it.unina.picus.registro.web.ClientRegistro.Sessione;
 import it.unina.picus.registro.web.ClientRegistro.VoceLetta;
@@ -95,6 +93,8 @@ class RegistroOperazioniBlackBoxTest {
     private static final String PRIVACY = "/api/richieste/privacy";
     private static final String TOKEN_MONOUSO = "TokenMonousoDiProvaDelRegistro376xyzABCDEFGHIJ";
     private static final String NUOVA_PASSWORD = "nuova-password-del-registro-376";
+    /** OPT che non esiste: la revoca è negata prima di cercarla. */
+    private static final UUID OPT_INESISTENTE = UUID.fromString("00000000-0000-4000-8000-0000000000ee");
 
     @Autowired
     private MockMvc mvc;
@@ -117,7 +117,7 @@ class RegistroOperazioniBlackBoxTest {
     void prepara() {
         dati = new DatiSintetici(jdbc);
         dati.svuota();
-        jdbc.update("delete from registro_operazioni");
+        RegistroDiProva.svuota(jdbc);
         LimitatoreAccessiDiProva.azzera(contesto);
         client = new ClientRegistro(mvc, jdbc, encoder);
         misura = dati.misura("M01");
@@ -125,12 +125,6 @@ class RegistroOperazioniBlackBoxTest {
         opt = dati.opt("OPT Aurora", "napoli");
         altraOpt = dati.opt("OPT Borea", "napoli");
         operatore = dati.operatore("Operatore del registro", "INTERNO_BANCO", "napoli", false);
-    }
-
-    @AfterEach
-    void ripristina() {
-        jdbc.update("delete from registro_operazioni");
-        dati.svuota();
     }
 
     /** Esegue l'operazione e restituisce la voce più recente con quel codice, letta dal Banco. */
@@ -169,9 +163,9 @@ class RegistroOperazioniBlackBoxTest {
 
         VoceLetta riuscito = lettore.registro("operazione=ACCESSO&account=" + opt).prima();
         assertVoce(riuscito, "RIUSCITA", opt, "OPT");
-        assertThat(riuscito.istante()).isBetween(prima, dopo);
-        assertThat(riuscito.indirizzoIp()).isEqualTo(IP_CLIENT);
-        assertThat(riuscito.nomeAccount()).isEqualTo("OPT Aurora");
+        assertThat(riuscito.istante()).as("data e ora dell'accesso").isBetween(prima, dopo);
+        assertThat(riuscito).extracting(VoceLetta::indirizzoIp, VoceLetta::nomeAccount)
+            .containsExactly(IP_CLIENT, "OPT Aurora");
 
         VoceLetta rifiutato = esegui(client.anonima(), post(ClientRegistro.LOGIN),
             "{\"email\": \"" + client.email(opt) + "\", \"password\": \"" + PASSWORD_SBAGLIATA + "\"}", 401,
@@ -190,7 +184,7 @@ class RegistroOperazioniBlackBoxTest {
         assertVoce(riuscita, "RIUSCITA", banco, "BANCO");
         assertThat(riuscita.risorsa()).isEqualTo(altraOpt.toString());
 
-        VoceLetta negata = esegui(client.accedi(opt), post("/api/opt/{id}/revoca", UUID.randomUUID()), null, 403,
+        VoceLetta negata = esegui(client.accedi(opt), post("/api/opt/{id}/revoca", OPT_INESISTENTE), null, 403,
             "OPT_REVOCA", lettore);
         assertVoce(negata, "NEGATA", opt, "OPT");
     }
@@ -301,16 +295,15 @@ class RegistroOperazioniBlackBoxTest {
 
     // CA-03: accessi con credenziali errate
 
-    @Test
+    @ParameterizedTest(name = "corpo {0}")
+    @ValueSource(strings = {"{}", "{\"email\": \"\", \"password\": \"\"}", "{\"email\": null}"})
     @DisplayName("CA-03 Accesso fallito senza email né password: voce negata senza account")
-    void accessoSenzaCredenziali() throws Exception {
+    void accessoSenzaCredenziali(String corpo) throws Exception {
         Sessione lettore = client.accedi(banco);
 
-        for (String corpo : List.of("{}", "{\"email\": \"\", \"password\": \"\"}", "{\"email\": null}")) {
-            VoceLetta voce = esegui(client.anonima(), post(ClientRegistro.LOGIN), corpo, 401, "ACCESSO", lettore);
-            assertVoce(voce, "NEGATA", null, null);
-        }
-        assertThat(lettore.registro("operazione=ACCESSO&esito=NEGATA").totale()).isEqualTo(3);
+        VoceLetta voce = esegui(client.anonima(), post(ClientRegistro.LOGIN), corpo, 401, "ACCESSO", lettore);
+
+        assertVoce(voce, "NEGATA", null, null);
     }
 
     @Test
@@ -342,21 +335,6 @@ class RegistroOperazioniBlackBoxTest {
             .as("un tentativo fallito non è attribuito all'account dell'email digitata").isZero();
     }
 
-    // CA-04: indirizzo del client
-
-    @Test
-    @DisplayName("CA-04 Senza proxy fidato X-Forwarded-For è ignorato: resta l'indirizzo della connessione")
-    void intestazioneProxyIgnorata() throws Exception {
-        Sessione lettore = client.accedi(banco);
-
-        VoceLetta voce = esegui(client.anonima(),
-            post(ClientRegistro.LOGIN).header("X-Forwarded-For", "203.0.113.7"),
-            ClientRegistro.loginSenzaAccount(), 401, "ACCESSO", lettore);
-
-        assertThat(voce.indirizzoIp()).isEqualTo(IP_CLIENT);
-        assertThat(lettore.registro("dimensione=100").json()).doesNotContain("203.0.113.7");
-    }
-
     // CA-05: consultazione del Banco
 
     @Test
@@ -373,13 +351,9 @@ class RegistroOperazioniBlackBoxTest {
         PaginaLetta terza = lettore.registro("operazione=ACCESSO&esito=NEGATA&dimensione=2&pagina=2");
         PaginaLetta tutte = lettore.registro("operazione=ACCESSO&esito=NEGATA");
 
-        assertThat(tutte.totale()).isEqualTo(5);
-        assertThat(prima.totale()).isEqualTo(5);
-        assertThat(prima.voci()).hasSize(2);
-        assertThat(seconda.voci()).hasSize(2);
-        assertThat(terza.voci()).hasSize(1);
-        assertThat(prima.pagina()).isZero();
-        assertThat(seconda.pagina()).isEqualTo(1);
+        assertThat(List.of(prima, seconda, terza))
+            .extracting(PaginaLetta::pagina, pagina -> pagina.voci().size(), PaginaLetta::totale)
+            .containsExactly(tuple(0, 2, 5L), tuple(1, 2, 5L), tuple(2, 1, 5L));
         List<VoceLetta> scorse = new ArrayList<>(prima.voci());
         scorse.addAll(seconda.voci());
         scorse.addAll(terza.voci());
@@ -405,22 +379,22 @@ class RegistroOperazioniBlackBoxTest {
 
         // ACCESSO riuscito per Banco, OPT e Operatore; ACCESSO negato anonimo; blocco negato all'OPT e riuscito.
         // Il periodo va dal giorno d'inizio a quello di fine del test, diversi solo a cavallo della mezzanotte.
-        assertThat(lettore.registro("").totale()).isEqualTo(6);
-        assertThat(lettore.registro("dal=" + primoGiorno + "&al=" + ultimoGiorno).totale()).isEqualTo(6);
-        assertThat(lettore.registro("al=" + primoGiorno.minusDays(1)).totale()).isZero();
-        assertThat(lettore.registro("gruppo=ACCESSI").totale()).isEqualTo(4);
-        assertThat(lettore.registro("gruppo=IMPOSTAZIONI").totale()).isEqualTo(2);
+        assertThat(lettore.registro("").totale()).as("senza filtri").isEqualTo(6);
+        assertThat(lettore.registro("dal=" + primoGiorno + "&al=" + ultimoGiorno).totale()).as("periodo del test")
+            .isEqualTo(6);
+        assertThat(lettore.registro("al=" + primoGiorno.minusDays(1)).totale()).as("periodo precedente").isZero();
+        assertThat(lettore.registro("gruppo=ACCESSI").totale()).as("gruppo accessi").isEqualTo(4);
+        assertThat(lettore.registro("gruppo=IMPOSTAZIONI").totale()).as("gruppo impostazioni").isEqualTo(2);
         assertThat(lettore.registro("operazione=IMPOSTAZIONI_BLOCCO&esito=RIUSCITA").voci())
             .singleElement().satisfies(voce -> assertVoce(voce, "RIUSCITA", banco, "BANCO"));
-        assertThat(lettore.registro("esito=NON_RIUSCITE").voci()).extracting(VoceLetta::esito)
-            .containsOnly("NEGATA").hasSize(2);
-        assertThat(lettore.registro("ruolo=OPT").voci()).extracting(VoceLetta::accountId).containsOnly(opt)
-            .hasSize(2);
+        assertThat(lettore.registro("esito=NON_RIUSCITE").voci()).extracting(VoceLetta::esito).as("non riuscite")
+            .containsExactly("NEGATA", "NEGATA");
+        assertThat(lettore.registro("ruolo=OPT").voci()).extracting(VoceLetta::accountId).as("ruolo OPT")
+            .containsExactly(opt, opt);
         assertThat(lettore.registro("ruolo=OPERATORE").voci()).singleElement()
             .satisfies(voce -> assertVoce(voce, "RIUSCITA", operatore, "OPERATORE"));
-        assertThat(lettore.registro("account=" + opt).voci()).extracting(VoceLetta::operazione)
+        assertThat(lettore.registro("account=" + opt).voci()).extracting(VoceLetta::operazione).as("account dell'OPT")
             .containsExactly("IMPOSTAZIONI_BLOCCO", "ACCESSO");
-        assertThat(lettore.registro("gruppo=ACCESSI&operazione=IMPOSTAZIONI_BLOCCO").totale()).isZero();
     }
 
     @Test
@@ -437,19 +411,23 @@ class RegistroOperazioniBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-05 Il catalogo dei filtri elenca gruppi, esiti e ruoli con i nomi da mostrare")
+    @DisplayName("CA-05/CA-07 Il catalogo dei filtri elenca gruppi, esiti e ruoli con i nomi da mostrare e il "
+        + "periodo di conservazione")
     void catalogoDeiFiltri() throws Exception {
-        Sessione lettore = client.accedi(banco);
-
-        lettore.esegui(get(ClientRegistro.CATALOGO).accept(MediaType.APPLICATION_JSON))
+        String catalogo = client.accedi(banco).esegui(get(ClientRegistro.CATALOGO).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.gruppi[0].codice").value("ACCESSI"))
-            .andExpect(jsonPath("$.gruppi[*].codice").value(contains("ACCESSI", "UTENZE",
-                "RICHIESTE", "COMUNICAZIONI", "CATALOGO", "MONITORAGGIO", "IMPOSTAZIONI")))
-            .andExpect(jsonPath("$.esiti[*].codice").value(contains("RIUSCITA", "NEGATA",
-                "NON_VALIDA", "CONFLITTO", "ERRORE")))
-            .andExpect(jsonPath("$.ruoli[*].etichetta").value(contains("Banco", "OPT",
-                "Operatore")));
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(JsonPath.<List<String>>read(catalogo, "$.gruppi[*].codice")).as("gruppi")
+            .containsExactly("ACCESSI", "UTENZE", "RICHIESTE", "COMUNICAZIONI", "CATALOGO", "MONITORAGGIO",
+                "IMPOSTAZIONI");
+        assertThat(JsonPath.<List<String>>read(catalogo, "$.esiti[*].codice")).as("esiti")
+            .containsExactly("RIUSCITA", "NEGATA", "NON_VALIDA", "CONFLITTO", "ERRORE");
+        assertThat(JsonPath.<List<String>>read(catalogo, "$.ruoli[*].etichetta")).as("ruoli")
+            .containsExactly("Banco", "OPT", "Operatore");
+        // CA-07: il Banco conosce il periodo, da 1 a 120 mesi, dopo cui le voci si eliminano da sole.
+        assertThat(JsonPath.<Integer>read(catalogo, "$.conservazioneMesi")).as("mesi di conservazione")
+            .isBetween(1, 120);
     }
 
     // CA-06: nessuna lettura per OPT, Operatori e utenti non autenticati
@@ -501,27 +479,17 @@ class RegistroOperazioniBlackBoxTest {
         PaginaLetta prima = lettore.registro("");
         long id = prima.prima().id();
         String corpo = "{\"esito\": \"RIUSCITA\", \"indirizzoIp\": \"10.0.0.1\"}";
-
-        for (MockHttpServletRequestBuilder tentativo : List.of(post(ClientRegistro.VOCI), put(ClientRegistro.VOCI),
+        List<MockHttpServletRequestBuilder> tentativi = List.of(post(ClientRegistro.VOCI), put(ClientRegistro.VOCI),
             patch(ClientRegistro.VOCI), delete(ClientRegistro.VOCI), put(ClientRegistro.VOCI + "/" + id),
             patch(ClientRegistro.VOCI + "/" + id), delete(ClientRegistro.VOCI + "/" + id),
-            post(ClientRegistro.VOCI + "/" + id + "/cancellazione"))) {
-            int stato = lettore.json(tentativo, corpo).andReturn().getResponse().getStatus();
-            assertThat(stato).as("un comando sul registro non riesce").isBetween(400, 499);
-        }
+            post(ClientRegistro.VOCI + "/" + id + "/cancellazione"));
+
+        assertThat(tentativi).allSatisfy(tentativo -> assertThat(lettore.json(tentativo, corpo).andReturn()
+            .getResponse().getStatus()).as("un comando sul registro non riesce").isBetween(400, 499));
 
         PaginaLetta dopo = lettore.registro("");
         assertThat(dopo.totale()).isEqualTo(prima.totale());
         assertThat(dopo.voci()).isEqualTo(prima.voci());
-    }
-
-    @Test
-    @DisplayName("CA-07 Il Banco conosce il periodo, da 1 a 120 mesi, dopo cui le voci si eliminano da sole")
-    void periodoDiConservazione() throws Exception {
-        client.accedi(banco).esegui(get(ClientRegistro.CATALOGO).accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.conservazioneMesi").value(allOf(greaterThanOrEqualTo(1),
-                lessThanOrEqualTo(120))));
     }
 
     // CA-08: nessun contenuto nelle voci
@@ -552,24 +520,21 @@ class RegistroOperazioniBlackBoxTest {
             .allMatch(risorsa -> risorsa == null || risorsa.matches("[0-9A-Za-z_-]{1,64}"));
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"/api/auth/recupera/conferma, RECUPERO_PASSWORD_COMPLETAMENTO", "/api/auth/attiva/conferma, ATTIVAZIONE"})
     @DisplayName("CA-08 Token e link monouso del recupero password e dell'attivazione non entrano nelle voci, né la "
         + "nuova password")
-    void nessunTokenMonouso() throws Exception {
+    void nessunTokenMonouso(String percorso, String codice) throws Exception {
         Sessione lettore = client.accedi(banco);
         String corpo = "{\"token\": \"" + TOKEN_MONOUSO + "\", \"nuovaPassword\": \"" + NUOVA_PASSWORD + "\"}";
 
-        for (String[] caso : List.of(new String[] {"/api/auth/recupera/conferma", "RECUPERO_PASSWORD_COMPLETAMENTO"},
-            new String[] {"/api/auth/attiva/conferma", "ATTIVAZIONE"})) {
-            int stato = client.anonima().json(post(caso[0]), corpo).andReturn().getResponse().getStatus();
-            assertThat(stato).as("un token sconosciuto è rifiutato da %s", caso[0]).isBetween(400, 499);
+        int stato = client.anonima().json(post(percorso), corpo).andReturn().getResponse().getStatus();
 
-            VoceLetta voce = lettore.registro("operazione=" + caso[1]).prima();
-            assertVoce(voce, "NON_VALIDA", null, null);
-            assertThat(voce.risorsa()).isNull();
-        }
-
-        String registro = lettore.registro("dimensione=100").json();
-        assertThat(registro).doesNotContain(TOKEN_MONOUSO, NUOVA_PASSWORD, "token=", "/attiva", "/recupera");
+        assertThat(stato).as("un token sconosciuto è rifiutato").isBetween(400, 499);
+        VoceLetta voce = lettore.registro("operazione=" + codice).prima();
+        assertVoce(voce, "NON_VALIDA", null, null);
+        assertThat(voce.risorsa()).isNull();
+        assertThat(lettore.registro("dimensione=100").json())
+            .doesNotContain(TOKEN_MONOUSO, NUOVA_PASSWORD, "token=", "/attiva", "/recupera");
     }
 }

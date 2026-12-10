@@ -1,7 +1,8 @@
 package it.unina.picus.registro.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.time.Instant;
 import java.util.EnumSet;
@@ -61,12 +62,12 @@ class CriteriRegistroTest {
     private static Map<String, String> errori(Richiesta richiesta) {
         ParametriElenco parametri = new ParametriElenco();
         CriteriRegistro.leggi(parametri, PERCORSI, richiesta);
-        try {
-            parametri.verifica();
-        } catch (ParametriElencoNonValidiException e) {
-            return e.campi();
-        }
-        return Map.of();
+        var errore = catchThrowableOfType(ParametriElencoNonValidiException.class, parametri::verifica);
+        return errore == null ? Map.of() : errore.campi();
+    }
+
+    private static Richiesta periodo(String dal, String al) {
+        return new Richiesta(dal, al, null, null, null, null, null);
     }
 
     @Test
@@ -76,53 +77,39 @@ class CriteriRegistroTest {
         assertThat(leggi(new Richiesta("", " ", "", "", "", "", ""))).isEqualTo(FiltroRegistro.TUTTO);
     }
 
-    @Test
-    @DisplayName("Il periodo va dalla mezzanotte di Roma del primo giorno alla mezzanotte dopo l'ultimo")
-    void periodoInOraDiRoma() {
-        FiltroRegistro inverno = leggi(new Richiesta("2026-12-01", "2026-12-10", null, null, null, null, null));
-        FiltroRegistro estate = leggi(new Richiesta("2026-07-01", "2026-07-01", null, null, null, null, null));
+    @ParameterizedTest(name = "dal {0} al {1}")
+    @CsvSource(nullValues = "-", value = {
+        // inverno (UTC+1) ed estate (UTC+2)
+        "2026-12-01, 2026-12-10, 2026-11-30T23:00:00Z, 2026-12-10T23:00:00Z",
+        "2026-07-01, 2026-07-01, 2026-06-30T22:00:00Z, 2026-07-01T22:00:00Z",
+        // 29 marzo 2026, giorno di 23 ore per il passaggio all'ora legale
+        "2026-03-29, 2026-03-29, 2026-03-28T23:00:00Z, 2026-03-29T22:00:00Z",
+        // periodo aperto da un lato
+        "2026-12-01, -, 2026-11-30T23:00:00Z, -",
+        "-, 2026-12-01, -, 2026-12-01T23:00:00Z"
+    })
+    @DisplayName("Il periodo va dalla mezzanotte di Roma del primo giorno alla mezzanotte dopo l'ultimo, anche "
+        + "a cavallo del cambio dell'ora o aperto da un lato")
+    void periodoInOraDiRoma(String dal, String al, Instant inizio, Instant fine) {
+        FiltroRegistro filtro = leggi(periodo(dal, al));
 
-        assertThat(inverno.dal()).isEqualTo(Instant.parse("2026-11-30T23:00:00Z"));
-        assertThat(inverno.al()).isEqualTo(Instant.parse("2026-12-10T23:00:00Z"));
-        assertThat(estate.dal()).isEqualTo(Instant.parse("2026-06-30T22:00:00Z"));
-        assertThat(estate.al()).isEqualTo(Instant.parse("2026-07-01T22:00:00Z"));
+        assertThat(filtro).extracting(FiltroRegistro::dal, FiltroRegistro::al).containsExactly(inizio, fine);
     }
 
     @Test
-    @DisplayName("A cavallo dell'ora legale il giorno resta quello di Roma (29 marzo 2026, giorno di 23 ore)")
-    void cambioDellOra() {
-        FiltroRegistro filtro = leggi(new Richiesta("2026-03-29", "2026-03-29", null, null, null, null, null));
-
-        assertThat(filtro.dal()).isEqualTo(Instant.parse("2026-03-28T23:00:00Z"));
-        assertThat(filtro.al()).isEqualTo(Instant.parse("2026-03-29T22:00:00Z"));
-    }
-
-    @Test
-    @DisplayName("Il periodo può essere aperto da un lato")
-    void periodoAperto() {
-        FiltroRegistro soloDal = leggi(new Richiesta("2026-12-01", null, null, null, null, null, null));
-        FiltroRegistro soloAl = leggi(new Richiesta(null, "2026-12-01", null, null, null, null, null));
-
-        assertThat(soloDal.dal()).isNotNull();
-        assertThat(soloDal.al()).isNull();
-        assertThat(soloAl.dal()).isNull();
-        assertThat(soloAl.al()).isEqualTo(Instant.parse("2026-12-01T23:00:00Z"));
-    }
-
-    @Test
-    @DisplayName("Una data finale prima di quella iniziale è un errore sul campo «al»")
+    @DisplayName("Una data finale prima di quella iniziale è un errore sul campo «al»; lo stesso giorno no")
     void periodoRovesciato() {
-        assertThat(errori(new Richiesta("2026-12-10", "2026-12-09", null, null, null, null, null)))
+        assertThat(errori(periodo("2026-12-10", "2026-12-09")))
             .containsEntry("al", "La data finale precede quella iniziale");
-        assertThat(errori(new Richiesta("2026-12-10", "2026-12-10", null, null, null, null, null))).isEmpty();
+        assertThat(errori(periodo("2026-12-10", "2026-12-10"))).isEmpty();
     }
 
     @ParameterizedTest(name = "data non valida: {0}")
     @CsvSource({"14/03/2026", "2026-02-30", "2026-13-01", "ieri", "2026-3-1"})
     @DisplayName("Una data non valida è un errore sul suo campo")
     void dataNonValida(String data) {
-        assertThat(errori(new Richiesta(data, null, null, null, null, null, null))).containsKey("dal");
-        assertThat(errori(new Richiesta(null, data, null, null, null, null, null))).containsKey("al");
+        assertThat(errori(periodo(data, null))).containsKey("dal");
+        assertThat(errori(periodo(null, data))).containsKey("al");
     }
 
     @Test
@@ -192,12 +179,12 @@ class CriteriRegistroTest {
     @Test
     @DisplayName("Ruolo e account si leggono; valori sconosciuti sono errori sul loro campo")
     void ruoloEAccount() {
-        UUID account = UUID.randomUUID();
+        UUID account = UUID.fromString("4b5c6d7e-8f90-4a1b-8c2d-3e4f5a6b7c8d");
 
         FiltroRegistro filtro = leggi(new Richiesta(null, null, null, null, null, "opt", account.toString()));
 
-        assertThat(filtro.ruolo()).isEqualTo(RuoloUtente.OPT);
-        assertThat(filtro.accountId()).isEqualTo(account);
+        assertThat(filtro).extracting(FiltroRegistro::ruolo, FiltroRegistro::accountId)
+            .containsExactly(RuoloUtente.OPT, account);
         assertThat(errori(new Richiesta(null, null, null, null, "SCONOSCIUTO", "ADMIN", "mario.rossi@picus.test")))
             .containsEntry("esito", "Filtro non valido")
             .containsEntry("ruolo", "Filtro non valido")
@@ -207,9 +194,9 @@ class CriteriRegistroTest {
     @Test
     @DisplayName("Più parametri non validi si segnalano tutti insieme")
     void piuErrori() {
-        assertThatThrownBy(() -> leggi(new Richiesta("x", "y", "z", "w", "v", "u", "t")))
-            .isInstanceOf(ParametriElencoNonValidiException.class)
-            .satisfies(e -> assertThat(((ParametriElencoNonValidiException) e).campi())
+        assertThatExceptionOfType(ParametriElencoNonValidiException.class)
+            .isThrownBy(() -> leggi(new Richiesta("x", "y", "z", "w", "v", "u", "t")))
+            .satisfies(e -> assertThat(e.campi())
                 .containsKeys("dal", "al", "gruppo", "operazione", "esito", "ruolo", "account"));
     }
 }

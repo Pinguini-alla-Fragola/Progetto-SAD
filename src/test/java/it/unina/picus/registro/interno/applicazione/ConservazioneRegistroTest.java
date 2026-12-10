@@ -1,5 +1,6 @@
 package it.unina.picus.registro.interno.applicazione;
 
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -8,12 +9,17 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -46,47 +52,24 @@ class ConservazioneRegistroTest {
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
-    @Test
-    @DisplayName("Senza voci scadute basta un'eliminazione con il limite di sei mesi prima, ora di Roma")
-    void nessunaVoce() {
-        when(archivio.eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO)).thenReturn(0);
-
-        conservazione.eliminaVociScadute();
-
-        verify(archivio).eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO);
-        verifyNoMoreInteractions(archivio);
+    static Stream<Arguments> lotti() {
+        return Stream.of(
+            arguments("nessuna voce scaduta", List.of(0), 1),
+            arguments("meno di un lotto", List.of(LOTTO - 1), 1),
+            arguments("esattamente un lotto: un secondo giro non trova altro", List.of(LOTTO, 0), 2),
+            arguments("più lotti", List.of(LOTTO, LOTTO, 12), 3));
     }
 
-    @Test
-    @DisplayName("Un lotto non pieno chiude la pulizia")
-    void menoDiUnLotto() {
-        when(archivio.eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO)).thenReturn(LOTTO - 1);
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("lotti")
+    @DisplayName("Si elimina a lotti con il limite di sei mesi prima, ora di Roma, finché un lotto non è pieno")
+    void eliminazioneALotti(String caso, List<Integer> eliminate, int giri) {
+        when(archivio.eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO))
+            .thenReturn(eliminate.getFirst(), eliminate.subList(1, eliminate.size()).toArray(Integer[]::new));
 
         conservazione.eliminaVociScadute();
 
-        verify(archivio).eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO);
-        verifyNoMoreInteractions(archivio);
-    }
-
-    @Test
-    @DisplayName("Un lotto pieno fa ripartire l'eliminazione finché un lotto non è pieno")
-    void piuLotti() {
-        when(archivio.eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO)).thenReturn(LOTTO, LOTTO, 12);
-
-        conservazione.eliminaVociScadute();
-
-        verify(archivio, times(3)).eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO);
-        verifyNoMoreInteractions(archivio);
-    }
-
-    @Test
-    @DisplayName("Esattamente un lotto richiede un secondo giro, che non trova altro")
-    void esattamenteUnLotto() {
-        when(archivio.eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO)).thenReturn(LOTTO, 0);
-
-        conservazione.eliminaVociScadute();
-
-        verify(archivio, times(2)).eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO);
+        verify(archivio, times(giri)).eliminaPrimaDi(LIMITE_SEI_MESI, LOTTO);
         verifyNoMoreInteractions(archivio);
     }
 
@@ -101,5 +84,6 @@ class ConservazioneRegistroTest {
         unMese.eliminaVociScadute();
 
         verify(archivio).eliminaPrimaDi(limite, LOTTO);
+        verifyNoMoreInteractions(archivio);
     }
 }
