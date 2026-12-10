@@ -167,11 +167,18 @@ La pagina pubblica resta in sola lettura.
 `Authorization: Bearer <token>`. Il token è unico per il team, di almeno 32 caratteri casuali
 (`openssl rand -hex 32`), e si imposta solo come variabile d'ambiente, fuori dal repository. Il servizio lo confronta in tempo costante
 e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestione disattivata la risposta è `401` e
-nulla cambia. Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
-l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi. Per cambiare il token basta aggiornare la variabile e riavviare il
-servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse proxy deve esporre
-`/gestione/` solo su HTTPS. Il Caddyfile della demo (`scripts/demo/vps`) oggi non lo espone: sul VPS si usa
-`127.0.0.1:8090`, per esempio con un tunnel SSH.
+nulla cambia; ogni rifiuto lascia nel log una riga `WARN` con metodo, percorso e indirizzo del client, mai il token.
+Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
+l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi.
+
+**Rotazione del token.** Quando una persona lascia il team o il token potrebbe essere trapelato: generare un nuovo
+valore, aggiornare `STATO_GESTIONE_TOKEN` nel `.env`, ricreare il servizio (`docker compose -f docker-compose.stato.yml
+up -d`) e comunicare il nuovo token solo a chi gestisce la pagina. Il vecchio smette di valere al riavvio.
+
+Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse
+proxy deve esporre `/gestione/` solo su HTTPS e con un limite di richieste per indirizzo (per esempio poche richieste
+al minuto), perché il servizio non limita i tentativi. Il Caddyfile della demo (`scripts/demo/vps/Caddyfile` sul
+branch `ops/demo-vps`) oggi non lo espone: sul VPS si usa `127.0.0.1:8090`, per esempio con un tunnel SSH.
 
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
