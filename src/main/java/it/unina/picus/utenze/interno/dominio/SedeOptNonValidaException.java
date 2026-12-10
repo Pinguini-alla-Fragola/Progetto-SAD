@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.api;
+package it.unina.picus.utenze.interno.dominio;
 
 /** Sede o foto dell'OPT da correggere: indica il campo e il motivo, mai il valore inserito. */
 public class SedeOptNonValidaException extends RuntimeException {

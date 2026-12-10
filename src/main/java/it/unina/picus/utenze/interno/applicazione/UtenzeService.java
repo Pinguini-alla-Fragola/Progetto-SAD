@@ -89,6 +89,16 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     /** {@inheritDoc} */
     @Override
+    public Map<UUID, NomeERuolo> nomiERuoli(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        return accounts.findNomiByIdIn(accountIds).stream().collect(Collectors.toUnmodifiableMap(
+                NomeAccount::getId, nome -> new NomeERuolo(nome.getNome(), nome.getRuolo())));
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public Map<UUID, Nominativo> nominativi(Set<UUID> accountIds) {
         return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);
     }

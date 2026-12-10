@@ -19,9 +19,9 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
-import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi.SedeOpt;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 

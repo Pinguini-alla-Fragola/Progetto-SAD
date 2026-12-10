@@ -14,7 +14,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.LuogoComune;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore.IndirizzoTrovato;
 import it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi.SedeScelta;
 import it.unina.picus.utenze.interno.dominio.DatiProfiloOpt;

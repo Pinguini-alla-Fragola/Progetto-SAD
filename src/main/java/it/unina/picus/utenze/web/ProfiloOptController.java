@@ -20,7 +20,7 @@ import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.IndirizzoSuggerito;
 import it.unina.picus.utenze.interno.applicazione.ProfiliOpt.ModificaProfiloOpt;
