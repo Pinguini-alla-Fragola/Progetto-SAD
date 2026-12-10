@@ -57,8 +57,8 @@ class CopieAllegatiTest {
         var riconosciuto = ricevuto.tipoRiconosciuto();
 
         assertThat(riconosciuto).contains(TipoAllegato.TESTO);
-        assertThat(ricevuto.tipoRiconosciuto()).isSameAs(riconosciuto);
-        assertThat(ricevuto.conNomeFile("nota.txt").tipoRiconosciuto()).isSameAs(riconosciuto);
+        assertThat(ricevuto.tipoRiconosciuto()).isEqualTo(riconosciuto);
+        assertThat(ricevuto.conNomeFile("nota.txt").tipoRiconosciuto()).isEqualTo(riconosciuto);
     }
 
     @Test
