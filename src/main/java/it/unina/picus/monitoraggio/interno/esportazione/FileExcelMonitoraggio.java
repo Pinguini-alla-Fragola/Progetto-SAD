@@ -2,7 +2,6 @@ package it.unina.picus.monitoraggio.interno.esportazione;
 
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumMap;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
@@ -126,15 +125,11 @@ public class FileExcelMonitoraggio {
     }
 
     private static void scriviTipologie(ModelloXlsx.Compilazione file, TotaliTrimestre somme) {
-        Map<TipologiaOperatore, OreTipologia> perTipologia = new EnumMap<>(TipologiaOperatore.class);
-        somme.perTipologia().forEach(riga -> perTipologia.put(riga.tipologia(), riga));
         long schede = 0;
         BigDecimal ore = BigDecimal.ZERO;
         BigDecimal costo = BigDecimal.ZERO;
-        for (TipologiaOperatore tipologia : TipologiaOperatore.values()) {
-            OreTipologia riga = perTipologia.getOrDefault(tipologia,
-                    new OreTipologia(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO));
-            int numero = RIGHE_TIPOLOGIA_TOTALI.get(tipologia);
+        for (OreTipologia riga : somme.perTipologia()) {
+            int numero = RIGHE_TIPOLOGIA_TOTALI.get(riga.tipologia());
             file.numero("B" + numero, riga.schede()).numero("C" + numero, riga.ore()).numero("D" + numero, riga.costo());
             schede += riga.schede();
             ore = ore.add(riga.ore());

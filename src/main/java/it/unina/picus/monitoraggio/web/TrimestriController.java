@@ -2,8 +2,6 @@ package it.unina.picus.monitoraggio.web;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +22,6 @@ import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanz
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
-import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
@@ -105,9 +102,7 @@ class TrimestriController {
     record SommeJson(long ricevute, long attese, Map<Voce, Long> voci) {
 
         static SommeJson da(Somme somme, Avanzamento avanzamento) {
-            Map<Voce, Long> voci = new EnumMap<>(Voce.class);
-            Arrays.stream(Voce.values()).forEach(voce -> voci.put(voce, somme.di(voce)));
-            return new SommeJson(avanzamento.ricevute(), avanzamento.attese(), voci);
+            return new SommeJson(avanzamento.ricevute(), avanzamento.attese(), somme.voci());
         }
     }
 
@@ -132,14 +127,8 @@ class TrimestriController {
     record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List<TipologiaJson> tipologie) {
 
         static RiepilogoJson da(RiepilogoTrimestre riepilogo) {
-            Map<TipologiaOperatore, OreTipologia> perTipologia = new EnumMap<>(TipologiaOperatore.class);
-            riepilogo.totali().perTipologia().forEach(riga -> perTipologia.put(riga.tipologia(), riga));
-            List<TipologiaJson> tipologie = Arrays.stream(TipologiaOperatore.values())
-                    .map(tipologia -> {
-                        OreTipologia riga = perTipologia.get(tipologia);
-                        return riga == null ? new TipologiaJson(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO)
-                                : new TipologiaJson(tipologia, riga.schede(), riga.ore(), riga.costo());
-                    })
+            List<TipologiaJson> tipologie = riepilogo.totali().perTipologia().stream()
+                    .map(riga -> new TipologiaJson(riga.tipologia(), riga.schede(), riga.ore(), riga.costo()))
                     .toList();
             return new RiepilogoJson(riepilogo.trimestre(), somme(riepilogo, TipoScheda.OPERATORE),
                     somme(riepilogo, TipoScheda.OPT), tipologie);

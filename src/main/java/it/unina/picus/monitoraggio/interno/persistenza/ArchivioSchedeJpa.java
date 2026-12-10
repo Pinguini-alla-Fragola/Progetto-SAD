@@ -177,9 +177,6 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     @Override
     public TotaliTrimestre totali(Trimestre trimestre) {
         Map<TipoScheda, Somme> perTipo = new EnumMap<>(TipoScheda.class);
-        for (TipoScheda tipo : TipoScheda.values()) {
-            perTipo.put(tipo, new Somme(0, Map.of()));
-        }
         for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {
             Map<Voce, Long> voci = new EnumMap<>(Voce.class);
             for (int colonna = 0; colonna < VOCI_IN_COLONNA.size(); colonna++) {
