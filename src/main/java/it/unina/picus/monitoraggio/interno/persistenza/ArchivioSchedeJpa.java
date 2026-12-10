@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -30,6 +31,7 @@ import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
+import it.unina.picus.shared.MappaCompleta;
 import it.unina.picus.shared.Paginazione;
 
 /** Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. */
@@ -48,11 +50,28 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
     private static final String CONTEGGIO_DELL_AUTORE = "select count(s) from SchedaJpa s" + DELL_AUTORE;
     private static final String CONTEGGIO_DELL_AUTORE_NELL_ANNO = CONTEGGIO_DELL_AUTORE + NELL_ANNO;
 
-    /** Somme del trimestre per tipo di scheda: dopo tipo e conteggio, una colonna per {@link Voce}, in ordine. */
-    private static final String SOMME_PER_TIPO = "select s.tipo, count(s), sum(s.nucleiIncontrati),"
-            + " sum(s.nucleiServiziPubblici), sum(s.nucleiServiziPrivati), sum(s.donne), sum(s.uomini),"
-            + " sum(s.etaMinori), sum(s.eta18a29), sum(s.eta30a64), sum(s.etaDa65), sum(s.disabilita),"
-            + " sum(s.paesiTerzi), sum(s.stranieriMinoranze), sum(s.senzaDimora)"
+    /** Attributo di {@link SchedaJpa} di ogni voce: manca una voce e la classe non si carica. */
+    private static final Map<Voce, String> ATTRIBUTI = MappaCompleta.di(Voce.class, Map.ofEntries(
+            Map.entry(Voce.NUCLEI_INCONTRATI, "nucleiIncontrati"),
+            Map.entry(Voce.NUCLEI_SERVIZI_PUBBLICI, "nucleiServiziPubblici"),
+            Map.entry(Voce.NUCLEI_SERVIZI_PRIVATI, "nucleiServiziPrivati"),
+            Map.entry(Voce.DONNE, "donne"),
+            Map.entry(Voce.UOMINI, "uomini"),
+            Map.entry(Voce.ETA_MINORI, "etaMinori"),
+            Map.entry(Voce.ETA_18_29, "eta18a29"),
+            Map.entry(Voce.ETA_30_64, "eta30a64"),
+            Map.entry(Voce.ETA_DA_65, "etaDa65"),
+            Map.entry(Voce.DISABILITA, "disabilita"),
+            Map.entry(Voce.PAESI_TERZI, "paesiTerzi"),
+            Map.entry(Voce.STRANIERI_MINORANZE, "stranieriMinoranze"),
+            Map.entry(Voce.SENZA_DIMORA, "senzaDimora")));
+    /** Colonne dopo tipo e conteggio: una per voce, nell'ordine di {@link #ATTRIBUTI}. */
+    private static final List<Voce> VOCI_IN_COLONNA = List.copyOf(ATTRIBUTI.keySet());
+    private static final int PRIMA_COLONNA_VOCI = 2;
+    /** Somme del trimestre per tipo di scheda. */
+    private static final String SOMME_PER_TIPO = "select s.tipo, count(s), "
+            + VOCI_IN_COLONNA.stream().map(voce -> "sum(s." + ATTRIBUTI.get(voce) + ")")
+                    .collect(Collectors.joining(", "))
             + " from SchedaJpa s" + DEL_TRIMESTRE + " group by s.tipo";
 
     private final EntityManager entita;
@@ -163,8 +182,8 @@ public class ArchivioSchedeJpa implements ArchivioSchede {
         }
         for (Object[] riga : trimestre(entita.createQuery(SOMME_PER_TIPO, Object[].class), trimestre).getResultList()) {
             Map<Voce, Long> voci = new EnumMap<>(Voce.class);
-            for (Voce voce : Voce.values()) {
-                voci.put(voce, ((Number) riga[voce.ordinal() + 2]).longValue());
+            for (int colonna = 0; colonna < VOCI_IN_COLONNA.size(); colonna++) {
+                voci.put(VOCI_IN_COLONNA.get(colonna), ((Number) riga[PRIMA_COLONNA_VOCI + colonna]).longValue());
             }
             perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));
         }
