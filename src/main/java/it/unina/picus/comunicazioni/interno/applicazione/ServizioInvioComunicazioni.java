@@ -17,9 +17,11 @@ import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
@@ -42,17 +44,22 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
     private final ValidatoreComunicazione validatore;
     private final DestinatariComunicazione destinatari;
     private final ArchivioComunicazioni archivio;
+    private final ArchivioAvvisi notifiche;
+    private final CodaAvvisiEmail codaEmail;
     private final SegnalazioniApi segnalazioni;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final TransactionTemplate scrittura;
 
     ServizioInvioComunicazioni(ValidatoreComunicazione validatore, DestinatariComunicazione destinatari,
-            ArchivioComunicazioni archivio, SegnalazioniApi segnalazioni, ApplicationEventPublisher eventi,
-            Clock clock, PlatformTransactionManager transazioni) {
+            ArchivioComunicazioni archivio, ArchivioAvvisi notifiche, CodaAvvisiEmail codaEmail,
+            SegnalazioniApi segnalazioni, ApplicationEventPublisher eventi, Clock clock,
+            PlatformTransactionManager transazioni) {
         this.validatore = validatore;
         this.destinatari = destinatari;
         this.archivio = archivio;
+        this.notifiche = notifiche;
+        this.codaEmail = codaEmail;
         this.segnalazioni = segnalazioni;
         this.eventi = eventi;
         this.clock = clock;
@@ -80,7 +87,11 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
         }
         NuovaComunicazione comunicazione = new NuovaComunicazione(UUID.randomUUID(), attore.accountId(),
                 bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati, bozza.genere());
+        // Comunicazione, notifiche in app (#383) e avvisi email (#261) nella stessa transazione: o tutti o nessuno.
         archivio.registra(comunicazione);
+        notifiche.registraComunicazione(comunicazione.id(), account, comunicazione.genere().tipoNotifica(),
+                comunicazione.inviataIl());
+        codaEmail.accoda(comunicazione.id(), account, comunicazione.inviataIl());
         eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));
         // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
         Destinatari riceventi = Destinatari.account(account);

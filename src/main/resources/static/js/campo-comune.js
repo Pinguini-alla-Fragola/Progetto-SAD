@@ -60,7 +60,7 @@ function creaStato() {
 }
 
 /** Una voce dell'elenco: nome in evidenza e territorio accanto. */
-function rigaComune(voce, id, scegli) {
+function rigaComune(voce, id, scegli, premi) {
     const nodo = document.createElement('li');
     nodo.id = id;
     nodo.setAttribute('role', 'option');
@@ -70,8 +70,11 @@ function rigaComune(voce, id, scegli) {
     const territorio = document.createElement('span');
     territorio.textContent = voce.territorio;
     nodo.append(nome, territorio);
-    // pointerdown: la scelta arriva prima che il campo perda il focus.
-    nodo.addEventListener('pointerdown', evento => evento.preventDefault());
+    // Sul computer annullare pointerdown tiene il focus nel campo; su iPhone il campo lo perde comunque.
+    nodo.addEventListener('pointerdown', evento => {
+        premi();
+        evento.preventDefault();
+    });
     nodo.addEventListener('click', () => scegli(voce));
     return nodo;
 }
@@ -83,6 +86,13 @@ class CampoComune {
     attivo = -1;
     /** Testo scritto per cercare e non ancora diventato una scelta: nuove opzioni non lo cancellano. */
     bozza = false;
+    /**
+     * Pressione iniziata su un comune e non ancora diventata un click. Su iPhone il tocco toglie il focus al campo prima
+     * del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
+     */
+    sceltaInCorso = false;
+    /** Il campo ha perso il focus durante la pressione: se il click non arriva, l'uscita si completa poi. */
+    uscitaRimandata = false;
 
     constructor(select, { segnaposto, segnapostoRicerca }) {
         this.select = select;
@@ -104,6 +114,8 @@ class CampoComune {
     }
 
     chiudi() {
+        this.sceltaInCorso = false;
+        this.uscitaRimandata = false;
         this.elenco.hidden = true;
         this.attivo = -1;
         this.input.placeholder = this.segnaposto;
@@ -138,7 +150,8 @@ class CampoComune {
         this.visibili = this.opzioni.filter(voce => voce.testo.includes(ricerca))
             .sort((a, b) => Number(b.testo.startsWith(ricerca)) - Number(a.testo.startsWith(ricerca)));
         const elenco = this.elenco;
-        elenco.replaceChildren(...this.visibili.map((voce, i) => rigaComune(voce, `${elenco.id}-${i}`, scelta => this.scegli(scelta))));
+        elenco.replaceChildren(...this.visibili.map((voce, i) => rigaComune(voce, `${elenco.id}-${i}`, scelta => this.scegli(scelta),
+            () => { this.sceltaInCorso = true; })));
         if (!this.visibili.length) {
             const vuoto = document.createElement('li');
             vuoto.className = 'comune-vuoto';
@@ -185,6 +198,7 @@ class CampoComune {
     }
 
     #tasto(evento) {
+        this.sceltaInCorso = false;
         const aperto = !this.elenco.hidden;
         if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
             evento.preventDefault();
@@ -213,14 +227,31 @@ class CampoComune {
         this.chiudi();
     }
 
+    // Il click sul comune toccato arriva dopo e lo sceglie.
+    #esci() {
+        if (this.sceltaInCorso) this.uscitaRimandata = true;
+        else this.#lascia();
+    }
+
+    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
+    #annullaScelta() {
+        this.sceltaInCorso = false;
+        if (this.uscitaRimandata) this.#lascia();
+    }
+
     collega() {
         const { input, select } = this;
         input.addEventListener('input', evento => this.#scrivi(evento));
         input.addEventListener('change', evento => evento.stopPropagation());
         input.addEventListener('click', () => { if (this.elenco.hidden) this.apri(Boolean(select.value)); });
-        input.addEventListener('focus', () => input.select());
+        input.addEventListener('focus', () => {
+            this.uscitaRimandata = false;
+            input.select();
+        });
         input.addEventListener('keydown', evento => this.#tasto(evento));
-        input.addEventListener('blur', () => this.#lascia());
+        input.addEventListener('blur', () => this.#esci());
+        this.elenco.addEventListener('pointercancel', () => this.#annullaScelta());
+        this.elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') this.#annullaScelta(); });
         select.addEventListener('focus', () => input.focus());
         select.addEventListener('change', () => this.sincronizza());
         select.form?.addEventListener('reset', () => setTimeout(() => this.sincronizza()));

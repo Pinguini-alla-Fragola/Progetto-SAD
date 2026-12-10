@@ -42,7 +42,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;

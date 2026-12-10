@@ -2,7 +2,6 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Objects;
 
-import it.unina.picus.shared.AvvisoSicurezza;
 
 /**
  * Evento pubblicato nella transazione che cambia le credenziali di un account, perché il titolare ne riceva l'avviso

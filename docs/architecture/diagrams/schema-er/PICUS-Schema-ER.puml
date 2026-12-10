@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49; il monitoraggio fino a V71.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49; il monitoraggio fino a V79.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -67,8 +67,7 @@ package "Comunicazioni" <<Rectangle>> {
 }
 
 package "Monitoraggio" <<Rectangle>> {
-  entity monitoraggio_configurazione <<Monitoraggio>>
-  entity monitoraggio_rettifiche_schede <<Monitoraggio>>
+  entity monitoraggio_finestre_rettifica <<Monitoraggio>>
   entity monitoraggio_schede <<Monitoraggio>>
 }
 

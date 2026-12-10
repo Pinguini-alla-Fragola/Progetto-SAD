@@ -44,6 +44,15 @@ public interface NomiAccountApi {
     Map<UUID, RuoloUtente> ruoli(Set<UUID> accountIds);
 
     /**
+     * Legge in blocco nome, ruolo e comune degli account indicati, anche revocati: quello che serve a un elenco di
+     * destinatari, con una sola chiamata.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return profili per identificativo, senza voci per gli account sconosciuti
+     */
+    Map<UUID, ProfiloAccount> profili(Set<UUID> accountIds);
+
+    /**
      * Legge in blocco nome visualizzato e ruolo degli account indicati, anche revocati, con una sola lettura.
      *
      * @param accountIds identificativi degli account da consultare
@@ -70,6 +79,15 @@ public interface NomiAccountApi {
      * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, senza contare le maiuscole
      */
     record Nominativo(String nome, String riferimento, StatoUtenza stato, boolean omonimo) {}
+
+    /**
+     * Account come lo mostra un elenco di destinatari.
+     *
+     * @param nome nome visualizzato
+     * @param ruolo ruolo dell'account
+     * @param comune nome del comune (sede di una OPT, territorio di un operatore); {@code null} se manca
+     */
+    record ProfiloAccount(String nome, RuoloUtente ruolo, String comune) {}
 
     /**
      * Nome visualizzato e ruolo di un account.

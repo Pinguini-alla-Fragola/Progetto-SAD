@@ -25,6 +25,17 @@ public final class Testo {
     }
 
     /**
+     * Lunghezza in caratteri Unicode, come la conta l'utente e la colonna {@code varchar} di PostgreSQL: un'emoji vale
+     * uno, non le due unità UTF-16 di {@link String#length()}.
+     *
+     * @param testo testo da misurare
+     * @return numero di caratteri Unicode
+     */
+    public static int lunghezza(String testo) {
+        return testo.codePointCount(0, testo.length());
+    }
+
+    /**
      * Cerca nel testo un carattere di controllo che il campo non ammette, o un surrogato spaiato.
      *
      * @param testo testo da controllare; {@code null} non contiene nulla

@@ -13,8 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-import it.unina.picus.shared.AvvisoSicurezza;
-import it.unina.picus.shared.InvioEmail;
 
 /* Avvisi dopo un cambio delle credenziali (SEC-111): invio al titolare e nessun effetto di un errore SMTP. */
 @DisplayName("Avvisi per email dopo un cambio delle credenziali")

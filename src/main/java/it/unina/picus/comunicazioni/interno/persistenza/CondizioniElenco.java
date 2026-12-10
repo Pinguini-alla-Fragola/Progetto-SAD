@@ -2,11 +2,11 @@ package it.unina.picus.comunicazioni.interno.persistenza;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
+import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
@@ -14,12 +14,10 @@ import jakarta.persistence.criteria.Root;
 
 /**
  * Traduce i filtri degli elenchi in predicati JPA Criteria, condivisi dalla pagina e dal conteggio.
- * I valori cercati rimangono separati dalla struttura della query. Nella ricerca testuale, anche i caratteri
- * speciali di {@code like} vengono cercati alla lettera.
+ * I valori cercati rimangono separati dalla struttura della query. La ricerca testuale segue la regola comune degli
+ * elenchi ({@link RicercaTestuale}): parole, senza maiuscole né accenti, caratteri di {@code like} alla lettera.
  */
 final class CondizioniElenco {
-
-    private static final char ESCAPE_LIKE = '!';
 
     private final CriteriaBuilder criteri;
     private final FiltroComunicazioni filtro;
@@ -55,12 +53,12 @@ final class CondizioniElenco {
 
     private List<Predicate> comuni(CriteriaQuery<?> query, Root<ComunicazioneJpa> comunicazione) {
         List<Predicate> condizioni = new ArrayList<>();
-        if (!filtro.testo().isEmpty()) {
-            String modello = modelloRicerca(filtro.testo());
+        // Ogni parola deve comparire nell'oggetto, nel testo o nel nome di un allegato, senza badare agli accenti.
+        for (String termine : RicercaTestuale.termini(filtro.testo())) {
             condizioni.add(criteri.or(
-                    criteri.like(criteri.lower(criteri.coalesce(comunicazione.get("titolo"), "")), modello, ESCAPE_LIKE),
-                    criteri.like(criteri.lower(comunicazione.get("testo")), modello, ESCAPE_LIKE),
-                    esisteAllegato(query, comunicazione, modello)));
+                    RicercaTestuale.contiene(criteri, criteri.coalesce(comunicazione.get("titolo"), ""), termine),
+                    RicercaTestuale.contiene(criteri, comunicazione.get("testo"), termine),
+                    esisteAllegato(query, comunicazione, termine)));
         }
         if (filtro.destinatari() != null) {
             condizioni.add(criteri.equal(comunicazione.get("tipoDestinatari"), filtro.destinatari()));
@@ -76,21 +74,15 @@ final class CondizioniElenco {
         return condizioni;
     }
 
-    /** Verifica la presenza di un allegato. Se il modello è presente, ne filtra anche il nome. */
-    private Predicate esisteAllegato(CriteriaQuery<?> query, Root<ComunicazioneJpa> comunicazione, String modello) {
+    /** Verifica la presenza di un allegato. Se il termine è presente, ne filtra anche il nome. */
+    private Predicate esisteAllegato(CriteriaQuery<?> query, Root<ComunicazioneJpa> comunicazione, String termine) {
         var sottoquery = query.subquery(Integer.class);
         var allegato = sottoquery.from(AllegatoComunicazioneJpa.class);
         Predicate collegamento = criteri.equal(allegato.get("comunicazioneId"), comunicazione.get("id"));
-        if (modello != null) {
+        if (termine != null) {
             collegamento = criteri.and(collegamento,
-                    criteri.like(criteri.lower(allegato.get("nomeFile")), modello, ESCAPE_LIKE));
+                    RicercaTestuale.contiene(criteri, allegato.get("nomeFile"), termine));
         }
         return criteri.exists(sottoquery.select(criteri.literal(1)).where(collegamento));
-    }
-
-    /** Cerca una sottostringa ignorando le maiuscole e lasciando letterali i caratteri speciali di {@code like}. */
-    private static String modelloRicerca(String testo) {
-        String letterale = testo.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
-        return "%" + letterale + "%";
     }
 }

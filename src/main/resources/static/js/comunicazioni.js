@@ -6,8 +6,9 @@ import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { formattaDataOra } from './formato-data.js';
-import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
+import { registraErrore } from './registro-errori.js';
 
 const MASSIMO_ALLEGATI = 5;
 const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
@@ -294,16 +295,26 @@ function avviaModelloPromemoria(form) {
         return { titolo, contenuto };
     }
 
-    function ripristinaPeriodo() {
-        const periodo = ultimoTrimestreConcluso();
-        anno.value = String(periodo.anno);
-        trimestre.value = String(periodo.trimestre);
+    /**
+     * Il periodo proposto è l'ultimo trimestre concluso secondo il server; se non arriva, i campi restano come sono.
+     * Arriva dopo l'apertura del modulo, quindi chi dipende dal periodo, come la scelta di chi non ha inviato, se ne
+     * accorge dal cambio del trimestre.
+     */
+    async function ripristinaPeriodo() {
+        try {
+            const { ultimo } = await leggiPeriodi();
+            anno.value = String(ultimo.anno);
+            trimestre.value = String(ultimo.trimestre);
+            trimestre.dispatchEvent(new Event('change', { bubbles: true }));
+        } catch (causa) {
+            registraErrore('Ultimo trimestre concluso non disponibile', causa);
+        }
         aggiornaMessaggio();
     }
 
     for (const campo of [anno, trimestre, scadenza]) campo.addEventListener('input', aggiornaMessaggio);
     datiRichiesti.addEventListener('change', aggiornaMessaggio);
-    ripristinaPeriodo();
+    void ripristinaPeriodo();
     return { aggiornaMessaggio, ripristinaPeriodo };
 }
 
@@ -364,7 +375,7 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
     try {
         const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
         form.reset();
-        modello?.ripristinaPeriodo();
+        void modello?.ripristinaPeriodo();
         scelta.azzera();
         await scelta.aggiorna();
         esito.textContent = dati.destinatari === 1

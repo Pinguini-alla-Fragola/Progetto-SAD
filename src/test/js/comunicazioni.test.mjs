@@ -404,6 +404,10 @@ function simulaServer(t, {
         chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, body: opzioni.body });
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url === '/api/comunicazioni/destinatari') return Response.json(ACCOUNT);
+        if (metodo === 'GET' && url === '/api/monitoraggio/trimestri') {
+            // L'ultimo trimestre concluso lo dice il server: qui il terzo del 2026.
+            return Response.json({ anni: [], primo: { anno: 2000, numero: 1 }, ultimoConcluso: { anno: 2026, numero: 3 } });
+        }
         if (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d{4}\/[1-4]\/invii\?/.test(url)) {
             const attesa = sospese[new URL(url, 'http://localhost').searchParams.get('tipo')];
             if (attesa) await attesa;

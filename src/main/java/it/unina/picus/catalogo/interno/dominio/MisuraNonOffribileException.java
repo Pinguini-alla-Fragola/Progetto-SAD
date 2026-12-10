@@ -1,4 +1,4 @@
-package it.unina.picus.catalogo.interno.applicazione;
+package it.unina.picus.catalogo.interno.dominio;
 
 /** La misura selezionata non appartiene al catalogo attivo delle misure. */
 public final class MisuraNonOffribileException extends IllegalArgumentException {

@@ -1,4 +1,4 @@
-package it.unina.picus.shared;
+package it.unina.picus.utenze.interno.integrazioni;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
+import it.unina.picus.shared.SpedizioneEmail;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
@@ -33,7 +34,7 @@ class EmailAttivazioneTest {
     @Test
     @DisplayName("Oggetto, nome in evidenza, email dell'account, durata e link")
     void contenutoConNome() {
-        Contenuto email = ModelloEmailLink.attivazione("Parrocchia San Gennaro", "segreteria@parrocchia.it", LINK,
+        Contenuto email = ModelloEmailUtenze.attivazione("Parrocchia San Gennaro", "segreteria@parrocchia.it", LINK,
                 Duration.ofHours(72));
 
         assertEquals("Attiva il tuo account PICUS", email.oggetto());
@@ -56,7 +57,7 @@ class EmailAttivazioneTest {
     @ValueSource(strings = {"", "   "})
     @DisplayName("Senza nome la frase resta neutra")
     void senzaNome(String nome) {
-        Contenuto email = ModelloEmailLink.attivazione(nome, "a@picus.test", LINK, Duration.ofHours(72));
+        Contenuto email = ModelloEmailUtenze.attivazione(nome, "a@picus.test", LINK, Duration.ofHours(72));
 
         assertTrue(email.testo().startsWith("Il tuo account PICUS è pronto. Scegli una password per entrare la prima "
                 + "volta.\n\n"), email.testo());
@@ -67,7 +68,7 @@ class EmailAttivazioneTest {
     @Test
     @DisplayName("Il nome scritto da una persona è reso sicuro per l'HTML")
     void nomeSicuro() {
-        Contenuto email = ModelloEmailLink.attivazione(" <b>Caritas</b> ", "a@picus.test", LINK, Duration.ofHours(72));
+        Contenuto email = ModelloEmailUtenze.attivazione(" <b>Caritas</b> ", "a@picus.test", LINK, Duration.ofHours(72));
 
         assertFalse(email.html().contains("<b>Caritas</b>"));
         assertTrue(email.html().contains("&lt;b&gt;Caritas&lt;/b&gt;</strong>"));
@@ -97,8 +98,8 @@ class EmailAttivazioneTest {
                 trattenute.addAll(List.of(messaggi));
             }
         };
-        InvioEmailSmtpAdapter adattatore =
-                new InvioEmailSmtpAdapter(posta, "https://picus.test", "noreply@picus.test", "PICUS", Duration.ofMinutes(90));
+        InvioEmailSmtp adattatore =
+                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), Duration.ofMinutes(90));
 
         adattatore.inviaLinkAttivazione("utente@picus.test", "Caritas Pozzuoli", "tok");
 
@@ -110,7 +111,7 @@ class EmailAttivazioneTest {
     }
 
     private static String note(Duration validita) {
-        return ModelloEmailLink.attivazione("X", "a@picus.test", LINK, validita).testo();
+        return ModelloEmailUtenze.attivazione("X", "a@picus.test", LINK, validita).testo();
     }
 
     private static String testoDi(Part parte) throws Exception {

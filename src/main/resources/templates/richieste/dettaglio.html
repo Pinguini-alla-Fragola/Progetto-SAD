@@ -45,7 +45,20 @@
     </section>
     <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
 
-    <div class="pratica-corpo">
+    <!--/* Tre impaginazioni. Creata e Presa in carico (Banco): la scheda della richiesta a sinistra, mappa ed erogatori
+           compatibili a destra. In programmazione: chi propone a sinistra, la proposta da accettare e la conferma del
+           Banco a destra, la richiesta sotto a sinistra. Le altre: il lavoro a sinistra e il riepilogo a destra. */-->
+    <div class="pratica-corpo pratica-cerca" th:if="${banco and (stato == 'CREATA' or azioni.contains('INTERPELLA'))}">
+        <aside class="pratica-scheda" aria-label="La richiesta">
+            <section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section>
+            <section th:replace="~{richieste/dettaglio-parti :: contattiScheda}"></section>
+        </aside>
+        <div class="pratica-lavoro"><th:block th:replace="~{richieste/dettaglio-parti :: cercaErogatori}"></th:block></div>
+    </div>
+
+    <th:block th:if="${trattativa}"><section th:replace="~{richieste/dettaglio-parti :: proposte}"></section></th:block>
+
+    <div class="pratica-corpo" th:unless="${trattativa or (banco and (stato == 'CREATA' or azioni.contains('INTERPELLA')))}">
         <div class="pratica-lavoro">
             <section class="esito-chiusura" th:if="${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}" aria-labelledby="titolo-chiusura">
                 <h2 id="titolo-chiusura" th:text="${stato == 'ANNULLATA' ? 'La richiesta è stata annullata' : 'Nessun erogatore disponibile'}">Richiesta chiusa</h2>
@@ -55,41 +68,15 @@
 
             <th:block th:if="${giornoAccordo != null}"><section th:replace="~{richieste/dettaglio-parti :: tagliandoConfermato}"></section></th:block>
 
-            <th:block th:if="${trattativa}"><section th:replace="~{richieste/dettaglio-parti :: proposte}"></section></th:block>
-
-            <th:block th:if="${banco and (stato == 'CREATA' or azioni.contains('INTERPELLA'))}"><section th:replace="~{richieste/dettaglio-parti :: cercaErogatori}"></section></th:block>
-
             <!--/* L'erogatore assegnato vede i passi che lo riguardano: rispondere e l'assegnazione sono già fatti. */-->
-            <th:block th:if="${!banco and tappa != null and tappa >= 2}" th:with="voci=${ {
-                    {'Rispondi al Banco', 'Dici se puoi erogare la misura.'},
-                    {'Il Banco ti assegna la richiesta', 'Ricevi un avviso se sceglie te.'},
-                    {'Concordate data e luogo', 'Il Banco propone, tu dai l’assenso o proponi un’alternativa.'},
-                    {'Accogli la persona', 'Nel giorno e nel luogo del tagliando.'} } }"><section
-                    th:replace="~{richieste/dettaglio-parti :: passi(${voci}, ${tappa})}"></section></th:block>
+            <th:block th:if="${!banco and tappa != null and tappa >= 2}"><th:block
+                    th:replace="~{richieste/dettaglio-parti :: passiErogatore}"></th:block></th:block>
         </div>
 
         <aside class="pratica-riepilogo riepilogo-blocchi" th:if="${banco}" aria-label="Riepilogo">
-            <section class="riepilogo-blocco" aria-labelledby="titolo-bisogno">
-                <h2 id="titolo-bisogno">Bisogno e contesto</h2>
-                <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
-                <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
-            </section>
-            <section class="riepilogo-blocco" th:if="${nomeErogatore != null}" aria-labelledby="titolo-erogatore">
-                <h2 id="titolo-erogatore">Erogatore</h2>
-                <div class="erogatore-assegnato">
-                    <span class="erogatore-assegnato-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (tipoErogatore == 'OPT' ? 'people' : 'building')}"></use></svg></span>
-                    <div><strong th:text="${nomeErogatore}"></strong><span th:if="${tipoErogatore != null}" th:text="${tipoErogatore}"></span></div>
-                </div>
-            </section>
-            <section class="riepilogo-blocco" aria-labelledby="titolo-contatti">
-                <h2 id="titolo-contatti">Contatti</h2>
-                <p class="picus-meta" th:if="${contatti.voci.isEmpty()}">Nessun erogatore contattato.</p>
-                <button id="apri-storico" class="contatti-riga" type="button" aria-haspopup="dialog" th:unless="${contatti.voci.isEmpty()}">
-                    <span><strong th:text="${contatti.titolo()}">Erogatori contattati</strong>
-                        <span class="conti"><span th:each="conteggio : ${contatti.conteggi}"><span class="punto" th:classappend="${'punto-' + #strings.toLowerCase(conteggio.esito.name())}"></span><th:block th:text="${conteggio.testo}"></th:block></span></span></span>
-                    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>
-                </button>
-            </section>
+            <section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section>
+            <section th:replace="~{richieste/dettaglio-parti :: erogatoreAssegnato}"></section>
+            <section th:replace="~{richieste/dettaglio-parti :: contattiRiepilogo}"></section>
         </aside>
         <aside class="pratica-riepilogo riepilogo-blocchi" th:unless="${banco}" aria-label="Riepilogo">
             <section th:replace="~{richieste/dettaglio-parti :: riepilogoErogatore}"></section>

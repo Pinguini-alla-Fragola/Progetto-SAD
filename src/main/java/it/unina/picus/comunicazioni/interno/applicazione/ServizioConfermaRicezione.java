@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import it.unina.picus.aggiornamenti.api.Argomento;
 import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.shared.AccessoNegatoException;
@@ -21,6 +22,7 @@ import java.util.UUID;
 public class ServizioConfermaRicezione {
 
     private final ArchivioComunicazioni archivio;
+    private final ArchivioAvvisi notifiche;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
@@ -28,11 +30,14 @@ public class ServizioConfermaRicezione {
      * Collega il caso d'uso all'archivio dei destinatari e all'orologio dell'applicazione.
      *
      * @param archivio archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri
+     * @param notifiche notifiche in app, da segnare lette con la conferma
      * @param segnalazioni segnali di aggiornamento per i browser collegati
      * @param clock orologio usato per datare il primo riscontro
      */
-    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, SegnalazioniApi segnalazioni, Clock clock) {
+    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, ArchivioAvvisi notifiche,
+            SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
+        this.notifiche = notifiche;
         this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
@@ -53,8 +58,11 @@ public class ServizioConfermaRicezione {
         RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);
         Objects.requireNonNull(comunicazioneId, "comunicazioneId");
 
-        Instant confermata = archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())
+        Instant istante = clock.instant();
+        Instant confermata = archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), istante)
                 .orElseThrow(() -> new AccessoNegatoException("Conferma riservata ai destinatari"));
+        // La conferma dice già che l'ha letta: il contatore delle notifiche non glielo chiede una seconda volta.
+        notifiche.segnaLettaComunicazione(comunicazioneId, attore.accountId(), istante);
         // Il Banco vede il riscontro; le altre schede del destinatario vedono la conferma e la notifica letta.
         Destinatari destinatario = Destinatari.account(attore.accountId());
         segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazioneId,
