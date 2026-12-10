@@ -16,15 +16,16 @@
 </head>
 <!--/* Pagina della OPT che ha inviato la richiesta: lo stesso schema di richieste/dettaglio (fascia, lavoro a sinistra,
        riepilogo a destra) con il tagliando dell'appuntamento, provvisorio finché il Banco non lo conferma, e «Cosa
-       succede adesso». A richiesta chiusa resta l'esito con «Invia nuova richiesta». */-->
-<body class="flow-page request-page" th:with="stato=${richiesta.stato.name()},chiusa=${stato == 'ANNULLATA' or stato == 'RIFIUTATA'}">
+       succede adesso». A richiesta interrotta (rifiutata o annullata: c'è un esito, ma non l'appuntamento) resta l'esito con
+       «Invia nuova richiesta». */-->
+<body class="flow-page request-page" th:with="stato=${richiesta.stato.name()},interrotta=${richiesta.esito and stato != 'CONFERMATA'}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, ${ritornoVista == 'avvisi' ? 'Avvisi' : (ritornoVista == 'calendario' ? 'Calendario' : 'Richieste inviate')})}"></header>
 <main id="contenuto" class="pratica pratica-opt" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${stato},data-azioni=${#strings.listJoin(azioni, ' ')},data-misura=${richiesta.nomeMisura},data-impronta=${impronta}">
     <header th:replace="~{richieste/dettaglio-parti :: testataPratica(~{:: fattiTitolare}, ~{:: vociTitolare})}"></header>
 
-    <section class="pratica-passo" th:unless="${chiusa}" th:classappend="${stato == 'CONFERMATA' ? 'pratica-passo-fatto' : 'pratica-passo-neutro'}"
+    <section class="pratica-passo" th:unless="${interrotta}" th:classappend="${stato == 'CONFERMATA' ? 'pratica-passo-fatto' : 'pratica-passo-neutro'}"
              aria-label="Stato della richiesta">
         <span class="passo-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (stato == 'CONFERMATA' ? 'check' : 'clock')}"></use></svg></span>
         <p class="passo-testo" th:switch="${stato}">
@@ -41,7 +42,7 @@
 
     <div class="pratica-corpo">
         <div class="pratica-lavoro">
-            <section class="esito-opt" th:if="${chiusa}" aria-labelledby="titolo-esito">
+            <section class="esito-opt" th:if="${interrotta}" aria-labelledby="titolo-esito">
                 <h2 id="titolo-esito"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg><span
                         th:text="${stato == 'ANNULLATA' ? titoloAnnullata : 'Nessun erogatore disponibile'}">Richiesta annullata</span></h2>
                 <p class="esito-opt-fatti" th:if="${stato == 'ANNULLATA'}">
@@ -64,7 +65,7 @@
             <th:block th:if="${stato == 'IN_PROGRAMMAZIONE'}"><section th:replace="~{richieste/dettaglio-parti :: tagliandoProvvisorio('In programmazione',
                     ${'Il Banco sta concordando data e luogo con ' + (nomeErogatore != null ? nomeErogatore : 'l’erogatore') + '. Quando l’appuntamento è confermato ricevi un avviso e qui trovi luogo, orario e referente.'})}"></section></th:block>
 
-            <th:block th:unless="${chiusa}" th:with="voci=${ {
+            <th:block th:unless="${interrotta}" th:with="voci=${ {
                     {'Il Banco prende in carico la richiesta', 'Di solito entro pochi giorni.'},
                     {'Cerca chi può erogare la misura', 'Un’OPT vicina o un operatore del Banco.'},
                     {'Ti comunica data e luogo', 'Ricevi un avviso quando l’appuntamento è confermato.'},
@@ -78,7 +79,7 @@
                 <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
                 <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
             </section>
-            <section class="riepilogo-blocco" th:if="${nomeErogatore != null and !chiusa}" aria-labelledby="titolo-erogatore">
+            <section class="riepilogo-blocco" th:if="${nomeErogatore != null and !interrotta}" aria-labelledby="titolo-erogatore">
                 <h2 id="titolo-erogatore">Chi eroga la misura</h2>
                 <div class="erogatore-assegnato">
                     <span class="erogatore-assegnato-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (ruoloErogatore == 'OPERATORE' ? 'profile' : 'building')}"></use></svg></span>

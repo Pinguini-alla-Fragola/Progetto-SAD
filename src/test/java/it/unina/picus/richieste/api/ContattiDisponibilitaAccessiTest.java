@@ -145,7 +145,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         ContattoDisponibilita contatto = scenario.richiestaConContatto(titolare, interpellato);
 
         assertNegatoSenzaModifiche(contatto.richiestaId(),
-                () -> scenario.invio().consultaRichiesta(interpellato.identita(), contatto.richiestaId()));
+                () -> scenario.consultazione().consultaRichiesta(interpellato.identita(), contatto.richiestaId()));
     }
 
     @ParameterizedTest(name = "CA-02 · le altre pratiche della richiedente restano riservate a {0}")
@@ -157,7 +157,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         UUID altra = scenario.richiestaCreata(titolare);
 
         assertNegatoSenzaModifiche(altra,
-                () -> scenario.invio().consultaRichiesta(interpellato.identita(), altra));
+                () -> scenario.consultazione().consultaRichiesta(interpellato.identita(), altra));
     }
 
     @ParameterizedTest(name = "CA-02 · {0} interpellato non annulla un'altra pratica della richiedente")

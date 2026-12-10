@@ -15,6 +15,7 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
@@ -149,7 +150,10 @@ class RichiesteVisteTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()))
                 .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT di prova"))
-                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.etichettaStato").value("In programmazione"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.esito").value(false))
+                .andExpect(jsonPath("$.elementi[0].azioni", contains("CONFERMA", "RIFIUTA", "ANNULLA")));
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(titolare.toString()).roles("OPT"))).andExpect(status().isForbidden());
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))

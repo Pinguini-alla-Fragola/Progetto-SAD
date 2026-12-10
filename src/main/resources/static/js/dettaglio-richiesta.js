@@ -1,4 +1,4 @@
-import { api } from './area-client.js';
+import { api, conStatoVisto } from './area-client.js';
 import { avviaCoordinamento } from './coordinamento-richiesta.js';
 import { avviaEsitoRichiesta } from './accordo.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
@@ -119,7 +119,8 @@ export function avviaAnnullamentoRichiesta(pagina) {
             const opzioni = vuoto
                 ? { method: 'POST' }
                 : { method: 'POST', body: { motivo } };
-            await api(`/api/richieste/${encodeURIComponent(id)}/annullamento`, opzioni);
+            await api(`/api/richieste/${encodeURIComponent(id)}/annullamento`,
+                conStatoVisto(pagina.dataset.stato, opzioni));
             location.reload();
         } catch (causa) {
             invioInCorso = false;

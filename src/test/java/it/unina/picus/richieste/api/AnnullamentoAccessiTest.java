@@ -4,6 +4,7 @@ package it.unina.picus.richieste.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -24,7 +25,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.shared.Paginazione;
 
 /**
@@ -342,11 +343,32 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
                 .as("il reinvio non deve generare un nuovo avviso per l'erogatore assegnato")
                 .isEqualTo(avvisiAssegnatoDopoIlPrimo);
         var banco = scenario.banco().identita();
-        assertThat(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi()).as("la richiesta non torna in coda")
+        assertThat(scenario.consultazione().codaBanco(banco, PIU_RECENTI).elementi()).as("la richiesta non torna in coda")
                 .extracting(RichiestaSintesi::id).doesNotContain(id);
         var coordinamento = scenario.coordinamento();
         assertThatThrownBy(() -> coordinamento.cercaErogatoriOrdinati(banco, id))
                 .as("la ricerca resta chiusa").isInstanceOf(IllegalStateException.class);
+    }
+
+    // ------------------------------------------------------------------ STATE-105
+
+    @Test
+    @DisplayName("STATE-105 · con uno stato visto superato non annulla; ripetere dopo l'annullamento resta idempotente")
+    void statoVistoSuperato() {
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
+        Account titolare = scenario.optRichiedente();
+        UUID id = scenario.richiestaCreata(titolare);
+
+        assertThatThrownBy(() -> richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of(StatoRichiesta.PRESA_IN_CARICO))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> richieste.annullaRichiesta(titolare.identita(), id, null, Set.of()))
+                .as("una precondizione senza stati ammessi non annulla").isInstanceOf(IllegalStateException.class);
+        assertThat(scenario.istantanea(id).richiesta().stato()).isEqualTo(StatoRichiesta.CREATA);
+
+        richieste.annullaRichiesta(titolare.identita(), id, null, Set.of(StatoRichiesta.CREATA));
+        RichiestaSintesi ripetuta = richieste.annullaRichiesta(titolare.identita(), id, null,
+                Set.of(StatoRichiesta.CREATA));
+        assertThat(ripetuta.stato()).isEqualTo(StatoRichiesta.ANNULLATA);
     }
 
     // ------------------------------------------------------------------ supporto

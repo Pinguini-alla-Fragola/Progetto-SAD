@@ -101,3 +101,6 @@ node_modules/
 
 # Il sorgente Word si mantiene nell’area OneDrive condivisa.
 Documentazione_SAD_2026.docx
+
+# Backup del database (scripts/db/backup.sh): contengono dati personali, mai nel repository.
+/backup/

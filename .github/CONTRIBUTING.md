@@ -53,7 +53,8 @@ non concordati.
 
 I code owner di `.gitignore`, dell'intera cartella `.github/`, compreso
 `CODEOWNERS`, e dei file eseguiti dai workflow (`scripts/`, `pom.xml`, `mvnw`,
-`.mvn/` e `Dockerfile`) sono esclusivamente **@CapHello e @giob22**. Le
+`mvnw.cmd`, `.mvn/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`,
+`servizio-stato/pom.xml` e `servizio-stato/Dockerfile`) sono esclusivamente **@CapHello e @giob22**. Le
 modifiche a questi percorsi vanno concordate con loro e approvate da uno dei
 due, diverso dall'autore della PR, prima dell'integrazione.
 

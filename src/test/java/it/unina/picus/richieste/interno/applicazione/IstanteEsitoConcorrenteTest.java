@@ -50,7 +50,7 @@ class IstanteEsitoConcorrenteTest extends BlackBoxPostgresTest {
             return letta;
         }).when(repository).cercaPerId(id);
 
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(scenario.banco().identita(), id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(scenario.banco().identita(), id);
 
         assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
         assertThat(dettaglio.esitoIl()).isEqualTo(confermataIl);
@@ -71,7 +71,7 @@ class IstanteEsitoConcorrenteTest extends BlackBoxPostgresTest {
             return lette;
         }).when(repository).cercaPerIds(any());
 
-        List<RichiestaDettaglio> dettagli = scenario.invio().consultaRichieste(scenario.banco().identita(),
+        List<RichiestaDettaglio> dettagli = scenario.consultazione().consultaRichieste(scenario.banco().identita(),
                 List.of(id));
 
         assertThat(dettagli.getFirst().richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);

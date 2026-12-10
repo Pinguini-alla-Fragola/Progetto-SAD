@@ -64,16 +64,18 @@ test('senza proposta accettata il luogo in presenza si controlla prima del dialo
         'https://example.test');
 });
 
-test('il rifiuto richiede l’ultimo diniego di ogni opzione e nessun contatto in attesa', () => {
-    const opzione = { erogatore: { accountId: 'a', ambito: 'STESSO_COMUNE' } };
-    const remoto = { erogatore: { accountId: 'a', ambito: 'CENTRO_PICUS_A_DISTANZA' } };
-    const contatto = esito => ({ erogatoreId: 'a', ambito: 'STESSO_COMUNE', esito });
-    assert.ok(motivoBloccoRifiuto([], [opzione]), 'un’opzione mai contattata blocca');
-    assert.ok(motivoBloccoRifiuto([contatto('NON_DISPONIBILE'), contatto('DISPONIBILE')], [opzione]),
-        'conta l’ultima risposta, qui disponibile');
-    assert.ok(motivoBloccoRifiuto([contatto('NON_DISPONIBILE')], [opzione, remoto]), 'l’opzione a distanza manca');
-    assert.ok(motivoBloccoRifiuto([contatto('IN_ATTESA')], []), 'un contatto in attesa blocca');
-    assert.equal(motivoBloccoRifiuto([contatto('DISPONIBILE'), contatto('NON_DISPONIBILE')], [opzione]), '',
-        'l’ultima risposta è un diniego');
-    assert.equal(motivoBloccoRifiuto([], []), '', 'senza opzioni né contatti il rifiuto è libero');
+test('il motivo del blocco del rifiuto è quello del server', () => {
+    const comandi = motivo => ({ azioni: [{ azione: 'ANNULLA', motivoBlocco: null }, { azione: 'RIFIUTA', motivoBlocco: motivo }] });
+    assert.equal(motivoBloccoRifiuto(comandi('Attendi la risposta al contatto ancora aperto.')),
+        'Attendi la risposta al contatto ancora aperto.');
+    assert.equal(motivoBloccoRifiuto(comandi(null)), '');
+    assert.equal(motivoBloccoRifiuto({ azioni: [] }), '');
+    assert.equal(motivoBloccoRifiuto(null), '');
+});
+
+test('la conferma rimanda la revisione delle proposte letta', () => {
+    const dati = { modalita: 'A_DISTANZA', dataOra: '2030-04-01T10:00', link: 'https://example.test' };
+    assert.equal(preparaAccordo({ ...dati, revisione: '3' }).revisione, 3);
+    assert.equal('revisione' in preparaAccordo({ ...dati, revisione: '' }), false);
+    assert.equal('revisione' in preparaAccordo(dati), false);
 });

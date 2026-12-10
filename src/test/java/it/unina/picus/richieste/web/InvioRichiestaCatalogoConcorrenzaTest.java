@@ -35,6 +35,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.interno.applicazione.ServizioGestioneCatalogo;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -60,6 +61,9 @@ class InvioRichiestaCatalogoConcorrenzaTest {
 
     @Autowired
     private InvioRichiesteApi invio;
+
+    @Autowired
+    private ConsultazioneRichiesteApi richieste;
 
     @Autowired
     private ServizioGestioneCatalogo gestione;
@@ -122,7 +126,7 @@ class InvioRichiestaCatalogoConcorrenzaTest {
         assertThat(richiesteDellaOpt()).isEqualTo(1);
 
         // Storico consultabile nonostante la disattivazione successiva della misura.
-        assertThat(invio.consultaRichiesta(opt, creata.id()).richiesta().id()).isEqualTo(creata.id());
+        assertThat(richieste.consultaRichiesta(opt, creata.id()).richiesta().id()).isEqualTo(creata.id());
         assertThat(consultazione.cercaMisura(misuraId)).isPresent().get()
                 .satisfies(m -> assertThat(m.attiva()).isFalse());
 

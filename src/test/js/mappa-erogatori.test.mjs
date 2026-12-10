@@ -52,6 +52,7 @@ function servi(t, { candidati = [], contatti = [], cartografia = rispostaVicinat
     sostituisciGlobale(t, 'fetch', async url => {
         if (url.endsWith('/contatti')) return Response.json(contatti);
         if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
         if (url.endsWith(URL_CARTOGRAFIA)) return cartografia();
         if (strade && url.includes('/dati/strade/')) return strade(url);
         throw new Error('URL imprevisto: ' + url);

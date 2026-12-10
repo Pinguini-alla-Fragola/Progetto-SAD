@@ -2,7 +2,6 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -20,6 +19,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -44,6 +44,8 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
@@ -55,6 +57,7 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
+import it.unina.picus.richieste.interno.dominio.ProposteRepository;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -76,12 +79,13 @@ class ServizioCoordinamentoRichiesteTest {
     private static final String COMUNE = "napoli";
     private static final String NOME_MISURA = "Accoglienza e ascolto";
     private static final Instant ORA = Instant.parse("2026-11-17T10:00:00Z");
-    private static final int CARICO_LOCALE = 4;
 
     @Mock
     private RichiestaRepository richieste;
     @Mock
     private ContattiRepository contatti;
+    @Mock
+    private ProposteRepository proposte;
     @Mock
     private RicercaErogatoriApi catalogo;
     @Mock
@@ -100,7 +104,7 @@ class ServizioCoordinamentoRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, misure, avvisi,
+        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, proposte, catalogo, misure, avvisi,
                 mock(SegnaliRichieste.class), utenze,
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
@@ -114,21 +118,19 @@ class ServizioCoordinamentoRichiesteTest {
                 new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPERATORE));
     }
 
-    @ParameterizedTest(name = "identità n. {index}: {0}")
+    @ParameterizedTest
     @MethodSource("identitaNonBanco")
     @DisplayName("OPT, operatori e identità incomplete non eseguono alcuna azione di coordinamento")
     void azioniRiservateAlBanco(IdentitaAutenticata attore) {
         UUID contatto = UUID.randomUUID();
 
-        assertThatThrownBy(() -> servizio.prendiInCarico(attore, richiestaId)).as("presa in carico")
+        assertThatThrownBy(() -> servizio.prendiInCarico(attore, richiestaId)).isInstanceOf(AccessoNegatoException.class);
+        assertThatThrownBy(() -> servizio.cercaErogatoriOrdinati(attore, richiestaId))
                 .isInstanceOf(AccessoNegatoException.class);
-        assertThatThrownBy(() -> servizio.cercaErogatoriOrdinati(attore, richiestaId)).as("ricerca")
+        assertThatThrownBy(() -> servizio.interpellaErogatore(attore, richiestaId, locale, AmbitoContatto.STESSO_COMUNE))
                 .isInstanceOf(AccessoNegatoException.class);
-        assertThatThrownBy(() -> servizio.interpellaErogatore(attore, richiestaId, locale,
-                AmbitoContatto.STESSO_COMUNE)).as("interpello").isInstanceOf(AccessoNegatoException.class);
-        assertThatThrownBy(() -> servizio.assegnaErogatore(attore, contatto)).as("assegnazione")
-                .isInstanceOf(AccessoNegatoException.class);
-        assertThatThrownBy(() -> servizio.consultaContattoBanco(attore, richiestaId, contatto)).as("consultazione")
+        assertThatThrownBy(() -> servizio.assegnaErogatore(attore, contatto)).isInstanceOf(AccessoNegatoException.class);
+        assertThatThrownBy(() -> servizio.consultaContattoBanco(attore, richiestaId, contatto))
                 .isInstanceOf(AccessoNegatoException.class);
 
         verifyNoInteractions(richieste, contatti, catalogo, misure, avvisi, utenze);
@@ -141,8 +143,7 @@ class ServizioCoordinamentoRichiesteTest {
         @Test
         @DisplayName("La presa in carico salva Presa in carico sotto lock")
         void presaInCarico() {
-            when(richieste.cercaPerAggiornamento(richiestaId))
-                    .thenReturn(Optional.of(richiesta(StatoRichiesta.CREATA)));
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.CREATA)));
             when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
             when(richieste.aggiorna(eq(StatoRichiesta.CREATA), any(), any())).thenReturn(true);
 
@@ -150,8 +151,8 @@ class ServizioCoordinamentoRichiesteTest {
 
             var salvata = ArgumentCaptor.forClass(RichiestaDiMisura.class);
             verify(richieste).aggiorna(eq(StatoRichiesta.CREATA), salvata.capture(), any());
-            assertThat(List.of(salvata.getValue().stato(), sintesi.stato())).as("stato salvato e restituito")
-                    .containsOnly(StatoRichiesta.PRESA_IN_CARICO);
+            assertThat(salvata.getValue().stato()).isEqualTo(StatoRichiesta.PRESA_IN_CARICO);
+            assertThat(sintesi.stato()).isEqualTo(StatoRichiesta.PRESA_IN_CARICO);
         }
 
         @Test
@@ -179,17 +180,18 @@ class ServizioCoordinamentoRichiesteTest {
         void ricercaSenzaTransizioni() {
             var opt = opzione(UUID.randomUUID(), TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
             var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
-            when(richieste.cercaPerId(richiestaId))
-                    .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
+            when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(opt, operatore));
-            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of(locale, CARICO_LOCALE));
+            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of(locale, 4));
 
             var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
 
-            assertThat(candidati).extracting(c -> c.erogatore().accountId(), c -> c.caricoAppuntamenti())
-                    .containsExactly(tuple(locale, CARICO_LOCALE), tuple(opt.accountId(), 0));
+            assertThat(candidati).extracting(c -> c.erogatore().accountId()).containsExactly(locale, opt.accountId());
+            assertThat(candidati.getFirst().caricoAppuntamenti()).isEqualTo(4);
+            verify(richieste, never()).cercaPerAggiornamento(any());
             verify(richieste, never()).aggiorna(any(), any(), any());
-            verify(contatti, never()).registra(any(), any(), any(), any(), any());
+            verify(contatti).storico(richiestaId);
+            verifyNoMoreInteractions(contatti);
             verifyNoInteractions(avvisi);
         }
 
@@ -198,8 +200,7 @@ class ServizioCoordinamentoRichiesteTest {
         void titolareEsclusaDaiCandidati() {
             var propria = opzione(titolare, TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
             var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
-            when(richieste.cercaPerId(richiestaId))
-                    .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
+            when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(propria, operatore));
             when(richieste.carichiConfermati(ORA)).thenReturn(Map.of());
 
@@ -219,6 +220,7 @@ class ServizioCoordinamentoRichiesteTest {
             var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
 
             assertThat(candidati).extracting(c -> c.erogatore().accountId()).containsExactly(locale);
+            verify(richieste, never()).cercaPerAggiornamento(any());
             verify(richieste, never()).aggiorna(any(), any(), any());
             verifyNoInteractions(avvisi);
         }
@@ -231,6 +233,7 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.cercaErogatoriOrdinati(banco, richiestaId))
                     .isInstanceOf(ConflittoRichiestaException.class);
+            verifyNoInteractions(catalogo);
         }
     }
 
@@ -258,8 +261,7 @@ class ServizioCoordinamentoRichiesteTest {
         @Test
         @DisplayName("La compatibilità dell'opzione scelta si ricontrolla sotto lock prima di registrare il contatto")
         void compatibilitaRicontrollataPrimaDelContatto() {
-            preparaInterpello(
-                    List.of(opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.COMUNE_LIMITROFO)));
+            preparaInterpello(List.of(opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.COMUNE_LIMITROFO)));
             var creato = contatto(locale, AmbitoContatto.COMUNE_LIMITROFO, EsitoContatto.IN_ATTESA);
             when(contatti.registra(richiestaId, locale, AmbitoContatto.COMUNE_LIMITROFO, NOME_MISURA, ORA))
                     .thenReturn(creato);
@@ -267,6 +269,7 @@ class ServizioCoordinamentoRichiesteTest {
             servizio.interpellaErogatore(banco, richiestaId, locale, AmbitoContatto.COMUNE_LIMITROFO);
 
             var ordine = inOrder(catalogo, contatti, avvisi);
+            ordine.verify(catalogo).cercaErogatoriCompatibili(MISURA, COMUNE);
             ordine.verify(catalogo).bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.COMUNE_LIMITROFO);
             ordine.verify(contatti).registra(richiestaId, locale, AmbitoContatto.COMUNE_LIMITROFO, NOME_MISURA, ORA);
             ordine.verify(avvisi).avvisaDisponibilita(richiestaId, creato.id(), locale);
@@ -277,11 +280,9 @@ class ServizioCoordinamentoRichiesteTest {
         void compatibilitaPersaPrimaDelContatto() {
             when(richieste.cercaPerAggiornamento(richiestaId))
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE))
                     .thenReturn(List.of(opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE)));
-            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.STESSO_COMUNE))
-                    .thenReturn(false);
+            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.STESSO_COMUNE)).thenReturn(false);
 
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, locale,
                     AmbitoContatto.STESSO_COMUNE)).isInstanceOf(ConflittoRichiestaException.class)
@@ -295,10 +296,12 @@ class ServizioCoordinamentoRichiesteTest {
         void contattoGiaInAttesa() {
             when(richieste.cercaPerAggiornamento(richiestaId))
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
-            when(contatti.inAttesa(richiestaId)).thenReturn(true);
+            when(contatti.storico(richiestaId)).thenReturn(List.of(
+                    contatto(UUID.randomUUID(), AmbitoContatto.STESSO_COMUNE, EsitoContatto.IN_ATTESA)));
 
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, locale,
-                    AmbitoContatto.STESSO_COMUNE)).isInstanceOf(ConflittoRichiestaException.class);
+                    AmbitoContatto.STESSO_COMUNE)).isInstanceOf(ConflittoRichiestaException.class)
+                    .hasMessage("Un contatto è ancora in attesa di risposta");
             verify(contatti, never()).registra(any(), any(), any(), any(), any());
             verifyNoInteractions(avvisi);
         }
@@ -308,16 +311,13 @@ class ServizioCoordinamentoRichiesteTest {
         void opzioneNonCompatibile() {
             when(richieste.cercaPerAggiornamento(richiestaId))
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE))
                     .thenReturn(List.of(opzione(locale, TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE)));
 
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, locale,
-                    AmbitoContatto.COMUNE_LIMITROFO)).as("ambito non restituito")
-                    .isInstanceOf(DatiRichiestaNonValidiException.class);
+                    AmbitoContatto.COMUNE_LIMITROFO)).isInstanceOf(DatiRichiestaNonValidiException.class);
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, UUID.randomUUID(),
-                    AmbitoContatto.STESSO_COMUNE)).as("account non restituito")
-                    .isInstanceOf(DatiRichiestaNonValidiException.class);
+                    AmbitoContatto.STESSO_COMUNE)).isInstanceOf(DatiRichiestaNonValidiException.class);
             verify(contatti, never()).registra(any(), any(), any(), any(), any());
             verifyNoInteractions(avvisi);
         }
@@ -326,10 +326,9 @@ class ServizioCoordinamentoRichiesteTest {
         @DisplayName("Erogatore e ambito sono obbligatori e vengono controllati prima di leggere la pratica")
         void datiObbligatori() {
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, null,
-                    AmbitoContatto.STESSO_COMUNE)).as("senza erogatore")
-                    .isInstanceOf(DatiRichiestaNonValidiException.class);
+                    AmbitoContatto.STESSO_COMUNE)).isInstanceOf(DatiRichiestaNonValidiException.class);
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, locale, null))
-                    .as("senza ambito").isInstanceOf(DatiRichiestaNonValidiException.class);
+                    .isInstanceOf(DatiRichiestaNonValidiException.class);
             verifyNoInteractions(richieste, contatti, avvisi);
         }
 
@@ -341,8 +340,7 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.interpellaErogatore(banco, richiestaId, locale,
                     AmbitoContatto.STESSO_COMUNE)).isInstanceOf(ConflittoRichiestaException.class);
-            verify(contatti, never()).registra(any(), any(), any(), any(), any());
-            verifyNoInteractions(avvisi);
+            verifyNoInteractions(contatti, avvisi);
         }
 
         @Test
@@ -359,7 +357,6 @@ class ServizioCoordinamentoRichiesteTest {
         void remotoDopoLocali() {
             when(richieste.cercaPerAggiornamento(richiestaId))
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(
                     opzione(locale, TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE),
                     opzione(centro, TipoErogatore.INTERNO_BANCO, AmbitoContatto.CENTRO_PICUS_A_DISTANZA)));
@@ -404,7 +401,6 @@ class ServizioCoordinamentoRichiesteTest {
         private void preparaInterpello(List<ErogatoreCompatibile> opzioni) {
             when(richieste.cercaPerAggiornamento(richiestaId))
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(opzioni);
             when(catalogo.bloccaCompatibilita(eq(MISURA), eq(COMUNE), any(), any())).thenReturn(true);
             when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
@@ -447,10 +443,10 @@ class ServizioCoordinamentoRichiesteTest {
             preparaContatto(positivo);
             when(contatti.storico(richiestaId)).thenReturn(List.of(positivo,
                     contatto(UUID.randomUUID(), AmbitoContatto.STESSO_COMUNE, EsitoContatto.IN_ATTESA)));
-            when(contatti.inAttesa(richiestaId)).thenReturn(true);
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
+            verifyNoInteractions(catalogo);
             verify(richieste, never()).aggiorna(any(), any(), any());
         }
 
@@ -460,10 +456,10 @@ class ServizioCoordinamentoRichiesteTest {
             var positivo = contatto(titolare, AmbitoContatto.STESSO_COMUNE, EsitoContatto.DISPONIBILE);
             preparaContatto(positivo);
             when(contatti.storico(richiestaId)).thenReturn(List.of(positivo));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
+            verifyNoInteractions(catalogo);
             verify(richieste, never()).aggiorna(any(), any(), any());
         }
 
@@ -473,9 +469,7 @@ class ServizioCoordinamentoRichiesteTest {
             var positivo = contatto(locale, AmbitoContatto.STESSO_COMUNE, EsitoContatto.DISPONIBILE);
             preparaContatto(positivo);
             when(contatti.storico(richiestaId)).thenReturn(List.of(positivo));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
-            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.STESSO_COMUNE))
-                    .thenReturn(false);
+            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.STESSO_COMUNE)).thenReturn(false);
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
@@ -488,9 +482,7 @@ class ServizioCoordinamentoRichiesteTest {
             var positivo = contatto(locale, AmbitoContatto.COMUNE_LIMITROFO, EsitoContatto.DISPONIBILE);
             preparaContatto(positivo);
             when(contatti.storico(richiestaId)).thenReturn(List.of(positivo));
-            when(contatti.inAttesa(richiestaId)).thenReturn(false);
-            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.COMUNE_LIMITROFO))
-                    .thenReturn(true);
+            when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.COMUNE_LIMITROFO)).thenReturn(true);
             when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
             when(richieste.aggiorna(eq(StatoRichiesta.PRESA_IN_CARICO), any(), any())).thenReturn(true);
 
@@ -498,10 +490,9 @@ class ServizioCoordinamentoRichiesteTest {
 
             var salvata = ArgumentCaptor.forClass(RichiestaDiMisura.class);
             verify(richieste).aggiorna(eq(StatoRichiesta.PRESA_IN_CARICO), salvata.capture(), any());
-            assertThat(salvata.getValue())
-                    .extracting(RichiestaDiMisura::stato, RichiestaDiMisura::erogatoreId,
-                            RichiestaDiMisura::erogatoreAmbito)
-                    .containsExactly(StatoRichiesta.IN_PROGRAMMAZIONE, locale, AmbitoContatto.COMUNE_LIMITROFO);
+            assertThat(salvata.getValue().stato()).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
+            assertThat(salvata.getValue().erogatoreId()).isEqualTo(locale);
+            assertThat(salvata.getValue().erogatoreAmbito()).isEqualTo(AmbitoContatto.COMUNE_LIMITROFO);
             assertThat(sintesi.stato()).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
         }
 
@@ -513,7 +504,8 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, contatto))
                     .isInstanceOf(RisorsaRichiesteNonTrovataException.class);
-            verify(richieste, never()).aggiorna(any(), any(), any());
+            verify(richieste, never()).cercaPerAggiornamento(any());
+            verify(catalogo, never()).bloccaCompatibilita(anyLong(), any(), any(), any());
         }
 
         private void preparaContatto(ContattoDisponibilita contatto) {
@@ -558,8 +550,7 @@ class ServizioCoordinamentoRichiesteTest {
         }
 
         @Test
-        @DisplayName("Un appuntamento già passato all'ora della conferma è rifiutato sulla data, "
-                + "senza aggiornare la pratica")
+        @DisplayName("Un appuntamento già passato all'ora della conferma è rifiutato sulla data, senza aggiornare la pratica")
         void appuntamentoPassato() {
             when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
             var passato = new AccordoInPresenza(ORA.minusSeconds(60), "Sede sintetica, Napoli", "Nome", "Referente",
@@ -582,6 +573,69 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThat(servizio.confermaAccordo(banco, richiestaId, adesso).richiesta().stato())
                     .isEqualTo(StatoRichiesta.CONFERMATA);
+        }
+
+        @Test
+        @DisplayName("Con uno stato visto superato la conferma è in conflitto e non scrive nulla")
+        void statoVistoSuperato() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+
+            assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo,
+                    VersioneVista.stato(StatoRichiesta.PRESA_IN_CARICO)))
+                    .isInstanceOf(PraticaCambiataException.class);
+            verify(richieste, never()).aggiorna(any(), any(), any());
+            verifyNoInteractions(avvisi);
+        }
+
+        @Test
+        @DisplayName("Una precondizione che non ammette nessuno stato blocca la conferma")
+        void nessunoStatoAmmesso() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+
+            assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo,
+                    VersioneVista.stati(Set.of())))
+                    .isInstanceOf(PraticaCambiataException.class);
+            verify(richieste, never()).aggiorna(any(), any(), any());
+            verifyNoInteractions(avvisi);
+        }
+
+        @Test
+        @DisplayName("Una proposta arrivata dopo la lettura blocca la conferma con i dati di prima")
+        void revisioneSuperata() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+            when(proposte.elenco(richiestaId)).thenReturn(List.of());
+
+            assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo,
+                    new VersioneVista(Set.of(StatoRichiesta.IN_PROGRAMMAZIONE), 1)))
+                    .isInstanceOf(PraticaCambiataException.class);
+            verify(richieste, never()).aggiorna(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Con stato e revisione ancora attuali la conferma passa")
+        void versioneAttuale() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+            when(proposte.elenco(richiestaId)).thenReturn(List.of());
+            when(utenze.bloccaAccountAttivo(locale)).thenReturn(true);
+            when(richieste.aggiorna(eq(StatoRichiesta.IN_PROGRAMMAZIONE), any(), any())).thenReturn(true);
+            when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
+
+            var dettaglio = servizio.confermaAccordo(banco, richiestaId, accordo,
+                    new VersioneVista(Set.of(StatoRichiesta.IN_PROGRAMMAZIONE), 0));
+
+            assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        }
+
+        @Test
+        @DisplayName("Il rifiuto pensato durante la ricerca non chiude una trattativa")
+        void rifiutoSuStatoSuperato() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+
+            assertThatThrownBy(() -> servizio.rifiutaRichiesta(banco, richiestaId,
+                    VersioneVista.stato(StatoRichiesta.PRESA_IN_CARICO)))
+                    .isInstanceOf(PraticaCambiataException.class);
+            verify(richieste, never()).aggiorna(any(), any(), any());
+            verifyNoInteractions(contatti, avvisi);
         }
 
         private RichiestaDiMisura inProgrammazione() {

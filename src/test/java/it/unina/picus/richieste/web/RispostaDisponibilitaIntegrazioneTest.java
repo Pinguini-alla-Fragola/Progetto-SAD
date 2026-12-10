@@ -466,6 +466,7 @@ class RispostaDisponibilitaIntegrazioneTest {
             softly.assertThat(daRispondere).contains(">Da dare</span>");
             softly.assertThat(daRispondere).as("tagliando provvisorio").contains("Data da definire");
             softly.assertThat(daRispondere).contains("Cosa succede adesso");
+            softly.assertThat(daRispondere).as("passo iniziale").contains("data-passo=\"daRispondere\"");
             softly.assertThat(daRispondere).as("dati minimi (ADR-003)").doesNotContain(DESCRIZIONE_RISERVATA);
             softly.assertThat(daRispondere).as("nessun dato della OPT titolare").doesNotContain("OPT titolare");
             softly.assertThat(nascosto(daRispondere, "sezione-azioni")).isFalse();
@@ -474,7 +475,7 @@ class RispostaDisponibilitaIntegrazioneTest {
         rispondi(opt, contattoId, true).andExpect(status().isOk());
         String disponibile = paginaContatto(opt);
         assertSoftly(softly -> {
-            softly.assertThat(disponibile).contains("Hai dato la tua disponibilità.");
+            softly.assertThat(disponibile).contains("data-passo=\"DISPONIBILE\"");
             softly.assertThat(disponibile).contains(">Disponibile</span>");
             softly.assertThat(nascosto(disponibile, "sezione-azioni")).isTrue();
             softly.assertThat(nascosto(disponibile, "appuntamento-contatto")).isFalse();
@@ -484,7 +485,7 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(status().isOk());
         String assegnato = paginaContatto(opt);
         assertSoftly(softly -> {
-            softly.assertThat(assegnato).contains("Il Banco ti ha assegnato la richiesta.");
+            softly.assertThat(assegnato).contains("data-passo=\"assegnato\"");
             softly.assertThat(nascosto(assegnato, "assegnazione-contatto")).isFalse();
             softly.assertThat(nascosto(assegnato, "appuntamento-contatto"))
                     .as("il tagliando vero sta nella pagina della richiesta").isTrue();

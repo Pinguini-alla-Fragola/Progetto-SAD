@@ -37,6 +37,7 @@ import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
@@ -148,12 +149,21 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Invio, elenco proprio, coda del Banco e consultazione della richiesta.
+     * Invio della richiesta.
      *
      * @return implementazione presente nel contesto
      */
     public InvioRichiesteApi invio() {
         return contratto(InvioRichiesteApi.class);
+    }
+
+    /**
+     * Elenco proprio, coda del Banco e consultazione della richiesta.
+     *
+     * @return capacità consegnata
+     */
+    public ConsultazioneRichiesteApi consultazione() {
+        return contratto(ConsultazioneRichiesteApi.class);
     }
 
     /**
@@ -637,7 +647,7 @@ public final class ScenarioAccessi {
      * @return dettaglio visibile al Banco
      */
     public RichiestaDettaglio istantanea(UUID richiestaId) {
-        return invio().consultaRichiesta(banco().identita(), richiestaId);
+        return consultazione().consultaRichiesta(banco().identita(), richiestaId);
     }
 
     // ------------------------------------------------------------------ monitoraggio

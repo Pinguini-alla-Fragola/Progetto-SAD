@@ -76,7 +76,7 @@ class RichiestaJpa {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,
                 comuneCodice, description, inviataIl, stato, erogatoreId,
                 accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,
-                statoPrimaAnnullamento, personeNucleo);
+                statoPrimaAnnullamento, personeNucleo, esitoIl);
     }
 
     /** {@return identificativo della richiesta} */

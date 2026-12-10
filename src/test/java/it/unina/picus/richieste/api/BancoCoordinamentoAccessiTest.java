@@ -24,7 +24,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.shared.Paginazione;
 
 /**
@@ -54,9 +54,9 @@ class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaCreata(titolare);
         IdentitaAutenticata banco = scenario.banco().identita();
 
-        assertThat(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi()).as("la richiesta è nella coda del Banco")
+        assertThat(scenario.consultazione().codaBanco(banco, PIU_RECENTI).elementi()).as("la richiesta è nella coda del Banco")
                 .extracting(RichiestaSintesi::id).contains(id);
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(banco, id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(banco, id);
         assertThat(dettaglio.titolareId()).isEqualTo(titolare.id());
         assertThat(dettaglio.description()).isEqualTo(ScenarioAccessi.DESCRIZIONE);
     }

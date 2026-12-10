@@ -135,7 +135,7 @@ test('la rifiutata non ha appuntamento; a distanza il luogo dice «A distanza»;
     assert.match(distanza[3].textContent, /A distanza/);
 
     const annullata = corpoEsito(riepilogo(3, {
-        stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'PRESA_IN_CARICO', appuntamento: null
+        stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'PRESA_IN_CARICO', tappa: 1, appuntamento: null
     }));
     assert.equal(annullata[1].querySelector('.pannello-esito-titolo').textContent, 'Annullata dal Banco il 3 dic alle 17:10');
     assert.equal(annullata[1].querySelector('.pannello-esito-testo').textContent, '«Doppione»');
@@ -226,7 +226,7 @@ test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto;
     const annullataDopo = (n, esitoIl) => {
         voci[n - 1] = voce(n, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl });
         riepiloghi['r' + n] = () => riepilogo(n, {
-            stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', esitoIl,
+            stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', tappa: 3, esitoIl,
             appuntamento: null
         });
     };
@@ -265,7 +265,7 @@ test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto;
 });
 
 const ANNULLATA_DOPO_CONFERMA = {
-    stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA',
+    stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', tappa: 3,
     esitoIl: '2026-12-05T10:00:00Z', appuntamento: null
 };
 
