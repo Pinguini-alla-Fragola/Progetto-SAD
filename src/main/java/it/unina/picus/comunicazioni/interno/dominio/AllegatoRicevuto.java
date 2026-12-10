@@ -17,7 +17,9 @@ public final class AllegatoRicevuto {
     private final String nomeFile;
     private final byte[] contenuto;
     /** Tipo riconosciuto dal contenuto, calcolato alla prima richiesta: il contenuto non cambia. */
-    private Optional<TipoAllegato> riconosciuto;
+    private TipoAllegato riconosciuto;
+    /** Se il riconoscimento è già stato fatto: un contenuto non ammesso lascia {@link #riconosciuto} vuoto. */
+    private boolean riconoscimentoFatto;
 
     /**
      * @param nomeFile nome del file, già ripulito dal percorso
@@ -32,6 +34,7 @@ public final class AllegatoRicevuto {
         this.nomeFile = nomeFile;
         this.contenuto = origine.contenuto;
         this.riconosciuto = origine.riconosciuto;
+        this.riconoscimentoFatto = origine.riconoscimentoFatto;
     }
 
     /**
@@ -70,10 +73,11 @@ public final class AllegatoRicevuto {
      * @return il tipo riconosciuto, oppure vuoto se il contenuto non è di un tipo ammesso
      */
     Optional<TipoAllegato> tipoRiconosciuto() {
-        if (riconosciuto == null) {
-            riconosciuto = TipoAllegato.riconosci(contenuto);
+        if (!riconoscimentoFatto) {
+            riconosciuto = TipoAllegato.riconosci(contenuto).orElse(null);
+            riconoscimentoFatto = true;
         }
-        return riconosciuto;
+        return Optional.ofNullable(riconosciuto);
     }
 
     /** Dimensione in byte, senza copiare il contenuto. */
