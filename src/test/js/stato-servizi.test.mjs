@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
     ATTESA_MASSIMA_MS, mostraStatoServizi, RILETTURA_MINIMA_MS, statoDaMostrare
 } from '../../main/resources/static/js/stato-servizi.js';
+import { prossimoGiro } from './supporto/ambiente.mjs';
+import { NodoFinto } from './supporto/dom-finto.mjs';
 
 // Collegamento «Stato dei servizi» della pagina di accesso: legge stato.json accanto alla pagina di stato e mostra lo
 // stato complessivo. Collegamento e lettura sono finti.
@@ -11,17 +13,15 @@ import {
 const ADESSO = Date.parse('2026-12-07T23:00:00Z');
 const VALIDO = '2026-12-07T23:05:00Z';
 
+/** Collegamento come nel template: il testo sta in un elemento interno con data-stato-testo. */
 function collegamento(href = 'https://status.example.org/') {
-    const testo = { textContent: 'Stato dei servizi' };
-    return {
-        href,
-        testo,
-        dataset: { tono: 'ignoto' },
-        attributi: {},
-        querySelector: selettore => selettore === '[data-stato-testo]' ? testo : null,
-        setAttribute(nome, valore) { this.attributi[nome] = valore; },
-        removeAttribute(nome) { delete this.attributi[nome]; }
-    };
+    const testo = new NodoFinto('span');
+    testo.setAttribute('data-stato-testo', '');
+    testo.textContent = 'Stato dei servizi';
+    const link = Object.assign(new NodoFinto('a'), { href, testo });
+    link.dataset.tono = 'ignoto';
+    link.append(testo);
+    return link;
 }
 
 /** Lettura finta che risponde con i rapporti indicati, uno per lettura, e conta le letture. */
@@ -35,12 +35,12 @@ function rapporti(...elenco) {
 }
 
 /** Lascia completare le letture avviate dai timer. */
-const assesta = () => new Promise(resolve => setImmediate(resolve));
+const assesta = prossimoGiro;
 
 function assertNeutro(link) {
     assert.equal(link.testo.textContent, 'Stato dei servizi');
     assert.equal(link.dataset.tono, 'ignoto');
-    assert.equal('aria-label' in link.attributi, false, 'il nome accessibile torna il testo del collegamento');
+    assert.equal(link.hasAttribute('aria-label'), false, 'il nome accessibile torna il testo del collegamento');
 }
 
 test('statoDaMostrare: ogni stato complessivo ha il suo testo e il suo tono', () => {
@@ -76,15 +76,15 @@ test('mostraStatoServizi legge stato.json accanto alla pagina, senza cookie, e a
         return Response.json({ riepilogo: 'DEGRADATO', validoFinoA: VALIDO });
     });
 
-    assert.equal(letture.length, 1);
-    assert.equal(letture[0].url, 'https://status.example.org/stato.json');
-    assert.equal(letture[0].opzioni.credentials, 'omit');
+    assert.equal(letture.length, 1, 'una sola lettura');
+    assert.equal(letture[0].url, 'https://status.example.org/stato.json', 'stato.json accanto alla pagina di stato');
+    assert.equal(letture[0].opzioni.credentials, 'omit', 'senza cookie');
     assert.equal(letture[0].opzioni.headers.Accept, 'application/json');
     assert.ok(letture[0].opzioni.signal instanceof AbortSignal, 'la lettura ha un tempo massimo');
     assert.equal(link.testo.textContent, 'Servizi rallentati');
-    assert.equal(link.attributi['aria-label'], 'Stato dei servizi: servizi rallentati');
+    assert.equal(link.getAttribute('aria-label'), 'Stato dei servizi: servizi rallentati');
     assert.equal(link.dataset.tono, 'attenzione');
-    assert.ok(ATTESA_MASSIMA_MS > 0 && ATTESA_MASSIMA_MS <= 10_000);
+    assert.ok(ATTESA_MASSIMA_MS > 0 && ATTESA_MASSIMA_MS <= 10_000, 'il tempo massimo non supera dieci secondi');
 });
 
 test('mostraStatoServizi con la pagina sullo stesso host legge /stato/stato.json', async () => {
@@ -95,23 +95,23 @@ test('mostraStatoServizi con la pagina sullo stesso host legge /stato/stato.json
         return Response.json({ riepilogo: 'OPERATIVO' });
     });
     assert.equal(letto, 'http://localhost:8080/stato/stato.json');
-    assert.equal(link.dataset.tono, 'ok');
+    assert.equal(link.dataset.tono, 'ok', 'lo stato letto si mostra');
 });
 
 test('mostraStatoServizi: errore, risposta non riuscita, JSON illeggibile o stato ignoto lasciano il collegamento neutro',
     async () => {
-        const risposte = [
-            async () => { throw new TypeError('Failed to fetch'); },
-            async () => new Response('no', { status: 503 }),
-            async () => new Response('non è json', { status: 200 }),
-            async () => Response.json({ riepilogo: 'RILEVAZIONE_SCADUTA' })
-        ];
-        for (const leggi of risposte) {
+        const risposte = {
+            'errore di rete': async () => { throw new TypeError('Failed to fetch'); },
+            'risposta 503': async () => new Response('no', { status: 503 }),
+            'JSON illeggibile': async () => new Response('non è json', { status: 200 }),
+            'rilevazione scaduta': async () => Response.json({ riepilogo: 'RILEVAZIONE_SCADUTA' })
+        };
+        for (const [caso, leggi] of Object.entries(risposte)) {
             const link = collegamento();
             await mostraStatoServizi(link, leggi);
-            assert.equal(link.testo.textContent, 'Stato dei servizi');
-            assert.equal(link.dataset.tono, 'ignoto');
-            assert.deepEqual(link.attributi, {});
+            assert.equal(link.testo.textContent, 'Stato dei servizi', caso);
+            assert.equal(link.dataset.tono, 'ignoto', caso);
+            assert.equal(link.attributes.size, 0, caso + ': nessun attributo aggiunto');
         }
     });
 
@@ -137,10 +137,10 @@ test('alla scadenza del rapporto il collegamento torna neutro e lo stato si rile
 
     t.mock.timers.tick(RILETTURA_MINIMA_MS - 20);
     await assesta();
-    assert.equal(leggi.letture, 2);
+    assert.equal(leggi.letture, 2, 'passata la pausa minima lo stato si rilegge');
     assert.equal(link.testo.textContent, 'Servizi rallentati');
     assert.equal(link.dataset.tono, 'attenzione');
-    assert.equal(link.attributi['aria-label'], 'Stato dei servizi: servizi rallentati');
+    assert.equal(link.getAttribute('aria-label'), 'Stato dei servizi: servizi rallentati');
 });
 
 test('una nuova lettura con un rapporto già scaduto lascia il collegamento neutro e non rilegge più', async t => {
@@ -156,7 +156,7 @@ test('una nuova lettura con un rapporto già scaduto lascia il collegamento neut
     t.mock.timers.tick(RILETTURA_MINIMA_MS - 20);
     await assesta();
 
-    assert.equal(leggi.letture, 2);
+    assert.equal(leggi.letture, 2, 'il rapporto scaduto si rilegge una volta');
     assertNeutro(link);
     t.mock.timers.tick(60 * 60_000);
     await assesta();
@@ -174,7 +174,7 @@ test('un rapporto lungo si rilegge alla sua scadenza, senza attendere la pausa m
     t.mock.timers.tick(5 * 60_000);
     await assesta();
 
-    assert.equal(leggi.letture, 2);
+    assert.equal(leggi.letture, 2, 'la seconda lettura parte alla scadenza del rapporto');
     assert.equal(link.dataset.tono, 'ok');
 });
 
@@ -191,6 +191,6 @@ test('un errore nella nuova lettura riporta il collegamento neutro', async t => 
     t.mock.timers.tick(60_000);
     await assesta();
 
-    assert.equal(letture, 2);
+    assert.equal(letture, 2, 'alla scadenza parte la nuova lettura');
     assertNeutro(link);
 });
