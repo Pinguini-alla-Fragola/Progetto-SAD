@@ -26,11 +26,6 @@ class ErroriMonitoraggio {
 
     private static final Logger LOG = LoggerFactory.getLogger(ErroriMonitoraggio.class);
 
-    @ExceptionHandler(SecurityException.class)
-    ResponseEntity<Void> accessoNegato() {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-    }
-
     @ExceptionHandler(DatiSchedaNonValidiException.class)
     ResponseEntity<ErroreApi> validazione(DatiSchedaNonValidiException ex) {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());

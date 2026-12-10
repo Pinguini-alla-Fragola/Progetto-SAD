@@ -10,7 +10,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -52,11 +51,14 @@ public class EsportazioneSchede {
     private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);
 
     private final ArchivioSchede archivio;
+    private final ConsultazioneSchede consultazione;
     private final NomiAccountApi nomi;
     private final FileExcelMonitoraggio excel;
 
-    EsportazioneSchede(ArchivioSchede archivio, NomiAccountApi nomi, FileExcelMonitoraggio excel) {
+    EsportazioneSchede(ArchivioSchede archivio, ConsultazioneSchede consultazione, NomiAccountApi nomi,
+            FileExcelMonitoraggio excel) {
         this.archivio = archivio;
+        this.consultazione = consultazione;
         this.nomi = nomi;
         this.excel = excel;
     }
@@ -70,10 +72,7 @@ public class EsportazioneSchede {
      */
     @Transactional(readOnly = true)
     public FileScaricabile scheda(IdentitaAutenticata attore, UUID schedaId) {
-        Optional<Scheda> trovata = archivio.cerca(schedaId);
-        RegoleAccessoMonitoraggio.verificaConsultazione(attore,
-                trovata.map(scheda -> scheda.sintesi().autoreId()).orElse(null));
-        Scheda scheda = trovata.orElseThrow(() -> new RisorsaMonitoraggioNonTrovataException("La scheda non esiste."));
+        Scheda scheda = consultazione.scheda(attore, schedaId);
         UUID autore = scheda.sintesi().autoreId();
         Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);
         String trimestre = periodo(scheda.sintesi().trimestre());
