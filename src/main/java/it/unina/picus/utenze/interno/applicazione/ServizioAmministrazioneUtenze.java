@@ -72,7 +72,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
             case OPT -> profiliOpt.findAllById(ids).stream().collect(Collectors.toMap(ProfiloOptJpa::getAccountId,
                     p -> new Riferimenti(p.getCodiceStruttura(), p.getComuneCodice())));
             case OPERATORE -> profiliOperatore.findAllById(ids).stream().collect(Collectors.toMap(
-                    ProfiloOperatoreJpa::getAccountId, p -> new Riferimenti(p.getTipologia(), p.getComuneCodice())));
+                    ProfiloOperatoreJpa::getAccountId, p -> new Riferimenti(p.getTipologia().name(), p.getComuneCodice())));
             case BANCO -> Map.of();
         };
     }

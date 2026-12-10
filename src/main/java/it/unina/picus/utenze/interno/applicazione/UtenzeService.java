@@ -153,7 +153,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                 .collect(Collectors.toSet()));
         return profili.stream()
                 .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
-                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus(),
+                        p.getTipologia(), p.getComuneCodice(), p.isCentroPicus(),
                         List.copyOf(altri.getOrDefault(p.getAccountId(), Set.of()))))
                 .toList();
     }
@@ -229,7 +229,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         // L'operatore cambia i comuni di lavoro sotto il lock dell'account, già preso qui: la lettura è stabile.
         var altri = altriComuni(Set.of(accountId)).getOrDefault(accountId, Set.of());
         return Optional.of(new ProfiloErogatore(accountId, account.getNome(),
-                TipoErogatore.valueOf(profilo.getTipologia()), profilo.getComuneCodice(), profilo.isCentroPicus(),
+                profilo.getTipologia(), profilo.getComuneCodice(), profilo.isCentroPicus(),
                 List.copyOf(altri)));
     }
 

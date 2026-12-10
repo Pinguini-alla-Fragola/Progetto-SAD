@@ -29,7 +29,7 @@ import jakarta.persistence.TypedQuery;
 public class ElencoAccountJpa {
 
     private static final String RIGHE = """
-            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
+            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, cast(pr.tipologia as String)),
                    coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
                    po.referenteNome, po.referenteCognome, po.referenteTelefono,
                    a.revocatoIl, a.creatoIl, autore.nome, invito.creatoIl, invito.scadenza
@@ -260,7 +260,7 @@ public class ElencoAccountJpa {
                         RicercaTestuale.contiene("po.codiceStruttura", modello),
                         RicercaTestuale.contiene("po.referenteNome", modello),
                         RicercaTestuale.contiene("po.referenteCognome", modello),
-                        RicercaTestuale.contiene("pr.tipologia", modello)));
+                        RicercaTestuale.contiene("cast(pr.tipologia as String)", modello)));
                 valori.put(modello, RicercaTestuale.modello(parola.parola()));
                 // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, finché la
                 // conservazione dopo la revoca non è finita (#42).
