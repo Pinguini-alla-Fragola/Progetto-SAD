@@ -50,7 +50,7 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);
         archivio.registraDisponibilita(pratica, contattoId, destinatarioId, clock.instant());
