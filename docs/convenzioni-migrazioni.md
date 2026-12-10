@@ -55,3 +55,5 @@ guarda solo i file nuovi: i nomi già presenti nello schema non vanno corretti.
   corrispondente, oppure la differenza è motivata nella PR.
 - Una migrazione che aggiunge un vincolo su dati esistenti ha un controllo
   preventivo o una procedura in [Aggiornamento del database](aggiornamento-database.md).
+- Una migrazione con `drop table` o `drop column` aggiunge la sua riga in
+  [Migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).

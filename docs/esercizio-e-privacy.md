@@ -17,6 +17,64 @@ chiedi un nuovo link da `/attiva` usando lo stesso indirizzo. Un indirizzo
 non valido o già assegnato a un altro ruolo ferma l’avvio. Lo stack demo usa
 gli account di prova.
 
+## Backup e ripristino
+
+Il database PostgreSQL è l'unica copia di richieste, account, comunicazioni e
+loro allegati, registro delle operazioni e monitoraggio. Lo storico del
+servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
+volume `storico-stato` del container `picus-stato`. Lo scenario
+[QS-05B](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
+massimo 24 ore di dati e di riprendere il servizio entro 8 ore.
+
+**Backup.** Con lo stack avviato, dalla radice del repository e con lo stesso
+`COMPOSE_FILE` usato per l'avvio:
+
+```console
+sh scripts/db/backup.sh /percorso/dei/backup
+```
+
+Lo script esegue `pg_dump --format=custom` dentro il container del database,
+quindi non legge password, e controlla con `pg_restore --list` che il dump sia
+leggibile prima di tenerlo. Se `picus-stato` è avviato copia anche il suo
+storico. Cancella i backup della cartella più vecchi di `PICUS_BACKUP_GIORNI`
+giorni (14 se non è impostata; 0 li conserva tutti). Equivale a:
+
+```console
+docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=picus > picus-AAAAMMGG.dump
+docker compose cp picus-stato:/var/lib/picus-stato storico-stato-AAAAMMGG
+```
+
+Per rispettare le 24 ore pianificare il backup almeno una volta al giorno sul
+server, con `cron` o un timer di systemd che esegue lo script dalla cartella
+del repository. La cartella dei backup va copiata ogni giorno fuori dal server
+(un altro host o uno spazio di archiviazione con accesso ristretto): i dump
+contengono dati personali e vanno protetti come il database. Il backup va fatto
+anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
+[migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).
+
+**Ripristino.** Si ripristina su un database vuoto, con la webapp ferma:
+
+```console
+docker compose stop picus-webapp
+docker compose exec -T picus-db dropdb --username=picus --force picus
+docker compose exec -T picus-db createdb --username=picus picus
+docker compose exec -T picus-db pg_restore --username=picus --dbname=picus --no-owner --exit-on-error < picus-AAAAMMGG.dump
+docker compose up -d
+```
+
+Se il database non si può ricreare, `pg_restore --clean --if-exists` sostituisce
+gli oggetti del dump in quello esistente. Il dump porta con sé la tabella di
+Flyway: all'avvio la webapp applica solo le migrazioni successive al backup.
+Per lo storico del servizio di stato fermare `picus-stato`, ricopiare la
+cartella con `docker compose cp storico-stato-AAAAMMGG/. picus-stato:/var/lib/picus-stato`
+e riavviarlo.
+
+**Prova di ripristino.** Almeno una volta al mese, e dopo ogni cambio della
+procedura, ripristinare l'ultimo backup su una copia separata (un altro
+progetto Compose, per esempio `docker compose -p picus-prova`) e seguire la
+verifica di QS-05B: un referente OPT accede, apre una richiesta recuperata e ne
+invia una nuova. Annotare la data del backup e il tempo impiegato.
+
 ## Password di PostgreSQL in esercizio
 
 Per cambiare la password sul volume esistente, coordina l’aggiornamento anche
