@@ -14,14 +14,25 @@ import assert from 'node:assert/strict';
  * @returns {*} il valore installato
  */
 export function sostituisciGlobale(t, nome, valore) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
+    // Si ricorda solo il valore di prima della prima sostituzione nel test: t.after gira in ordine di
+    // registrazione, quindi ripristinare ogni sostituzione lascerebbe installato il primo finto.
+    const originali = originaliPerTest.get(t) ?? new Map();
+    if (!originaliPerTest.has(t)) {
+        originaliPerTest.set(t, originali);
+        t.after(() => {
+            for (const [nome, precedente] of originali) {
+                if (precedente) Object.defineProperty(globalThis, nome, precedente);
+                else delete globalThis[nome];
+            }
+            originaliPerTest.delete(t);
+        });
+    }
+    if (!originali.has(nome)) originali.set(nome, Object.getOwnPropertyDescriptor(globalThis, nome));
     Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, nome, precedente);
-        else delete globalThis[nome];
-    });
     return valore;
 }
+
+const originaliPerTest = new WeakMap();
 
 /** Come {@link sostituisciGlobale} per più globali insieme: {@code sostituisciGlobali(t, { document, window })}. */
 export function sostituisciGlobali(t, globali) {
