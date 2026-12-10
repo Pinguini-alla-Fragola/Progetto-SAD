@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri } from './supporto/ambiente.mjs';
+import { conEventi } from './supporto/documento-eventi.mjs';
 import { ACCORPAMENTO, CHIUSURA_NASCOSTA, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
 import { seguiCodaBanco } from '../../main/resources/static/js/coda-banco.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
@@ -15,16 +16,13 @@ import {
 
 function documentoFinto() {
     const body = new NodoFinto('body');
-    const ascoltatori = new Map();
-    return {
+    return conEventi({
         body,
         visibilityState: 'visible',
         createElement: tag => new NodoFinto(tag),
         querySelectorAll: selettore => body.querySelectorAll(selettore),
-        getElementById: id => body.querySelector('#' + id),
-        addEventListener: (nome, fn) => (ascoltatori.get(nome) ?? ascoltatori.set(nome, []).get(nome)).push(fn),
-        dispatchEvent: evento => { for (const fn of ascoltatori.get(evento.type) ?? []) fn(evento); return true; }
-    };
+        getElementById: id => body.querySelector('#' + id)
+    });
 }
 
 /** Documento con la sola voce «Richieste» del menu, dove compare il contatore. */

@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { conEventi } from './supporto/documento-eventi.mjs';
 import { creaElemento, finestraLarga, pannelloDi, pillola, righeCompatte as righe } from './supporto/pannello-finto.mjs';
 import {
     ArchivioEsiti, corpoEsito, initArchivioEsiti, percorsoFinoAllEsito, rigaArchivio
@@ -17,19 +18,16 @@ import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js'
 function installaDocumento(t) {
     const body = new NodoFinto('body');
     body.dataset = { utente: 'banco-1' };
-    const ascoltatori = new Map();
     const memoria = new Map();
-    const documento = {
+    const documento = conEventi({
         activeElement: body,
         body,
         createElement: creaElemento,
         createElementNS: (_, tag) => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) }),
         querySelector: selettore => body.querySelector(selettore),
-        getElementById: id => body.querySelector('#' + id),
-        addEventListener: (nome, fn) => (ascoltatori.get(nome) ?? ascoltatori.set(nome, []).get(nome)).push(fn),
-        dispatchEvent: evento => { for (const fn of ascoltatori.get(evento.type) ?? []) fn(evento); return true; }
-    };
+        getElementById: id => body.querySelector('#' + id)
+    });
     const sessione = {
         getItem: chiave => memoria.get(chiave) ?? null,
         setItem: (chiave, valore) => memoria.set(chiave, String(valore))
