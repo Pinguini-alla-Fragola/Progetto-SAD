@@ -7,6 +7,7 @@ import { avviaSezioni } from './pagina.js';
 import { avviaComunicazioni } from './comunicazioni.js';
 import { collegaTutteLeScelte } from './scelte.js';
 import { collegaCampiTesto } from './campi-testo.js';
+import { collegaControlliScelta } from './controlli-scelta.js';
 import { collegaPasskeyDellaPagina } from './passkey-account.js';
 
 /**
@@ -30,7 +31,8 @@ export async function avviaDashboard() {
     const { sezioni, rifiniture } = sezioniArea(area);
     const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento], ...sezioni,
         ['comunicazioni', avviaComunicazioni], ['passkey dell’account', () => collegaPasskeyDellaPagina()],
-        // Scelte, comuni e campi di testo arricchiscono i controlli che le sezioni hanno appena preparato.
-        ['scelte', collegaTutteLeScelte], ...rifiniture, ['campi di testo', collegaCampiTesto]];
+        // Scelte, comuni, campi di testo, menu e calendari arricchiscono i controlli che le sezioni hanno appena preparato.
+        ['scelte', collegaTutteLeScelte], ...rifiniture, ['campi di testo', collegaCampiTesto],
+        ['menu e calendari', () => collegaControlliScelta()]];
     return avviaSezioni(lavori, document.getElementById('area-esito'));
 }

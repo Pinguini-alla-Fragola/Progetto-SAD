@@ -100,17 +100,19 @@ final class SchedeJson {
      * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
      * @param inviata scheda già inviata; {@code null} se manca
      * @param rettifica se ora le schede inviate si possono rettificare
-     * @param primo primo trimestre che si può inviare
-     * @param ultimoConcluso trimestre concluso più recente, l'ultimo che si può inviare
+     * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche
+     * @param primo primo trimestre rendicontabile: con le rettifiche aperte si recuperano i trimestri da qui in poi
+     * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente
      */
     record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, InquadramentoJson inquadramento,
-            SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre primo, Trimestre ultimoConcluso) {
+            SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre ultimoConcluso, Trimestre primo,
+            List<Trimestre> inviati) {
 
         static ModuloJson da(ModuloScheda modulo) {
             return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),
                     InquadramentoJson.da(modulo.inquadramento()),
                     SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),
-                    modulo.primo(), modulo.ultimoConcluso());
+                    modulo.ultimoConcluso(), Trimestre.primo(), modulo.inviati());
         }
     }
 

@@ -58,6 +58,21 @@ class TrimestreTest {
     }
 
     @Test
+    @DisplayName("Per la prima volta si invia solo l'ultimo trimestre concluso: non quelli prima, né quello in corso")
+    void compilabile() {
+        LocalDate primoOttobre = LocalDate.of(2026, 10, 1);
+        assertThat(new Trimestre(2026, 3).verificaCompilabile(primoOttobre)).isEqualTo(new Trimestre(2026, 3));
+        assertThat(new Trimestre(2026, 4).verificaCompilabile(LocalDate.of(2027, 1, 1)))
+                .isEqualTo(new Trimestre(2026, 4));
+        for (Trimestre rifiutato : List.of(new Trimestre(2026, 2), new Trimestre(2025, 4), new Trimestre(2026, 4))) {
+            DatiSchedaNonValidiException errore = catchThrowableOfType(DatiSchedaNonValidiException.class,
+                    () -> rifiutato.verificaCompilabile(primoOttobre));
+            assertThat(errore).as(rifiutato.toString()).isNotNull();
+            assertThat(errore.campi()).containsOnlyKeys("trimestre");
+        }
+    }
+
+    @Test
     @DisplayName("I mesi si scrivono come nel modello e i trimestri si ordinano nel tempo")
     void mesiEOrdine() {
         assertThat(new Trimestre(2026, 3).mesiDelModello()).isEqualTo("LUGLIO - AGOSTO - SETTEMBRE 2026");

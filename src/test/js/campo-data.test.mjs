@@ -1,0 +1,248 @@
+/**
+ * Campo data di PICUS: si scrive gg/mm/aaaa o si sceglie dal calendario; il campo originale, nascosto, riceve il valore
+ * ISO con gli stessi eventi dell'utente. Per data e ora la scelta passa dagli orari e vale con Conferma.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    collegaCampoData, isoDaTesto, maschera, orariProposti, settimaneDelMese, spostaMesi, testoDaIso
+} from '../../main/resources/static/js/campo-data.js';
+import { creaCampoData, creaDocumento, registraEventi } from './supporto/documento-componenti.mjs';
+
+const OGGI = { anno: 2026, mese: 12, giorno: 11 };
+
+function prepara(opzioni = {}) {
+    const documento = creaDocumento();
+    const originale = creaCampoData(documento, opzioni);
+    collegaCampoData(originale, { oggi: () => OGGI });
+    const contenitore = originale.parentElement.querySelector('.data-campo');
+    return {
+        documento, originale, contenitore,
+        testo: contenitore.querySelector('input'),
+        apri: contenitore.querySelector('.data-apri'),
+        pannello: documento.body.querySelector('.sel-pannello'),
+        eventi: registraEventi(originale)
+    };
+}
+
+const giorno = (pannello, iso) => pannello.querySelector(`.cal-giorno[data-giorno="${iso}"]`);
+const pulsante = (pannello, testo) => pannello.querySelectorAll('.cal-piede button').find(nodo => nodo.textContent === testo);
+
+test('il testo scritto si legge in più forme; un anno di due cifre va nel secolo giusto', () => {
+    assert.equal(isoDaTesto('14/05/1987', false), '1987-05-14');
+    assert.equal(isoDaTesto('1.5.87', false, 2026), '1987-05-01');
+    assert.equal(isoDaTesto('1-5-30', false, 2026), '2030-05-01');
+    assert.equal(isoDaTesto('1/5/37', false, 2026), '1937-05-01');
+    assert.equal(isoDaTesto('', false), '', 'vuoto resta vuoto');
+    assert.equal(isoDaTesto('31/02/2026', false), null, 'il 31 febbraio non esiste');
+    assert.equal(isoDaTesto('ieri', false), null);
+    assert.equal(isoDaTesto('14/05/198', false), null, 'l’anno ha due o quattro cifre');
+    assert.equal(isoDaTesto('140/5/1987', false), null);
+    assert.equal(isoDaTesto('14/05/1987 x', false), null, 'niente lettere oltre «alle» e «ore»');
+    assert.equal(isoDaTesto(`${'1 '.repeat(5000)}x`, true), null, 'un testo lungo non valido si scarta subito');
+    assert.equal(isoDaTesto('15/12/2026 10:30', true), '2026-12-15T10:30');
+    assert.equal(isoDaTesto('15/12/2026 alle 9.05', true), '2026-12-15T09:05');
+    assert.equal(isoDaTesto('15/12/2026', true), null, 'data e ora vuole anche l’ora');
+    assert.equal(isoDaTesto('15/12/2026 24:00', true), null);
+    assert.equal(isoDaTesto('15/12/2026 ore 9:5', true), null, 'i minuti hanno due cifre');
+    assert.equal(isoDaTesto('15/12/2026, 9:05', true), '2026-12-15T09:05');
+    assert.equal(isoDaTesto('15/12/2026 ore 10.30', true), '2026-12-15T10:30');
+    assert.equal(isoDaTesto('15/12/2026 9/30', true), null, 'fra ore e minuti solo due punti o punto');
+    assert.equal(isoDaTesto('15 alle 12 ore 2026', false), null, '«alle» e «ore» solo fra data e ora');
+    assert.equal(isoDaTesto('15/12/2026alle 10:30', true), null);
+    assert.equal(isoDaTesto('15/12.2026', false), null, 'lo stesso separatore fra giorno, mese e anno');
+    assert.equal(isoDaTesto('14 5 1987', false), '1987-05-14');
+    assert.equal(isoDaTesto('15/12/2026 10:30', false), null, 'la data sola non prende l’ora');
+});
+
+test('dal valore ISO al testo del campo, e la maschera aggiunge barre, spazio e due punti', () => {
+    assert.equal(testoDaIso('1987-05-14', false), '14/05/1987');
+    assert.equal(testoDaIso('2026-12-15T10:30', true), '15/12/2026 10:30');
+    assert.equal(testoDaIso('', false), '');
+    assert.equal(maschera('1405', false), '14/05');
+    assert.equal(maschera('14051987123', false), '14/05/1987', 'oltre la data le cifre in più si perdono');
+    assert.equal(maschera('151220261030', true), '15/12/2026 10:30');
+    assert.equal(maschera('1', true), '1');
+});
+
+test('il mese si mostra in sei settimane da lunedì; i mesi si spostano senza uscire dal mese', () => {
+    const settimane = settimaneDelMese(2026, 12);
+    assert.equal(settimane.length, 6);
+    assert.deepEqual(settimane[0][0], { anno: 2026, mese: 11, giorno: 30 }, 'dicembre 2026 inizia di martedì');
+    assert.deepEqual(settimane[0][1], { anno: 2026, mese: 12, giorno: 1 });
+    assert.deepEqual(spostaMesi({ anno: 2026, mese: 1, giorno: 31 }, 1), { anno: 2026, mese: 2, giorno: 28 });
+    assert.deepEqual(spostaMesi({ anno: 2026, mese: 1, giorno: 15 }, -1), { anno: 2025, mese: 12, giorno: 15 });
+});
+
+test('gli orari vanno dalle 7 alle 21:30 ogni mezz’ora, con quello scelto anche se fuori dalla mezz’ora', () => {
+    const orari = orariProposti();
+    assert.equal(orari[0], '07:00');
+    assert.equal(orari.at(-1), '21:30');
+    assert.equal(orari.length, 30);
+    assert.ok(orariProposti('10:15').includes('10:15'));
+    assert.equal(orariProposti('10:15').indexOf('10:15'), orariProposti('10:15').indexOf('10:00') + 1);
+    const conPrima = orariProposti('06:45');
+    assert.deepEqual(conPrima.slice(0, 2), ['06:45', '07:00'], 'l’orario fuori dalla mezz’ora resta in ordine cronologico');
+    assert.deepEqual(conPrima, [...conPrima].sort((a, b) => a.localeCompare(b)));
+});
+
+test('il campo originale resta nel modulo, nascosto; il testo mostra il suo valore', () => {
+    const { originale, testo, apri } = prepara({ valore: '1987-05-14' });
+    assert.ok(originale.classList.contains('sel-originale'));
+    assert.equal(originale.tabIndex, -1);
+    assert.equal(testo.value, '14/05/1987');
+    assert.equal(testo.placeholder, 'gg/mm/aaaa');
+    assert.equal(testo.getAttribute('aria-label'), 'Data di nascita');
+    assert.ok(testo.classList.contains('form-control'));
+    assert.equal(apri.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(apri.getAttribute('aria-label'), 'Scegli dal calendario: Data di nascita');
+});
+
+test('scritta a mano, la data passa al campo originale in ISO con input e change, e il testo si ordina', async () => {
+    const { originale, testo, eventi } = prepara();
+    testo.value = '1/5/87';
+    testo.dispatchEvent(new Event('change'));
+    assert.equal(originale.value, '1987-05-01');
+    assert.deepEqual(eventi, ['input', 'change']);
+    assert.equal(testo.value, '01/05/1987');
+    assert.equal(originale.validationMessage, '');
+});
+
+test('una data che non esiste svuota il campo originale e lo segna come non valido', () => {
+    const { originale, testo } = prepara({ valore: '1987-05-14' });
+    testo.value = '31/02/1987';
+    testo.dispatchEvent(new Event('change'));
+    assert.equal(originale.value, '');
+    assert.equal(originale.validationMessage, 'Scrivi la data come gg/mm/aaaa.');
+    assert.equal(testo.getAttribute('aria-invalid'), 'true');
+    assert.equal(testo.value, '31/02/1987', 'il testo resta, così si corregge');
+});
+
+test('un valore scritto dal codice nel campo originale si vede subito nel testo', () => {
+    const { originale, testo } = prepara();
+    originale.value = '2026-03-14';
+    assert.equal(testo.value, '14/03/2026');
+});
+
+test('il calendario si apre sul mese della data, la segna e un giorno scelto si scrive e chiude', () => {
+    const { originale, apri, pannello, eventi, documento } = prepara({ valore: '1987-05-14' });
+    apri.clic();
+    assert.equal(apri.getAttribute('aria-expanded'), 'true');
+    assert.equal(pannello.hidden, false);
+    assert.equal(pannello.getAttribute('role'), 'dialog');
+    assert.equal(pannello.querySelector('.cal-mese').textContent, 'maggio 1987');
+    const scelto = giorno(pannello, '1987-05-14');
+    assert.equal(scelto.getAttribute('aria-pressed'), 'true');
+    assert.equal(scelto.getAttribute('aria-label'), 'giovedì 14 maggio 1987');
+    assert.equal(documento.activeElement, scelto, 'il fuoco va sul giorno scelto');
+
+    giorno(pannello, '1987-05-20').clic();
+    assert.equal(originale.value, '1987-05-20');
+    assert.deepEqual(eventi, ['input', 'change']);
+    assert.equal(pannello.hidden, true);
+    assert.equal(documento.activeElement, apri);
+});
+
+test('senza data il calendario si apre su oggi; Oggi sceglie oggi, Cancella svuota', () => {
+    const { originale, apri, pannello } = prepara();
+    apri.clic();
+    assert.equal(pannello.querySelector('.cal-mese').textContent, 'dicembre 2026');
+    assert.equal(giorno(pannello, '2026-12-11').getAttribute('aria-current'), 'date');
+    assert.equal(pulsante(pannello, 'Cancella').disabled, true, 'niente da cancellare');
+    pulsante(pannello, 'Oggi').clic();
+    assert.equal(originale.value, '2026-12-11');
+
+    apri.clic();
+    pulsante(pannello, 'Cancella').clic();
+    assert.equal(originale.value, '');
+});
+
+test('i giorni fuori da min e max sono spenti, come le frecce verso mesi fuori limite', () => {
+    const { apri, pannello } = prepara({ min: '2026-12-11', max: '2027-01-31' });
+    apri.clic();
+    assert.equal(giorno(pannello, '2026-12-10').disabled, true);
+    assert.equal(giorno(pannello, '2026-12-11').disabled, false);
+    const [prima, , dopo] = pannello.querySelector('.cal-testa').children;
+    assert.equal(prima.disabled, true, 'novembre è tutto prima di min');
+    assert.equal(dopo.disabled, false);
+    dopo.clic();
+    assert.equal(pannello.querySelector('.cal-mese').textContent, 'gennaio 2027');
+    assert.equal(pannello.querySelector('.cal-testa').children[2].disabled, true, 'febbraio è dopo max');
+});
+
+test('tastiera nel calendario: frecce per i giorni, Pagina giù per il mese dopo, Esc chiude senza scrivere', () => {
+    const { originale, apri, pannello, documento } = prepara({ valore: '2026-01-31' });
+    apri.clic();
+    documento.activeElement.tasto('ArrowRight');
+    assert.equal(documento.activeElement.dataset.giorno, '2026-02-01', 'il mese cambia da solo');
+    assert.equal(pannello.querySelector('.cal-mese').textContent, 'febbraio 2026');
+    documento.activeElement.tasto('ArrowDown');
+    assert.equal(documento.activeElement.dataset.giorno, '2026-02-08');
+    documento.activeElement.tasto('PageDown');
+    assert.equal(documento.activeElement.dataset.giorno, '2026-03-08');
+    documento.activeElement.tasto('Home');
+    assert.equal(documento.activeElement.dataset.giorno, '2026-03-02', 'Inizio va al lunedì');
+    documento.activeElement.tasto('Escape');
+    assert.equal(pannello.hidden, true);
+    assert.equal(originale.value, '2026-01-31');
+});
+
+test('dall’elenco degli anni si torna ai giorni dello stesso mese nell’anno scelto', () => {
+    const { apri, pannello, documento } = prepara({ valore: '1987-05-14', min: '1900-01-01' });
+    apri.clic();
+    pannello.querySelector('.cal-mese').clic();
+    const anni = pannello.querySelectorAll('.cal-anno-voce');
+    assert.equal(anni[0].textContent, '2046', 'senza max l’elenco arriva a vent’anni da oggi');
+    assert.equal(anni.at(-1).textContent, '1906', 'e risale a centoventi anni fa, entro min');
+    assert.equal(documento.activeElement.textContent, '1987');
+    pannello.querySelector('.cal-anno-voce[data-anno="1990"]').clic();
+    assert.equal(pannello.querySelector('.cal-mese').textContent, 'maggio 1990');
+});
+
+test('data e ora: si sceglie il giorno, poi l’orario, e vale solo con Conferma', () => {
+    const { originale, testo, apri, pannello, eventi } = prepara({ type: 'datetime-local', min: '2026-12-11T12:00', etichetta: 'Data e ora' });
+    assert.equal(testo.placeholder, 'gg/mm/aaaa hh:mm');
+    apri.clic();
+    assert.equal(pulsante(pannello, 'Conferma').disabled, true);
+    giorno(pannello, '2026-12-11').clic();
+    const ora = valore => pannello.querySelector(`.cal-ora[data-ora="${valore}"]`);
+    assert.equal(ora('11:30').disabled, true, 'prima di min, nel giorno di min');
+    assert.equal(ora('12:00').disabled, false);
+    assert.deepEqual(eventi, [], 'il giorno da solo non scrive');
+
+    giorno(pannello, '2026-12-15').clic();
+    assert.equal(ora('09:00').disabled, false, 'gli altri giorni hanno tutti gli orari');
+    ora('10:30').clic();
+    assert.equal(ora('10:30').getAttribute('aria-pressed'), 'true');
+    pulsante(pannello, 'Conferma').clic();
+    assert.equal(originale.value, '2026-12-15T10:30');
+    assert.equal(testo.value, '15/12/2026 10:30');
+    assert.deepEqual(eventi, ['input', 'change']);
+    assert.equal(pannello.hidden, true);
+});
+
+test('data e ora: Annulla chiude senza cambiare; l’orario non sulla mezz’ora resta fra quelli proposti', () => {
+    const { originale, apri, pannello } = prepara({ type: 'datetime-local', valore: '2026-12-15T10:15' });
+    apri.clic();
+    assert.equal(pannello.querySelector('.cal-ora[data-ora="10:15"]').getAttribute('aria-pressed'), 'true');
+    giorno(pannello, '2026-12-16').clic();
+    pulsante(pannello, 'Annulla').clic();
+    assert.equal(originale.value, '2026-12-15T10:15');
+    assert.equal(pannello.hidden, true);
+});
+
+test('spento o in sola lettura, il calendario non si apre; data-nativo lascia il campo del sistema', () => {
+    const { originale, testo, apri, pannello } = prepara();
+    originale.disabled = true;
+    // Senza MutationObserver nel documento finto lo stato si copia al prossimo cambio di valore.
+    originale.value = '2026-01-02';
+    assert.equal(testo.disabled, true);
+    assert.equal(apri.disabled, true);
+    apri.clic();
+    assert.equal(pannello.hidden, true);
+
+    const documento = creaDocumento();
+    const nativo = creaCampoData(documento);
+    nativo.setAttribute('data-nativo', '');
+    assert.equal(collegaCampoData(nativo), null);
+});

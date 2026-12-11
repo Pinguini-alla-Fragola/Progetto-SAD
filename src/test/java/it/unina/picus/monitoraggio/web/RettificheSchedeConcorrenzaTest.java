@@ -28,12 +28,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -47,6 +49,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * puliscono alla fine di ogni caso.</p>
  */
 @IntegrazionePostgresql
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @Tag("issue-417")
 @DisplayName("#417 Rettifiche e invii simultanei della stessa scheda: una sola versione in vigore")
 class RettificheSchedeConcorrenzaTest {
@@ -59,6 +62,9 @@ class RettificheSchedeConcorrenzaTest {
     private JdbcTemplate jdbc;
     @Autowired
     private DataSource dataSource;
+    /** Il secondo trimestre 2026 è l'ultimo concluso, il solo che si invia per la prima volta. */
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
 
     private DatiSintetici dati;
     private UUID banco;
@@ -66,6 +72,7 @@ class RettificheSchedeConcorrenzaTest {
 
     @BeforeEach
     void prepara() {
+        calendario.dopo(2026, 2);
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         banco = dati.banco("Banco rettifiche simultanee");
@@ -76,6 +83,7 @@ class RettificheSchedeConcorrenzaTest {
 
     @AfterEach
     void pulisci() {
+        calendario.ripristina();
         jdbc.update("delete from registro_operazioni where account_id in (?, ?)", banco, opt);
         dati.svuota();
     }

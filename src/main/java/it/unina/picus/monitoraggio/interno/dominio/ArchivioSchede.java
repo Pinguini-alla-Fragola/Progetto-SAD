@@ -79,6 +79,12 @@ public interface ArchivioSchede {
      */
     List<Integer> anniPerAutore(UUID autoreId);
 
+    /**
+     * @param autoreId account titolare
+     * @return i trimestri di cui l'account ha inviato la scheda, dal più recente
+     */
+    List<Trimestre> trimestriPerAutore(UUID autoreId);
+
     /** {@return gli anni con almeno una scheda di qualunque autore, dal più recente} */
     List<Integer> anni();
 

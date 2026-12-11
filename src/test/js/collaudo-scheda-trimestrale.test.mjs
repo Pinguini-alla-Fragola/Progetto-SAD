@@ -121,7 +121,10 @@ function paginaScheda(h, tipo, idSezione) {
     ] : [];
     const form = h('form', { id: 'scheda-trimestrale', class: 'mon' },
         h('div', { class: 'mon-testa' }, h('h2', { 'data-scheda-titolo': '' }), h('p', { 'data-scheda-mesi': '' }),
-            h('label', { class: 'campo' }, h('select', { name: 'periodo', class: 'form-control' }))),
+            h('div', { class: 'mon-scelta mon-periodo', 'data-periodo': '' },
+                h('label', { class: 'mon-anno' }, h('select', { name: 'anno', class: 'form-control', 'data-periodo-anno': '' })),
+                h('div', { class: 'segmenti mon-trimestri' },
+                    ...[1, 2, 3, 4].map(n => h('button', { type: 'button', 'data-trimestre': String(n) }))))),
         h('p', { class: 'picus-esito', 'data-scheda-stato': '' }),
         h('section', { 'data-scheda-inviata': '', hidden: true },
             h('div', {}, h('strong', { 'data-inviata-quando': '' }), h('p', { 'data-inviata-rettifica': '' })),
