@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { prossimoGiro, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { ACCORPAMENTO, RIPIEGO_OGNI, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
-import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, indirizzoImpronta, seguiPagina }
+import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, indirizzoImpronta, seguiDatiDellaPagina, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
 
 const INDIRIZZO = 'https://picus.test/richieste/r1?da=coda';
@@ -347,4 +347,96 @@ test('una ripresa vecchia o di un’altra pagina non sposta il fuoco', t => {
         const p = pagina(t, { memoria });
         assert.equal(p.documento.activeElement, p.documento.body, ripresa.indirizzo + ' alle ' + ripresa.ora);
     }
+});
+
+/**
+ * Dati letti dopo il caricamento, come gli erogatori compatibili di una richiesta: un segnale di altri argomenti li
+ * rilegge e la pagina si ricarica solo se sono cambiati.
+ */
+function datiSeguiti(t, { mostrati = [{ id: 'e1' }], letti = mostrati, campoToccato = false } = {}) {
+    const body = new NodoFinto('body');
+    const principale = new NodoFinto('main', { id: 'contenuto' });
+    body.append(principale);
+    const documento = {
+        body, activeElement: body, location: new URL(INDIRIZZO),
+        querySelector: selettore => (selettore === ':popover-open' ? null : body.querySelector(selettore))
+    };
+    sostituisciGlobale(t, 'document', documento);
+    const esiti = { ricariche: 0, indietro: 0, letture: 0, iscrizioni: [] };
+    const server = { letti };
+    esiti.seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'], async () => {
+        esiti.letture += 1;
+        if (server.letti instanceof Error) throw server.letti;
+        return server.letti;
+    }, principale, {
+        documento, memoria: memoriaFinta(), adesso: () => 1_000,
+        ricarica: () => { esiti.ricariche += 1; },
+        indietro: () => { esiti.indietro += 1; },
+        segui: (argomenti, aggiorna, opzioni) => {
+            esiti.iscrizioni.push({ argomenti, opzioni });
+            esiti.aggiorna = aggiorna;
+            return () => {};
+        }
+    });
+    if (campoToccato) principale.dispatchEvent({ type: 'input', isTrusted: true });
+    return { esiti, server, mostra: () => esiti.seguiti.mostrati(mostrati) };
+}
+
+test('dati seguiti: si iscrive a catalogo e utenze senza filtrare per risorsa', t => {
+    const { esiti } = datiSeguiti(t);
+    assert.deepEqual(esiti.iscrizioni.map(i => i.argomenti), [['catalogo', 'utenze']]);
+    assert.equal(esiti.iscrizioni[0].opzioni, undefined);
+});
+
+test('dati seguiti: con gli stessi dati la pagina resta com’è', async t => {
+    const { esiti, mostra } = datiSeguiti(t, { letti: [{ id: 'e1' }] });
+    await mostra();
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    await esiti.aggiorna({ segnale: false, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 2);
+    assert.deepEqual([esiti.ricariche, esiti.indietro], [0, 0]);
+});
+
+test('dati seguiti: dati cambiati ricaricano la pagina con il flusso collegato', async t => {
+    const { esiti, mostra } = datiSeguiti(t, { letti: [{ id: 'e1' }, { id: 'e2' }] });
+    await mostra();
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.deepEqual([esiti.ricariche, esiti.indietro], [1, 0]);
+});
+
+test('dati seguiti: senza flusso o con un campo toccato mostra «Non aggiornato» invece di ricaricare', async t => {
+    const giu = datiSeguiti(t, { letti: [] });
+    await giu.mostra();
+    await giu.esiti.aggiorna({ segnale: false, collegato: GIU });
+    assert.deepEqual([giu.esiti.ricariche, giu.esiti.indietro], [0, 1]);
+    const toccata = datiSeguiti(t, { letti: [], campoToccato: true });
+    await toccata.mostra();
+    await toccata.esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.deepEqual([toccata.esiti.ricariche, toccata.esiti.indietro], [0, 1]);
+});
+
+test('dati seguiti: la ricarica chiesta non rilegge e un errore di lettura non cambia la pagina', async t => {
+    const { esiti, server, mostra } = datiSeguiti(t);
+    await mostra();
+    await esiti.aggiorna({ chiesta: true, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 0);
+    server.letti = new Error('409');
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [1, 0, 0]);
+});
+
+test('dati seguiti: un segnale arrivato prima che la pagina mostri i dati si controlla appena li mostra', async t => {
+    // La pagina ha già letto la vecchia lista e attende le altre risposte quando arriva il segnale.
+    const { esiti, server, mostra } = datiSeguiti(t, { mostrati: [{ id: 'e1' }] });
+    server.letti = [{ id: 'e1' }, { id: 'e2' }];
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 0, 'senza i dati mostrati non c’è nulla da confrontare');
+    await mostra();
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [1, 1, 0]);
+});
+
+test('dati seguiti: senza segnali in attesa mostrare i dati non li rilegge', async t => {
+    const { esiti, mostra } = datiSeguiti(t);
+    await mostra();
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [0, 0, 0]);
 });

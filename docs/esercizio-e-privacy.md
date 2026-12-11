@@ -478,7 +478,8 @@ aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 ## Resta connesso sul dispositivo
 
-All'accesso l'utente può scegliere «Resta connesso su questo dispositivo»
+Ogni accesso riuscito, con password o con passkey, tiene connesso il
+dispositivo senza un'opzione da scegliere
 (#532, [ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie
 `PICUS_RESTA_CONNESSO` riapre la sua area senza ripetere l'accesso, fino a
 30 giorni dall'ultimo utilizzo (`PICUS_UTENZE_RESTA_CONNESSO_DURATA`, formato
