@@ -56,7 +56,7 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
     private static final Set<String> SCELTO = Set.of("on", "true", "1");
 
     /** Gli accessi decidono da soli del dispositivo: ripristinarlo prima sarebbe inutile. */
-    private static final RequestMatcher ACCESSI = new OrRequestMatcher(
+    private static final RequestMatcher PAGINE_DI_ACCESSO = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/login"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/passkey/**"));
@@ -77,7 +77,7 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return VerificaSessioneFilter.assetStatico(request) || ACCESSI.matches(request);
+        return VerificaSessioneFilter.assetStatico(request) || PAGINE_DI_ACCESSO.matches(request);
     }
 
     @Override
