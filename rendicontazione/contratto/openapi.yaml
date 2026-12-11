@@ -1,0 +1,545 @@
+openapi: 3.1.0
+info:
+  title: Rendicontazione PICUS
+  version: 1.0.0
+  description: |
+    Le 15 API del browser per schede trimestrali, rettifiche ed esportazioni, servite dal servizio di
+    rendicontazione e inoltrate da PICUS. Percorsi, metodi, JSON, codici e intestazioni sono quelli del modulo
+    monitoraggio del monolite; le sole differenze ammesse sono segnate con «Differenza ammessa».
+
+    Identità: `Authorization: Bearer <token>` firmato da PICUS (EdDSA, 60 s) con `sub` = account e claim
+    `ruolo` (`BANCO`, `OPT`, `OPERATORE`). Il servizio non vede cookie né CSRF. `X-Request-Id` e `traceparent`
+    arrivano da PICUS e si propagano.
+
+    Senza token valido: 401 con corpo vuoto. Ruolo non ammesso per il percorso: 403 con corpo vuoto, prima di
+    qualsiasi controllo dei parametri. Gli errori hanno il formato `ErroreApi`.
+servers:
+  - url: http://rendicontazione:8081
+security:
+  - tokenUtente: []
+tags:
+  - name: trimestri
+  - name: regole
+  - name: schede
+
+paths:
+  /api/monitoraggio/trimestri:
+    get:
+      tags: [trimestri]
+      summary: Anni con almeno una scheda, primo trimestre e ultimo concluso (solo Banco)
+      responses:
+        '200':
+          description: Anni dal più recente
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Anni'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+
+  /api/monitoraggio/configurazione-opt:
+    get:
+      tags: [regole]
+      summary: Regole delle rettifiche delle schede OPT (solo Banco)
+      responses:
+        '200': {$ref: '#/components/responses/Regole'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+    put:
+      tags: [regole]
+      summary: Salva le regole delle rettifiche OPT sulla revisione letta (solo Banco)
+      description: Scrive l'evento `RegoleRettificaCambiate` (tipo `OPT`).
+      requestBody: {$ref: '#/components/requestBodies/Regole'}
+      responses:
+        '200': {$ref: '#/components/responses/Regole'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '409': {$ref: '#/components/responses/Errore'}
+
+  /api/monitoraggio/configurazione-schede:
+    get:
+      tags: [regole]
+      summary: Regole delle rettifiche delle schede degli operatori (solo Banco)
+      responses:
+        '200': {$ref: '#/components/responses/Regole'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+    put:
+      tags: [regole]
+      summary: Salva le regole delle rettifiche degli operatori sulla revisione letta (solo Banco)
+      description: |
+        Scrive l'evento `RegoleRettificaCambiate` (tipo `OPERATORE`) e fa rivalutare la completezza dei trimestri
+        compilabili dopo il commit.
+      requestBody: {$ref: '#/components/requestBodies/Regole'}
+      responses:
+        '200': {$ref: '#/components/responses/Regole'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '409': {$ref: '#/components/responses/Errore'}
+
+  /api/monitoraggio/schede/modulo:
+    get:
+      tags: [schede]
+      summary: Modulo della scheda di un trimestre (operatore o OPT)
+      parameters:
+        - {name: anno, in: query, required: false, schema: {type: integer}}
+        - {name: trimestre, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 4}}
+      responses:
+        '200':
+          description: |
+            Modulo. Differenza ammessa: `anagraficaDisponibile` è sempre presente; con Utenze irraggiungibile un
+            operatore riceve 200 con `anagrafica: null` e `anagraficaDisponibile: false`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Modulo'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+
+  /api/monitoraggio/schede:
+    post:
+      tags: [schede]
+      summary: Primo invio della scheda di un trimestre concluso (operatore o OPT)
+      description: |
+        Scrive l'evento `SchedaInviata`; per un operatore fa verificare la completezza del trimestre dopo il commit.
+      parameters:
+        - {name: anno, in: query, required: true, schema: {type: integer}}
+        - {name: trimestre, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 4}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DatiScheda'}
+      responses:
+        '201':
+          description: Scheda registrata
+          headers:
+            Location: {schema: {type: string}, description: '/api/monitoraggio/schede/{id}'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scheda'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '409':
+          description: |
+            Profilo senza codice fiscale (formato `ErroreApi`) oppure scheda del trimestre già inviata. Differenza
+            ammessa: nel secondo caso c'è anche `schedaRegistrata`, lo stesso JSON di `GET /schede/{id}`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConflittoConScheda'}
+        '503': {$ref: '#/components/responses/AnagraficaNonDisponibile'}
+
+  /api/monitoraggio/schede/mie:
+    get:
+      tags: [schede]
+      summary: Storico delle schede dell'autore (operatore o OPT)
+      parameters:
+        - {name: anno, in: query, required: false, schema: {type: string}}
+        - {name: pagina, in: query, required: false, schema: {type: string}}
+        - {name: dimensione, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Pagina dello storico
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Storico'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+
+  /api/monitoraggio/schede/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [schede]
+      summary: Una scheda, per il suo autore o per il Banco
+      responses:
+        '200':
+          description: Scheda in vigore
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scheda'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '404': {$ref: '#/components/responses/Errore'}
+    put:
+      tags: [schede]
+      summary: Rettifica della scheda dalla versione letta (solo l'autore, con le rettifiche aperte)
+      description: Scrive l'evento `SchedaRettificata` con la versione ora in vigore.
+      parameters:
+        - {name: versione, in: query, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DatiScheda'}
+      responses:
+        '200':
+          description: |
+            Scheda rettificata. Differenza ammessa: una rettifica ripetuta con gli stessi dati e la versione già
+            avanzata di uno risponde 200 con la scheda in vigore, senza una nuova versione.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scheda'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '404': {$ref: '#/components/responses/Errore'}
+        '409':
+          description: |
+            Rettifiche chiuse (formato `ErroreApi`) oppure versione superata. Differenza ammessa: con la versione
+            superata c'è anche `schedaRegistrata`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConflittoConScheda'}
+
+  /api/monitoraggio/schede/{id}/excel:
+    get:
+      tags: [schede]
+      summary: Scheda in Excel, per il suo autore o per il Banco
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {$ref: '#/components/responses/Xlsx'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '404': {$ref: '#/components/responses/Errore'}
+        '503': {$ref: '#/components/responses/TroppeEsportazioni'}
+
+  /api/monitoraggio/trimestri/{anno}/{trimestre}:
+    parameters:
+      - {$ref: '#/components/parameters/Anno'}
+      - {$ref: '#/components/parameters/Trimestre'}
+    get:
+      tags: [trimestri]
+      summary: Riepilogo di un trimestre concluso (solo Banco)
+      responses:
+        '200':
+          description: Totali, avanzamento, ore e costo per figura
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Riepilogo'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+
+  /api/monitoraggio/trimestri/{anno}/{trimestre}/invii:
+    parameters:
+      - {$ref: '#/components/parameters/Anno'}
+      - {$ref: '#/components/parameters/Trimestre'}
+    get:
+      tags: [trimestri]
+      summary: Chi ha inviato e chi deve ancora inviare (solo Banco)
+      parameters:
+        - {name: tipo, in: query, required: false, schema: {type: string, enum: [operatori, opt]}}
+        - {name: stato, in: query, required: false, schema: {type: string, enum: [tutti, inviate, mancanti]}}
+        - {name: testo, in: query, required: false, schema: {type: string}}
+        - {name: pagina, in: query, required: false, schema: {type: string}}
+        - {name: dimensione, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Pagina degli invii, per nome
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaginaInvii'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+
+  /api/monitoraggio/trimestri/{anno}/{trimestre}/totali.xlsx:
+    parameters:
+      - {$ref: '#/components/parameters/Anno'}
+      - {$ref: '#/components/parameters/Trimestre'}
+    get:
+      tags: [trimestri]
+      summary: Totali del trimestre in Excel (solo Banco)
+      responses:
+        '200': {$ref: '#/components/responses/Xlsx'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '503': {$ref: '#/components/responses/TroppeEsportazioni'}
+
+  /api/monitoraggio/trimestri/{anno}/{trimestre}/schede.zip:
+    parameters:
+      - {$ref: '#/components/parameters/Anno'}
+      - {$ref: '#/components/parameters/Trimestre'}
+    get:
+      tags: [trimestri]
+      summary: Tutte le schede del trimestre in uno zip, cartelle operatori/ e opt/ (solo Banco)
+      responses:
+        '200':
+          description: |
+            Archivio scritto in streaming una scheda alla volta (voci STORED, date fisse: stesso contenuto a parità
+            di dati). Differenza ammessa: nessun `Content-Length`, risposta a blocchi.
+          headers:
+            Content-Disposition: {schema: {type: string}, description: attachment con nome del file codificato}
+            Cache-Control: {schema: {type: string}, description: no-store, private}
+          content:
+            application/zip:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '503': {$ref: '#/components/responses/TroppeEsportazioni'}
+
+components:
+  securitySchemes:
+    tokenUtente:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT EdDSA firmato da PICUS (iss=picus, aud=rendicontazione, sub=account, claim ruolo)
+
+  parameters:
+    Anno: {name: anno, in: path, required: true, schema: {type: integer}}
+    Trimestre: {name: trimestre, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 4}}
+
+  requestBodies:
+    Regole:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [correzioniAbilitate, versioneRecord]
+            properties:
+              correzioniAbilitate: {type: boolean}
+              scadenzaCorrezioni: {type: [string, 'null'], format: date-time}
+              versioneRecord: {type: integer, minimum: 0, description: revisione letta; senza revisione 409}
+
+  responses:
+    NonAutenticato:
+      description: Token assente o non valido; corpo vuoto
+    Negato:
+      description: Ruolo non ammesso o scheda di un altro; corpo vuoto
+    Errore:
+      description: Errore con il formato di PICUS
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErroreApi'}
+    Regole:
+      description: Regole in vigore
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Correzioni'}
+    Xlsx:
+      description: File Excel sui modelli del committente
+      headers:
+        Content-Disposition: {schema: {type: string}, description: attachment con nome del file codificato}
+        Cache-Control: {schema: {type: string}, description: no-store, private}
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema: {type: string, format: binary}
+    AnagraficaNonDisponibile:
+      description: |
+        Differenza ammessa: operatore con Utenze irraggiungibile. messaggio = «I dati anagrafici non sono disponibili
+        in questo momento: riprova tra qualche minuto.»
+      headers:
+        Retry-After: {schema: {type: integer, const: 60}}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErroreApi'}
+    TroppeEsportazioni:
+      description: |
+        Differenza ammessa: già 2 esportazioni in corso nel processo. messaggio = «Troppe esportazioni in corso:
+        riprova tra qualche secondo.»
+      headers:
+        Retry-After: {schema: {type: integer, const: 10}}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErroreApi'}
+
+  schemas:
+    ErroreApi:
+      type: object
+      required: [codice, messaggio, campi]
+      properties:
+        codice: {type: string, examples: [BAD_REQUEST, NOT_FOUND, CONFLICT, SERVICE_UNAVAILABLE]}
+        messaggio: {type: string}
+        campi: {type: object, additionalProperties: {type: string}}
+    ConflittoConScheda:
+      allOf:
+        - {$ref: '#/components/schemas/ErroreApi'}
+        - type: object
+          properties:
+            schedaRegistrata:
+              description: Presente solo per scheda già inviata o versione superata
+              $ref: '#/components/schemas/Scheda'
+    Trimestre:
+      type: object
+      required: [anno, numero]
+      properties:
+        anno: {type: integer}
+        numero: {type: integer, minimum: 1, maximum: 4}
+    Anni:
+      type: object
+      properties:
+        anni: {type: array, items: {type: integer}}
+        primo: {$ref: '#/components/schemas/Trimestre'}
+        ultimoConcluso: {$ref: '#/components/schemas/Trimestre'}
+    Correzioni:
+      type: object
+      properties:
+        correzioniAbilitate: {type: boolean}
+        scadenzaCorrezioni: {type: [string, 'null'], format: date-time}
+        versioneRecord: {type: integer}
+    Rettifica:
+      type: object
+      properties:
+        stato: {type: string, enum: [CHIUSA, APERTA, SCADUTA]}
+        scadenza: {type: [string, 'null'], format: date-time}
+        aperta: {type: boolean}
+    Anagrafica:
+      type: [object, 'null']
+      properties:
+        nome: {type: string}
+        cognome: {type: string}
+        codiceFiscale: {type: [string, 'null']}
+    Inquadramento:
+      type: [object, 'null']
+      properties:
+        luogoNascita: {type: string}
+        dataNascita: {type: string, format: date}
+        tipologia: {type: string, enum: [ASSISTENTE_SOCIALE, PSICOLOGO, MEDIATORE_SOCIO_CULTURALE]}
+        contratto:
+          type: string
+          enum: [FULL_TIME_INDETERMINATO, PART_TIME_INDETERMINATO, FULL_TIME_DETERMINATO, PART_TIME_DETERMINATO,
+            CO_CO_CO, PRESTAZIONE_OPERA, PRESTAZIONE_OCCASIONALE]
+        livello: {type: string, enum: [C3, D1, D2, D3, E1, E2]}
+        costoOrario: {type: number}
+    Attivita:
+      type: object
+      properties:
+        nuclei:
+          type: object
+          properties: {incontrati: {type: integer}, serviziPubblici: {type: integer}, serviziPrivati: {type: integer}}
+        destinatari:
+          type: object
+          properties: {donne: {type: integer}, uomini: {type: integer}}
+        eta:
+          type: object
+          properties:
+            minori: {type: integer}
+            da18a29: {type: integer}
+            da30a64: {type: integer}
+            da65: {type: integer}
+        diCui:
+          type: object
+          properties:
+            disabilita: {type: integer}
+            paesiTerzi: {type: integer}
+            stranieriMinoranze: {type: integer}
+            senzaDimora: {type: integer}
+    DatiScheda:
+      type: object
+      additionalProperties: false
+      description: |
+        Operatore: inquadramento, ore e attività. OPT: solo attività. Errori sui campi in `campi` con chiavi come
+        `attivita.eta` o `attivita.nuclei.incontrati`.
+      properties:
+        inquadramento: {$ref: '#/components/schemas/Inquadramento'}
+        ore: {type: [number, 'null']}
+        attivita: {$ref: '#/components/schemas/Attivita'}
+    Scheda:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        tipo: {type: string, enum: [OPERATORE, OPT]}
+        trimestre: {$ref: '#/components/schemas/Trimestre'}
+        inviataIl: {type: string, format: date-time}
+        versione: {type: integer, minimum: 1}
+        rettificataIl: {type: [string, 'null'], format: date-time}
+        anagrafica: {$ref: '#/components/schemas/Anagrafica'}
+        inquadramento: {$ref: '#/components/schemas/Inquadramento'}
+        ore: {type: [number, 'null']}
+        attivita: {$ref: '#/components/schemas/Attivita'}
+    Modulo:
+      type: object
+      properties:
+        tipo: {type: string, enum: [OPERATORE, OPT]}
+        trimestre: {$ref: '#/components/schemas/Trimestre'}
+        anagrafica: {$ref: '#/components/schemas/Anagrafica'}
+        anagraficaDisponibile: {type: boolean, description: 'Differenza ammessa: false se Utenze non risponde'}
+        inquadramento: {$ref: '#/components/schemas/Inquadramento'}
+        inviata: {oneOf: [{$ref: '#/components/schemas/Scheda'}, {type: 'null'}]}
+        rettifica: {$ref: '#/components/schemas/Rettifica'}
+        ultimoConcluso: {$ref: '#/components/schemas/Trimestre'}
+        primo: {$ref: '#/components/schemas/Trimestre'}
+        inviati: {type: array, items: {$ref: '#/components/schemas/Trimestre'}}
+    Storico:
+      type: object
+      properties:
+        elementi:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              trimestre: {$ref: '#/components/schemas/Trimestre'}
+              inviataIl: {type: string, format: date-time}
+              versione: {type: integer}
+              rettificataIl: {type: [string, 'null'], format: date-time}
+        pagina: {type: integer}
+        dimensione: {type: integer}
+        totale: {type: integer}
+        anni: {type: array, items: {type: integer}}
+        rettifica: {$ref: '#/components/schemas/Rettifica'}
+    Somme:
+      type: object
+      properties:
+        ricevute: {type: integer}
+        attese: {type: integer}
+        voci:
+          type: object
+          propertyNames:
+            enum: [NUCLEI_INCONTRATI, NUCLEI_SERVIZI_PUBBLICI, NUCLEI_SERVIZI_PRIVATI, DONNE, UOMINI, ETA_MINORI,
+              ETA_18_29, ETA_30_64, ETA_DA_65, DISABILITA, PAESI_TERZI, STRANIERI_MINORANZE, SENZA_DIMORA]
+          additionalProperties: {type: integer}
+        destinatari: {type: integer}
+    Riepilogo:
+      type: object
+      properties:
+        trimestre: {$ref: '#/components/schemas/Trimestre'}
+        operatori: {$ref: '#/components/schemas/Somme'}
+        opt: {$ref: '#/components/schemas/Somme'}
+        tipologie:
+          type: array
+          items:
+            type: object
+            properties:
+              tipologia: {type: string, enum: [ASSISTENTE_SOCIALE, PSICOLOGO, MEDIATORE_SOCIO_CULTURALE]}
+              schede: {type: integer}
+              ore: {type: number}
+              costo: {type: number}
+        complessive:
+          type: object
+          properties:
+            schede: {type: integer}
+            ore: {type: number}
+            costo: {type: number}
+        verificaCompletezza:
+          type: string
+          enum: [IN_ATTESA, VERIFICATA]
+          description: 'Differenza ammessa: IN_ATTESA mentre Utenze non conferma gli operatori attivi'
+    PaginaInvii:
+      type: object
+      properties:
+        elementi:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              nome: {type: string}
+              riferimento: {type: [string, 'null']}
+              omonimo: {type: boolean}
+              tipologia: {type: [string, 'null']}
+              schedaId: {type: [string, 'null'], format: uuid}
+              inviataIl: {type: [string, 'null'], format: date-time}
+              rettificataIl: {type: [string, 'null'], format: date-time}
+        pagina: {type: integer}
+        dimensione: {type: integer}
+        totale: {type: integer}
