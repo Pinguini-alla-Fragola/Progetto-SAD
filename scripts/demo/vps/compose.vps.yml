@@ -18,13 +18,14 @@ services:
   picus-webapp:
     image: picus-demo/webapp:${PICUS_WEBAPP_RELEASE:-${PICUS_RELEASE:?Imposta PICUS_RELEASE}}
     restart: unless-stopped
-    mem_limit: 1536m
-    cpus: "1.5"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1536m
     logging: *demo-logging
-    security_opt:
-      - no-new-privileges:true
     environment:
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65.0"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65.0 -Dpdfbox.fontcache=/tmp"
       SERVER_FORWARD_HEADERS_STRATEGY: native
       SPRING_PROFILES_ACTIVE: demo
       PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Imposta PICUS_DEMO_PASSWORD nel file runtime.env}"
