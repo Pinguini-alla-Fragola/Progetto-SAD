@@ -54,20 +54,29 @@ export function collegaBarraSchede(doc = document) {
             corrispondente.click();
         });
     }
+    // Ruotando il telefono la barra compare o sparisce: il titolo segue la disposizione senza aspettare un cambio di
+    // sezione.
+    const schermo = doc.defaultView?.matchMedia?.(SCHERMO_TELEFONO);
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         segnaSezioneAperta(doc, dettaglio?.pannello?.id ?? '');
-        mostraTitoloDelGruppo(doc);
+        mostraTitolo(doc, menu, schermo);
     }, { documento: doc });
+    schermo?.addEventListener?.('change', () => mostraTitolo(doc, menu, schermo));
 }
 
 /**
- * Sul telefono una voce che raccoglie più sezioni, come «Gestione», dà il titolo alla pagina: la sezione si sceglie
- * subito sotto, in .gestione-scelta.
+ * Titolo della pagina per la disposizione corrente. Sul telefono una voce che raccoglie più sezioni, come
+ * «Gestione», dà il titolo alla pagina, perché la sezione si sceglie subito sotto, in .gestione-scelta; altrimenti il
+ * titolo è quello della sezione aperta nel menu laterale o nel menu dell'account, come in navigazione.js.
  */
-function mostraTitoloDelGruppo(doc) {
-    const voce = doc.querySelector('.barra-schede a[aria-current="page"][data-sezioni]');
+function mostraTitolo(doc, menu, schermo) {
     const titolo = doc.getElementById('workspace-title');
-    if (!voce || !titolo || doc.defaultView?.matchMedia?.(SCHERMO_TELEFONO).matches !== true) return;
-    titolo.textContent = voce.querySelector('.etichetta')?.textContent.trim() ?? titolo.textContent;
+    if (!titolo) return;
+    const gruppo = schermo?.matches === true
+        ? doc.querySelector('.barra-schede a[aria-current="page"][data-sezioni]') : null;
+    const aperta = menu.querySelector('a[aria-current]') ?? doc.querySelector('a[data-sezione][aria-current]');
+    const fonte = gruppo?.querySelector('.etichetta') ?? aperta?.querySelector(':scope > span') ?? aperta;
+    if (!fonte) return;
+    titolo.textContent = fonte.textContent.trim();
     doc.title = titolo.textContent + ' · PICUS';
 }
