@@ -251,15 +251,17 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
  * del contatto in attesa; con `solaLettura` l'elenco mostra solo chi c'è e la frase del passo non cambia.
  */
 async function mostraContatti(pagina, id, esito, { ritiro = false, solaLettura = false } = {}) {
+    // Un erogatore che cambia le misure offerte, i comuni o il profilo cambia i candidati: la pagina li rilegge (#441).
+    // L'iscrizione precede la prima lettura, così un segnale arrivato mentre si attendono le altre risposte non si perde.
+    const seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'],
+        () => api('/api/richieste/' + id + '/candidati', { automatica: true }), pagina);
     const [contatti, candidati, comuni, comandi] = await Promise.all([
         api('/api/richieste/' + id + '/contatti'),
         api('/api/richieste/' + id + '/candidati'),
         caricaNomiComuni(),
         solaLettura ? null : api('/api/richieste/' + id + '/azioni')
     ]);
-    // Un erogatore che cambia le misure offerte, i comuni o il profilo cambia i candidati: la pagina li rilegge (#441).
-    seguiDatiDellaPagina(['catalogo', 'utenze'], () => api('/api/richieste/' + id + '/candidati', { automatica: true }),
-        candidati, pagina);
+    void seguiti.mostrati(candidati);
     const ultimi = ultimiContatti(contatti);
     const attesa = contatti.find(c => c.esito === 'IN_ATTESA');
     // Blocchi decisi dal server con le regole dei comandi: il browser li mostra soltanto.

@@ -172,30 +172,30 @@ function tracciaCampiToccati(principale) {
 }
 
 /**
- * Segue dati che la pagina ha letto dopo il caricamento e che dipendono da risorse diverse dalla sua, come gli
- * erogatori compatibili di una richiesta, che cambiano quando un erogatore cambia le misure che offre. A ogni segnale
- * degli argomenti e a ogni riallineamento rilegge i dati come lettura automatica e li confronta con quelli mostrati:
- * se sono cambiati vale quello che vale per un segnale della pagina, cioè ricarica se non toglie nulla a chi la usa e
- * il flusso è collegato, altrimenti «Non aggiornato» con «Ricarica». La ricarica chiesta da chi usa la pagina la fa
- * già {@link seguiPagina}.
+ * Segue dati che la pagina legge dopo il caricamento e che dipendono da risorse diverse dalla sua, come gli erogatori
+ * compatibili di una richiesta, che cambiano quando un erogatore cambia le misure che offre. Ci si iscrive prima della
+ * prima lettura dei dati e li si passa a {@code mostrati} appena la pagina li mostra: un segnale arrivato nel frattempo
+ * resta in attesa e si controlla subito dopo. A ogni segnale degli argomenti e a ogni riallineamento i dati si
+ * rileggono come lettura automatica e si confrontano con quelli mostrati: se sono cambiati vale quello che vale per un
+ * segnale della pagina, cioè ricarica se non toglie nulla a chi la usa e il flusso è collegato, altrimenti «Non
+ * aggiornato» con «Ricarica». La ricarica chiesta da chi usa la pagina la fa già {@link seguiPagina}.
  *
  * @param {string | string[]} argomenti argomenti dei segnali che possono cambiare i dati
  * @param {() => Promise<unknown>} leggi rilettura automatica dei dati
- * @param {unknown} mostrati dati mostrati dalla pagina
  * @param {HTMLElement} principale parte principale della pagina, dove si guardano i campi toccati
  * @param {{documento?: Document, memoria?: Storage, ricarica?: () => void, segui?: typeof iscrivi,
  *     indietro?: () => void, adesso?: () => number}} [dipendenze] dipendenze sostituibili nei test
- * @returns {unknown} quello che restituisce l'iscrizione
+ * @returns {{mostrati: (dati: unknown) => Promise<void>}} da chiamare con i dati appena la pagina li mostra
  */
-export function seguiDatiDellaPagina(argomenti, leggi, mostrati, principale, {
+export function seguiDatiDellaPagina(argomenti, leggi, principale, {
     documento = globalThis.document, memoria = globalThis.sessionStorage,
     ricarica = () => documento.defaultView.location.reload(), segui = iscrivi, indietro = segnalaIndietro,
     adesso = Date.now
 } = {}) {
     const toccata = tracciaCampiToccati(principale);
-    const firma = JSON.stringify(mostrati);
-    return segui(argomenti, async ({ chiesta = false, collegato = () => false } = {}) => {
-        if (chiesta) return;
+    let firma = null;
+    let inAttesa = null;
+    const controlla = async collegato => {
         let letti;
         try {
             letti = await leggi();
@@ -211,5 +211,22 @@ export function seguiDatiDellaPagina(argomenti, leggi, mostrati, principale, {
         }
         ricordaFocus(documento, memoria, adesso);
         ricarica();
+    };
+    segui(argomenti, async ({ chiesta = false, collegato = () => false } = {}) => {
+        if (chiesta) return;
+        // Prima che la pagina mostri i dati il confronto non si può fare: lo fa mostrati.
+        if (firma === null) {
+            inAttesa = collegato;
+            return;
+        }
+        await controlla(collegato);
     });
+    return {
+        mostrati: async dati => {
+            firma = JSON.stringify(dati);
+            const collegato = inAttesa;
+            inAttesa = null;
+            if (collegato) await controlla(collegato);
+        }
+    };
 }
