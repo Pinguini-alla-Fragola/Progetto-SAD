@@ -129,6 +129,32 @@ export function creaPannello(documento, { titolo, ruolo = null, classe = '' }) {
     return { velo, pannello, testa, nome, chiudi };
 }
 
+/** Spazio, in pixel, tra il campo e il pannello. */
+const DISTACCO = 6;
+
+/**
+ * Dove mettere il pannello di un campo, dentro la finestra: sotto il campo, o sopra se sotto non c'è posto e sopra ce
+ * n'è di più; se non entra né sotto né sopra, sale quanto basta per restare tutto visibile. In orizzontale parte dal
+ * bordo sinistro del campo e, se così uscirebbe a destra, finisce al suo bordo destro.
+ *
+ * @param {{top: number, bottom: number, left: number, right: number}} riquadro il campo, come getBoundingClientRect
+ * @param {{offsetHeight: number, offsetWidth: number}} pannello le misure del pannello
+ * @param {{innerHeight: number, innerWidth: number}} finestra le misure della finestra
+ * @returns {{top: number, left: number}} la posizione nella finestra
+ */
+export function posizionePannello(riquadro, { offsetHeight: altezza, offsetWidth: larghezza }, { innerHeight, innerWidth }) {
+    const sotto = innerHeight - riquadro.bottom - MARGINE;
+    const sopra = riquadro.top - MARGINE;
+    const inAlto = sotto < altezza && sopra > sotto;
+    const top = inAlto ? riquadro.top - altezza - DISTACCO
+        : Math.min(riquadro.bottom + DISTACCO, innerHeight - altezza - MARGINE);
+    const left = riquadro.left + larghezza > innerWidth - MARGINE ? riquadro.right - larghezza : riquadro.left;
+    return {
+        top: Math.max(MARGINE, top),
+        left: Math.max(MARGINE, Math.min(left, innerWidth - larghezza - MARGINE))
+    };
+}
+
 /**
  * Apre il pannello vicino al campo. {@code chiudi} è chiamata quando il pannello si deve chiudere da fuori: Esc, un
  * tocco fuori, il velo, il pulsante Chiudi, un altro pannello che si apre. Con {@code stessaLarghezza} il pannello è largo
@@ -157,14 +183,9 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
             return;
         }
         if (stessaLarghezza) pannello.style.minWidth = `${Math.round(riquadro.width)}px`;
-        const altezza = pannello.offsetHeight;
-        const larghezza = pannello.offsetWidth;
-        const sotto = finestra.innerHeight - riquadro.bottom - MARGINE;
-        const sopra = riquadro.top - MARGINE;
-        const top = sotto < altezza && sopra > sotto ? Math.max(MARGINE, riquadro.top - altezza - 6) : riquadro.bottom + 6;
-        const left = Math.min(Math.max(MARGINE, riquadro.left), finestra.innerWidth - larghezza - MARGINE);
+        const { top, left } = posizionePannello(riquadro, pannello, finestra);
         pannello.style.top = `${Math.round(top)}px`;
-        pannello.style.left = `${Math.round(Math.max(MARGINE, left))}px`;
+        pannello.style.left = `${Math.round(left)}px`;
     };
     const fuori = evento => {
         if (!pannello.contains(evento.target) && !campo.contains(evento.target)) chiudi();
