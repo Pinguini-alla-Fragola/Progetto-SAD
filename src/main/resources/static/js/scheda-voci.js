@@ -72,15 +72,21 @@ export function leggiChiaveTrimestre(chiave) {
 
 /**
  * Periodi che chi compila può aprire: l'ultimo trimestre concluso, il solo che si invia per la prima volta, e quelli già
- * inviati, che si riaprono per leggerli o rettificarli. Entrambi li dà il server con il modulo.
+ * inviati, che si riaprono per leggerli o rettificarli. Mentre il Banco tiene aperte le rettifiche si aprono anche i
+ * trimestri precedenti rimasti senza scheda, per recuperarli. Tutto arriva dal server con il modulo.
  *
  * @param {{anno: number, numero: number}} ultimo ultimo trimestre concluso
  * @param {Array<{anno: number, numero: number}>} inviati trimestri già inviati
+ * @param {{anno: number, numero: number}|null} primo con le rettifiche aperte, il primo trimestre recuperabile
  */
-export function periodiApribili(ultimo, inviati = []) {
+export function periodiApribili(ultimo, inviati = [], primo = null) {
     const chiavi = new Set([chiaveTrimestre(ultimo), ...inviati.map(chiaveTrimestre)]);
-    const anni = [...new Set([ultimo.anno, ...inviati.map(({ anno }) => anno)])].sort((a, b) => b - a);
-    const apribile = trimestre => chiavi.has(chiaveTrimestre(trimestre));
+    const ordine = ({ anno, numero }) => anno * 4 + numero;
+    const recuperabile = trimestre => primo !== null && ordine(trimestre) >= ordine(primo) && ordine(trimestre) <= ordine(ultimo);
+    const apribile = trimestre => chiavi.has(chiaveTrimestre(trimestre)) || recuperabile(trimestre);
+    const anniInviati = inviati.map(({ anno }) => anno);
+    const anniRecupero = primo ? Array.from({ length: ultimo.anno - primo.anno + 1 }, (_, i) => ultimo.anno - i) : [];
+    const anni = [...new Set([ultimo.anno, ...anniInviati, ...anniRecupero])].sort((a, b) => b - a);
     /** Il trimestre mostrato scegliendo un anno: lo stesso numero se si apre, altrimenti il più recente dell'anno. */
     const nellAnno = (anno, numero) => {
         if (apribile({ anno, numero })) return { anno, numero };

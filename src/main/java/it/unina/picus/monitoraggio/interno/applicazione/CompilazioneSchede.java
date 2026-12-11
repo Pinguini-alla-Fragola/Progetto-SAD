@@ -15,6 +15,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioExceptio
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -61,8 +62,8 @@ public class CompilazioneSchede {
      * @param scelto trimestre da compilare o da riaprire; {@code null} per l'ultimo concluso
      * @return modulo del trimestre, con la scheda già inviata se c'è
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è concluso, oppure se è precedente all'ultimo concluso
-     *         e l'account non ne ha inviato la scheda
+     * @throws DatiSchedaNonValidiException se il trimestre non è concluso, oppure se è precedente all'ultimo concluso,
+     *         l'account non ne ha inviato la scheda e il Banco non tiene aperte le rettifiche
      */
     @Transactional(readOnly = true)
     public ModuloScheda modulo(IdentitaAutenticata attore, Trimestre scelto) {
@@ -70,8 +71,9 @@ public class CompilazioneSchede {
         Instant adesso = orologio.instant();
         Trimestre trimestre = scelto == null ? calendario.ultimoConcluso() : calendario.concluso(scelto);
         Optional<Scheda> inviata = archivio.delTrimestre(attore.accountId(), trimestre);
+        FinestraCorrezioni finestra = finestre.regole(tipo).finestra();
         if (inviata.isEmpty()) {
-            calendario.compilabile(trimestre);
+            verificaPrimoInvio(trimestre, finestra, adesso);
         }
         Anagrafica anagrafica = null;
         Inquadramento inquadramento = null;
@@ -82,12 +84,26 @@ public class CompilazioneSchede {
                     .orElse(null);
         }
         return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),
-                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso), calendario.ultimoConcluso(),
+                DisponibilitaRettifica.di(finestra, adesso), calendario.ultimoConcluso(),
                 archivio.trimestriPerAutore(attore.accountId()));
     }
 
     /**
-     * Registra la scheda dell'ultimo trimestre concluso. Due invii concorrenti dello stesso account per lo stesso trimestre
+     * Il primo invio vale per l'ultimo trimestre concluso. Un trimestre precedente rimasto senza scheda si recupera
+     * solo mentre il Banco tiene aperte le rettifiche per quel tipo di scheda.
+     */
+    private void verificaPrimoInvio(Trimestre trimestre, FinestraCorrezioni finestra, Instant adesso) {
+        if (finestra.stato(adesso) == FinestraCorrezioni.Stato.APERTA) {
+            calendario.concluso(trimestre);
+        } else {
+            calendario.compilabile(trimestre);
+        }
+    }
+
+    /**
+     * Registra la scheda dell'ultimo trimestre concluso o, mentre il Banco tiene aperte le rettifiche, di un trimestre
+     * precedente rimasto senza scheda. Le regole restano bloccate in lettura fino al salvataggio, come per una
+     * rettifica: un recupero non entra dopo che il Banco ha chiuso. Due invii concorrenti dello stesso account per lo stesso trimestre
      * non registrano due schede: il secondo riceve un conflitto.
      *
      * @param attore identità verificata di un operatore o di un'OPT
@@ -95,7 +111,7 @@ public class CompilazioneSchede {
      * @param ricevuti dati della scheda
      * @return la scheda registrata
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è l'ultimo concluso o i dati non rispettano le regole
+     * @throws DatiSchedaNonValidiException se il trimestre non si può inviare o i dati non rispettano le regole
      * @throws ConflittoMonitoraggioException se all'operatore manca il codice fiscale
      * @throws it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException se il trimestre ha già una scheda
      */
@@ -103,7 +119,11 @@ public class CompilazioneSchede {
     public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
-        calendario.compilabile(trimestre);
+        if (trimestre.equals(calendario.ultimoConcluso())) {
+            calendario.compilabile(trimestre);
+        } else {
+            verificaPrimoInvio(trimestre, finestre.bloccaPerRettifica(tipo), adesso);
+        }
         DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());
         Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;
         Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,

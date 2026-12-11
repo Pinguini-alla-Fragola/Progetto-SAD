@@ -261,7 +261,10 @@ class ModuloScheda {
         this.modificaInquadramento = false;
         this.modificato = false;
         const { trimestre } = modulo;
-        if (modulo.ultimoConcluso) this.periodi = periodiApribili(modulo.ultimoConcluso, modulo.inviati ?? []);
+        if (modulo.ultimoConcluso) {
+            const recupero = modulo.rettifica?.aperta ? modulo.primo ?? null : null;
+            this.periodi = periodiApribili(modulo.ultimoConcluso, modulo.inviati ?? [], recupero);
+        }
         nodi.titolo.textContent = `${this.testi.titolo} ${nomeTrimestre(trimestre)}`;
         nodi.mesi.textContent = mesiTrimestre(trimestre);
         this.mostraPeriodo(trimestre);

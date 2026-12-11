@@ -23,7 +23,8 @@ public record Trimestre(int anno, int numero) implements Comparable<Trimestre> {
 
     private static final String NON_CONCLUSO = "Scegli un trimestre già concluso.";
     private static final String NON_COMPILABILE =
-            "Si compila solo il trimestre appena concluso: i trimestri precedenti non si possono più inviare.";
+            "Si compila solo il trimestre appena concluso: i trimestri precedenti si inviano solo mentre il Banco tiene "
+                    + "aperte le rettifiche.";
     private static final List<String> MESI = List.of("GENNAIO - FEBBRAIO - MARZO", "APRILE - MAGGIO - GIUGNO",
             "LUGLIO - AGOSTO - SETTEMBRE", "OTTOBRE - NOVEMBRE - DICEMBRE");
 
