@@ -20,10 +20,12 @@ const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'lug
 const GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 const ISO_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_DATA_ORA = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
-/** Quello che può comparire fra i numeri di una data scritta a mano: spazi e separatori, nessuna lettera. */
-const SEPARATORI = /^[\d\s/.,:·-]+$/;
-/** Le parole ammesse fra data e ora, come in «15/12/2026 alle 10:30». */
-const PAROLE_ORA = /\b(?:alle|ore)\b/gi;
+/** Giorno, mese e anno con lo stesso separatore fra loro: «14/5/1987», «14.05.87», «14-5-1987», «14 5 1987». */
+const DATA_SCRITTA = /^(\d{1,2})([/.\- ])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/;
+/** Ore e minuti con due punti o punto: «10:30», «9.05». */
+const ORA_SCRITTA = /^(\d{1,2})[:.](\d{2})$/;
+/** Fra data e ora: spazi, oppure una virgola o un punto in mezzo, oppure «alle» o «ore» fra spazi. */
+const PAROLA_ORA = /^(?:alle|ore)\s/i;
 /** Gli orari proposti per data e ora: dalle 7 alle 21:30, ogni mezz'ora. */
 const PRIMA_ORA = 7;
 const ULTIMA_ORA = 21;
@@ -103,24 +105,33 @@ export function testoDaIso(iso, conOra) {
  * @returns {string | null} il valore ISO, vuoto se il campo è vuoto, null se il testo non è una data (o un'ora) valida
  */
 export function isoDaTesto(testo, conOra, annoAttuale = new Date().getFullYear()) {
-    if (!testo.trim()) return '';
-    // Prima le parole e i caratteri ammessi, poi i numeri uno per uno: nessuna espressione con ripetizioni annidate.
-    const pulito = testo.replace(PAROLE_ORA, ' ');
-    if (!SEPARATORI.test(pulito)) return null;
-    const numeri = pulito.match(/\d+/g) ?? [];
-    if (numeri.length !== (conOra ? 5 : 3)) return null;
-    const [cifreGiorno, cifreMese, cifreAnno, cifreOre, cifreMinuti] = numeri;
-    if (cifreGiorno.length > 2 || cifreMese.length > 2 || ![2, 4].includes(cifreAnno.length)) return null;
+    const scritto = testo.trim();
+    if (!scritto) return '';
+    // Data, separatore e ora si controllano uno dopo l'altro, ciascuno nel suo punto e senza ripetizioni annidate.
+    const trovata = DATA_SCRITTA.exec(scritto);
+    if (!trovata) return null;
+    const [, cifreGiorno, , cifreMese, cifreAnno] = trovata;
     const [giorno, mese] = [Number(cifreGiorno), Number(cifreMese)];
     let anno = Number(cifreAnno);
     if (cifreAnno.length === 2) anno += 2000 + anno <= annoAttuale + 10 ? 2000 : 1900;
     if (!esiste(anno, mese, giorno)) return null;
     const data = isoGiorno({ anno, mese, giorno });
-    if (!conOra) return data;
-    if (cifreOre.length > 2 || cifreMinuti.length !== 2) return null;
-    const [ore, minuti] = [Number(cifreOre), Number(cifreMinuti)];
+    const resto = scritto.slice(trovata[0].length);
+    if (!conOra) return resto ? null : data;
+    const ora = ORA_SCRITTA.exec(oraDopoLaData(resto) ?? '');
+    if (!ora) return null;
+    const [ore, minuti] = [Number(ora[1]), Number(ora[2])];
     if (ore > 23 || minuti > 59) return null;
     return `${data}T${dueCifre(ore)}:${dueCifre(minuti)}`;
+}
+
+/** {@return il testo dell'ora dopo la data, tolto il separatore; null se il separatore non è ammesso} */
+function oraDopoLaData(resto) {
+    const separato = resto.trimStart();
+    const spazi = resto.length - separato.length;
+    if (separato.startsWith(',') || separato.startsWith('·')) return separato.slice(1).trimStart();
+    if (!spazi) return null;
+    return PAROLA_ORA.test(separato) ? separato.slice(separato.search(/\s/)).trimStart() : separato;
 }
 
 /** {@return le cifre scritte nella forma gg/mm/aaaa hh:mm, con i separatori fino all'ultima cifra} */
