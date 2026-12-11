@@ -138,17 +138,17 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
 
     @Override
     public void registraSchedeComplete(int anno, int trimestre, Collection&lt;UUID&gt; destinatari, Instant istante) {
-<span class="nc bnc" id="L141" title="All 2 branches missed.">        for (UUID destinatarioId : destinatari) {</span>
-<span class="nc" id="L142">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="fc" id="L142">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                     insert into comunicazioni_avvisi_operativi
                         (id, destinatario_id, tipo, registrato_il, anno, trimestre)
                     values (:id, :destinatario, 'SCHEDE_TRIMESTRE_COMPLETE', :istante, :anno, :trimestre)
                     on conflict do nothing
-<span class="nc" id="L147">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="nc" id="L148">                    .setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
-<span class="nc" id="L149">                    .setParameter(&quot;trimestre&quot;, trimestre).executeUpdate();</span>
-<span class="nc" id="L150">        }</span>
-<span class="nc" id="L151">    }</span>
+<span class="fc" id="L147">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L148">                    .setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
+<span class="fc" id="L149">                    .setParameter(&quot;trimestre&quot;, trimestre).executeUpdate();</span>
+<span class="fc" id="L150">        }</span>
+<span class="fc" id="L151">    }</span>
 
     /** I destinatari arrivano dal chiamante: questa classe non legge la tabella dei destinatari. */
     @Override

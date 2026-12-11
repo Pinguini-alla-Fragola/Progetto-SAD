@@ -31,10 +31,13 @@ public final class LavoroSvegliabile {
     private static final int IN_CORSO = 1;
     private static final int DA_RIPETERE = 2;
 
+    /** Giri in corso in tutti i lavori della JVM, dalla sveglia accettata alla fine dell'ultimo giro ripetuto. */
+<span class="fc" id="L35">    private static final AtomicInteger GIRI_IN_CORSO = new AtomicInteger();</span>
+
     private final String nome;
     private final BooleanSupplier giro;
     private final ExecutorService esecuzioni;
-<span class="fc" id="L37">    private final AtomicInteger stato = new AtomicInteger(FERMO);</span>
+<span class="fc" id="L40">    private final AtomicInteger stato = new AtomicInteger(FERMO);</span>
 
     /**
      * Prepara il lavoro, fermo finché qualcuno non lo sveglia.
@@ -43,55 +46,87 @@ public final class LavoroSvegliabile {
      * @param giro un giro sulla coda: vero se si è fermato al limite di righe e la coda può averne altre. Le
      *         eccezioni si annotano e non fermano le sveglie successive
      */
-<span class="fc" id="L46">    public LavoroSvegliabile(String nome, BooleanSupplier giro) {</span>
-<span class="fc" id="L47">        this.nome = Objects.requireNonNull(nome);</span>
-<span class="fc" id="L48">        this.giro = Objects.requireNonNull(giro);</span>
-<span class="fc" id="L49">        this.esecuzioni = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name(nome + &quot;-&quot;, 0).factory());</span>
-<span class="fc" id="L50">    }</span>
+    public LavoroSvegliabile(String nome, BooleanSupplier giro) {
+<span class="fc" id="L50">        this(nome, giro, Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name(nome + &quot;-&quot;, 0).factory()));</span>
+<span class="fc" id="L51">    }</span>
+
+    /** Per i test: i giri partono sull'esecutore indicato, per esempio uno che li esegue quando il test lo chiede. */
+<span class="fc" id="L54">    LavoroSvegliabile(String nome, BooleanSupplier giro, ExecutorService esecuzioni) {</span>
+<span class="fc" id="L55">        this.nome = Objects.requireNonNull(nome);</span>
+<span class="fc" id="L56">        this.giro = Objects.requireNonNull(giro);</span>
+<span class="fc" id="L57">        this.esecuzioni = Objects.requireNonNull(esecuzioni);</span>
+<span class="fc" id="L58">    }</span>
+
+    /** Vero se il lavoro non ha giri in corso né chiesti. */
+    boolean fermo() {
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        return stato.get() == FERMO;</span>
+    }
+
+    /**
+     * Vero se nessun lavoro della JVM ha un giro in corso: i test lo aspettano prima di cancellare i dati, così un
+     * giro partito nel test precedente non scrive su tabelle già svuotate.
+     */
+    static boolean nessunGiroInCorso() {
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        return GIRI_IN_CORSO.get() == 0;</span>
+    }
 
     /** Fa partire il lavoro ora, o chiede un altro giro se è già in corso. */
     public void sveglia() {
-<span class="fc bfc" id="L54" title="All 4 branches covered.">        if (stato.getAndUpdate(attuale -&gt; attuale == FERMO ? IN_CORSO : DA_RIPETERE) != FERMO) {</span>
-<span class="fc" id="L55">            return;</span>
+        // Il contatore sale prima che lo stato passi a «in corso»: chi legge nessunGiroInCorso() non vede mai un
+        // giro già accettato ma non ancora contato. Se la sveglia si riunisce a un giro esistente, si annulla.
+<span class="fc" id="L77">        GIRI_IN_CORSO.incrementAndGet();</span>
+<span class="fc bfc" id="L78" title="All 4 branches covered.">        if (stato.getAndUpdate(attuale -&gt; attuale == FERMO ? IN_CORSO : DA_RIPETERE) != FERMO) {</span>
+<span class="fc" id="L79">            GIRI_IN_CORSO.decrementAndGet();</span>
+<span class="fc" id="L80">            return;</span>
         }
         try {
-<span class="fc" id="L58">            esecuzioni.execute(this::esegui);</span>
-<span class="fc" id="L59">        } catch (RejectedExecutionException chiuso) {</span>
-<span class="fc" id="L60">            stato.set(FERMO);</span>
-<span class="fc" id="L61">        }</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L83">            esecuzioni.execute(this::esegui);</span>
+<span class="fc" id="L84">        } catch (RejectedExecutionException chiuso) {</span>
+<span class="fc" id="L85">            stato.set(FERMO);</span>
+<span class="fc" id="L86">            GIRI_IN_CORSO.decrementAndGet();</span>
+<span class="fc" id="L87">        }</span>
+<span class="fc" id="L88">    }</span>
 
     /**
      * Non accetta altre sveglie e interrompe il giro in corso, se non finisce entro pochi secondi: le righe
      * prenotate tornano disponibili alla scadenza della prenotazione.
      */
     public void chiudi() {
-<span class="fc" id="L69">        esecuzioni.shutdown();</span>
+<span class="fc" id="L95">        esecuzioni.shutdown();</span>
         try {
-<span class="pc bpc" id="L71" title="1 of 2 branches missed.">            if (!esecuzioni.awaitTermination(ATTESA_ALLA_CHIUSURA.toMillis(), TimeUnit.MILLISECONDS)) {</span>
-<span class="nc" id="L72">                esecuzioni.shutdownNow();</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (!esecuzioni.awaitTermination(ATTESA_ALLA_CHIUSURA.toMillis(), TimeUnit.MILLISECONDS)) {</span>
+<span class="fc" id="L98">                interrompi();</span>
             }
-<span class="nc" id="L74">        } catch (InterruptedException interrotto) {</span>
-<span class="nc" id="L75">            esecuzioni.shutdownNow();</span>
-<span class="nc" id="L76">            Thread.currentThread().interrupt();</span>
-<span class="fc" id="L77">        }</span>
-<span class="fc" id="L78">    }</span>
+<span class="nc" id="L100">        } catch (InterruptedException interrotto) {</span>
+<span class="nc" id="L101">            interrompi();</span>
+<span class="nc" id="L102">            Thread.currentThread().interrupt();</span>
+<span class="fc" id="L103">        }</span>
+<span class="fc" id="L104">    }</span>
+
+    /** I giri accettati ma mai partiti non finiranno più: escono subito dal conteggio. */
+    private void interrompi() {
+<span class="fc" id="L108">        GIRI_IN_CORSO.addAndGet(-esecuzioni.shutdownNow().size());</span>
+<span class="fc" id="L109">    }</span>
 
     private void esegui() {
-        do {
-<span class="fc" id="L82">            stato.set(IN_CORSO);</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">            if (giro()) {</span>
-<span class="fc" id="L84">                stato.compareAndSet(IN_CORSO, DA_RIPETERE);</span>
-            }
-<span class="pc bpc" id="L86" title="1 of 4 branches missed.">        } while (!stato.compareAndSet(IN_CORSO, FERMO) &amp;&amp; !esecuzioni.isShutdown());</span>
-<span class="fc" id="L87">    }</span>
+        try {
+            do {
+<span class="fc" id="L114">                stato.set(IN_CORSO);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">                if (giro()) {</span>
+<span class="fc" id="L116">                    stato.compareAndSet(IN_CORSO, DA_RIPETERE);</span>
+                }
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">            } while (!stato.compareAndSet(IN_CORSO, FERMO) &amp;&amp; !esecuzioni.isShutdown());</span>
+        } finally {
+<span class="fc" id="L120">            GIRI_IN_CORSO.decrementAndGet();</span>
+        }
+<span class="fc" id="L122">    }</span>
 
     private boolean giro() {
         try {
-<span class="fc" id="L91">            return giro.getAsBoolean();</span>
-<span class="fc" id="L92">        } catch (RuntimeException errore) {</span>
-<span class="fc" id="L93">            LOG.warn(&quot;Giro del lavoro {} interrotto da un errore: riparte alla prossima sveglia&quot;, nome, errore);</span>
-<span class="fc" id="L94">            return false;</span>
+<span class="fc" id="L126">            return giro.getAsBoolean();</span>
+<span class="fc" id="L127">        } catch (RuntimeException errore) {</span>
+<span class="fc" id="L128">            LOG.warn(&quot;Giro del lavoro {} interrotto da un errore: riparte alla prossima sveglia&quot;, nome, errore);</span>
+<span class="fc" id="L129">            return false;</span>
         }
     }
 }

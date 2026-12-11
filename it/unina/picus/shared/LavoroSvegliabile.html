@@ -62,10 +62,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(java.lang.String,java.util.function.BooleanSupplier)" tabindex="0">LavoroSvegliabile(String, BooleanSupplier)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.util.function.BooleanSupplier,java.util.concurrent.ExecutorService)" tabindex="0">LavoroSvegliabile(String, BooleanSupplier, ExecutorService)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#fermo()" tabindex="0">fermo()</a></li>
+<li><a href="#nessunGiroInCorso()" tabindex="0">nessunGiroInCorso()</a></li>
 <li><a href="#sveglia()" tabindex="0">sveglia()</a></li>
 <li><a href="#chiudi()" tabindex="0">chiudi()</a></li>
 </ol>
@@ -110,6 +113,12 @@ la coda si svuota senza aspettare il controllo periodico.</p></div>
 <div class="col-last even-row-color">
 <div class="block">Prepara il lavoro, fermo finché qualcuno non lo sveglia.</div>
 </div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.util.function.BooleanSupplier,java.util.concurrent.ExecutorService)" class="member-name-link">LavoroSvegliabile</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BooleanSupplier.html" title="class or interface in java.util.function" class="external-link">BooleanSupplier</a>&nbsp;giro,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html" title="class or interface in java.util.concurrent" class="external-link">ExecutorService</a>&nbsp;esecuzioni)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Per i test: i giri partono sull'esecutore indicato, per esempio uno che li esegue quando il test lo chiede.</div>
+</div>
 </div>
 </section>
 </li>
@@ -118,7 +127,7 @@ la coda si svuota senza aspettare il controllo periodico.</p></div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -129,6 +138,17 @@ la coda si svuota senza aspettare il controllo periodico.</p></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Non accetta altre sveglie e interrompe il giro in corso, se non finisce entro pochi secondi: le righe
 prenotate tornano disponibili alla scadenza della prenotazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fermo()" class="member-name-link">fermo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Vero se il lavoro non ha giri in corso né chiesti.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nessunGiroInCorso()" class="member-name-link">nessunGiroInCorso</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Vero se nessun lavoro della JVM ha un giro in corso: i test lo aspettano prima di cancellare i dati, così un
+giro partito nel test precedente non scrive su tabelle già svuotate.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sveglia()" class="member-name-link">sveglia</a>()</code></div>
@@ -168,6 +188,17 @@ prenotate tornano disponibili alla scadenza della prenotazione.</div>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.util.function.BooleanSupplier,java.util.concurrent.ExecutorService)">
+<h3>LavoroSvegliabile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="element-name">LavoroSvegliabile</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BooleanSupplier.html" title="class or interface in java.util.function" class="external-link">BooleanSupplier</a>&nbsp;giro,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html" title="class or interface in java.util.concurrent" class="external-link">ExecutorService</a>&nbsp;esecuzioni)</span></div>
+<div class="block">Per i test: i giri partono sull'esecutore indicato, per esempio uno che li esegue quando il test lo chiede.</div>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -176,6 +207,25 @@ prenotate tornano disponibili alla scadenza della prenotazione.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="fermo()">
+<h3>fermo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">fermo</span>()</div>
+<div class="block">Vero se il lavoro non ha giri in corso né chiesti.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nessunGiroInCorso()">
+<h3>nessunGiroInCorso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">nessunGiroInCorso</span>()</div>
+<div class="block">Vero se nessun lavoro della JVM ha un giro in corso: i test lo aspettano prima di cancellare i dati, così un
+giro partito nel test precedente non scrive su tabelle già svuotate.</div>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="sveglia()">
 <h3>sveglia</h3>

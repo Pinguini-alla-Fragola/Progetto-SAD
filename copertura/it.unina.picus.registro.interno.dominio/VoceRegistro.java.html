@@ -39,8 +39,8 @@ public record VoceRegistro(Instant istante, String operazione, EsitoOperazione e
 
     /** Toglie l'eventuale zona di un indirizzo IPv6 ({@code fe80::1%eth0}): non serve a riconoscere il client. */
     private static String senzaZonaSeValido(String valore) {
-<span class="pc bpc" id="L42" title="1 of 2 branches missed.">        if (valore == null) {</span>
-<span class="nc" id="L43">            return null;</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L43">            return null;</span>
         }
 <span class="fc" id="L45">        int zona = valore.indexOf('%');</span>
 <span class="pc bpc" id="L46" title="1 of 2 branches missed.">        String indirizzo = zona &lt; 0 ? valore : valore.substring(0, zona);</span>

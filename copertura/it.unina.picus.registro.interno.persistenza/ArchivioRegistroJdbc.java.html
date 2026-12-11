@@ -103,7 +103,7 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 <span class="fc" id="L103">                riga.getString(&quot;operazione&quot;),</span>
 <span class="fc" id="L104">                EsitoOperazione.valueOf(riga.getString(&quot;esito&quot;)),</span>
 <span class="fc" id="L105">                riga.getObject(&quot;account_id&quot;, UUID.class),</span>
-<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                ruolo == null ? null : RuoloUtente.valueOf(ruolo),</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">                ruolo == null ? null : RuoloUtente.valueOf(ruolo),</span>
 <span class="fc" id="L107">                riga.getString(&quot;indirizzo_ip&quot;),</span>
 <span class="fc" id="L108">                riga.getString(&quot;risorsa&quot;)));</span>
     }
@@ -115,8 +115,8 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
     /** I criteri come parametri, ciascuno con il proprio tipo anche quando vale {@code null}. */
     private static JdbcClient.StatementSpec criteri(JdbcClient.StatementSpec istruzione, FiltroRegistro filtro) {
 <span class="fc" id="L117">        return istruzione</span>
-<span class="pc bpc" id="L118" title="1 of 2 branches missed.">                .param(&quot;dal&quot;, filtro.dal() == null ? null : istante(filtro.dal()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="pc bpc" id="L119" title="1 of 2 branches missed.">                .param(&quot;al&quot;, filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                .param(&quot;dal&quot;, filtro.dal() == null ? null : istante(filtro.dal()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">                .param(&quot;al&quot;, filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
 <span class="fc" id="L120">                .param(&quot;operazioni&quot;, testi(filtro.operazioni(), Function.identity()), Types.ARRAY)</span>
 <span class="fc" id="L121">                .param(&quot;esiti&quot;, testi(filtro.esiti(), EsitoOperazione::name), Types.ARRAY)</span>
 <span class="pc bpc" id="L122" title="1 of 2 branches missed.">                .param(&quot;ruolo&quot;, filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)</span>
@@ -124,7 +124,7 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
     }
 
     private static &lt;T&gt; String[] testi(Set&lt;T&gt; valori, Function&lt;T, String&gt; testo) {
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        return valori == null ? null : valori.stream().map(testo).sorted().toArray(String[]::new);</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        return valori == null ? null : valori.stream().map(testo).sorted().toArray(String[]::new);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
