@@ -197,7 +197,13 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
     pannello.addEventListener('keydown', tasto);
     velo.addEventListener('click', chiudiDalPulsante);
     pulsanteChiudi.addEventListener('click', chiudiDalPulsante);
-    finestra.addEventListener('resize', posiziona);
+    // Dopo un cambio della finestra (un tablet che ruota) la pagina può cambiare impaginazione dopo questo evento: il
+    // pannello si rimette a posto anche al fotogramma seguente, quando il campo è già al suo nuovo posto.
+    const dopoIlCambio = () => {
+        posiziona();
+        finestra.requestAnimationFrame?.(posiziona);
+    };
+    finestra.addEventListener('resize', dopoIlCambio);
     finestra.addEventListener('scroll', posiziona, true);
     const registrato = {
         pannello,
@@ -207,7 +213,7 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
             pannello.removeEventListener('keydown', tasto);
             velo.removeEventListener('click', chiudiDalPulsante);
             pulsanteChiudi.removeEventListener('click', chiudiDalPulsante);
-            finestra.removeEventListener('resize', posiziona);
+            finestra.removeEventListener('resize', dopoIlCambio);
             finestra.removeEventListener('scroll', posiziona, true);
         }
     };
