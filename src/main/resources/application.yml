@@ -178,6 +178,17 @@ picus:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.
       intervallo: PT60S
+    notifiche-dispositivi:
+      # File JSON della chiave dell'account di servizio di Firebase (Impostazioni progetto > Account di servizio):
+      # con questo l'app Android riceve le notifiche anche chiusa. È un segreto: resta sul server, fuori dal
+      # repository. Vuoto: nessun avviso parte e PICUS funziona come prima, con le notifiche nella campanella.
+      credenziali: "${PICUS_FIREBASE_CREDENZIALI:}"
+      # Le notifiche partono al commit; il controllo periodico invia quelle rimaste dopo un riavvio.
+      intervallo: PT60S
+      # Una notifica più vecchia di così non parte più: dopo un fermo resta solo nella campanella.
+      validita: PT1H
+      # Attesa massima di una risposta di Firebase.
+      timeout: PT10S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M
