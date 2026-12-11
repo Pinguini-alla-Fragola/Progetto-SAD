@@ -63,18 +63,23 @@ class ServizioElencoAnnullamenti implements ElencoAnnullamenti {
 <span class="fc bfc" id="L63" title="All 2 branches covered.">        Map&lt;String, String&gt; comuni = codici.isEmpty() ? Map.of() : catalogo.cercaComuni(codici).entrySet().stream()</span>
 <span class="fc" id="L64">                .collect(Collectors.toMap(Map.Entry::getKey, comune -&gt; comune.getValue().nome()));</span>
 <span class="fc" id="L65">        return avvisi.stream().map(avviso -&gt; new RigaAnnullamento(avviso.id(), avviso.richiestaId(),</span>
-<span class="fc" id="L66">                avviso.nomeMisura(), comuni.getOrDefault(avviso.comuneCodice(), avviso.comuneCodice()),</span>
+<span class="fc" id="L66">                avviso.nomeMisura(), nomeComune(comuni, avviso.comuneCodice()),</span>
 <span class="fc" id="L67">                avviso.destinatario(), avviso.inviataIl(), avviso.appuntamentoIl(), avviso.registratoIl(),</span>
 <span class="fc" id="L68">                avviso.lettaIl())).toList();</span>
     }
 
+    /** Un avviso senza comune, per esempio di una richiesta a distanza, resta senza: la mappa vuota non accetta null. */
+    private static String nomeComune(Map&lt;String, String&gt; comuni, String codice) {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        return codice == null ? null : comuni.getOrDefault(codice, codice);</span>
+    }
+
     private List&lt;ParolaCercata&gt; parole(String testo, boolean conOpt) {
-<span class="fc" id="L72">        return RicercaTestuale.termini(testo).stream().map(parola -&gt; new ParolaCercata(parola,</span>
-<span class="fc" id="L73">                catalogo.cercaComuniPerNome(parola),</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">                conOpt ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
-<span class="fc" id="L75">                Arrays.stream(DestinatarioMisura.values())</span>
-<span class="fc" id="L76">                        .filter(destinatario -&gt; RicercaTestuale.contieneParola(ETICHETTE.get(destinatario), parola))</span>
-<span class="fc" id="L77">                        .collect(Collectors.toUnmodifiableSet()))).toList();</span>
+<span class="fc" id="L77">        return RicercaTestuale.termini(testo).stream().map(parola -&gt; new ParolaCercata(parola,</span>
+<span class="fc" id="L78">                catalogo.cercaComuniPerNome(parola),</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">                conOpt ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),</span>
+<span class="fc" id="L80">                Arrays.stream(DestinatarioMisura.values())</span>
+<span class="fc" id="L81">                        .filter(destinatario -&gt; RicercaTestuale.contieneParola(ETICHETTE.get(destinatario), parola))</span>
+<span class="fc" id="L82">                        .collect(Collectors.toUnmodifiableSet()))).toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
