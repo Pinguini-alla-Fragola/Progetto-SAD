@@ -32,7 +32,8 @@ class AvvisoDispositivoTest {
     private static final UUID COMUNICAZIONE = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
 
     @ParameterizedTest(name = "{0} ha un titolo e il testo uguale per tutti")
-    @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE, names = "RISPOSTA_TARDIVA")
+    @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE,
+            names = {"RISPOSTA_TARDIVA", "SCHEDE_TRIMESTRE_RIAPERTO"})
     void ogniNotificaHaTitolo(TipoAvviso tipo) {
         AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica(tipo, RICHIESTA, null, null, null, null),
                 RuoloUtente.OPT, VALIDITA);
@@ -40,6 +41,19 @@ class AvvisoDispositivoTest {
         assertThat(avviso.titolo()).isNotBlank().doesNotContain("Notifica");
         assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
         assertThat(avviso.indirizzo()).startsWith("/").doesNotContain("//");
+    }
+
+    @Test
+    @DisplayName("Il trimestre riaperto ha titolo e testo approvati dal committente e apre il monitoraggio del trimestre")
+    void trimestreRiaperto() {
+        var avviso = AvvisoDispositivo.di(
+                notifica(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, null, null, null, 2026, 3), RuoloUtente.BANCO,
+                VALIDITA);
+
+        assertThat(avviso.titolo()).isEqualTo("Nuove schede operatore da ricevere");
+        assertThat(avviso.testo()).isEqualTo(
+                "Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato.");
+        assertThat(avviso.indirizzo()).isEqualTo("/banco/dashboard?anno=2026&trimestre=3#rendicontazione");
     }
 
     @Test
