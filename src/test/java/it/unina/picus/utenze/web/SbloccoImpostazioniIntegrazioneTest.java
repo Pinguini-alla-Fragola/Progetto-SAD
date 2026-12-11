@@ -213,7 +213,7 @@ class SbloccoImpostazioniIntegrazioneTest {
     @Test
     @DisplayName("Dopo la riapertura dal dispositivo connesso le impostazioni sono di nuovo bloccate (#532)")
     void ripristinoDalDispositivoBloccato() throws Exception {
-        Sessione sessione = accedi(banco, true);
+        Sessione sessione = accedi(banco);
         String chiave = sblocca(sessione);
         jakarta.servlet.http.Cookie dispositivo = sessione.dispositivo;
         assertThat(dispositivo).as("il login ha connesso il dispositivo").isNotNull();
@@ -296,16 +296,11 @@ class SbloccoImpostazioniIntegrazioneTest {
     }
 
     private Sessione accedi(UUID account) throws Exception {
-        return accedi(account, false);
-    }
-
-    private Sessione accedi(UUID account, boolean restaConnesso) throws Exception {
         String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, account);
         Sessione sessione = new Sessione();
         sessione.leggiCsrf();
         var esito = sessione.modifica(post("/api/auth/login"),
-                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD_ACCOUNT + "\", \"restaConnesso\": "
-                        + restaConnesso + "}")
+                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD_ACCOUNT + "\"}")
                 .andExpect(status().isNoContent()).andReturn();
         sessione.dispositivo = esito.getResponse().getCookie(RestaConnessoFilter.COOKIE);
         sessione.leggiCsrf();
