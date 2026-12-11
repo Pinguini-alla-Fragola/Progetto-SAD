@@ -29,7 +29,8 @@ class PreferenzePropostaTest {
     private static final UnaryOperator<String> PERSONA = testo -> testo.replace("Al Bo", "[Persona 1]");
 
     private static String registrate(PreferenzeProposta preferenze, Map<String, String> errori) {
-        return preferenze.daRegistrare(errori);
+        preferenze.controlla(errori);
+        return preferenze.daRegistrare();
     }
 
     @Test
