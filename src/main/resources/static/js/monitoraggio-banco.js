@@ -84,6 +84,17 @@ export function righeTotali({ operatori, opt }, { gruppo, voci }) {
     return righe;
 }
 
+/**
+ * Se schede ricevute e attese del tipo non sono ancora definitive. Con il monitoraggio su un servizio a parte la
+ * completezza delle schede degli operatori si verifica dopo ({@code verificaCompletezza: 'IN_ATTESA'}); senza il campo,
+ * e per le OPT, il conteggio è già definitivo.
+ *
+ * @param {{verificaCompletezza?: string} | null} riepilogo riepilogo del periodo
+ * @param {'operatori'|'opt'} tipo
+ */
+export const conteggioInVerifica = (riepilogo, tipo) =>
+    tipo === 'operatori' && riepilogo?.verificaCompletezza === 'IN_ATTESA';
+
 /** Stato di un invio per la sua etichetta: da inviare, inviata o rettificata. */
 export function statoInvio(invio) {
     if (!invio.schedaId) return { stato: 'manca', etichetta: 'Da inviare' };
@@ -225,6 +236,8 @@ function periodoDellaPagina() {
 
 /** Numeri dei totali e dei conteggi quando il riepilogo del periodo non c'è ancora. */
 const TRATTINO = '—';
+/** Accanto a schede ricevute e attese quando il conteggio non è ancora definitivo. */
+const IN_VERIFICA = 'In attesa di verifica';
 
 /**
  * Il quadro del monitoraggio nella dashboard del Banco: periodo scelto, riepilogo, elenco degli invii e pannello delle
@@ -390,7 +403,9 @@ class QuadroMonitoraggio {
             this.#nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
         }
         this.#nodo('#monitoraggio-tipologie').replaceChildren(...(riepilogo ? vociTipologie(riepilogo.tipologie) : []));
-        for (const tipo of Object.keys(TIPI)) this.#mostraConteggio(tipo, riepilogo?.[tipo]);
+        for (const tipo of Object.keys(TIPI)) {
+            this.#mostraConteggio(tipo, riepilogo?.[tipo], conteggioInVerifica(riepilogo, tipo));
+        }
         const costo = this.#nodo('[data-kpi="costo"]');
         if (!riepilogo) costo.replaceChildren(TRATTINO);
         else {
@@ -400,8 +415,11 @@ class QuadroMonitoraggio {
         this.#mostraPromemoria();
     }
 
-    /** Schede ricevute e attese di operatori o OPT, nel numero in alto, nella barra e nel segmento. */
-    #mostraConteggio(tipo, conteggio) {
+    /**
+     * Schede ricevute e attese di operatori o OPT, nel numero in alto, nella barra e nel segmento. Un conteggio ancora
+     * da verificare lo dice accanto al numero, così non si legge come definitivo.
+     */
+    #mostraConteggio(tipo, conteggio, inVerifica = false) {
         const { chiave, etichetta } = TIPI[tipo];
         const segmento = this.#radice.querySelector(`.segmenti [data-tipo="${tipo}"]`);
         const kpi = this.#nodo(`[data-kpi="${chiave}"]`);
@@ -414,7 +432,9 @@ class QuadroMonitoraggio {
         }
         const { ricevute, attese } = conteggio;
         this.#stato.mancano[tipo] = Math.max(0, attese - ricevute);
-        kpi.replaceChildren(formattaNumero(ricevute), ' ', el('small', `di ${formattaNumero(attese)}`));
+        const suAttese = `di ${formattaNumero(attese)}`;
+        kpi.replaceChildren(formattaNumero(ricevute), ' ',
+            el('small', inVerifica ? `${suAttese} · ${IN_VERIFICA}` : suAttese));
         barra.style.width = attese ? `${Math.min(100, (ricevute / attese) * 100)}%` : '0';
         segmento.textContent = `${etichetta} · ${formattaNumero(ricevute)} di ${formattaNumero(attese)}`;
     }
