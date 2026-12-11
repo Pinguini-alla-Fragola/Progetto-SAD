@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,8 +32,13 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * I colori si leggono dal foglio picus.css servito dall'applicazione, risolvendo var() e light-dark() come il
  * browser per ogni combinazione di tema e aspetto: Chiaro e Scuro direttamente, Automatico perché vale l'uno o
  * l'altro secondo il dispositivo e quindi deve superare entrambe le prove. Le coppie di testo e sfondo sono quelle
- * del menu dell'account in scrivania.css e quelle di base delle pagine dell'area riservata. Soglie: 4.5:1 per il
- * testo normale (criterio 1.4.3) e 3:1 per bordi, contorni del focus e icone (criterio 1.4.11).
+ * del menu dell'account in scrivania.css e quelle di base delle pagine in picus.css. Ogni coppia indica il selettore
+ * e la proprietà da cui prende i due colori, e un test verifica che i fogli dichiarino ancora proprio quei token:
+ * se una regola passa a un altro colore, la coppia va aggiornata invece di continuare a misurare quella vecchia.
+ * Soglie: 4.5:1 per il testo normale (criterio 1.4.3) e 3:1 per bordi, contorni del focus e icone (criterio 1.4.11).
+ *
+ * Restano fuori gli sfondi al passaggio del puntatore calcolati con color-mix() (voci del menu, voci di Aiuto e
+ * temi), che FoglioDiStile non risolve: mescolano il colore principale al 6-10% con lo sfondo del pannello.
  *
  * Il test fallisce, con il tema, l'aspetto e la coppia sotto soglia, se un colore nuovo o modificato abbassa il
  * contrasto, o se un tema aggiunto all'elenco non ha i suoi colori nei fogli di stile.
@@ -50,36 +54,92 @@ class ContrastiTemiTest {
     private static final double TESTO = 4.5;
     private static final double NON_TESTO = 3.0;
 
-    /** Coppia da verificare: token del primo piano, token dello sfondo, soglia e dove compare. */
-    private record Coppia(String primoPiano, String sfondo, double soglia, String dove) {}
+    /** Un colore come lo dichiara il foglio: in quale regola, in quale proprietà e con quale token. */
+    private record Uso(String nomeFoglio, FoglioDiStile foglio, String selettore, String proprieta, String token) {}
+
+    /** Coppia da verificare: dove compare, colore del primo piano, colore dello sfondo e soglia. */
+    private record Coppia(String dove, Uso primoPiano, Uso sfondo, double soglia) {}
+
+    private static Uso picus(String selettore, String proprieta, String token) {
+        return new Uso("picus.css", PICUS, selettore, proprieta, token);
+    }
+
+    private static Uso scrivania(String selettore, String proprieta, String token) {
+        return new Uso("scrivania.css", SCRIVANIA, selettore, proprieta, token);
+    }
+
+    private static final Uso PANNELLO = scrivania(".pannello-testata", "background", "color-raised");
+    private static final Uso SEGMENTI = scrivania(".menu-account-segmenti", "background", "color-slate-100");
+    private static final Uso PAGINA_AREA = picus("body[data-area]", "background", "color-white");
 
     private static final List<Coppia> COPPIE = List.of(
-        // menu dell'account (scrivania.css)
-        new Coppia("color-deep", "color-raised", TESTO, "nome dell'account, voci, temi e aspetto scelto"),
-        new Coppia("color-slate-600", "color-raised", TESTO, "ruolo sotto il nome e titoli Tema e Aspetto"),
-        new Coppia("color-slate-700", "color-slate-100", TESTO, "aspetti non scelti nei segmenti"),
-        new Coppia("color-slate-700", "color-raised", TESTO, "voci di Aiuto non ancora pubblicate"),
-        new Coppia("color-warning", "color-warning-bg", TESTO, "etichetta «In arrivo»"),
-        new Coppia("color-danger", "color-raised", TESTO, "motivo di un tema non salvato o di un'uscita non riuscita"),
-        new Coppia("color-paper", "color-primary", TESTO, "iniziali nel cerchio dell'account"),
-        new Coppia("color-paper", "color-deep", TESTO, "iniziali nel cerchio al passaggio del puntatore"),
-        new Coppia("color-focus", "color-raised", NON_TESTO, "contorno del focus nel menu"),
-        new Coppia("color-primary", "color-raised", NON_TESTO, "bordo del tema scelto"),
-        new Coppia("color-primary", "color-ground", NON_TESTO, "icone dei pulsanti della testata"),
-        // pagine dell'area riservata (picus.css)
-        new Coppia("color-deep", "color-ground", TESTO, "testo delle pagine"),
-        new Coppia("color-deep", "color-paper", TESTO, "testo sulle sezioni"),
-        new Coppia("color-deep", "color-white", TESTO, "testo sui pannelli"),
-        new Coppia("color-primary", "color-ground", TESTO, "collegamenti sul fondo della pagina"),
-        new Coppia("color-primary", "color-white", TESTO, "collegamenti sui pannelli"),
-        new Coppia("color-slate-600", "color-white", TESTO, "testo secondario sui pannelli"),
-        new Coppia("color-slate-600", "color-ground", TESTO, "testo secondario sul fondo della pagina"),
-        new Coppia("color-white", "color-primary", TESTO, "testo dei pulsanti principali"),
-        new Coppia("color-danger", "color-danger-bg", TESTO, "avvisi di errore"),
-        new Coppia("color-success", "color-success-bg", TESTO, "avvisi di esito positivo"),
-        new Coppia("color-on-chrome", "color-chrome", TESTO, "voci del menu laterale"),
-        new Coppia("color-on-accent", "color-accent", TESTO, "testo sui pulsanti arancio"),
-        new Coppia("color-focus", "color-ground", NON_TESTO, "contorno del focus nelle pagine"));
+        // menu dell'account
+        new Coppia("voci del menu", scrivania(".menu-account-voce", "color", "color-deep"), PANNELLO, TESTO),
+        new Coppia("nome dell'account e nomi dei temi",
+            scrivania(".pannello-testata", "color", "color-deep"),
+            scrivania(".menu-account-tema", "background", "color-raised"), TESTO),
+        new Coppia("ruolo sotto il nome",
+            scrivania(".menu-account-chi strong + span", "color", "color-slate-600"), PANNELLO, TESTO),
+        new Coppia("titoli Tema e Aspetto",
+            scrivania(":is(.menu-account-temi, .menu-account-aspetti) legend", "color", "color-slate-600"),
+            PANNELLO, TESTO),
+        new Coppia("aspetti non scelti",
+            scrivania(".menu-account-aspetto", "color", "color-slate-700"), SEGMENTI, TESTO),
+        new Coppia("aspetto non scelto al passaggio del puntatore",
+            scrivania(".menu-account-aspetto:hover:not(:has(:checked))", "color", "color-deep"), SEGMENTI, TESTO),
+        new Coppia("aspetto scelto",
+            scrivania(".menu-account-aspetto:has(:checked)", "color", "color-deep"),
+            scrivania(".menu-account-aspetto:has(:checked)", "background", "color-raised"), TESTO),
+        new Coppia("voci di Aiuto non ancora pubblicate",
+            scrivania(".menu-account-aiuto li", "color", "color-slate-700"), PANNELLO, TESTO),
+        new Coppia("voci di Aiuto pubblicate",
+            scrivania(".menu-account-aiuto-voce", "color", "color-deep"), PANNELLO, TESTO),
+        new Coppia("etichetta «In arrivo»",
+            picus(".badge-anteprima", "color", "color-warning"),
+            picus(".badge-anteprima", "background", "color-warning-bg"), TESTO),
+        new Coppia("motivo di un tema non salvato o di un'uscita non riuscita",
+            scrivania(".menu-account-esito", "color", "color-danger"), PANNELLO, TESTO),
+        new Coppia("Esci mentre l'uscita è in corso",
+            scrivania(".menu-account-voce:disabled", "color", "color-slate-600"), PANNELLO, TESTO),
+        new Coppia("iniziali nel cerchio",
+            scrivania(".account-cerchio", "color", "color-paper"),
+            scrivania(".account-cerchio", "background", "color-primary"), TESTO),
+        new Coppia("iniziali nel cerchio al passaggio del puntatore",
+            scrivania(".account-cerchio", "color", "color-paper"),
+            scrivania(".testata-pulsante.account-cerchio:hover", "background", "color-deep"), TESTO),
+        new Coppia("icone delle voci del menu",
+            scrivania(".menu-account-voce .icon", "color", "color-slate-600"), PANNELLO, NON_TESTO),
+        new Coppia("contorno del focus nel menu",
+            scrivania(".menu-account-voce:focus-visible", "outline", "color-focus"), PANNELLO, NON_TESTO),
+        new Coppia("bordo del tema scelto",
+            scrivania(".menu-account-tema:has(:checked)", "border-color", "color-primary"),
+            scrivania(".menu-account-tema", "background", "color-raised"), NON_TESTO),
+        new Coppia("icone dei pulsanti della testata",
+            scrivania(".testata-pulsante", "color", "color-primary"), PAGINA_AREA, NON_TESTO),
+        new Coppia("icone dei pulsanti della testata al passaggio del puntatore",
+            scrivania(".testata-pulsante", "color", "color-primary"),
+            scrivania(".testata-pulsante:hover", "background", "color-mist"), NON_TESTO),
+        // pagine
+        new Coppia("testo delle pagine dell'area riservata", picus("body", "color", "color-deep"), PAGINA_AREA, TESTO),
+        new Coppia("testo delle pagine pubbliche, come l'accesso",
+            picus("body", "color", "color-deep"), picus("body", "background", "color-ground"), TESTO),
+        new Coppia("collegamenti nell'area riservata", picus("a", "color", "color-primary"), PAGINA_AREA, TESTO),
+        new Coppia("pulsanti principali",
+            picus(".btn-primary", "color", "color-white"), picus(".btn-primary", "background", "color-primary"), TESTO),
+        new Coppia("pulsanti secondari",
+            picus(".btn-secondary", "color", "color-primary"), picus(".btn-secondary", "background", "color-white"),
+            TESTO),
+        new Coppia("avvisi di errore",
+            picus(".alert-danger", "color", "color-danger"), picus(".alert-danger", "background", "color-danger-bg"),
+            TESTO),
+        new Coppia("avvisi di esito positivo",
+            picus(".alert-success", "color", "color-deep"), picus(".alert-success", "background", "color-success-bg"),
+            TESTO),
+        new Coppia("voci del menu laterale",
+            scrivania(".menu-laterale", "color", "color-on-chrome"),
+            scrivania(".menu-laterale", "background", "color-chrome"), TESTO),
+        new Coppia("contorno del focus nelle pagine",
+            picus(":focus-visible", "outline", "color-focus"), PAGINA_AREA, NON_TESTO));
 
     static Stream<Arguments> combinazioni() {
         List<Arguments> casi = new ArrayList<>();
@@ -97,16 +157,34 @@ class ContrastiTemiTest {
     void contrastiAA(TemaInterfaccia tema, String nomeAspetto, boolean scuro) {
         List<String> sottoSoglia = new ArrayList<>();
         for (Coppia coppia : COPPIE) {
-            String primoPiano = PICUS.colore(tema, scuro, coppia.primoPiano());
-            String sfondo = PICUS.colore(tema, scuro, coppia.sfondo());
+            String primoPiano = PICUS.colore(tema, scuro, coppia.primoPiano().token());
+            String sfondo = PICUS.colore(tema, scuro, coppia.sfondo().token());
             double rapporto = FoglioDiStile.contrasto(primoPiano, sfondo);
             if (rapporto < coppia.soglia()) {
                 sottoSoglia.add(String.format("%s (%s %s su %s %s): %.2f:1, serve %.1f:1", coppia.dove(),
-                    coppia.primoPiano(), primoPiano, coppia.sfondo(), sfondo, rapporto, coppia.soglia()));
+                    coppia.primoPiano().token(), primoPiano, coppia.sfondo().token(), sfondo, rapporto,
+                    coppia.soglia()));
             }
         }
 
         assertThat(sottoSoglia).as("coppie sotto soglia con %s %s", tema, nomeAspetto).isEmpty();
+    }
+
+    @Test
+    @DisplayName("CA-05 Ogni coppia misurata è quella che i fogli dichiarano: stesso selettore, proprietà e token")
+    void coppieLegateAiSelettori() {
+        List<String> scollegate = new ArrayList<>();
+        for (Coppia coppia : COPPIE) {
+            for (Uso uso : List.of(coppia.primoPiano(), coppia.sfondo())) {
+                String valore = uso.foglio().regola(uso.selettore()).map(r -> r.get(uso.proprieta())).orElse(null);
+                if (valore == null || !valore.contains("var(--" + uso.token() + ")")) {
+                    scollegate.add(String.format("%s: in %s «%s» %s vale %s, la coppia misura %s", coppia.dove(),
+                        uso.nomeFoglio(), uso.selettore(), uso.proprieta(), valore, uso.token()));
+                }
+            }
+        }
+
+        assertThat(scollegate).as("coppie non più dichiarate così dai fogli di stile").isEmpty();
     }
 
     @Test

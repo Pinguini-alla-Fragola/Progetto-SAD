@@ -2,6 +2,8 @@ package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -86,11 +88,31 @@ class TemaAccountControllerTest {
     void letturaDiUnAccountRimosso() {
         when(preferenze.intestazione(MIO)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> controller.leggi(sessione)).isInstanceOf(UtenzaNonTrovataException.class);
-        ResponseEntity<ErroreApi> risposta =
-            controller.accountNonTrovato(new UtenzaNonTrovataException("Account non trovato."));
+        UtenzaNonTrovataException lanciata =
+            catchThrowableOfType(UtenzaNonTrovataException.class, () -> controller.leggi(sessione));
+        ResponseEntity<ErroreApi> risposta = controller.accountNonTrovato(lanciata);
+
+        assertThat(lanciata).isNotNull();
         assertThat(risposta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(risposta.getBody().messaggio()).isEqualTo("Account non trovato.");
+    }
+
+    @Test
+    @DisplayName("Un account rimosso fra l'accesso e il salvataggio: 404 con il messaggio del servizio")
+    void salvataggioDiUnAccountRimosso() {
+        doThrow(new UtenzaNonTrovataException("Account non trovato.")).when(preferenze)
+            .scegliInterfaccia(MIO, TemaInterfaccia.BANCO_ALIMENTARE, AspettoInterfaccia.SCURO);
+        CorpoTema corpo = new CorpoTema("BANCO_ALIMENTARE", "SCURO");
+
+        UtenzaNonTrovataException lanciata =
+            catchThrowableOfType(UtenzaNonTrovataException.class, () -> controller.scegli(sessione, corpo));
+        ResponseEntity<ErroreApi> risposta = controller.accountNonTrovato(lanciata);
+
+        assertThat(lanciata).isNotNull();
+        assertThat(risposta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(risposta.getBody().messaggio()).isEqualTo("Account non trovato.");
+        verify(preferenze).scegliInterfaccia(MIO, TemaInterfaccia.BANCO_ALIMENTARE, AspettoInterfaccia.SCURO);
+        verifyNoMoreInteractions(preferenze);
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -119,7 +141,9 @@ class TemaAccountControllerTest {
         "' BANCO_ALIMENTARE'", "CHIARO", "SCURO", "DISPOSITIVO", "VERDE", "BANCO_ALIMENTARE;"})
     @DisplayName("Un tema sconosciuto con un aspetto valido: 400 sul solo campo tema e nessun salvataggio")
     void temaSconosciuto(String tema) {
-        assertThatThrownBy(() -> controller.scegli(sessione, new CorpoTema(tema, "SCURO")))
+        CorpoTema corpo = new CorpoTema(tema, "SCURO");
+
+        assertThatThrownBy(() -> controller.scegli(sessione, corpo))
             .isInstanceOfSatisfying(SceltaNonDisponibileException.class, errore -> {
                 assertThat(errore.getMessage()).isEqualTo("Scegli uno dei temi disponibili.");
                 assertThat(errore.campi()).containsExactly(Map.entry("tema", "Scegli uno dei temi disponibili."));
@@ -132,7 +156,9 @@ class TemaAccountControllerTest {
         "PINGUINI_ALLA_FRAGOLA", "NOTTE"})
     @DisplayName("Un aspetto sconosciuto con un tema valido: 400 sul solo campo aspetto e nessun salvataggio")
     void aspettoSconosciuto(String aspetto) {
-        assertThatThrownBy(() -> controller.scegli(sessione, new CorpoTema("BANCO_ALIMENTARE", aspetto)))
+        CorpoTema corpo = new CorpoTema("BANCO_ALIMENTARE", aspetto);
+
+        assertThatThrownBy(() -> controller.scegli(sessione, corpo))
             .isInstanceOfSatisfying(SceltaNonDisponibileException.class, errore -> {
                 assertThat(errore.getMessage()).isEqualTo("Scegli uno degli aspetti disponibili.");
                 assertThat(errore.campi())
@@ -144,7 +170,9 @@ class TemaAccountControllerTest {
     @Test
     @DisplayName("Entrambi sconosciuti: un messaggio solo e tutti e due i campi, nell'ordine tema e aspetto")
     void entrambiSconosciuti() {
-        assertThatThrownBy(() -> controller.scegli(sessione, new CorpoTema("chiaro", null)))
+        CorpoTema corpo = new CorpoTema("chiaro", null);
+
+        assertThatThrownBy(() -> controller.scegli(sessione, corpo))
             .isInstanceOfSatisfying(SceltaNonDisponibileException.class, errore -> {
                 assertThat(errore.getMessage()).isEqualTo("Scegli un tema e un aspetto fra quelli disponibili.");
                 assertThat(errore.campi().keySet()).containsExactly("tema", "aspetto");

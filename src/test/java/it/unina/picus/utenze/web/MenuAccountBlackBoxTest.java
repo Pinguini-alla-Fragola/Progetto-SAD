@@ -1,5 +1,16 @@
 package it.unina.picus.utenze.web;
 
+import static it.unina.picus.utenze.web.MenuAccountDiProva.coppia;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.dashboard;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.hrefVocePersonale;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.iniziali;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.interni;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.nome;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.nomeRuolo;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.pagina;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.pannello;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.vocePersonale;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.vociDelMenu;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -9,13 +20,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.ArrayList;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 import org.attoparser.dom.Element;
-import org.attoparser.dom.INode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -51,22 +63,30 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * finché i testi non sono disponibili; CA-07 Esci chiude la sessione e torna alla pagina di accesso. Dalla #381
  * vengono anche il rifiuto dei valori sconosciuti e il divieto di cambiare il tema di un altro account.
  *
- * Differenze rispetto al testo della #378. Il criterio 4 nomina un tema Chiaro: dopo la revisione di dicembre
- * (#445) Chiaro è l'aspetto predefinito e il tema predefinito è Pinguini alla Fragola, quindi senza scelta si attende
- * Pinguini alla Fragola con aspetto Chiaro. Il criterio 6 elenca tre voci «In arrivo»: con la #422 il manuale d'uso è
- * stato pubblicato, quindi si attende il manuale come collegamento funzionante e le due informative «In arrivo».
+ * Differenze rispetto al testo della #378. Il criterio 4 nomina un tema Chiaro: con la PR #445 Chiaro è diventato
+ * l'aspetto predefinito e il tema predefinito è Pinguini alla Fragola, quindi senza scelta si attende Pinguini alla
+ * Fragola con aspetto Chiaro. Il criterio 6 elenca tre voci «In arrivo»: il manuale d'uso è stato pubblicato con la
+ * PR #431, nel perimetro della #422, quindi si attende il manuale come collegamento funzionante e le due informative
+ * «In arrivo».
  *
  * Approccio. I test passano solo dalle rotte HTTP reali, con la catena di Spring Security attiva, il login JSON e il
  * token CSRF (SessioneDiProva). Il sistema si osserva come lo vede l'utente: pagine HTML rese, risposte dell'API e
- * foglio di stile servito. Il database si usa soltanto per preparare gli account (DatiSintetici). La password delle
+ * fogli di stile serviti. Il database si usa soltanto per preparare gli account (DatiSintetici). La password delle
  * impostazioni del Banco è configurata come nei test dello sblocco, con la stessa proprietà, così Spring riusa quel
- * contesto e lo sblocco previsto dal criterio 2 è attivo. Le parti che
- * dipendono dal browser (applicazione immediata del tema, comportamento del popover, ritorno alla pagina di accesso
- * dopo Esci) sono verificate dai test JavaScript menu-account-collaudo.test.mjs e menu-account.test.mjs.
+ * contesto e lo sblocco previsto dal criterio 2 è attivo.
+ *
+ * Copertura parziale. Del criterio 1 questi test verificano la struttura che rende il menu usabile con mouse,
+ * tastiera e touch (comandi nativi, popover, nessun tabindex negativo, viewport); il comportamento del browser
+ * (Esc, ritorno del focus, frecce sulle radio, tocco fuori dal pannello) non è esercitato da test automatici ed è
+ * documentato dalla prova esplorativa manuale allegata alla PR. Il criterio 5 è misurato da ContrastiTemiTest sui
+ * fogli del classpath; qui si verifica che la pagina usi proprio quei fogli. Applicazione immediata del tema e
+ * ritorno alla pagina di accesso dopo Esci sono coperti dai test JavaScript menu-account-collaudo.test.mjs e
+ * menu-account.test.mjs. I casi con più sessioni aperte insieme e l'account indicato nella query stanno in
+ * MenuAccountIntegrazioneTest.
  *
  * Tecniche. Classi di equivalenza su ruolo (Banco, OPT, Operatore, anonimo), su tema e aspetto (valori dell'elenco,
- * valori sconosciuti) e sullo stato della sessione (aperta, chiusa, seconda sessione); test negativi sempre
- * affiancati dal caso positivo.
+ * valori sconosciuti) e sullo stato della sessione (aperta, chiusa, nuovo accesso); test negativi sempre affiancati
+ * dal caso positivo; per ogni rifiuto si fissa il codice HTTP osservato.
  *
  * Esecuzione: tag blackbox, US-378 e task-381; richiede Docker attivo per PostgreSQL 17.
  */
@@ -108,7 +128,7 @@ class MenuAccountBlackBoxTest {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(RuoloUtente.class)
-    @DisplayName("CA-01 Ogni ruolo trova in testata il cerchio con le sue iniziali che apre il menu con le voci"
+    @DisplayName("CA-01 Ogni ruolo trova in testata il cerchio con le sue iniziali e il menu con nome, ruolo e voci"
         + " previste")
     void menuDelRuolo(RuoloUtente ruolo) throws Exception {
         SessioneDiProva sessione = accesso.accedi(account(ruolo));
@@ -120,26 +140,25 @@ class MenuAccountBlackBoxTest {
         assertThat(DocumentoHtml.testo(cerchio)).isEqualTo(iniziali(ruolo));
         Element testata = pagina.conClasse("testata-azioni").getFirst();
         assertThat(DocumentoHtml.dentro(testata, "button")).contains(cerchio);
+        Element chi = pagina.conClasse("menu-account-chi").getFirst();
+        assertThat(DocumentoHtml.dentro(chi, "strong")).extracting(DocumentoHtml::testo).containsExactly(nome(ruolo));
+        assertThat(DocumentoHtml.testo(chi)).endsWith(nomeRuolo(ruolo));
         assertThat(vociDelMenu(pagina)).containsExactly(vocePersonale(ruolo), "Tema", "Aspetto", "Aiuto", "Esci");
     }
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(RuoloUtente.class)
-    @DisplayName("CA-01 Con mouse, tastiera e touch: comandi nativi, pannello che il browser apre, chiude con Esc e da"
-        + " cui riporta il focus")
-    void usabileConOgniDispositivoDiPuntamento(RuoloUtente ruolo) throws Exception {
+    @DisplayName("CA-01 Struttura per mouse, tastiera e touch: comandi nativi, popover e nessun tabindex negativo")
+    void comandiNativiEPopover(RuoloUtente ruolo) throws Exception {
         DocumentoHtml pagina = pagina(accesso.accedi(account(ruolo)), dashboard(ruolo));
 
         Element pannello = pannello(pagina);
         assertThat(pannello.hasAttribute("popover")).isTrue();
         assertThat(pannello.getAttributeValue("role")).isEqualTo("dialog");
-        List<Element> comandi = new ArrayList<>();
-        for (Element e : interni(pannello)) {
-            if (e.hasAttribute("data-sezione") || e.hasAttribute("data-esci") || e.hasAttribute("data-scelta")
-                || "summary".equals(e.getElementName())) {
-                comandi.add(e);
-            }
-        }
+        List<Element> comandi = interni(pannello).stream()
+            .filter(e -> e.hasAttribute("data-sezione") || e.hasAttribute("data-esci") || e.hasAttribute("data-scelta")
+                || "summary".equals(e.getElementName()))
+            .toList();
         assertThat(comandi).extracting(Element::getElementName).containsOnly("a", "button", "input", "summary");
         assertThat(interni(pannello)).noneMatch(e -> e.hasAttribute("tabindex")
             && Integer.parseInt(e.getAttributeValue("tabindex")) < 0);
@@ -195,8 +214,7 @@ class MenuAccountBlackBoxTest {
     void impostazioniNegateAgliAltri(RuoloUtente ruolo) throws Exception {
         SessioneDiProva sessione = accesso.accedi(account(ruolo));
 
-        int pagina = sessione.get("/banco/dashboard").andReturn().getResponse().getStatus();
-        assertThat(pagina).isIn(302, 403, 404);
+        sessione.get("/banco/dashboard").andExpect(status().isForbidden());
         sessione.get("/api/monitoraggio/configurazione-opt").andExpect(status().isForbidden());
     }
 
@@ -267,69 +285,52 @@ class MenuAccountBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-04 Nessun utente cambia il tema di un altro: ognuno legge e salva solo il proprio")
+    @DisplayName("CA-04 Nessun utente cambia il tema di un altro: l'account nel corpo o nel percorso è rifiutato e"
+        + " ognuno salva solo il proprio")
     void nessunoCambiaIlTemaAltrui() throws Exception {
         UUID banco = dati.banco("Banco Napoli");
         UUID opt = dati.opt("OPT Aurora", "napoli");
         SessioneDiProva sessioneBanco = accesso.accedi(banco);
         SessioneDiProva sessioneOpt = accesso.accedi(opt);
-
         String conCampoAccount =
             "{\"tema\": \"BANCO_ALIMENTARE\", \"aspetto\": \"SCURO\", \"account\": \"" + banco + "\"}";
-        sessioneOpt.put(API_TEMA, conCampoAccount)
-            .andExpect(status().isBadRequest());
-        int conAccount = sessioneOpt.put(API_TEMA + "/" + banco, coppia("BANCO_ALIMENTARE", "SCURO"))
-            .andReturn().getResponse().getStatus();
+
+        sessioneOpt.put(API_TEMA, conCampoAccount).andExpect(status().isBadRequest());
+        sessioneOpt.put(API_TEMA + "/" + banco, coppia("BANCO_ALIMENTARE", "SCURO")).andExpect(status().isNotFound());
         sessioneOpt.put(API_TEMA, coppia("BANCO_ALIMENTARE", "SCURO")).andExpect(status().isOk());
 
-        assertThat(conAccount).isNotEqualTo(200);
         sessioneBanco.get(API_TEMA).andExpect(jsonPath("$.tema").value("PINGUINI_ALLA_FRAGOLA"))
             .andExpect(jsonPath("$.aspetto").value("CHIARO"));
-        sessioneOpt.get(API_TEMA).andExpect(jsonPath("$.tema").value("BANCO_ALIMENTARE"));
+        sessioneOpt.get(API_TEMA).andExpect(jsonPath("$.tema").value("BANCO_ALIMENTARE"))
+            .andExpect(jsonPath("$.aspetto").value("SCURO"));
     }
 
     @Test
-    @DisplayName("CA-04 Senza accesso o senza token CSRF il tema non cambia")
+    @DisplayName("CA-04 Senza accesso, anche senza token CSRF, il tema non cambia: 401")
     void modificaNonAutorizzata() throws Exception {
         UUID banco = dati.banco("Banco Napoli");
         SessioneDiProva anonima = SessioneDiProva.anonima(mvc);
 
         anonima.put(API_TEMA, coppia("BANCO_ALIMENTARE", "SCURO")).andExpect(status().isUnauthorized());
-        int senzaCsrf = mvc.perform(put(API_TEMA)
-                .contentType(MediaType.APPLICATION_JSON).content(coppia("BANCO_ALIMENTARE", "SCURO")))
-            .andReturn().getResponse().getStatus();
+        mvc.perform(put(API_TEMA).contentType(MediaType.APPLICATION_JSON).content(coppia("BANCO_ALIMENTARE", "SCURO")))
+            .andExpect(status().isUnauthorized());
 
-        assertThat(senzaCsrf).isIn(401, 403);
         accesso.accedi(banco).get(API_TEMA).andExpect(jsonPath("$.tema").value("PINGUINI_ALLA_FRAGOLA"));
     }
 
     // CA-05: contrasti
 
-    @ParameterizedTest(name = "{0}")
-    @EnumSource(TemaInterfaccia.class)
-    @DisplayName("CA-05 Con ogni tema, in chiaro e in scuro, il foglio servito rispetta i contrasti AA del menu e"
-        + " delle pagine")
-    void contrasti(TemaInterfaccia tema) throws Exception {
+    @Test
+    @DisplayName("CA-05 La dashboard usa i fogli di stile misurati per i contrasti AA, serviti senza modifiche")
+    void fogliDeiContrasti() throws Exception {
         SessioneDiProva sessione = accesso.accedi(dati.banco("Banco Napoli"));
         String html = sessione.get("/banco/dashboard").andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("/css/picus.css").contains("/css/scrivania.css");
-        FoglioDiStile foglio = FoglioDiStile.di(mvc.perform(get("/css/picus.css")).andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString());
 
-        for (boolean scuro : new boolean[] {false, true}) {
-            String aspetto = scuro ? "scuro" : "chiaro";
-            String raised = foglio.colore(tema, scuro, "color-raised");
-            assertAA(foglio.colore(tema, scuro, "color-deep"), raised, 4.5, tema, aspetto, "voci del menu");
-            assertAA(foglio.colore(tema, scuro, "color-slate-600"), raised, 4.5, tema, aspetto, "ruolo e legende");
-            assertAA(foglio.colore(tema, scuro, "color-slate-700"), foglio.colore(tema, scuro, "color-slate-100"), 4.5,
-                tema, aspetto, "aspetti non scelti");
-            assertAA(foglio.colore(tema, scuro, "color-warning"), foglio.colore(tema, scuro, "color-warning-bg"), 4.5,
-                tema, aspetto, "In arrivo");
-            assertAA(foglio.colore(tema, scuro, "color-paper"), foglio.colore(tema, scuro, "color-primary"), 4.5,
-                tema, aspetto, "iniziali nel cerchio");
-            assertAA(foglio.colore(tema, scuro, "color-deep"), foglio.colore(tema, scuro, "color-ground"), 4.5,
-                tema, aspetto, "testo delle pagine");
-            assertAA(foglio.colore(tema, scuro, "color-focus"), raised, 3.0, tema, aspetto, "focus");
+        for (String foglio : List.of("/css/picus.css", "/css/scrivania.css")) {
+            assertThat(html).contains(foglio);
+            String servito = mvc.perform(get(foglio)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            assertThat(servito).as(foglio).isEqualTo(classpath("static" + foglio));
         }
     }
 
@@ -360,9 +361,11 @@ class MenuAccountBlackBoxTest {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(RuoloUtente.class)
-    @DisplayName("CA-07 Esci chiude la sessione: le pagine riportano all'accesso, che conferma l'uscita")
+    @DisplayName("CA-07 Esci chiude la sessione: pagine e API la rifiutano, il tema non si cambia più e l'accesso"
+        + " conferma l'uscita")
     void esci(RuoloUtente ruolo) throws Exception {
-        SessioneDiProva sessione = accesso.accedi(account(ruolo));
+        UUID account = account(ruolo);
+        SessioneDiProva sessione = accesso.accedi(account);
         sessione.get(dashboard(ruolo)).andExpect(status().isOk());
 
         sessione.post(LOGOUT, null).andExpect(status().isNoContent());
@@ -371,8 +374,11 @@ class MenuAccountBlackBoxTest {
             .andReturn().getResponse().getRedirectedUrl();
         assertThat(destinazione).contains("/login");
         sessione.get(API_TEMA).andExpect(status().isUnauthorized());
+        sessione.put(API_TEMA, coppia("BANCO_ALIMENTARE", "SCURO")).andExpect(status().isUnauthorized());
         mvc.perform(get("/login").param("logout", "").accept(MediaType.TEXT_HTML)).andExpect(status().isOk())
             .andExpect(content().string(containsString("Disconnessione completata.")));
+        accesso.accedi(account).get(API_TEMA).andExpect(jsonPath("$.tema").value("PINGUINI_ALLA_FRAGOLA"))
+            .andExpect(jsonPath("$.aspetto").value("CHIARO"));
     }
 
     @Test
@@ -384,78 +390,22 @@ class MenuAccountBlackBoxTest {
         prima.post(LOGOUT, null).andExpect(status().isNoContent());
 
         accesso.accedi(account).get("/banco/dashboard").andExpect(status().isOk())
-            .andExpect(content().string(containsString("data-tema=\"BANCO_ALIMENTARE\"")));
+            .andExpect(content().string(containsString("data-tema=\"BANCO_ALIMENTARE\"")))
+            .andExpect(content().string(containsString("data-aspetto=\"SCURO\"")));
     }
 
     // supporto
 
     private UUID account(RuoloUtente ruolo) {
-        return switch (ruolo) {
-            case BANCO -> dati.banco("Banco Napoli");
-            case OPT -> dati.opt("OPT Aurora", "napoli");
-            case OPERATORE -> dati.operatore("Mario Bianchi", "INTERNO_BANCO", "napoli", false, dati.misura("M01"));
-        };
+        return MenuAccountDiProva.account(dati, ruolo);
     }
 
-    private static String iniziali(RuoloUtente ruolo) {
-        return switch (ruolo) {
-            case BANCO -> "BN";
-            case OPT -> "OA";
-            case OPERATORE -> "MB";
-        };
-    }
-
-    private static String vocePersonale(RuoloUtente ruolo) {
-        return ruolo == RuoloUtente.BANCO ? "Impostazioni" : "Profilo";
-    }
-
-    private static String dashboard(RuoloUtente ruolo) {
-        return "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard";
-    }
-
-    private static String coppia(String tema, String aspetto) {
-        return "{\"tema\": \"" + tema + "\", \"aspetto\": \"" + aspetto + "\"}";
-    }
-
-    private static DocumentoHtml pagina(SessioneDiProva sessione, String percorso) throws Exception {
-        return DocumentoHtml.di(sessione.get(percorso).andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString());
-    }
-
-    private static Element pannello(DocumentoHtml pagina) {
-        return pagina.tutti("div").stream().filter(d -> "menu-account".equals(d.getAttributeValue("id")))
-            .findFirst().orElseThrow();
-    }
-
-    /** Voce personale, legende di Tema e Aspetto, Aiuto ed Esci, nell'ordine in cui compaiono nel menu. */
-    private static List<String> vociDelMenu(DocumentoHtml pagina) {
-        return interni(pannello(pagina)).stream()
-            .filter(e -> e.hasAttribute("data-sezione") || "legend".equals(e.getElementName())
-                || "summary".equals(e.getElementName()) || e.hasAttribute("data-esci"))
-            .map(DocumentoHtml::testo)
-            .toList();
-    }
-
-    private static String hrefVocePersonale(DocumentoHtml pagina) {
-        return interni(pannello(pagina)).stream().filter(e -> e.hasAttribute("data-sezione")).findFirst()
-            .orElseThrow().getAttributeValue("href");
-    }
-
-    private static List<Element> interni(Element radice) {
-        List<Element> trovati = new ArrayList<>();
-        for (INode figlio : radice.getChildren()) {
-            if (figlio instanceof Element elemento) {
-                trovati.add(elemento);
-                trovati.addAll(interni(elemento));
-            }
+    private static String classpath(String percorso) {
+        try (InputStream dati = MenuAccountBlackBoxTest.class.getClassLoader().getResourceAsStream(percorso)) {
+            assertThat(dati).as(percorso).isNotNull();
+            return new String(dati.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        return trovati;
-    }
-
-    private static void assertAA(String primoPiano, String sfondo, double soglia, TemaInterfaccia tema, String aspetto,
-                                 String dove) {
-        assertThat(FoglioDiStile.contrasto(primoPiano, sfondo))
-            .as("%s con %s %s (%s su %s)", dove, tema, aspetto, primoPiano, sfondo)
-            .isGreaterThanOrEqualTo(soglia);
     }
 }

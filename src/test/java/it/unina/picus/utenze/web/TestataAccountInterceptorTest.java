@@ -51,13 +51,17 @@ class TestataAccountInterceptorTest {
     @Mock
     private PreferenzeAccount preferenze;
 
+    private static final Object GESTORE = new Object();
+
     private TestataAccountInterceptor intercettore;
     private MockHttpServletRequest richiesta;
+    private MockHttpServletResponse risposta;
 
     @BeforeEach
     void crea() {
         intercettore = new TestataAccountInterceptor(preferenze);
         richiesta = new MockHttpServletRequest("GET", "/banco/dashboard");
+        risposta = new MockHttpServletResponse();
     }
 
     @Test
@@ -67,7 +71,7 @@ class TestataAccountInterceptorTest {
         when(preferenze.intestazione(ACCOUNT)).thenReturn(Optional.of(intestazione()));
         ModelAndView vista = new ModelAndView("banco/dashboard");
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(vista.getModel()).containsKey(TestataAccountInterceptor.ATTRIBUTO);
         TestataAccount testata = (TestataAccount) vista.getModel().get("testataAccount");
@@ -86,7 +90,7 @@ class TestataAccountInterceptorTest {
         verificato(RuoloUtente.OPT);
         ModelAndView vista = new ModelAndView(nomeVista);
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(vista.getModel()).doesNotContainKey(TestataAccountInterceptor.ATTRIBUTO);
         verifyNoInteractions(preferenze);
@@ -97,8 +101,7 @@ class TestataAccountInterceptorTest {
     void senzaVista() {
         verificato(RuoloUtente.OPT);
 
-        assertThatNoException().isThrownBy(() ->
-            intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), null));
+        assertThatNoException().isThrownBy(() -> intercettore.postHandle(richiesta, risposta, GESTORE, null));
         verifyNoInteractions(preferenze);
     }
 
@@ -108,7 +111,7 @@ class TestataAccountInterceptorTest {
         verificato(RuoloUtente.OPT);
         ModelAndView vista = new ModelAndView();
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(vista.getModel()).isEmpty();
         verifyNoInteractions(preferenze);
@@ -119,7 +122,7 @@ class TestataAccountInterceptorTest {
     void senzaIdentita() {
         ModelAndView vista = new ModelAndView("login");
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(vista.getModel()).isEmpty();
         verifyNoInteractions(preferenze);
@@ -131,7 +134,7 @@ class TestataAccountInterceptorTest {
         richiesta.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, ACCOUNT.toString());
         ModelAndView vista = new ModelAndView("banco/dashboard");
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(vista.getModel()).isEmpty();
         verifyNoInteractions(preferenze);
@@ -144,7 +147,7 @@ class TestataAccountInterceptorTest {
         when(preferenze.intestazione(ACCOUNT)).thenReturn(Optional.empty());
         ModelAndView vista = new ModelAndView("operatore/dashboard");
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(vista.getModel()).doesNotContainKey(TestataAccountInterceptor.ATTRIBUTO);
     }
@@ -156,7 +159,7 @@ class TestataAccountInterceptorTest {
         when(preferenze.intestazione(ACCOUNT)).thenReturn(Optional.of(intestazione()));
         ModelAndView vista = new ModelAndView("error");
 
-        intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista);
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
         assertThat(((TestataAccount) vista.getModel().get("testataAccount")).tema()).isEqualTo("BANCO_ALIMENTARE");
     }
@@ -168,8 +171,7 @@ class TestataAccountInterceptorTest {
         when(preferenze.intestazione(ACCOUNT)).thenThrow(new IllegalStateException("database non raggiungibile"));
         ModelAndView vista = new ModelAndView("error");
 
-        assertThatNoException().isThrownBy(() ->
-            intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista));
+        assertThatNoException().isThrownBy(() -> intercettore.postHandle(richiesta, risposta, GESTORE, vista));
         assertThat(vista.getModel()).doesNotContainKey(TestataAccountInterceptor.ATTRIBUTO);
     }
 
@@ -180,7 +182,7 @@ class TestataAccountInterceptorTest {
         when(preferenze.intestazione(ACCOUNT)).thenThrow(new IllegalStateException("database non raggiungibile"));
         ModelAndView vista = new ModelAndView("banco/dashboard");
 
-        assertThatThrownBy(() -> intercettore.postHandle(richiesta, new MockHttpServletResponse(), new Object(), vista))
+        assertThatThrownBy(() -> intercettore.postHandle(richiesta, risposta, GESTORE, vista))
             .isInstanceOf(IllegalStateException.class);
     }
 

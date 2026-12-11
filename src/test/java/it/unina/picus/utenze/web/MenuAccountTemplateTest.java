@@ -1,12 +1,14 @@
 package it.unina.picus.utenze.web;
 
+import static it.unina.picus.utenze.web.MenuAccountDiProva.interni;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.nomeRuolo;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.pannello;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,8 +18,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.attoparser.dom.Element;
-import org.attoparser.dom.INestableNode;
-import org.attoparser.dom.INode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -45,11 +45,13 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * 3, 4, 6 e 7; criterio di completamento 1 della #381).
  *
  * Il frammento fragments/azioni-testata viene reso con Thymeleaf a partire dai dati che l'intercettore prepara per
- * ogni ruolo. L'uso con mouse, tastiera e touch si verifica sulla struttura: ogni comando è un controllo nativo
- * (pulsante, collegamento, radio, summary) raggiungibile con Tab e azionabile con Invio, Spazio o un tocco, senza
- * tabindex negativi né gestori legati al solo passaggio del puntatore; il pannello è un popover del browser, che lo
- * chiude con Esc o con un tocco fuori e riporta il focus al cerchio; tema e aspetto sono gruppi di radio con legenda,
- * che si percorrono con le frecce. La parte sulle dimensioni legge scrivania.css per telefono, tablet e computer.
+ * ogni ruolo. Del criterio 1 si verifica solo la struttura che rende il menu usabile con mouse, tastiera e touch:
+ * ogni comando è un controllo nativo (pulsante, collegamento, radio, summary), senza tabindex negativi né gestori
+ * legati al solo passaggio del puntatore; il pannello è dichiarato come popover; tema e aspetto sono gruppi di radio
+ * con legenda; i bersagli e la larghezza del pannello, letti da scrivania.css, stanno nelle misure di telefono,
+ * tablet e computer. Il comportamento che il browser costruisce su questa struttura (Esc, ritorno del focus al
+ * cerchio, frecce sulle radio, tocco fuori dal pannello) non è esercitato qui: lo documenta la prova esplorativa
+ * manuale allegata alla PR.
  */
 @Tag("task-381")
 @Tag("unit")
@@ -82,7 +84,7 @@ class MenuAccountTemplateTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
-        @DisplayName("CA-01 Il pannello è un popover con ruolo di dialogo, nome, ruolo dell'account e una sola istanza")
+        @DisplayName("CA-01 Il pannello è un popover con ruolo di dialogo, nome e ruolo dell'account, una sola istanza")
         void pannelloDelMenu(RuoloUtente ruolo) {
             DocumentoHtml menu = menuPredefinito(ruolo);
 
@@ -99,8 +101,8 @@ class MenuAccountTemplateTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
-        @DisplayName("CA-01 Mouse, tastiera e touch: solo controlli nativi, nessun tabindex negativo né comandi al"
-            + " passaggio")
+        @DisplayName("CA-01 Struttura per mouse, tastiera e touch: solo controlli nativi, nessun tabindex negativo né"
+            + " comandi al passaggio")
         void controlliNativi(RuoloUtente ruolo) {
             Element pannello = pannello(menuPredefinito(ruolo));
 
@@ -422,38 +424,12 @@ class MenuAccountTemplateTest {
         return DocumentoHtml.di(rendi(Map.of("testataAccount", testata)));
     }
 
-    private static Element pannello(DocumentoHtml menu) {
-        return unico(menu.tutti("div").stream().filter(d -> "menu-account".equals(d.getAttributeValue("id"))).toList());
-    }
-
     private static List<String> selezionati(DocumentoHtml menu, String nome) {
         return menu.tutti("input").stream()
             .filter(campo -> nome.equals(campo.getAttributeValue("name")))
             .filter(campo -> campo.hasAttribute("checked"))
             .map(campo -> campo.getAttributeValue("value"))
             .toList();
-    }
-
-    private static String nomeRuolo(RuoloUtente ruolo) {
-        return switch (ruolo) {
-            case BANCO -> "Banco";
-            case OPT -> "Organizzazione partner";
-            case OPERATORE -> "Operatore";
-        };
-    }
-
-    /** Tutti gli elementi contenuti nella radice, in ordine di documento, radice esclusa. */
-    private static List<Element> interni(INestableNode radice) {
-        List<Element> trovati = new ArrayList<>();
-        for (INode figlio : radice.getChildren()) {
-            if (figlio instanceof Element elemento) {
-                trovati.add(elemento);
-            }
-            if (figlio instanceof INestableNode annidato) {
-                trovati.addAll(interni(annidato));
-            }
-        }
-        return trovati;
     }
 
     private static Element unico(List<Element> elementi) {
