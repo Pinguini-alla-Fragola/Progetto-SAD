@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,java.time.Clock)" tabindex="0">CompilazioneSchede(ArchivioSchede, FinestreRettifica, AnagraficheOperatoriApi, AvvisoSchedeComplete, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,it.unina.picus.monitoraggio.interno.applicazione.SegnaliMonitoraggio,java.time.Clock)" tabindex="0">CompilazioneSchede(ArchivioSchede, FinestreRettifica, AnagraficheOperatoriApi, AvvisoSchedeComplete, SegnaliMonitoraggio, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -102,10 +102,11 @@ quella dell'invio anche se il profilo cambia dopo.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,java.time.Clock)" class="member-name-link">CompilazioneSchede</a><wbr>(<a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,it.unina.picus.monitoraggio.interno.applicazione.SegnaliMonitoraggio,java.time.Clock)" class="member-name-link">CompilazioneSchede</a><wbr>(<a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a>&nbsp;archivio,
  <a href="../dominio/FinestreRettifica.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">FinestreRettifica</a>&nbsp;finestre,
  <a href="../../../utenze/api/AnagraficheOperatoriApi.html" title="interface in it.unina.picus.utenze.api">AnagraficheOperatoriApi</a>&nbsp;anagrafiche,
  <a href="AvvisoSchedeComplete.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">AvvisoSchedeComplete</a>&nbsp;avviso,
+ <a href="SegnaliMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">SegnaliMonitoraggio</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;orologio)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -159,13 +160,14 @@ quella dell'invio anche se il profilo cambia dopo.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,it.unina.picus.monitoraggio.interno.applicazione.SegnaliMonitoraggio,java.time.Clock)">
 <h3>CompilazioneSchede</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">CompilazioneSchede</span><wbr><span class="parameters">(<a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a>&nbsp;archivio,
  <a href="../dominio/FinestreRettifica.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">FinestreRettifica</a>&nbsp;finestre,
  <a href="../../../utenze/api/AnagraficheOperatoriApi.html" title="interface in it.unina.picus.utenze.api">AnagraficheOperatoriApi</a>&nbsp;anagrafiche,
  <a href="AvvisoSchedeComplete.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">AvvisoSchedeComplete</a>&nbsp;avviso,
+ <a href="SegnaliMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">SegnaliMonitoraggio</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;orologio)</span></div>
 </div>
 </section>

@@ -272,6 +272,17 @@ assegnato non richiede un controllo a chi segnala.</div>
 <dd>
 <div class="block">L'indirizzo si riutilizza solo riattivando la stessa utenza (decisione del PO sulla #65).</div>
 </dd>
+<dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html#accountAggiornato(it.unina.picus.utenze.api.AccountAggiornato)" class="member-name-link">accountAggiornato(AccountAggiornato)</a> - Method in class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">SegnaliUtenze</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html" class="type-name-link" title="class in it.unina.picus.utenze.api">AccountAggiornato</a> - Record Class in <a href="it/unina/picus/utenze/api/package-summary.html">it.unina.picus.utenze.api</a></dt>
+<dd>
+<div class="block">Evento pubblicato nella transazione che cambia un account in modo visibile a chi lo consulta: attivazione, email,
+invito, riattivazione, profilo, foto o passkey.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#%3Cinit%3E(java.util.UUID)" class="member-name-link">AccountAggiornato(UUID)</a> - Constructor for record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>AccountAggiornato</code> record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza,it.unina.picus.utenze.interno.dominio.ReferenteOpt,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Creazione,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito)" class="member-name-link">AccountAmministrativo(UUID, String, String, String, String, RuoloUtente, UtenzeApi.StatoUtenza, ReferenteOpt, AmministrazioneUtenze.RevocaAccount, AmministrazioneUtenze.Creazione, AmministrazioneUtenze.Invito)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>AccountAmministrativo</code> record class.</div>
@@ -329,6 +340,10 @@ riattivazione, cambio dell'email) prendono il lock dell'account e ne controllano
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.ErogatoreCandidato.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/RichiesteApi.ErogatoreCandidato.html#param-accountId"><code>accountId</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/api/AccountAggiornato.html#param-accountId"><code>accountId</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/api/CredenzialiAggiornate.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/CredenzialiAggiornate.html" title="class in it.unina.picus.utenze.api">CredenzialiAggiornate</a></dt>
 <dd>
@@ -1576,7 +1591,7 @@ le passkey di PICUS e di aprire i suoi collegamenti.</div>
 <div class="block">Servizio comune per la generazione dei token monouso di attivazione utenza e
 l'impostazione iniziale della password (Task #147).</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,java.time.Duration,java.time.Clock)" class="member-name-link">AttivazioneUtenzaService(AccountRepository, AccountBloccati, TokenAttivazioneRepository, PasswordEncoder, PlatformTransactionManager, Duration, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)" class="member-name-link">AttivazioneUtenzaService(AccountRepository, AccountBloccati, TokenAttivazioneRepository, PasswordEncoder, PlatformTransactionManager, ApplicationEventPublisher, Duration, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.DatiInvioAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
@@ -2606,6 +2621,10 @@ annotazioni del record.</div>
 </dd>
 <dt><a href="index.html#catalogo-heading" class="search-tag-link">Catalogo</a> - Section in Overview</dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/aggiornamenti/api/Argomento.html#CATALOGO" class="member-name-link">CATALOGO</a> - Enum constant in enum class it.unina.picus.aggiornamenti.api.<a href="it/unina/picus/aggiornamenti/api/Argomento.html" title="enum class in it.unina.picus.aggiornamenti.api">Argomento</a></dt>
+<dd>
+<div class="block">Misure del catalogo e offerte delle OPT.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html#CATALOGO" class="member-name-link">CATALOGO</a> - Enum constant in enum class it.unina.picus.shared.operazioni.<a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html" title="enum class in it.unina.picus.shared.operazioni">GruppoOperazioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.html" class="type-name-link" title="class in it.unina.picus.catalogo.api">CatalogoApi</a> - Class in <a href="it/unina/picus/catalogo/api/package-summary.html">it.unina.picus.catalogo.api</a></dt>
@@ -3491,7 +3510,7 @@ si accetta solo l'assenza del corpo o un oggetto JSON vuoto.</div>
 <dd>
 <div class="block">Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/CompilazioneSchede.html#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,java.time.Clock)" class="member-name-link">CompilazioneSchede(ArchivioSchede, FinestreRettifica, AnagraficheOperatoriApi, AvvisoSchedeComplete, Clock)</a> - Constructor for class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/CompilazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">CompilazioneSchede</a></dt>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/CompilazioneSchede.html#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.utenze.api.AnagraficheOperatoriApi,it.unina.picus.monitoraggio.interno.applicazione.AvvisoSchedeComplete,it.unina.picus.monitoraggio.interno.applicazione.SegnaliMonitoraggio,java.time.Clock)" class="member-name-link">CompilazioneSchede(ArchivioSchede, FinestreRettifica, AnagraficheOperatoriApi, AvvisoSchedeComplete, SegnaliMonitoraggio, Clock)</a> - Constructor for class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/CompilazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">CompilazioneSchede</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.html#complessive()" class="member-name-link">complessive()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></dt>
 <dd>
@@ -6425,6 +6444,10 @@ riferiscono alla stessa versione.</div>
 <dd>
 <div class="block">Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#diversi()" class="member-name-link">diversi()</a> - Static method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
+<dd>
+<div class="block">Più account cambiati insieme.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/NomeOperatore.html#dividi(java.lang.String)" class="member-name-link">dividi(String)</a> - Static method in record class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/NomeOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">NomeOperatore</a></dt>
 <dd>
 <div class="block">Divide il nome visualizzato di un account al primo spazio, per gli operatori creati prima che nome e cognome
@@ -7846,6 +7869,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/Paginazione.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.shared.<a href="it/unina/picus/shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -10600,6 +10627,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/api/AnagraficheOperatoriApi.AnagraficaOperatore.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AnagraficheOperatoriApi.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.api">AnagraficheOperatoriApi.AnagraficaOperatore</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -11302,13 +11333,21 @@ ogni altro corpo illeggibile, la risposta ha solo il messaggio comune.</div>
 <dd>
 <div class="block">Coordina l'importazione confermata dal Banco e raccoglie il report.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ElaborazioneRigaOpt)" class="member-name-link">ImportazioneOptService(ElaborazioneRigaOpt)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ElaborazioneRigaOpt,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ImportazioneOptService(ElaborazioneRigaOpt, ApplicationEventPublisher)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/interno/dominio/FiltroRegistro.html#impossibile()" class="member-name-link">impossibile()</a> - Method in record class it.unina.picus.registro.interno.dominio.<a href="it/unina/picus/registro/interno/dominio/FiltroRegistro.html" title="class in it.unina.picus.registro.interno.dominio">FiltroRegistro</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html#impostazioni()" class="member-name-link">impostazioni()</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a></dt>
+<dd>
+<div class="block">Privacy dei dati cambiata: la rilegge il Banco nelle impostazioni.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.StatoPrivacy.html#impostazioni()" class="member-name-link">impostazioni()</a> - Method in record class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.StatoPrivacy.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni.StatoPrivacy</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.StatoPrivacy.html#param-impostazioni"><code>impostazioni</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/aggiornamenti/api/Argomento.html#IMPOSTAZIONI" class="member-name-link">IMPOSTAZIONI</a> - Enum constant in enum class it.unina.picus.aggiornamenti.api.<a href="it/unina/picus/aggiornamenti/api/Argomento.html" title="enum class in it.unina.picus.aggiornamenti.api">Argomento</a></dt>
+<dd>
+<div class="block">Impostazioni del Banco: rettifiche e privacy dei dati.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html#IMPOSTAZIONI" class="member-name-link">IMPOSTAZIONI</a> - Enum constant in enum class it.unina.picus.shared.operazioni.<a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html" title="enum class in it.unina.picus.shared.operazioni">GruppoOperazioni</a></dt>
 <dd>&nbsp;</dd>
@@ -13341,6 +13380,10 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>
 <div class="block">Costruisce il repository con il gestore della persistenza JPA.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html#misure()" class="member-name-link">misure()</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">SegnaliCatalogo</a></dt>
+<dd>
+<div class="block">Misura creata, modificata, attivata o disattivata.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#misure()" class="member-name-link">misure()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/OfferteJson.html#param-misure"><code>misure</code></a> record component.</div>
@@ -13495,6 +13538,10 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 </dd>
 <dt><a href="index.html#monitoraggio-heading" class="search-tag-link">Monitoraggio</a> - Section in Overview</dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/aggiornamenti/api/Argomento.html#MONITORAGGIO" class="member-name-link">MONITORAGGIO</a> - Enum constant in enum class it.unina.picus.aggiornamenti.api.<a href="it/unina/picus/aggiornamenti/api/Argomento.html" title="enum class in it.unina.picus.aggiornamenti.api">Argomento</a></dt>
+<dd>
+<div class="block">Schede trimestrali inviate o rettificate e regole delle rettifiche.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/api/ComunicazioniApi.CategoriaNotifica.html#MONITORAGGIO" class="member-name-link">MONITORAGGIO</a> - Enum constant in enum class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/ComunicazioniApi.CategoriaNotifica.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.CategoriaNotifica</a></dt>
 <dd>
 <div class="block">Rendicontazione trimestrale.</div>
@@ -14366,6 +14413,10 @@ bordi, descrizione vuota come assente.</div>
 </dl>
 <h2 class="title" id="I:O">O</h2>
 <dl class="index">
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html#offerta(java.util.UUID)" class="member-name-link">offerta(UUID)</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">SegnaliCatalogo</a></dt>
+<dd>
+<div class="block">Offerta dell'OPT dichiarata o ritirata.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">OffertaJson</a> - Record Class in <a href="it/unina/picus/catalogo/web/package-summary.html">it.unina.picus.catalogo.web</a></dt>
 <dd>
 <div class="block">Corpo della dichiarazione di offerta di una OPT: il solo booleano <code>tramiteProfessionista</code>, obbligatorio.</div>
@@ -16547,6 +16598,10 @@ in un campo che deve essere unico, come l'email o il codice fiscale.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.EsitoRegistrazioneOpt.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.EsitoRegistrazioneOpt</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/aggiornamenti/api/Argomento.html#REGISTRO" class="member-name-link">REGISTRO</a> - Enum constant in enum class it.unina.picus.aggiornamenti.api.<a href="it/unina/picus/aggiornamenti/api/Argomento.html" title="enum class in it.unina.picus.aggiornamenti.api">Argomento</a></dt>
+<dd>
+<div class="block">Voci nuove nel registro delle operazioni.</div>
+</dd>
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/RegistroConnessioni.html" class="type-name-link" title="class in it.unina.picus.aggiornamenti.interno.applicazione">RegistroConnessioni</a> - Class in <a href="it/unina/picus/aggiornamenti/interno/applicazione/package-summary.html">it.unina.picus.aggiornamenti.interno.applicazione</a></dt>
 <dd>
 <div class="block">Connessioni aperte in questo processo, indicizzate per account e per ruolo (ADR-001: un solo processo).</div>
@@ -16670,6 +16725,10 @@ e un invio a tutti non accetta un gruppo, per non lasciare dubbi su chi ricever�
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/RegolaUnicita.html#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.RegistroOperatori)" class="member-name-link">RegolaUnicita(RegistroOperatori)</a> - Constructor for class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/RegolaUnicita.html" title="class in it.unina.picus.utenze.interno.dominio">RegolaUnicita</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html#regole(it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">regole(TipoScheda)</a> - Method in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">SegnaliMonitoraggio</a></dt>
+<dd>
+<div class="block">Regole delle rettifiche cambiate per un tipo di scheda.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FinestreRettifica.html#regole(it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">regole(TipoScheda)</a> - Method in interface it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/FinestreRettifica.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">FinestreRettifica</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/FinestreRettificaJpa.html#regole(it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">regole(TipoScheda)</a> - Method in class it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/FinestreRettificaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">FinestreRettificaJpa</a></dt>
@@ -16775,7 +16834,7 @@ ha letto regole nel frattempo cambiate.</div>
 <div class="block">Regole con cui il Banco apre e chiude le rettifiche, una finestra per le schede degli operatori e una per quelle
 delle OPT.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/RegoleRettificheService.html#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica)" class="member-name-link">RegoleRettificheService(FinestreRettifica)</a> - Constructor for class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/RegoleRettificheService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RegoleRettificheService</a></dt>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/RegoleRettificheService.html#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica,it.unina.picus.monitoraggio.interno.applicazione.SegnaliMonitoraggio)" class="member-name-link">RegoleRettificheService(FinestreRettifica, SegnaliMonitoraggio)</a> - Constructor for class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/RegoleRettificheService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RegoleRettificheService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegoleScheda.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleScheda</a> - Class in <a href="it/unina/picus/monitoraggio/interno/dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></dt>
 <dd>
@@ -18424,6 +18483,10 @@ civico e coordinate vengono dal servizio di localizzazione, mai dal browser.</di
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/SchedeController.html#scheda(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">scheda(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/SchedeController.html" title="class in it.unina.picus.monitoraggio.web">SchedeController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html#scheda(java.util.UUID,java.util.UUID)" class="member-name-link">scheda(UUID, UUID)</a> - Method in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">SegnaliMonitoraggio</a></dt>
+<dd>
+<div class="block">Scheda inviata o rettificata.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/Scheda.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a> - Record Class in <a href="it/unina/picus/monitoraggio/interno/dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></dt>
 <dd>
 <div class="block">Scheda inviata, con i dati della versione in vigore.</div>
@@ -18656,7 +18719,7 @@ delle proprie schede, lettura e download in Excel.</div>
 <dd>
 <div class="block">Sede e foto delle OPT.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/SediOptService.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" class="member-name-link">SediOptService(AccountRepository, ProfiloOptRepository, FotoOptRepository, PlatformTransactionManager, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SediOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptService</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SediOptService.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">SediOptService(AccountRepository, ProfiloOptRepository, FotoOptRepository, PlatformTransactionManager, ApplicationEventPublisher, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SediOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Segmento.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">Segmento(String, String, String)</a> - Constructor for record class it.unina.picus.richieste.interno.integrazioni.<a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Segmento.html" title="class in it.unina.picus.richieste.interno.integrazioni">RiconoscimentoRizzoPii.Segmento</a></dt>
 <dd>
@@ -18736,11 +18799,29 @@ dice già che l'ha letta, e il contatore non deve chiederglielo una seconda volt
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioAvvisiOperativiJpa.html#segnaLettaComunicazione(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">segnaLettaComunicazione(UUID, UUID, Instant)</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioAvvisiOperativiJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioAvvisiOperativiJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html" class="type-name-link" title="class in it.unina.picus.catalogo.interno.applicazione">SegnaliCatalogo</a> - Class in <a href="it/unina/picus/catalogo/interno/applicazione/package-summary.html">it.unina.picus.catalogo.interno.applicazione</a></dt>
+<dd>
+<div class="block">Chi rilegge il catalogo dopo un comando.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html#%3Cinit%3E(it.unina.picus.aggiornamenti.api.SegnalazioniApi)" class="member-name-link">SegnaliCatalogo(SegnalazioniApi)</a> - Constructor for class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/SegnaliCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">SegnaliCatalogo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.applicazione">SegnaliMonitoraggio</a> - Class in <a href="it/unina/picus/monitoraggio/interno/applicazione/package-summary.html">it.unina.picus.monitoraggio.interno.applicazione</a></dt>
+<dd>
+<div class="block">Chi rilegge il monitoraggio dopo un comando.</div>
+</dd>
+<dt><a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html#%3Cinit%3E(it.unina.picus.aggiornamenti.api.SegnalazioniApi)" class="member-name-link">SegnaliMonitoraggio(SegnalazioniApi)</a> - Constructor for class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/SegnaliMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">SegnaliMonitoraggio</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
 <div class="block">Chi rilegge cosa dopo un comando sulle richieste (#440).</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html#%3Cinit%3E(it.unina.picus.aggiornamenti.api.SegnalazioniApi)" class="member-name-link">SegnaliRichieste(SegnalazioniApi)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html" class="type-name-link" title="class in it.unina.picus.aggiornamenti.interno.applicazione">SegnaliUtenze</a> - Class in <a href="it/unina/picus/aggiornamenti/interno/applicazione/package-summary.html">it.unina.picus.aggiornamenti.interno.applicazione</a></dt>
+<dd>
+<div class="block">Segnali degli account.</div>
+</dd>
+<dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html#%3Cinit%3E(it.unina.picus.aggiornamenti.api.SegnalazioniApi)" class="member-name-link">SegnaliUtenze(SegnalazioniApi)</a> - Constructor for class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">SegnaliUtenze</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html#segnaposto(int)" class="member-name-link">segnaposto(int)</a> - Method in enum class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></dt>
 <dd>
@@ -18973,7 +19054,7 @@ per i nomi dei comuni della pagina.</div>
 <dd>
 <div class="block">Gestisce l'elenco amministrativo, la creazione, la modifica e la disattivazione delle misure (#163).</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.MisuraRepository)" class="member-name-link">ServizioGestioneCatalogo(MisuraRepository)</a> - Constructor for class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioGestioneCatalogo</a></dt>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.catalogo.interno.applicazione.SegnaliCatalogo)" class="member-name-link">ServizioGestioneCatalogo(MisuraRepository, SegnaliCatalogo)</a> - Constructor for class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioGestioneCatalogo.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioGestioneCatalogo</a></dt>
 <dd>
 <div class="block">Costruisce il servizio con la porta repository delle misure.</div>
 </dd>
@@ -19018,7 +19099,7 @@ per i nomi dei comuni della pagina.</div>
 <dd>
 <div class="block">Coordina le operazioni sull'offerta delle OPT e delimita le relative transazioni.</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ServizioOffertaOpt(OffertaTerritoriale, MisuraRepository, UtenzeApi)</a> - Constructor for class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></dt>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.catalogo.interno.applicazione.SegnaliCatalogo)" class="member-name-link">ServizioOffertaOpt(OffertaTerritoriale, MisuraRepository, UtenzeApi, SegnaliCatalogo)</a> - Constructor for class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></dt>
 <dd>
 <div class="block">Collega l'offerta ai dati di catalogo e alle identità organizzative.</div>
 </dd>
@@ -19033,7 +19114,7 @@ per i nomi dei comuni della pagina.</div>
 <div class="block">Privacy delle descrizioni delle richieste (#257): il Banco attiva o disattiva l'oscuramento dei dati personali, e la
 OPT sa prima di compilare il modulo se può scrivere una descrizione.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.RiconoscimentoDatiPersonali,java.time.Clock)" class="member-name-link">ServizioPrivacyDescrizioni(ImpostazioniPrivacyRepository, RiconoscimentoDatiPersonali, Clock)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></dt>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.RiconoscimentoDatiPersonali,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioPrivacyDescrizioni(ImpostazioniPrivacyRepository, RiconoscimentoDatiPersonali, SegnaliRichieste, Clock)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.StatoPrivacy.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni.StatoPrivacy</a> - Record Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
@@ -19043,13 +19124,13 @@ OPT sa prima di compilare il modulo se può scrivere una descrizione.</div>
 <dd>
 <div class="block">Profilo dell'operatore.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.api.RiferimentiCatalogo)" class="member-name-link">ServizioProfiliOperatore(AccountRepository, ProfiloOperatoreRepository, OperatoreComuneRepository, RiferimentiCatalogo)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOperatore</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ServizioProfiliOperatore(AccountRepository, ProfiloOperatoreRepository, OperatoreComuneRepository, RiferimentiCatalogo, ApplicationEventPublisher)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOperatore</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOpt</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Profilo dell'OPT.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">ServizioProfiliOpt(AccountRepository, ProfiloOptRepository, RiferimentiCatalogo, Geocodificatore, SceltaIndirizzi, PlatformTransactionManager)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOpt</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ServizioProfiliOpt(AccountRepository, ProfiloOptRepository, RiferimentiCatalogo, Geocodificatore, SceltaIndirizzi, PlatformTransactionManager, ApplicationEventPublisher)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOpt</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioProposteAppuntamento.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">ServizioProposteAppuntamento</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
@@ -19070,13 +19151,13 @@ nel contesto di persistenza: la chiamano i lavori periodici degli altri moduli, 
 <dd>
 <div class="block">Scrive il registro e lo mostra al Banco, con i nomi degli account letti in blocco per ogni pagina.</div>
 </dd>
-<dt><a href="it/unina/picus/registro/interno/applicazione/ServizioRegistroOperazioni.html#%3Cinit%3E(it.unina.picus.registro.interno.applicazione.ArchivioRegistro,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.registro.interno.dominio.PeriodoDiConservazione)" class="member-name-link">ServizioRegistroOperazioni(ArchivioRegistro, NomiAccountApi, PeriodoDiConservazione)</a> - Constructor for class it.unina.picus.registro.interno.applicazione.<a href="it/unina/picus/registro/interno/applicazione/ServizioRegistroOperazioni.html" title="class in it.unina.picus.registro.interno.applicazione">ServizioRegistroOperazioni</a></dt>
+<dt><a href="it/unina/picus/registro/interno/applicazione/ServizioRegistroOperazioni.html#%3Cinit%3E(it.unina.picus.registro.interno.applicazione.ArchivioRegistro,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.registro.interno.dominio.PeriodoDiConservazione,it.unina.picus.aggiornamenti.api.SegnalazioniApi)" class="member-name-link">ServizioRegistroOperazioni(ArchivioRegistro, NomiAccountApi, PeriodoDiConservazione, SegnalazioniApi)</a> - Constructor for class it.unina.picus.registro.interno.applicazione.<a href="it/unina/picus/registro/interno/applicazione/ServizioRegistroOperazioni.html" title="class in it.unina.picus.registro.interno.applicazione">ServizioRegistroOperazioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRiattivazioneUtenze</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Riattivazione degli account revocati.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,java.time.Clock)" class="member-name-link">ServizioRiattivazioneUtenze(AccountBloccati, ProfiloOptRepository, FotoOptRepository, OperatoreComuneRepository, ReinvioInvitoBanco, FinestraRipristino, PlatformTransactionManager, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRiattivazioneUtenze</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.FotoOptRepository,it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository,it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco,it.unina.picus.utenze.interno.dominio.FinestraRipristino,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioRiattivazioneUtenze(AccountBloccati, ProfiloOptRepository, FotoOptRepository, OperatoreComuneRepository, ReinvioInvitoBanco, FinestraRipristino, PlatformTransactionManager, ApplicationEventPublisher, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioRiattivazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioRiattivazioneUtenze</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioRicercaErogatori.html" class="type-name-link" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioRicercaErogatori</a> - Class in <a href="it/unina/picus/catalogo/interno/applicazione/package-summary.html">it.unina.picus.catalogo.interno.applicazione</a></dt>
 <dd>
@@ -21442,6 +21523,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/api/AnagraficheOperatoriApi.AnagraficaOperatore.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AnagraficheOperatoriApi.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.api">AnagraficheOperatoriApi.AnagraficaOperatore</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -22295,6 +22380,8 @@ registrazione e mai cambiato.</div>
 </dd>
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/ChiusuraFlussiAccount.html#utenzaRevocata(it.unina.picus.utenze.api.UtenzaRevocata)" class="member-name-link">utenzaRevocata(UtenzaRevocata)</a> - Method in class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/ChiusuraFlussiAccount.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">ChiusuraFlussiAccount</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html#utenzaRevocata(it.unina.picus.utenze.api.UtenzaRevocata)" class="member-name-link">utenzaRevocata(UtenzaRevocata)</a> - Method in class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">SegnaliUtenze</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/api/UtenzaRevocata.html" class="type-name-link" title="class in it.unina.picus.utenze.api">UtenzaRevocata</a> - Record Class in <a href="it/unina/picus/utenze/api/package-summary.html">it.unina.picus.utenze.api</a></dt>
 <dd>
 <div class="block">Evento pubblicato nella transazione che revoca un account OPT od operatore.</div>
@@ -22305,6 +22392,10 @@ registrazione e mai cambiato.</div>
 </dd>
 <dt><a href="index.html#utenze-heading" class="search-tag-link">Utenze</a> - Section in Overview</dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/aggiornamenti/api/Argomento.html#UTENZE" class="member-name-link">UTENZE</a> - Enum constant in enum class it.unina.picus.aggiornamenti.api.<a href="it/unina/picus/aggiornamenti/api/Argomento.html" title="enum class in it.unina.picus.aggiornamenti.api">Argomento</a></dt>
+<dd>
+<div class="block">Account del Banco e loro stato, profilo, foto e passkey dell'account.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html#UTENZE" class="member-name-link">UTENZE</a> - Enum constant in enum class it.unina.picus.shared.operazioni.<a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html" title="enum class in it.unina.picus.shared.operazioni">GruppoOperazioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/api/UtenzeApi.html" class="type-name-link" title="interface in it.unina.picus.utenze.api">UtenzeApi</a> - Interface in <a href="it/unina/picus/utenze/api/package-summary.html">it.unina.picus.utenze.api</a></dt>

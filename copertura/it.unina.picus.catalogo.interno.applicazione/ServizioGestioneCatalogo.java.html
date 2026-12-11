@@ -28,15 +28,18 @@ import java.util.List;
 public class ServizioGestioneCatalogo {
 
     private final MisuraRepository misure;
+    private final SegnaliCatalogo segnali;
 
     /**
      * Costruisce il servizio con la porta repository delle misure.
      *
      * @param misure repository delle misure del catalogo
+     * @param segnali segnali per chi legge le misure
      */
-<span class="fc" id="L37">    public ServizioGestioneCatalogo(MisuraRepository misure) {</span>
-<span class="fc" id="L38">        this.misure = misure;</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L39">    ServizioGestioneCatalogo(MisuraRepository misure, SegnaliCatalogo segnali) {</span>
+<span class="fc" id="L40">        this.misure = misure;</span>
+<span class="fc" id="L41">        this.segnali = segnali;</span>
+<span class="fc" id="L42">    }</span>
 
     /**
      * Elenca per il Banco tutte le misure del catalogo, comprese quelle disattivate.
@@ -46,8 +49,8 @@ public class ServizioGestioneCatalogo {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public List&lt;Misura&gt; elencoMisure(IdentitaAutenticata attore) {
-<span class="fc" id="L49">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
-<span class="fc" id="L50">        return misure.trovaTutte().stream().map(MisuraDiCatalogo::aDto).toList();</span>
+<span class="fc" id="L52">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
+<span class="fc" id="L53">        return misure.trovaTutte().stream().map(MisuraDiCatalogo::aDto).toList();</span>
     }
 
     /**
@@ -62,11 +65,13 @@ public class ServizioGestioneCatalogo {
      */
     @Transactional
     public Misura creaMisura(IdentitaAutenticata attore, DatiMisura dati) {
-<span class="fc" id="L65">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
-<span class="fc" id="L66">        MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);</span>
-<span class="fc" id="L67">        return misure.salvaNuova(nuova)</span>
-<span class="fc" id="L68">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
-<span class="fc" id="L69">                .aDto();</span>
+<span class="fc" id="L68">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
+<span class="fc" id="L69">        MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);</span>
+<span class="fc" id="L70">        Misura creata = misure.salvaNuova(nuova)</span>
+<span class="fc" id="L71">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
+<span class="fc" id="L72">                .aDto();</span>
+<span class="fc" id="L73">        segnali.misure();</span>
+<span class="fc" id="L74">        return creata;</span>
     }
 
     /**
@@ -84,7 +89,7 @@ public class ServizioGestioneCatalogo {
      */
     @Transactional
     public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva) {
-<span class="fc" id="L87">        return aggiorna(misuraInScrittura(attore, misuraId), dati, attiva);</span>
+<span class="fc" id="L92">        return aggiorna(misuraInScrittura(attore, misuraId), dati, attiva);</span>
     }
 
     /**
@@ -107,18 +112,20 @@ public class ServizioGestioneCatalogo {
     @Transactional
     public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva,
             Boolean attivaLetta) {
-<span class="fc" id="L110">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
-<span class="fc" id="L111">        boolean attivaOra = esistente.attiva();</span>
-<span class="fc bfc" id="L112" title="All 6 branches covered.">        if (attivaLetta != null &amp;&amp; attivaLetta.booleanValue() != attivaOra &amp;&amp; attiva != attivaOra) {</span>
-<span class="fc" id="L113">            throw new StatoMisuraCambiatoException(attivaOra);</span>
+<span class="fc" id="L115">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
+<span class="fc" id="L116">        boolean attivaOra = esistente.attiva();</span>
+<span class="fc bfc" id="L117" title="All 6 branches covered.">        if (attivaLetta != null &amp;&amp; attivaLetta.booleanValue() != attivaOra &amp;&amp; attiva != attivaOra) {</span>
+<span class="fc" id="L118">            throw new StatoMisuraCambiatoException(attivaOra);</span>
         }
-<span class="fc" id="L115">        return aggiorna(esistente, dati, attiva);</span>
+<span class="fc" id="L120">        return aggiorna(esistente, dati, attiva);</span>
     }
 
     private Misura aggiorna(MisuraDiCatalogo esistente, DatiMisura dati, boolean attiva) {
-<span class="fc" id="L119">        return misure.aggiorna(esistente.aggiorna(dati, attiva))</span>
-<span class="fc" id="L120">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
-<span class="fc" id="L121">                .aDto();</span>
+<span class="fc" id="L124">        Misura aggiornata = misure.aggiorna(esistente.aggiorna(dati, attiva))</span>
+<span class="fc" id="L125">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
+<span class="fc" id="L126">                .aDto();</span>
+<span class="fc" id="L127">        segnali.misure();</span>
+<span class="fc" id="L128">        return aggiornata;</span>
     }
 
     /**
@@ -136,19 +143,21 @@ public class ServizioGestioneCatalogo {
      */
     @Transactional
     public Misura disattivaMisura(IdentitaAutenticata attore, long misuraId) {
-<span class="fc" id="L139">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (!esistente.attiva()) {</span>
-<span class="fc" id="L141">            return esistente.aDto();</span>
+<span class="fc" id="L146">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (!esistente.attiva()) {</span>
+<span class="fc" id="L148">            return esistente.aDto();</span>
         }
-<span class="fc" id="L143">        return misure.aggiorna(esistente.disattiva())</span>
-<span class="pc" id="L144">                .orElseThrow(() -&gt; new IllegalStateException(</span>
+<span class="fc" id="L150">        Misura disattivata = misure.aggiorna(esistente.disattiva())</span>
+<span class="pc" id="L151">                .orElseThrow(() -&gt; new IllegalStateException(</span>
                         &quot;Conflitto di unicità inatteso durante la disattivazione della misura&quot;))
-<span class="fc" id="L146">                .aDto();</span>
+<span class="fc" id="L153">                .aDto();</span>
+<span class="fc" id="L154">        segnali.misure();</span>
+<span class="fc" id="L155">        return disattivata;</span>
     }
 
     private MisuraDiCatalogo misuraInScrittura(IdentitaAutenticata attore, long misuraId) {
-<span class="fc" id="L150">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
-<span class="fc" id="L151">        return misure.cercaPerAggiornamento(misuraId).orElseThrow(MisuraNonTrovataException::new);</span>
+<span class="fc" id="L159">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
+<span class="fc" id="L160">        return misure.cercaPerAggiornamento(misuraId).orElseThrow(MisuraNonTrovataException::new);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

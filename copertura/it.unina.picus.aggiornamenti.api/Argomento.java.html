@@ -13,7 +13,17 @@ import java.util.Locale;
     /** Campanella delle notifiche e avvisi di annullamento. */
 <span class="fc" id="L14">    NOTIFICHE,</span>
     /** Comunicazioni ricevute o inviate, conferme di lettura ed esiti degli avvisi email. */
-<span class="fc" id="L16">    COMUNICAZIONI;</span>
+<span class="fc" id="L16">    COMUNICAZIONI,</span>
+    /** Account del Banco e loro stato, profilo, foto e passkey dell'account. */
+<span class="fc" id="L18">    UTENZE,</span>
+    /** Misure del catalogo e offerte delle OPT. */
+<span class="fc" id="L20">    CATALOGO,</span>
+    /** Schede trimestrali inviate o rettificate e regole delle rettifiche. */
+<span class="fc" id="L22">    MONITORAGGIO,</span>
+    /** Impostazioni del Banco: rettifiche e privacy dei dati. */
+<span class="fc" id="L24">    IMPOSTAZIONI,</span>
+    /** Voci nuove nel registro delle operazioni. */
+<span class="fc" id="L26">    REGISTRO;</span>
 
     /**
      * Nome dell'evento SSE.
@@ -21,7 +31,7 @@ import java.util.Locale;
      * @return nome dell'argomento in minuscolo
      */
     public String evento() {
-<span class="fc" id="L24">        return name().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L34">        return name().toLowerCase(Locale.ROOT);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

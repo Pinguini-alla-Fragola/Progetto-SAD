@@ -5,21 +5,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.LuogoComune;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore.IndirizzoTrovato;
 import it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi.SedeScelta;
 import it.unina.picus.utenze.interno.dominio.DatiProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -44,103 +46,107 @@ class ServizioProfiliOpt implements ProfiliOpt {
     private final SceltaIndirizzi scelte;
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
+    private final ApplicationEventPublisher eventi;
 
     ServizioProfiliOpt(AccountRepository accounts, ProfiloOptRepository profili, RiferimentiCatalogo catalogo,
-<span class="fc" id="L49">            Geocodificatore geocodificatore, SceltaIndirizzi scelte, PlatformTransactionManager transazioni) {</span>
-<span class="fc" id="L50">        this.accounts = accounts;</span>
-<span class="fc" id="L51">        this.profili = profili;</span>
-<span class="fc" id="L52">        this.catalogo = catalogo;</span>
-<span class="fc" id="L53">        this.geocodificatore = geocodificatore;</span>
-<span class="fc" id="L54">        this.scelte = scelte;</span>
-<span class="fc" id="L55">        this.scrittura = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L56">        this.lettura = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L57">        this.lettura.setReadOnly(true);</span>
-<span class="fc" id="L58">    }</span>
+            Geocodificatore geocodificatore, SceltaIndirizzi scelte, PlatformTransactionManager transazioni,
+<span class="fc" id="L53">            ApplicationEventPublisher eventi) {</span>
+<span class="fc" id="L54">        this.accounts = accounts;</span>
+<span class="fc" id="L55">        this.profili = profili;</span>
+<span class="fc" id="L56">        this.catalogo = catalogo;</span>
+<span class="fc" id="L57">        this.geocodificatore = geocodificatore;</span>
+<span class="fc" id="L58">        this.scelte = scelte;</span>
+<span class="fc" id="L59">        this.scrittura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L60">        this.lettura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L61">        this.lettura.setReadOnly(true);</span>
+<span class="fc" id="L62">        this.eventi = eventi;</span>
+<span class="fc" id="L63">    }</span>
 
     @Override
     public ProfiloOpt consulta(IdentitaAutenticata opt) {
-<span class="fc" id="L62">        UUID id = idOpt(opt);</span>
-<span class="fc" id="L63">        return lettura.execute(stato -&gt; {</span>
-<span class="fc" id="L64">            verificaAttiva(accounts.findById(id).orElse(null));</span>
-<span class="fc" id="L65">            return vista(profilo(id));</span>
+<span class="fc" id="L67">        UUID id = idOpt(opt);</span>
+<span class="fc" id="L68">        return lettura.execute(stato -&gt; {</span>
+<span class="fc" id="L69">            verificaAttiva(accounts.findById(id).orElse(null));</span>
+<span class="fc" id="L70">            return vista(profilo(id));</span>
         });
     }
 
     @Override
     public List&lt;IndirizzoSuggerito&gt; suggerisciIndirizzi(IdentitaAutenticata opt, String testo) {
-<span class="fc" id="L71">        UUID id = idOpt(opt);</span>
-<span class="fc" id="L72">        String comuneCodice = lettura.execute(stato -&gt; {</span>
-<span class="fc" id="L73">            verificaAttiva(accounts.findById(id).orElse(null));</span>
-<span class="fc" id="L74">            return profilo(id).getComuneCodice();</span>
+<span class="fc" id="L76">        UUID id = idOpt(opt);</span>
+<span class="fc" id="L77">        String comuneCodice = lettura.execute(stato -&gt; {</span>
+<span class="fc" id="L78">            verificaAttiva(accounts.findById(id).orElse(null));</span>
+<span class="fc" id="L79">            return profilo(id).getComuneCodice();</span>
         });
-<span class="fc" id="L76">        var cercato = IndirizzoSede.testoDiRicerca(testo);</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (cercato.isEmpty()) {</span>
-<span class="fc" id="L78">            return List.of();</span>
+<span class="fc" id="L81">        var cercato = IndirizzoSede.testoDiRicerca(testo);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (cercato.isEmpty()) {</span>
+<span class="fc" id="L83">            return List.of();</span>
         }
-<span class="fc" id="L80">        LuogoComune luogo = catalogo.luogoComune(comuneCodice).orElseThrow(() -&gt;</span>
-<span class="nc" id="L81">                new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo non è più nel catalogo&quot;));</span>
-<span class="fc" id="L82">        List&lt;IndirizzoSuggerito&gt; suggeriti = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (IndirizzoTrovato trovato : geocodificatore.suggerisci(cercato.get(), luogo.nome())) {</span>
-<span class="fc" id="L84">            suggeriti.add(new IndirizzoSuggerito(trovato.indirizzo(), dettaglio(trovato, luogo.nome()),</span>
-<span class="fc" id="L85">                    scelta(id, comuneCodice, trovato)));</span>
-<span class="fc" id="L86">        }</span>
-<span class="fc" id="L87">        return List.copyOf(suggeriti);</span>
+<span class="fc" id="L85">        LuogoComune luogo = catalogo.luogoComune(comuneCodice).orElseThrow(() -&gt;</span>
+<span class="nc" id="L86">                new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo non è più nel catalogo&quot;));</span>
+<span class="fc" id="L87">        List&lt;IndirizzoSuggerito&gt; suggeriti = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        for (IndirizzoTrovato trovato : geocodificatore.suggerisci(cercato.get(), luogo.nome())) {</span>
+<span class="fc" id="L89">            suggeriti.add(new IndirizzoSuggerito(trovato.indirizzo(), dettaglio(trovato, luogo.nome()),</span>
+<span class="fc" id="L90">                    scelta(id, comuneCodice, trovato)));</span>
+<span class="fc" id="L91">        }</span>
+<span class="fc" id="L92">        return List.copyOf(suggeriti);</span>
     }
 
     @Override
     public ProfiloOpt aggiorna(IdentitaAutenticata opt, ModificaProfiloOpt modifica) {
-<span class="fc" id="L92">        UUID id = idOpt(opt);</span>
-<span class="fc" id="L93">        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.nome(), modifica.cognome(), modifica.telefono());</span>
-<span class="fc" id="L94">        return scrittura.execute(stato -&gt; {</span>
-<span class="fc" id="L95">            verificaAttiva(accounts.findByIdForUpdate(id).orElse(null));</span>
-<span class="fc" id="L96">            ProfiloOptJpa profilo = profilo(id);</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (modifica.sede() != null) {</span>
+<span class="fc" id="L97">        UUID id = idOpt(opt);</span>
+<span class="fc" id="L98">        DatiProfiloOpt dati = DatiProfiloOpt.da(modifica.nome(), modifica.cognome(), modifica.telefono());</span>
+<span class="fc" id="L99">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L100">            verificaAttiva(accounts.findByIdForUpdate(id).orElse(null));</span>
+<span class="fc" id="L101">            ProfiloOptJpa profilo = profilo(id);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            if (modifica.sede() != null) {</span>
                 // La scelta vale per il comune di quando è stata suggerita: se il Banco l'ha cambiato, va ripetuta.
-<span class="fc" id="L99">                SedeScelta sede = scelte.verifica(modifica.sede(), id, profilo.getComuneCodice())</span>
-<span class="fc" id="L100">                        .orElseThrow(() -&gt; new ProfiloNonValidoException(Map.of(IndirizzoSede.CAMPO, SCELTA_NON_VALIDA)));</span>
-<span class="fc" id="L101">                profilo.aggiornaSede(sede.indirizzo(), sede.punto().latitudine(), sede.punto().longitudine());</span>
+<span class="fc" id="L104">                SedeScelta sede = scelte.verifica(modifica.sede(), id, profilo.getComuneCodice())</span>
+<span class="fc" id="L105">                        .orElseThrow(() -&gt; new ProfiloNonValidoException(Map.of(IndirizzoSede.CAMPO, SCELTA_NON_VALIDA)));</span>
+<span class="fc" id="L106">                profilo.aggiornaSede(sede.indirizzo(), sede.punto().latitudine(), sede.punto().longitudine());</span>
             }
-<span class="fc" id="L103">            profilo.aggiornaDati(dati);</span>
-<span class="fc" id="L104">            return vista(profilo);</span>
+<span class="fc" id="L108">            profilo.aggiornaDati(dati);</span>
+<span class="fc" id="L109">            eventi.publishEvent(new AccountAggiornato(id));</span>
+<span class="fc" id="L110">            return vista(profilo);</span>
         });
     }
 
     /** @return la scelta firmata, oppure {@code null} se l'indirizzo non ha il civico o non è ammesso come sede */
     private String scelta(UUID opt, String comuneCodice, IndirizzoTrovato trovato) {
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (trovato.civico() == null) {</span>
-<span class="fc" id="L111">            return null;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (trovato.civico() == null) {</span>
+<span class="fc" id="L117">            return null;</span>
         }
         try {
-<span class="fc" id="L114">            String indirizzo = IndirizzoSede.normalizza(trovato.indirizzo());</span>
-<span class="fc" id="L115">            return scelte.firma(opt, comuneCodice, indirizzo, trovato.punto());</span>
-<span class="nc" id="L116">        } catch (SedeOptNonValidaException e) {</span>
-<span class="nc" id="L117">            return null;</span>
+<span class="fc" id="L120">            String indirizzo = IndirizzoSede.normalizza(trovato.indirizzo());</span>
+<span class="fc" id="L121">            return scelte.firma(opt, comuneCodice, indirizzo, trovato.punto());</span>
+<span class="nc" id="L122">        } catch (SedeOptNonValidaException e) {</span>
+<span class="nc" id="L123">            return null;</span>
         }
     }
 
     /** CAP e comune, poi il quartiere: &quot;80134 Napoli · Montecalvario&quot;. */
     private static String dettaglio(IndirizzoTrovato trovato, String comune) {
-<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        String luogo = trovato.cap() == null ? comune : trovato.cap() + &quot; &quot; + comune;</span>
-<span class="pc bpc" id="L124" title="1 of 4 branches missed.">        return trovato.zona() == null || trovato.zona().equalsIgnoreCase(comune) ? luogo : luogo + &quot; · &quot; + trovato.zona();</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">        String luogo = trovato.cap() == null ? comune : trovato.cap() + &quot; &quot; + comune;</span>
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">        return trovato.zona() == null || trovato.zona().equalsIgnoreCase(comune) ? luogo : luogo + &quot; · &quot; + trovato.zona();</span>
     }
 
     private static UUID idOpt(IdentitaAutenticata opt) {
-<span class="pc bpc" id="L128" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.accountId() != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT,</span>
+<span class="pc bpc" id="L134" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.accountId() != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT,</span>
                 SOLO_OPT_ATTIVA);
-<span class="fc" id="L130">        return opt.accountId();</span>
+<span class="fc" id="L136">        return opt.accountId();</span>
     }
 
     private static void verificaAttiva(AccountJpa account) {
-<span class="pc bpc" id="L134" title="3 of 6 branches missed.">        boolean attiva = account != null &amp;&amp; account.haRuolo(RuoloUtente.OPT) &amp;&amp; account.isAttivo();</span>
-<span class="fc" id="L135">        ControlloAccesso.richiedi(attiva, SOLO_OPT_ATTIVA);</span>
-<span class="fc" id="L136">    }</span>
+<span class="pc bpc" id="L140" title="3 of 6 branches missed.">        boolean attiva = account != null &amp;&amp; account.haRuolo(RuoloUtente.OPT) &amp;&amp; account.isAttivo();</span>
+<span class="fc" id="L141">        ControlloAccesso.richiedi(attiva, SOLO_OPT_ATTIVA);</span>
+<span class="fc" id="L142">    }</span>
 
     private ProfiloOptJpa profilo(UUID id) {
-<span class="pc" id="L139">        return profili.findById(id).orElseThrow(() -&gt; new IllegalStateException(&quot;Profilo dell'OPT mancante&quot;));</span>
+<span class="pc" id="L145">        return profili.findById(id).orElseThrow(() -&gt; new IllegalStateException(&quot;Profilo dell'OPT mancante&quot;));</span>
     }
 
     private static ProfiloOpt vista(ProfiloOptJpa profilo) {
-<span class="fc" id="L143">        return new ProfiloOpt(profilo.getSedeIndirizzo(), profilo.referente().orElse(null));</span>
+<span class="fc" id="L149">        return new ProfiloOpt(profilo.getSedeIndirizzo(), profilo.referente().orElse(null));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

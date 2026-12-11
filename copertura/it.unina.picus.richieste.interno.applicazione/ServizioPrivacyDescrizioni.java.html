@@ -29,14 +29,16 @@ public class ServizioPrivacyDescrizioni {
 
     private final ImpostazioniPrivacyRepository impostazioni;
     private final RiconoscimentoDatiPersonali riconoscimento;
+    private final SegnaliRichieste segnali;
     private final Clock clock;
 
     ServizioPrivacyDescrizioni(ImpostazioniPrivacyRepository impostazioni, RiconoscimentoDatiPersonali riconoscimento,
-<span class="fc" id="L35">            Clock clock) {</span>
-<span class="fc" id="L36">        this.impostazioni = impostazioni;</span>
-<span class="fc" id="L37">        this.riconoscimento = riconoscimento;</span>
-<span class="fc" id="L38">        this.clock = clock;</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L36">            SegnaliRichieste segnali, Clock clock) {</span>
+<span class="fc" id="L37">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L38">        this.riconoscimento = riconoscimento;</span>
+<span class="fc" id="L39">        this.segnali = segnali;</span>
+<span class="fc" id="L40">        this.clock = clock;</span>
+<span class="fc" id="L41">    }</span>
 
     /**
      * Stato della privacy delle descrizioni per il Banco.
@@ -44,7 +46,7 @@ public class ServizioPrivacyDescrizioni {
      * @param impostazioni impostazione corrente
      * @param servizioDisponibile {@code true} se il servizio di oscuramento risponde adesso
      */
-<span class="fc" id="L47">    public record StatoPrivacy(ImpostazioniPrivacy impostazioni, boolean servizioDisponibile) {</span>
+<span class="fc" id="L49">    public record StatoPrivacy(ImpostazioniPrivacy impostazioni, boolean servizioDisponibile) {</span>
     }
 
     /**
@@ -56,8 +58,8 @@ public class ServizioPrivacyDescrizioni {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è del Banco
      */
     public StatoPrivacy leggi(IdentitaAutenticata attore) {
-<span class="fc" id="L59">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L60">        return new StatoPrivacy(impostazioni.leggi(), riconoscimento.disponibile());</span>
+<span class="fc" id="L61">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L62">        return new StatoPrivacy(impostazioni.leggi(), riconoscimento.disponibile());</span>
     }
 
     /**
@@ -71,14 +73,15 @@ public class ServizioPrivacyDescrizioni {
      */
     @Transactional
     public void aggiorna(IdentitaAutenticata attore, boolean oscuramentoAttivo, long versioneRecord) {
-<span class="fc" id="L74">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L75">        Instant istante = clock.instant();</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!impostazioni.aggiorna(oscuramentoAttivo, versioneRecord, attore.accountId(), istante)) {</span>
-<span class="fc" id="L77">            throw new ConflittoRichiestaException(&quot;Impostazione della privacy modificata da un altro utente&quot;);</span>
+<span class="fc" id="L76">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L77">        Instant istante = clock.instant();</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (!impostazioni.aggiorna(oscuramentoAttivo, versioneRecord, attore.accountId(), istante)) {</span>
+<span class="fc" id="L79">            throw new ConflittoRichiestaException(&quot;Impostazione della privacy modificata da un altro utente&quot;);</span>
         }
-<span class="fc bfc" id="L79" title="All 2 branches covered.">        LOG.info(&quot;Oscuramento delle descrizioni {} dall'account {}&quot;, oscuramentoAttivo ? &quot;attivato&quot; : &quot;disattivato&quot;,</span>
-<span class="fc" id="L80">                attore.accountId());</span>
-<span class="fc" id="L81">    }</span>
+<span class="fc" id="L81">        segnali.impostazioni();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        LOG.info(&quot;Oscuramento delle descrizioni {} dall'account {}&quot;, oscuramentoAttivo ? &quot;attivato&quot; : &quot;disattivato&quot;,</span>
+<span class="fc" id="L83">                attore.accountId());</span>
+<span class="fc" id="L84">    }</span>
 
     /**
      * Dice alla OPT se può scrivere una descrizione: sì se l'oscuramento è spento o se il servizio risponde.
@@ -88,13 +91,13 @@ public class ServizioPrivacyDescrizioni {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è una OPT
      */
     public boolean descrizioneCompilabile(IdentitaAutenticata attore) {
-<span class="fc" id="L91">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
-<span class="fc bfc" id="L92" title="All 4 branches covered.">        return !oscuramentoAttivo() || riconoscimento.disponibile();</span>
+<span class="fc" id="L94">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc bfc" id="L95" title="All 4 branches covered.">        return !oscuramentoAttivo() || riconoscimento.disponibile();</span>
     }
 
     /** {@return {@code true} se le descrizioni nuove vanno oscurate} */
     boolean oscuramentoAttivo() {
-<span class="fc" id="L97">        return impostazioni.leggi().oscuramentoAttivo();</span>
+<span class="fc" id="L100">        return impostazioni.leggi().oscuramentoAttivo();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager)" tabindex="0">ServizioProfiliOpt(AccountRepository, ProfiloOptRepository, RiferimentiCatalogo, Geocodificatore, SceltaIndirizzi, PlatformTransactionManager)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher)" tabindex="0">ServizioProfiliOpt(AccountRepository, ProfiloOptRepository, RiferimentiCatalogo, Geocodificatore, SceltaIndirizzi, PlatformTransactionManager, ApplicationEventPublisher)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -139,12 +139,13 @@ un'OPT revocata nel frattempo non salva più nulla e un cambio di comune concorr
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">ServizioProfiliOpt</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ServizioProfiliOpt</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profili,
  <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo,
  <a href="Geocodificatore.html" title="interface in it.unina.picus.utenze.interno.applicazione">Geocodificatore</a>&nbsp;geocodificatore,
  <a href="SceltaIndirizzi.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi</a>&nbsp;scelte,
- org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni)</code></div>
+ org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -219,7 +220,7 @@ un'OPT revocata nel frattempo non salva più nulla e un cambio di comune concorr
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.api.RiferimentiCatalogo,it.unina.picus.utenze.interno.applicazione.Geocodificatore,it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher)">
 <h3>ServizioProfiliOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioProfiliOpt</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
@@ -227,7 +228,8 @@ un'OPT revocata nel frattempo non salva più nulla e un cambio di comune concorr
  <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo,
  <a href="Geocodificatore.html" title="interface in it.unina.picus.utenze.interno.applicazione">Geocodificatore</a>&nbsp;geocodificatore,
  <a href="SceltaIndirizzi.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi</a>&nbsp;scelte,
- org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni)</span></div>
+ org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</span></div>
 </div>
 </section>
 </li>

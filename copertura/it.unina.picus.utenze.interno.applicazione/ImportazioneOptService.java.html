@@ -6,8 +6,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.LettoreCsvOpt.Riga;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
@@ -19,16 +21,18 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 @Service
 public class ImportazioneOptService {
 
-<span class="fc" id="L22">    private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOptService.class);</span>
+<span class="fc" id="L24">    private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOptService.class);</span>
     static final String ERRORE_IMPREVISTO =
             &quot;Errore imprevisto: la riga non è stata registrata e l'importazione si è interrotta. &quot;
             + &quot;Le righe precedenti sono registrate: riprova più tardi con le righe restanti.&quot;;
 
     private final ElaborazioneRigaOpt elaborazione;
+    private final ApplicationEventPublisher eventi;
 
-<span class="fc" id="L29">    ImportazioneOptService(ElaborazioneRigaOpt elaborazione) {</span>
-<span class="fc" id="L30">        this.elaborazione = elaborazione;</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L32">    ImportazioneOptService(ElaborazioneRigaOpt elaborazione, ApplicationEventPublisher eventi) {</span>
+<span class="fc" id="L33">        this.elaborazione = elaborazione;</span>
+<span class="fc" id="L34">        this.eventi = eventi;</span>
+<span class="fc" id="L35">    }</span>
 
     /**
      * Verifica l'intero file prima di elaborare separatamente le righe valide. Ogni riga ha la sua transazione:
@@ -42,27 +46,31 @@ public class ImportazioneOptService {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file) {
-<span class="fc" id="L45">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L46">        var righe = LettoreCsvOpt.leggi(file);</span>
-<span class="fc" id="L47">        List&lt;RisultatoRiga&gt; esiti = new ArrayList&lt;&gt;(righe.size());</span>
-<span class="fc" id="L48">        Long rigaInErrore = null;</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (Riga riga : righe) {</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">            if (rigaInErrore != null) {</span>
-<span class="fc" id="L51">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA,</span>
-<span class="fc" id="L52">                        List.of(&quot;Riga non elaborata: l'importazione si è interrotta alla riga &quot; + rigaInErrore + &quot;.&quot;)));</span>
-<span class="fc" id="L53">                continue;</span>
+<span class="fc" id="L49">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L50">        var righe = LettoreCsvOpt.leggi(file);</span>
+<span class="fc" id="L51">        List&lt;RisultatoRiga&gt; esiti = new ArrayList&lt;&gt;(righe.size());</span>
+<span class="fc" id="L52">        Long rigaInErrore = null;</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        for (Riga riga : righe) {</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (rigaInErrore != null) {</span>
+<span class="fc" id="L55">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA,</span>
+<span class="fc" id="L56">                        List.of(&quot;Riga non elaborata: l'importazione si è interrotta alla riga &quot; + rigaInErrore + &quot;.&quot;)));</span>
+<span class="fc" id="L57">                continue;</span>
             }
             try {
-<span class="fc" id="L56">                esiti.add(elabora(riga, (numero, dati) -&gt; elaborazione.applica(attore.accountId(), numero, dati)));</span>
-<span class="fc" id="L57">            } catch (RuntimeException ex) {</span>
+<span class="fc" id="L60">                esiti.add(elabora(riga, (numero, dati) -&gt; elaborazione.applica(attore.accountId(), numero, dati)));</span>
+<span class="fc" id="L61">            } catch (RuntimeException ex) {</span>
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
-<span class="fc" id="L59">                LOG.error(&quot;Importazione OPT interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
-<span class="fc" id="L60">                        ex.getClass().getSimpleName());</span>
-<span class="fc" id="L61">                rigaInErrore = riga.numero();</span>
-<span class="fc" id="L62">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));</span>
-<span class="fc" id="L63">            }</span>
-<span class="fc" id="L64">        }</span>
-<span class="fc" id="L65">        return new ReportImportazioneOpt(esiti);</span>
+<span class="fc" id="L63">                LOG.error(&quot;Importazione OPT interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
+<span class="fc" id="L64">                        ex.getClass().getSimpleName());</span>
+<span class="fc" id="L65">                rigaInErrore = riga.numero();</span>
+<span class="fc" id="L66">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));</span>
+<span class="fc" id="L67">            }</span>
+<span class="fc" id="L68">        }</span>
+        // Ogni riga ha la sua transazione, già confermata: un solo segnale per tutto l'elenco.
+<span class="fc bfc" id="L70" title="All 6 branches covered.">        if (esiti.stream().anyMatch(esito -&gt; esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {</span>
+<span class="fc" id="L71">            eventi.publishEvent(AccountAggiornato.diversi());</span>
+        }
+<span class="fc" id="L73">        return new ReportImportazioneOpt(esiti);</span>
     }
 
     /**
@@ -77,23 +85,23 @@ public class ImportazioneOptService {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
-<span class="fc" id="L80">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L81">        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()</span>
-<span class="fc" id="L82">                .map(riga -&gt; elabora(riga, elaborazione::prevedi))</span>
-<span class="fc" id="L83">                .toList());</span>
+<span class="fc" id="L88">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L89">        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()</span>
+<span class="fc" id="L90">                .map(riga -&gt; elabora(riga, elaborazione::prevedi))</span>
+<span class="fc" id="L91">                .toList());</span>
     }
 
     private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
-<span class="fc" id="L87">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
+<span class="fc" id="L95">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
         try {
-<span class="fc" id="L89">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
-<span class="fc" id="L91">                return passo.esegui(riga.numero(), dati);</span>
+<span class="fc" id="L97">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
+<span class="fc" id="L99">                return passo.esegui(riga.numero(), dati);</span>
             }
-<span class="fc" id="L93">        } catch (DatiOptNonValidiException ex) {</span>
-<span class="fc" id="L94">            motivi.add(ex.getMessage());</span>
-<span class="fc" id="L95">        }</span>
-<span class="fc" id="L96">        return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);</span>
+<span class="fc" id="L101">        } catch (DatiOptNonValidiException ex) {</span>
+<span class="fc" id="L102">            motivi.add(ex.getMessage());</span>
+<span class="fc" id="L103">        }</span>
+<span class="fc" id="L104">        return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);</span>
     }
 
     /** Cosa fare di una riga valida: importarla o solo prevederne l'esito. */

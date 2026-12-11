@@ -5,10 +5,12 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
@@ -35,34 +37,36 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
     private final ReinvioInvitoBanco reinvio;
     private final FinestraRipristino finestra;
     private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     @SuppressWarnings(&quot;java:S107&quot;) // dipendenze tutte necessarie: account, profili, invito, conservazione e tempo
     ServizioRiattivazioneUtenze(AccountBloccati bloccati, ProfiloOptRepository profiliOpt, FotoOptRepository fotoOpt,
             OperatoreComuneRepository comuniOperatori, ReinvioInvitoBanco reinvio, FinestraRipristino finestra,
-<span class="fc" id="L43">            PlatformTransactionManager transazioni, Clock clock) {</span>
-<span class="fc" id="L44">        this.bloccati = bloccati;</span>
-<span class="fc" id="L45">        this.profiliOpt = profiliOpt;</span>
-<span class="fc" id="L46">        this.fotoOpt = fotoOpt;</span>
-<span class="fc" id="L47">        this.comuniOperatori = comuniOperatori;</span>
-<span class="fc" id="L48">        this.reinvio = reinvio;</span>
-<span class="fc" id="L49">        this.finestra = finestra;</span>
-<span class="fc" id="L50">        this.transazione = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L51">        this.clock = clock;</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L46">            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {</span>
+<span class="fc" id="L47">        this.bloccati = bloccati;</span>
+<span class="fc" id="L48">        this.profiliOpt = profiliOpt;</span>
+<span class="fc" id="L49">        this.fotoOpt = fotoOpt;</span>
+<span class="fc" id="L50">        this.comuniOperatori = comuniOperatori;</span>
+<span class="fc" id="L51">        this.reinvio = reinvio;</span>
+<span class="fc" id="L52">        this.finestra = finestra;</span>
+<span class="fc" id="L53">        this.transazione = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L54">        this.eventi = eventi;</span>
+<span class="fc" id="L55">        this.clock = clock;</span>
+<span class="fc" id="L56">    }</span>
 
     @Override
     public Riattivazione riattiva(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruolo) {
-<span class="fc" id="L56">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="pc bpc" id="L57" title="1 of 4 branches missed.">        if (ruolo != RuoloUtente.OPT &amp;&amp; ruolo != RuoloUtente.OPERATORE) {</span>
-<span class="nc" id="L58">            throw new IllegalArgumentException(&quot;Si riattivano solo OPT e operatori&quot;);</span>
+<span class="fc" id="L60">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        if (ruolo != RuoloUtente.OPT &amp;&amp; ruolo != RuoloUtente.OPERATORE) {</span>
+<span class="nc" id="L62">            throw new IllegalArgumentException(&quot;Si riattivano solo OPT e operatori&quot;);</span>
         }
-<span class="fc" id="L60">        Riattivazione riattivata = transazione.execute(esecuzione -&gt; ripristina(accountId, ruolo));</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (riattivata.stato() != StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE) {</span>
-<span class="fc" id="L62">            return riattivata;</span>
+<span class="fc" id="L64">        Riattivazione riattivata = transazione.execute(esecuzione -&gt; ripristina(accountId, ruolo));</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (riattivata.stato() != StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE) {</span>
+<span class="fc" id="L66">            return riattivata;</span>
         }
-<span class="fc" id="L64">        return new Riattivazione(accountId, ruolo, riattivata.stato(), riattivata.profilo(),</span>
-<span class="fc" id="L65">                reinvio.reinviaSeInAttesa(attore, accountId, ruolo));</span>
+<span class="fc" id="L68">        return new Riattivazione(accountId, ruolo, riattivata.stato(), riattivata.profilo(),</span>
+<span class="fc" id="L69">                reinvio.reinviaSeInAttesa(attore, accountId, ruolo));</span>
     }
 
     /**
@@ -71,27 +75,29 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
      * nel profilo si cancellano: sede, foto e referente di un'OPT, i comuni di lavoro di un operatore.
      */
     private Riattivazione ripristina(UUID accountId, RuoloUtente ruolo) {
-<span class="fc" id="L74">        AccountJpa account = bloccati.perOperazione(accountId, ruolo,</span>
-<span class="fc" id="L75">                &quot;La riattivazione è consentita solo per account con ruolo &quot; + ruolo.name() + &quot;.&quot;,</span>
+<span class="fc" id="L78">        AccountJpa account = bloccati.perOperazione(accountId, ruolo,</span>
+<span class="fc" id="L79">                &quot;La riattivazione è consentita solo per account con ruolo &quot; + ruolo.name() + &quot;.&quot;,</span>
                 AccountJpa::isRevocato, &quot;L'account non è revocato: forse è già stato riattivato. Aggiorna l'elenco.&quot;);
-<span class="fc" id="L77">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L78">        Profilo profilo = Profilo.CONSERVATO;</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (!finestra.datiConservati(account.getRevocatoIl(), ora)) {</span>
-<span class="fc" id="L80">            account.segnaDatiScadutiFinoA(ora);</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (ruolo == RuoloUtente.OPT) {</span>
-<span class="fc" id="L82">                svuotaProfiloOpt(accountId);</span>
+<span class="fc" id="L81">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L82">        Profilo profilo = Profilo.CONSERVATO;</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (!finestra.datiConservati(account.getRevocatoIl(), ora)) {</span>
+<span class="fc" id="L84">            account.segnaDatiScadutiFinoA(ora);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (ruolo == RuoloUtente.OPT) {</span>
+<span class="fc" id="L86">                svuotaProfiloOpt(accountId);</span>
             } else {
-<span class="fc" id="L84">                comuniOperatori.deleteAll(comuniOperatori.diOperatori(Set.of(accountId)));</span>
+<span class="fc" id="L88">                comuniOperatori.deleteAll(comuniOperatori.diOperatori(Set.of(accountId)));</span>
             }
-<span class="fc" id="L86">            profilo = Profilo.SVUOTATO;</span>
+<span class="fc" id="L90">            profilo = Profilo.SVUOTATO;</span>
         }
-<span class="fc" id="L88">        return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);</span>
+<span class="fc" id="L92">        Riattivazione riattivata = new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);</span>
+<span class="fc" id="L93">        eventi.publishEvent(new AccountAggiornato(accountId));</span>
+<span class="fc" id="L94">        return riattivata;</span>
     }
 
     /** La foto ha una riga a parte: si elimina insieme al riferimento nel profilo. */
     private void svuotaProfiloOpt(UUID accountId) {
-<span class="fc" id="L93">        profiliOpt.findById(accountId).ifPresent(ProfiloOptJpa::svuotaDatiCurati);</span>
-<span class="fc" id="L94">        fotoOpt.deleteById(accountId);</span>
-<span class="fc" id="L95">    }</span>
+<span class="fc" id="L99">        profiliOpt.findById(accountId).ifPresent(ProfiloOptJpa::svuotaDatiCurati);</span>
+<span class="fc" id="L100">        fotoOpt.deleteById(accountId);</span>
+<span class="fc" id="L101">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

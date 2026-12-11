@@ -45,5 +45,10 @@ class SegnaliRichieste {
 <span class="fc" id="L45">        segnalazioni.segnala(Argomento.CONTATTI, contatto.id(), Destinatari.account(contatto.erogatoreId()));</span>
 <span class="fc" id="L46">        segnalazioni.segnala(Argomento.RICHIESTE, contatto.richiestaId(), BANCO);</span>
 <span class="fc" id="L47">    }</span>
+
+    /** Privacy dei dati cambiata: la rilegge il Banco nelle impostazioni. */
+    void impostazioni() {
+<span class="fc" id="L51">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);</span>
+<span class="fc" id="L52">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
