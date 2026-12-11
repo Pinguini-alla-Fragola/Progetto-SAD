@@ -41,7 +41,7 @@ status.strawberrypenguin.it {
 		reverse_proxy 127.0.0.1:8090
 	}
 
-	@risorse path /stato.css /stato.js /stato.json /picus.svg
+	@risorse path /stato.css /stato.js /andamento.js /vista.js /stato.json /picus.svg
 	handle @risorse {
 		rewrite * /stato{path}
 		reverse_proxy 127.0.0.1:8090
