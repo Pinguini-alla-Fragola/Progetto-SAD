@@ -40,6 +40,17 @@ function avvia() {
     app.setAboutPanelOptions({ applicationName: 'PICUS', applicationVersion: app.getVersion() });
     app.on('second-instance', mostra);
     app.on('web-contents-created', (_evento, nuovi) => proteggi(nuovi, configurazione));
+    // «Resta connesso su questo dispositivo»: Chromium scrive i cookie sul disco ogni tanto, non a ogni modifica.
+    // Prima di uscire si salvano, così il cookie del dispositivo appena ricevuto o ruotato c'è alla riapertura.
+    let cookieSalvati = false;
+    app.on('before-quit', (evento) => {
+        if (cookieSalvati) {
+            return;
+        }
+        evento.preventDefault();
+        cookieSalvati = true;
+        session.defaultSession.cookies.flushStore().catch(() => undefined).finally(() => app.quit());
+    });
     app.on('window-all-closed', () => {
         if (process.platform !== 'darwin') {
             app.quit();
