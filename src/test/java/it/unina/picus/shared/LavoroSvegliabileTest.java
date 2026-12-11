@@ -185,12 +185,44 @@ class LavoroSvegliabileTest {
         lavoro = null;
     }
 
-    /** Esecutore che tiene i giri da parte e li esegue nel thread del test quando il test lo chiede. */
+    @Test
+    @DisplayName("Un giro mai partito e scartato alla chiusura non resta contato fra i giri in corso")
+    void giroScartatoAllaChiusura() {
+        GiriAMano esecuzioni = GiriAMano.cheScartaAllaChiusura();
+        AtomicInteger giri = new AtomicInteger();
+        lavoro = new LavoroSvegliabile("prova", () -> giri.incrementAndGet() < 0, esecuzioni);
+
+        lavoro.sveglia();
+        assertThat(LavoroSvegliabile.nessunGiroInCorso()).as("giro accettato e in attesa").isFalse();
+        lavoro.chiudi();
+
+        assertThat(giri).as("il giro non è mai partito").hasValue(0);
+        DatiSintetici.attendiQuiete();
+        lavoro = null;
+    }
+
+    /**
+     * Esecutore che tiene i giri da parte e li esegue nel thread del test quando il test lo chiede. Alla chiusura li
+     * esegue, oppure, come un esecutore con una coda, li scarta e li restituisce da {@code shutdownNow()}.
+     */
     private static final class GiriAMano extends AbstractExecutorService {
 
         private final Queue<Runnable> inAttesa = new ArrayDeque<>();
+        private final boolean eseguiAllaChiusura;
         private int eseguiti;
         private boolean chiuso;
+
+        GiriAMano() {
+            this(true);
+        }
+
+        private GiriAMano(boolean eseguiAllaChiusura) {
+            this.eseguiAllaChiusura = eseguiAllaChiusura;
+        }
+
+        static GiriAMano cheScartaAllaChiusura() {
+            return new GiriAMano(false);
+        }
 
         @Override
         public void execute(Runnable compito) {
@@ -216,20 +248,21 @@ class LavoroSvegliabileTest {
             return eseguiti;
         }
 
-        /**
-         * Chiude ed esegue i giri rimasti: un giro scartato resterebbe contato in {@code LavoroSvegliabile} per
-         * tutta la JVM. A esecutore chiuso ogni giro fa un solo passaggio e si ferma.
-         */
+        /** Chiude ed esegue i giri rimasti, se richiesto: a esecutore chiuso ogni giro fa un solo passaggio. */
         @Override
         public void shutdown() {
             chiuso = true;
-            eseguiTutti();
+            if (eseguiAllaChiusura) {
+                eseguiTutti();
+            }
         }
 
         @Override
         public List<Runnable> shutdownNow() {
             shutdown();
-            return List.of();
+            List<Runnable> scartati = List.copyOf(inAttesa);
+            inAttesa.clear();
+            return scartati;
         }
 
         @Override

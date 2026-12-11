@@ -95,12 +95,17 @@ public final class LavoroSvegliabile {
         esecuzioni.shutdown();
         try {
             if (!esecuzioni.awaitTermination(ATTESA_ALLA_CHIUSURA.toMillis(), TimeUnit.MILLISECONDS)) {
-                esecuzioni.shutdownNow();
+                interrompi();
             }
         } catch (InterruptedException interrotto) {
-            esecuzioni.shutdownNow();
+            interrompi();
             Thread.currentThread().interrupt();
         }
+    }
+
+    /** I giri accettati ma mai partiti non finiranno più: escono subito dal conteggio. */
+    private void interrompi() {
+        GIRI_IN_CORSO.addAndGet(-esecuzioni.shutdownNow().size());
     }
 
     private void esegui() {
