@@ -12,7 +12,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Avviso mostrato dal sistema del telefono per una notifica. Passa dai server di Firebase, quindi porta solo il tipo
- * della notifica e la pagina di PICUS da aprire: misura, comune, assistiti e testi restano in PICUS, dietro l'accesso.
+ * della notifica, un testo fisso e la pagina di PICUS da aprire: misura, comune, assistiti e testi delle comunicazioni
+ * restano in PICUS, dietro l'accesso.
  * Titoli e pagine sono quelli della campanella ({@code centro-notifiche.js}).
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
@@ -38,7 +39,13 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             Map.entry(TipoAvviso.ACCORDO_CONFERMATO, "Accordo confermato"),
             Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, "Nuova comunicazione del Banco"),
             Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, "Nuovo promemoria del Banco"),
-            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete")));
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete"),
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, "Nuove schede operatore da ricevere")));
+
+    /** Testi propri di alcuni tipi, approvati dal committente; gli altri usano {@link #TESTO_GENERICO}. */
+    private static final Map<TipoAvviso, String> TESTI = new EnumMap<>(Map.of(
+            TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO,
+            "Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato."));
 
     /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
     private static final Map<TipoAvviso, String> RITORNI = new EnumMap<>(Map.of(
@@ -67,7 +74,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
         if (titolo == null) {
             throw new IllegalArgumentException("Il tipo " + notifica.tipo() + " non è una notifica");
         }
-        return new AvvisoDispositivo(notifica.id(), titolo, TESTO_GENERICO, indirizzo(notifica, area(ruolo)),
+        return new AvvisoDispositivo(notifica.id(), titolo, TESTI.getOrDefault(notifica.tipo(), TESTO_GENERICO),
+                indirizzo(notifica, area(ruolo)),
                 notifica.registrataIl().plus(validita));
     }
 
