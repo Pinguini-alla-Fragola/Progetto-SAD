@@ -177,6 +177,31 @@ class RestaConnessoPostgresTest {
                 .as("la nuova sessione ordinaria resta aperta").isEqualTo(200);
     }
 
+    @ParameterizedTest(name = "nuovo accesso con passkey da una sessione aperta dal dispositivo, {0}")
+    @ValueSource(strings = {"con il cookie del dispositivo", "senza il cookie del dispositivo"})
+    void nuovoAccessoConPasskeyDaSessioneDelDispositivo(String caso) throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale passkey = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), passkey, "Telefono");
+        MvcResult riaperta = riapri(cookieDispositivo(dalModulo(account, true)));
+        MockHttpSession sessione = sessione(riaperta);
+        Cookie cookie = caso.startsWith("con") ? cookieDispositivo(riaperta) : null;
+
+        client.opzioniAccessoValide(sessione);
+        MvcResult respinto = conPasskey(sessione, cookie, "{\"credenziale\": {}}");
+        assertThat(respinto.getResponse().getStatus()).isEqualTo(401);
+        assertThat(dispositivi(account)).as("una passkey respinta non tocca il dispositivo").isEqualTo(1);
+
+        MvcResult esito = conPasskey(sessione, cookie, passkey.firma(client.opzioniAccessoValide(sessione)));
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        MockHttpSession nuova = sessione(esito);
+        assertThat(autenticata(nuova)).isTrue();
+        assertThat(dispositivi(account)).as("il dispositivo di prima è dimenticato, come con la password").isZero();
+        assertThat(mvc.perform(get("/opt/dashboard").session(nuova)).andReturn().getResponse().getStatus())
+                .as("la nuova sessione resta aperta").isEqualTo(200);
+    }
+
     // ripristino
 
     @ParameterizedTest(name = "{0}: riaprendo PICUS si torna nella propria area e il segreto cambia")
@@ -471,6 +496,15 @@ class RestaConnessoPostgresTest {
         return mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"" + account.email() + "\", \"password\": \"" + PASSWORD + "\"" + extra + "}"))
                 .andReturn();
+    }
+
+    private MvcResult conPasskey(MockHttpSession sessione, Cookie cookie, String corpo) throws Exception {
+        var richiesta = post("/api/auth/passkey/accesso").session(sessione).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(corpo);
+        if (cookie != null) {
+            richiesta.cookie(cookie);
+        }
+        return mvc.perform(richiesta).andReturn();
     }
 
     /** Riapertura di PICUS: nessuna sessione, solo il cookie del dispositivo. */
