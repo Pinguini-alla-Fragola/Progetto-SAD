@@ -827,9 +827,11 @@ textarea.testo-messaggio { max-height: 24rem; }
     .modulo-riquadro { padding: 1rem; }
     .modulo-campi, .gruppo-campi, #dichiara-offerta .scelte:has(.scelta:nth-child(6)) { grid-template-columns: minmax(0, 1fr); }
     .list-filters { width: 100%; }
-    .list-filters .campo { flex: 1 1 calc(50% - .25rem); max-width: none; }
+    /* Ogni filtro parte dalla larghezza del suo contenuto e va a capo quando non ci sta: a metà riga fissa
+       «Ordina per Più recenti» restava tagliato. */
+    .list-filters .campo { flex: 1 1 auto; max-width: none; }
     .list-filters .form-control { flex: 1; min-width: 0; }
-    /* Una data per riga: a metà larghezza «gg/mm/aaaa» non ci sta accanto al pulsante del calendario. */
+    /* Una data per riga: accanto a un altro filtro «gg/mm/aaaa» non ci sta col pulsante del calendario. */
     .list-filters .campo:has(.data-campo) { flex-basis: 100%; }
     .list-filters .campo .data-campo { flex: 1; width: auto; }
     .pan-filtri { grid-template-columns: minmax(0, 1fr); }
