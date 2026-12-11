@@ -53,13 +53,18 @@ export function testoEtichetta(controllo) {
 /**
  * Nasconde il controllo originale senza toglierlo dal modulo: resta con nome, valore e validazione, fuori dall'ordine
  * del Tab e dai lettori di schermo; se riceve il fuoco (un clic sulla sua etichetta, un errore del server) lo passa al
- * controllo nuovo.
+ * controllo nuovo. Il clic che l'etichetta gli gira non apre il suo menu nativo, minuscolo perché il controllo è largo
+ * un pixel: passa a {@code attiva}, che apre quello nuovo.
  */
-export function nascondiOriginale(originale, sostituto) {
+export function nascondiOriginale(originale, sostituto, attiva = () => {}) {
     originale.classList.add('sel-originale');
     originale.tabIndex = -1;
     originale.setAttribute('aria-hidden', 'true');
     originale.addEventListener('focus', () => sostituto().focus());
+    originale.addEventListener('click', evento => {
+        evento.preventDefault();
+        attiva();
+    });
 }
 
 /**
