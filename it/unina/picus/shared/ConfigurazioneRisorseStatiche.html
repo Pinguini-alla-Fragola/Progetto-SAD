@@ -57,12 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#DURATA_DATI_CARTOGRAFICI" tabindex="0">DURATA_DATI_CARTOGRAFICI</a></li>
+<li><a href="#DURATA_RISORSE_VERSIONATE" tabindex="0">DURATA_RISORSE_VERSIONATE</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -73,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#addResourceHandlers(org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry)" tabindex="0">addResourceHandlers(ResourceHandlerRegistry)</a></li>
+<li><a href="#filtroRisorseVersionate()" tabindex="0">filtroRisorseVersionate()</a></li>
 </ol>
 </li>
 </ol>
@@ -96,14 +99,45 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConfigurazioneRisorseStatiche</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements org.springframework.web.servlet.config.annotation.WebMvcConfigurer</span></div>
-<div class="block">Confini dei comuni, municipi e strade cambiano solo con una nuova versione dell'applicazione: il browser li tiene
+<div class="block">Cache delle risorse statiche.
+
+<p>Moduli JS e fogli di stile hanno la versione nel percorso (<code>/js/{versione}/area.js</code>): i link scritti con
+<code>@{/js/...}</code> nei template la ricevono da <code>ResourceUrlEncodingFilter</code>, e gli import relativi tra moduli
+restano sotto lo stesso prefisso. Un percorso versionato non cambia mai contenuto, quindi il browser lo tiene un
+anno senza chiedere nulla; con una nuova versione cambiano i link e si scaricano solo i file nuovi. Gli stessi file
+senza versione si riconvalidano a ogni uso (304 grazie a Last-Modified), come le altre risorse.</p>
+
+<p>Un modulo JS con la versione di un rilascio precedente non c'è più (404): i moduli di una pagina devono venire
+dallo stesso rilascio, perché un modulo vecchio può importare nomi che quello nuovo non esporta. La pagina aperta
+prima del rilascio si ricarica da sola (<code>ricarica-versione.js</code>) e torna con i moduli nuovi. Un foglio di stile
+di una versione precedente riceve invece quello attuale, senza la cache lunga: una pagina un po' diversa è meglio di
+una pagina senza stile.</p>
+
+<p>Confini dei comuni, municipi e strade cambiano solo con una nuova versione dell'applicazione: il browser li tiene
 per una settimana invece di riconvalidarli a ogni apertura della mappa (fino a 1 MB per comune). Sono dati riservati
 agli utenti autenticati, quindi solo nella cache del browser. Le altre risorse statiche, compreso il modello CSV
-delle OPT, seguono la politica di <code>spring.web.resources.cache</code>.</div>
+delle OPT, seguono la politica di <code>spring.web.resources.cache</code>.</p></div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final class&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ConfigurazioneRisorseStatiche.VersioniPrecedenti.html" class="type-name-link" title="class in it.unina.picus.shared">ConfigurazioneRisorseStatiche.VersioniPrecedenti</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Un foglio di stile con la versione di un rilascio precedente riceve quello attuale, senza la cache lunga.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- =========== FIELD SUMMARY =========== -->
 <li>
 <section class="field-summary" id="field-summary">
@@ -116,6 +150,9 @@ delle OPT, seguono la politica di <code>spring.web.resources.cache</code>.</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
 <div class="col-second even-row-color"><code><a href="#DURATA_DATI_CARTOGRAFICI" class="member-name-link">DURATA_DATI_CARTOGRAFICI</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#DURATA_RISORSE_VERSIONATE" class="member-name-link">DURATA_RISORSE_VERSIONATE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -146,6 +183,11 @@ delle OPT, seguono la politica di <code>spring.web.resources.cache</code>.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#addResourceHandlers(org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry)" class="member-name-link">addResourceHandlers</a><wbr>(org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry&nbsp;registry)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;org.springframework.web.servlet.resource.ResourceUrlEncodingFilter&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#filtroRisorseVersionate()" class="member-name-link">filtroRisorseVersionate</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Riscrive i link alle risorse versionate nelle pagine, anche in quelle di errore.</div>
+</div>
 </div>
 </div>
 </div>
@@ -171,6 +213,14 @@ delle OPT, seguono la politica di <code>spring.web.resources.cache</code>.</div>
 <h3>DURATA_DATI_CARTOGRAFICI</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">DURATA_DATI_CARTOGRAFICI</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="DURATA_RISORSE_VERSIONATE">
+<h3>DURATA_RISORSE_VERSIONATE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">DURATA_RISORSE_VERSIONATE</span></div>
 </div>
 </section>
 </li>
@@ -207,6 +257,16 @@ delle OPT, seguono la politica di <code>spring.web.resources.cache</code>.</div>
 <dt>Specified by:</dt>
 <dd><code>addResourceHandlers</code>&nbsp;in interface&nbsp;<code>org.springframework.web.servlet.config.annotation.WebMvcConfigurer</code></dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="filtroRisorseVersionate()">
+<h3>filtroRisorseVersionate</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;org.springframework.web.servlet.resource.ResourceUrlEncodingFilter&gt;</span>&nbsp;<span class="element-name">filtroRisorseVersionate</span>()</div>
+<div class="block">Riscrive i link alle risorse versionate nelle pagine, anche in quelle di errore.</div>
 </div>
 </section>
 </li>
