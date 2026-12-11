@@ -192,6 +192,25 @@ jobs:
           npm run prepara
           npx cap sync android
 
+      # Con google-services.json del progetto Firebase l'app riceve le notifiche push anche chiusa. Il file non è
+      # nel repository: arriva dal secret PICUS_GOOGLE_SERVICES_JSON. Il rilascio senza il file si ferma; l'APK di
+      # prova si costruisce lo stesso, senza notifiche push.
+      - name: Aggiungi la configurazione di Firebase
+        env:
+          GOOGLE_SERVICES: ${{ secrets.PICUS_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES" ]]; then
+            if [[ "$RILASCIO" == 'true' ]]; then
+              echo "::error::Manca il secret PICUS_GOOGLE_SERVICES_JSON: vedi docs/app-desktop-e-mobile.md."
+              exit 1
+            fi
+            echo "::warning::Senza PICUS_GOOGLE_SERVICES_JSON l'APK di prova non riceve notifiche push."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+          jq -e '.client[].client_info.android_client_info | select(.package_name == "it.unina.picus.app")' \
+            android/app/google-services.json > /dev/null
+
       - name: Costruisci l'APK di prova
         if: env.RILASCIO != 'true'
         working-directory: app/mobile/android
