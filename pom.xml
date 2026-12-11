@@ -21,6 +21,8 @@
         <java.version>25</java.version>
         <!-- true nei job del CI che eseguono solo una parte dei test: niente report né soglia di copertura. -->
         <picus.copertura.parziale>false</picus.copertura.parziale>
+        <!-- Vuota di default; nel profilo coverage la riempie JaCoCo con il suo agente. -->
+        <argLine></argLine>
         <!-- Spring Boot 4.1.3 gestisce ancora Tomcat 11.0.27, con advisory corretti in 11.0.29 e 11.0.30.
              Togliere questa riga quando il parent porterà una versione di Tomcat uguale o successiva. -->
         <tomcat.version>11.0.30</tomcat.version>
@@ -188,8 +190,12 @@
                     <reuseForks>true</reuseForks>
                     <!-- La console mostra solo riepiloghi e fallimenti; l'uscita completa resta in target/surefire-reports. -->
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
+                    <!-- Ordinamenti e formati non dipendono dalla lingua della macchina che esegue i test: la stessa
+                         lingua della locale C dei runner Linux, anche su Windows, dove la JVM ignora LC_ALL e legge
+                         le impostazioni dell'utente. @{argLine} tiene l'agente JaCoCo del profilo coverage. -->
+                    <argLine>@{argLine} -Duser.language=en -Duser.country= -Duser.variant=</argLine>
                     <environmentVariables>
-                        <!-- Ordinamenti e formati non dipendono dalla lingua della macchina che esegue i test. -->
+                        <!-- Su Linux e macOS nomi dei file in UTF-8 anche dove la locale della macchina non lo è. -->
                         <LC_ALL>C.UTF-8</LC_ALL>
                     </environmentVariables>
                 </configuration>
