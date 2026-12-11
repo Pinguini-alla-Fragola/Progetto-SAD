@@ -27,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
@@ -43,8 +44,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /*
 Giro di invio delle notifiche ai dispositivi, senza database e senza Firebase. Tecniche: classi di equivalenza sulle
-notifiche prese (notificabile e no, letta e no, recente e no), sui comuni (nel catalogo, sconosciuto, assente) e sugli
-esiti di Firebase; valori limite sulla validità e sul lotto del giro.
+notifiche prese (notificabile e no, letta e no, recente e no), sui comuni (nel catalogo, sconosciuto, assente,
+catalogo non disponibile) e sugli esiti di Firebase; valori limite sulla validità e sul lotto del giro.
 */
 @Tag("unit")
 @DisplayName("Invio delle notifiche ai dispositivi")
@@ -89,8 +90,8 @@ class InvioNotificheDispositiviTest {
     @Test
     @DisplayName("Il comune della pratica si legge dal catalogo una volta per giro e finisce nel testo")
     void nomeDelComune() {
-        var dettagli = new Dettagli("Accoglienza e ascolto", "G964", null, 0);
-        var ignoto = new Dettagli("Tutela legale", "Z999", null, 0);
+        var dettagli = new Dettagli("G964", null, 0);
+        var ignoto = new Dettagli("Z999", null, 0);
         when(catalogo.cercaComuni(any())).thenReturn(Map.of("G964", new Comune("G964", "Pozzuoli")));
         when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
                 notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli), notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli),
@@ -101,10 +102,26 @@ class InvioNotificheDispositiviTest {
         ArgumentCaptor<AvvisoDispositivo> avvisi = ArgumentCaptor.forClass(AvvisoDispositivo.class);
         verify(postino, times(6)).invia(anyString(), avvisi.capture());
         assertThat(avvisi.getAllValues()).extracting(AvvisoDispositivo::testo).containsOnly(
-                "Accoglienza e ascolto · Pozzuoli\nPuoi assegnargli la richiesta.",
-                "Tutela legale\nInterpella un altro erogatore.");
+                "Richiesta da Pozzuoli\nPuoi assegnargli la richiesta.", AvvisoDispositivo.TESTO_GENERICO);
         verify(catalogo).cercaComuni(argThat(codici -> codici.size() == 2
                 && codici.containsAll(List.of("G964", "Z999"))));
+    }
+
+    @Test
+    @DisplayName("Se il catalogo non risponde, pratica e comunicazione del lotto partono lo stesso, senza il comune")
+    void catalogoNonDisponibile() {
+        when(catalogo.cercaComuni(any())).thenThrow(new DataAccessResourceFailureException("catalogo spento"));
+        when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
+                notifica(TipoAvviso.RICHIESTA_DISPONIBILITA, new Dettagli("G964", null, 0)),
+                new NotificaDaInviare(UUID.randomUUID(), destinatario, TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA, false,
+                        null, null, UUID.randomUUID(), null, null, new Dettagli(null, null, 2))));
+
+        invio.inviaNuove();
+
+        ArgumentCaptor<AvvisoDispositivo> avvisi = ArgumentCaptor.forClass(AvvisoDispositivo.class);
+        verify(postino, times(4)).invia(anyString(), avvisi.capture());
+        assertThat(avvisi.getAllValues()).extracting(AvvisoDispositivo::testo).containsOnly(
+                AvvisoDispositivo.TESTO_GENERICO, "Con 2 allegati.\nTocca per leggerla in PICUS.");
     }
 
     @Test

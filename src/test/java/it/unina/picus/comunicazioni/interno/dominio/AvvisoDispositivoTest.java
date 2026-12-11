@@ -32,19 +32,18 @@ class AvvisoDispositivoTest {
     private static final UUID RICHIESTA = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID CONTATTO = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID COMUNICAZIONE = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
-    private static final Dettagli PRATICA = new Dettagli("Accoglienza e ascolto", "F799", null, 0);
+    private static final Dettagli PRATICA = new Dettagli("F799", null, 0);
     /** Giovedì 17 dicembre 2026 alle 10:30 di Roma. */
-    private static final Dettagli CON_APPUNTAMENTO = new Dettagli("Accoglienza e ascolto", "F799",
-            Instant.parse("2026-12-17T09:30:00Z"), 0);
+    private static final Dettagli CON_APPUNTAMENTO = new Dettagli("F799", Instant.parse("2026-12-17T09:30:00Z"), 0);
 
-    @ParameterizedTest(name = "{0} ha un titolo e un testo")
+    @ParameterizedTest(name = "{0} ha un titolo e, senza dettagli, il testo generico")
     @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE, names = "RISPOSTA_TARDIVA")
     void ogniNotificaHaTitolo(TipoAvviso tipo) {
         AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica(tipo, RICHIESTA, null, null, null, null),
                 RuoloUtente.OPT, VALIDITA, null);
 
         assertThat(avviso.titolo()).isNotBlank().doesNotContain("Notifica");
-        assertThat(avviso.testo()).isNotBlank();
+        assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
         assertThat(avviso.indirizzo()).startsWith("/").doesNotContain("//");
     }
 
@@ -117,25 +116,25 @@ class AvvisoDispositivoTest {
     }
 
     @Test
-    @DisplayName("La richiesta di disponibilità mostra misura e comune, poi cosa chiede il Banco")
+    @DisplayName("La richiesta di disponibilità mostra il comune, poi cosa chiede il Banco")
     void disponibilita() {
         var avviso = AvvisoDispositivo.di(conDettagli(TipoAvviso.RICHIESTA_DISPONIBILITA, PRATICA),
                 RuoloUtente.OPT, VALIDITA, "Pozzuoli");
 
-        assertThat(avviso.testo()).isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco ti chiede se puoi occupartene.");
+        assertThat(avviso.testo()).isEqualTo("Richiesta da Pozzuoli\nIl Banco ti chiede se puoi occupartene.");
     }
 
     @Test
     @DisplayName("Il ritiro e le risposte al Banco mostrano la pratica e il passo successivo")
     void ritiroERisposte() {
         assertThat(testo(TipoAvviso.CONTATTO_RITIRATO, PRATICA, RuoloUtente.OPERATORE))
-                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco non aspetta più la tua risposta.");
+                .isEqualTo("Richiesta da Pozzuoli\nIl Banco non aspetta più la tua risposta.");
         assertThat(testo(TipoAvviso.RISPOSTA_DISPONIBILE, PRATICA, RuoloUtente.BANCO))
-                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nPuoi assegnargli la richiesta.");
+                .isEqualTo("Richiesta da Pozzuoli\nPuoi assegnargli la richiesta.");
         assertThat(testo(TipoAvviso.RISPOSTA_NON_DISPONIBILE, PRATICA, RuoloUtente.BANCO))
-                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nInterpella un altro erogatore.");
+                .isEqualTo("Richiesta da Pozzuoli\nInterpella un altro erogatore.");
         assertThat(testo(TipoAvviso.RICHIESTA_RIFIUTATA, PRATICA, RuoloUtente.OPT))
-                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco non ha trovato una soluzione praticabile.");
+                .isEqualTo("Richiesta da Pozzuoli\nIl Banco non ha trovato una soluzione praticabile.");
     }
 
     @Test
@@ -143,7 +142,7 @@ class AvvisoDispositivoTest {
     void proposta() {
         assertThat(testo(TipoAvviso.PROPOSTA_APPUNTAMENTO, CON_APPUNTAMENTO, RuoloUtente.OPERATORE))
                 .isEqualTo("Giovedì 17 dicembre alle 10:30\n"
-                        + "Accoglienza e ascolto · Pozzuoli. Accettala o proponi un’altra data.");
+                        + "Richiesta da Pozzuoli. Accettala o proponi un’altra data.");
     }
 
     @Test
@@ -160,43 +159,57 @@ class AvvisoDispositivoTest {
     @DisplayName("L'accordo e l'annullamento mostrano l'appuntamento; senza appuntamento resta la pratica")
     void accordoEAnnullamento() {
         assertThat(testo(TipoAvviso.ACCORDO_CONFERMATO, CON_APPUNTAMENTO, RuoloUtente.OPT))
-                .isEqualTo("Appuntamento giovedì 17 dicembre alle 10:30\nAccoglienza e ascolto · Pozzuoli.");
+                .isEqualTo("Appuntamento giovedì 17 dicembre alle 10:30\nRichiesta da Pozzuoli.");
         assertThat(testo(TipoAvviso.RICHIESTA_ANNULLATA, CON_APPUNTAMENTO, RuoloUtente.OPERATORE))
-                .isEqualTo("Accoglienza e ascolto · Pozzuoli\n"
+                .isEqualTo("Richiesta da Pozzuoli\n"
                         + "Appuntamento annullato: giovedì 17 dicembre alle 10:30.");
         assertThat(testo(TipoAvviso.RICHIESTA_ANNULLATA, PRATICA, RuoloUtente.BANCO))
-                .isEqualTo("Accoglienza e ascolto · Pozzuoli");
+                .isEqualTo("Richiesta da Pozzuoli");
     }
 
     @Test
     @DisplayName("Un appuntamento di un altro anno mostra anche l'anno")
     void appuntamentoNellAnnoDopo() {
-        var gennaio = new Dettagli("Accoglienza e ascolto", "F799", Instant.parse("2027-01-07T08:00:00Z"), 0);
+        var gennaio = new Dettagli("F799", Instant.parse("2027-01-07T08:00:00Z"), 0);
 
         assertThat(testo(TipoAvviso.ACCORDO_CONFERMATO, gennaio, RuoloUtente.OPT))
                 .startsWith("Appuntamento giovedì 7 gennaio 2027 alle 09:00\n");
     }
 
     @Test
-    @DisplayName("Senza comune nel catalogo o senza misura resta quello che c'è, senza separatori vuoti")
+    @DisplayName("Senza il nome del comune resta la data; senza data e senza comune il testo è generico")
     void dettagliParziali() {
-        var soloComune = new Dettagli(null, "F799", null, 0);
-
+        assertThat(AvvisoDispositivo.di(conDettagli(TipoAvviso.PROPOSTA_APPUNTAMENTO, CON_APPUNTAMENTO),
+                RuoloUtente.OPERATORE, VALIDITA, null).testo())
+                .isEqualTo("Giovedì 17 dicembre alle 10:30\nAccettala o proponi un’altra data.");
+        assertThat(testo(TipoAvviso.PROPOSTA_APPUNTAMENTO, PRATICA, RuoloUtente.BANCO))
+                .isEqualTo("Richiesta da Pozzuoli. Accettala o proponi un’altra data.");
         assertThat(AvvisoDispositivo.di(conDettagli(TipoAvviso.RISPOSTA_DISPONIBILE, PRATICA), RuoloUtente.BANCO,
-                VALIDITA, null).testo()).isEqualTo("Accoglienza e ascolto\nPuoi assegnargli la richiesta.");
-        assertThat(testo(TipoAvviso.PROPOSTA_APPUNTAMENTO, soloComune, RuoloUtente.BANCO))
-                .isEqualTo("Pozzuoli. Accettala o proponi un’altra data.");
+                VALIDITA, null).testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
     }
 
     @Test
-    @DisplayName("Comunicazioni e promemoria mostrano gli allegati, se ci sono, e rimandano a PICUS per il resto")
+    @DisplayName("Una comunicazione e una richiesta senza dettagli hanno il testo generico, non l'azione da sola")
+    void senzaDettagliNiente() {
+        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, Dettagli.NESSUNO, RuoloUtente.OPT))
+                .isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+        assertThat(testo(TipoAvviso.PROMEMORIA_RICEVUTO, Dettagli.NESSUNO, RuoloUtente.OPERATORE))
+                .isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+        assertThat(AvvisoDispositivo.di(notifica(TipoAvviso.RICHIESTA_DISPONIBILITA, null, CONTATTO, null, null, null),
+                RuoloUtente.OPT, VALIDITA, null).testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+        assertThat(testo(TipoAvviso.PROPOSTA_ACCETTATA, Dettagli.NESSUNO, RuoloUtente.BANCO))
+                .isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+    }
+
+    @Test
+    @DisplayName("Comunicazioni e promemoria con allegati ne mostrano il numero e rimandano a PICUS")
     void allegati() {
         assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione(2), RuoloUtente.OPT))
                 .isEqualTo("Con 2 allegati.\nTocca per leggerla in PICUS.");
         assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione(1), RuoloUtente.OPERATORE))
                 .isEqualTo("Con 1 allegato.\nTocca per leggerla in PICUS.");
-        assertThat(testo(TipoAvviso.PROMEMORIA_RICEVUTO, comunicazione(0), RuoloUtente.OPERATORE))
-                .isEqualTo("Tocca per leggerlo in PICUS.");
+        assertThat(testo(TipoAvviso.PROMEMORIA_RICEVUTO, comunicazione(3), RuoloUtente.OPERATORE))
+                .isEqualTo("Con 3 allegati.\nTocca per leggerlo in PICUS.");
     }
 
     @Test
@@ -215,7 +228,7 @@ class AvvisoDispositivoTest {
     }
 
     private static Dettagli comunicazione(int allegati) {
-        return new Dettagli(null, null, null, allegati);
+        return new Dettagli(null, null, allegati);
     }
 
     private static NotificaDaInviare conDettagli(TipoAvviso tipo, Dettagli dettagli) {
