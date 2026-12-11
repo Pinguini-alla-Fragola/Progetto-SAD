@@ -22,9 +22,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * ({@code centro-notifiche.js}).
  *
  * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone: misura e
- * comune della pratica, data e ora dell'appuntamento, oggetto e allegati della comunicazione, trimestre delle schede.
- * La prima riga è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e testi
- * restano in PICUS, dietro l'accesso.</p>
+ * comune della pratica, data e ora dell'appuntamento, numero di allegati della comunicazione, trimestre delle schede.
+ * La prima riga è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e i testi
+ * liberi, compreso l'oggetto della comunicazione, restano in PICUS, dietro l'accesso.</p>
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
  * @param titolo tipo della notifica, come lo legge chi la riceve
@@ -120,8 +120,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             case PROPOSTA_ACCETTATA -> righe(maiuscola(quando), frase(pratica, ruolo == RuoloUtente.BANCO
                     ? "Ora puoi confermare l’appuntamento." : "Il Banco confermerà l’appuntamento."));
             case ACCORDO_CONFERMATO -> righe(quando == null ? null : "Appuntamento " + quando, frase(pratica, null));
-            case COMUNICAZIONE_RICEVUTA, PROMEMORIA_RICEVUTO -> righe(pulito(dettagli.oggetto()),
-                    allegati(dettagli.allegati()));
+            case COMUNICAZIONE_RICEVUTA -> righe(allegati(dettagli.allegati()), "Tocca per leggerla in PICUS.");
+            case PROMEMORIA_RICEVUTO -> righe(allegati(dettagli.allegati()), "Tocca per leggerlo in PICUS.");
             case SCHEDE_TRIMESTRE_COMPLETE -> notifica.anno() == null || notifica.trimestre() == null ? null
                     : "Tutti gli operatori hanno inviato la scheda del " + notifica.trimestre() + "° trimestre "
                             + notifica.anno() + ".";

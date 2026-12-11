@@ -175,8 +175,8 @@ Le notifiche della campanella arrivano anche fuori da PICUS:
   credenziali o scadenza lo tolgono. L’avviso ha per titolo il tipo della
   notifica, per esempio «Nuova proposta di appuntamento», e nel testo i
   dettagli che non riguardano persone: misura e comune della richiesta, data e
-  ora dell’appuntamento, oggetto e numero di allegati della comunicazione,
-  trimestre delle schede. Nomi, recapiti, descrizioni, motivi e testi delle
+  ora dell’appuntamento, numero di allegati della comunicazione, trimestre
+  delle schede. Nomi, recapiti, descrizioni, motivi, oggetto e testo delle
   comunicazioni restano in PICUS, perché l’avviso passa da Google. Il tocco apre
   la pagina della notifica e la segna come letta. Android mostra gli avvisi nel
   canale «Notifiche di PICUS», che l’utente può regolare dalle impostazioni
