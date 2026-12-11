@@ -103,11 +103,16 @@ function paginaScheda(t, tipo, risposte) {
             return risposte[metodo](url, corpo);
         }
     });
-    const modulo = initSchedaTrimestrale(documento);
+    const iscrizioni = [];
+    const modulo = initSchedaTrimestrale(documento, {
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
     const controllo = nome => form.elements.namedItem(nome);
     const nodo = nome => form.querySelector(`[data-${nome}]`);
     return {
-        form, modulo, chiamate, controllo, nodo,
+        form, modulo, chiamate, controllo, nodo, iscrizioni,
+        /** Novità del monitoraggio segnalata dal server. */
+        segnale: () => Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true }))),
         /** La sezione diventa visibile: il modulo si legge la prima volta. */
         mostra: async () => {
             pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
@@ -125,8 +130,9 @@ function paginaScheda(t, tipo, risposte) {
     };
 }
 
+/** Il server manda con il modulo il primo trimestre ammesso e l'ultimo concluso, che qui è il terzo del 2026. */
 const modulo = (tipo, campi = {}) => ({ tipo, trimestre: TERZO, anagrafica: null, inquadramento: null, inviata: null,
-    rettifica: CHIUSA, ...campi });
+    rettifica: CHIUSA, primo: { anno: 2000, numero: 1 }, ultimoConcluso: TERZO, ...campi });
 const scheda = (tipo, campi = {}) => ({ id: ID, tipo, trimestre: TERZO, inviataIl: '2026-10-05T08:30:00Z', versione: 1,
     rettificataIl: null, anagrafica: null, inquadramento: null, ore: null, attivita: ATTIVITA, ...campi });
 
@@ -352,7 +358,7 @@ test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
 });
 
-test('per il primo invio il menu propone tutti i trimestri conclusi, per anno, fino al 2000 (#484)', async t => {
+test('per il primo invio il menu propone tutti i trimestri conclusi dati dal server, per anno, fino al 2000 (#484)', async t => {
     const pagina = paginaScheda(t, 'OPT', {
         GET: url => Response.json(modulo('OPT', url.includes('anno=2024') ? { trimestre: { anno: 2024, numero: 3 } } : {}))
     });
@@ -371,4 +377,26 @@ test('per il primo invio il menu propone tutti i trimestri conclusi, per anno, f
     assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/modulo?anno=2024&trimestre=3`);
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 3º trimestre 2024');
     assert.equal(periodo.value, '2024-3');
+});
+
+test('un invio da un altro dispositivo si vede da solo, ma i numeri che si stanno scrivendo non si toccano', async t => {
+    let risposta = modulo('OPT');
+    const pagina = paginaScheda(t, 'OPT', { GET: () => Response.json(risposta) });
+    assert.deepEqual(pagina.iscrizioni.map(({ argomento }) => argomento), ['monitoraggio']);
+    await pagina.segnale();
+    assert.deepEqual(pagina.chiamate, [], 'prima della prima apertura una novità non legge nulla');
+
+    await pagina.mostra();
+    risposta = modulo('OPT', { inviata: scheda('OPT') });
+    await pagina.segnale();
+    await attendi();
+    assert.deepEqual(pagina.chiamate.map(({ url }) => url), [`${SCHEDE}/modulo`, `${SCHEDE}/modulo?anno=2026&trimestre=3`]);
+    assert.equal(pagina.nodo('scheda-inviata').hidden, false, 'i conteggi inviati altrove compaiono in sola lettura');
+    assert.equal(pagina.nodo('scheda-stato').textContent, '', 'nessun «Caricamento in corso» per una rilettura automatica');
+
+    const altra = paginaScheda(t, 'OPT', { GET: () => Response.json(modulo('OPT')) });
+    await altra.mostra();
+    await altra.scrivi(SCRITTI);
+    await altra.segnale();
+    assert.equal(altra.chiamate.length, 1, 'con numeri scritti e non inviati il modulo non si rilegge');
 });

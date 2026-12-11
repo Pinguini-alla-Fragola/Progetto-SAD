@@ -61,8 +61,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.shared.AvvisoSicurezza;
 import it.unina.picus.shared.PostaDiProva;
+import it.unina.picus.utenze.interno.applicazione.AvvisoSicurezza;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
@@ -838,7 +838,8 @@ class RecuperoPasswordPostgresTest {
 
     private static void assertCaricaLoScript(Document pagina) {
         List<Element> script = elementi(pagina, "script").stream()
-                .filter(e -> INGRESSO_RECUPERO.equals(e.getAttributeValue("src")))
+                // I moduli hanno la versione nel percorso: /js/{versione}/pagina-recupero.js.
+                .filter(e -> INGRESSO_RECUPERO.equals(String.valueOf(e.getAttributeValue("src")).replaceFirst("^/js/[0-9a-f]{10}/", "/js/")))
                 .toList();
         assertThat(script.size()).as("la pagina deve caricare " + INGRESSO_RECUPERO + " una volta").isEqualTo(1);
         assertThat(script.get(0).getAttributeValue("type"))

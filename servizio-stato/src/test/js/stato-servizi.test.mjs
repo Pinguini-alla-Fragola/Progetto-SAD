@@ -104,6 +104,42 @@ test('con la rilevazione scaduta nessun servizio risulta operativo e la pagina l
     assert.ok(p.servizi.children.every(s => s.querySelector('.etichetta').textContent === 'Stato non rilevato'));
 });
 
+test('il colore storico dipende dalla durata confermata nel giorno e unisce gli intervalli sovrapposti', t => {
+    conDocumento(t);
+    const p = pagina();
+    const dati = structuredClone(DATI);
+    dati.componenti[0].stato = 'NON_DISPONIBILE';
+    dati.componenti[0].giorni = {
+        '2026-12-01': 'NON_DISPONIBILE',
+        '2026-12-02': 'NON_DISPONIBILE',
+        '2026-12-03': 'NON_DISPONIBILE',
+        '2026-12-04': 'OPERATIVO',
+        '2026-12-05': 'OPERATIVO'
+    };
+    const incidente = (id, iniziatoIl, risoltoIl) => ({
+        id, titolo: 'Interruzione', impatto: 'RILEVANTE', componenti: ['picus'], iniziatoIl, risoltoIl
+    });
+    dati.incidenti = [
+        incidente('i-primo', '2026-12-01T10:00:00Z', '2026-12-01T10:10:00Z'),
+        incidente('i-sovrapposto', '2026-12-01T10:05:00Z', '2026-12-01T10:12:00Z'),
+        incidente('i-lungo', '2026-12-02T10:00:00Z', '2026-12-02T10:15:00Z')
+    ];
+    dati.manutenzioni = [{
+        id: 'm-breve', titolo: 'Rilascio', componenti: ['picus'], stato: 'CONCLUSA',
+        inizio: '2026-12-04T10:00:00Z', fine: '2026-12-04T10:00:08Z'
+    }];
+    disegna(p, dati, ADESSO);
+
+    const barra = giorno => p.servizi.querySelector(`[data-servizio="picus"][data-giorno="${giorno}"]`);
+    assert.equal(p.servizi.children[0].querySelector('.etichetta').textContent, 'Non disponibile');
+    assert.equal(barra('2026-12-05').dataset.tono, 'ok');
+    assert.equal(barra('2026-12-01').dataset.tono, 'attenzione');
+    assert.match(barra('2026-12-01').getAttribute('aria-label'), /12 min$/);
+    assert.equal(barra('2026-12-02').dataset.tono, 'guasto');
+    assert.equal(barra('2026-12-03').dataset.tono, 'attenzione');
+    assert.equal(barra('2026-12-04').dataset.tono, 'manutenzione');
+});
+
 test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
     conDocumento(t);
     const p = pagina();

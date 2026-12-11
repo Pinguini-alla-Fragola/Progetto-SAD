@@ -13,6 +13,9 @@ import java.util.function.Predicate;
 import org.springframework.test.context.TestContext;
 import org.springframework.test.context.support.AbstractTestExecutionListener;
 
+import it.unina.picus.utenze.interno.applicazione.AvvisoSicurezza;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
+
 /**
  * Posta di prova al posto di {@link InvioEmail}, comune a tutti i contesti di {@link PostgresqlDiProva}.
  *

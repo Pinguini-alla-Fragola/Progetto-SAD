@@ -2,6 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
       th:data-aspetto="${testataAccount?.aspetto}">
 <head>
+    <script th:src="@{/js/ricarica-versione.js}"></script>
     <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,11 +11,12 @@
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script th:src="@{/js/area.js}" type="module"></script>
     <th:block th:replace="~{fragments/precarica :: dashboard}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: dashboard-banco}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: testata}"></th:block>
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
-    <script th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="banco" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -167,7 +169,7 @@
                 <button type="button" role="tab" id="catalogo-tab-offerte" aria-controls="catalogo-view-offerte" aria-selected="false" tabindex="-1">Offerte OPT</button>
             </div>
                 <div role="tabpanel" id="catalogo-view-misure" aria-labelledby="catalogo-tab-misure" tabindex="0">
-                    <header class="vista-testata"><h2>Misure <span class="vista-conteggio" data-conteggio="catalogo-lista"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="catalogo-aggiorna" aria-label="Aggiorna elenco" title="Aggiorna elenco"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <header class="vista-testata"><h2>Misure <span class="vista-conteggio" data-conteggio="catalogo-lista"></span></h2></header>
                     <p class="picus-esito" id="catalogo-esito" role="status"></p>
                     <div class="picus-list" id="catalogo-lista" aria-live="polite"></div>
                 </div>
@@ -285,7 +287,7 @@
                         <div class="segmenti mon-trimestri" role="group" aria-label="Trimestre"><button type="button" aria-pressed="false" data-trimestre="1"><b>1º</b><small>gen–mar</small></button><button type="button" aria-pressed="false" data-trimestre="2"><b>2º</b><small>apr–giu</small></button><button type="button" aria-pressed="false" data-trimestre="3"><b>3º</b><small>lug–set</small></button><button type="button" aria-pressed="false" data-trimestre="4"><b>4º</b><small>ott–dic</small></button></div>
                     </div>
                 </div>
-                <p class="mon-avviso" id="monitoraggio-anni-avviso" role="status" hidden><span>Gli anni precedenti non sono disponibili in questo momento: il menu mostra solo l’ultimo.</span><button type="button" class="btn btn-secondary btn-sm" data-anni-riprova>Riprova</button></p>
+                <p class="mon-avviso" id="monitoraggio-anni-avviso" role="status" hidden><span>I trimestri del monitoraggio non sono disponibili in questo momento.</span><button type="button" class="btn btn-secondary btn-sm" data-anni-riprova>Riprova</button></p>
                 <p class="picus-esito" id="monitoraggio-esito" role="status"></p>
                 <dl class="kpi">
                     <div><dt>Schede degli operatori</dt><dd><span class="kpi-valore" data-kpi="OPERATORE">—</span><span class="avanz" aria-hidden="true"><i data-avanz="OPERATORE"></i></span></dd></div>
@@ -333,15 +335,6 @@
                     <div class="picus-list mon-invii" id="monitoraggio-invii" aria-live="polite"></div>
                 </section>
             </div>
-            <dialog class="picus-dialog scheda-laterale mon-pannello" id="monitoraggio-scheda" aria-labelledby="monitoraggio-scheda-nome">
-                <div class="panel-heading">
-                    <div><p class="picus-meta" data-pannello-tipo></p><h2 class="picus-card-title" id="monitoraggio-scheda-nome" tabindex="-1" autofocus>Scheda</h2></div>
-                    <form method="dialog"><button type="submit" class="btn btn-ghost btn-sm btn-icona" aria-label="Chiudi la scheda"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button></form>
-                </div>
-                <p data-pannello-stato></p>
-                <div class="scheda-xl" data-pannello-corpo aria-live="polite"></div>
-                <div class="mon-pannello-piede"><a class="btn btn-primary" href="#" download data-pannello-scarica><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica Excel</a></div>
-            </dialog>
         </section>
         <section class="area-panel" id="impostazioni" tabindex="-1" aria-label="Impostazioni" hidden>
             <th:block th:if="${sbloccoImpostazioni != null and sbloccoImpostazioni.protezioneAttiva}">

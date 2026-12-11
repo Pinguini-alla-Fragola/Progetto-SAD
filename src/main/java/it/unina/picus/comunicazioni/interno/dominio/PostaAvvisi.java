@@ -1,5 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import java.util.List;
+
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 
@@ -11,14 +13,22 @@ import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 public interface PostaAvvisi {
 
     /**
-     * Spedisce l'avviso e ne restituisce l'esito. Non lancia errori di posta: un server che rifiuta o non risponde
-     * è l'esito {@link EsitoSpedizione#NON_RIUSCITA}, da riprovare più tardi.
+     * Spedisce un lotto di avvisi con una sola connessione al server di posta e restituisce l'esito di ciascuno. Non
+     * lancia errori di posta: un'email che il server rifiuta, o un server che non risponde, è l'esito
+     * {@link EsitoSpedizione#NON_RIUSCITA}, da riprovare più tardi.
+     *
+     * @param spedizioni avvisi da spedire, ciascuno con il suo destinatario
+     * @return un esito per spedizione, nello stesso ordine
+     */
+    List<EsitoSpedizione> spedisci(List<Spedizione> spedizioni);
+
+    /**
+     * Avviso da spedire.
      *
      * @param destinatario indirizzo e nome dell'account da avvisare
      * @param avviso avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link
-     * @return esito della spedizione
      */
-    EsitoSpedizione spedisci(Recapito destinatario, AvvisoPrenotato avviso);
+    record Spedizione(Recapito destinatario, AvvisoPrenotato avviso) {}
 
     /** Esito di un tentativo di spedizione. */
     enum EsitoSpedizione {

@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +20,8 @@ import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenot
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.EsitoSpedizione;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.Spedizione;
+import it.unina.picus.shared.SpedizioneEmail;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 import jakarta.mail.BodyPart;
 import jakarta.mail.MessagingException;
@@ -41,10 +45,9 @@ class PostaAvvisiSmtpTest {
     @DisplayName("Il messaggio va al recapito, con l'oggetto del genere e il link alla pagina della comunicazione")
     void messaggio() throws MessagingException, IOException {
         PostaTrattenuta posta = new PostaTrattenuta();
-        PostaAvvisiSmtp adattatore = new PostaAvvisiSmtp(posta, "https://picus.test//", "noreply@picus.test", "PICUS");
+        PostaAvvisiSmtp adattatore = adattatore(posta, "https://picus.test//");
 
-        EsitoSpedizione esito = adattatore.spedisci(RECAPITO, avviso(GenereComunicazione.PROMEMORIA,
-                MotivoAvvisoEmail.INVIO));
+        EsitoSpedizione esito = uno(adattatore, avviso(GenereComunicazione.PROMEMORIA, MotivoAvvisoEmail.INVIO));
 
         assertThat(esito).isEqualTo(EsitoSpedizione.INVIATA);
         assertThat(posta.trattenute).hasSize(1);
@@ -65,9 +68,9 @@ class PostaAvvisiSmtpTest {
     @DisplayName("Il sollecito ha il suo oggetto")
     void sollecito() throws MessagingException {
         PostaTrattenuta posta = new PostaTrattenuta();
-        PostaAvvisiSmtp adattatore = new PostaAvvisiSmtp(posta, "https://picus.test", "noreply@picus.test", "PICUS");
+        PostaAvvisiSmtp adattatore = adattatore(posta, "https://picus.test");
 
-        adattatore.spedisci(RECAPITO, avviso(GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.SOLLECITO));
+        uno(adattatore, avviso(GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.SOLLECITO));
 
         assertThat(posta.trattenute.getFirst().getSubject())
                 .isEqualTo("Da leggere: comunicazione del Banco del 3 dicembre");
@@ -78,13 +81,41 @@ class PostaAvvisiSmtpTest {
     void serverGuasto() {
         PostaTrattenuta posta = new PostaTrattenuta();
         posta.guasta = true;
-        PostaAvvisiSmtp adattatore = new PostaAvvisiSmtp(posta, "https://picus.test", "noreply@picus.test", "PICUS");
+        PostaAvvisiSmtp adattatore = adattatore(posta, "https://picus.test");
 
-        EsitoSpedizione esito = adattatore.spedisci(RECAPITO,
-                avviso(GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.INVIO));
+        EsitoSpedizione esito = uno(adattatore, avviso(GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.INVIO));
 
         assertThat(esito).isEqualTo(EsitoSpedizione.NON_RIUSCITA);
         assertThat(posta.trattenute).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Un lotto parte su una sola connessione e il rifiuto di un indirizzo non tocca gli altri")
+    void lotto() {
+        PostaTrattenuta posta = new PostaTrattenuta();
+        posta.rifiutato = "guasto@picus.test";
+        PostaAvvisiSmtp adattatore = adattatore(posta, "https://picus.test");
+        AvvisoPrenotato avviso = avviso(GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.INVIO);
+
+        List<EsitoSpedizione> esiti = adattatore.spedisci(List.of(new Spedizione(RECAPITO, avviso),
+                new Spedizione(new Recapito("guasto@picus.test", "Guasto"), avviso),
+                new Spedizione(new Recapito("caritas@picus.test", "Caritas"), avviso)));
+
+        assertThat(esiti).containsExactly(EsitoSpedizione.INVIATA, EsitoSpedizione.NON_RIUSCITA,
+                EsitoSpedizione.INVIATA);
+        assertThat(posta.connessioni).isEqualTo(1);
+        assertThat(posta.trattenute).hasSize(2);
+    }
+
+    private static PostaAvvisiSmtp adattatore(PostaTrattenuta posta, String indirizzoBase) {
+        return new PostaAvvisiSmtp(new SpedizioneEmail(posta, indirizzoBase, "noreply@picus.test", "PICUS"));
+    }
+
+    /** Spedisce un lotto di un solo avviso al recapito e ne restituisce l'unico esito. */
+    private static EsitoSpedizione uno(PostaAvvisiSmtp adattatore, AvvisoPrenotato avviso) {
+        List<EsitoSpedizione> esiti = adattatore.spedisci(List.of(new Spedizione(RECAPITO, avviso)));
+        assertThat(esiti).hasSize(1);
+        return esiti.getFirst();
     }
 
     private static AvvisoPrenotato avviso(GenereComunicazione genere, MotivoAvvisoEmail motivo) {
@@ -120,17 +151,41 @@ class PostaAvvisiSmtpTest {
         }
     }
 
-    /** Server di posta finto: costruisce i messaggi veri ma li trattiene, oppure li rifiuta se guasto. */
+    /**
+     * Server di posta finto: costruisce i messaggi veri ma li trattiene, oppure li rifiuta se guasto. Come il server
+     * vero, rifiuta un indirizzo alla volta e dice quali messaggi non sono partiti.
+     */
     private static final class PostaTrattenuta extends JavaMailSenderImpl {
         final List<MimeMessage> trattenute = new ArrayList<>();
         boolean guasta;
+        String rifiutato;
+        int connessioni;
 
         @Override
         protected void doSend(MimeMessage[] messaggi, Object[] originali) {
             if (guasta) {
                 throw new MailSendException("connessione rifiutata");
             }
-            trattenute.addAll(List.of(messaggi));
+            connessioni++;
+            Map<Object, Exception> rifiutati = new LinkedHashMap<>();
+            for (MimeMessage messaggio : messaggi) {
+                if (destinatario(messaggio).equals(rifiutato)) {
+                    rifiutati.put(messaggio, new MessagingException("indirizzo rifiutato"));
+                } else {
+                    trattenute.add(messaggio);
+                }
+            }
+            if (!rifiutati.isEmpty()) {
+                throw new MailSendException(rifiutati);
+            }
+        }
+
+        private static String destinatario(MimeMessage messaggio) {
+            try {
+                return ((InternetAddress) messaggio.getAllRecipients()[0]).getAddress();
+            } catch (MessagingException e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 }

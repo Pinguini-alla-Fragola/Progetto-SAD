@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -43,12 +44,15 @@ class ServizioConfermaRicezioneTest {
     @Mock
     private ArchivioComunicazioni riscontri;
 
+    @Mock
+    private ArchivioAvvisi notifiche;
+
     private ServizioConfermaRicezione servizio;
     private final UUID comunicazione = UUID.randomUUID();
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioConfermaRicezione(riscontri, mock(SegnalazioniApi.class),
+        servizio = new ServizioConfermaRicezione(riscontri, notifiche, mock(SegnalazioniApi.class),
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
@@ -61,6 +65,7 @@ class ServizioConfermaRicezioneTest {
 
         assertThat(servizio.confermaRicezione(destinatario, comunicazione)).isEqualTo(ORA);
         verify(riscontri).registraPrimaConferma(comunicazione, destinatario.accountId(), ORA);
+        verify(notifiche).segnaLettaComunicazione(comunicazione, destinatario.accountId(), ORA);
     }
 
     @Test
@@ -83,6 +88,7 @@ class ServizioConfermaRicezioneTest {
         assertThatThrownBy(() -> servizio.confermaRicezione(estraneo, comunicazione))
                 .isInstanceOf(AccessoNegatoException.class);
         verify(riscontri).registraPrimaConferma(comunicazione, estraneo.accountId(), ORA);
+        verifyNoInteractions(notifiche);
     }
 
     @Test
@@ -92,6 +98,6 @@ class ServizioConfermaRicezioneTest {
 
         assertThatThrownBy(() -> servizio.confermaRicezione(banco, comunicazione))
                 .isInstanceOf(AccessoNegatoException.class);
-        verifyNoInteractions(riscontri);
+        verifyNoInteractions(riscontri, notifiche);
     }
 }

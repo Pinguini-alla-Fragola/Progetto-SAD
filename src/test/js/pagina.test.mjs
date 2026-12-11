@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { avviaPagina, avviaSezioni } from '../../main/resources/static/js/pagina.js';
-import { rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { rispostaInSospeso, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
 
 test('tutte le sezioni partono: nessun nome restituito, nessun errore, esito invariato', async t => {
     const errori = t.mock.method(console, 'error', () => {});
@@ -37,6 +37,23 @@ test('un errore immediato o asincrono non ferma le altre sezioni e resta nella c
     assert.deepEqual(errori.mock.calls.map(({ arguments: [messaggio] }) => messaggio),
         ['Avvio non riuscito: scelte', 'Avvio non riuscito: panoramica']);
     assert.equal(errori.mock.calls[0].arguments[1], guasto, 'la console riceve l’errore originale');
+    assert.equal(esito.textContent, 'Una sezione della pagina non si è caricata. Ricarica la pagina.');
+});
+
+test('ogni sezione che non parte è annunciata alla pagina, con la sua causa, come errore gestito', async t => {
+    t.mock.method(console, 'error', () => {});
+    const annunciati = [];
+    sostituisciGlobale(t, 'dispatchEvent', evento => annunciati.push(evento));
+    const moduloMancante = new TypeError('Failed to fetch dynamically imported module: /js/0000000000/archivio-esiti.js');
+    const esito = { textContent: '' };
+
+    const falliti = await avviaSezioni([
+        ['archivio degli esiti', () => Promise.reject(moduloMancante)],
+        ['catalogo', () => {}]
+    ], esito);
+
+    assert.deepEqual(falliti, ['archivio degli esiti']);
+    assert.deepEqual(annunciati.map(evento => [evento.type, evento.detail]), [['picus:errore-gestito', moduloMancante]]);
     assert.equal(esito.textContent, 'Una sezione della pagina non si è caricata. Ricarica la pagina.');
 });
 

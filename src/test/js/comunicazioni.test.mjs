@@ -8,7 +8,7 @@
  * farebbe il Banco (filtri, «Seleziona tutti i filtrati», caselle delle righe) e verificano tipo e gruppo inviati.
  *
  * Il DOM finto copre solo ciò che usano comunicazioni.js, elenco-destinatari.js, campo-comune.js,
- * elenco-comunicazioni.js e communication-view.js all'avvio e nell'invio: createElement, Option, append, before,
+ * elenco-paginato.js e communication-view.js all'avvio e nell'invio: createElement, Option, append, before,
  * replaceChildren, remove, textContent, classList, dataset, attributi, eventi, querySelector/querySelectorAll/matches/
  * closest su selettori semplici (tag, #id, .classe, [attributo], [attributo="valore"], :checked, discendenti),
  * form.elements con namedItem, reset, focus e showModal del dialog di conferma. Solo dati sintetici.
@@ -407,6 +407,10 @@ function simulaServer(t, {
         chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, body: opzioni.body });
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url === '/api/comunicazioni/destinatari') return Response.json(ACCOUNT);
+        if (metodo === 'GET' && url === '/api/monitoraggio/trimestri') {
+            // L'ultimo trimestre concluso lo dice il server: qui il terzo del 2026.
+            return Response.json({ anni: [], primo: { anno: 2000, numero: 1 }, ultimoConcluso: { anno: 2026, numero: 3 } });
+        }
         if (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d{4}\/[1-4]\/invii\?/.test(url)) {
             const attesa = sospese[new URL(url, 'http://localhost').searchParams.get('tipo')];
             if (attesa) await attesa;

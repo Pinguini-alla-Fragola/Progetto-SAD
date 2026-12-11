@@ -28,4 +28,20 @@ class LimiteAllegatiConfigurazioneTest {
         assertThat(configurato).as("max-file-size in application.yml").isNotNull();
         assertThat(DataSize.parse(configurato).toBytes()).isEqualTo(RegolaAllegati.DIMENSIONE_MASSIMA_BYTE);
     }
+
+    @Test
+    @DisplayName("max-request-size fa entrare tutti gli allegati ammessi più i campi, max-part-count una parte in più")
+    void richiestaEParti() {
+        var yaml = new YamlPropertiesFactoryBean();
+        yaml.setResources(new ClassPathResource("application.yml"));
+        var proprieta = yaml.getObject();
+
+        long richiesta = DataSize.parse(proprieta.getProperty("spring.servlet.multipart.max-request-size")).toBytes();
+        long allegati = (long) RegolaAllegati.MASSIMO_ALLEGATI * RegolaAllegati.DIMENSIONE_MASSIMA_BYTE;
+        assertThat(richiesta).isGreaterThan(allegati).isLessThanOrEqualTo(allegati + DataSize.ofMegabytes(1).toBytes());
+
+        // una parte per i campi, una per allegato e una in più: il file di troppo riceve il messaggio sul numero
+        int parti = Integer.parseInt(proprieta.getProperty("server.tomcat.max-part-count"));
+        assertThat(parti).isGreaterThan(RegolaAllegati.MASSIMO_ALLEGATI + 1);
+    }
 }

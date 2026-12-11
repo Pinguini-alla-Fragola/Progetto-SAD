@@ -22,8 +22,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.TransientDataAccessResourceException;
 
-import it.unina.picus.shared.AvvisoSicurezza;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
 
 /*
@@ -136,6 +134,7 @@ class RichiestaRecuperoPasswordTest {
         assertThat(new RichiestaRecuperoPassword(servizio, posta, pieno).richiedi(EMAIL)).isFalse();
         verify(servizio, never()).preparaLink(any());
     }
+
 
     @Test
     @DisplayName("Il testo dei dati di invio non contiene il token in chiaro")

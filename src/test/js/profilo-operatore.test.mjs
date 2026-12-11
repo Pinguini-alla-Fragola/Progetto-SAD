@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sostituisciGlobale } from './supporto/ambiente.mjs';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { collegaProfiloOperatore, iniziali, MASSIMO_COMUNI } from '../../main/resources/static/js/profilo-operatore.js';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
@@ -382,4 +382,132 @@ test(`con ${MASSIMO_COMUNI} comuni aggiunti il campo si ferma e dice come aggiun
     c.togli('c0');
     assert.equal(c.testo.disabled, false);
     assert.equal(c.aiuto.textContent, `Fino a ${MASSIMO_COMUNI} comuni oltre a quello scelto dal Banco.`);
+});
+
+test('un profilo cambiato da un altro dispositivo si rilegge da solo, ma non sopra quello che si sta scrivendo', async t => {
+    const p = pagina(t);
+    const iscrizioni = [];
+    const chiamate = [];
+    let letto = { nome: 'Maria Rosa', cognome: 'Rossi', altriComuni: [] };
+    collegaProfiloOperatore(p.doc, {
+        api: async (...argomenti) => { chiamate.push(argomenti); return letto; },
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
+    assert.deepEqual(iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+    const [{ aggiorna }] = iscrizioni;
+
+    await aggiorna({ automatica: true, segnale: true });
+    assert.deepEqual(chiamate.map(([url, { automatica, signal }]) => [url, automatica, signal instanceof AbortSignal]),
+        [['/api/operatore/profilo', true, true]], 'lettura automatica, annullabile da un salvataggio');
+    assert.equal(p.campi.nome.value, 'Maria Rosa');
+    assert.equal(p.chi.textContent, 'Maria Rosa Rossi', 'anche il menu dell’account mostra il nome nuovo');
+
+    p.campi.cognome.value = 'Bianchi';
+    letto = { nome: 'Anna', cognome: 'Verdi', altriComuni: [] };
+    await aggiorna({ automatica: true, segnale: true });
+    assert.equal(chiamate.length, 1, 'con un campo cambiato e non salvato non si rilegge');
+    assert.equal(p.campi.cognome.value, 'Bianchi');
+});
+
+/** Profilo collegato con un'API che conta le letture e una sola iscrizione agli aggiornamenti, da chiamare a mano. */
+function profiloSeguito(p, risposta) {
+    const letture = [];
+    let aggiorna;
+    collegaProfiloOperatore(p.doc, {
+        api: async (...argomenti) => { letture.push(argomenti); return risposta(); },
+        segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
+    });
+    return { letture, segnale: () => aggiorna({ automatica: true, segnale: true }) };
+}
+
+/** Il fuoco esce da un campo verso {@code verso}: null se lascia il modulo. */
+async function esci(p, verso = null) {
+    p.doc.activeElement = verso;
+    await p.modulo.dispatch('focusout', { relatedTarget: verso });
+}
+
+test('un segnale arrivato con il cursore in un campo si recupera con una sola lettura quando il fuoco esce dal modulo',
+    async t => {
+        const p = pagina(t);
+        const s = profiloSeguito(p, () => ({ nome: 'Anna', cognome: 'Verdi', altriComuni: [] }));
+
+        p.doc.activeElement = p.campi.nome;
+        await s.segnale();
+        assert.equal(s.letture.length, 0, 'con il cursore nel modulo non si rilegge');
+
+        await esci(p, p.campi.cognome);
+        assert.equal(s.letture.length, 0, 'passare da un campo all’altro non è uscire dal modulo');
+
+        await esci(p);
+        assert.equal(s.letture.length, 1);
+        assert.equal(p.campi.nome.value, 'Anna');
+        assert.equal(p.campi.cognome.value, 'Verdi');
+
+        p.doc.activeElement = p.campi.nome;
+        await esci(p);
+        assert.equal(s.letture.length, 1, 'senza un nuovo segnale l’uscita dal modulo non rilegge');
+    });
+
+test('se il cursore entra nel modulo durante la lettura, la risposta aspetta e si rilegge all’uscita', async t => {
+    const p = pagina(t);
+    let rispondi;
+    const s = profiloSeguito(p, () => new Promise(risolvi => { rispondi = risolvi; }));
+
+    const lettura = s.segnale();
+    p.doc.activeElement = p.campi.cognome;
+    rispondi({ nome: 'Anna', cognome: 'Verdi', altriComuni: [] });
+    await lettura;
+    assert.equal(p.campi.nome.value, 'Maria', 'la risposta non scrive nel modulo in uso');
+
+    const uscita = esci(p);
+    rispondi({ nome: 'Anna', cognome: 'Bianchi', altriComuni: [] });
+    await uscita;
+    assert.equal(s.letture.length, 2);
+    assert.equal(p.campi.cognome.value, 'Bianchi');
+});
+
+test('una bozza non salvata resta anche dopo l’uscita dal modulo, con il segnale in attesa', async t => {
+    const p = pagina(t);
+    const s = profiloSeguito(p, () => ({ nome: 'Anna', cognome: 'Verdi', altriComuni: [] }));
+
+    p.doc.activeElement = p.campi.cognome;
+    await s.segnale();
+    p.campi.cognome.value = 'Esposito';
+    await esci(p);
+    assert.equal(s.letture.length, 0);
+    assert.equal(p.campi.cognome.value, 'Esposito');
+    assert.equal(p.campi.nome.value, 'Maria');
+});
+
+test('una lettura partita prima di un salvataggio e arrivata dopo non riporta il valore vecchio', async t => {
+    const p = pagina(t);
+    const letture = [];
+    const { risposta: rispostaVecchia, consegna: rispondiVecchia } = rispostaInSospeso();
+    let server = { nome: 'Maria', cognome: 'Rossi', altriComuni: [] };
+    let aggiorna;
+    collegaProfiloOperatore(p.doc, {
+        api: async (url, opzioni = {}) => {
+            if (opzioni.method === 'PUT') {
+                server = { ...server, ...opzioni.body };
+                return server;
+            }
+            letture.push(opzioni);
+            if (letture.length === 1) return rispostaVecchia;
+            return server;
+        },
+        segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
+    });
+
+    const vecchia = aggiorna({ automatica: true, segnale: true });
+    const lettaPrima = { ...server };
+    p.campi.cognome.value = 'Bianchi';
+    await p.modulo.dispatch('submit');
+    assert.equal(letture[0].signal.aborted, true, 'il salvataggio annulla la lettura in corso');
+    rispondiVecchia(lettaPrima);
+    await vecchia;
+    await prossimoGiro();
+
+    assert.equal(p.campi.cognome.value, 'Bianchi', 'il valore salvato resta');
+    assert.equal(p.chi.textContent, 'Maria Bianchi');
+    assert.equal(letture.length, 2, 'il segnale rimasto in attesa si rilegge una volta, dopo la scrittura');
 });

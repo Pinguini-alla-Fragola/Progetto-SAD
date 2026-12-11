@@ -6,9 +6,10 @@ import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
-/** Fornisce a Comunicazioni i soli riferimenti necessari alla consegna. */
+/** Fornisce a Comunicazioni i soli riferimenti necessari alla consegna e i contatti che aspettano una risposta. */
 @Component
 @Transactional(readOnly = true)
 class DestinatariDisponibilita implements DestinatariAvvisi {
@@ -24,5 +25,10 @@ class DestinatariDisponibilita implements DestinatariAvvisi {
                 .filter(d -> d.contatto().richiestaId().equals(richiestaId)
                         && d.contatto().erogatoreId().equals(destinatarioId))
                 .map(d -> new RiferimentoPratica(richiestaId, d.nomeMisura(), d.comuneCodice()));
+    }
+
+    @Override
+    public Set<UUID> contattiInAttesa(UUID destinatarioId) {
+        return contatti.inAttesaPer(destinatarioId);
     }
 }

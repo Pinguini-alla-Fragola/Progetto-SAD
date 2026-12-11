@@ -1,6 +1,7 @@
 import { api, conStatoVisto } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { istanteDaOraDiRoma } from './fuso-roma.js';
+import { messaggioErrore } from './esiti-form.js';
 
 const QUANDO = new Intl.DateTimeFormat('it-IT', {
     weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'
@@ -25,7 +26,7 @@ export function preparaAccordo(dati) {
     const dataOra = dati.istante || dati.dataOra;
     const campi = {};
     if (!(dati.istante ? istanteConFuso(dati.istante) : istanteDaOraDiRoma(dati.dataOra))) {
-        campi.dataOra = 'Inserisci una data e un orario esistenti, in ora di Roma.';
+        campi.dataOra = 'Inserisci una data e un orario esistenti.';
     }
     const corpo = { modalita: dati.modalita, dataOra };
     // La revisione delle proposte letta: se intanto qualcuno ha proposto o accettato, il server risponde 409.
@@ -93,8 +94,7 @@ export function avviaEsitoRichiesta(pagina) {
     const esito = document.getElementById('esito-accordo') || document.getElementById('coordinamento-esito');
     const recupero = document.getElementById('esito-recupero');
     function mostraErrore(causa) {
-        esito.textContent = causa.stato || causa.campi ? causa.message
-            : 'Connessione interrotta. Verifica l’esito prima di riprovare.';
+        esito.textContent = messaggioErrore(causa, { rete: 'Verifica l’esito prima di riprovare.' });
         esito.classList.add('picus-errore');
         for (const [campo, testo] of Object.entries(causa.campi || {})) {
             const input = form?.elements.namedItem(campo);
@@ -145,11 +145,11 @@ export function avviaEsitoRichiesta(pagina) {
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
         const confermata = await confermaOperazione({
-            titolo: 'Confermare l’accordo?', azione: 'Conferma',
+            titolo: 'Confermare l’appuntamento?', azione: 'Conferma',
             testo: riassuntoAccordo(corpo) + ' OPT ed erogatore ricevono un avviso.'
         });
         if (!confermata) { blocca(false); invia.focus(); return; }
-        esito.textContent = 'Registrazione dell’accordo…';
+        esito.textContent = 'Conferma dell’appuntamento…';
         try {
             await api('/api/richieste/' + id + '/conferma',
                 conStatoVisto(pagina.dataset.stato, { method: 'POST', body: corpo }));

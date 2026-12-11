@@ -107,7 +107,7 @@ test('letture identiche contemporanee condividono una richiesta e ricevono copie
     assert.equal(richieste, 2, 'a lettura conclusa la richiesta successiva torna al server');
 });
 
-test('la chiave dello sblocco parte con ogni richiesta finché la pagina la usa, senza togliere quella esplicita', async t => {
+test('la chiave dello sblocco parte solo con le chiamate che la chiedono, senza togliere quella esplicita', async t => {
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
         chiamate.push({ url, ...opzioni });
@@ -115,13 +115,15 @@ test('la chiave dello sblocco parte con ogni richiesta finché la pagina la usa,
     });
     t.after(() => usaChiaveSblocco(null));
     usaChiaveSblocco('chiave-1');
-    await api('/api/richieste/privacy');
+    await api('/api/richieste/privacy', { sblocco: true });
+    await api('/api/richieste/mie');
     await api('/api/impostazioni/sblocco', { method: 'DELETE', headers: { 'X-Sblocco-Impostazioni': 'chiave-0' } });
     usaChiaveSblocco(null);
-    await api('/api/richieste/privacy');
+    await api('/api/richieste/privacy', { sblocco: true });
 
     const intestazioni = chiamate.filter(({ url }) => !url.endsWith('/csrf')).map(({ headers }) => headers['X-Sblocco-Impostazioni']);
-    assert.deepEqual(intestazioni, ['chiave-1', 'chiave-0', undefined]);
+    assert.deepEqual(intestazioni, ['chiave-1', undefined, 'chiave-0', undefined],
+        'le altre chiamate della pagina non portano la chiave delle impostazioni');
 });
 
 test('letture uguali con chiavi diverse non condividono la risposta: una lettura vale per la sua apertura', async t => {
@@ -131,9 +133,9 @@ test('letture uguali con chiavi diverse non condividono la risposta: una lettura
         return Response.json({ chiave: opzioni.headers['X-Sblocco-Impostazioni'] ?? null });
     });
     t.after(() => usaChiaveSblocco(null));
-    const senza = api('/api/richieste/privacy');
+    const senza = api('/api/richieste/privacy', { sblocco: true });
     usaChiaveSblocco('chiave-1');
-    const con = api('/api/richieste/privacy');
+    const con = api('/api/richieste/privacy', { sblocco: true });
     assert.deepEqual(await Promise.all([senza, con]), [{ chiave: null }, { chiave: 'chiave-1' }]);
     assert.equal(richieste, 2);
 });
@@ -179,7 +181,7 @@ function serverConTokenScaduto(t, alRinnovo = () => undefined) {
 test('il ritento dopo un token scaduto riparte con la chiave dell’apertura in cui la modifica è nata', async t => {
     const server = serverConTokenScaduto(t);
     usaChiaveSblocco('chiave-1');
-    assert.deepEqual(await api('/api/richieste/privacy', { method: 'PUT', body: {} }), { ok: true });
+    assert.deepEqual(await api('/api/richieste/privacy', { method: 'PUT', body: {}, sblocco: true }), { ok: true });
     assert.deepEqual(server.modifiche().map(({ headers }) => headers['X-Sblocco-Impostazioni']), ['chiave-1', 'chiave-1']);
     assert.deepEqual(server.modifiche().map(({ headers }) => headers['X-CSRF-TOKEN']), ['token-1', 'token-2']);
 });
@@ -187,14 +189,14 @@ test('il ritento dopo un token scaduto riparte con la chiave dell’apertura in 
 test('se durante il rinnovo del token comincia un’altra apertura, la modifica non riparte e il 403 arriva a chi ha chiamato', async t => {
     const server = serverConTokenScaduto(t, () => usaChiaveSblocco('chiave-2'));
     usaChiaveSblocco('chiave-1');
-    await assert.rejects(api('/api/richieste/privacy', { method: 'PUT', body: {} }), { stato: 403 });
+    await assert.rejects(api('/api/richieste/privacy', { method: 'PUT', body: {}, sblocco: true }), { stato: 403 });
     assert.equal(server.modifiche().length, 1);
 });
 
 test('se l’apertura finisce prima del 403, la modifica non riparte e il token non si rilegge', async t => {
     const server = serverConTokenScaduto(t);
     usaChiaveSblocco('chiave-1');
-    const modifica = api('/api/richieste/privacy', { method: 'PUT', body: {} });
+    const modifica = api('/api/richieste/privacy', { method: 'PUT', body: {}, sblocco: true });
     usaChiaveSblocco(null);
     await assert.rejects(modifica, { stato: 403 });
     assert.equal(server.modifiche().length, 1);
@@ -211,7 +213,7 @@ test('il 403 delle impostazioni bloccate arriva subito a chi ha chiamato, senza 
     });
     t.after(() => usaChiaveSblocco(null));
     usaChiaveSblocco('chiave-1');
-    await assert.rejects(api('/api/richieste/privacy', { method: 'PUT', body: {} }),
+    await assert.rejects(api('/api/richieste/privacy', { method: 'PUT', body: {}, sblocco: true }),
         { stato: 403, codice: 'IMPOSTAZIONI_BLOCCATE', message: 'Le impostazioni sono bloccate.' });
     assert.equal(chiamate.filter(({ method }) => method === 'PUT').length, 1);
     assert.equal(chiamate.filter(({ url }) => url.endsWith('/csrf')).length, 1, 'il token non si rilegge');
@@ -255,4 +257,46 @@ test('letture e comandi di chi usa la pagina durante una lettura automatica rest
     assert.equal(intestazione('/api/notifiche/non-lette'), '1');
     assert.equal(intestazione('/api/richieste/mie?pagina=0'), undefined);
     assert.equal(intestazione('/api/notifiche/lettura'), undefined);
+});
+
+test('una lettura con signal lo passa a fetch e non si unisce alle letture già partite', async t => {
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        chiamate.push(opzioni);
+        return Response.json({ id: chiamate.length });
+    });
+    const controllo = new AbortController();
+    const [condivisa, conSegnale] = await Promise.all([
+        api('/api/elenco-segnale'),
+        api('/api/elenco-segnale', { signal: controllo.signal })
+    ]);
+    assert.equal(chiamate.length, 2, 'la lettura annullabile va comunque al server');
+    assert.equal(chiamate[0].signal, undefined);
+    assert.equal(chiamate[1].signal, controllo.signal);
+    assert.notDeepEqual(condivisa, conSegnale);
+});
+
+test('una lettura annullata rifiuta con AbortError, anche se il corpo era già arrivato', async t => {
+    const controllo = new AbortController();
+    t.mock.method(globalThis, 'fetch', async () => {
+        controllo.abort();
+        return Response.json({ id: 'arrivato tardi' });
+    });
+    await assert.rejects(api('/api/elenco-annullato', { signal: controllo.signal }), causa => causa.name === 'AbortError');
+});
+
+test('con timeout la chiamata si annulla se il server non risponde in tempo', async t => {
+    // Come fetch: un segnale già scattato rifiuta subito, altrimenti si aspetta che scatti.
+    t.mock.method(globalThis, 'fetch', (url, { signal }) => new Promise((risolvi, rifiuta) => {
+        if (signal.aborted) rifiuta(signal.reason);
+        signal.addEventListener('abort', () => rifiuta(signal.reason));
+    }));
+    // In Node la scadenza non tiene vivo il processo: un timer la accompagna finché non scatta.
+    const vivo = setTimeout(() => undefined, 1_000);
+    t.after(() => clearTimeout(vivo));
+    await assert.rejects(api('/api/lenta', { timeout: 5 }), causa => causa.name === 'TimeoutError');
+    const controllo = new AbortController();
+    const annullabile = api('/api/lenta', { timeout: 60_000, signal: controllo.signal });
+    controllo.abort();
+    await assert.rejects(annullabile, causa => causa.name === 'AbortError', 'vale anche il segnale di chi chiama');
 });

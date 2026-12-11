@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
+import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;

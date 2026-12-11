@@ -93,16 +93,22 @@ async function prepara(t, { righe = [OPT_DA_ATTIVARE], conteggi = CONTEGGI, risp
     const letture = [];
     let prossimaPagina = () => pagina(righe, conteggi);
     const conferme = [];
+    const iscrizioni = [];
     const aggiorna = collegaElencoAccountBanco(utenti, {
         conferma: async dati => { conferme.push(dati); return conferma(dati); },
         // Ogni lettura porta oggetti nuovi, come una risposta del server.
         leggiAccount: async parametri => { letture.push(String(parametri)); return structuredClone(await prossimaPagina()); },
         aggiornaOfferte: async () => {},
-        adesso: () => ORA
+        adesso: () => ORA,
+        segui: (argomento, aggiorna, { primaLettura }) => {
+            iscrizioni.push({ argomento, aggiorna });
+            void primaLettura();
+            return () => {};
+        }
     });
 
     const ui = {
-        documento, utenti, titolo, chiamate, letture, conferme, aggiorna,
+        documento, utenti, titolo, chiamate, letture, conferme, aggiorna, iscrizioni,
         servi: funzione => { prossimaPagina = funzione; },
         righe: () => utenti.querySelectorAll('.riga-compatta'),
         riga: id => ui.righe().find(riga => riga.dataset.id === id),
@@ -140,6 +146,19 @@ test('la prima pagina si legge dall’API all’avvio e diventa righe compatte c
     ]);
     assert.deepEqual({ ...ui.riga('op-1').dataset }, { id: 'op-1', stato: 'ATTIVO' }, 'la riga non porta i dati dell’account');
     assert.equal(ui.letture.length, 1, 'una sola lettura all’avvio');
+});
+
+test('un segnale delle utenze rilegge l’elenco da solo: account nuovi e stati cambiati compaiono senza ricaricare', async t => {
+    const ui = await prepara(t, { righe: [OPT_DA_ATTIVARE] });
+    assert.deepEqual(ui.iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+
+    ui.servi(() => pagina([{ ...OPT_DA_ATTIVARE, stato: 'ATTIVO' }, OPERATORE_ATTIVO]));
+    await ui.iscrizioni[0].aggiorna({ automatica: true, segnale: true });
+    await attendiGiri();
+
+    assert.equal(ui.letture.length, 2);
+    assert.deepEqual(ui.righe().map(riga => riga.dataset.id), ['opt-1', 'op-1']);
+    assert.equal(ui.riga('opt-1').dataset.stato, 'ATTIVO');
 });
 
 test('le pillole dello stato mostrano i conteggi di tutti gli account e chiedono al server la pagina filtrata', async t => {

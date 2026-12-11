@@ -94,7 +94,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
     private static final String CONTATTI = "/api/richieste/{id}/contatti";
     private static final String RISPOSTA = "/api/contatti-disponibilita/{id}/risposta";
     private static final String ASSEGNAZIONE = "/api/contatti-disponibilita/{id}/assegnazione";
-    private static final String AVVISI = "/api/avvisi";
+    private static final String NOTIFICHE = "/api/notifiche";
 
     private static final String MOTIVO = "Motivo sintetico di annullamento";
     private static final String MOTIVO_OBBLIGATORIO = "Motivo obbligatorio";
@@ -1001,11 +1001,13 @@ class AnnullamentoRichiestaIntegrazioneTest {
         }
     }
 
+    /** L'annullamento arriva come notifica: {@code /api/avvisi} elenca solo gli avvisi delle disponibilità. */
     private List<Map<String, Object>> avvisiDiAnnullamentoVistiDa(Attore attore, UUID richiesta) throws Exception {
-        MvcResult esito = mvc.perform(get(AVVISI).with(user(attore.id().toString()).roles(attore.ruolo())))
+        MvcResult esito = mvc.perform(get(NOTIFICHE).param("dimensione", "100")
+                        .with(user(attore.id().toString()).roles(attore.ruolo())))
                 .andExpect(status().isOk()).andReturn();
         return JsonPath.read(testo(esito),
-                "$[?(@.tipo == 'RICHIESTA_ANNULLATA' && @.richiestaId == '" + richiesta + "')]");
+                "$.elementi[?(@.tipo == 'RICHIESTA_ANNULLATA' && @.richiestaId == '" + richiesta + "')]");
     }
 
     /** Dopo l'annullamento nessun comando della ricerca procede e la pratica resta senza assegnatario. */

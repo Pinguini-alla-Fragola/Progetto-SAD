@@ -55,7 +55,7 @@ export function avviaRichiesteNuove(doc = document, { leggi = api } = {}) {
         aperture += 1;
         mostra(evento.detail.nuove);
     });
-    iscrivi('richieste', aggiorna);
-    void aggiorna();
+    // La prima lettura parte quando il server segue già la pagina, così all'apertura il numero si legge una volta.
+    iscrivi('richieste', aggiorna, { primaLettura: true });
     return aggiorna;
 }

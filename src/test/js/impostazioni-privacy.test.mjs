@@ -40,6 +40,7 @@ function serverPrivacy(iniziale = {}) {
 
 function paginaPrivacy(t, server, { visibile = false } = {}) {
     const chiamate = [];
+    const iscrizioni = [];
     const sezione = nodo('section', 'impostazioni');
     const nodi = {
         pannello: nodo('section', 'impostazioni-privacy', { hidden: !visibile }),
@@ -96,7 +97,15 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
     const letture = () => chiamate.filter(({ metodo }) => metodo === 'GET').length;
     return {
         ...nodi, sezione, chiamate, documento, letture, mostraScheda, pubblicaEAttendi, clic,
-        avvia: () => initPrivacyBanco()
+        avvia: () => initPrivacyBanco({
+            segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+        }),
+        iscrizioni,
+        /** Un altro account del Banco ha cambiato le impostazioni. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        }
     };
 }
 
@@ -203,6 +212,26 @@ test('se un altro account l’ha cambiata nel frattempo rilegge e mostra l’imp
     await pagina.clic(pagina.leva, 'conferma');
     assert.deepEqual(pagina.chiamate.at(-1).corpo, { oscuramentoAttivo: false, versioneRecord: 4 });
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+});
+
+test('una scelta fatta da un altro account del Banco compare da sola, senza messaggi, solo con la scheda visibile', async t => {
+    const server = serverPrivacy();
+    const pagina = paginaPrivacy(t, server);
+    await pagina.avvia();
+    assert.deepEqual(pagina.iscrizioni.map(({ argomento }) => argomento), ['impostazioni']);
+    await pagina.segnale();
+    assert.equal(pagina.letture(), 0, 'con la scheda nascosta una novità non legge nulla');
+
+    await pagina.mostraScheda();
+    Object.assign(server.stato, { oscuramentoAttivo: false, versioneRecord: 4, aggiornataIl: '2026-12-05T11:15:00Z' });
+    await pagina.segnale();
+    assert.equal(pagina.letture(), 2);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.esito.textContent, '');
+
+    // La scelta successiva parte dalla revisione riletta, senza conflitto.
+    await pagina.clic(pagina.leva);
+    assert.deepEqual(pagina.chiamate.at(-1).corpo, { oscuramentoAttivo: true, versioneRecord: 4 });
 });
 
 test('se dopo il conflitto la rilettura non riesce resta solo «Riprova»', async t => {

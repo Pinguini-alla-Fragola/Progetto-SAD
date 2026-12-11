@@ -1,7 +1,7 @@
 import { api, conStatoVisto } from './area-client.js';
 import { avviaCoordinamento } from './coordinamento-richiesta.js';
 import { avviaEsitoRichiesta } from './accordo.js';
-import { segnalaFunzioniInattive } from './funzioni-inattive.js';
+import { messaggioErrore } from './esiti-form.js';
 
 const LIMITE_MOTIVO = 500;
 const SOLO_SPAZI = /^[\s\u00A0\u202F]*$/u;
@@ -127,9 +127,8 @@ export function avviaAnnullamentoRichiesta(pagina) {
             impostaControlliDisabilitati(false);
             if (rileggiLink) rileggiLink.hidden = false;
 
-            const testoErrore = causa?.stato || causa?.campi
-                ? causa.message
-                : 'Connessione interrotta. Verifica lo stato corrente della pratica prima di riprovare.';
+            const testoErrore = messaggioErrore(causa,
+                { rete: 'Verifica lo stato corrente della pratica prima di riprovare.' });
             esito.classList.add('picus-errore');
             esito.replaceChildren(document.createTextNode(testoErrore));
 
@@ -157,7 +156,6 @@ export function avviaAnnullamentoRichiesta(pagina) {
 /** Esito, coordinamento e annullamento della pagina di una richiesta. */
 export function avviaDettaglioRichiesta(contenuto = document.getElementById('contenuto')) {
     if (!contenuto) return undefined;
-    segnalaFunzioniInattive();
     mostraGiorniDallInvio(contenuto);
     avviaEsitoRichiesta(contenuto);
     const coordinamento = avviaCoordinamento(contenuto);

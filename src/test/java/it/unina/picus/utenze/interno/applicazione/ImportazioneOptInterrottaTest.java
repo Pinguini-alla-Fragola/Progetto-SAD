@@ -39,7 +39,7 @@ class ImportazioneOptInterrottaTest {
     private static final String INVITO_ACCODATO = "Invito di attivazione accodato.";
 
     private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     @Test
     @DisplayName("Le righe prima dell'errore restano registrate, quella in errore e le successive sono scartate")

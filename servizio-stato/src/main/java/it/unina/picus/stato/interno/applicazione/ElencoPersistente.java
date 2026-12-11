@@ -1,7 +1,6 @@
 package it.unina.picus.stato.interno.applicazione;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -26,8 +25,6 @@ import it.unina.picus.stato.interno.dominio.ConId;
  */
 final class ElencoPersistente<T extends ConId> {
     private static final Logger LOG = LoggerFactory.getLogger(ElencoPersistente.class);
-    /** Gli elementi conclusi si conservano quanto la finestra di 90 giorni della pagina. */
-    static final Duration CONSERVAZIONE = Duration.ofDays(90);
 
     private final String nome;
     private final ArchivioElenco<T> archivio;

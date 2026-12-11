@@ -73,6 +73,11 @@ class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
+    public Set<UUID> inAttesaPer(UUID erogatoreId) {
+        return Set.copyOf(contatti.idPerErogatoreEdEsito(erogatoreId, EsitoContatto.IN_ATTESA.name()));
+    }
+
+    @Override
     public ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante) {
         var richiesta = em.getReference(RichiestaJpa.class, richiestaId);

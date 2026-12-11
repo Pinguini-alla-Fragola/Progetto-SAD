@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    ACCORPAMENTO, ATTESA_MINIMA, CHIUSURA_NASCOSTA, GUARDIA, PERCORSO_EVENTI, RIPIEGO_DOPO, RIPIEGO_OGNI,
-    creaAggiornamenti
+    ACCORPAMENTO, ATTESA_MINIMA, CHIUSURA_NASCOSTA, GUARDIA, PERCORSO_EVENTI, PRIMA_LETTURA_ENTRO, RIPIEGO_DOPO,
+    RIPIEGO_OGNI, creaAggiornamenti
 } from '../../main/resources/static/js/aggiornamenti.js';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { sostituisciGlobale } from './supporto/ambiente.mjs';
@@ -145,6 +145,93 @@ test('un segnale rilegge solo le viste del suo argomento, una volta per i segnal
     assert.equal(notifiche.letture.length, 1);
 });
 
+/** Vista che registra le occasioni di ogni lettura: {@code prima} per la sua prima lettura, {@code dopo} per le altre. */
+function vistaConPrima() {
+    const letture = [];
+    const aggiorna = async occasione => { letture.push(['dopo', occasione.automatica]); };
+    const prima = async occasione => { letture.push(['prima', occasione.automatica]); };
+    return { letture, aggiorna, prima };
+}
+
+test('la prima lettura lasciata agli aggiornamenti parte al pronto, una sola volta, e non conta come automatica',
+    async t => {
+        const { aggiornamenti, ultimo } = prepara(t);
+        aggiornamenti.avvia();
+        const vista = vistaConPrima();
+        aggiornamenti.iscrivi('richieste', vista.aggiorna, { primaLettura: vista.prima });
+        await finisci();
+        assert.deepEqual(vista.letture, [], 'prima del pronto il server può non seguire ancora la pagina');
+
+        ultimo().invia('pronto');
+        await finisci();
+        assert.deepEqual(vista.letture, [['prima', false]], 'parte subito, senza l’accorpamento');
+        await avanza(t, PRIMA_LETTURA_ENTRO);
+        assert.deepEqual(vista.letture, [['prima', false]], 'nessun riallineamento né lettura di riserva in più');
+
+        ultimo().invia('richieste');
+        await avanza(t, ACCORPAMENTO);
+        assert.deepEqual(vista.letture, [['prima', false], ['dopo', true]], 'i segnali usano la rilettura della vista');
+    });
+
+test('una prima lettura non riuscita si ripete al solo ritorno sulla scheda; una riuscita resta l’unica', async t => {
+    const { aggiornamenti, flussi, ultimo, documento } = prepara(t);
+    aggiornamenti.avvia();
+    t.mock.method(console, 'warn', () => undefined);
+    const letture = { fallita: [], riuscita: [] };
+    let rifiuta = true;
+    // Come gli elenchi: la vista mostra il problema e, con rilancia, l’errore torna agli aggiornamenti.
+    const fallita = async ({ rilancia }) => {
+        letture.fallita.push(rilancia);
+        if (rifiuta && rilancia) throw new Error('503');
+    };
+    const riuscita = async ({ rilancia }) => { letture.riuscita.push(rilancia); };
+    aggiornamenti.iscrivi('comunicazioni', fallita, { primaLettura: true });
+    aggiornamenti.iscrivi('comunicazioni', riuscita, { primaLettura: true });
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(letture, { fallita: [true], riuscita: [true] }, 'una lettura ciascuna, con rilancia');
+
+    rifiuta = false;
+    documento.mostra('hidden');
+    await avanza(t, 5_000);
+    documento.mostra('visible');
+    await avanza(t, ACCORPAMENTO);
+    assert.equal(flussi.length, 1, 'il flusso è ancora quello di prima');
+    assert.equal(letture.fallita.length, 2, 'il ritorno recupera la prima lettura non riuscita');
+    assert.equal(letture.riuscita.length, 1, 'la prima lettura riuscita resta l’unica');
+});
+
+test('senza pronto entro un secondo la prima lettura parte comunque, e il pronto successivo riallinea', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const vista = vistaConPrima();
+    aggiornamenti.iscrivi('richieste', vista.aggiorna, { primaLettura: true });
+    await avanza(t, PRIMA_LETTURA_ENTRO - 1);
+    assert.deepEqual(vista.letture, []);
+    await avanza(t, 1);
+    assert.deepEqual(vista.letture, [['dopo', false]], 'con true la prima lettura è quella della vista');
+
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(vista.letture, [['dopo', false], ['dopo', true]], 'la lettura arrivata prima del pronto si riallinea');
+});
+
+test('con il flusso già attivo la prima lettura parte subito; una vista tolta prima non legge', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const tolta = vistaConPrima();
+    const togli = aggiornamenti.iscrivi('richieste', tolta.aggiorna, { primaLettura: tolta.prima });
+    togli();
+    ultimo().invia('pronto');
+    await avanza(t, PRIMA_LETTURA_ENTRO);
+    assert.deepEqual(tolta.letture, []);
+
+    const tarda = vistaConPrima();
+    aggiornamenti.iscrivi('richieste', tarda.aggiorna, { primaLettura: tarda.prima });
+    await finisci();
+    assert.deepEqual(tarda.letture, [['prima', false]]);
+});
+
 test('il dettaglio aperto rilegge solo per la sua risorsa o per un segnale su tutto l’argomento', async t => {
     const { aggiornamenti, ultimo } = prepara(t);
     aggiornamenti.avvia();
@@ -279,27 +366,44 @@ test('la scheda nascosta chiude il flusso dopo un minuto e al ritorno lo riapre 
     assert.equal(vista.letture.length, 1, 'il ritorno nella scheda è una riconnessione e riallinea');
 });
 
-test('il ritorno sulla scheda con il flusso ancora aperto riallinea le viste una volta, senza aprire un altro flusso',
+test('il ritorno sulla scheda con il flusso ancora aperto rilegge solo le viste con una lettura non riuscita',
     async t => {
         const { aggiornamenti, flussi, ultimo, documento } = prepara(t);
         aggiornamenti.avvia();
         const vista = contatore();
+        let rifiuta = true;
+        const fragile = async () => {
+            fragile.letture.push('lettura');
+            if (rifiuta) throw new Error('rete');
+        };
+        fragile.letture = [];
+        t.mock.method(console, 'warn', () => undefined);
         aggiornamenti.iscrivi('richieste', vista);
-        await collega(t, ultimo(), vista);
+        aggiornamenti.iscrivi('richieste', fragile);
+        await collega(t, ultimo(), vista, fragile);
 
         documento.mostra('hidden');
         await avanza(t, ASSENZA_BREVE);
         documento.mostra('visible');
         await avanza(t, ACCORPAMENTO);
         assert.equal(flussi.length, 1, 'il flusso è ancora quello di prima');
-        assert.equal(vista.letture.length, 1, 'anche senza segnali, per esempio dopo una lettura non riuscita');
+        assert.equal(vista.letture.length, 0, 'senza segnali persi la vista riuscita non si rilegge');
+        assert.equal(fragile.letture.length, 1, 'la vista con la lettura non riuscita si recupera');
+
+        rifiuta = false;
+        documento.mostra('hidden');
+        await avanza(t, 5_000);
+        documento.mostra('visible');
+        await avanza(t, ACCORPAMENTO);
+        assert.equal(fragile.letture.length, 2, 'recuperata ancora: la lettura precedente non era riuscita');
 
         documento.mostra('hidden');
         await avanza(t, ASSENZA_BREVE);
         ultimo().invia('richieste');
         documento.mostra('visible');
         await avanza(t, ACCORPAMENTO);
-        assert.equal(vista.letture.length, 2, 'il riallineamento si unisce alla rilettura del segnale già in attesa');
+        assert.equal(vista.letture.length, 1, 'il segnale arrivato in secondo piano rilegge la vista una volta');
+        assert.equal(fragile.letture.length, 3, 'per il segnale, non per il ritorno: ora era riuscita');
     });
 
 test('una scheda aperta in secondo piano apre il flusso solo quando diventa visibile', t => {
@@ -498,7 +602,10 @@ test('il ritorno dalla cache del browser riapre il flusso', t => {
 
 test('iscrivi rifiuta argomenti sconosciuti e la funzione restituita toglie la vista', async t => {
     const { aggiornamenti, ultimo } = prepara(t);
-    assert.throws(() => aggiornamenti.iscrivi('catalogo', () => {}), /catalogo/);
+    assert.throws(() => aggiornamenti.iscrivi('magazzino', () => {}), /magazzino/);
+    for (const argomento of ['utenze', 'catalogo', 'monitoraggio', 'impostazioni', 'registro']) {
+        assert.doesNotThrow(() => aggiornamenti.iscrivi(argomento, () => {})(), argomento);
+    }
     assert.throws(() => aggiornamenti.iscrivi([], () => {}), TypeError);
     aggiornamenti.avvia();
     const vista = contatore();
@@ -532,9 +639,9 @@ test('le viste sanno se rileggono per un riallineamento, per un segnale o per «
         clic(ricarica);
         await avanza(t, ACCORPAMENTO);
         assert.deepEqual(occasioni, [
-            { chiesta: false, segnale: false, automatica: true, collegato: true },
-            { chiesta: false, segnale: true, automatica: true, collegato: true },
-            { chiesta: true, segnale: false, automatica: false, collegato: true }
+            { chiesta: false, segnale: false, automatica: true, rilancia: true, collegato: true },
+            { chiesta: false, segnale: true, automatica: true, rilancia: true, collegato: true },
+            { chiesta: true, segnale: false, automatica: false, rilancia: true, collegato: true }
         ]);
     });
 

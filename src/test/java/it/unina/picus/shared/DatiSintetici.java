@@ -38,8 +38,7 @@ public final class DatiSintetici {
             "catalogo_adiacenze",
             "catalogo_comuni",
             "catalogo_misure",
-            "monitoraggio_configurazione",
-            "monitoraggio_rettifiche_schede",
+            "monitoraggio_finestre_rettifica",
             "richieste_impostazioni_privacy");
 
     private static final Duration ATTESA_QUIETE = Duration.ofSeconds(10);
@@ -69,9 +68,7 @@ public final class DatiSintetici {
         attendiQuiete();
         jdbc.batchUpdate(CANCELLAZIONI.computeIfAbsent(jdbc.getDataSource(), sorgente -> cancellazioni().toArray(String[]::new)));
         jdbc.batchUpdate(
-                "update monitoraggio_configurazione set correzioni_abilitate = false, scadenza_correzioni = null,"
-                        + " versione_record = 0",
-                "update monitoraggio_rettifiche_schede set correzioni_abilitate = false, scadenza_correzioni = null,"
+                "update monitoraggio_finestre_rettifica set correzioni_abilitate = false, scadenza_correzioni = null,"
                         + " versione_record = 0",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",

@@ -3,11 +3,11 @@ package it.unina.picus.catalogo.interno.applicazione;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
+import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
-import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -25,6 +25,7 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     private final OffertaTerritoriale offerta;
     private final MisuraRepository misure;
     private final UtenzeApi utenze;
+    private final SegnaliCatalogo segnali;
 
     /**
      * Collega l'offerta ai dati di catalogo e alle identità organizzative.
@@ -32,11 +33,14 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
      * @param offerta porta di persistenza delle dichiarazioni
      * @param misure porta di persistenza delle misure, usata per il lock condiviso
      * @param utenze contratto di consultazione e verifica delle utenze
+     * @param segnali segnali per chi legge l'offerta
      */
-    public ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze) {
+    ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze,
+            SegnaliCatalogo segnali) {
         this.offerta = offerta;
         this.misure = misure;
         this.utenze = utenze;
+        this.segnali = segnali;
     }
 
     /** {@inheritDoc} */
@@ -62,6 +66,29 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
                 .orElseThrow(MisuraNonOffribileException::new);
         bloccaProfiloOpt(optId, misuraId);
         offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
+        segnali.offerta(optId);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Blocca le misure in ordine crescente di identificativo, come una dichiarazione alla volta, così due
+     * comandi sulle stesse misure non restano bloccati l'uno sull'altro; registra solo dopo averle verificate tutte.</p>
+     */
+    @Override
+    @Transactional
+    public void registraOfferteOpt(IdentitaAutenticata attore, List<Long> misureIds, boolean tramiteProfessionista) {
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
+        List<Long> ordinate = misureIds.stream().distinct().sorted().toList();
+        for (long misuraId : ordinate) {
+            misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)
+                    .orElseThrow(MisuraNonOffribileException::new);
+        }
+        for (long misuraId : ordinate) {
+            bloccaProfiloOpt(optId, misuraId);
+            offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
+        }
+        segnali.offerta(optId);
     }
 
     /**
@@ -77,10 +104,11 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
         if (!offerta.ritiraOffertaOpt(optId, misuraId)) {
             throw new OffertaNonTrovataException("Offerta corrente non trovata");
         }
+        segnali.offerta(optId);
     }
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {
-        utenze.bloccaProfiloPerMisura(optId, misuraId).filter(profilo -> profilo.tipo() == TipoErogatore.OPT)
-                .orElseThrow(() -> new AccessoNegatoException("Profilo OPT non abilitato"));
+        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)
+                .filter(profilo -> profilo.tipo() == TipoErogatore.OPT).isPresent());
     }
 }

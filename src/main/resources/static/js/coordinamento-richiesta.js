@@ -4,13 +4,15 @@ import { confermaOperazione, confermaPresaInCarico } from './conferma.js';
 import { aggiornaRifiuto, motivoBloccoRifiuto } from './accordo.js';
 import { chiaveContatto, ultimiContatti } from './contatti-erogatori.js';
 import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
-import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
+import { urlFotoOpt } from './foto-opt.js';
+import { caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
 import { el as elemento, elSvg as forma } from './dom.js';
-import { ripiega } from './registro-errori.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
 import { icona } from './pannello-contenuti.js';
+import { messaggioErrore } from './esiti-form.js';
 
 /*
  * Coordinamento dal dettaglio della richiesta: presa in carico, contatti con gli erogatori e mappa.
@@ -304,7 +306,8 @@ export async function avviaCoordinamento(pagina) {
     try {
         await mostraContatti(id, esito, { ritiro: ammesse.has('RITIRA_CONTATTO') });
     } catch (causa) {
-        esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica per aggiornare i contatti.';
+        registraErrore('Contatti non caricati', causa);
+        esito.textContent = messaggioErrore(causa, { rete: 'Ricarica per aggiornare i contatti.' });
         esito.classList.add('picus-errore');
         azioni.append(link('Riprova', location.pathname + location.search));
     }

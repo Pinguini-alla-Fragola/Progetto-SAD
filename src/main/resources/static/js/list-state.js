@@ -1,3 +1,22 @@
+/**
+ * {@return lo stato di un elenco salvato nella sessione del browser (ricerca, filtri, pagina), o null se non c'è o non
+ * si legge}
+ *
+ * @param {string | null} chiave chiave dello stato; senza chiave l'elenco non lo salva
+ */
+export function leggiStato(chiave) {
+    if (!chiave) return null;
+    try { return JSON.parse(sessionStorage.getItem(chiave)); }
+    catch { return null; }
+}
+
+/** Salva lo stato di un elenco nella sessione del browser; se non si può, l'elenco funziona lo stesso. */
+export function salvaStato(chiave, stato) {
+    if (!chiave) return;
+    try { sessionStorage.setItem(chiave, JSON.stringify(stato)); }
+    catch { /* Stato di sessione facoltativo. */ }
+}
+
 export function filterItems(items, query = '', filters = {}) {
     const terms = normalize(query).split(/\s+/).filter(Boolean);
     return items.filter(item => terms.every(term => normalize(item.text).includes(term)) &&

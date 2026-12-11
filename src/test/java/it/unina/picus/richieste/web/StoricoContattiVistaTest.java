@@ -73,9 +73,26 @@ class StoricoContattiVistaTest {
         assertThat(vista.voci()).hasSize(4);
         assertThat(vista.erogatori()).isEqualTo(3);
         assertThat(vista.conteggi())
-                .extracting(StoricoContattiVista.Conteggio::testo, StoricoContattiVista.Conteggio::esito)
-                .containsExactly(tuple("1 disponibile", EsitoContatto.DISPONIBILE),
-                        tuple("2 non disponibili", EsitoContatto.NON_DISPONIBILE));
+                .extracting(StoricoContattiVista.Conteggio::testo, StoricoContattiVista.Conteggio::esito,
+                        StoricoContattiVista.Conteggio::quanti)
+                .containsExactly(tuple("1 disponibile", EsitoContatto.DISPONIBILE, 1),
+                        tuple("2 non disponibili", EsitoContatto.NON_DISPONIBILE, 2));
+    }
+
+    @Test
+    @DisplayName("I riquadri della scheda contano gli erogatori per esito dell'ultimo contatto, anche quando sono zero")
+    void erogatoriPerEsito() {
+        Instant ora = Instant.parse("2026-12-05T09:00:00Z");
+        StoricoContattiVista vista = StoricoContattiVista.di(List.of(
+                contatto(AURORA, EsitoContatto.NON_DISPONIBILE, ora.minusSeconds(7200)),
+                contatto(AURORA, EsitoContatto.DISPONIBILE, ora.minusSeconds(3600)),
+                contatto(BORGO, EsitoContatto.IN_ATTESA, ora)), Map.of());
+
+        // Aurora ha due contatti ma conta una volta, con il suo ultimo esito.
+        assertThat(vista.erogatoriCon("DISPONIBILE")).isEqualTo(1);
+        assertThat(vista.erogatoriCon("IN_ATTESA")).isEqualTo(1);
+        assertThat(vista.erogatoriCon("NON_DISPONIBILE")).isZero();
+        assertThat(StoricoContattiVista.di(List.of(), Map.of()).erogatoriCon("DISPONIBILE")).isZero();
     }
 
     @Test

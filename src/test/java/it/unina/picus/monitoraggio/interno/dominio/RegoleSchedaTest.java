@@ -35,7 +35,31 @@ class RegoleSchedaTest {
 
     private static Map<String, String> errori(TipoScheda tipo, DatiScheda dati) {
         return catchThrowableOfType(DatiSchedaNonValidiException.class,
-                () -> RegoleScheda.verifica(tipo, dati, OGGI)).campi();
+                () -> RegoleScheda.verifica(tipo, ricevuti(dati), OGGI)).campi();
+    }
+
+    private static DatiScheda verifica(TipoScheda tipo, DatiScheda dati) {
+        return RegoleScheda.verifica(tipo, ricevuti(dati), OGGI);
+    }
+
+    /** I dati come arrivano dal client; un gruppo {@code null} manca anche nei dati ricevuti. */
+    private static DatiRicevuti ricevuti(DatiScheda dati) {
+        if (dati == null) {
+            return null;
+        }
+        Inquadramento i = dati.inquadramento();
+        Attivita a = dati.attivita();
+        return new DatiRicevuti(i == null ? null : new DatiRicevuti.InquadramentoRicevuto(i.luogoNascita(),
+                i.dataNascita(), i.tipologia(), i.contratto(), i.livello(), i.costoOrario()), dati.ore(),
+                a == null ? null : new DatiRicevuti.AttivitaRicevuta(
+                        a.nuclei() == null ? null : new DatiRicevuti.NucleiRicevuti(a.nuclei().incontrati(),
+                                a.nuclei().serviziPubblici(), a.nuclei().serviziPrivati()),
+                        a.destinatari() == null ? null : new DatiRicevuti.DestinatariRicevuti(a.destinatari().donne(),
+                                a.destinatari().uomini()),
+                        a.eta() == null ? null : new DatiRicevuti.EtaRicevuta(a.eta().minori(), a.eta().da18a29(),
+                                a.eta().da30a64(), a.eta().da65()),
+                        a.diCui() == null ? null : new DatiRicevuti.DiCuiRicevuti(a.diCui().disabilita(),
+                                a.diCui().paesiTerzi(), a.diCui().stranieriMinoranze(), a.diCui().senzaDimora())));
     }
 
     private static DatiScheda operatore(Inquadramento inquadramento, String ore) {
@@ -51,7 +75,7 @@ class RegoleSchedaTest {
     @Test
     @DisplayName("La scheda di un operatore valida torna con il luogo ripulito e ore e costo a due decimali")
     void operatoreValido() {
-        DatiScheda dati = RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "126.5"), OGGI);
+        DatiScheda dati = verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "126.5"));
 
         assertThat(dati.inquadramento().luogoNascita()).isEqualTo("Napoli");
         assertThat(dati.inquadramento().costoOrario()).isEqualByComparingTo("18.40")
@@ -63,7 +87,7 @@ class RegoleSchedaTest {
     @Test
     @DisplayName("Le OPT inviano solo l'attività: inquadramento e ore sono rifiutati")
     void opt() {
-        assertThat(RegoleScheda.verifica(TipoScheda.OPT, new DatiScheda(null, null, ATTIVITA), OGGI))
+        assertThat(verifica(TipoScheda.OPT, new DatiScheda(null, null, ATTIVITA)))
                 .isEqualTo(new DatiScheda(null, null, ATTIVITA));
         assertThat(errori(TipoScheda.OPT, operatore(INQUADRAMENTO, "10"))).containsOnlyKeys("inquadramento", "ore");
     }
@@ -125,7 +149,7 @@ class RegoleSchedaTest {
                 .containsOnlyKeys("inquadramento.livello");
 
         Inquadramento collaborazione = collaborazione("Napoli", NATO_NEL_1985, BigDecimal.TEN);
-        assertThat(RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(collaborazione, "10"), OGGI)
+        assertThat(verifica(TipoScheda.OPERATORE, operatore(collaborazione, "10"))
                 .inquadramento().livello()).isNull();
     }
 
@@ -139,7 +163,7 @@ class RegoleSchedaTest {
     @Test
     @DisplayName("Le ore al limite di 2.208 sono accettate; il costo orario va fino a 9.999,99 €")
     void oreAlLimiteECosto() {
-        assertThat(RegoleScheda.verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "2208.000"), OGGI).ore())
+        assertThat(verifica(TipoScheda.OPERATORE, operatore(INQUADRAMENTO, "2208.000")).ore())
                 .isEqualTo(new BigDecimal("2208.00"));
         Inquadramento caro = collaborazione("Napoli", NATO_NEL_1985, new BigDecimal("10000"));
         assertThat(errori(TipoScheda.OPERATORE, operatore(caro, "10")))
@@ -175,7 +199,7 @@ class RegoleSchedaTest {
     @Test
     @DisplayName("Il messaggio generale invita a controllare i campi")
     void messaggio() {
-        assertThatThrownBy(() -> RegoleScheda.verifica(TipoScheda.OPT, null, OGGI))
+        assertThatThrownBy(() -> verifica(TipoScheda.OPT, null))
                 .isInstanceOf(DatiSchedaNonValidiException.class).hasMessage("Controlla i campi evidenziati.");
     }
 }

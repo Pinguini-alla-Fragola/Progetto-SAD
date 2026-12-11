@@ -1,6 +1,5 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { contattoRispondibile } from './avvisi-operativi.js';
 import { etichettaDiAttesa } from './attesa-contatto.js';
 
@@ -270,7 +269,6 @@ async function caricaStorico(richiestaId, { rilettura = false, automatica = fals
  * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
  */
 export function avviaDisponibilita(pagina = perId('contenuto'), { segui = iscrivi } = {}) {
-    segnalaFunzioniInattive();
     const { contattoId, richiestaId } = pagina.dataset;
     // Il passo indicato dal server si vede subito, prima della lettura del contatto.
     const passoIniziale = perId('fascia-contatto')?.dataset?.passo;

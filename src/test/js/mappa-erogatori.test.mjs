@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoArea, geoMercator, geoPath } from '../../main/resources/static/js/vendor/d3-geo.js';
 import { fermaMappaErogatori } from '../../main/resources/static/js/mappa-erogatori.js';
-import { calcolaAdiacenzeComuni, calcolaConfini, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-dati.js';
+import { classificaComuneSuMappa } from '../../main/resources/static/js/mappa-dati.js';
 import { avviaCoordinamento } from '../../main/resources/static/js/coordinamento-richiesta.js';
 import { prossimoGiro, rispostaInSospeso, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
@@ -13,7 +13,8 @@ const URL_CARTOGRAFIA = '/dati/comuni-campania-istat-2026.json';
 const TESTO_GEOJSON = fs.readFileSync(new URL('../../main/resources/static' + URL_CARTOGRAFIA, import.meta.url), 'utf8');
 const GEOJSON_REALE = JSON.parse(TESTO_GEOJSON);
 const STRADE_VUOTE = { type: 'FeatureCollection', features: [] };
-const ADIACENZE_REALI = calcolaAdiacenzeComuni(GEOJSON_REALE);
+/** Adiacenze ISTAT fra comuni, già calcolate nel GeoJSON (proprietà {@code adiacenti}). */
+const ADIACENZE_REALI = new Map(GEOJSON_REALE.features.map(({ properties: p }) => [p.codiceCatalogo, p.adiacenti]));
 
 /**
  * Cartografia ridotta per i test che guardano pochi comuni (evidenza, gesti, strade di un comune): i comuni della
@@ -53,7 +54,7 @@ function servi(t, { candidati = [], contatti = [], cartografia = rispostaVicinat
         if (url.endsWith('/contatti')) return Response.json(contatti);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/azioni')) return Response.json({ azioni: [] });
-        if (url.endsWith(URL_CARTOGRAFIA)) return cartografia();
+        if (url.includes(URL_CARTOGRAFIA)) return cartografia();
         if (strade && url.includes('/dati/strade/')) return strade(url);
         throw new Error('URL imprevisto: ' + url);
     });
@@ -380,8 +381,8 @@ test('estratti stradali reali presenti e non vuoti su comuni urbani, multipoligo
     }
 });
 
-test('calcolaAdiacenzeComuni riproduce le 1.508 adiacenze ISTAT escludendo isole e contatti puntiformi', () => {
-    // Calcolate una volta all'avvio del file: servono anche alla cartografia ridotta.
+test('il GeoJSON porta le 1.508 adiacenze ISTAT, escluse isole e contatti puntiformi', () => {
+    // Lette una volta all'avvio del file: servono anche alla cartografia ridotta.
     const adiacenze = ADIACENZE_REALI;
     let coppie = 0;
     for (const vicini of adiacenze.values()) coppie += vicini.length;
@@ -569,14 +570,12 @@ test('errore caricamento dati stradali lascia intatti confine comunale, filtro e
     assert.equal(idMap.get('mappa-stato-strade').hidden, true, 'gli adiacenti mancanti non mostrano errori');
 });
 
-test('confini: la costa appartiene a un solo comune, i confini provinciali a comuni di province diverse', () => {
-    const quadrato = (x, siglaProvincia) => ({
-        properties: { siglaProvincia },
-        geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] }
-    });
-    const { esterni, province } = calcolaConfini({ features: [quadrato(0, 'NA'), quadrato(1, 'NA'), quadrato(2, 'CE')] });
-    assert.equal(esterni.coordinates.length, 8, 'il contorno esterno dei tre quadrati: otto lati unitari');
-    assert.deepEqual(province.coordinates, [[[2, 0], [2, 1]]], 'solo il lato fra NA e CE è confine provinciale');
+test('il GeoJSON porta la costa e i confini tra province, già concatenati in poche linee', () => {
+    const { esterni, province } = GEOJSON_REALE.confini;
+    const segmenti = linee => linee.coordinates.reduce((totale, linea) => totale + linea.length - 1, 0);
+    assert.equal(segmenti(esterni), 3526);
+    assert.equal(segmenti(province), 1575);
+    assert.ok(esterni.coordinates.length < 50 && province.coordinates.length < 20);
 });
 
 test('strade della vista: si caricano con lo zoom, quattro per volta, e restano disegnate quando la mappa si muove', async t => {
@@ -587,7 +586,7 @@ test('strade della vista: si caricano con lo zoom, quattro per volta, e restano 
     let contemporanee = 0;
     let massimoContemporanee = 0;
     sostituisciGlobale(t, 'fetch', async url => {
-        if (url.endsWith(URL_CARTOGRAFIA)) return rispostaGeojson();
+        if (url.includes(URL_CARTOGRAFIA)) return rispostaGeojson();
         if (!url.includes('/dati/strade/')) return Response.json([]);
         strade.push(url);
         massimoContemporanee = Math.max(massimoContemporanee, ++contemporanee);

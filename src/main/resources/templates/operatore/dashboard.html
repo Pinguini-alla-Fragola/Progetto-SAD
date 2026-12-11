@@ -2,6 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
       th:data-aspetto="${testataAccount?.aspetto}">
 <head>
+    <script th:src="@{/js/ricarica-versione.js}"></script>
     <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,12 +11,12 @@
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script th:src="@{/js/area.js}" type="module"></script>
     <th:block th:replace="~{fragments/precarica :: dashboard}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: dashboard-persone}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: testata}"></th:block>
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
-    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
     <link rel="stylesheet" th:href="@{/css/calendario.css}">
-    <script th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="operatore" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>

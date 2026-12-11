@@ -34,3 +34,18 @@ export function leggiAOgniApertura(scheda, leggi, documento = globalThis.documen
     ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, nuovaApertura, { documento });
     return leggiSeVisibile();
 }
+
+/**
+ * Segue le impostazioni cambiate da un altro account del Banco (#441): con la scheda in vista le rilegge; nascosta non
+ * legge nulla, perché si rilegge alla prossima apertura. La rilettura non tocca esiti e campi che si stanno scrivendo.
+ *
+ * @param {HTMLElement} scheda pannello della scheda, dentro la sezione Impostazioni
+ * @param {(occasione: {automatica?: boolean}) => unknown} rileggi rilettura in silenzio dei dati della scheda
+ * @param {Function} segui iscrizione agli aggiornamenti automatici
+ */
+export function seguiImpostazioni(scheda, rileggi, segui) {
+    const sezione = scheda.closest('.area-panel');
+    const contenuto = scheda.closest('[data-impostazioni-contenuto]');
+    segui('impostazioni', occasione =>
+        (sezione?.hidden || contenuto?.hidden || scheda.hidden ? undefined : rileggi(occasione)));
+}

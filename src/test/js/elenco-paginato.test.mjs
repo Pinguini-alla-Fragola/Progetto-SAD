@@ -119,6 +119,31 @@ test('una risposta superata da una richiesta più recente non si mostra e non ar
     assert.equal(vista.contenitore.getAttribute('aria-busy'), 'false');
 });
 
+test('un filtro cambiato in fretta annulla la lettura precedente, e il suo errore non arriva né all’elenco né a chi rilegge', async t => {
+    const segnali = [];
+    const contenitore = (installaDocumento(t, {}), new NodoFinto('div', { id: 'prova' }));
+    const attese = [Promise.withResolvers(), Promise.withResolvers()];
+    const vista = new ElencoPaginato(contenitore, {
+        leggi: (parametri, { signal }) => {
+            segnali.push(signal);
+            const attesa = attese[segnali.length - 1];
+            signal.addEventListener('abort', () => attesa.reject(signal.reason));
+            return attesa.promise;
+        }
+    });
+
+    const rilettura = vista.aggiorna({ automatica: true });
+    const nuova = vista.vaiA(0);
+    assert.equal(segnali[0].aborted, true, 'la lettura superata si annulla in rete');
+    assert.equal(segnali[1].aborted, false);
+    await rilettura;
+    attese[1].resolve({ righe: righe('Filtrata'), pagina: 0, dimensione: 20, totale: 1 });
+    await nuova;
+
+    assert.deepEqual(vista.voci.children.map(riga => riga.textContent), ['Filtrata']);
+    assert.equal(vista.problema.hidden, true, 'l’annullamento non è un errore da mostrare');
+});
+
 test('una pagina che non esiste più riporta all’ultima; un elenco vuoto distingue assenza e filtri senza risultati', async t => {
     const { vista, richieste, testi } = elenco(t, parametri => (Number(parametri.get('pagina')) >= 2
         ? { righe: [], pagina: Number(parametri.get('pagina')), dimensione: 2, totale: 3 }
@@ -478,8 +503,9 @@ test('la rilettura automatica arriva come tale a leggi e a primaDiMostrare, anch
     const letture = [];
     const mostrate = [];
     const { vista } = elenco(t, null, {
-        leggi: async (parametri, opzioni) => {
-            letture.push(opzioni);
+        leggi: async (parametri, { automatica, signal }) => {
+            assert.ok(signal instanceof AbortSignal, 'ogni lettura riceve il segnale con cui annullarla');
+            letture.push({ automatica });
             return { righe: righeConAzioni('r1'), pagina: 0, dimensione: 20, totale: 1 };
         },
         primaDiMostrare: (pagina, opzioni) => { mostrate.push(opzioni); }

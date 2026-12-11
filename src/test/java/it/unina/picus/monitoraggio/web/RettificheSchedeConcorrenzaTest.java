@@ -70,7 +70,8 @@ class RettificheSchedeConcorrenzaTest {
         dati.svuota();
         banco = dati.banco("Banco rettifiche simultanee");
         opt = dati.opt("OPT rettifiche simultanee", "napoli");
-        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = true, scadenza_correzioni = null");
+        jdbc.update("update monitoraggio_finestre_rettifica set correzioni_abilitate = true, scadenza_correzioni = null"
+                + " where tipo = 'OPT'");
     }
 
     @AfterEach

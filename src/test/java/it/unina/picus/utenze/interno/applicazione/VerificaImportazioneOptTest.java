@@ -39,7 +39,7 @@ class VerificaImportazioneOptTest {
     private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
 
     private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     @Test
     @DisplayName("Le righe valide hanno l'esito previsto, quelle non valide il motivo; nessuna riga viene registrata")

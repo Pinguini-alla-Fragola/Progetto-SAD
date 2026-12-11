@@ -35,6 +35,8 @@ function preparaCampo(t, opzioni) {
 const evento = (tipo, proprieta = {}) => Object.assign(new Event(tipo), proprieta);
 const emetti = (nodo, tipo) => nodo.dispatchEvent(evento(tipo));
 const premi = (input, key) => input.dispatchEvent(evento('keydown', { key }));
+/** Il dito (o il mouse) si appoggia su una voce dell'elenco, prima del click. */
+const tocca = nodo => emetti(nodo, 'pointerdown');
 const scrivi = (input, testo) => {
     input.value = testo;
     emetti(input, 'input');
@@ -167,4 +169,76 @@ test('a elenco chiuso Freccia su evidenzia l’ultimo comune e Freccia giù il p
     premi(input, 'ArrowDown');
     premi(input, 'Enter');
     assert.equal(select.value, 'napoli', 'Freccia giù a elenco chiuso parte dal primo comune');
+});
+
+// iPhone: il tocco su una voce toglie il focus al campo prima del click, anche con pointerdown annullato.
+test('su iPhone il comune toccato si sceglie anche se il campo perde il focus prima del click', t => {
+    const { select, input, elenco, cambi } = preparaCampo(t);
+    emetti(input, 'click');
+    const aversa = voci(elenco).find(voce => voce.children[0].textContent === 'Aversa');
+
+    tocca(aversa);
+    emetti(input, 'blur');
+    assert.equal(elenco.hidden, false, 'l’elenco resta sotto il dito fino al click');
+
+    emetti(aversa, 'click');
+    assert.deepEqual([select.value, input.value, elenco.hidden], ['061005', 'Aversa', true]);
+    assert.deepEqual(cambi, ['061005']);
+});
+
+test('scorrere l’elenco o uscirne con il mouse premuto non è una scelta: uscendo dal campo si chiude', t => {
+    const { select, input, elenco } = preparaCampo(t);
+    scrivi(input, 'San Nicola');
+
+    tocca(voci(elenco)[1]);
+    emetti(elenco, 'pointercancel');
+    emetti(input, 'blur');
+    assert.deepEqual([elenco.hidden, select.value, input.value], [true, '', 'San Nicola'], 'scorrendo con il dito');
+
+    scrivi(input, 'San Nicola');
+    tocca(voci(elenco)[1]);
+    elenco.dispatchEvent(evento('pointerleave', { pointerType: 'touch' }));
+    emetti(input, 'blur');
+    assert.equal(elenco.hidden, false, 'il dito sollevato lascia l’elenco prima del click: si aspetta il click');
+
+    scrivi(input, 'San Nicola');
+    tocca(voci(elenco)[1]);
+    elenco.dispatchEvent(evento('pointerleave', { pointerType: 'mouse' }));
+    emetti(input, 'blur');
+    assert.deepEqual([elenco.hidden, select.value], [true, ''], 'premuto su un comune e rilasciato fuori');
+});
+
+test('dopo una pressione su un comune la tastiera torna al campo: Tab esce e chiude l’elenco', t => {
+    const { select, input, elenco } = preparaCampo(t);
+    emetti(input, 'click');
+    tocca(voci(elenco)[0]);
+    premi(input, 'Tab');
+    emetti(input, 'blur');
+    assert.deepEqual([elenco.hidden, select.value], [true, '']);
+});
+
+test('se lo scorrimento annulla il tocco dopo che il campo ha perso il focus, l’elenco si chiude', t => {
+    const { select, input, elenco } = preparaCampo(t);
+    scrivi(input, 'San Nicola');
+    tocca(voci(elenco)[1]);
+    emetti(input, 'blur');
+    assert.equal(elenco.hidden, false, 'finché il gesto è in corso si aspetta il click');
+    emetti(elenco, 'pointercancel');
+    assert.deepEqual([elenco.hidden, select.value, input.value], [true, '', 'San Nicola'], 'scorrendo con il dito');
+
+    scrivi(input, 'Aversa');
+    tocca(voci(elenco)[0]);
+    emetti(input, 'blur');
+    elenco.dispatchEvent(evento('pointerleave', { pointerType: 'mouse' }));
+    assert.deepEqual([elenco.hidden, select.value], [true, '061005'], 'il nome scritto per intero vale come scelta');
+});
+
+test('se il campo riprende il focus durante il tocco, lo scorrimento non chiude l’elenco', t => {
+    const { input, elenco } = preparaCampo(t);
+    emetti(input, 'click');
+    tocca(voci(elenco)[0]);
+    emetti(input, 'blur');
+    emetti(input, 'focus');
+    emetti(elenco, 'pointercancel');
+    assert.equal(elenco.hidden, false);
 });

@@ -1,6 +1,7 @@
 package it.unina.picus.stato.interno.applicazione;
 
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -25,7 +26,7 @@ import it.unina.picus.stato.interno.dominio.AggregazioneStato;
 import it.unina.picus.stato.interno.dominio.AggregazioneStato.Valutazione;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 import it.unina.picus.stato.interno.dominio.ConfermaDisservizi;
-import it.unina.picus.stato.interno.dominio.Manutenzione;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 
 /**
  * Pubblica l'ultimo ciclo completo. Le richieste dei visitatori non aprono connessioni ai servizi monitorati.
@@ -40,18 +41,21 @@ class StatoDaRegistro implements FonteStato {
     private final RegistroIncidenti incidenti;
     private final RegistroManutenzioni manutenzioni;
     private final RegistroDisservizi disservizi;
+    private final Clock orologio;
     private final Map<String, ConfermaDisservizi> conferme = new HashMap<>();
     /** Assente prima del primo ciclo di rilevazione. */
     private volatile Fotografia ultima;
 
     StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio,
-                    RegistroIncidenti incidenti, RegistroManutenzioni manutenzioni, RegistroDisservizi disservizi) {
+                    RegistroIncidenti incidenti, RegistroManutenzioni manutenzioni, RegistroDisservizi disservizi,
+                    Clock orologio) {
         this.proprieta = proprieta;
         this.sonda = sonda;
         this.archivio = archivio;
         this.incidenti = incidenti;
         this.manutenzioni = manutenzioni;
         this.disservizi = disservizi;
+        this.orologio = orologio;
     }
 
     /** Interroga una sola volta gli endpoint condivisi e registra il campione nel suo giorno civile italiano. */
@@ -59,13 +63,12 @@ class StatoDaRegistro implements FonteStato {
     void aggiorna() throws InterruptedException {
         var letture = new HashMap<URI, Lettura>();
         var rilevati = new ArrayList<Rilevato>();
-        var attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
         disservizi.riprova();
-        archivio.limita(Instant.now().atZone(Manutenzione.FUSO).toLocalDate(), attivi);
+        archivio.limita(FinestraConservazione.giorno(orologio.instant()));
         for (var servizio : proprieta.componenti()) {
             Lettura lettura = letture.get(servizio.urlHealth());
             if (lettura == null) {
-                lettura = new Lettura(sonda.misura(servizio.urlHealth()), Instant.now());
+                lettura = new Lettura(sonda.misura(servizio.urlHealth()), orologio.instant());
                 letture.put(servizio.urlHealth(), lettura);
             }
             // Le finestre si leggono all'istante della misura, completata la sonda: una manutenzione pubblicata
@@ -73,13 +76,13 @@ class StatoDaRegistro implements FonteStato {
             var inManutenzione = manutenzioni.elenco(lettura.quando()).inCorso();
             var campione = inManutenzione.contains(servizio.id()) ? StatoServizio.IN_MANUTENZIONE : lettura.stato();
             var conferma = conferme.computeIfAbsent(servizio.id(), id -> new ConfermaDisservizi());
-            var confermato = conferma.osserva(campione);
-            var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(Manutenzione.FUSO).toLocalDate(),
-                    confermato);
+            var confermato = conferma.osserva(campione, lettura.quando());
+            var giorni = archivio.registra(servizio.id(), FinestraConservazione.giorno(lettura.quando()),
+                    confermato.stato());
             disservizi.rileva(servizio, confermato, lettura.quando());
             rilevati.add(new Rilevato(servizio, lettura.stato(), lettura.quando(), giorni));
         }
-        Instant fine = Instant.now();
+        Instant fine = orologio.instant();
         disservizi.pubblica(fine);
         ultima = new Fotografia(fine, fine.plus(proprieta.validita()), List.copyOf(rilevati));
         archivio.salva();
@@ -87,7 +90,7 @@ class StatoDaRegistro implements FonteStato {
 
     @Override
     public StatoPubblico corrente() {
-        var ora = Instant.now();
+        var ora = orologio.instant();
         var foto = ultima;
         var elencoIncidenti = incidenti.elenco();
         var elencoDisservizi = disservizi.elenco();

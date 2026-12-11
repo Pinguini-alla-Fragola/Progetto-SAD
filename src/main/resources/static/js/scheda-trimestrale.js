@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api, ErroreHttp } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
@@ -6,7 +7,6 @@ import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } fro
 import { ascolta, EVENTI } from './eventi-area.js';
 import { formattaDataOra } from './formato-data.js';
 import { linkScarica } from './monitoraggio-dom.js';
-import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { descriviDisponibilita } from './rettifiche-disponibilita.js';
 import {
     CONTRATTI, GRUPPI, LIVELLI, TIPOLOGIE, campoDelModulo, chiaveTrimestre, formattaData, formattaEuro,
@@ -116,16 +116,23 @@ class ModuloScheda {
 
     /**
      * Nel menu del periodo ci sono tutti i trimestri conclusi che si possono ancora inviare, raggruppati per anno dal
-     * più recente: anche un primo invio di un trimestre lontano.
+     * più recente: anche un primo invio di un trimestre lontano. Il primo e l'ultimo li dà il server con il modulo,
+     * quindi il menu si ricostruisce solo quando cambia l'ultimo trimestre concluso.
      */
-    costruisciScelte() {
-        const { periodo } = this.nodi;
+    costruisciPeriodi({ primo, ultimoConcluso }) {
+        const chiave = chiaveTrimestre(ultimoConcluso);
+        if (this.ultimoConcluso === chiave) return;
+        this.ultimoConcluso = chiave;
         const anni = new Map();
-        for (const trimestre of trimestriConclusi(ultimoTrimestreConcluso())) {
+        for (const trimestre of trimestriConclusi(ultimoConcluso, primo)) {
             if (!anni.has(trimestre.anno)) anni.set(trimestre.anno, Object.assign(el('optgroup'), { label: String(trimestre.anno) }));
             anni.get(trimestre.anno).append(opzione(opzioneTrimestre(trimestre), chiaveTrimestre(trimestre)));
         }
-        periodo.replaceChildren(...anni.values());
+        this.nodi.periodo.replaceChildren(...anni.values());
+    }
+
+    /** Le scelte dell'inquadramento dell'operatore. */
+    costruisciScelte() {
         if (this.tipo !== 'OPERATORE') return;
         const scelte = (nome, voci, vuota) => this.form.elements.namedItem(nome)
             .replaceChildren(opzione(vuota, ''), ...voci.map(([valore, testo]) => opzione(testo, valore)));
@@ -203,6 +210,27 @@ class ModuloScheda {
         }
     }
 
+    /**
+     * Rilettura automatica dello stesso trimestre, per un invio da un altro dispositivo o le rettifiche aperte o chiuse
+     * dal Banco. Non tocca un modulo che si sta usando: numeri scritti e non inviati, rettifica aperta, salvataggio in
+     * corso o un campo con il fuoco; in quei casi il modulo resta com'è e la prossima novità lo rilegge.
+     */
+    async rileggi({ automatica = false } = {}) {
+        if (!this.modulo || !this.fermo()) return;
+        const { trimestre } = this.modulo;
+        const richiesta = this.progressivo;
+        const modulo = await api(`${SCHEDE}/modulo?anno=${trimestre.anno}&trimestre=${trimestre.numero}`,
+            { condividi: false, automatica });
+        if (richiesta !== this.progressivo || !this.fermo()) return;
+        this.mostra(modulo);
+    }
+
+    fermo() {
+        const attivo = this.form.ownerDocument?.activeElement;
+        return !this.modificato && !this.inCorso && !this.rettifica && !this.modificaInquadramento
+            && !(attivo && attivo !== this.nodi.periodo && this.form.contains?.(attivo));
+    }
+
     mostra(modulo) {
         const { nodi } = this;
         this.modulo = modulo;
@@ -210,6 +238,7 @@ class ModuloScheda {
         this.modificaInquadramento = false;
         this.modificato = false;
         const { trimestre } = modulo;
+        if (modulo.primo && modulo.ultimoConcluso) this.costruisciPeriodi(modulo);
         nodi.titolo.textContent = `${this.testi.titolo} ${nomeTrimestre(trimestre)}`;
         nodi.mesi.textContent = mesiTrimestre(trimestre);
         const chiave = chiaveTrimestre(trimestre);
@@ -415,11 +444,15 @@ function rigaInviata(scheda, apri) {
 
 /**
  * Collega modulo e schede inviate di operatori e OPT. Il modulo si legge la prima volta che la sezione si vede,
- * l'elenco la prima volta che si apre la sua scheda; dopo un invio l'elenco già letto si aggiorna.
+ * l'elenco la prima volta che si apre la sua scheda; dopo un invio l'elenco già letto si aggiorna. Le novità del
+ * monitoraggio (un invio da un altro dispositivo, le rettifiche aperte o chiuse dal Banco) rileggono da sole quello
+ * già letto, senza toccare un modulo che si sta compilando.
  *
+ * @param {Document} [documento]
+ * @param {{segui?: typeof iscrivi}} [dipendenze] per i test
  * @returns {ModuloScheda|undefined} il modulo, se la pagina lo contiene
  */
-export function initSchedaTrimestrale(documento = document) {
+export function initSchedaTrimestrale(documento = document, { segui = iscrivi } = {}) {
     const form = documento.getElementById('scheda-trimestrale');
     if (!form) return undefined;
     const tipo = form.dataset.tipo === 'OPT' ? 'OPT' : 'OPERATORE';
@@ -433,8 +466,8 @@ export function initSchedaTrimestrale(documento = document) {
         void modulo.apri(trimestre);
     };
     const elenco = new ElencoPaginato(contenitore, {
-        leggi: async parametri => {
-            const pagina = await api(`${SCHEDE}/mie?${parametri}`);
+        leggi: async (parametri, { automatica = false } = {}) => {
+            const pagina = await api(`${SCHEDE}/mie?${parametri}`, { automatica });
             return { ...pagina, righe: pagina.elementi.map(scheda => rigaInviata(scheda, apri)) };
         },
         filtri: [{ chiave: 'anno', etichetta: 'Anno', voci: [] }],
@@ -460,5 +493,9 @@ export function initSchedaTrimestrale(documento = document) {
         }
     };
     for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(evento, mostraSeVisibile, { documento });
+    segui('monitoraggio', ({ automatica } = {}) => Promise.all([
+        moduloLetto ? modulo.rileggi({ automatica }) : null,
+        elencoLetto ? elenco.aggiorna({ automatica }) : null
+    ]));
     return modulo;
 }

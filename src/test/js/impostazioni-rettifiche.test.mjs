@@ -65,6 +65,7 @@ function riga(suffisso, esito) {
 
 function paginaRettifiche(t, server, { visibile = true } = {}) {
     const chiamate = [];
+    const iscrizioni = [];
     const sezione = nodo('section', 'impostazioni');
     const scheda = nodo('section', 'impostazioni-rettifiche', { hidden: !visibile });
     scheda.closest = selettore => (selettore === '.area-panel' ? sezione : null);
@@ -101,7 +102,15 @@ function paginaRettifiche(t, server, { visibile = true } = {}) {
     const salvataggi = () => chiamate.filter(({ metodo }) => metodo === 'PUT');
     return {
         opt, schede, scheda, chiamate, documento, clic, salvaGiorno, nuovaApertura, salvataggi,
-        avvia: () => initImpostazioniMonitoraggioBanco()
+        avvia: () => initImpostazioniMonitoraggioBanco({
+            segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+        }),
+        iscrizioni,
+        /** Un altro account del Banco ha cambiato le regole. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        }
     };
 }
 
@@ -158,6 +167,27 @@ test('le due regole si leggono quando la scheda si vede: interruttore, stato e s
     assert.equal(pagina.schede.stato.textContent, 'Chiuse');
     assert.equal(pagina.schede.stato.dataset.tono, undefined);
     assert.equal(pagina.schede.modulo.hidden, true);
+});
+
+test('le rettifiche aperte da un altro account del Banco compaiono da sole, senza messaggi', async t => {
+    const server = serverRegole();
+    const pagina = paginaRettifiche(t, server);
+    await pagina.avvia();
+    assert.deepEqual(pagina.iscrizioni.map(({ argomento }) => argomento), ['impostazioni']);
+    const letture = pagina.chiamate.length;
+
+    Object.assign(server.regole[OPT], { correzioniAbilitate: true, scadenzaCorrezioni: FINE_15_GENNAIO, versioneRecord: 2 });
+    await pagina.segnale();
+
+    assert.equal(pagina.chiamate.length, letture + 2, 'si rileggono le due regole');
+    assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.opt.stato.textContent, 'Aperte fino al 15 gen 2027');
+    assert.equal(pagina.opt.campo.value, '2027-01-15');
+    assert.equal(pagina.opt.esito.textContent, '');
+
+    // Chiuderla parte dalla revisione riletta.
+    await pagina.clic(pagina.opt.leva);
+    assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 2);
 });
 
 test('aprire una regola la salva senza scadenza e mostra il giorno da scegliere; chiuderla toglie la scadenza', async t => {
