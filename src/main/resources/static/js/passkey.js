@@ -82,18 +82,25 @@ export function messaggioPasskey(causa) {
     return MESSAGGI.generico;
 }
 
-/** L'accesso apre una nuova sessione. La dashboard leggerà il token CSRF della nuova sessione. */
-export async function accediConPasskey() {
+/**
+ * L'accesso apre una nuova sessione. La dashboard leggerà il token CSRF della nuova sessione. Con {@code restaConnesso}
+ * il dispositivo resta connesso anche dopo la chiusura di PICUS.
+ */
+export async function accediConPasskey(restaConnesso = false) {
     const { publicKey } = await api('/api/auth/passkey/opzioni', { method: 'POST' });
     const credenziale = await navigator.credentials.get({ publicKey: opzioniAccesso(publicKey) });
     try {
-        const esito = await api('/api/auth/passkey/accesso', { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
+        const esito = await api('/api/auth/passkey/accesso', { method: 'POST', body: corpoAccesso(credenzialeJson(credenziale), restaConnesso) });
         dimenticaTokenCsrf();
         return esito?.destinazione ?? null;
     } catch (causa) {
         throw causa instanceof ErroreHttp && causa.stato === 401 ? new PasskeyNonRiconosciuta(causa.message, { cause: causa }) : causa;
     }
 }
+
+/** Corpo dell'accesso: la scelta di restare connessi c'è solo se l'utente l'ha fatta. */
+export const corpoAccesso = (credenziale, restaConnesso = false) =>
+    (restaConnesso === true ? { credenziale, restaConnesso: true } : { credenziale });
 
 /** Registra una nuova passkey per l'account corrente con il nome scelto. */
 export async function registraPasskey(etichetta, password) {
