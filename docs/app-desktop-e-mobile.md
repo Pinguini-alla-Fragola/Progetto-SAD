@@ -197,7 +197,9 @@ Servono due file del progetto Firebase (console Firebase, piano gratuito):
 
 Il server invia ogni notifica una volta sola, dopo il commit. Una notifica già
 letta, o più vecchia di un’ora (per esempio dopo un fermo), resta solo nella
-campanella.
+campanella; Firebase riceve la stessa scadenza (`android.ttl`) e non consegna
+l’avviso a un telefono che si riaccende dopo. Il server dimentica un token solo
+quando Firebase risponde `UNREGISTERED` o «token di registrazione non valido».
 
 ## Sviluppo
 
