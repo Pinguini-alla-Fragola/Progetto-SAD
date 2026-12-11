@@ -223,7 +223,8 @@ export const SCHERMO_OFFERTA_IN_PANNELLO = '(max-width: 800px)';
  *
  * @param {HTMLElement} sezione sezione dell'offerta scelta
  * @param {{schermo?: MediaQueryList, creaPannello?: (opzioni: object) => PannelloLaterale}} [dipendenze]
- * @returns {{mostra: (nome: string, origine: HTMLElement) => boolean}} mostra dice se ha aperto il pannello
+ * @returns {{mostra: (nome: string, origine: HTMLElement) => boolean, riprendiDa: (riga: HTMLElement) => void}}
+ *     mostra dice se ha aperto il pannello; riprendiDa indica dove torna il fuoco alla chiusura dopo un ridisegno
  */
 export function offertaInPannello(sezione, {
     schermo = globalThis.window?.matchMedia?.(SCHERMO_OFFERTA_IN_PANNELLO),
@@ -244,8 +245,25 @@ export function offertaInPannello(sezione, {
             pannello ??= creaPannello({ etichetta: 'Offerta', chiudi: 'Chiudi l’offerta', onChiusura: rimetti });
             pannello.apri({ titolo: nome, corpo: [sezione], origine });
             return true;
+        },
+        riprendiDa(riga) {
+            pannello?.riprendiDa(riga);
         }
     };
+}
+
+/**
+ * Dove torna il fuoco chiudendo l'offerta dopo che la rubrica ha ridisegnato l'elenco: la riga nuova
+ * dell'organizzazione scelta se c'è ancora ed è visibile, altrimenti la ricerca.
+ *
+ * @param {HTMLElement} elenco elenco delle organizzazioni appena ridisegnato
+ * @param {string} id organizzazione scelta
+ * @param {HTMLElement} ricerca campo di ricerca sopra l'elenco
+ * @returns {HTMLElement} la riga o la ricerca
+ */
+export function rigaDaRiprendere(elenco, id, ricerca) {
+    const riga = [...elenco.children].find(voce => voce.dataset.id === id);
+    return riga && !riga.hidden ? riga : ricerca;
 }
 
 /** L'elenco a sinistra segue le organizzazioni della consultazione; gli errori dell'esito si vedono accanto all'offerta. */
@@ -278,6 +296,8 @@ function collegaElencoOfferte() {
             return voce;
         }));
         filtra();
+        // Le righe vecchie sono staccate: con l'offerta aperta, alla chiusura il fuoco va alla riga nuova.
+        pannello.riprendiDa(rigaDaRiprendere(elenco, select.value, cerca));
     };
     const filtra = () => {
         const testo = cerca.value.trim().toLocaleLowerCase('it');
