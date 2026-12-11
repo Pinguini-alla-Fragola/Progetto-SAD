@@ -60,7 +60,10 @@ class Selettore {
         if (descrizione) campo.setAttribute('aria-describedby', descrizione);
 
         select.after(campo);
-        nascondiOriginale(select, () => campo);
+        nascondiOriginale(select, () => campo, () => {
+            campo.focus();
+            this.apri();
+        });
         this.collega();
         this.aggiornaVoci();
         this.aggiornaAttributi();

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
     collegaCampoData, isoDaTesto, maschera, orariProposti, settimaneDelMese, spostaMesi, testoDaIso
 } from '../../main/resources/static/js/campo-data.js';
-import { creaCampoData, creaDocumento, registraEventi } from './supporto/documento-componenti.mjs';
+import { ElementoFinto, creaCampoData, creaDocumento, registraEventi } from './supporto/documento-componenti.mjs';
 
 const OGGI = { anno: 2026, mese: 12, giorno: 11 };
 
@@ -245,4 +245,32 @@ test('spento o in sola lettura, il calendario non si apre; data-nativo lascia il
     const nativo = creaCampoData(documento);
     nativo.setAttribute('data-nativo', '');
     assert.equal(collegaCampoData(nativo), null);
+});
+
+/** Un clic che risale ai genitori e ricorda se qualcuno ha annullato l'azione predefinita. */
+function clicCheRisale(nodo) {
+    const evento = { type: 'click', target: nodo, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} };
+    for (let corrente = nodo; corrente; corrente = corrente.parentElement) corrente.dispatchEvent(evento);
+    return evento;
+}
+
+test('il clic sul testo dell’etichetta porta al campo di PICUS, non al calendario nativo del campo nascosto', () => {
+    const documento = creaDocumento();
+    const originale = creaCampoData(documento);
+    const etichetta = originale.parentElement;
+    const scritta = new ElementoFinto('span', documento);
+    scritta.textContent = 'Data di nascita';
+    etichetta.prepend(scritta);
+    etichetta.cloneNode = () => ({ querySelectorAll: () => [], textContent: 'Data di nascita' });
+    Object.defineProperty(originale, 'labels', { value: [etichetta] });
+    collegaCampoData(originale, { oggi: () => OGGI });
+    const contenitore = etichetta.querySelector('.data-campo');
+    const testo = contenitore.querySelector('input');
+
+    const evento = clicCheRisale(scritta);
+    assert.equal(evento.defaultPrevented, true, 'l’etichetta non attiva il campo nascosto');
+    assert.equal(documento.activeElement, testo);
+
+    const sulPulsante = clicCheRisale(contenitore.querySelector('.data-apri'));
+    assert.equal(sulPulsante.defaultPrevented, false, 'il pulsante del calendario fa il suo lavoro');
 });
