@@ -37,9 +37,11 @@ import org.junit.jupiter.api.io.TempDir;
  * storico giornaliero lavorano insieme. Ogni prova avvia le proprie istanze su archivi in una cartella temporanea e
  * con servizi monitorati simulati; quando serve un ciclo di rilevazione con una manutenzione già in corso, la
  * manutenzione si pubblica su un'istanza, la si ferma e se ne avvia una nuova sullo stesso archivio: il primo ciclo
- * parte all'avvio e nessuna prova attende il minuto della rilevazione periodica.
+ * parte all'avvio e nessuna prova attende il minuto della rilevazione periodica. Che il fermo durante una
+ * manutenzione non apra un disservizio si vede solo dopo tre cicli: lo verifica StatoDaRegistroManutenzioneTest.
  */
 @Tag("task-309")
+@Tag("US-297")
 @DisplayName("#309 · Integrazione delle manutenzioni con archivio, sonde, riepilogo e storico")
 class ManutenzioniIntegrazioneTest {
     @TempDir
@@ -155,7 +157,7 @@ class ManutenzioniIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Nello storico dei 90 giorni il fermo durante la manutenzione compare come manutenzione, non come disservizio")
+    @DisplayName("Nello storico dei 90 giorni il giorno del fermo durante la manutenzione risulta in manutenzione")
     void storicoGiornaliero() {
         Instant ora = adesso();
         String id;
@@ -173,8 +175,6 @@ class ManutenzioniIntegrazioneTest {
             assertThat(picus.get("stato")).isEqualTo("IN_MANUTENZIONE");
             assertThat(giorni(picus)).as("campione del giorno italiano della rilevazione")
                 .containsEntry(giorno, "IN_MANUTENZIONE");
-            assertThat(incidenti(stato)).as("il fermo previsto non apre un disservizio")
-                .noneMatch(incidente -> List.of("picus").equals(incidente.get("componenti")));
             assertThat(manutenzioneIn(stato, id).orElseThrow().get("stato")).isEqualTo("IN_CORSO");
             servizio.chiudi(id, null);
         }
@@ -182,7 +182,7 @@ class ManutenzioniIntegrazioneTest {
 
     @Test
     @DisplayName("Archivio illeggibile: il servizio resta attivo, scritture 503, file intatto; corretto il file riprende da solo")
-    void archivioIllegibile() throws IOException {
+    void archivioIlleggibile() throws IOException {
         Files.createDirectories(archivio().getParent());
         byte[] rotto = "[{\"id\": tronc".getBytes(StandardCharsets.UTF_8);
         Files.write(archivio(), rotto);
@@ -215,10 +215,5 @@ class ManutenzioniIntegrazioneTest {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> giorni(Map<String, Object> componente) {
         return (Map<String, Object>) componente.get("giorni");
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> incidenti(Map<String, Object> stato) {
-        return (List<Map<String, Object>>) stato.get("incidenti");
     }
 }

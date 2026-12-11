@@ -52,6 +52,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * un solo thread.
  */
 @Tag("task-309")
+@Tag("US-297")
 @Tag("blackbox")
 @Execution(ExecutionMode.SAME_THREAD)
 @DisplayName("#297 · Pubblicazione, aggiornamento e chiusura delle manutenzioni negate senza permessi")

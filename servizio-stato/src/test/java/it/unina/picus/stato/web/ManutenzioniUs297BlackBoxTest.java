@@ -52,6 +52,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * componenti letto dalle altre non cambia; per questo la classe gira in un solo thread.
  */
 @Tag("task-309")
+@Tag("US-297")
 @Tag("blackbox")
 @Execution(ExecutionMode.SAME_THREAD)
 @DisplayName("#297 · Manutenzioni programmate: pubblicazione, stato in corso e storico")
@@ -319,7 +320,7 @@ class ManutenzioniUs297BlackBoxTest {
     @Test
     @DisplayName("CA-02 · La manutenzione inizia all'ora prevista senza che nessuno scriva")
     void iniziaDaSola() {
-        Instant inizio = adesso().plusSeconds(3);
+        Instant inizio = adesso().plusSeconds(8);
         String id = (String) servizio.pubblica("Parte da sola US-297 sintetico", "Intervento sintetico",
             List.of("rendicontazione"), inizio, inizio.plus(Duration.ofHours(1))).get("id");
         try {
@@ -339,7 +340,7 @@ class ManutenzioniUs297BlackBoxTest {
     @DisplayName("CA-02 · La manutenzione finisce all'ora prevista e passa nello storico senza che nessuno scriva")
     void finisceDaSola() {
         Instant ora = adesso();
-        Instant fine = ora.plusSeconds(4);
+        Instant fine = ora.plusSeconds(8);
         String id = (String) servizio.pubblica("Finisce da sola US-297 sintetico", "Intervento breve sintetico",
             List.of("rendicontazione"), ora.minus(Duration.ofMinutes(1)), fine).get("id");
         assertThat(statoComponente(servizio.stato(), "rendicontazione")).isEqualTo("IN_MANUTENZIONE");

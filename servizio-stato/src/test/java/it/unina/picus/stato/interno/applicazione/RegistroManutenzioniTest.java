@@ -3,6 +3,7 @@ package it.unina.picus.stato.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Path;
@@ -192,7 +193,7 @@ class RegistroManutenzioniTest {
 
     @Test
     @DisplayName("Archivio illeggibile: nessuna manutenzione pubblica, disponibilità falsa e scritture rifiutate")
-    void archivioIllegibile() {
+    void archivioIlleggibile() {
         archivio.illeggibile = true;
         var conArchivioRotto = new RegistroManutenzioni(archivio, proprieta(), orologio);
 
@@ -266,7 +267,7 @@ class RegistroManutenzioniTest {
 
         @Override
         public void salva(List<Manutenzione> elementi) {
-            if (salvataggioFallisce) throw new UncheckedIOException(new java.io.IOException("Disco di prova pieno"));
+            if (salvataggioFallisce) throw new UncheckedIOException(new IOException("Disco di prova pieno"));
             contenuto = new ArrayList<>(elementi);
             salvataggi++;
         }
