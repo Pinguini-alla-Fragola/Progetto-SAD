@@ -1,7 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { el } from './dom.js';
-import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { messaggioRete, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
@@ -121,8 +121,8 @@ function riepilogoConteggi(righe) {
 /** Esito incerto dopo un errore del server o della rete: l'elenco Account dice che cosa è stato importato. */
 const ESITO_INCERTO_SERVER = 'Risposta non confermata dal server durante l’importazione: l’esito è incerto. '
     + 'Verifica l’elenco Account prima di ripetere il caricamento.';
-const ESITO_INCERTO_RETE = 'Connessione interrotta durante l’importazione: l’esito è incerto. '
-    + 'Verifica l’elenco Account prima di ripetere il caricamento.';
+const ESITO_INCERTO_RETE = messaggioRete('L’esito dell’importazione è incerto: '
+    + 'verifica l’elenco Account prima di ripetere il caricamento.');
 
 /** {@return il messaggio che ferma l'importazione prima dell'invio: file assente o troppo grande; null se si può inviare} */
 function erroreFile(file) {

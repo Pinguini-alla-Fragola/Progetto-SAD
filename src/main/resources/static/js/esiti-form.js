@@ -1,15 +1,34 @@
 import { ErroreHttp } from './area-client.js';
 import { el } from './dom.js';
 
-/** Testo per una richiesta a cui il server non ha risposto. */
+/** Testo per una richiesta a cui il server non ha risposto, quando chi chiama non dice che cosa fare. */
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
+/** Inizio dei testi di rete che dicono che cosa fare: il consiglio lo dà chi chiama. */
+const RETE_INTERROTTA = 'Connessione interrotta.';
 
 /**
- * Il messaggio da mostrare per un errore: quello del server se ha risposto, altrimenti il ripiego. Con
- * {@code preferisciServerSu409} un conflitto mostra il testo del server, che spiega che cosa è cambiato nel frattempo.
+ * {@return il testo per una richiesta a cui il server non ha risposto: «Connessione interrotta.» seguito dal consiglio
+ * dato, o il testo generico senza consiglio}
+ *
+ * @param {string} [consiglio] che cosa fare, per esempio «Riprova a caricare l’elenco.»
  */
-export function messaggioErrore(causa, { ripiego = MESSAGGIO_RETE, preferisciServerSu409 = false } = {}) {
-    if (!(causa instanceof ErroreHttp)) return ripiego;
+export function messaggioRete(consiglio) {
+    return consiglio ? `${RETE_INTERROTTA} ${consiglio}` : MESSAGGIO_RETE;
+}
+
+/**
+ * Il messaggio da mostrare per un errore: quello della risposta se il server ha risposto (o se l'errore porta campi
+ * da segnalare), altrimenti il testo di rete. Con {@code preferisciServerSu409} un conflitto mostra il testo del
+ * server, che spiega che cosa è cambiato nel frattempo.
+ *
+ * @param {*} causa l'errore
+ * @param {object} [opzioni]
+ * @param {string} [opzioni.rete] che cosa fare se il server non ha risposto (vedi {@link messaggioRete})
+ * @param {string} [opzioni.ripiego] testo intero se il server non ha risposto, al posto di quello di rete
+ * @param {boolean} [opzioni.preferisciServerSu409]
+ */
+export function messaggioErrore(causa, { rete, ripiego = messaggioRete(rete), preferisciServerSu409 = false } = {}) {
+    if (!(causa instanceof ErroreHttp || causa?.stato || causa?.campi)) return ripiego;
     return preferisciServerSu409 && causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
 }
 

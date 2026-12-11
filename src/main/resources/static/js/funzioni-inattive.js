@@ -22,7 +22,6 @@ function collegaChiusuraNote(documento) {
 /** Le funzioni future sono distinte dai comandi operativi temporaneamente bloccati. */
 export function segnalaFunzioniInattive() {
     collegaChiusuraNote(document);
-    for (const form of document.querySelectorAll('[data-form-anteprima]')) form.setAttribute('data-funzione-inattiva', '');
     for (const [indice, contenitore] of [...document.querySelectorAll('[data-funzione-inattiva]')].entries()) {
         if (contenitore.parentElement.closest('[data-funzione-inattiva]')) continue;
         if (contenitore.querySelector(':scope > .unavailable-note')) continue;

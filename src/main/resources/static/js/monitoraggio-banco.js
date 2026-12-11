@@ -5,6 +5,7 @@ import { messaggioErrore, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { PannelloLaterale } from './pannello-laterale.js';
+import { annullata, LetturaRecente } from './lettura-recente.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { registraErrore } from './registro-errori.js';
 import {
@@ -244,8 +245,11 @@ class QuadroMonitoraggio {
     #elenco;
     #stato = {
         trimestre: null, anni: [], ultimo: null, primo: null, leggendoAnni: false,
-        tipo: 'operatori', mancano: {}, riepilogo: 0, scheda: 0
+        tipo: 'operatori', mancano: {}
     };
+    /** Riepilogo del periodo e voci della scheda aperta: vale solo l'ultima lettura partita di ciascuno. */
+    #letturaRiepilogo = new LetturaRecente();
+    #letturaScheda = new LetturaRecente();
 
     constructor(documento, radice, { richiesto, creaPannello }) {
         this.#documento = documento;
@@ -278,11 +282,11 @@ class QuadroMonitoraggio {
 
     #creaElenco() {
         return new ElencoPaginato(this.#documento.getElementById('monitoraggio-invii'), {
-            leggi: async parametri => {
+            leggi: async (parametri, { automatica, signal } = {}) => {
                 // Ogni riga resta del periodo e del tipo per cui è stata letta, anche se nel frattempo cambiano.
                 const { tipo, trimestre } = this.#stato;
                 parametri.set('tipo', tipo);
-                const pagina = await api(`${this.#indirizzo(trimestre)}/invii?${parametri}`);
+                const pagina = await api(`${this.#indirizzo(trimestre)}/invii?${parametri}`, { automatica, signal });
                 return {
                     ...pagina,
                     righe: pagina.elementi.map(invio => rigaInvio(invio, tipo,
@@ -431,17 +435,19 @@ class QuadroMonitoraggio {
             `Promemoria a chi manca: ${formattaNumero(mancano)} ${mancano === 1 ? uno : tanti}`);
     }
 
-    /** Legge il riepilogo del periodo mostrato; se intanto è partita un'altra lettura, la risposta si scarta. */
+    /** Legge il riepilogo del periodo mostrato; una lettura partita dopo annulla questa e ne scarta la risposta. */
     async #leggiRiepilogo(opzioni) {
-        const richiesta = ++this.#stato.riepilogo;
+        const lettura = this.#letturaRiepilogo.avvia();
         try {
-            const riepilogo = await api(this.#indirizzo(), opzioni);
-            if (richiesta !== this.#stato.riepilogo) return;
+            const riepilogo = await api(this.#indirizzo(), { ...opzioni, signal: lettura.signal });
+            if (!lettura.attuale()) return;
             this.#mostraRiepilogo(riepilogo);
             mostraEsito(this.#esito, '');
         } catch (causa) {
-            if (richiesta !== this.#stato.riepilogo) return;
+            if (!lettura.attuale() || annullata(causa)) return;
             mostraEsito(this.#esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
+        } finally {
+            this.#letturaRiepilogo.conclusa(lettura);
         }
     }
 
@@ -477,7 +483,7 @@ class QuadroMonitoraggio {
 
     /** Il pannello laterale di una scheda: stato e download subito, le voci appena arrivano dal server. */
     async #apriScheda(invio, { tipo, trimestre }, origine) {
-        const richiesta = ++this.#stato.scheda;
+        const lettura = this.#letturaScheda.avvia();
         const scheda = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}`;
         const voci = el('div', null, 'scheda-xl');
         voci.setAttribute('aria-live', 'polite');
@@ -489,10 +495,10 @@ class QuadroMonitoraggio {
             piede: [linkScarica(`${scheda}/excel`, null, { testo: 'Scarica Excel', classe: 'btn btn-primary' })]
         });
         try {
-            const letta = await api(scheda);
-            if (richiesta === this.#stato.scheda) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
+            const letta = await api(scheda, { signal: lettura.signal });
+            if (lettura.attuale()) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
         } catch (causa) {
-            if (richiesta !== this.#stato.scheda) return;
+            if (!lettura.attuale() || annullata(causa)) return;
             const problema = el('p', messaggioErrore(causa), 'picus-errore');
             problema.setAttribute('role', 'alert');
             voci.replaceChildren(problema);
