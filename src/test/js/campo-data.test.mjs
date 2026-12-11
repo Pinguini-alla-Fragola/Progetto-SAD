@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    collegaCampoData, isoDaTesto, maschera, orariProposti, settimaneDelMese, spostaMesi, testoDaIso
+    collegaCampoData, isoDaTesto, maschera, orariProposti, scorriConRotella, settimaneDelMese, spostaMesi, testoDaIso
 } from '../../main/resources/static/js/campo-data.js';
 import { creaCampoData, creaDocumento, registraEventi } from './supporto/documento-componenti.mjs';
 
@@ -219,6 +219,36 @@ test('data e ora: si sceglie il giorno, poi l’orario, e vale solo con Conferma
     assert.equal(testo.value, '15/12/2026 10:30');
     assert.deepEqual(eventi, ['input', 'change']);
     assert.equal(pannello.hidden, true);
+});
+
+test('la rotella del mouse scorre di lato la riga degli orari, senza superarne i bordi', () => {
+    const riga = { scrollWidth: 1200, clientWidth: 300, scrollLeft: 0 };
+    const rotella = (deltaY, altro = {}) => {
+        const evento = { deltaY, deltaX: 0, deltaMode: 0, ctrlKey: false, defaultPrevented: false, ...altro,
+            preventDefault() { this.defaultPrevented = true; } };
+        scorriConRotella(riga, evento);
+        return evento;
+    };
+    assert.ok(rotella(120).defaultPrevented, 'la pagina sotto non scorre');
+    assert.equal(riga.scrollLeft, 120);
+    rotella(3, { deltaMode: 1 });
+    assert.equal(riga.scrollLeft, 240, 'Firefox conta in righe');
+    rotella(5000);
+    assert.equal(riga.scrollLeft, 900, 'si ferma all’ultimo orario');
+    rotella(-5000);
+    assert.equal(riga.scrollLeft, 0);
+    assert.equal(rotella(120, { ctrlKey: true }).defaultPrevented, false, 'Ctrl con la rotella resta lo zoom');
+    assert.equal(rotella(10, { deltaX: 40 }).defaultPrevented, false, 'il trackpad scorre già di lato');
+    const corta = { scrollWidth: 300, clientWidth: 300, scrollLeft: 0 };
+    const evento = { deltaY: 120, deltaX: 0, deltaMode: 0, preventDefault() { assert.fail('una riga che non scorre lascia la rotella alla pagina'); } };
+    scorriConRotella(corta, evento);
+
+    const { apri, pannello } = prepara({ type: 'datetime-local', etichetta: 'Data e ora' });
+    apri.clic();
+    const orari = pannello.querySelector('.cal-ore-scelte');
+    Object.assign(orari, { scrollWidth: 1200, clientWidth: 300, scrollLeft: 0 });
+    orari.dispatchEvent({ type: 'wheel', deltaY: 100, deltaX: 0, deltaMode: 0, preventDefault() {} });
+    assert.equal(orari.scrollLeft, 100, 'la riga del calendario ascolta la rotella');
 });
 
 test('data e ora: Annulla chiude senza cambiare; l’orario non sulla mezz’ora resta fra quelli proposti', () => {

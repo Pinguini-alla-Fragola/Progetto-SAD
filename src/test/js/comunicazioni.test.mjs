@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { OsservatoreFinto } from './supporto/dom-finto.mjs';
 import { attendiChe, attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 import {
-    aChiVa, destinatariDaInviare, quantiPerTipo, testoSelezionaTutti
+    FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, quantiPerTipo, testoSelezionaTutti
 } from '../../main/resources/static/js/comunicazioni.js';
 
 const TITOLO_PROMEMORIA = 'Promemoria scheda trimestrale – 3º trimestre 2026';
@@ -861,4 +861,15 @@ test('quanti per tipo, testo di «Seleziona tutti» e destinatari da inviare', (
     assert.equal(aChiVa({ destinatariTipo: 'TUTTI_GLI_OPERATORI' }, []), 'a tutti gli operatori');
     assert.equal(aChiVa({ destinatariTipo: 'GRUPPO_OPT_E_OPERATORI' }, scelti(OPT_A, OPERATORE_C, OPERATORE_D)),
         'a 1 OPT e 2 operatori');
+});
+
+test('il filtro Destinatari delle inviate offre solo tipi che il server accetta, con un solo «Tutti»', () => {
+    const api = readFileSync(new URL('../../main/java/it/unina/picus/comunicazioni/api/ComunicazioniApi.java', import.meta.url), 'utf8');
+    const corpo = api.slice(api.indexOf('enum TipoDestinatari'));
+    // Le costanti dell'enum stanno una per riga, tra i commenti che le descrivono.
+    const tipi = corpo.slice(corpo.indexOf('{') + 1, corpo.indexOf('}')).split('\n').map(riga => riga.trim())
+        .filter(riga => /^[A-Z_]+,?$/.test(riga)).map(riga => riga.replace(',', ''));
+    const valori = FILTRO_DESTINATARI.voci.map(([valore]) => valore);
+    assert.deepEqual(valori, tipi, 'un valore che il server non conosce dà 400 e svuota l’elenco');
+    assert.ok(!FILTRO_DESTINATARI.voci.some(([, testo]) => testo === 'Tutti'), '«Tutti» lo aggiunge già l’elenco');
 });
