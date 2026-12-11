@@ -155,6 +155,15 @@ L’indirizzo aperto dalle app e quello degli aggiornamenti stanno in
 valgono solo sul dominio esatto: con un dominio nuovo vanno registrate di
 nuovo.
 
+## Restare connessi
+
+Le app usano «Resta connesso su questo dispositivo» come il browser
+([ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie del
+dispositivo resta nel profilo dell’app anche dopo la chiusura completa. L’app
+desktop salva i cookie sul disco prima di uscire, l’app Android ogni volta che
+va in secondo piano; su iPhone li conserva la WebView di sistema. Disinstallare
+l’app, o cancellarne i dati, fa chiedere di nuovo l’accesso.
+
 ## Sviluppo
 
 Le app si provano in locale con Node.js 24:

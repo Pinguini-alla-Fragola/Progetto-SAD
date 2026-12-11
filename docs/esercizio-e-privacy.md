@@ -467,6 +467,22 @@ l'ha rimossa, purché le sue credenziali siano ancora le ultime: altrimenti la
 rimozione non avviene e risponde 401. Il cambio della password da una sessione
 aperta, invece, non elimina le passkey (regola confermata dal PO).
 
+## Resta connesso sul dispositivo
+
+All'accesso l'utente può scegliere «Resta connesso su questo dispositivo»
+(#532, [ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie
+`PICUS_RESTA_CONNESSO` riapre la sua area senza ripetere l'accesso, fino a
+30 giorni dall'ultimo utilizzo (`PICUS_UTENZE_RESTA_CONNESSO_DURATA`, formato
+ISO-8601, per esempio `P30D`). Il cookie è `Secure` come quello della sessione
+(`PICUS_COOKIE_SECURE`): in esercizio PICUS va servito in HTTPS, anche dietro
+il proxy. Nel database (tabella `utenze_accessi_persistenti`, migrazione V80)
+c'è una riga per dispositivo con la sola impronta del segreto; le righe
+scadute si eliminano una volta al giorno. L'uscita dimentica il dispositivo,
+la revoca dell'utenza tutti quelli dell'account; un cambio o recupero della
+password, la riattivazione o la rimozione di una passkey da un altro
+dispositivo li rendono inutilizzabili. Per disconnettere tutti i dispositivi
+di un account basta quindi reimpostarne la password.
+
 ## Impostazioni del Banco protette
 
 Le impostazioni del Banco (rettifiche, privacy dei dati, registro delle
