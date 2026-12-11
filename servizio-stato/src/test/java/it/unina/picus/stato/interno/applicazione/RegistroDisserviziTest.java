@@ -54,7 +54,11 @@ class RegistroDisserviziTest {
 
     /** Un campione all'ora indicata del 10 dicembre 2026, UTC. */
     private void campioneAlle(RegistroDisservizi registro, ConfermaDisservizi conferma, String ora, StatoServizio stato) {
-        var quando = Instant.parse("2026-12-10T" + ora + ":00Z");
+        campioneAlle(registro, conferma, Instant.parse("2026-12-10T" + ora + ":00Z"), stato);
+    }
+
+    private void campioneAlle(RegistroDisservizi registro, ConfermaDisservizi conferma, Instant quando,
+                              StatoServizio stato) {
         orologio.avanza(Duration.between(orologio.instant(), quando));
         registro.rileva(PICUS, conferma.osserva(stato, quando), quando);
         registro.pubblica(quando);
@@ -81,11 +85,12 @@ class RegistroDisserviziTest {
     }
 
     @Test
-    @DisplayName("100 oscillazioni D, D, D, O a un minuto l'una dall'altra danno un solo episodio con la cronologia")
+    @DisplayName("99 oscillazioni D, D, D, O a un minuto l'una dall'altra danno un solo episodio con la cronologia")
     void oscillazioniUnSoloEpisodio() {
         var registro = registro(PICUS);
         var conferma = new ConfermaDisservizi();
-        for (int i = 0; i < 100; i++) episodio(registro, conferma, PICUS);
+        // Tante quante ne stanno in un episodio, con il posto per un aggravamento: oltre ne inizia uno nuovo.
+        for (int i = 0; i < RegistroDisservizi.MASSIMO_INTERVALLI - 1; i++) episodio(registro, conferma, PICUS);
 
         var episodi = registro.elenco().incidenti();
         assertThat(episodi).hasSize(1);
@@ -174,12 +179,69 @@ class RegistroDisserviziTest {
         var unico = episodi.getFirst();
         assertThat(unico.iniziatoIl()).isEqualTo(alle(0));
         assertThat(unico.risoltoIl()).isEqualTo(alle(18));
-        var attesi = List.of(new Intervallo(alle(0), alle(4)), new Intervallo(alle(14), alle(18)));
+        var attesi = List.of(new Intervallo(alle(0), alle(4), "CRITICO"), new Intervallo(alle(14), alle(18), "CRITICO"));
         assertThat(unico.intervalli()).isEqualTo(attesi);
         assertThat(unico.aggiornamenti()).extracting(Aggiornamento::pubblicatoIl).as("conferme al terzo campione")
                 .containsExactly(alle(2), alle(4), alle(16), alle(18));
         assertThat(registro(PICUS).elenco().incidenti()).as("riletto dall'archivio").singleElement()
                 .extracting(Incidente::intervalli).isEqualTo(attesi);
+    }
+
+    @Test
+    @DisplayName("Una ricaduta critica dopo un rallentamento resta nello stesso episodio con la gravità di ogni intervallo")
+    void ricadutaDopoUnRallentamento() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campioniDalleAlle(registro, conferma, 0, 19, StatoServizio.DEGRADATO);
+        campioniDalleAlle(registro, conferma, 20, 29, StatoServizio.OPERATIVO);
+        campioniDalleAlle(registro, conferma, 30, 33, StatoServizio.NON_DISPONIBILE);
+        campioneAlle(registro, conferma, ora(34), StatoServizio.OPERATIVO);
+
+        assertThat(registro.elenco().incidenti()).singleElement().satisfies(e -> {
+            assertThat(e.impatto()).as("l'etichetta tiene l'impatto più grave").isEqualTo("CRITICO");
+            assertThat(e.intervalli()).containsExactly(new Intervallo(alle(0), alle(20), "MINORE"),
+                    new Intervallo(alle(30), alle(34), "CRITICO"));
+        });
+    }
+
+    @Test
+    @DisplayName("Un rallentamento che diventa indisponibilità chiude il tratto minore e ne apre uno critico")
+    void aggravamentoDivideLIntervallo() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campioniDalleAlle(registro, conferma, 0, 2, StatoServizio.DEGRADATO);
+        campioniDalleAlle(registro, conferma, 3, 5, StatoServizio.NON_DISPONIBILE);
+        campioneAlle(registro, conferma, ora(6), StatoServizio.OPERATIVO);
+
+        assertThat(registro.elenco().incidenti()).singleElement().extracting(Incidente::intervalli).isEqualTo(
+                List.of(new Intervallo(alle(0), alle(3), "MINORE"), new Intervallo(alle(3), alle(6), "CRITICO")));
+    }
+
+    @Test
+    @DisplayName("Oltre il tetto di intervalli una ricaduta apre un episodio nuovo e gli intervalli restano esatti")
+    void tettoDegliIntervalli() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        var inizio = Instant.parse("2026-12-10T22:30:00Z");
+        int guasti = RegistroDisservizi.MASSIMO_INTERVALLI + 1;
+        // Guasti di 4 minuti separati da 14 minuti operativi: il terzo cade già nel giorno italiano successivo.
+        for (int guasto = 0; guasto < guasti; guasto++) {
+            for (int minuto = 0; minuto < 18; minuto++) {
+                var stato = minuto < 4 ? StatoServizio.NON_DISPONIBILE : StatoServizio.OPERATIVO;
+                campioneAlle(registro, conferma, inizio.plus(Duration.ofMinutes(guasto * 18L + minuto)), stato);
+            }
+        }
+
+        var episodi = registro.elenco().incidenti();
+        assertThat(episodi).hasSize(2).allSatisfy(e ->
+                assertThat(e.intervalli()).hasSizeLessThanOrEqualTo(RegistroDisservizi.MASSIMO_INTERVALLI));
+        assertThat(episodi.getFirst().intervalli()).as("il primo giorno resta di 8 minuti").startsWith(
+                new Intervallo(inizio, inizio.plus(Duration.ofMinutes(4)), "CRITICO"),
+                new Intervallo(inizio.plus(Duration.ofMinutes(18)), inizio.plus(Duration.ofMinutes(22)), "CRITICO"));
+        assertThat(episodi.stream().flatMap(e -> e.intervalli().stream())
+                .mapToLong(i -> Duration.between(i.da(), i.a()).toMinutes()).sum())
+                .as("nessun minuto operativo nel conteggio").isEqualTo(4L * guasti);
+        assertThat(registro(PICUS).elenco().incidenti()).as("riletti dall'archivio").isEqualTo(episodi);
     }
 
     @ParameterizedTest(name = "ricaduta {0} minuti dopo il ripristino")
@@ -202,7 +264,7 @@ class RegistroDisserviziTest {
             assertThat(episodi).singleElement().satisfies(e -> {
                 assertThat(e.id()).isEqualTo(id);
                 assertThat(e.risoltoIl()).isNull();
-                assertThat(e.intervalli()).last().isEqualTo(new Intervallo(alle(4 + minuti), null));
+                assertThat(e.intervalli()).last().isEqualTo(new Intervallo(alle(4 + minuti), null, "CRITICO"));
             });
         } else {
             assertThat(episodi).hasSize(2);
@@ -227,7 +289,7 @@ class RegistroDisserviziTest {
 
         assertThat(registro.elenco().incidenti()).singleElement().satisfies(e -> {
             assertThat(e.id()).isEqualTo("vecchio");
-            assertThat(e.intervalli()).containsExactly(new Intervallo(alle(0), alle(4)), new Intervallo(alle(10), null));
+            assertThat(e.intervalli()).containsExactly(new Intervallo(alle(0), alle(4), "CRITICO"), new Intervallo(alle(10), null, "CRITICO"));
         });
     }
 

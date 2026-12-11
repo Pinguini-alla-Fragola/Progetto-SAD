@@ -45,7 +45,12 @@ const DATI = {
         { id: 'i3', titolo: 'Disservizio di PICUS', impatto: 'CRITICO', componenti: ['picus'],
             iniziatoIl: '2026-12-04T09:00:00Z', risoltoIl: '2026-12-04T09:18:00Z', aggiornamenti: [],
             intervalli: [{ da: '2026-12-04T09:00:00Z', a: '2026-12-04T09:04:00Z' },
-                { da: '2026-12-04T09:14:00Z', a: '2026-12-04T09:18:00Z' }] }
+                { da: '2026-12-04T09:14:00Z', a: '2026-12-04T09:18:00Z' }] },
+        // Rallentamento di 20 minuti e poi 4 minuti critici: l'episodio è critico, ma i minuti critici sono 4.
+        { id: 'i4', titolo: 'Disservizio di PICUS', impatto: 'CRITICO', componenti: ['picus'],
+            iniziatoIl: '2026-11-30T09:00:00Z', risoltoIl: '2026-11-30T09:34:00Z', aggiornamenti: [],
+            intervalli: [{ da: '2026-11-30T09:00:00Z', a: '2026-11-30T09:20:00Z', impatto: 'MINORE' },
+                { da: '2026-11-30T09:30:00Z', a: '2026-11-30T09:34:00Z', impatto: 'CRITICO' }] }
     ],
     manutenzioni: []
 };
@@ -198,4 +203,15 @@ test('un episodio riaperto conta solo i suoi intervalli: 8 minuti e barra ambra 
     assert.match(scheda(pagina).textContent, /Durata dei disservizi rilevanti e critici · 8 min/);
     assert.match(scheda(pagina).textContent, /Disservizio di PICUS8 min/);
     assert.doesNotMatch(scheda(pagina).textContent, /18 min/);
+});
+
+test('i minuti di rallentamento di un episodio poi aggravato non contano verso il rosso', t => {
+    const { pagina } = ambiente(t);
+    const giorno = barra(pagina, '2026-11-30');
+    assert.equal(giorno.dataset.tono, 'attenzione');
+    assert.match(giorno.getAttribute('aria-label'), /· 4 min$/);
+
+    clic(pagina, giorno);
+    assert.match(scheda(pagina).textContent, /Durata dei disservizi rilevanti e critici · 4 min/);
+    assert.match(scheda(pagina).textContent, /Disservizio di PICUS24 min/, "l'episodio dura 24 minuti in tutto");
 });
