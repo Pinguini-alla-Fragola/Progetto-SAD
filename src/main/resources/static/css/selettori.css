@@ -1,0 +1,264 @@
+/*
+ * Menu a tendina e calendari di PICUS, al posto di quelli del sistema operativo. Il <select> o l'<input> originale
+ * resta nel modulo, nascosto: nome, valore, validazione ed eventi non cambiano. Su schermi stretti il pannello si
+ * apre dal basso, come un foglio, con voci alte almeno 3 rem.
+ */
+
+/* Il controllo originale resta nel modulo ma non si vede né si raggiunge col Tab. */
+.sel-originale {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+    clip-path: inset(50%);
+}
+
+/* Il campo chiuso: stesso aspetto di .form-control, con la freccia o il calendario a destra. */
+.sel-campo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.875rem;
+    padding: .55rem 2.5rem .55rem .75rem;
+    border: 1px solid var(--color-slate-300);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+    color: var(--color-deep);
+    font: 400 1rem/1.35 var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+}
+.sel-campo:hover { border-color: var(--color-slate-600); }
+.sel-campo:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.sel-campo[aria-expanded="true"] { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
+.sel-campo[aria-invalid="true"] { border-color: var(--color-danger); }
+.sel-campo:disabled { background: var(--color-slate-100); color: var(--color-slate-600); cursor: not-allowed; }
+.sel-valore { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.sel-valore:empty::before, .sel-vuoto { color: var(--color-slate-600); content: attr(data-segnaposto); }
+.sel-freccia {
+    position: absolute;
+    top: 50%;
+    right: .75rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--color-slate-600);
+    translate: 0 -50%;
+    rotate: 90deg;
+    transition: rotate .16s ease;
+    pointer-events: none;
+}
+.sel-campo[aria-expanded="true"] .sel-freccia { rotate: -90deg; }
+.sel-campo[hidden], .data-campo[hidden] { display: none; }
+/* Dove il campo sta dentro un'etichetta con il bordo (filtri degli elenchi, anno del monitoraggio) il bordo e l'anello
+   sono dell'etichetta. */
+:is(.list-filters .campo, .mon-anno) .sel-campo { outline: 0; box-shadow: none; }
+:is(.list-filters .campo, .mon-anno) .sel-campo:disabled { background: none; }
+:is(.list-filters .campo, .mon-anno) .sel-freccia { right: .5rem; }
+.list-filters .campo:has(.sel-campo, .data-campo)::after { display: none; }
+.list-filters .data-campo { width: 9.5rem; }
+.list-filters .data-campo .form-control { width: 100%; padding-right: 2.5rem; }
+.list-filters .data-apri { right: .125rem; }
+.page-size .sel-campo { width: 5rem; }
+
+/* Il pannello aperto, sopra la pagina. */
+.sel-pannello {
+    position: fixed;
+    z-index: 60;
+    display: grid;
+    overflow: hidden;
+    min-width: 12rem;
+    max-width: min(26rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: .75rem;
+    background: var(--color-raised);
+    color: var(--color-deep);
+    font: 400 1rem/1.4 var(--font-ui);
+    box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--color-shadow) 30%, transparent),
+        0 2px 6px color-mix(in srgb, var(--color-shadow) 10%, transparent);
+}
+.sel-pannello[hidden] { display: none; }
+.sel-testa { display: none; }
+.sel-elenco { overflow-y: auto; max-height: min(20rem, 60vh); margin: 0; padding: .375rem; list-style: none; overscroll-behavior: contain; }
+.sel-gruppo {
+    padding: .75rem .625rem .25rem;
+    color: var(--color-slate-600);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.sel-gruppo:first-child { padding-top: .375rem; }
+.sel-voce {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1.125rem;
+    align-items: center;
+    gap: .75rem;
+    min-height: 2.5rem;
+    padding: .375rem .625rem;
+    border-radius: .5rem;
+    font-size: .9375rem;
+    cursor: pointer;
+}
+.sel-voce small { display: block; color: var(--color-slate-600); font-size: .8125rem; }
+.sel-voce .icon { width: 1.125rem; height: 1.125rem; color: var(--color-primary); visibility: hidden; }
+.sel-voce[aria-selected="true"] { font-weight: 650; }
+.sel-voce[aria-selected="true"] .icon { visibility: visible; }
+.sel-voce.attiva { background: var(--color-mist); }
+.sel-voce[aria-disabled="true"] { color: var(--color-slate-300); cursor: not-allowed; }
+.sel-voce[aria-disabled="true"] small { color: inherit; }
+
+/* Calendario: mese con le frecce, giorni in griglia, oggi cerchiato, il giorno scelto pieno. */
+.cal { display: grid; gap: .5rem; width: 20rem; max-width: 100%; padding: .75rem; }
+.cal-testa { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: center; gap: .25rem; }
+.cal-testa button, .cal-mese, .cal-anno-voce {
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: var(--color-deep);
+    font: inherit;
+    cursor: pointer;
+}
+.cal-testa > button:not(.cal-mese) { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; color: var(--color-slate-700); }
+.cal-testa > button:not(.cal-mese) .icon { width: 1.125rem; height: 1.125rem; }
+.cal-testa > button:first-child .icon { rotate: 180deg; }
+.cal-mese { display: inline-flex; justify-self: center; padding-inline: .75rem; white-space: nowrap; align-items: center; justify-content: center; gap: .375rem; min-height: 2.5rem; font-weight: 650; }
+.cal-mese .icon { width: 1rem; height: 1rem; color: var(--color-slate-600); rotate: 90deg; }
+.cal-testa button:hover, .cal-mese:hover { background: var(--color-slate-100); }
+:is(.cal-testa button, .cal-giorno, .cal-anno-voce, .cal-ora):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.cal-griglia { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.cal-griglia abbr { text-decoration: none; }
+.cal-griglia th { padding: .25rem 0; color: var(--color-slate-600); font-size: .75rem; font-weight: 650; text-align: center; }
+.cal-griglia td { padding: .0625rem 0; text-align: center; }
+.cal-giorno {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: auto;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-deep);
+    font: 400 .9375rem/1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.cal-giorno:hover { background: var(--color-mist); }
+.cal-giorno.fuori { color: var(--color-slate-600); }
+.cal-giorno.oggi { box-shadow: inset 0 0 0 1.5px var(--color-primary); font-weight: 650; }
+.cal-giorno[aria-pressed="true"] { background: var(--color-primary); color: var(--color-white); font-weight: 650; }
+.cal-giorno:disabled { color: var(--color-slate-300); cursor: not-allowed; }
+.cal-giorno:disabled:hover { background: transparent; }
+.cal-anni { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; overflow-y: auto; max-height: 15.5rem; }
+.cal-anno-voce { min-height: 2.5rem; font-variant-numeric: tabular-nums; }
+.cal-anno-voce:hover { background: var(--color-mist); }
+.cal-anno-voce[aria-pressed="true"] { background: var(--color-primary); color: var(--color-white); font-weight: 650; }
+.cal-mesi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+.cal-ore { display: grid; gap: .375rem; padding-top: .625rem; border-top: 1px solid var(--color-line); }
+.cal-ore > span { color: var(--color-slate-600); font-size: .8125rem; font-weight: 650; }
+.cal-ore-scelte { display: flex; gap: .375rem; overflow-x: auto; padding-bottom: .25rem; scroll-snap-type: x proximity; }
+.cal-ora {
+    flex: none;
+    min-width: 3.75rem;
+    min-height: 2.25rem;
+    padding: .25rem .625rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-white);
+    color: var(--color-deep);
+    font: 500 .875rem/1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    scroll-snap-align: start;
+    cursor: pointer;
+}
+.cal-ora:hover { border-color: var(--color-slate-600); }
+.cal-ora[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); font-weight: 650; }
+.cal-piede { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-line); }
+.cal-piede .btn { min-height: 2.25rem; }
+
+/* Campo data scrivibile: gg/mm/aaaa a mano oppure dal calendario. */
+.data-campo { position: relative; display: block; width: 100%; min-width: 0; }
+.data-campo .form-control { padding-right: 3rem; font-variant-numeric: tabular-nums; }
+.data-apri {
+    position: absolute;
+    top: 50%;
+    right: .25rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: var(--color-slate-700);
+    translate: 0 -50%;
+    cursor: pointer;
+}
+.data-apri:hover { background: var(--color-slate-100); color: var(--color-primary); }
+.data-apri:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -2px; }
+.data-apri .icon { width: 1.25rem; height: 1.25rem; }
+
+/* Velo dietro al foglio sui telefoni. */
+.sel-velo { position: fixed; z-index: 59; inset: 0; background: color-mix(in srgb, var(--color-shadow) 38%, transparent); }
+.sel-velo[hidden] { display: none; }
+
+@media (max-width: 40rem) {
+    .sel-pannello {
+        inset: auto 0 0 0;
+        width: 100%;
+        max-width: none;
+        max-height: 85dvh;
+        border-width: 1px 0 0;
+        border-radius: 1.25rem 1.25rem 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .sel-testa {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: .75rem;
+        padding: .5rem .5rem .25rem 1.25rem;
+    }
+    .sel-testa::before {
+        position: absolute;
+        top: .5rem;
+        left: 50%;
+        width: 2.5rem;
+        height: .25rem;
+        border-radius: 999px;
+        background: var(--color-slate-300);
+        content: "";
+        translate: -50% 0;
+    }
+    .sel-testa strong { padding-top: .875rem; font: 400 1.25rem/1.3 var(--font-display); }
+    .sel-testa button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-top: .5rem; border: 0; border-radius: 999px; background: var(--color-slate-100); color: var(--color-slate-700); cursor: pointer; }
+    .sel-testa .icon { width: 1.125rem; height: 1.125rem; }
+    .sel-elenco { max-height: none; padding: .25rem .75rem 1rem; }
+    .sel-voce { min-height: 3rem; padding-inline: .75rem; font-size: 1rem; }
+    .cal { width: 100%; padding: .25rem 1rem 1rem; }
+    .cal-giorno { width: 2.75rem; height: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sel-pannello:not([hidden]) { animation: sel-apri .14s ease-out; }
+    @media (max-width: 40rem) {
+        .sel-pannello:not([hidden]) { animation: sel-sali .22s cubic-bezier(.2, .8, .2, 1); }
+    }
+}
+@keyframes sel-apri { from { opacity: 0; translate: 0 -4px; } }
+@keyframes sel-sali { from { translate: 0 100%; } }
+
+@media (forced-colors: active) {
+    .sel-voce.attiva, .cal-giorno[aria-pressed="true"], .cal-ora[aria-pressed="true"] { outline: 2px solid Highlight; }
+}
