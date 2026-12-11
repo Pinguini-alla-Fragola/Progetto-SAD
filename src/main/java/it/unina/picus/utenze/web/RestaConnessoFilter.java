@@ -1,0 +1,205 @@
+package it.unina.picus.utenze.web;
+
+import java.io.IOException;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.WebUtils;
+
+import it.unina.picus.shared.ControlloSessione;
+import it.unina.picus.shared.RestaConnesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti;
+import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti.Ripristino;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
+/**
+ * «Resta connesso su questo dispositivo» (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
+ * dopo i login con password e con passkey, revoca all'uscita.
+ *
+ * <p>Il cookie {@value #COOKIE} è dedicato, {@code HttpOnly}, {@code SameSite=Lax}, {@code Secure} come quello della
+ * sessione ({@code PICUS_COOKIE_SECURE}) e scade dopo la durata concordata dall'ultimo utilizzo. Contiene solo
+ * l'identificativo del dispositivo e un segreto casuale.</p>
+ *
+ * <p>Il ripristino avviene quando la richiesta non ha una sessione autenticata valida: nessuna sessione, sessione
+ * anonima, oppure sessione oltre l'inattività o la durata massima. Apre una sessione ordinaria, con nuovo
+ * identificativo e nuovo token CSRF, che ha gli stessi limiti di quella del login: per le operazioni sensibili
+ * restano i controlli di sempre (password delle impostazioni del Banco o passkey, password per gestire le passkey).
+ * Il flusso degli aggiornamenti e le riletture automatiche non ripristinano l'accesso: una pagina lasciata aperta non
+ * tiene connesso il dispositivo (ADR-011); lo fa la prossima richiesta dell'utente.</p>
+ */
+@Component
+class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso {
+
+    /** Nome del cookie del dispositivo. */
+    static final String COOKIE = "PICUS_RESTA_CONNESSO";
+
+    private static final Set<String> SCELTO = Set.of("on", "true", "1");
+
+    /** Gli accessi decidono da soli del dispositivo: ripristinarlo prima sarebbe inutile. */
+    private static final RequestMatcher ACCESSI = new OrRequestMatcher(
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/login"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/passkey/**"));
+
+    private final AccessiPersistenti accessi;
+    private final ControlloSessione controlloSessione;
+    private final SessioniPicus sessioni;
+    private final boolean cookieSicuro;
+    private final WebAuthenticationDetailsSource dettagli = new WebAuthenticationDetailsSource();
+
+    RestaConnessoFilter(AccessiPersistenti accessi, ControlloSessione controlloSessione, SessioniPicus sessioni,
+            @Value("${server.servlet.session.cookie.secure:true}") boolean cookieSicuro) {
+        this.accessi = accessi;
+        this.controlloSessione = controlloSessione;
+        this.sessioni = sessioni;
+        this.cookieSicuro = cookieSicuro;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return VerificaSessioneFilter.assetStatico(request) || ACCESSI.matches(request);
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String valore = valoreCookie(request);
+        if (valore != null && VerificaSessioneFilter.attivitaDellUtente(request) && !sessioneValida(request)) {
+            ripristina(valore, request, response);
+        }
+        chain.doFilter(request, response);
+    }
+
+    private void ripristina(String valore, HttpServletRequest request, HttpServletResponse response) {
+        Optional<Ripristino> ripristino = accessi.ripristina(valore);
+        if (ripristino.isEmpty()) {
+            cancellaCookie(request, response);
+            return;
+        }
+        AccessoVerificato accesso = ripristino.get().accesso();
+        sessioni.apri(PrincipalePicus.autenticazione(accesso.identita(), accesso.versioneCredenziali(),
+                dettagli.buildDetails(request)), request, response);
+        ripristino.get().nuovoValore().ifPresent(nuovo -> scriviCookie(request, response, nuovo));
+    }
+
+    /** Una sessione autenticata da PICUS e non ancora oltre i suoi limiti: il dispositivo non serve. */
+    private boolean sessioneValida(HttpServletRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus)) {
+            return false;
+        }
+        HttpSession sessione = request.getSession(false);
+        return sessione == null || !controlloSessione.scaduta(sessione);
+    }
+
+    /**
+     * Dopo un accesso riuscito: registra il dispositivo se l'utente lo ha chiesto; altrimenti dimentica quello
+     * eventualmente già registrato, perché chi accede senza l'opzione non vuole più restare connesso qui.
+     *
+     * @param request richiesta dell'accesso
+     * @param response risposta dell'accesso
+     * @param accesso accesso appena verificato
+     * @param richiesto vero se l'utente ha scelto di restare connesso
+     */
+    void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
+            boolean richiesto) {
+        String precedente = valoreCookie(request);
+        if (precedente != null) {
+            accessi.revoca(precedente);
+        }
+        if (richiesto) {
+            scriviCookie(request, response, accessi.emetti(accesso));
+        } else if (precedente != null) {
+            cancellaCookie(request, response);
+        }
+    }
+
+    /**
+     * Dopo un cambio delle credenziali fatto da questa sessione (rimozione di una passkey): il dispositivo resta
+     * connesso con la nuova versione, gli altri no.
+     */
+    void riallinea(HttpServletRequest request, PrincipalePicus principale, long nuovaVersione) {
+        String valore = valoreCookie(request);
+        if (valore != null) {
+            accessi.riallinea(valore, principale.accountId(), principale.versioneCredenziali(), nuovaVersione);
+        }
+    }
+
+    /** Il ripristino lo fa il filtro, prima del controllo della sessione e di CSRF. */
+    @Override
+    public Authentication autoLogin(HttpServletRequest request, HttpServletResponse response) {
+        return null;
+    }
+
+    /** Un tentativo sbagliato non tocca il dispositivo: potrebbe farlo chiunque conosca l'email. */
+    @Override
+    public void loginFail(HttpServletRequest request, HttpServletResponse response) {
+        // nulla da fare
+    }
+
+    @Override
+    public void loginSuccess(HttpServletRequest request, HttpServletResponse response,
+            Authentication successfulAuthentication) {
+        if (successfulAuthentication.getPrincipal() instanceof PrincipalePicus principale) {
+            var accesso = new AccessoVerificato(new IdentitaAutenticata(principale.accountId(), principale.ruolo()),
+                    principale.versioneCredenziali());
+            dopoAccesso(request, response, accesso, richiesto(request));
+        }
+    }
+
+    /** All'uscita il dispositivo non resta connesso. */
+    @Override
+    public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        String valore = valoreCookie(request);
+        if (valore != null) {
+            accessi.revoca(valore);
+            cancellaCookie(request, response);
+        }
+    }
+
+    private static boolean richiesto(HttpServletRequest request) {
+        if (Boolean.TRUE.equals(request.getAttribute(RICHIESTO))) {
+            return true;
+        }
+        String parametro = request.getParameter(PARAMETRO);
+        return parametro != null && SCELTO.contains(parametro);
+    }
+
+    private static String valoreCookie(HttpServletRequest request) {
+        Cookie cookie = WebUtils.getCookie(request, COOKIE);
+        return cookie == null || cookie.getValue().isEmpty() ? null : cookie.getValue();
+    }
+
+    private void scriviCookie(HttpServletRequest request, HttpServletResponse response, String valore) {
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, valore).maxAge(accessi.durata()).build().toString());
+    }
+
+    private void cancellaCookie(HttpServletRequest request, HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, "").maxAge(0).build().toString());
+    }
+
+    private ResponseCookie.ResponseCookieBuilder cookie(HttpServletRequest request, String valore) {
+        String percorso = request.getContextPath().isEmpty() ? "/" : request.getContextPath();
+        return ResponseCookie.from(COOKIE, valore).path(percorso).httpOnly(true).secure(cookieSicuro).sameSite("Lax");
+    }
+}
