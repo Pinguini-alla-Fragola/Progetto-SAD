@@ -104,6 +104,10 @@ picus:
     sessione:
       # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
       durata-massima: PT8H
+    resta-connesso:
+      # «Resta connesso su questo dispositivo» (#532): il dispositivo resta connesso fino a 30 giorni dall'ultimo
+      # utilizzo; ogni riapertura sposta in avanti la scadenza. Logout, cambio password e revoca lo chiudono subito.
+      durata: P30D
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
