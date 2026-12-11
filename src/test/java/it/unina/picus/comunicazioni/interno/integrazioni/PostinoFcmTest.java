@@ -54,7 +54,7 @@ class PostinoFcmTest {
     private static final Instant ORA = Instant.parse("2026-12-11T17:00:00Z");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final AvvisoDispositivo AVVISO = new AvvisoDispositivo(
-            UUID.fromString("00000000-0000-0000-0000-00000000aaaa"), "Accordo confermato", AvvisoDispositivo.TESTO,
+            UUID.fromString("00000000-0000-0000-0000-00000000aaaa"), "Accordo confermato", AvvisoDispositivo.TESTO_GENERICO,
             "/richieste/00000000-0000-0000-0000-0000000000a1");
 
     @TempDir
@@ -99,7 +99,7 @@ class PostinoFcmTest {
         JsonNode messaggio = invii.getFirst().corpo().path("message");
         assertThat(messaggio.path("token").asString()).isEqualTo("tok-1");
         assertThat(messaggio.path("notification").path("title").asString()).isEqualTo("Accordo confermato");
-        assertThat(messaggio.path("notification").path("body").asString()).isEqualTo(AvvisoDispositivo.TESTO);
+        assertThat(messaggio.path("notification").path("body").asString()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
         assertThat(messaggio.path("data").path("indirizzo").asString()).isEqualTo(AVVISO.indirizzo());
         assertThat(messaggio.path("data").path("notifica").asString()).isEqualTo(AVVISO.notificaId().toString());
         assertThat(messaggio.path("android").path("priority").asString()).isEqualTo("HIGH");

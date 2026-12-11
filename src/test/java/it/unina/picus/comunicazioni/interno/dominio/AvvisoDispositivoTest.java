@@ -36,7 +36,7 @@ class AvvisoDispositivoTest {
                 RuoloUtente.OPT);
 
         assertThat(avviso.titolo()).isNotBlank().doesNotContain("Notifica");
-        assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO);
+        assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
         assertThat(avviso.indirizzo()).startsWith("/").doesNotContain("//");
     }
 
