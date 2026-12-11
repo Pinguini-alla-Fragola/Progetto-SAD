@@ -24,7 +24,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone: misura e
  * comune della pratica, data e ora dell'appuntamento, numero di allegati della comunicazione, trimestre delle schede.
  * La prima riga è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e i testi
- * liberi, compreso l'oggetto della comunicazione, restano in PICUS, dietro l'accesso.</p>
+ * liberi, compreso l'oggetto della comunicazione, restano in PICUS, dietro l'accesso. Un avviso senza dettagli ha il
+ * testo generico.</p>
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
  * @param titolo tipo della notifica, come lo legge chi la riceve
@@ -99,8 +100,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
     }
 
     /**
-     * Righe dell'avviso: prima il fatto da sapere subito (la pratica o la data), poi cosa fare. Le righe senza dati
-     * restano fuori; senza nessun dato il testo è {@code null}.
+     * Righe dell'avviso: prima il dettaglio da sapere subito (la pratica o la data), poi cosa fare. Le righe senza dati
+     * restano fuori; senza nessun dettaglio il testo è {@code null}, anche quando il tipo ha un'azione da suggerire.
      */
     static String testo(NotificaDaInviare notifica, RuoloUtente ruolo, String comune) {
         Dettagli dettagli = notifica.dettagli();
@@ -108,20 +109,20 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
         String quando = dettagli.appuntamentoIl() == null ? null
                 : quando(dettagli.appuntamentoIl(), notifica.registrataIl());
         return switch (notifica.tipo()) {
-            case RICHIESTA_DISPONIBILITA -> righe(pratica, "Il Banco ti chiede se puoi occupartene.");
-            case CONTATTO_RITIRATO -> righe(pratica, "Il Banco non aspetta più la tua risposta.");
-            case RISPOSTA_DISPONIBILE -> righe(pratica, "Puoi assegnargli la richiesta.");
-            case RISPOSTA_NON_DISPONIBILE -> righe(pratica, "Interpella un altro erogatore.");
+            case RICHIESTA_DISPONIBILITA -> conDettaglio(pratica, "Il Banco ti chiede se puoi occupartene.");
+            case CONTATTO_RITIRATO -> conDettaglio(pratica, "Il Banco non aspetta più la tua risposta.");
+            case RISPOSTA_DISPONIBILE -> conDettaglio(pratica, "Puoi assegnargli la richiesta.");
+            case RISPOSTA_NON_DISPONIBILE -> conDettaglio(pratica, "Interpella un altro erogatore.");
             case RICHIESTA_ANNULLATA -> righe(pratica,
                     quando == null ? null : "Appuntamento annullato: " + quando + ".");
-            case RICHIESTA_RIFIUTATA -> righe(pratica, "Il Banco non ha trovato una soluzione praticabile.");
-            case PROPOSTA_APPUNTAMENTO -> righe(maiuscola(quando),
-                    frase(pratica, "Accettala o proponi un’altra data."));
-            case PROPOSTA_ACCETTATA -> righe(maiuscola(quando), frase(pratica, ruolo == RuoloUtente.BANCO
-                    ? "Ora puoi confermare l’appuntamento." : "Il Banco confermerà l’appuntamento."));
+            case RICHIESTA_RIFIUTATA -> conDettaglio(pratica, "Il Banco non ha trovato una soluzione praticabile.");
+            case PROPOSTA_APPUNTAMENTO -> appuntamento(quando, pratica, "Accettala o proponi un’altra data.");
+            case PROPOSTA_ACCETTATA -> appuntamento(quando, pratica, ruolo == RuoloUtente.BANCO
+                    ? "Ora puoi confermare l’appuntamento." : "Il Banco confermerà l’appuntamento.");
             case ACCORDO_CONFERMATO -> righe(quando == null ? null : "Appuntamento " + quando, frase(pratica, null));
-            case COMUNICAZIONE_RICEVUTA -> righe(allegati(dettagli.allegati()), "Tocca per leggerla in PICUS.");
-            case PROMEMORIA_RICEVUTO -> righe(allegati(dettagli.allegati()), "Tocca per leggerlo in PICUS.");
+            case COMUNICAZIONE_RICEVUTA -> conDettaglio(allegati(dettagli.allegati()),
+                    "Tocca per leggerla in PICUS.");
+            case PROMEMORIA_RICEVUTO -> conDettaglio(allegati(dettagli.allegati()), "Tocca per leggerlo in PICUS.");
             case SCHEDE_TRIMESTRE_COMPLETE -> notifica.anno() == null || notifica.trimestre() == null ? null
                     : "Tutti gli operatori hanno inviato la scheda del " + notifica.trimestre() + "° trimestre "
                             + notifica.anno() + ".";
@@ -144,6 +145,19 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             return null;
         }
         return numero == 1 ? "Con 1 allegato." : "Con " + numero + " allegati.";
+    }
+
+    /** {@return il dettaglio e, nella riga dopo, l'azione che ne segue; null senza dettaglio} */
+    private static String conDettaglio(String dettaglio, String azione) {
+        return dettaglio == null ? null : righe(dettaglio, azione);
+    }
+
+    /** {@return la data in prima riga, poi la pratica con l'azione; null senza data e senza pratica} */
+    private static String appuntamento(String quando, String pratica, String azione) {
+        if (quando == null && pratica == null) {
+            return null;
+        }
+        return righe(maiuscola(quando), frase(pratica, azione));
     }
 
     /** Una frase: la pratica, poi l'azione, ciascuna se c'è. */
