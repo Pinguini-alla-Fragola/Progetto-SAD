@@ -76,9 +76,6 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
             var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(
                     credenziali.email(), credenziali.password());
             richiesta.setDetails(dettagli.buildDetails(request));
-            if (Boolean.TRUE.equals(credenziali.restaConnesso())) {
-                request.setAttribute(RestaConnesso.RICHIESTO, Boolean.TRUE);
-            }
             return richiesta;
         } catch (IOException | JacksonException | InvalidMediaTypeException e) {
             throw new BadCredentialsException(ERRORE_GENERICO, e);
@@ -94,6 +91,5 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
                 bloccato ? "Accesso temporaneamente bloccato. Riprova tra poco." : ERRORE_GENERICO));
     }
 
-    /** {@code restaConnesso} è facoltativo: senza, il dispositivo non resta connesso. */
-    private record Credenziali(String email, String password, Boolean restaConnesso) {}
+    private record Credenziali(String email, String password) {}
 }
