@@ -364,11 +364,11 @@ function datiSeguiti(t, { mostrati = [{ id: 'e1' }], letti = mostrati, campoTocc
     sostituisciGlobale(t, 'document', documento);
     const esiti = { ricariche: 0, indietro: 0, letture: 0, iscrizioni: [] };
     const server = { letti };
-    seguiDatiDellaPagina(['catalogo', 'utenze'], async () => {
+    esiti.seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'], async () => {
         esiti.letture += 1;
         if (server.letti instanceof Error) throw server.letti;
         return server.letti;
-    }, mostrati, principale, {
+    }, principale, {
         documento, memoria: memoriaFinta(), adesso: () => 1_000,
         ricarica: () => { esiti.ricariche += 1; },
         indietro: () => { esiti.indietro += 1; },
@@ -379,7 +379,7 @@ function datiSeguiti(t, { mostrati = [{ id: 'e1' }], letti = mostrati, campoTocc
         }
     });
     if (campoToccato) principale.dispatchEvent({ type: 'input', isTrusted: true });
-    return { esiti, server };
+    return { esiti, server, mostra: () => esiti.seguiti.mostrati(mostrati) };
 }
 
 test('dati seguiti: si iscrive a catalogo e utenze senza filtrare per risorsa', t => {
@@ -389,7 +389,8 @@ test('dati seguiti: si iscrive a catalogo e utenze senza filtrare per risorsa', 
 });
 
 test('dati seguiti: con gli stessi dati la pagina resta com’è', async t => {
-    const { esiti } = datiSeguiti(t, { letti: [{ id: 'e1' }] });
+    const { esiti, mostra } = datiSeguiti(t, { letti: [{ id: 'e1' }] });
+    await mostra();
     await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
     await esiti.aggiorna({ segnale: false, collegato: COLLEGATO });
     assert.equal(esiti.letture, 2);
@@ -397,25 +398,45 @@ test('dati seguiti: con gli stessi dati la pagina resta com’è', async t => {
 });
 
 test('dati seguiti: dati cambiati ricaricano la pagina con il flusso collegato', async t => {
-    const { esiti } = datiSeguiti(t, { letti: [{ id: 'e1' }, { id: 'e2' }] });
+    const { esiti, mostra } = datiSeguiti(t, { letti: [{ id: 'e1' }, { id: 'e2' }] });
+    await mostra();
     await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
     assert.deepEqual([esiti.ricariche, esiti.indietro], [1, 0]);
 });
 
 test('dati seguiti: senza flusso o con un campo toccato mostra «Non aggiornato» invece di ricaricare', async t => {
     const giu = datiSeguiti(t, { letti: [] });
+    await giu.mostra();
     await giu.esiti.aggiorna({ segnale: false, collegato: GIU });
     assert.deepEqual([giu.esiti.ricariche, giu.esiti.indietro], [0, 1]);
     const toccata = datiSeguiti(t, { letti: [], campoToccato: true });
+    await toccata.mostra();
     await toccata.esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
     assert.deepEqual([toccata.esiti.ricariche, toccata.esiti.indietro], [0, 1]);
 });
 
 test('dati seguiti: la ricarica chiesta non rilegge e un errore di lettura non cambia la pagina', async t => {
-    const { esiti, server } = datiSeguiti(t);
+    const { esiti, server, mostra } = datiSeguiti(t);
+    await mostra();
     await esiti.aggiorna({ chiesta: true, collegato: COLLEGATO });
     assert.equal(esiti.letture, 0);
     server.letti = new Error('409');
     await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
     assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [1, 0, 0]);
+});
+
+test('dati seguiti: un segnale arrivato prima che la pagina mostri i dati si controlla appena li mostra', async t => {
+    // La pagina ha già letto la vecchia lista e attende le altre risposte quando arriva il segnale.
+    const { esiti, server, mostra } = datiSeguiti(t, { mostrati: [{ id: 'e1' }] });
+    server.letti = [{ id: 'e1' }, { id: 'e2' }];
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 0, 'senza i dati mostrati non c’è nulla da confrontare');
+    await mostra();
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [1, 1, 0]);
+});
+
+test('dati seguiti: senza segnali in attesa mostrare i dati non li rilegge', async t => {
+    const { esiti, mostra } = datiSeguiti(t);
+    await mostra();
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [0, 0, 0]);
 });
