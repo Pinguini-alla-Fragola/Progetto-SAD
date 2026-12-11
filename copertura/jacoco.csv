@@ -173,7 +173,7 @@ PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,Ser
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,PromemoriaRavvicinatoException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ComunicazioneInviata,0,18,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioAvvisiEmailComunicazioni,2,106,1,3,1,27,1,7,0,6
-PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioAvvisiOperativi,6,361,7,19,1,66,7,24,0,18
+PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioAvvisiOperativi,26,341,9,17,5,62,8,23,1,17
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioElencoAnnullamenti,1,195,3,11,0,27,3,13,0,9
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ElencoAnnullamenti.RicercaAnnullamenti,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,RichiestaElenco,0,24,0,0,0,1,0,1,0,1
@@ -255,7 +255,7 @@ PICUS - Copertura dei test,it.unina.picus.aggiornamenti.api,Destinatari,0,75,0,0
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,ChiusuraFlussiAccount,0,18,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RaccoltaSegnalazioni,0,67,0,6,0,17,0,8,0,5
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RaccoltaSegnalazioni.Raccolta,0,29,0,0,0,11,0,3,0,3
-PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Connessione,9,176,1,13,5,63,1,22,0,16
+PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Connessione,9,176,2,12,5,63,2,21,0,16
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Messaggio,0,39,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,InAttesa,0,123,1,19,0,27,1,17,0,8
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RegistroConnessioni,0,384,0,16,0,74,0,34,0,26
@@ -275,7 +275,7 @@ PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,Arch
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,DestinatarioComunicazioneJpa.Chiave,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,CodaAvvisiEmailJdbc,7,236,4,8,4,54,4,14,0,12
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,CondizioniElenco,52,205,6,9,5,35,6,7,0,5
-PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,ArchivioAvvisiOperativiJpa,13,617,8,16,4,112,8,30,0,26
+PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,ArchivioAvvisiOperativiJpa,48,582,10,14,11,105,10,28,1,25
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,ArchivioComunicazioniJpa,0,730,0,34,0,124,0,43,0,26
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,ComunicazioneJpa,0,45,0,0,0,17,0,8,0,8
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,AllegatoComunicazioneJpa,15,23,0,0,6,8,5,1,5,1
@@ -363,7 +363,7 @@ PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,Stat
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,RiepilogoTrimestre.Avanzamento,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,FileScaricabile,0,74,2,6,0,7,2,6,0,4
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,PeriodiMonitoraggio,0,15,0,0,0,3,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,AvvisoSchedeComplete,0,46,0,2,0,13,0,3,0,2
+PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,AvvisoSchedeComplete,7,39,1,1,1,12,1,2,0,2
 PICUS - Copertura dei test,it.unina.picus.catalogo.api,CatalogoApi.Misura,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.api,CatalogoApi.DatiMisura,0,15,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.api,CatalogoApi.ErogatoreCompatibile,0,33,0,0,0,5,0,2,0,2
@@ -797,6 +797,7 @@ PICUS - Copertura dei test,it.unina.picus.richieste.web,RichiesteController.Rich
 PICUS - Copertura dei test,it.unina.picus.richieste.web,AccordoJson.Modalita,0,15,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.web,RicercaRichiesteJson,0,64,0,2,0,12,0,4,0,3
 PICUS - Copertura dei test,it.unina.picus.richieste.web,ArchivioEsitiController.PaginaArchivio,0,18,0,0,0,1,0,1,0,1
+PICUS - Copertura dei test,it.unina.picus.richieste.web,ContattiViewController.ImprontaPagina,0,6,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.web,ProposteAppuntamentoController,0,27,0,0,0,6,0,4,0,4
 PICUS - Copertura dei test,it.unina.picus.richieste.web,RiepilogoAnnullamentoController.Appuntamento,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.web,OperazioniTracciateRichieste,0,145,0,0,0,24,0,2,0,2
@@ -806,7 +807,7 @@ PICUS - Copertura dei test,it.unina.picus.richieste.web,AnnullamentoJson,0,6,0,0
 PICUS - Copertura dei test,it.unina.picus.richieste.web,RiepilogoAnnullamentoController,11,118,1,6,1,21,1,8,0,5
 PICUS - Copertura dei test,it.unina.picus.richieste.web,RegoleHttpRichieste,0,233,0,0,0,18,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.web,CodaViewController.PaginaCoda,0,18,0,0,0,1,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.richieste.web,ContattiViewController,22,986,14,91,4,183,14,65,0,24
+PICUS - Copertura dei test,it.unina.picus.richieste.web,ContattiViewController,22,1013,14,91,4,187,14,67,0,26
 PICUS - Copertura dei test,it.unina.picus.richieste.web,CalendarioAppuntamentiController.RigaAppuntamento,0,36,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.web,RiepilogoEsitoController,19,207,8,14,3,34,8,11,0,8
 PICUS - Copertura dei test,it.unina.picus.richieste.web,StoricoContattiVista.Conteggio,0,12,0,0,0,1,0,1,0,1
