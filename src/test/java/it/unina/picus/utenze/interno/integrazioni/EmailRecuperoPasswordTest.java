@@ -1,16 +1,14 @@
 package it.unina.picus.utenze.interno.integrazioni;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
@@ -31,10 +29,12 @@ Testi e impaginazione sono quelli approvati per le email di PICUS: oggetto breve
 Il server di posta è sostituito da un JavaMailSenderImpl che trattiene i messaggi invece di spedirli: il messaggio
 costruito è quello vero, con destinatario, oggetto e le due versioni del corpo.
 */
+@Tag("unit")
 @DisplayName("Email con il link di recupero password")
 class EmailRecuperoPasswordTest {
 
     private static final String LINK = "https://picus.test/recupera#token=abc_DEF-123";
+    private static final Duration VALIDITA_ATTIVAZIONE = Duration.ofHours(72);
 
     // testo dell'email
 
@@ -43,17 +43,15 @@ class EmailRecuperoPasswordTest {
     void contenutoDellEmail() {
         Contenuto email = ModelloEmailUtenze.recuperoPassword("mario.rossi@picus.test", LINK, RecuperoPasswordService.DURATA_VALIDITA);
 
-        assertEquals("Nuova password per PICUS", email.oggetto());
-        for (String corpo : List.of(email.testo(), email.html())) {
-            assertTrue(corpo.contains(LINK), "link assente");
-            assertTrue(corpo.contains("Il link vale 15 minuti e una sola volta."), "durata assente");
-            assertTrue(corpo.contains("mario.rossi@picus.test"), "indirizzo assente");
-            assertTrue(corpo.contains("Non l’hai chiesto tu? Ignora questa email: la password resta quella di adesso."));
-        }
-        assertTrue(email.testo().startsWith("Hai chiesto di cambiare la password del tuo account PICUS.\n\n"));
-        assertTrue(email.testo().contains("Scegli la nuova password:\n" + LINK));
-        assertTrue(email.html().contains(">Scegli una nuova password</h1>"));
-        assertTrue(email.html().contains("href=\"" + LINK + "\""));
+        assertThat(email.oggetto()).isEqualTo("Nuova password per PICUS");
+        assertThat(List.of(email.testo(), email.html())).as("testo e HTML: link, durata, indirizzo e avviso")
+                .allSatisfy(corpo -> assertThat(corpo).contains(LINK,
+                        "Il link vale 15 minuti e una sola volta.",
+                        "mario.rossi@picus.test",
+                        "Non l’hai chiesto tu? Ignora questa email: la password resta quella di adesso."));
+        assertThat(email.testo()).startsWith("Hai chiesto di cambiare la password del tuo account PICUS.\n\n")
+                .contains("Scegli la nuova password:\n" + LINK);
+        assertThat(email.html()).contains(">Scegli una nuova password</h1>", "href=\"" + LINK + "\"");
     }
 
     @Test
@@ -62,9 +60,9 @@ class EmailRecuperoPasswordTest {
         String link = "https://picus.test/recupera#token=a&x=\"b\"";
         Contenuto email = ModelloEmailUtenze.recuperoPassword("<script>alert(1)</script>", link, RecuperoPasswordService.DURATA_VALIDITA);
 
-        assertFalse(email.html().contains("<script>"));
-        assertTrue(email.html().contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
-        assertTrue(email.html().contains("token=a&amp;x=&quot;b&quot;"));
+        assertThat(email.html())
+                .contains("&lt;script&gt;alert(1)&lt;/script&gt;", "token=a&amp;x=&quot;b&quot;")
+                .doesNotContain("<script>");
     }
 
     // spedizione con l'adattatore SMTP
@@ -73,37 +71,35 @@ class EmailRecuperoPasswordTest {
     @DisplayName("L'adattatore spedisce all'indirizzo dell'account il link a /recupera con il token codificato")
     void spedizioneSmtp() throws Exception {
         PostaTrattenuta posta = new PostaTrattenuta();
-        InvioEmailSmtp adattatore =
-                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test/", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
+        InvioEmailSmtp adattatore = new InvioEmailSmtp(
+                new SpedizioneEmail(posta, "https://picus.test/", "noreply@picus.test", "PICUS"), VALIDITA_ATTIVAZIONE);
 
         adattatore.inviaLinkResetPassword("utente@picus.test", "Mario", "a+b/c=");
 
-        assertEquals(1, posta.trattenute.size());
+        assertThat(posta.trattenute).hasSize(1);
         MimeMessage messaggio = posta.trattenute.get(0);
-        assertArrayEquals(new Address[] {new InternetAddress("utente@picus.test")}, messaggio.getAllRecipients());
-        assertEquals("noreply@picus.test", ((InternetAddress) messaggio.getFrom()[0]).getAddress());
-        assertEquals("Nuova password per PICUS", messaggio.getSubject());
-        String corpo = testoDi(messaggio);
+        assertThat(messaggio.getAllRecipients()).containsExactly(new InternetAddress("utente@picus.test"));
+        assertThat(((InternetAddress) messaggio.getFrom()[0]).getAddress()).isEqualTo("noreply@picus.test");
+        assertThat(messaggio.getSubject()).isEqualTo("Nuova password per PICUS");
         // una sola barra dopo l'host, token nel frammento (non arriva al server) e codificato per l'indirizzo
-        assertTrue(corpo.contains("https://picus.test/recupera#token=a%2Bb%2Fc%3D"), corpo);
-        assertFalse(corpo.contains("?token="), corpo);
-        assertFalse(corpo.contains("token=a+b/c="));
-        assertTrue(corpo.contains("15 minuti"));
-        assertTrue(corpo.contains("utente@picus.test"), "indirizzo dell'account assente");
+        assertThat(testoDi(messaggio))
+                .contains("https://picus.test/recupera#token=a%2Bb%2Fc%3D", "15 minuti", "utente@picus.test")
+                .doesNotContain("?token=", "token=a+b/c=");
     }
 
     @Test
     @DisplayName("Anche il link di attivazione porta il token nel frammento dell'URL, mai nella query string")
     void linkDiAttivazioneNelFrammento() throws Exception {
         PostaTrattenuta posta = new PostaTrattenuta();
-        InvioEmailSmtp adattatore =
-                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
+        InvioEmailSmtp adattatore = new InvioEmailSmtp(
+                new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), VALIDITA_ATTIVAZIONE);
 
         adattatore.inviaLinkAttivazione("utente@picus.test", "Mario", "a+b/c=");
 
-        String corpo = testoDi(posta.trattenute.get(0));
-        assertTrue(corpo.contains("https://picus.test/attiva#token=a%2Bb%2Fc%3D"), corpo);
-        assertFalse(corpo.contains("?token="), corpo);
+        assertThat(posta.trattenute).hasSize(1);
+        assertThat(testoDi(posta.trattenute.get(0)))
+                .contains("https://picus.test/attiva#token=a%2Bb%2Fc%3D")
+                .doesNotContain("?token=");
     }
 
     @Test
@@ -111,14 +107,12 @@ class EmailRecuperoPasswordTest {
     void spedizioneFallita() {
         PostaTrattenuta posta = new PostaTrattenuta();
         posta.guasta = true;
-        InvioEmailSmtp adattatore =
-                new InvioEmailSmtp(new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), Duration.ofHours(72));
+        InvioEmailSmtp adattatore = new InvioEmailSmtp(
+                new SpedizioneEmail(posta, "https://picus.test", "noreply@picus.test", "PICUS"), VALIDITA_ATTIVAZIONE);
 
-        IllegalStateException errore = assertThrows(IllegalStateException.class,
-                () -> adattatore.inviaLinkResetPassword("utente@picus.test", "Mario", "token-segreto"));
-
-        assertFalse(errore.getMessage().contains("token-segreto"));
-        assertFalse(errore.getMessage().contains("utente@picus.test"));
+        assertThatThrownBy(() -> adattatore.inviaLinkResetPassword("utente@picus.test", "Mario", "token-segreto"))
+                .isInstanceOf(IllegalStateException.class)
+                .message().doesNotContain("token-segreto", "utente@picus.test");
     }
 
     /** Raccoglie il testo di tutte le parti del messaggio, in chiaro e HTML. */
@@ -131,8 +125,7 @@ class EmailRecuperoPasswordTest {
         StringBuilder testo = new StringBuilder();
         if (contenuto instanceof Multipart multipart) {
             for (int i = 0; i < multipart.getCount(); i++) {
-                BodyPart figlia = multipart.getBodyPart(i);
-                testo.append(testoDi(figlia)).append('\n');
+                testo.append(testoDi(multipart.getBodyPart(i))).append('\n');
             }
         }
         return testo.toString();

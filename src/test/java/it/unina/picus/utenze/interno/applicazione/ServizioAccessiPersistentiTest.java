@@ -1,9 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -48,8 +46,9 @@ class ServizioAccessiPersistentiTest {
     @ParameterizedTest(name = "durata {0}: rifiutata all'avvio")
     @ValueSource(strings = {"PT0S", "-P1D"})
     void durataNonPositiva(String durata) {
-        assertThrows(IllegalArgumentException.class,
-                () -> new ServizioAccessiPersistenti(archivio, new AccountAttivi(), orologio(), Duration.parse(durata)));
+        assertThatThrownBy(
+                () -> new ServizioAccessiPersistenti(archivio, new AccountAttivi(), orologio(), Duration.parse(durata)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -61,10 +60,11 @@ class ServizioAccessiPersistentiTest {
         var ripristino = servizio.ripristina(cookie).orElseThrow();
 
         String nuovo = ripristino.nuovoValore().orElseThrow();
-        assertFalse(nuovo.equals(cookie));
-        assertEquals(ora.plus(TRENTA_GIORNI), archivio.unico().scadenza());
-        assertEquals(account, ripristino.accesso().identita().accountId());
-        assertFalse(ripristino.toString().contains(nuovo.substring(nuovo.indexOf('.') + 1)), "il segreto non va nei log");
+        assertThat(nuovo).isNotEqualTo(cookie);
+        assertThat(archivio.unico().scadenza()).isEqualTo(ora.plus(TRENTA_GIORNI));
+        assertThat(ripristino.accesso().identita().accountId()).isEqualTo(account);
+        assertThat(ripristino.toString()).as("il segreto non va nei log")
+                .doesNotContain(nuovo.substring(nuovo.indexOf('.') + 1));
     }
 
     @Test
@@ -74,11 +74,11 @@ class ServizioAccessiPersistentiTest {
         servizio.ripristina(primo).orElseThrow();
 
         ora = ora.plus(ServizioAccessiPersistenti.TOLLERANZA_ROTAZIONE);
-        assertTrue(servizio.ripristina(primo).orElseThrow().nuovoValore().isEmpty());
+        assertThat(servizio.ripristina(primo).orElseThrow().nuovoValore()).isEmpty();
 
         ora = ora.plusMillis(1);
-        assertTrue(servizio.ripristina(primo).isEmpty());
-        assertTrue(archivio.dispositivi.isEmpty(), "un segreto vecchio fa dimenticare il dispositivo");
+        assertThat(servizio.ripristina(primo)).isEmpty();
+        assertThat(archivio.dispositivi).as("un segreto vecchio fa dimenticare il dispositivo").isEmpty();
     }
 
     @Test
@@ -89,8 +89,8 @@ class ServizioAccessiPersistentiTest {
         String rinnovato = servizio.ripristina(cookie).orElseThrow().nuovoValore().orElseThrow();
 
         ora = ora.plus(TRENTA_GIORNI);
-        assertTrue(servizio.ripristina(rinnovato).isEmpty());
-        assertTrue(archivio.dispositivi.isEmpty());
+        assertThat(servizio.ripristina(rinnovato)).isEmpty();
+        assertThat(archivio.dispositivi).isEmpty();
     }
 
     @Test
@@ -102,10 +102,10 @@ class ServizioAccessiPersistentiTest {
         servizio.revoca(id + "." + "B".repeat(43));
         servizio.revoca(null);
         servizio.revoca("illeggibile");
-        assertEquals(1, archivio.dispositivi.size());
+        assertThat(archivio.dispositivi.size()).isEqualTo(1);
 
         servizio.revoca(cookie);
-        assertTrue(archivio.dispositivi.isEmpty());
+        assertThat(archivio.dispositivi).isEmpty();
     }
 
     @Test
@@ -115,11 +115,12 @@ class ServizioAccessiPersistentiTest {
 
         servizio.riallinea(cookie, UUID.randomUUID(), VERSIONE, VERSIONE + 1);
         servizio.riallinea(cookie, account, VERSIONE - 1, VERSIONE + 1);
-        assertEquals(VERSIONE, archivio.unico().versioneCredenziali());
+        assertThat(archivio.unico().versioneCredenziali()).isEqualTo(VERSIONE);
 
         servizio.riallinea(cookie, account, VERSIONE, VERSIONE + 1);
-        assertEquals(VERSIONE + 1, archivio.unico().versioneCredenziali());
-        assertTrue(servizio.ripristina(cookie).isEmpty(), "l'account è ancora alla versione 3: il dispositivo non vale");
+        assertThat(archivio.unico().versioneCredenziali()).isEqualTo(VERSIONE + 1);
+        assertThat(servizio.ripristina(cookie)).as("l'account è ancora alla versione 3: il dispositivo non vale")
+                .isEmpty();
     }
 
     @Test
@@ -130,11 +131,11 @@ class ServizioAccessiPersistentiTest {
         servizio.emetti(accesso());
         servizio.emetti(accesso());
 
-        assertEquals(2, archivio.dispositivi.size(), "resta solo chi ha le credenziali correnti");
-        assertTrue(archivio.dispositivi.values().stream().allMatch(d -> d.versioneCredenziali() == VERSIONE));
+        assertThat(archivio.dispositivi.size()).as("resta solo chi ha le credenziali correnti").isEqualTo(2);
+        assertThat(archivio.dispositivi.values()).allMatch(d -> d.versioneCredenziali() == VERSIONE);
         ora = ora.plus(TRENTA_GIORNI);
         servizio.emetti(accesso());
-        assertEquals(1, archivio.dispositivi.size(), "anche quelli scaduti si dimenticano");
+        assertThat(archivio.dispositivi.size()).as("anche quelli scaduti si dimenticano").isEqualTo(1);
     }
 
     @Test
@@ -142,14 +143,14 @@ class ServizioAccessiPersistentiTest {
     void revocaEPulizia() {
         servizio.emetti(accesso());
         servizio.utenzaRevocata(new UtenzaRevocata(account, RuoloUtente.OPT));
-        assertTrue(archivio.dispositivi.isEmpty());
+        assertThat(archivio.dispositivi).isEmpty();
 
         servizio.emetti(accesso());
         servizio.eliminaScaduti();
-        assertEquals(1, archivio.dispositivi.size(), "un dispositivo valido resta");
+        assertThat(archivio.dispositivi.size()).as("un dispositivo valido resta").isEqualTo(1);
         ora = ora.plus(TRENTA_GIORNI);
         servizio.eliminaScaduti();
-        assertTrue(archivio.dispositivi.isEmpty());
+        assertThat(archivio.dispositivi).isEmpty();
     }
 
     private AccessoVerificato accesso() {
@@ -205,7 +206,7 @@ class ServizioAccessiPersistentiTest {
         private final Map<UUID, DispositivoConnesso> dispositivi = new HashMap<>();
 
         DispositivoConnesso unico() {
-            assertEquals(1, dispositivi.size());
+            assertThat(dispositivi.size()).isEqualTo(1);
             return dispositivi.values().iterator().next();
         }
 

@@ -17,6 +17,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OsservatoreFinto } from './supporto/dom-finto.mjs';
+import { attendiChe, attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 import {
     aChiVa, destinatariDaInviare, quantiPerTipo, testoSelezionaTutti
 } from '../../main/resources/static/js/comunicazioni.js';
@@ -370,22 +371,24 @@ function formDellaDashboard(id) {
     return form;
 }
 
-/** Pagina del Banco con il form reale della dashboard. */
-function preparaPagina() {
+/** Pagina del Banco con il form reale della dashboard, con document, Option e MutationObserver per il solo test. */
+function preparaPagina(t) {
     const form = formDellaDashboard('comunicazione');
     const promemoria = formDellaDashboard('comunicazione-promemoria');
     const messaggi = crea('div', { id: 'messaggi', attributi: { class: 'picus-list', 'aria-live': 'polite' } });
     const body = crea('body', { attributi: { 'data-area': 'banco' } }, messaggi, form, promemoria);
-    globalThis.document = {
-        body,
-        createElement: tag => new Elemento(tag),
-        getElementById: id => body.querySelector('#' + id),
-        querySelector: selettore => body.querySelector(selettore)
-    };
-    globalThis.Option = function Option(testo, valore) {
-        return crea('option', { value: valore }, testo);
-    };
-    globalThis.MutationObserver = OsservatoreFinto;
+    sostituisciGlobali(t, {
+        document: {
+            body,
+            createElement: tag => new Elemento(tag),
+            getElementById: id => body.querySelector('#' + id),
+            querySelector: selettore => body.querySelector(selettore)
+        },
+        Option: function Option(testo, valore) {
+            return crea('option', { value: valore }, testo);
+        },
+        MutationObserver: OsservatoreFinto
+    });
     return { form, promemoria };
 }
 
@@ -422,11 +425,6 @@ function simulaServer(t, {
         }
         throw new Error('richiesta non prevista dal test: ' + metodo + ' ' + url);
     });
-    t.after(() => {
-        delete globalThis.document;
-        delete globalThis.Option;
-        delete globalThis.MutationObserver;
-    });
     return chiamate;
 }
 
@@ -436,18 +434,9 @@ async function avvia() {
     avviaComunicazioni();
 }
 
-/** Attende i passi asincroni del modulo (fetch simulate, aggiornamento del gruppo, invio). */
-async function finche(condizione, descrizione) {
-    for (let giro = 0; giro < 200; giro++) {
-        if (condizione()) return;
-        await new Promise(risolvi => setTimeout(risolvi, 0));
-    }
-    assert.fail('condizione non raggiunta: ' + descrizione);
-}
-
 /** Attende il dialog di conferma, ne controlla la domanda e lo chiude con il pulsante scelto. */
 async function rispondiAllaConferma(domanda, risposta = 'conferma') {
-    await finche(() => document.dialogAperto, 'dialog di conferma aperto');
+    await attendiChe(() => document.dialogAperto, 'dialog di conferma aperto');
     const dialog = document.dialogAperto;
     delete document.dialogAperto;
     assert.equal(dialog.querySelector('#' + dialog.getAttribute('aria-labelledby')).textContent, domanda);
@@ -461,7 +450,7 @@ async function invia(form, chiamate, domanda) {
     const esito = form.querySelector('.form-submit .picus-esito');
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
     await rispondiAllaConferma(domanda);
-    await finche(() => esito.textContent.startsWith('Comunicazione inviata'), 'invio completato: ' + esito.textContent);
+    await attendiChe(() => esito.textContent.startsWith('Comunicazione inviata'), 'invio completato: ' + esito.textContent);
     const post = chiamate.filter(chiamata => chiamata.metodo === 'POST');
     assert.equal(post.length, 1, 'esattamente un invio');
     return post[0];
@@ -478,10 +467,10 @@ async function verificaInvio(chiamate, post, attesi) {
 }
 
 async function moduloPronto(t, server) {
-    const { form, promemoria } = preparaPagina();
+    const { form, promemoria } = preparaPagina(t);
     const chiamate = simulaServer(t, server);
     await avvia();
-    await finche(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled
+    await attendiChe(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled
         && modulo.querySelectorAll('.riga-scelta').length), 'moduli attivati e destinatari caricati');
     return { form, promemoria, chiamate };
 }
@@ -559,13 +548,11 @@ async function impostaPeriodo(promemoria, scadenza = '2026-10-15') {
     for (const [nome, valore] of Object.entries({ anno: '2026', trimestre: '3', scadenza })) {
         scrivi(promemoria, nome, valore);
     }
-    await finche(() => destinatari(promemoria).esito() !== CARICAMENTO, 'elenco dei destinatari riletto');
+    await attendiChe(() => destinatari(promemoria).esito() !== CARICAMENTO, 'elenco dei destinatari riletto');
 }
 
 /** Lascia correre i passi asincroni in sospeso, per vedere che una risposta non cambia nulla. */
-async function lasciaCorrere() {
-    for (let giro = 0; giro < 20; giro++) await new Promise(risolvi => setTimeout(risolvi, 0));
-}
+const lasciaCorrere = () => attendiGiri(20);
 
 /** Prova a inviare mentre l'elenco non è pronto: nessuna conferma, nessuna POST e l'avviso sui destinatari. */
 async function invioRifiutato(modulo, chiamate) {
@@ -664,7 +651,7 @@ test('«Togli tutti» toglie le scelte anche fuori dai filtri; senza destinatari
     assert.equal(document.activeElement, destinatari(form).tutti);
 
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
-    await new Promise(risolvi => setTimeout(risolvi, 0));
+    await prossimoGiro();
     assert.equal(document.dialogAperto, undefined, 'nessuna conferma da chiedere');
     assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
     assert.match(form.querySelector('[data-gruppo]').textContent, /Scegli almeno un destinatario/);
@@ -756,7 +743,7 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
     const dati = promemoria.elements.datiRichiesti;
     dati.value = 'CONTEGGI';
     dati.dispatchEvent({ type: 'change' });
-    await finche(() => destinatari(promemoria).nomi().includes(OPT_A.nome), 'elenco delle OPT');
+    await attendiChe(() => destinatari(promemoria).nomi().includes(OPT_A.nome), 'elenco delle OPT');
     assert.deepEqual(destinatari(promemoria).scelte(), [OPT_A.nome, OPT_B.nome]);
     assert.ok(chiamate.some(({ url }) => /\/invii\?tipo=opt&stato=inviate/.test(url)));
     assert.match(promemoria.querySelector('[data-promemoria-nota]').textContent, /va alle OPT/);
@@ -790,7 +777,7 @@ test('passando da schede a conteggi le scelte si annullano subito e l’invio as
     await invioRifiutato(promemoria, chiamate);
 
     opt.resolve();
-    await finche(() => elenco.nomi().includes(OPT_A.nome), 'elenco delle OPT');
+    await attendiChe(() => elenco.nomi().includes(OPT_A.nome), 'elenco delle OPT');
     const post = await invia(promemoria, chiamate, 'Inviare il promemoria a tutte le OPT?');
     const dati = JSON.parse(await post.body.get('dati').text());
     assert.equal(dati.titolo, 'Promemoria conteggi trimestrali – 3º trimestre 2026');
@@ -808,10 +795,10 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
     sospese.operatori = vecchia.promise;
     scrivi(promemoria, 'anno', '2025');
     assert.equal(elenco.righe().length, 0, 'la selezione del 2026 non resta');
-    await finche(() => letto('2025/3'), 'lettura del 3º trimestre 2025');
+    await attendiChe(() => letto('2025/3'), 'lettura del 3º trimestre 2025');
     sospese.operatori = nuova.promise;
     scrivi(promemoria, 'trimestre', '1');
-    await finche(() => letto('2025/1'), 'lettura del 1º trimestre 2025');
+    await attendiChe(() => letto('2025/1'), 'lettura del 1º trimestre 2025');
 
     vecchia.resolve();
     await lasciaCorrere();
@@ -820,7 +807,7 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
     await invioRifiutato(promemoria, chiamate);
 
     nuova.resolve();
-    await finche(() => elenco.righe().length > 0, 'elenco del 1º trimestre 2025');
+    await attendiChe(() => elenco.righe().length > 0, 'elenco del 1º trimestre 2025');
     assert.deepEqual(elenco.scelte(), [OPERATORE_D.nome]);
     const post = await invia(promemoria, chiamate, 'Inviare il promemoria a 1 operatore?');
     const dati = JSON.parse(await post.body.get('dati').text());
@@ -829,10 +816,10 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
 });
 
 test('se le schede ricevute sono lette solo in parte il promemoria lo dice e non sceglie nessuno', async t => {
-    const { promemoria } = preparaPagina();
+    const { promemoria } = preparaPagina(t);
     simulaServer(t, { schedeRicevute: { elementi: [{ id: OPERATORE_C.id }], pagina: 0, dimensione: 100, totale: 2 } });
     await avvia();
-    await finche(() => /elenco completo/.test(destinatari(promemoria).esito()), 'errore di lettura');
+    await attendiChe(() => /elenco completo/.test(destinatari(promemoria).esito()), 'errore di lettura');
     assert.equal(destinatari(promemoria).righe().length, 0, 'nessuna scelta calcolata da dati incompleti');
 });
 
@@ -844,7 +831,7 @@ test('annullare la conferma non invia nulla e lascia la bozza intatta', async t 
 
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
     await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?', 'annulla');
-    await new Promise(risolvi => setTimeout(risolvi, 0));
+    await prossimoGiro();
 
     assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
     assert.equal(form.elements.titolo.value, 'Oggetto manuale sintetico');

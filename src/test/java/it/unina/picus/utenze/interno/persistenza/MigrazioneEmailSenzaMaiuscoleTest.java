@@ -1,7 +1,8 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,7 +14,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,16 +21,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.testcontainers.containers.Container.ExecResult;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 
 /**
@@ -40,21 +37,17 @@ import it.unina.picus.utenze.interno.dominio.FormatoEmail;
  * {@code scripts/db/cambia-email-account.sql}, descritto in {@code docs/aggiornamento-database.md}, l'aggiornamento
  * riesce.
  *
- * <p>Ogni test crea un database vuoto nel container e lo porta a V42 con le stesse location di
+ * <p>Ogni test parte da una copia nuova di un database già portato a V42 con le stesse location di
  * {@code application.yml}.</p>
  */
-@Testcontainers
+@Tag("integrazione")
 @DisplayName("V43 · aggiornamento da V42 con email che differiscono per maiuscole")
 class MigrazioneEmailSenzaMaiuscoleTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     private static final Path PREFLIGHT = Path.of("scripts/db/preflight-utenze.sql");
     private static final Path CAMBIO_EMAIL = Path.of("scripts/db/cambia-email-account.sql");
 
-    private String database;
-    private String url;
+    private PostgresqlCondiviso.Database database;
     private JdbcTemplate jdbc;
     private UUID opt;
     private UUID operatore;
@@ -63,12 +56,9 @@ class MigrazioneEmailSenzaMaiuscoleTest {
 
     @BeforeEach
     void portaAV42ConUnaCollisione() {
-        database = "verifica_v43_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + database);
-        url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + database;
-        jdbc = new JdbcTemplate(sorgente(url));
+        database = PostgresqlCondiviso.databaseAllaVersione("42");
+        jdbc = database.jdbc();
 
-        flyway("42").migrate();
         assertThat(versioneCorrente()).isEqualTo("42");
 
         opt = new DatiSintetici(jdbc).opt("OPT con l'indirizzo in maiuscolo", "napoli");
@@ -99,7 +89,8 @@ class MigrazioneEmailSenzaMaiuscoleTest {
         var account = jdbc.queryForList("select * from utenze_account order by id");
         String vincolo = definizioneDelVincoloEmail();
 
-        var errore = assertThrows(FlywayException.class, () -> flyway("43").migrate());
+        Throwable errore = catchThrowable(() -> database.flyway("43").migrate());
+        assertThat(errore).isInstanceOf(FlywayException.class);
 
         SQLException causa = causaSql(errore);
         assertThat(causa.getSQLState()).as("eccezione sollevata da V43").isEqualTo("P0001");
@@ -165,7 +156,7 @@ class MigrazioneEmailSenzaMaiuscoleTest {
 
         assertThat(preflight()).allSatisfy(righe -> assertThat(righe).isEmpty());
 
-        flyway("43").migrate();
+        database.flyway("43").migrate();
 
         assertThat(versioneCorrente()).isEqualTo("43");
         assertThat(email(opt)).isEqualTo("doppio.indirizzo@picus.test");
@@ -241,7 +232,7 @@ class MigrazioneEmailSenzaMaiuscoleTest {
         var query = Arrays.stream(Files.readString(PREFLIGHT).split(";\\s*\\n"))
                 .filter(blocco -> blocco.lines().anyMatch(riga -> !riga.isBlank() && !riga.strip().startsWith("--")))
                 .toList();
-        try (var connessione = sorgente(url).getConnection()) {
+        try (var connessione = database.sorgente().getConnection()) {
             connessione.setReadOnly(true);
             var lettura = new JdbcTemplate(new SingleConnectionDataSource(connessione, true));
             return query.stream().map(lettura::queryForList).toList();
@@ -250,8 +241,9 @@ class MigrazioneEmailSenzaMaiuscoleTest {
 
     /** Esegue lo script come indicato nella guida, con psql e le variabili richieste. */
     private ExecResult cambiaEmail(UUID account, String nuovaEmail) throws Exception {
-        POSTGRES.copyFileToContainer(MountableFile.forHostPath(CAMBIO_EMAIL), "/tmp/cambia-email-account.sql");
-        return POSTGRES.execInContainer("psql", "-U", POSTGRES.getUsername(), "-d", database,
+        PostgreSQLContainer postgres = PostgresqlCondiviso.container();
+        postgres.copyFileToContainer(MountableFile.forHostPath(CAMBIO_EMAIL), "/tmp/cambia-email-account.sql");
+        return postgres.execInContainer("psql", "-U", postgres.getUsername(), "-d", database.nome(),
                 "-v", "ON_ERROR_STOP=1", "-v", "account_id=" + account, "-v", "nuova_email=" + nuovaEmail,
                 "-f", "/tmp/cambia-email-account.sql");
     }
@@ -286,18 +278,6 @@ class MigrazioneEmailSenzaMaiuscoleTest {
     }
 
     private String versioneCorrente() {
-        return flyway("43").info().current().getVersion().getVersion();
-    }
-
-    private Flyway flyway(String versioneObiettivo) {
-        return Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql")
-                .target(versioneObiettivo)
-                .load();
-    }
-
-    private DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
+        return database.flyway("43").info().current().getVersion().getVersion();
     }
 }

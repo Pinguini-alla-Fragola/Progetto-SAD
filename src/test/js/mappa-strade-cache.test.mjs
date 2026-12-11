@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { CacheStrade, StradeVista } from '../../main/resources/static/js/mappa-strade.js';
 
 const strade = nome => ({ type: 'FeatureCollection', features: [], nome });
@@ -43,9 +44,7 @@ test('senza limite indicato la cache tiene 200 comuni', () => {
 
 /** Vista delle strade su un DOM minimo; il disegno è sostituito, qui conta solo che cosa si scarica e si conserva. */
 function vista(t, cacheStrade, risposte) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: { createElementNS: (_, tag) => new NodoFinto(tag) }, configurable: true });
-    t.after(() => precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document);
+    sostituisciGlobale(t, 'document', { createElementNS: (_, tag) => new NodoFinto(tag) });
     const scaricati = [];
     const controller = new AbortController();
     const mappa = {

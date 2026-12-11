@@ -5,9 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro } from './supporto/ambiente.mjs';
 import { collegaInterfaccia, collegaMenuAccount } from '../../main/resources/static/js/menu-account.js';
-
-const attendi = () => new Promise(setImmediate);
 
 /** Salvataggio che il test conclude quando vuole, per simulare un server lento. */
 function salvataggiInSospeso() {
@@ -63,7 +62,7 @@ test('la scelta si vede subito su <html> e il server riceve tema e aspetto insie
     assert.equal(pagina.radice.dataset.tema, 'PINGUINI_ALLA_FRAGOLA');
     scegli(pagina, 'BANCO_ALIMENTARE');
     assert.equal(pagina.radice.dataset.tema, 'BANCO_ALIMENTARE');
-    await attendi();
+    await prossimoGiro();
 
     assert.deepEqual(salvate, [
         { tema: 'PINGUINI_ALLA_FRAGOLA', aspetto: 'SCURO' },
@@ -84,13 +83,13 @@ test('mentre un salvataggio è in corso si salva poi solo l’ultima scelta, nel
     assert.deepEqual({ ...pagina.radice.dataset }, { tema: 'BANCO_ALIMENTARE', aspetto: 'AUTOMATICO' });
 
     chiamate[0].risolvi();
-    await attendi();
+    await prossimoGiro();
     assert.deepEqual(chiamate.map(c => c.scelta), [
         { tema: 'PINGUINI_ALLA_FRAGOLA', aspetto: 'SCURO' },
         { tema: 'BANCO_ALIMENTARE', aspetto: 'AUTOMATICO' }
     ]);
     chiamate[1].risolvi();
-    await attendi();
+    await prossimoGiro();
     assert.equal(chiamate.length, 2);
 });
 
@@ -101,16 +100,16 @@ test('se l’ultima scelta non si salva tornano tema, aspetto e voci salvati pri
 
     scegli(pagina, 'SCURO');
     chiamate[0].risolvi();
-    await attendi();
+    await prossimoGiro();
     scegli(pagina, 'PINGUINI_ALLA_FRAGOLA');
     scegli(pagina, 'AUTOMATICO');
     chiamate[1].rifiuta(new Error('Errore del server.'));
-    await attendi();
+    await prossimoGiro();
     assert.deepEqual({ ...pagina.radice.dataset }, { tema: 'PINGUINI_ALLA_FRAGOLA', aspetto: 'AUTOMATICO' },
         'resta la scelta più recente, ancora da salvare');
     assert.deepEqual(chiamate[2].scelta, { tema: 'PINGUINI_ALLA_FRAGOLA', aspetto: 'AUTOMATICO' });
     chiamate[2].rifiuta(new Error('Connessione assente.'));
-    await attendi();
+    await prossimoGiro();
 
     assert.deepEqual({ ...pagina.radice.dataset }, { tema: 'BANCO_ALIMENTARE', aspetto: 'SCURO' });
     assert.deepEqual(selezionate(pagina), ['BANCO_ALIMENTARE', 'SCURO']);
@@ -128,9 +127,9 @@ test('un salvataggio non riuscito seguito da una scelta più recente non riporta
     scegli(pagina, 'SCURO');
     scegli(pagina, 'BANCO_ALIMENTARE');
     chiamate[0].rifiuta(new Error('Errore del server.'));
-    await attendi();
+    await prossimoGiro();
     chiamate[1].risolvi();
-    await attendi();
+    await prossimoGiro();
 
     assert.deepEqual({ ...pagina.radice.dataset }, { tema: 'BANCO_ALIMENTARE', aspetto: 'SCURO' });
     assert.deepEqual(selezionate(pagina), ['BANCO_ALIMENTARE', 'SCURO']);
@@ -147,7 +146,7 @@ test('un cambiamento fuori dalle voci di tema e aspetto non cambia la pagina e n
     pagina.gruppo.dispatchEvent({ type: 'change', target: estraneo });
     const conNomeIgnoto = voce('lingua', 'en', true);
     pagina.gruppo.dispatchEvent({ type: 'change', target: conNomeIgnoto });
-    await attendi();
+    await prossimoGiro();
 
     assert.equal(salvataggi, 0);
     assert.deepEqual({ ...pagina.radice.dataset }, { tema: 'PINGUINI_ALLA_FRAGOLA', aspetto: 'CHIARO' });
@@ -170,7 +169,7 @@ test('il menu della testata collega le scelte dell’interfaccia; una pagina sen
 
     collegaMenuAccount(doc, { salva: async scelta => { salvate.push(scelta); }, esci: async () => {}, finestra: {} });
     scegli(pagina, 'AUTOMATICO');
-    await attendi();
+    await prossimoGiro();
     assert.deepEqual(salvate, [{ tema: 'PINGUINI_ALLA_FRAGOLA', aspetto: 'AUTOMATICO' }]);
 
     assert.doesNotThrow(() => collegaMenuAccount({ getElementById: () => null }, { finestra: {} }));

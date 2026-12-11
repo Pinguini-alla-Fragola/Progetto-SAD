@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.startsWith;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -123,7 +123,7 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
 
         assertTrova(aurora, "?filtro=appuntamento-perso", confermata);
         String avviso = idAvviso(aurora, confermata);
-        come(aurora).post("/api/notifiche/{id}/lettura", null, avviso).andExpect(status().is2xxSuccessful());
+        come(aurora).post("/api/notifiche/{id}/lettura", null, avviso).andExpect(status().isNoContent());
 
         assertTrova(aurora, "?filtro=da-leggere", creata);
         come(aurora).get(ELENCO)
@@ -310,7 +310,7 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(attese.length))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<String> trovate = JsonPath.read(risposta, "$.elementi[*].richiestaId");
-        assertEquals(Stream.of(attese).map(UUID::toString).sorted().toList(), trovate.stream().sorted().toList(),
-                parametri);
+        assertThat(trovate.stream().sorted().toList())
+                .as(parametri).isEqualTo(Stream.of(attese).map(UUID::toString).sorted().toList());
     }
 }

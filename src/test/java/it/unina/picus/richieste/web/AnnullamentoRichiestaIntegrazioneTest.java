@@ -3,7 +3,6 @@ package it.unina.picus.richieste.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -47,9 +46,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -57,8 +54,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SessioneDiProva;
 
 /**
  * Test di integrazione della technical task #171 «Test di ruoli, stati e avvisi di annullamento»,
@@ -95,8 +95,6 @@ class AnnullamentoRichiestaIntegrazioneTest {
     private static final String RISPOSTA = "/api/contatti-disponibilita/{id}/risposta";
     private static final String ASSEGNAZIONE = "/api/contatti-disponibilita/{id}/assegnazione";
     private static final String NOTIFICHE = "/api/notifiche";
-    private static final String LOGIN = "/api/auth/login";
-    private static final String TOKEN_CSRF = "/api/auth/csrf";
 
     private static final String MOTIVO = "Motivo sintetico di annullamento";
     private static final String MOTIVO_OBBLIGATORIO = "Motivo obbligatorio";
@@ -508,17 +506,18 @@ class AnnullamentoRichiestaIntegrazioneTest {
         void sessioneScadutaERitento() throws Exception {
             UUID id = richiesta(Partenza.IN_PROGRAMMAZIONE, optErogatrice);
             Map<String, Object> prima = riga(id);
-            SessioneReale sessione = accedi(titolare);
+            AccessoDiProva accesso = new AccessoDiProva(mvc, jdbc, encoder);
+            SessioneDiProva sessione = accesso.accedi(titolare);
             // Controllo positivo: prima della scadenza la sessione apre la pratica.
-            sessione.esegui(get(DETTAGLIO, id)).andExpect(status().isOk());
+            sessione.get(DETTAGLIO, id).andExpect(status().isOk());
 
             // Scadenza: il server invalida la sessione come al timeout e il client la ripresenta.
-            sessione.http().invalidate();
-            assertNonAutenticato(sessione.annulla(id, conMotivo(MOTIVO)));
+            sessione.scade();
+            assertNonAutenticato(sessione.post(ANNULLAMENTO, conMotivo(MOTIVO), id));
             assertInvariata(id, prima);
 
-            SessioneReale nuova = accedi(titolare);
-            nuova.annulla(id, conMotivo(MOTIVO))
+            SessioneDiProva nuova = accesso.accedi(titolare);
+            nuova.post(ANNULLAMENTO, conMotivo(MOTIVO), id)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.stato").value("ANNULLATA"));
             assertThat(dati.stato(id)).isEqualTo("ANNULLATA");
@@ -676,7 +675,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
                         .andExpect(jsonPath("$.richiesta.id").value(id.toString()))
                         .andExpect(jsonPath("$.richiesta.stato").value("ANNULLATA"))
                         .andExpect(jsonPath("$.erogatoreAssegnatoId").value(optErogatrice.toString()))
-                        .andExpect(jsonPath("$.accordo").exists());
+                        .andExpect(jsonPath("$.accordo").isMap());
             }
         }
 
@@ -800,9 +799,9 @@ class AnnullamentoRichiestaIntegrazioneTest {
                     int processoDelBlocco = bloccaRichiesta(blocco, id);
                     try {
                         primo = esecutore.submit(() -> annulla(bancoAttore(), id, conMotivo(motivoPrimo)).andReturn());
-                        attendiComandiFermiSulLock(processoDelBlocco, 1);
+                        AttesaLock.attendiInCoda(jdbc, processoDelBlocco, 1, "comandi sul lock della richiesta");
                         secondo = esecutore.submit(() -> annulla(opt(titolare), id, conMotivo(motivoSecondo)).andReturn());
-                        attendiComandiFermiSulLock(processoDelBlocco, 2);
+                        AttesaLock.attendiInCoda(jdbc, processoDelBlocco, 2, "comandi sul lock della richiesta");
                         assertThat(dati.stato(id)).isEqualTo("IN_PROGRAMMAZIONE");
                         assertThat(avvisiAnnullamento(id)).isEmpty();
                     } finally {
@@ -826,21 +825,6 @@ class AnnullamentoRichiestaIntegrazioneTest {
     // ---------------------------------------------------------------------------------------------
 
     private record Attore(UUID id, String ruolo) {}
-
-    /** Sessione ottenuta con il login reale, con il token CSRF che il server le ha assegnato. */
-    private record SessioneReale(MockMvc mvc, MockHttpSession http, String intestazione, String token) {
-
-        ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
-            // L'identità deve arrivare soltanto dalla sessione, mai da un contesto di sicurezza di test.
-            TestSecurityContextHolder.clearContext();
-            return mvc.perform(richiesta.session(http).header(intestazione, token));
-        }
-
-        ResultActions annulla(UUID richiesta, String corpo) throws Exception {
-            return esegui(post(ANNULLAMENTO, richiesta).contentType(MediaType.APPLICATION_JSON)
-                    .content(corpo.getBytes(StandardCharsets.UTF_8)));
-        }
-    }
 
     private Attore bancoAttore() {
         return new Attore(banco, "BANCO");
@@ -960,27 +944,6 @@ class AnnullamentoRichiestaIntegrazioneTest {
                 .andExpect(status().isOk()).andReturn();
         List<String> id = JsonPath.read(testo(esito), "$.elementi[*].id");
         return id.stream().map(UUID::fromString).toList();
-    }
-
-    /** Login reale con una password generata per il test: serve a provare la scadenza della sessione. */
-    private SessioneReale accedi(UUID account) throws Exception {
-        String password = "prova-" + UUID.randomUUID();
-        jdbc.update("update utenze_account set password_hash = ? where id = ?", encoder.encode(password), account);
-        String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, account);
-        MockHttpSession http = new MockHttpSession();
-        SessioneReale anonima = conTokenCsrf(http);
-        anonima.esegui(post(LOGIN).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
-                .andExpect(status().isNoContent());
-        // Dopo il login Spring Security rigenera il token: va richiesto di nuovo.
-        return conTokenCsrf(http);
-    }
-
-    private SessioneReale conTokenCsrf(MockHttpSession http) throws Exception {
-        TestSecurityContextHolder.clearContext();
-        String corpo = mvc.perform(get(TOKEN_CSRF).session(http)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return new SessioneReale(mvc, http, JsonPath.read(corpo, "$.headerName"), JsonPath.read(corpo, "$.token"));
     }
 
     // ------------------------------------------------------------------ verifiche ricorrenti
@@ -1157,30 +1120,5 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertThat(processo.next()).isTrue();
             return processo.getInt(1);
         }
-    }
-
-    /**
-     * Attende che le transazioni in attesa dietro il lock siano almeno quelle indicate. La prima
-     * aspetta direttamente il processo del blocco, le successive si accodano dietro la prima: per
-     * questo la catena delle attese si segue in modo ricorsivo.
-     */
-    private void attendiComandiFermiSulLock(int processoDelBlocco, int attese) throws InterruptedException {
-        long scadenza = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        int inAttesa;
-        do {
-            inAttesa = jdbc.queryForObject("""
-                    with recursive in_attesa(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_attesa b on b.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_attesa
-                    """, Integer.class, processoDelBlocco);
-            if (inAttesa >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        } while (System.nanoTime() < scadenza);
-        fail("dopo 30 secondi solo " + inAttesa + " comandi su " + attese + " attendono il lock della richiesta");
     }
 }

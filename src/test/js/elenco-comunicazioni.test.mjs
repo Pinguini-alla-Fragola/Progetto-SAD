@@ -1,18 +1,14 @@
 /*
  * Elenco delle comunicazioni, ora un elenco paginato comune: parametri, filtri, conteggi e rilettura automatica (#441),
- * in cui chi lo usa con la tastiera resta sulla riga che ha scelto, anche se si sposta mentre la lettura è in corso. Il DOM è quello minimo condiviso dai test dell'interfaccia, il server è
- * simulato; solo dati sintetici.
+ * in cui chi lo usa con la tastiera resta sulla riga che ha scelto, anche se si sposta mentre la lettura è in corso.
+ * Il DOM è quello minimo condiviso dai test dell'interfaccia, il server è simulato; solo dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { fuocoPersoAlBody } from './supporto/fuoco-finto.mjs';
 import { elencoComunicazioni } from '../../main/resources/static/js/comunicazioni.js';
-
-function sostituisciGlobale(t, nome, valore) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-    Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
-}
 
 /** Comunicazione inviata dal Banco, con dati sintetici. */
 const comunicazione = numero => ({
@@ -36,29 +32,19 @@ function prepara(t) {
     return server;
 }
 
-/** Come nel browser: togliere le righe con il fuoco lo riporta al body. */
-function comeNelBrowser(voci) {
-    const sostituisci = voci.replaceChildren.bind(voci);
-    voci.replaceChildren = (...nodi) => {
-        const perso = voci.contains(document.activeElement);
-        sostituisci(...nodi);
-        if (perso) document.activeElement = document.body;
-    };
-}
-
 test('chi passa a un’altra riga durante la rilettura automatica resta su quella riga ridisegnata', async t => {
     const server = prepara(t);
     const elenco = elencoComunicazioni(new NodoFinto('div', { id: 'messaggi' }), { banco: true, genere: 'comunicazioni' });
     await elenco.carica();
-    comeNelBrowser(elenco.voci);
+    fuocoPersoAlBody(elenco.voci);
     const collegamento = indice => elenco.voci.children[indice].querySelector('a');
 
     collegamento(0).focus();
-    let rilascia;
-    server.trattieni = new Promise(resolve => { rilascia = resolve; });
+    const { risposta, consegna } = rispostaInSospeso();
+    server.trattieni = risposta;
     const lettura = elenco.aggiorna({ automatica: true });
     collegamento(1).focus();
-    rilascia();
+    consegna();
     await lettura;
     assert.equal(document.activeElement, collegamento(1), 'il fuoco resta sulla seconda comunicazione');
 });

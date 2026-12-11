@@ -4,13 +4,12 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { ERRORE_GESTITO, registraErrore, ripiega } from '../../main/resources/static/js/registro-errori.js';
 
 function annunci(t) {
     const annunciati = [];
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'dispatchEvent');
-    Object.defineProperty(globalThis, 'dispatchEvent', { value: evento => annunciati.push(evento), configurable: true, writable: true });
-    t.after(() => precedente ? Object.defineProperty(globalThis, 'dispatchEvent', precedente) : delete globalThis.dispatchEvent);
+    sostituisciGlobale(t, 'dispatchEvent', evento => annunciati.push(evento));
     return annunciati;
 }
 
@@ -36,11 +35,7 @@ test('un’interruzione voluta non è un errore: né console né annuncio', t =>
 
 test('fuori da una pagina, senza dispatchEvent, l’errore resta solo nella console', t => {
     const avvisi = t.mock.method(console, 'warn', () => {});
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'dispatchEvent');
-    if (precedente) {
-        delete globalThis.dispatchEvent;
-        t.after(() => Object.defineProperty(globalThis, 'dispatchEvent', precedente));
-    }
+    sostituisciGlobale(t, 'dispatchEvent', undefined);
     registraErrore('Contatti non caricati', new Error('rete'));
     assert.equal(avvisi.mock.callCount(), 1);
 });

@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -108,7 +108,7 @@ class ContatoreRichiesteNuoveTest {
         transazioni.executeWithoutResult(stato ->
                 repository.registraAperturaCoda(primoBanco, apertura.minus(1, ChronoUnit.DAYS)));
 
-        assertEquals(apertura, aperturaDi(primoBanco));
+        assertThat(aperturaDi(primoBanco)).isEqualTo(apertura);
     }
 
     @Test

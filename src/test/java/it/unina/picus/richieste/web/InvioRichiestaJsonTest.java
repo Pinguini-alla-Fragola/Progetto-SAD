@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Lettura del corpo di invio (#48, criteri 1, 3 e 4 della #99): solo i campi del modulo, tipi
  * controllati dal lettore rigoroso condiviso e messaggi d'errore che non riportano mai i valori ricevuti.
  */
+@Tag("unit")
 @DisplayName("Lettura del corpo JSON di invio")
 class InvioRichiestaJsonTest {
 
@@ -66,7 +67,7 @@ class InvioRichiestaJsonTest {
         assertThatThrownBy(() -> leggi(corpo))
                 .isInstanceOfSatisfying(DatiJsonNonValidiException.class, ex -> {
                     assertThat(ex.campi()).containsOnlyKeys("richiesta");
-                    assertThat(ex.campi().toString()).doesNotContain("VALORE-SINTETICO-RISERVATO");
+                    assertThat(ex.campi().values()).noneMatch(m -> m.contains("VALORE-SINTETICO-RISERVATO"));
                     assertThat(ex.getMessage()).doesNotContain("VALORE-SINTETICO-RISERVATO");
                 });
     }
@@ -129,6 +130,7 @@ class InvioRichiestaJsonTest {
     }
 
     private static InvioRichiestaJson leggi(String corpo) {
-        return LETTORE.leggi(new ByteArrayInputStream(corpo.getBytes(StandardCharsets.UTF_8)), InvioRichiestaJson.class);
+        return LETTORE.leggi(new ByteArrayInputStream(corpo.getBytes(StandardCharsets.UTF_8)),
+                InvioRichiestaJson.class);
     }
 }

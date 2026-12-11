@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
@@ -41,6 +42,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * PERF-009: i comandi leggono la pratica una sola volta, con il lock, e rileggono sotto lock solo
  * le entità già presenti nel contesto di persistenza.
  */
+@Tag("integrazione")
 @SpringBootTest
 @Import({PostgresqlDiProva.class, LettureConLockTest.Configurazione.class})
 @DisplayName("PERF-009 · Letture con lock delle pratiche e della misura")

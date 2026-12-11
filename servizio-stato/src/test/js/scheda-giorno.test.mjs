@@ -4,7 +4,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
+import { sostituisciGlobali } from '../../../../src/test/js/supporto/ambiente.mjs';
 import { disegna } from '../../main/resources/static/stato/stato.js';
 import { collegaGiorni } from '../../main/resources/static/stato/andamento.js';
 
@@ -56,18 +57,10 @@ const DATI = {
 };
 
 function ambiente(t) {
-    const originali = ['document', 'window'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
     const documento = new Nodo('#document');
     documento.createElement = tag => new Nodo(tag);
     documento.createElementNS = (_, tag) => new Nodo(tag);
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: { innerHeight: 640 } });
-    t.after(() => {
-        for (const [nome, originale] of originali) {
-            if (originale) Object.defineProperty(globalThis, nome, originale);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { document: documento, window: { innerHeight: 640 } });
     const pagina = Object.fromEntries(['riepilogo', 'riepilogoTesto', 'riepilogoOrario', 'avviso', 'servizi', 'incidenti',
         'manutenzioni', 'storico'].map(nome => [nome, new Nodo('div')]));
     disegna(pagina, DATI, ADESSO);

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
@@ -94,13 +95,15 @@ class StatiPraticaTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @Test
-    void tappeDellaBarraDiAvanzamento() {
-        assertThat(StatiPratica.di(StatoRichiesta.CREATA).tappa()).isEqualTo(OptionalInt.of(0));
-        assertThat(StatiPratica.di(StatoRichiesta.PRESA_IN_CARICO).tappa()).isEqualTo(OptionalInt.of(1));
-        assertThat(StatiPratica.di(StatoRichiesta.IN_PROGRAMMAZIONE).tappa()).isEqualTo(OptionalInt.of(2));
-        assertThat(StatiPratica.di(StatoRichiesta.CONFERMATA).tappa()).isEqualTo(OptionalInt.of(3));
-        assertThat(StatiPratica.di(StatoRichiesta.RIFIUTATA).tappa()).isEmpty();
-        assertThat(StatiPratica.di(StatoRichiesta.ANNULLATA).tappa()).isEmpty();
+    @ParameterizedTest(name = "{0} -> tappa {1}")
+    @CsvSource({"CREATA, 0", "PRESA_IN_CARICO, 1", "IN_PROGRAMMAZIONE, 2", "CONFERMATA, 3"})
+    void tappeDellaBarraDiAvanzamento(StatoRichiesta stato, int tappa) {
+        assertThat(StatiPratica.di(stato).tappa()).isEqualTo(OptionalInt.of(tappa));
+    }
+
+    @ParameterizedTest(name = "{0} fuori dalla barra")
+    @EnumSource(value = StatoRichiesta.class, names = {"RIFIUTATA", "ANNULLATA"})
+    void statiFinaliFuoriDallaBarraDiAvanzamento(StatoRichiesta stato) {
+        assertThat(StatiPratica.di(stato).tappa()).isEmpty();
     }
 }

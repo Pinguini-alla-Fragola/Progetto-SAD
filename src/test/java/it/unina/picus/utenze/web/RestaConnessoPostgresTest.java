@@ -3,12 +3,7 @@ package it.unina.picus.utenze.web;
 import static it.unina.picus.utenze.web.ClientPasskey.PASSWORD;
 import static it.unina.picus.utenze.web.ClientPasskey.autenticata;
 import static it.unina.picus.utenze.web.ClientPasskey.sessione;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,6 +31,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
@@ -52,7 +48,8 @@ Tecniche: classi di equivalenza su ruoli, modi di accesso (modulo, JSON, passkey
 rotazione; transizioni di stato del dispositivo (emesso, ruotato, dimenticato).
 */
 @DisplayName("Resta connesso sul dispositivo personale su PostgreSQL (#532)")
-class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RestaConnessoPostgresTest {
 
     private static final String COOKIE = RestaConnessoFilter.COOKIE;
     private static final long TRENTA_GIORNI = Duration.ofDays(30).toSeconds();
@@ -87,17 +84,17 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = dalModulo(account, true);
 
-        assertEquals("/", esito.getResponse().getRedirectedUrl());
+        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
         Cookie cookie = cookieDispositivo(esito);
-        assertNotNull(cookie, "con l'opzione arriva il cookie del dispositivo");
-        assertEquals(TRENTA_GIORNI, cookie.getMaxAge());
-        assertTrue(cookie.isHttpOnly());
-        assertEquals("/", cookie.getPath());
+        assertThat(cookie).as("con l'opzione arriva il cookie del dispositivo").isNotNull();
+        assertThat(cookie.getMaxAge()).isEqualTo(TRENTA_GIORNI);
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(cookie.getPath()).isEqualTo("/");
         String intestazione = intestazioneCookie(esito.getResponse());
-        assertTrue(intestazione.contains("SameSite=Lax"), intestazione);
-        assertTrue(intestazione.contains("Secure"), intestazione);
-        assertEquals(1, dispositivi(account));
-        assertFalse(valoreNelDatabase(cookie.getValue()), "il segreto in chiaro non finisce nel database");
+        assertThat(intestazione).as(intestazione).contains("SameSite=Lax");
+        assertThat(intestazione).as(intestazione).contains("Secure");
+        assertThat(dispositivi(account)).isEqualTo(1);
+        assertThat(valoreNelDatabase(cookie.getValue())).as("il segreto in chiaro non finisce nel database").isFalse();
     }
 
     @Test
@@ -107,9 +104,9 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = dalModulo(account, false);
 
-        assertEquals("/", esito.getResponse().getRedirectedUrl());
-        assertNull(cookieDispositivo(esito));
-        assertEquals(0, dispositivi(account));
+        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
+        assertThat(cookieDispositivo(esito)).isNull();
+        assertThat(dispositivi(account)).isZero();
     }
 
     @Test
@@ -117,13 +114,13 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
     void emissioneDalJson() throws Exception {
         Account account = client.nuovoAccount("OPERATORE");
 
-        assertNull(cookieDispositivo(dalJson(account, "false")));
-        assertNull(cookieDispositivo(dalJson(account, null)));
+        assertThat(cookieDispositivo(dalJson(account, "false"))).isNull();
+        assertThat(cookieDispositivo(dalJson(account, null))).isNull();
         MvcResult esito = dalJson(account, "true");
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertNotNull(cookieDispositivo(esito));
-        assertEquals(1, dispositivi(account));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(cookieDispositivo(esito)).isNotNull();
+        assertThat(dispositivi(account)).isEqualTo(1);
     }
 
     @Test
@@ -134,14 +131,16 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         client.registra(client.accediConPassword(account), dispositivo, "Telefono");
 
         MockHttpSession anonima = new MockHttpSession();
-        assertNull(cookieDispositivo(client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)))));
+        assertThat(cookieDispositivo(client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)))))
+                .isNull();
         anonima = new MockHttpSession();
-        MvcResult esito = client.accedi(anonima, conRestaConnesso(dispositivo.firma(client.opzioniAccessoValide(anonima))));
+        MvcResult esito = client.accedi(anonima,
+                conRestaConnesso(dispositivo.firma(client.opzioniAccessoValide(anonima))));
 
-        assertEquals(204, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         Cookie cookie = cookieDispositivo(esito);
-        assertNotNull(cookie);
-        assertEquals("/opt/dashboard", riapri(cookie).getResponse().getRedirectedUrl());
+        assertThat(cookie).isNotNull();
+        assertThat(riapri(cookie).getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
     }
 
     @Test
@@ -153,8 +152,8 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         MvcResult esito = mvc.perform(post("/login").with(csrf()).cookie(cookie)
                 .param("username", account.email()).param("password", PASSWORD)).andReturn();
 
-        assertEquals(0, cookieDispositivo(esito).getMaxAge(), "il cookie si cancella");
-        assertEquals(0, dispositivi(account));
+        assertThat(cookieDispositivo(esito).getMaxAge()).as("il cookie si cancella").isZero();
+        assertThat(dispositivi(account)).isZero();
     }
 
     // ripristino
@@ -168,24 +167,24 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult riaperta = riapri(cookie);
 
-        assertEquals("/" + ruolo.toLowerCase() + "/dashboard", riaperta.getResponse().getRedirectedUrl());
+        assertThat(riaperta.getResponse().getRedirectedUrl()).isEqualTo("/" + ruolo.toLowerCase() + "/dashboard");
         MockHttpSession sessione = sessione(riaperta);
-        assertTrue(autenticata(sessione), "il ripristino apre una sessione autenticata");
+        assertThat(autenticata(sessione)).as("il ripristino apre una sessione autenticata").isTrue();
         Cookie ruotato = cookieDispositivo(riaperta);
-        assertNotNull(ruotato);
-        assertNotEquals(cookie.getValue(), ruotato.getValue());
-        assertEquals(TRENTA_GIORNI, ruotato.getMaxAge(), "30 giorni dall'ultimo utilizzo");
-        assertFalse(scadenza(account).isBefore(scadenzaPrima), "la scadenza si sposta in avanti");
-        assertEquals(200, mvc.perform(get("/" + ruolo.toLowerCase() + "/dashboard").session(sessione))
-                .andReturn().getResponse().getStatus());
-        assertEquals(1, dispositivi(account), "la rotazione non crea un secondo dispositivo");
+        assertThat(ruotato).isNotNull();
+        assertThat(ruotato.getValue()).isNotEqualTo(cookie.getValue());
+        assertThat(ruotato.getMaxAge()).as("30 giorni dall'ultimo utilizzo").isEqualTo(TRENTA_GIORNI);
+        assertThat(scadenza(account).isBefore(scadenzaPrima)).as("la scadenza si sposta in avanti").isFalse();
+        assertThat(mvc.perform(get("/" + ruolo.toLowerCase() + "/dashboard").session(sessione)).andReturn()
+                .getResponse().getStatus()).isEqualTo(200);
+        assertThat(dispositivi(account)).as("la rotazione non crea un secondo dispositivo").isEqualTo(1);
     }
 
     @Test
     @DisplayName("Senza cookie, riaprendo PICUS si torna alla pagina di accesso")
     void senzaCookie() throws Exception {
         MvcResult esito = mvc.perform(get("/").accept(MediaType.TEXT_HTML)).andReturn();
-        assertTrue(esito.getResponse().getRedirectedUrl().endsWith("/login"));
+        assertThat(esito.getResponse().getRedirectedUrl()).endsWith("/login");
     }
 
     @Test
@@ -196,8 +195,8 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         MvcResult esito = mvc.perform(get("/api/notifiche").cookie(cookie).accept(MediaType.APPLICATION_JSON))
                 .andReturn();
 
-        assertEquals(200, esito.getResponse().getStatus());
-        assertTrue(autenticata(sessione(esito)));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
+        assertThat(autenticata(sessione(esito))).isTrue();
     }
 
     @Test
@@ -213,23 +212,23 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = mvc.perform(get("/opt/dashboard").session(vecchia).cookie(cookie)).andReturn();
 
-        assertEquals(200, esito.getResponse().getStatus());
-        assertTrue(vecchia.isInvalid(), "la sessione scaduta si chiude");
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
+        assertThat(vecchia.isInvalid()).as("la sessione scaduta si chiude").isTrue();
         MockHttpSession nuova = sessione(esito);
-        assertNotEquals(vecchia.getId(), nuova.getId());
-        assertTrue(autenticata(nuova));
+        assertThat(nuova.getId()).isNotEqualTo(vecchia.getId());
+        assertThat(autenticata(nuova)).isTrue();
     }
 
     @Test
     @DisplayName("Le schede riaperte insieme: il segreto appena sostituito vale ancora, senza un'altra rotazione")
     void richiesteContemporanee() throws Exception {
         Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT"), true));
-        assertNotNull(cookieDispositivo(riapri(cookie)));
+        assertThat(cookieDispositivo(riapri(cookie))).isNotNull();
 
         MvcResult seconda = riapri(cookie);
 
-        assertEquals("/opt/dashboard", seconda.getResponse().getRedirectedUrl());
-        assertNull(cookieDispositivo(seconda), "il cookie già ruotato dalla prima richiesta resta valido");
+        assertThat(seconda.getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
+        assertThat(cookieDispositivo(seconda)).as("il cookie già ruotato dalla prima richiesta resta valido").isNull();
     }
 
     @Test
@@ -244,10 +243,10 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         MvcResult rilettura = mvc.perform(get("/api/notifiche").cookie(cookie)
                 .header(VerificaSessioneFilter.LETTURA_AUTOMATICA, "1").accept(MediaType.APPLICATION_JSON)).andReturn();
 
-        assertEquals(401, flusso.getResponse().getStatus());
-        assertEquals(401, rilettura.getResponse().getStatus());
-        assertEquals(improntaPrima, impronta(account), "il dispositivo non viene usato");
-        assertEquals("/opt/dashboard", riapri(cookie).getResponse().getRedirectedUrl(), "e resta valido");
+        assertThat(flusso.getResponse().getStatus()).isEqualTo(401);
+        assertThat(rilettura.getResponse().getStatus()).isEqualTo(401);
+        assertThat(impronta(account)).as("il dispositivo non viene usato").isEqualTo(improntaPrima);
+        assertThat(riapri(cookie).getResponse().getRedirectedUrl()).as("e resta valido").isEqualTo("/opt/dashboard");
     }
 
     // invalidazione
@@ -262,9 +261,9 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         MvcResult uscita = mvc.perform(post("/logout").with(csrf()).session(sessione(accesso)).cookie(cookie))
                 .andReturn();
 
-        assertEquals("/login?logout", uscita.getResponse().getRedirectedUrl());
-        assertEquals(0, cookieDispositivo(uscita).getMaxAge());
-        assertEquals(0, dispositivi(account));
+        assertThat(uscita.getResponse().getRedirectedUrl()).isEqualTo("/login?logout");
+        assertThat(cookieDispositivo(uscita).getMaxAge()).isZero();
+        assertThat(dispositivi(account)).isZero();
         assertNonRipristina(cookie);
     }
 
@@ -278,8 +277,8 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         mvc.perform(post("/api/auth/logout").with(csrf()).session(sessione(telefono))
                 .cookie(cookieDispositivo(telefono))).andReturn();
 
-        assertEquals(1, dispositivi(account));
-        assertEquals("/operatore/dashboard", riapri(computer).getResponse().getRedirectedUrl());
+        assertThat(dispositivi(account)).isEqualTo(1);
+        assertThat(riapri(computer).getResponse().getRedirectedUrl()).isEqualTo("/operatore/dashboard");
     }
 
     @Test
@@ -294,23 +293,26 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         MvcResult seconda = riapri(telefono);
         MockHttpSession primaScheda = sessione(prima);
         MockHttpSession secondaScheda = sessione(seconda);
-        assertNotEquals(primaScheda.getId(), secondaScheda.getId(), "due ripristini concorrenti, due sessioni");
+        assertThat(secondaScheda.getId()).as("due ripristini concorrenti, due sessioni")
+                .isNotEqualTo(primaScheda.getId());
 
         mvc.perform(post("/logout").with(csrf()).session(primaScheda).cookie(cookieDispositivo(prima))).andReturn();
 
         for (MockHttpSession chiusa : List.of(secondaScheda, sessione(accesso))) {
             MvcResult pagina = mvc.perform(get("/opt/dashboard").session(chiusa).accept(MediaType.TEXT_HTML))
                     .andReturn();
-            assertTrue(pagina.getResponse().getRedirectedUrl().endsWith("/login"), "la sessione del dispositivo è chiusa");
-            assertTrue(chiusa.isInvalid());
+            assertThat(pagina.getResponse().getRedirectedUrl()).as("la sessione del dispositivo è chiusa")
+                    .endsWith("/login");
+            assertThat(chiusa.isInvalid()).isTrue();
         }
         MvcResult api = mvc.perform(get("/api/notifiche").session(secondaScheda).accept(MediaType.APPLICATION_JSON))
                 .andReturn();
-        assertEquals(401, api.getResponse().getStatus());
-        assertEquals(200, mvc.perform(get("/opt/dashboard").session(sessioneComputer)).andReturn().getResponse()
-                .getStatus(), "l'altro dispositivo resta connesso");
-        assertEquals(1, dispositivi(account));
-        assertEquals("/opt/dashboard", riapri(cookieDispositivo(accessoComputer)).getResponse().getRedirectedUrl());
+        assertThat(api.getResponse().getStatus()).isEqualTo(401);
+        assertThat(mvc.perform(get("/opt/dashboard").session(sessioneComputer)).andReturn().getResponse().getStatus())
+                .as("l'altro dispositivo resta connesso").isEqualTo(200);
+        assertThat(dispositivi(account)).isEqualTo(1);
+        assertThat(riapri(cookieDispositivo(accessoComputer)).getResponse().getRedirectedUrl())
+                .isEqualTo("/opt/dashboard");
     }
 
     @Test
@@ -323,7 +325,7 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
                 + "where id = ?", encoder.encode("Password-nuova-532"), account.id());
 
         assertNonRipristina(cookie);
-        assertEquals(0, dispositivi(account), "il dispositivo non più valido viene dimenticato");
+        assertThat(dispositivi(account)).as("il dispositivo non più valido viene dimenticato").isZero();
     }
 
     @Test
@@ -332,12 +334,12 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         Account account = client.nuovoAccount("OPERATORE");
         Cookie cookie = cookieDispositivo(dalModulo(account, true));
         cookieDispositivo(dalModulo(account, true));
-        assertEquals(2, dispositivi(account));
+        assertThat(dispositivi(account)).isEqualTo(2);
         Account banco = client.nuovoAccount("BANCO");
 
         amministrazione.revocaUtenzaOperatore(new IdentitaAutenticata(banco.id(), RuoloUtente.BANCO), account.id());
 
-        assertEquals(0, dispositivi(account));
+        assertThat(dispositivi(account)).isZero();
         assertNonRipristina(cookie);
     }
 
@@ -349,7 +351,7 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
         client.revocaStato(account);
 
         assertNonRipristina(cookie);
-        assertEquals(0, dispositivi(account));
+        assertThat(dispositivi(account)).isZero();
     }
 
     @Test
@@ -362,7 +364,7 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
                 account.id());
 
         assertNonRipristina(cookie);
-        assertEquals(0, dispositivi(account));
+        assertThat(dispositivi(account)).isZero();
     }
 
     @Test
@@ -375,7 +377,7 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
                 + "where account_id = ?", account.id());
 
         assertNonRipristina(copiato);
-        assertEquals(0, dispositivi(account));
+        assertThat(dispositivi(account)).isZero();
         assertNonRipristina(legittimo);
     }
 
@@ -390,10 +392,11 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
         for (String valore : valori) {
             MvcResult esito = riapri(new Cookie(COOKIE, valore));
-            assertTrue(esito.getResponse().getRedirectedUrl().endsWith("/login"), valore);
-            assertEquals(0, cookieDispositivo(esito).getMaxAge(), valore);
+            assertThat(esito.getResponse().getRedirectedUrl()).as(valore).endsWith("/login");
+            assertThat(cookieDispositivo(esito).getMaxAge()).as(valore).isZero();
         }
-        assertEquals(0, dispositivi(account), "un segreto sbagliato per un dispositivo esistente lo fa dimenticare");
+        assertThat(dispositivi(account)).as("un segreto sbagliato per un dispositivo esistente lo fa dimenticare")
+                .isZero();
     }
 
     // operazioni sensibili
@@ -406,7 +409,7 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult senzaPassword = client.opzioniRegistrazione(ripristinata, "sbagliata", "Telefono");
 
-        assertEquals(400, senzaPassword.getResponse().getStatus());
+        assertThat(senzaPassword.getResponse().getStatus()).isEqualTo(400);
     }
 
     @Test
@@ -423,8 +426,8 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
                 .cookie(cookie).contentType(MediaType.APPLICATION_JSON)
                 .content(ClientPasskey.json(Map.of("password", PASSWORD)))).andReturn();
 
-        assertEquals(204, rimossa.getResponse().getStatus());
-        assertEquals("/opt/dashboard", riapri(cookie).getResponse().getRedirectedUrl());
+        assertThat(rimossa.getResponse().getStatus()).isEqualTo(204);
+        assertThat(riapri(cookie).getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
         assertNonRipristina(altro);
     }
 
@@ -452,9 +455,9 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
 
     private void assertNonRipristina(Cookie cookie) throws Exception {
         MvcResult esito = riapri(cookie);
-        assertTrue(esito.getResponse().getRedirectedUrl().endsWith("/login"), "si torna alla pagina di accesso");
+        assertThat(esito.getResponse().getRedirectedUrl()).as("si torna alla pagina di accesso").endsWith("/login");
         MockHttpSession sessione = sessione(esito);
-        assertFalse(sessione != null && autenticata(sessione));
+        assertThat(sessione != null && autenticata(sessione)).isFalse();
     }
 
     private static String conRestaConnesso(String corpo) {

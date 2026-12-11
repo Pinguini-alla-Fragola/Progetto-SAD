@@ -15,11 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,15 +29,17 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Il limite per IP vale qui due richieste ogni 5 minuti e l'indirizzo del client è letto da
  * {@code X-Forwarded-For}: ogni prova usa un indirizzo suo, così le prove non consumano la soglia l'una
- * dell'altra.</p>
+ * dell'altra. Le proprietà sono le stesse di {@link IndirizzoDelClienteTomcatTest}, con cui la classe condivide il
+ * contesto: il limite di una verifica del link di recupero per indirizzo non tocca queste prove, che inviano un JSON
+ * illeggibile respinto prima del controllo del link.</p>
  */
 @DisplayName("Formato degli errori su attivazione, recupero e limite per IP (Tomcat reale)")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.servlet.session.cookie.secure=false",
+@IntegrazioneTomcat
+@TestPropertySource(properties = {
         "PICUS_FORWARD_HEADERS=native",
-        "picus.utenze.ingressi.max-richieste=2"
+        "picus.utenze.ingressi.max-richieste=2",
+        "picus.utenze.recupero.link.max-richieste=1"
 })
-@Import(PostgresqlDiProva.class)
 class ErroriAccessoTomcatTest {
 
     private static final String FORMATO_NON_VALIDO = "Formato dei dati non valido";

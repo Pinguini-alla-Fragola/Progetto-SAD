@@ -10,6 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** #363 · Il trimestre rendicontato: dal client, dal calendario di Roma e come lo scrive il modello del committente. */
 @Tag("unit")
@@ -17,16 +19,24 @@ import org.junit.jupiter.api.Test;
 class TrimestreTest {
 
     @Test
-    @DisplayName("Anno e trimestre del client diventano un trimestre, o un errore per ogni campo da correggere")
+    @DisplayName("Anno e trimestre validi del client diventano un trimestre; il costruttore rifiuta un trimestre fuori")
     void leggi() {
         assertThat(Trimestre.leggi(2026, 3)).isEqualTo(new Trimestre(2026, 3));
-        assertThat(catchThrowableOfType(DatiSchedaNonValidiException.class, () -> Trimestre.leggi(null, 5)).campi())
-                .containsOnlyKeys("anno", "trimestre");
-        assertThat(catchThrowableOfType(DatiSchedaNonValidiException.class, () -> Trimestre.leggi(1999, 1)).campi())
-                .containsOnlyKeys("anno");
-        assertThat(catchThrowableOfType(DatiSchedaNonValidiException.class, () -> Trimestre.leggi(2101, 0)).campi())
-                .containsOnlyKeys("anno", "trimestre");
         assertThatThrownBy(() -> new Trimestre(2026, 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest(name = "anno {0}, trimestre {1}: errore sui campi {2}")
+    @CsvSource(delimiter = ';', value = {
+            "    ; 5; anno,trimestre",
+            "1999; 1; anno",
+            "2101; 0; anno,trimestre"
+    })
+    @DisplayName("Dati del client non validi: un errore per ogni campo da correggere")
+    void leggiNonValidi(Integer anno, Integer trimestre, String campi) {
+        DatiSchedaNonValidiException errore = catchThrowableOfType(DatiSchedaNonValidiException.class,
+                () -> Trimestre.leggi(anno, trimestre));
+
+        assertThat(errore.campi()).containsOnlyKeys(campi.split(","));
     }
 
     @Test

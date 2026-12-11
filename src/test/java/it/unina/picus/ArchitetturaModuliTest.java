@@ -117,7 +117,8 @@ class ArchitetturaModuliTest {
     @DisplayName("Il dominio non dipende dagli strati applicazione e persistenza")
     void dominioSenzaApplicazioneNePersistenza() {
         noClasses().that().resideInAPackage("..interno.dominio..")
-                .should().dependOnClassesThat().resideInAnyPackage("..interno.applicazione..", "..interno.persistenza..")
+                .should().dependOnClassesThat()
+                .resideInAnyPackage("..interno.applicazione..", "..interno.persistenza..")
                 .check(CLASSI);
     }
 

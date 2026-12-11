@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { confermaOperazione, confermaPresaInCarico } from '../../main/resources/static/js/conferma.js';
 
 class DialogFinto extends NodoFinto {
@@ -19,12 +20,9 @@ class DialogFinto extends NodoFinto {
 
 function installaDocumento(t) {
     const body = new NodoFinto('body');
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { body, createElement: tag => (tag === 'dialog' ? new DialogFinto(tag) : new NodoFinto(tag)) },
-        configurable: true
+    sostituisciGlobale(t, 'document', {
+        body, createElement: tag => (tag === 'dialog' ? new DialogFinto(tag) : new NodoFinto(tag))
     });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
     return body;
 }
 

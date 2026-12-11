@@ -18,21 +18,25 @@ concurrency:
   group: java-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# I test Java girano divisi in PARTI job paralleli (matrice di «test»). Per cambiarne il numero vanno
+# aggiornati insieme PARTI e la matrice. Copertura e Sonar servono su main e nelle PR verso main.
+env:
+  PARTI: 3
+  COVERAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.coverage) }}
+  SONAR_ANALYSIS: >-
+    ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+         github.event.pull_request.head.repo.full_name == github.repository) }}
+
 jobs:
-  build:
-    name: Build e test Java
+  prepara:
+    name: Prepara i test Java
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
-      sonar: ${{ steps.sonar-build.outcome == 'success' }}
-    env:
-      COVERAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.coverage) }}
-      SONAR_ANALYSIS: >-
-        ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-            (github.event_name == 'pull_request' && github.base_ref == 'main' &&
-             github.event.pull_request.head.repo.full_name == github.repository) }}
+      esegui: ${{ steps.project.outputs.present == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,20 +93,207 @@ jobs:
           done
           echo "present=true" >> "$GITHUB_OUTPUT"
 
-      - name: Configura Java 25
+      # Tempi per classe dell'ultima esecuzione riuscita (di questa PR o di main): bilanciano le parti.
+      - name: Recupera i tempi dei test Java
         if: steps.project.outputs.present == 'true'
-        uses: ./.github/actions/setup-java-picus
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tempi-test-java.json
+          key: tempi-test-java-${{ github.run_id }}
+          restore-keys: tempi-test-java-
 
-      - name: Build e test con Maven Wrapper
-        id: maven
+      # La suddivisione si calcola una volta sola: tutte le parti leggono gli stessi elenchi.
+      - name: Dividi le classi di test fra i job
         if: steps.project.outputs.present == 'true'
         shell: bash
         run: |
-          args=(--batch-mode --no-transfer-progress)
+          python3 scripts/suddividi_test_java.py dividi --parti "$PARTI" --tempi tempi-test-java.json \
+            --uscita "$RUNNER_TEMP/suddivisione" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Gli artefatti che passano da un job all'altro (suddivisione, report, copertura e classi delle parti) restano
+      # 30 giorni, quanto GitHub permette di rilanciare una run: «Re-run failed jobs» riusa i job verdi e deve
+      # ritrovare i loro artefatti anche giorni dopo.
+      - name: Conserva la suddivisione
+        if: steps.project.outputs.present == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suddivisione-test-java
+          path: ${{ runner.temp }}/suddivisione/
+          if-no-files-found: error
+          retention-days: 30
+
+  test:
+    name: Test Java (parte ${{ matrix.parte }})
+    needs: prepara
+    if: needs.prepara.outputs.esegui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      # Ogni parte arriva in fondo: un fallimento in una non nasconde quelli delle altre.
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    env:
+      PARTE: ${{ matrix.parte }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+
+      - name: Recupera la suddivisione
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: suddivisione-test-java
+          path: ${{ runner.temp }}/suddivisione
+
+      - name: Build e test della parte ${{ matrix.parte }}
+        id: maven
+        shell: bash
+        run: |
+          elenco="$RUNNER_TEMP/suddivisione/parte-$PARTE.txt"
+          if [[ ! -s "$elenco" ]]; then
+            echo "::error::Manca l'elenco delle classi della parte $PARTE: PARTI e la matrice devono coincidere."
+            exit 1
+          fi
+          echo "Classi di test della parte $PARTE: $(wc -l < "$elenco")"
+          args=(--batch-mode --no-transfer-progress "-Dsurefire.includesFile=$elenco")
           if [[ "$COVERAGE" == 'true' || "$SONAR_ANALYSIS" == 'true' ]]; then
-            args+=(-Pcoverage)
+            # Ogni parte misura la propria copertura; report e soglia si calcolano sull'unione, nel job finale.
+            args+=(-Pcoverage -Dpicus.copertura.parziale=true)
           fi
           bash ./mvnw "${args[@]}" verify
+
+      # Report XML per il job finale e per Sonar, più l'uscita completa dei test per indagare un fallimento.
+      - name: Conserva i report dei test
+        if: ${{ !cancelled() && steps.maven.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-test-java-${{ matrix.parte }}
+          path: target/surefire-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Conserva la copertura della parte
+        if: steps.maven.outcome == 'success' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jacoco-test-java-${{ matrix.parte }}
+          path: target/jacoco.exec
+          if-no-files-found: error
+          retention-days: 30
+
+      # Le classi compilate sono le stesse in ogni parte: per report di copertura e Sonar basta la prima.
+      - name: Conserva le classi compilate
+        if: matrix.parte == 1 && steps.maven.outcome == 'success' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: classi-java
+          path: |
+            target/classes/**/*.class
+            target/test-classes/**/*.class
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Riepiloga i test Java falliti
+        if: failure() && steps.maven.outcome == 'failure'
+        run: python3 scripts/riassumi_test_java.py >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    # Stesso nome del job unico di prima: è il controllo da guardare nelle PR.
+    name: Build e test Java
+    needs: [prepara, test]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      sonar: ${{ steps.sonar-build.outcome == 'success' }}
+    steps:
+      - name: Controlla l'esito di tutte le parti
+        id: esito
+        env:
+          PREPARA: ${{ needs.prepara.result }}
+          ESEGUI: ${{ needs.prepara.outputs.esegui }}
+          TEST: ${{ needs.test.result }}
+        shell: bash
+        run: |
+          if [[ "$PREPARA" != success ]]; then
+            echo "::error::Preparazione dei test Java non riuscita."
+            exit 1
+          fi
+          if [[ "$ESEGUI" != true ]]; then
+            echo "Nessun test Java da eseguire."
+            exit 0
+          fi
+          if [[ "$TEST" != success ]]; then
+            echo "::error::Almeno una parte dei test Java non è riuscita: vedi i job «Test Java (parte N)»."
+            exit 1
+          fi
+          echo "completa=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.esito.outputs.completa == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Recupera i report di tutte le parti
+        if: steps.esito.outputs.completa == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-test-java-*
+          path: target/report-parti
+
+      # Il conteggio va confrontato con quello delle esecuzioni precedenti: il refactor non deve perdere test.
+      - name: Conta i test e aggiorna i tempi per classe
+        if: steps.esito.outputs.completa == 'true'
+        shell: bash
+        run: |
+          python3 scripts/suddividi_test_java.py tempi --uscita tempi-test-java.json target/report-parti/* \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p target/surefire-reports
+          cp target/report-parti/*/TEST-*.xml target/surefire-reports/
+
+      - name: Salva i tempi per le prossime esecuzioni
+        if: steps.esito.outputs.completa == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tempi-test-java.json
+          key: tempi-test-java-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Configura Java 25
+        if: steps.esito.outputs.completa == 'true' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
+        uses: ./.github/actions/setup-java-picus
+
+      - name: Recupera le classi compilate
+        if: steps.esito.outputs.completa == 'true' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: classi-java
+          path: target
+
+      - name: Recupera la copertura di tutte le parti
+        if: steps.esito.outputs.completa == 'true' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: jacoco-test-java-*
+          path: target/copertura-parti
+
+      # Unisce le parti, scrive il report e applica la soglia di copertura sul totale.
+      - name: Copertura Java dell'intera suite
+        id: maven
+        if: steps.esito.outputs.completa == 'true' && (env.COVERAGE == 'true' || env.SONAR_ANALYSIS == 'true')
+        shell: bash
+        run: |
+          bash ./mvnw --batch-mode --no-transfer-progress -Pcoverage \
+            jacoco:merge@unisci-copertura jacoco:report@report-copertura jacoco:check@soglia-copertura
 
       # Il servizio di stato ha una build propria: qui si ripetono i suoi test con JaCoCo solo per l'analisi Sonar,
       # che ne legge sorgenti, classi e copertura (senza il report il suo codice nuovo risulterebbe scoperto).
@@ -200,10 +391,6 @@ jobs:
           name: copertura-java
           path: target/site/jacoco/
           if-no-files-found: error
-
-      - name: Riepiloga i test Java falliti
-        if: failure() && steps.maven.outcome == 'failure'
-        run: python3 scripts/riassumi_test_java.py >> "$GITHUB_STEP_SUMMARY"
 
   sonar:
     name: Analisi SonarQube Cloud

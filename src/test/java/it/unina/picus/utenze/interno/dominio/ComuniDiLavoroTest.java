@@ -10,16 +10,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("unit")
 @DisplayName("Comuni in cui lavora l'operatore")
 class ComuniDiLavoroTest {
 
     private static final String CATALOGO_SCONOSCIUTO = "Scegli i comuni dall'elenco";
+    /** Un carattere oltre la lunghezza massima di un codice del catalogo (50). */
+    private static final int LUNGHEZZA_OLTRE_IL_MASSIMO = 51;
     private static final String TROPPI = "Puoi indicare fino a 15 comuni oltre a quello scelto dal Banco";
 
     /** Catalogo finto: i codici ISTAT diventano il codice interno, «comune-NN» esiste così com'è. */
@@ -38,21 +44,32 @@ class ComuniDiLavoroTest {
         assertThat(ComuniDiLavoro.da(List.of(), "napoli", CATALOGO).codici()).isEmpty();
     }
 
-    @Test
+    @ParameterizedTest(name = "[{index}] il comune «{0}» non si salva")
+    @MethodSource("codiciNonDelCatalogo")
     @DisplayName("Un comune sconosciuto, vuoto, troppo lungo o con caratteri di controllo non si salva")
-    void nonDelCatalogo() {
+    void nonDelCatalogo(String codice, List<String> cercatiAttesi) {
         var cercati = new ArrayList<String>();
-        Function<String, Optional<String>> catalogo = codice -> {
-            cercati.add(codice);
-            return CATALOGO.apply(codice);
+        Function<String, Optional<String>> catalogo = cercato -> {
+            cercati.add(cercato);
+            return CATALOGO.apply(cercato);
         };
-        for (String codice : Arrays.asList("altrove", "", "  ", null, "c".repeat(51), "comune-\u0000")) {
-            List<String> indicati = Arrays.asList("portici", codice);
-            assertThatThrownBy(() -> ComuniDiLavoro.da(indicati, "napoli", catalogo))
-                    .isInstanceOfSatisfying(ProfiloNonValidoException.class, errore -> assertThat(errore.campi())
-                            .containsExactly(Map.entry(ComuniDiLavoro.CAMPO, CATALOGO_SCONOSCIUTO)));
-        }
-        assertThat(cercati).as("solo i codici leggibili si cercano nel catalogo").containsOnly("portici", "altrove");
+        List<String> indicati = Arrays.asList("portici", codice);
+
+        assertThatThrownBy(() -> ComuniDiLavoro.da(indicati, "napoli", catalogo))
+                .isInstanceOfSatisfying(ProfiloNonValidoException.class, errore -> assertThat(errore.campi())
+                        .containsExactly(Map.entry(ComuniDiLavoro.CAMPO, CATALOGO_SCONOSCIUTO)));
+        assertThat(cercati).as("solo i codici leggibili si cercano nel catalogo").isEqualTo(cercatiAttesi);
+    }
+
+    static Stream<Arguments> codiciNonDelCatalogo() {
+        List<String> soloPortici = List.of("portici");
+        return Stream.of(
+                Arguments.of("altrove", List.of("portici", "altrove")),
+                Arguments.of("", soloPortici),
+                Arguments.of("  ", soloPortici),
+                Arguments.of(null, soloPortici),
+                Arguments.of("c".repeat(LUNGHEZZA_OLTRE_IL_MASSIMO), soloPortici),
+                Arguments.of("comune-\u0000", soloPortici));
     }
 
     @Test
@@ -61,7 +78,8 @@ class ComuniDiLavoroTest {
         List<String> quindici = comuni(15);
         var conBanco = new ArrayList<>(quindici);
         conBanco.add("napoli");
-        assertThat(ComuniDiLavoro.da(conBanco, "napoli", CATALOGO).codici()).hasSize(ComuniDiLavoro.MASSIMO);
+        assertThat(ComuniDiLavoro.da(conBanco, "napoli", CATALOGO).codici()).as("quindici più il Banco")
+                .hasSize(ComuniDiLavoro.MASSIMO);
 
         var sedici = comuni(16);
         assertThatThrownBy(() -> ComuniDiLavoro.da(sedici, "napoli", CATALOGO))
@@ -74,7 +92,7 @@ class ComuniDiLavoroTest {
             cercati.add(codice);
             return CATALOGO.apply(codice);
         })).isInstanceOf(ProfiloNonValidoException.class);
-        assertThat(cercati).isEmpty();
+        assertThat(cercati).as("oltre sedici codici non si cerca nel catalogo").isEmpty();
     }
 
     @Test
@@ -82,7 +100,7 @@ class ComuniDiLavoroTest {
     void ripetizioni() {
         var indicati = new ArrayList<>(comuni(15));
         indicati.add("comune-01");
-        assertThat(ComuniDiLavoro.da(indicati, "napoli", CATALOGO).codici()).hasSize(15);
+        assertThat(ComuniDiLavoro.da(indicati, "napoli", CATALOGO).codici()).hasSize(ComuniDiLavoro.MASSIMO);
     }
 
     private static List<String> comuni(int quanti) {

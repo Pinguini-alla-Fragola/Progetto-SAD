@@ -4,6 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
     aBase64Url, daBase64Url, opzioniAccesso, opzioniCreazione, credenzialeJson, messaggioPasskey, elencoPasskey,
@@ -15,20 +16,12 @@ const leggi = buffer => [...new Uint8Array(buffer)];
 
 function simula(t, { navigatore, risposte }) {
     const chiamate = [];
-    const originali = Object.fromEntries(['fetch', 'navigator'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: navigatore });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    sostituisciGlobali(t, {
+        navigator: navigatore,
+        fetch: async (url, opzioni = {}) => {
             chiamate.push({ url, metodo: opzioni.method ?? 'GET', corpo: opzioni.body && JSON.parse(opzioni.body), headers: opzioni.headers });
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             return risposte[url]?.() ?? new Response(null, { status: 404 });
-        }
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
         }
     });
     return chiamate;
@@ -119,6 +112,10 @@ test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', a
     assert.equal(verifica.corpo.credenziale.response.userHandle, 'Bg');
 });
 
+/** Browser che firma subito la sfida con una passkey senza utente associato. */
+const NAVIGATORE_CON_PASSKEY = { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
+    response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } };
+
 test('il corpo dell’accesso porta restaConnesso solo se l’utente l’ha scelto', () => {
     const credenziale = { id: 'c' };
     assert.deepEqual(corpoAccesso(credenziale, true), { credenziale, restaConnesso: true });
@@ -129,8 +126,7 @@ test('il corpo dell’accesso porta restaConnesso solo se l’utente l’ha scel
 
 test('accesso partito da una pagina protetta: il server indica la pagina da riaprire', async t => {
     simula(t, {
-        navigatore: { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
-            response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } },
+        navigatore: NAVIGATORE_CON_PASSKEY,
         risposte: {
             '/api/auth/passkey/opzioni': () => Response.json({ publicKey: { challenge: 'AQ' } }),
             '/api/auth/passkey/accesso': () => Response.json({ destinazione: '/comunicazioni/42' })
@@ -142,14 +138,17 @@ test('accesso partito da una pagina protetta: il server indica la pagina da riap
 
 test('accesso rifiutato dal server: errore 401 con il messaggio della passkey', async t => {
     simula(t, {
-        navigatore: { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
-            response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } },
+        navigatore: NAVIGATORE_CON_PASSKEY,
         risposte: {
             '/api/auth/passkey/opzioni': () => Response.json({ publicKey: { challenge: 'AQ' } }),
             '/api/auth/passkey/accesso': () => new Response(null, { status: 401 })
         }
     });
-    await assert.rejects(accediConPasskey(), causa => causa instanceof PasskeyNonRiconosciuta && /non riconosciuta/.test(messaggioPasskey(causa)));
+    await assert.rejects(accediConPasskey(), causa => {
+        assert.ok(causa instanceof PasskeyNonRiconosciuta, 'errore della passkey, non della sessione');
+        assert.match(messaggioPasskey(causa), /non riconosciuta/);
+        return true;
+    });
 });
 
 test('registrazione e rimozione confermano la password sugli endpoint dell’account', async t => {
