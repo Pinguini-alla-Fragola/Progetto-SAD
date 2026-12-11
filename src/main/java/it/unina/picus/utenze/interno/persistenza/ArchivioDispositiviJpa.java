@@ -40,6 +40,11 @@ class ArchivioDispositiviJpa implements ArchivioDispositivi {
     }
 
     @Override
+    public boolean esiste(UUID id, UUID accountId) {
+        return righe.existsByIdAndAccountId(id, accountId);
+    }
+
+    @Override
     public void dimenticaTuttiDellAccount(UUID accountId) {
         righe.rimuoviTuttiDellAccount(accountId);
     }

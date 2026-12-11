@@ -131,6 +131,17 @@ class ServizioAccessiPersistenti implements AccessiPersistenti {
                 .ifPresent(dispositivo -> dispositivi.aggiorna(dispositivo.riallineato(nuovaVersione)));
     }
 
+    @Override
+    public Optional<UUID> dispositivo(String valore) {
+        return Cookie.leggi(valore).map(Cookie::id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean connesso(UUID dispositivo, UUID accountId) {
+        return dispositivi.esiste(dispositivo, accountId);
+    }
+
     /** Nella stessa transazione della revoca: l'account revocato non ha più dispositivi connessi. */
     @EventListener
     void utenzaRevocata(UtenzaRevocata evento) {

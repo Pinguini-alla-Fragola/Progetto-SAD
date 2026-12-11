@@ -3,6 +3,7 @@ package it.unina.picus.utenze.web;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -46,12 +47,19 @@ import jakarta.servlet.http.HttpSession;
  * restano i controlli di sempre (password delle impostazioni del Banco o passkey, password per gestire le passkey).
  * Il flusso degli aggiornamenti e le riletture automatiche non ripristinano l'accesso: una pagina lasciata aperta non
  * tiene connesso il dispositivo (ADR-011); lo fa la prossima richiesta dell'utente.</p>
+ *
+ * <p>Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso con l'opzione, resta legata a lui: quando
+ * il dispositivo viene dimenticato (uscita, revoca, segreto rubato) si chiudono anche le altre sue sessioni, per
+ * esempio quelle aperte da due schede riaperte insieme.</p>
  */
 @Component
 class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso {
 
     /** Nome del cookie del dispositivo. */
     static final String COOKIE = "PICUS_RESTA_CONNESSO";
+
+    /** Attributo di sessione con l'identificativo del dispositivo da cui la sessione è stata aperta. */
+    static final String DISPOSITIVO = RestaConnessoFilter.class.getName() + ".dispositivo";
 
     private static final Set<String> SCELTO = Set.of("on", "true", "1");
 
@@ -83,6 +91,7 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        chiudiSeDispositivoDimenticato(request);
         String valore = valoreCookie(request);
         if (valore != null && VerificaSessioneFilter.attivitaDellUtente(request) && !sessioneValida(request)) {
             ripristina(valore, request, response);
@@ -99,7 +108,36 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
         AccessoVerificato accesso = ripristino.get().accesso();
         sessioni.apri(PrincipalePicus.autenticazione(accesso.identita(), accesso.versioneCredenziali(),
                 dettagli.buildDetails(request)), request, response);
+        legaAlDispositivo(request, valore);
         ripristino.get().nuovoValore().ifPresent(nuovo -> scriviCookie(request, response, nuovo));
+    }
+
+    /**
+     * Una sessione legata a un dispositivo che non è più connesso si chiude: il resto della catena la tratta come una
+     * richiesta senza accesso (OWASP Session Management, uscita).
+     */
+    private void chiudiSeDispositivoDimenticato(HttpServletRequest request) {
+        HttpSession sessione = request.getSession(false);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (sessione == null || auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {
+            return;
+        }
+        try {
+            if (sessione.getAttribute(DISPOSITIVO) instanceof UUID dispositivo
+                    && !accessi.connesso(dispositivo, principale.accountId())) {
+                sessione.invalidate();
+                SecurityContextHolder.clearContext();
+            }
+        } catch (IllegalStateException giaInvalidata) {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void legaAlDispositivo(HttpServletRequest request, String valore) {
+        HttpSession sessione = request.getSession(false);
+        if (sessione != null) {
+            accessi.dispositivo(valore).ifPresent(dispositivo -> sessione.setAttribute(DISPOSITIVO, dispositivo));
+        }
     }
 
     /** Una sessione autenticata da PICUS e non ancora oltre i suoi limiti: il dispositivo non serve. */
@@ -128,7 +166,9 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
             accessi.revoca(precedente);
         }
         if (richiesto) {
-            scriviCookie(request, response, accessi.emetti(accesso));
+            String valore = accessi.emetti(accesso);
+            legaAlDispositivo(request, valore);
+            scriviCookie(request, response, valore);
         } else if (precedente != null) {
             cancellaCookie(request, response);
         }

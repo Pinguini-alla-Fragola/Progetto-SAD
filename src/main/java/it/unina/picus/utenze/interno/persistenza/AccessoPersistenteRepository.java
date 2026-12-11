@@ -19,6 +19,8 @@ interface AccessoPersistenteRepository extends JpaRepository<AccessoPersistenteJ
     @Query("select a from AccessoPersistenteJpa a where a.id = :id")
     Optional<AccessoPersistenteJpa> findByIdForUpdate(@Param("id") UUID id);
 
+    boolean existsByIdAndAccountId(UUID id, UUID accountId);
+
     /**
      * Toglie un dispositivo solo se è dell'account indicato.
      *

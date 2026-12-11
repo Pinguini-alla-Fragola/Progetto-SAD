@@ -22,6 +22,9 @@ public interface ArchivioDispositivi {
 
     void dimentica(DispositivoConnesso dispositivo);
 
+    /** @return vero se il dispositivo esiste ed è dell'account indicato */
+    boolean esiste(UUID id, UUID accountId);
+
     void dimenticaTuttiDellAccount(UUID accountId);
 
     /** Dimentica i dispositivi dell'account scaduti o con una versione delle credenziali diversa da quella data. */

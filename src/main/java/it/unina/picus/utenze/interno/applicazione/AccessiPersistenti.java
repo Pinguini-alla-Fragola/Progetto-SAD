@@ -52,6 +52,25 @@ public interface AccessiPersistenti {
      */
     void riallinea(String valore, UUID accountId, long versionePrecedente, long nuovaVersione);
 
+    /**
+     * Identificativo del dispositivo scritto nel cookie, senza verificarne il segreto: serve a legare al dispositivo
+     * la sessione appena aperta con un cookie già verificato da {@link #emetti} o {@link #ripristina}.
+     *
+     * @param valore valore del cookie
+     * @return identificativo del dispositivo, se il valore è leggibile
+     */
+    Optional<UUID> dispositivo(String valore);
+
+    /**
+     * Vero finché il dispositivo resta connesso: un'uscita, una revoca o un segreto rubato lo dimenticano, e con lui
+     * chiudono le sessioni che vi sono legate.
+     *
+     * @param dispositivo identificativo del dispositivo
+     * @param accountId account della sessione
+     * @return vero se il dispositivo dell'account è ancora registrato
+     */
+    boolean connesso(UUID dispositivo, UUID accountId);
+
     /** @return per quanto tempo il dispositivo resta connesso dall'ultimo utilizzo */
     Duration durata();
 
