@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -135,6 +138,18 @@ class RichiestaRecuperoPasswordTest {
         verify(servizio, never()).preparaLink(any());
     }
 
+    @Test
+    @DisplayName("Dopo la chiusura dell'applicazione la richiesta non è più presa in carico")
+    void dopoLaChiusuraRifiuta() {
+        ExecutorService esecutore = Executors.newSingleThreadExecutor();
+        RichiestaRecuperoPassword richiesta = new RichiestaRecuperoPassword(servizio, posta, esecutore);
+
+        richiesta.chiudi();
+
+        assertThat(esecutore.isTerminated()).isTrue();
+        assertThat(richiesta.richiedi(EMAIL)).isFalse();
+        verifyNoInteractions(servizio);
+    }
 
     @Test
     @DisplayName("Il testo dei dati di invio non contiene il token in chiaro")
