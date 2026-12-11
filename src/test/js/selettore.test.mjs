@@ -99,6 +99,33 @@ test('quando la finestra cambia (un tablet che ruota) il pannello si rimette sot
     assert.deepEqual(documento.defaultView.ascoltatori.resize, [], 'chiuso il menu, la finestra non lo riposiziona più');
 });
 
+test('il pannello sotto il campo non supera l’altezza della finestra; il foglio usa la sua', () => {
+    const { campo, pannello, documento } = prepara();
+    campo.clic();
+    assert.equal(pannello.style.maxHeight, '784px', 'finestra alta 800: 8 px di margine sopra e sotto');
+    documento.defaultView.matchMedia = () => ({ matches: true });
+    documento.defaultView.cambia('resize');
+    assert.equal(pannello.style.maxHeight, undefined, 'come foglio vale il massimo del foglio');
+});
+
+test('allargando o stringendo la finestra a menu aperto si passa da foglio a menu sotto il campo, col velo solo dietro al foglio', () => {
+    const { campo, pannello, documento } = prepara();
+    const velo = documento.body.querySelector('.sel-velo');
+    const finestra = documento.defaultView;
+    campo.clic();
+    assert.equal(velo.hidden, true);
+    finestra.matchMedia = () => ({ matches: true });
+    finestra.cambia('resize');
+    assert.equal(velo.hidden, false, 'diventato foglio: il velo copre la pagina');
+    assert.ok(pannello.classList.contains('sel-foglio'));
+    assert.equal(pannello.style.top, undefined, 'il foglio non si posiziona sul campo');
+    finestra.matchMedia = () => ({ matches: false });
+    finestra.cambia('resize');
+    assert.equal(velo.hidden, true, 'tornato menu: niente velo');
+    assert.equal(pannello.classList.contains('sel-foglio'), false);
+    assert.equal(pannello.style.top, '152px', 'di nuovo sotto il campo');
+});
+
 test('una voce spenta non si sceglie né col clic né con le frecce', () => {
     const { select, campo, elenco, eventi } = prepara();
     assert.equal(voce(elenco, 'Educatore').getAttribute('aria-disabled'), 'true');

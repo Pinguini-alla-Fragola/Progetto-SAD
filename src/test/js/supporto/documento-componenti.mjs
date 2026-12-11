@@ -5,7 +5,8 @@
 import { NodoFinto } from './dom-finto.mjs';
 
 export class ElementoFinto extends NodoFinto {
-    style = { removeProperty: nome => { delete this.style[nome]; } };
+    /** Come nel browser, removeProperty prende il nome CSS (max-height) e toglie la proprietà dello stile (maxHeight). */
+    style = { removeProperty: nome => { delete this.style[nome.replace(/-([a-z])/g, (_, lettera) => lettera.toUpperCase())]; } };
     offsetHeight = 200;
     offsetWidth = 240;
 
