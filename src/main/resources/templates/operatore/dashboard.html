@@ -36,6 +36,7 @@
 <p class="workspace-mobile-role">Area operatore</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('operatore', '')}"></th:block>
     </nav>
+    <nav th:replace="~{fragments/layout :: barraSchede('operatore', '')}"></nav>
     <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Calendario</h1></header>
@@ -64,7 +65,7 @@
 <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
 <header class="vista-testata"><h2>Ricevute <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="messaggi" aria-live="polite"></div>
 </section>
-<section class="area-panel" id="schede" tabindex="-1" aria-label="Scheda trimestrale">
+<section class="area-panel" id="schede" tabindex="-1" aria-label="Schede">
     <div th:replace="~{fragments/scheda-trimestrale :: scheda('OPERATORE')}"></div>
 </section>
 <section class="area-panel" id="sicurezza" tabindex="-1" aria-label="Profilo" hidden>

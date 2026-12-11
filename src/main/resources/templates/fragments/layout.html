@@ -26,17 +26,45 @@
         <a href="#richieste" th:href="${base + '#richieste'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
         <a href="#offerta" th:href="${base + '#offerta'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Offerta</span></a>
         <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-        <a href="#monitoraggio" th:href="${base + '#monitoraggio'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <a href="#monitoraggio" th:href="${base + '#monitoraggio'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Conteggi</span></a>
     </th:block>
     <th:block th:case="'operatore'">
         <a href="#calendario" th:href="${base + '#calendario'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg><span>Calendario</span></a>
         <a href="#richieste" th:href="${base + '#richieste'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#case"></use></svg><span>Disponibilità</span></a>
         <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-        <a href="#schede" th:href="${base + '#schede'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Scheda trimestrale</span></a>
+        <a href="#schede" th:href="${base + '#schede'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Schede</span></a>
     </th:block>
     </th:block>
     <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
 </th:block>
+
+<!--/* Barra delle sezioni in basso, solo sul telefono, al posto del menu laterale (scrivania.css, barra-schede.js).
+    Cinque voci al massimo, tutte allo stesso livello: nel Banco «Gestione» raccoglie Utenze e Catalogo, che si
+    scelgono in cima alle due sezioni. data-sezioni elenca le sezioni in cui la voce risulta aperta. */-->
+<nav th:fragment="barraSchede(area, base)" class="barra-schede" aria-label="Sezioni dell’area di lavoro">
+    <th:block th:switch="${area}">
+    <th:block th:case="'banco'">
+        <a href="#panoramica" th:href="${base + '#panoramica'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#home"></use></svg></span><span class="etichetta">Panoramica</span></a>
+        <a href="#utenze" th:href="${base + '#utenze'}" data-sezioni="utenze catalogo"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg></span><span class="etichetta">Gestione</span></a>
+        <a href="#richieste" th:href="${base + '#richieste'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg></span><span class="etichetta">Richieste</span></a>
+        <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg></span><span class="etichetta">Comunicazioni</span></a>
+        <a href="#rendicontazione" th:href="${base + '#rendicontazione'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg></span><span class="etichetta">Monitoraggio</span></a>
+    </th:block>
+    <th:block th:case="'opt'">
+        <a href="#calendario" th:href="${base + '#calendario'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg></span><span class="etichetta">Calendario</span></a>
+        <a href="#offerta" th:href="${base + '#offerta'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg></span><span class="etichetta">Offerta</span></a>
+        <a href="#richieste" th:href="${base + '#richieste'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg></span><span class="etichetta">Richieste</span></a>
+        <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg></span><span class="etichetta">Comunicazioni</span></a>
+        <a href="#monitoraggio" th:href="${base + '#monitoraggio'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg></span><span class="etichetta">Conteggi</span></a>
+    </th:block>
+    <th:block th:case="'operatore'">
+        <a href="#calendario" th:href="${base + '#calendario'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg></span><span class="etichetta">Calendario</span></a>
+        <a href="#richieste" th:href="${base + '#richieste'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#case"></use></svg></span><span class="etichetta">Disponibilità</span></a>
+        <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg></span><span class="etichetta">Comunicazioni</span></a>
+        <a href="#schede" th:href="${base + '#schede'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg></span><span class="etichetta">Schede</span></a>
+    </th:block>
+    </th:block>
+</nav>
 
 <!--/* Testata delle pagine fuori dalla dashboard: stesso menu, aperto come pannello laterale. */-->
 <header th:fragment="testata(area, ritorno, etichetta)" class="picus-navbar">
@@ -56,6 +84,7 @@
             <th:block th:replace="~{fragments/layout :: vociMenu(${area}, ${'/' + area + '/dashboard'})}"></th:block>
         </nav>
     </dialog>
+    <nav th:replace="~{fragments/layout :: barraSchede(${area}, ${'/' + area + '/dashboard'})}"></nav>
 </header>
 
 <!--/* Esito di un modulo letto dagli script tramite id="esito"; focalizzabile quando lo script vi sposta il focus. */-->

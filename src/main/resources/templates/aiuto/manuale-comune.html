@@ -86,6 +86,13 @@
         <li>«Esci» chiude la sessione.</li>
     </ul>
     <p>Esc chiude il menu e riporta il cursore sul pulsante che l’ha aperto.</p>
+    <h3>Sul telefono</h3>
+    <p>
+        Sul telefono le sezioni sono nella barra in basso, al posto del menu laterale: la sezione aperta ha l’icona
+        evidenziata.
+        <th:block th:if="${area == 'banco'}">«Gestione» raccoglie Utenze e Catalogo: in cima alla pagina scegli
+            quale aprire.</th:block>
+    </p>
 </section>
 
 <section th:fragment="rispostaDisponibilita(area, id)" th:id="${id}" class="manuale-sezione"

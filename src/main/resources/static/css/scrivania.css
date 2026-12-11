@@ -73,6 +73,38 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 }
 @media (max-width: 900px) { .tab-list { margin-bottom: 1rem; } }
 
+/* Barra delle sezioni sul telefono (fragments/layout :: barraSchede, barra-schede.js): prende il posto del menu
+   laterale e del suo pulsante. Voci tutte allo stesso livello; quella aperta ha la pastiglia nel colore d’accento.
+   Lo spazio fra il bordo alto e la pastiglia è uguale a quello fra la pastiglia e la scritta. Sull’iPhone la barra
+   lascia libera la zona della barretta di sistema (env(safe-area-inset-bottom)). */
+.barra-schede, .gestione-scelta { display: none; }
+@media (max-width: 660px) {
+    body:has(.barra-schede) { --schede-spazio: .5rem; padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    body:has(.barra-schede) :is(.sidebar-toggle, .area-nav, .sidebar-backdrop) { display: none; }
+    .barra-schede { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
+        padding: var(--schede-spazio) .25rem max(var(--schede-spazio), env(safe-area-inset-bottom) - .5rem);
+        background: var(--color-chrome); box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-on-blue) 18%, transparent); }
+    .barra-schede a { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--schede-spazio); min-width: 0;
+        color: var(--color-on-blue); font: 550 .65625rem/1 var(--font-ui); letter-spacing: -.01em; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .barra-schede .pastiglia { display: grid; place-items: center; width: 3.5rem; height: 2rem; border-radius: 1rem; transition: background-color .16s ease-out, scale .1s ease-out; }
+    .barra-schede .icon { width: 1.375rem; height: 1.375rem; }
+    .barra-schede .etichetta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .barra-schede a[aria-current="page"] { color: var(--color-on-chrome); font-weight: 700; }
+    .barra-schede a[aria-current="page"] .pastiglia { background: var(--color-accent); color: var(--color-on-accent); }
+    .barra-schede a:active .pastiglia { scale: .96; }
+    .barra-schede a:focus-visible { outline: 0; }
+    .barra-schede a:focus-visible .pastiglia { outline: 2px solid var(--color-on-chrome); outline-offset: 2px; }
+    /* Il colore resta quello chiaro del rosso anche nell’aspetto scuro: la barra è sempre scura. */
+    .barra-schede .contatore-notifiche { position: absolute; top: -.25rem; left: calc(50% + .5rem); min-width: 1.125rem; margin: 0; padding: 0 .3125rem; border-radius: 999px;
+        background: #9c3844; color: #fff; box-shadow: 0 0 0 2px var(--color-chrome); font: 700 .6875rem/1.125rem var(--font-ui); font-variant-numeric: tabular-nums; }
+
+    /* Nel Banco «Gestione» raccoglie Utenze e Catalogo: la scelta sta in cima alle due sezioni. */
+    .gestione-scelta { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: 0 0 1rem; padding: .25rem; border-radius: 999px; background: var(--color-slate-100); }
+    .gestione-scelta a { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.5rem; border-radius: 999px; color: var(--color-slate-600); font-size: .9375rem; font-weight: 600; text-decoration: none; }
+    .gestione-scelta .icon { width: 1.125rem; height: 1.125rem; }
+    .gestione-scelta a[aria-current="page"] { background: var(--color-white); color: var(--color-deep); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+}
+
 /* Ogni vista comincia con titolo, quantità e azioni. */
 .vista-testata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; min-height: 2.5rem; margin-bottom: .875rem; }
 .vista-testata h2 { margin: 0; font: 400 1.375rem/1.25 var(--font-display); letter-spacing: -.01em; }
