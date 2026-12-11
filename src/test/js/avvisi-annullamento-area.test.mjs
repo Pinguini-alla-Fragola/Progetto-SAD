@@ -6,26 +6,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { creaElemento, finestraLarga, pannelloDi, pillola, righeCompatte as righe } from './supporto/pannello-finto.mjs';
 import {
     AvvisiAnnullamento, NOTIFICHE_LETTE, corpoAnnullamento, rigaAvviso
 } from '../../main/resources/static/js/avvisi-annullamento-area.js';
 
-class DialogFinto extends NodoFinto {
-    open = false;
-    style = { removeProperty() {}, setProperty() {} };
-    show() { this.open = true; }
-    showModal() { this.open = true; }
-    close() {
-        if (!this.open) return;
-        this.open = false;
-        this.dispatchEvent({ type: 'close' });
-    }
-}
-
 const ADESSO = new Date('2026-12-08T10:00:00Z');
 
 function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     const body = new NodoFinto('body');
     body.dataset = { utente: 'banco-1' };
     const eventi = [];
@@ -33,23 +22,14 @@ function installaDocumento(t) {
         activeElement: body,
         body,
         eventi,
-        createElement: tag => tag === 'dialog' ? new DialogFinto(tag) : new NodoFinto(tag),
+        createElement: creaElemento,
         createElementNS: (_, tag) => new NodoFinto(tag),
         querySelector: selettore => body.querySelector(selettore),
         getElementById: id => body.querySelector('#' + id),
         dispatchEvent: evento => { eventi.push(evento.type); return true; }
     };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    });
-    return documento;
+    return sostituisciGlobale(t, 'document', documento);
 }
-
-const attendi = async (giri = 10) => {
-    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
-};
 
 const avviso = (n, campi = {}) => ({
     id: 'a' + n, richiestaId: 'r' + n, nomeMisura: 'Misura ' + n, comune: 'Caserta', destinatario: 'NUCLEO',
@@ -60,7 +40,7 @@ const avviso = (n, campi = {}) => ({
 const riepilogo = (n, campi = {}) => ({
     richiestaId: 'r' + n, nomeMisura: 'Misura ' + n, comune: 'Magliano Vetere (SA)', tipoDestinatario: 'NUCLEO',
     personeNucleo: 3, inviataIl: '2026-11-20T15:36:00Z', annullataIl: '2026-11-20T23:36:00Z', autore: 'OPT_RICHIEDENTE',
-    motivo: 'Il supporto non è più necessario.', statoPrimaAnnullamento: 'IN_PROGRAMMAZIONE',
+    motivo: 'Il supporto non è più necessario.', statoPrimaAnnullamento: 'IN_PROGRAMMAZIONE', tappa: 2,
     optRichiedente: 'OPT sintetica 371', erogatore: 'Sportello demo',
     appuntamento: { dataOra: '2026-11-28T16:36:00Z', luogo: 'Sportello demo – Magliano Vetere', aDistanza: false },
     ...campi
@@ -104,43 +84,32 @@ function costruisci(t, avvisi, { area = 'opt', ...opzioni } = {}) {
     vista.append(contenitore);
     documento.body.append(scheda, vista);
     const finto = server(avvisi, opzioni);
-    const finestra = { matchMedia: () => ({ matches: true, addEventListener() {} }) };
-    const elenco = new AvvisiAnnullamento(contenitore, { ospite: vista, scheda, leggi: finto.leggi, documento, finestra });
+    const elenco = new AvvisiAnnullamento(contenitore, { ospite: vista, scheda, leggi: finto.leggi, documento, finestra: finestraLarga() });
     return { documento, vista, contenitore, scheda, elenco, ...finto };
 }
 
-const righe = contenitore => contenitore.querySelectorAll('.riga-compatta-apri');
-const pillola = (contenitore, testo) => contenitore.querySelectorAll('.list-pill')
-    .find(pulsante => pulsante.textContent.startsWith(testo));
-const pannelloDi = vista => vista.querySelector('.pannello-laterale');
+test('la riga dice misura, comune, destinatario, invio e ora dell’avviso, con il pallino se è da leggere', t => {
+    installaDocumento(t);
+    const nuova = rigaAvviso(avviso(1), () => {}, ADESSO);
+    const pulsante = nuova.querySelector('.riga-compatta-apri');
+    assert.equal(nuova.dataset.avviso, 'a1');
+    assert.equal(pulsante.querySelector('.riga-punto').dataset.punto, 'nuovo');
+    assert.ok(pulsante.classList.contains('riga-evidente'));
+    assert.equal(pulsante.querySelector('.sr-only').textContent, 'Da leggere. ');
+    assert.equal(pulsante.querySelector('.riga-sotto').textContent, 'Caserta · Nucleo familiare');
+    assert.equal(pulsante.querySelector('.riga-fase').textContent, 'Inviata il 22 nov');
+    assert.equal(pulsante.querySelector('.riga-quando').textContent, '22 nov, 16:15');
 
-test('la riga dice misura, comune, destinatario, invio e ora dell’avviso, con il pallino se è da leggere', () => {
-    const documento = { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    try {
-        const nuova = rigaAvviso(avviso(1), () => {}, ADESSO);
-        const pulsante = nuova.querySelector('.riga-compatta-apri');
-        assert.equal(nuova.dataset.avviso, 'a1');
-        assert.equal(pulsante.querySelector('.riga-punto').dataset.punto, 'nuovo');
-        assert.ok(pulsante.classList.contains('riga-evidente'));
-        assert.equal(pulsante.querySelector('.sr-only').textContent, 'Da leggere. ');
-        assert.equal(pulsante.querySelector('.riga-sotto').textContent, 'Caserta · Nucleo familiare');
-        assert.equal(pulsante.querySelector('.riga-fase').textContent, 'Inviata il 22 nov');
-        assert.equal(pulsante.querySelector('.riga-quando').textContent, '22 nov, 16:15');
-
-        const letta = rigaAvviso(avviso(2, {
-            lettaIl: '2026-11-23T08:00:00Z', destinatario: 'PERSONA', appuntamentoIl: '2026-11-28T16:36:00Z',
-            registratoIl: '2025-11-22T15:15:00Z'
-        }), () => {}, ADESSO).querySelector('.riga-compatta-apri');
-        assert.equal(letta.querySelector('.riga-punto').dataset.punto, undefined);
-        assert.equal(letta.querySelector('.sr-only'), null);
-        const fase = letta.querySelector('.riga-fase');
-        assert.ok(fase.classList.contains('riga-rilievo'), 'l’appuntamento perso resta visibile anche sul telefono');
-        assert.equal(fase.textContent, 'Appuntamento del 28 nov perso');
-        assert.equal(letta.querySelector('.riga-quando').textContent, '22 nov 2025, 16:15', 'un altro anno si legge');
-    } finally {
-        delete globalThis.document;
-    }
+    const letta = rigaAvviso(avviso(2, {
+        lettaIl: '2026-11-23T08:00:00Z', destinatario: 'PERSONA', appuntamentoIl: '2026-11-28T16:36:00Z',
+        registratoIl: '2025-11-22T15:15:00Z'
+    }), () => {}, ADESSO).querySelector('.riga-compatta-apri');
+    assert.equal(letta.querySelector('.riga-punto').dataset.punto, undefined);
+    assert.equal(letta.querySelector('.sr-only'), null);
+    const fase = letta.querySelector('.riga-fase');
+    assert.ok(fase.classList.contains('riga-rilievo'), 'l’appuntamento perso resta visibile anche sul telefono');
+    assert.equal(fase.textContent, 'Appuntamento del 28 nov perso');
+    assert.equal(letta.querySelector('.riga-quando').textContent, '22 nov 2025, 16:15', 'un altro anno si legge');
 });
 
 test('il pannello mostra fatti, esito con il motivo, tappe raggiunte, appuntamento saltato e dati d’invio', t => {
@@ -165,7 +134,7 @@ test('il pannello mostra fatti, esito con il motivo, tappe raggiunte, appuntamen
 test('chi non vede i dati riservati legge il pannello senza motivo, OPT e tappe; l’annullamento automatico lo dice', t => {
     installaDocumento(t);
     const blocchi = corpoAnnullamento(riepilogo(1, {
-        motivo: null, optRichiedente: null, statoPrimaAnnullamento: null, autore: 'AUTOMATICO', tipoDestinatario: 'PERSONA',
+        motivo: null, optRichiedente: null, statoPrimaAnnullamento: null, tappa: null, autore: 'AUTOMATICO', tipoDestinatario: 'PERSONA',
         appuntamento: { dataOra: '2026-11-28T16:36:00Z', luogo: null, aDistanza: true }
     }));
     assert.deepEqual(blocchi.map(blocco => blocco.className),
@@ -190,7 +159,7 @@ test('l’elenco mostra i conteggi sulle pillole e sulla scheda; la pillola sceg
     assert.equal(scheda.querySelector('.contatore-notifiche').textContent, '22 avvisi da leggere');
 
     await pillola(contenitore, 'Con appuntamento perso').dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.equal(chiamate.at(-1), 'GET /api/avvisi/annullamenti?pagina=0&filtro=appuntamento-perso');
 });
 
@@ -218,7 +187,7 @@ test('aprire un avviso mostra il riepilogo, lo segna letto una volta e aggiorna 
     assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 1');
     assert.match(pannello.querySelector('.pannello-contenuto').textContent, /Caricamento del dettaglio/);
 
-    await attendi();
+    await attendiGiri();
     assert.match(pannello.querySelector('.pannello-esito-titolo').textContent, /Annullata dall’OPT/);
     assert.deepEqual(chiamate.filter(chiamata => chiamata.startsWith('POST')), ['POST /api/notifiche/a1/lettura'],
         'un doppio clic registra la lettura una volta');
@@ -232,7 +201,7 @@ test('aprire un avviso mostra il riepilogo, lo segna letto una volta e aggiorna 
 
     pannello.close();
     await prima.dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.equal(chiamate.filter(chiamata => chiamata.endsWith('/annullamento')).length, 1, 'il riepilogo letto resta');
     assert.equal(chiamate.filter(chiamata => chiamata.startsWith('POST')).length, 1, 'un avviso letto non si rilegge');
     assert.match(pannello.querySelector('.pannello-esito-titolo').textContent, /Annullata dall’OPT/,
@@ -243,13 +212,13 @@ test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma su
     const { vista, contenitore, elenco, chiamate } = costruisci(t, [avviso(1), avviso(2), avviso(3)]);
     await elenco.carica();
     await righe(contenitore)[1].dispatch('click');
-    await attendi();
+    await attendiGiri();
     const pannello = pannelloDi(vista);
     const successivo = () => pannello.querySelector('.pannello-piede button');
     assert.equal(successivo().disabled, false);
 
     await successivo().dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.ok(chiamate.includes('GET /api/avvisi/annullamenti?pagina=1'));
     assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 3');
     assert.equal(righe(contenitore)[0].getAttribute('aria-current'), 'true');
@@ -257,27 +226,27 @@ test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma su
 });
 
 test('un riepilogo negato non si riprova; uno non arrivato offre «Riprova»', async t => {
-    const ostacoli = { r1: () => Object.assign(new Error('Vietato'), { stato: 403 }) };
-    let guasto = true;
-    ostacoli.r2 = () => (guasto ? Object.assign(new Error('Non disponibile'), { stato: 503 }) : null);
+    const ostacoli = {
+        r1: () => Object.assign(new Error('Vietato'), { stato: 403 }),
+        r2: () => Object.assign(new Error('Non disponibile'), { stato: 503 })
+    };
     const { vista, contenitore, elenco, chiamate } = costruisci(t, [avviso(1), avviso(2)], { errori: ostacoli });
     t.mock.method(console, 'error', () => {});
     t.mock.method(console, 'warn', () => {});
     await elenco.carica();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     const pannello = pannelloDi(vista);
     const contenuto = () => pannello.querySelector('.pannello-contenuto');
     assert.match(contenuto().textContent, /non è più consultabile/);
     assert.equal(contenuto().querySelector('button'), null);
 
     await righe(contenitore)[1].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(contenuto().textContent, /Dettaglio non disponibile/);
-    guasto = false;
     delete ostacoli.r2;
     await contenuto().querySelector('button').dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(pannello.querySelector('.pannello-esito-titolo').textContent, /Annullata/);
     assert.equal(chiamate.filter(chiamata => chiamata === 'GET /api/richieste/r2/annullamento').length, 2);
 });

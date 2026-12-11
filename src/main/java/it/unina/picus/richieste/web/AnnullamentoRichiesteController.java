@@ -32,13 +32,15 @@ public class AnnullamentoRichiesteController {
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param id identificativo della pratica
-     * @param richiesta richiesta HTTP con corpo JSON facoltativo e il solo campo testuale {@code motivo}
+     * @param richiesta richiesta HTTP con corpo JSON facoltativo e il solo campo testuale {@code motivo}, e
+     *                  l'intestazione facoltativa {@code If-Match} con lo stato visto
      * @return sintesi della richiesta Annullata
      */
     @PostMapping(value = "/api/richieste/{id}/annullamento", produces = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaSintesi annulla(IdentitaAutenticata attore, @PathVariable UUID id, HttpServletRequest richiesta) {
         annullamento.verificaAccesso(attore, id);
         AnnullamentoJson corpo = json.leggiFacoltativo(richiesta, AnnullamentoJson.class);
-        return annullamento.annullaRichiesta(attore, id, corpo == null ? null : corpo.motivo());
+        return annullamento.annullaRichiesta(attore, id, corpo == null ? null : corpo.motivo(),
+                StatoVistoHttp.di(richiesta.getHeader(StatoVistoHttp.INTESTAZIONE)));
     }
 }

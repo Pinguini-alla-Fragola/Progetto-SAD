@@ -1,22 +1,16 @@
 package it.unina.picus.comunicazioni.web;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
-import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.AvvisoAnnullamento;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.ConteggiAnnullamenti;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.FiltroAnnullamenti;
-import it.unina.picus.comunicazioni.api.ElencoAnnullamentiApi.RicercaAnnullamenti;
+import it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti;
+import it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RicercaAnnullamenti;
+import it.unina.picus.comunicazioni.interno.applicazione.ElencoAnnullamenti.RigaAnnullamento;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.ConteggiAnnullamenti;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.FiltroAnnullamenti;
 import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,14 +23,11 @@ public class AvvisiOperativiController {
             "da-leggere", FiltroAnnullamenti.DA_LEGGERE, "appuntamento-perso", FiltroAnnullamenti.APPUNTAMENTO_PERSO);
 
     private final AvvisiOperativiApi avvisi;
-    private final ElencoAnnullamentiApi annullamenti;
-    private final ConsultazioneCatalogoApi catalogo;
+    private final ElencoAnnullamenti annullamenti;
 
-    public AvvisiOperativiController(AvvisiOperativiApi avvisi, ElencoAnnullamentiApi annullamenti,
-            ConsultazioneCatalogoApi catalogo) {
+    public AvvisiOperativiController(AvvisiOperativiApi avvisi, ElencoAnnullamenti annullamenti) {
         this.avvisi = avvisi;
         this.annullamenti = annullamenti;
-        this.catalogo = catalogo;
     }
 
     @GetMapping("/api/avvisi")
@@ -65,34 +56,9 @@ public class AvvisiOperativiController {
         var paginazione = parametri.paginazione(pagina, dimensione);
         parametri.verifica();
         var elenco = annullamenti.elenco(attore, new RicercaAnnullamenti(cercato, voce, paginazione));
-        var avvisiDellaPagina = elenco.pagina().elementi();
-        Map<String, String> comuni = catalogo.cercaComuni(avvisiDellaPagina.stream().map(AvvisoAnnullamento::comuneCodice)
-                .filter(Objects::nonNull).collect(Collectors.toSet())).entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, comune -> comune.getValue().nome()));
-        List<RigaAnnullamento> righe = avvisiDellaPagina.stream().map(avviso -> new RigaAnnullamento(avviso.id(),
-                avviso.richiestaId(), avviso.nomeMisura(), comuni.getOrDefault(avviso.comuneCodice(), avviso.comuneCodice()),
-                avviso.destinatario(), avviso.inviataIl(), avviso.appuntamentoIl(), avviso.registratoIl(),
-                avviso.lettaIl())).toList();
-        return new PaginaAnnullamenti(righe, elenco.pagina().pagina(), elenco.pagina().dimensione(),
-                elenco.pagina().totale(), elenco.conteggi());
+        return new PaginaAnnullamenti(elenco.pagina().elementi(), elenco.pagina().pagina(),
+                elenco.pagina().dimensione(), elenco.pagina().totale(), elenco.conteggi());
     }
-
-    /**
-     * Riga dell'elenco degli annullamenti.
-     *
-     * @param id avviso, lo stesso identificativo della notifica da segnare come letta
-     * @param richiestaId richiesta annullata
-     * @param nomeMisura misura richiesta, {@code null} se non più risolta
-     * @param comune nome del comune, oppure il codice se il catalogo non lo risolve
-     * @param destinatario persona o nucleo
-     * @param inviataIl invio della richiesta
-     * @param appuntamentoIl appuntamento saltato, {@code null} se non c'era
-     * @param registratoIl annullamento
-     * @param lettaIl prima apertura, {@code null} se da leggere
-     */
-    public record RigaAnnullamento(UUID id, UUID richiestaId, String nomeMisura, String comune,
-            DestinatarioMisura destinatario, Instant inviataIl, Instant appuntamentoIl, Instant registratoIl,
-            Instant lettaIl) {}
 
     /**
      * Pagina dell'elenco degli annullamenti.

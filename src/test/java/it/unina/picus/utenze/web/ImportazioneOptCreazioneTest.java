@@ -1,11 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -53,21 +48,23 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
 
         Map<Integer, EsitoRiga> report = importa(csv(prima, seconda));
 
-        assertEquals(2, report.size(), "una voce per riga");
+        assertThat(report.size()).as("una voce per riga").isEqualTo(2);
         assertEsito("CREATA", report, 2);
         assertEsito("CREATA", report, 3);
         assertSoloNuove(stato, prima, seconda);
         for (Riga riga : List.of(prima, seconda)) {
             AccountAmministrativo opt = optConCodice(riga.codice());
-            assertEquals(RuoloUtente.OPT, opt.ruolo());
-            assertEquals(StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, opt.stato());
-            assertEquals(riga.nome(), opt.nomeVisualizzato());
-            assertEquals(riga.comune(), opt.comuneCodice());
-            assertEquals(riga.email(), opt.email());
+            assertThat(opt)
+                    .as("ruolo, stato, nome, comune ed email della OPT " + riga.codice())
+                    .extracting(AccountAmministrativo::ruolo, AccountAmministrativo::stato,
+                            AccountAmministrativo::nomeVisualizzato, AccountAmministrativo::comuneCodice,
+                            AccountAmministrativo::email)
+                    .containsExactly(RuoloUtente.OPT, StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, riga.nome(), riga.comune(),
+                            riga.email());
         }
         attendiUnInvito(prima, seconda);
         attendiCodaConclusa(prima, seconda);
-        assertNotEquals(tokenInviati(prima.email()), tokenInviati(seconda.email()), "link distinti");
+        assertThat(tokenInviati(seconda.email())).as("link distinti").isNotEqualTo(tokenInviati(prima.email()));
         assertInviiInvariati(invii(List.of(prima.email(), seconda.email())));
     }
 
@@ -79,12 +76,12 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         attendiUnInvito(riga);
         String token = tokenInviati(riga.email()).getFirst();
 
-        assertEquals(200, usaLink(token, ScenarioAccessi.PASSWORD).getStatus(), "primo uso del link");
-        assertEquals(StatoUtenza.ATTIVO, optConCodice(riga.codice()).stato());
+        assertThat(usaLink(token, ScenarioAccessi.PASSWORD).getStatus()).as("primo uso del link").isEqualTo(200);
+        assertThat(optConCodice(riga.codice()).stato()).isEqualTo(StatoUtenza.ATTIVO);
         Istantanea attivata = istantanea();
 
-        assertEquals(400, usaLink(token, "Altra-Prova-24-Csv!").getStatus(), "secondo uso del link");
-        assertEquals(attivata, istantanea(), "il link già usato non deve cambiare nulla");
+        assertThat(usaLink(token, "Altra-Prova-24-Csv!").getStatus()).as("secondo uso del link").isEqualTo(400);
+        assertThat(istantanea()).as("il link già usato non deve cambiare nulla").isEqualTo(attivata);
     }
 
     private MockHttpServletResponse usaLink(String token, String password) throws Exception {
@@ -100,10 +97,10 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
     void importaEAggiornaLaStessaOptConCodiciEquivalenti(String codiceComune) throws Exception {
         Riga riga = nuovaRiga().conComune(codiceComune);
         assertEsito("CREATA", importa(csv(riga)), 2);
-        assertEquals("napoli", optConCodice(riga.codice()).comuneCodice());
+        assertThat(optConCodice(riga.codice()).comuneCodice()).isEqualTo("napoli");
 
         assertEsito("AGGIORNATA", importa(csv(riga.conNome("OPT aggiornata"))), 2);
-        assertEquals("napoli", optConCodice(riga.codice()).comuneCodice());
+        assertThat(optConCodice(riga.codice()).comuneCodice()).isEqualTo("napoli");
     }
 
     // ------------------------------------------------------------------ CA-02
@@ -142,11 +139,11 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
 
         MockHttpServletResponse risposta = carica(banco, contenuto);
 
-        assertEquals(400, risposta.getStatus(), classe);
+        assertThat(risposta.getStatus()).as(classe).isEqualTo(400);
         String dettaglio = JsonPath.read(risposta.getContentAsString(StandardCharsets.UTF_8), "$.messaggio");
-        assertNotNull(dettaglio, "il problema deve essere indicato");
-        assertFalse(dettaglio.isBlank(), "il problema deve essere indicato");
-        assertEquals(prima, istantanea(), "nessuna riga importata");
+        assertThat(dettaglio).as("il problema deve essere indicato").isNotNull();
+        assertThat(dettaglio).as("il problema deve essere indicato").isNotBlank();
+        assertThat(istantanea()).as("nessuna riga importata").isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 
@@ -174,7 +171,9 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
                 campo("email senza parte locale", r -> r.conEmail("@picus.test")),
                 campo("email senza dominio", r -> r.conEmail("opt-sintetica@")),
                 campo("email con spazio interno", r -> r.conEmail("opt sintetica@picus.test")),
-                campo("email con due chiocciole", r -> r.conEmail("opt@sintetica@picus.test")));
+                campo("email con due chiocciole", r -> r.conEmail("opt@sintetica@picus.test")),
+                campo("nome_opt con il carattere nullo", r -> r.conNome("OPT\u0000sporca")),
+                campo("codice_struttura con un carattere di controllo", r -> r.conCodice("T24\u0007X")));
     }
 
     private static Arguments campo(String classe, UnaryOperator<Riga> difetto) {
@@ -198,7 +197,7 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         assertEsito("CREATA", report, 4);
         assertSoloNuove(prima, precedente, successiva);
         attendiUnInvito(precedente, successiva);
-        assertTrue(tokenInviati(difettosa.email()).isEmpty(), "nessun invito per la riga scartata");
+        assertThat(tokenInviati(difettosa.email())).as("nessun invito per la riga scartata").isEmpty();
     }
 
     @Test
@@ -250,7 +249,7 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         assertEsito("CREATA", report, 3);
         assertSoloNuove(prima, valida);
         attendiUnInvito(valida);
-        assertTrue(tokenInviati(altro.email()).isEmpty(), "nessun invito all'email in conflitto");
+        assertThat(tokenInviati(altro.email())).as("nessun invito all'email in conflitto").isEmpty();
     }
 
     // ------------------------------------------------------------------ CA-03: duplicati nel file
@@ -298,8 +297,8 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         assertSoloNuove(prima, valida);
         attendiUnInvito(valida);
         for (Riga scartata : coinvolte) {
-            assertNull(optConCodice(scartata.codice()), "nessuna riga coinvolta va importata");
-            assertTrue(tokenInviati(scartata.email()).isEmpty(), "nessun invito ai duplicati");
+            assertThat(optConCodice(scartata.codice())).as("nessuna riga coinvolta va importata").isNull();
+            assertThat(tokenInviati(scartata.email())).as("nessun invito ai duplicati").isEmpty();
         }
     }
 
@@ -319,7 +318,7 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
 
         assertScartata(report, 2);
         assertScartata(report, 3);
-        assertEquals(prima, istantanea());
+        assertThat(istantanea()).isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 }

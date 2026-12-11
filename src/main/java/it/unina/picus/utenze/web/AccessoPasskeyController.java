@@ -1,17 +1,12 @@
 package it.unina.picus.utenze.web;
 
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.savedrequest.DefaultSavedRequest;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
@@ -25,7 +20,6 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVe
 import it.unina.picus.utenze.interno.applicazione.SfidaPasskey;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 /**
  * Accesso con passkey, senza sessione: {@code POST /api/auth/passkey/opzioni} avvia la sfida,
@@ -34,7 +28,8 @@ import jakarta.servlet.http.HttpSession;
  * <p>La sfida resta nella sessione HTTP e si usa una volta sola (vedi {@link SfidaInSessione}). Alla conclusione
  * la sessione precedente viene chiusa e se ne apre una nuova (nuovo identificativo e nuovo token CSRF, come dopo
  * il login con password): il client deve rileggere {@code /api/auth/csrf}. Il ruolo viene dall'account nel
- * database, mai dal client.</p>
+ * database, mai dal client. Come dopo il login con password, il dispositivo resta connesso
+ * ({@link RestaConnessoFilter}).</p>
  *
  * <p>Se l'accesso era partito da una pagina protetta, per esempio il link di un avviso email, la risposta è
  * {@code 200} con {@code {"destinazione": "/percorso?query"}}: la pagina che Spring Security aveva salvato nella
@@ -50,11 +45,14 @@ class AccessoPasskeyController {
     private static final Pattern PERCORSO_INTERNO = Pattern.compile("/(?![/\\\\])[^\\\\\\s]*");
 
     private final AccessoPasskey accesso;
-    private final SecurityContextRepository contesti = new HttpSessionSecurityContextRepository();
+    private final SessioniPicus sessioni;
+    private final RestaConnessoFilter restaConnesso;
     private final RequestCache pagineRichieste = new HttpSessionRequestCache();
 
-    AccessoPasskeyController(AccessoPasskey accesso) {
+    AccessoPasskeyController(AccessoPasskey accesso, SessioniPicus sessioni, RestaConnessoFilter restaConnesso) {
         this.accesso = accesso;
+        this.sessioni = sessioni;
+        this.restaConnesso = restaConnesso;
     }
 
     @PostMapping(value = "/opzioni", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -65,13 +63,16 @@ class AccessoPasskeyController {
     }
 
     @PostMapping("/accesso")
-    ResponseEntity<Destinazione> accedi(@RequestBody RispostaPasskeyJson corpo, HttpServletRequest richiesta,
+    ResponseEntity<Destinazione> accedi(@RequestBody AccessoPasskeyJson corpo, HttpServletRequest richiesta,
             HttpServletResponse risposta) {
         SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);
         AccessoVerificato verificato = accesso.concludiAccesso(sfida, corpo.testo());
-        // Va letta prima di chiudere la sessione che la contiene.
+        // Pagina e legame con il dispositivo vanno letti prima di chiudere la sessione che li contiene, e solo
+        // dopo la verifica della passkey: un tentativo respinto non tocca il dispositivo.
         Optional<String> pagina = paginaRichiesta(richiesta, risposta);
+        Optional<UUID> legatoPrima = RestaConnessoFilter.staccaDalDispositivo(richiesta);
         apriSessione(verificato, richiesta, risposta);
+        restaConnesso.dopoAccesso(richiesta, risposta, verificato, legatoPrima);
         return pagina.map(percorso -> ResponseEntity.ok(new Destinazione(percorso)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -97,17 +98,7 @@ class AccessoPasskeyController {
 
     private void apriSessione(AccessoVerificato verificato, HttpServletRequest richiesta,
             HttpServletResponse risposta) {
-        HttpSession precedente = richiesta.getSession(false);
-        if (precedente != null) {
-            precedente.invalidate();
-        }
-        richiesta.getSession(true);
-        Authentication autenticazione = PrincipalePicus.autenticazione(verificato.identita(),
-                verificato.versioneCredenziali(), new WebAuthenticationDetailsSource().buildDetails(richiesta));
-        SecurityContext contesto = new SecurityContextImpl(autenticazione);
-        // Come i filtri di login di Spring Security, anche nel contesto della richiesta in corso: il registro delle
-        // operazioni vi riconosce un accesso riuscito.
-        SecurityContextHolder.setContext(contesto);
-        contesti.saveContext(contesto, richiesta, risposta);
+        sessioni.apri(PrincipalePicus.autenticazione(verificato.identita(), verificato.versioneCredenziali(),
+                new WebAuthenticationDetailsSource().buildDetails(richiesta)), richiesta, risposta);
     }
 }

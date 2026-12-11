@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -22,22 +23,35 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Orientamento EXIF della foto profilo (#492): la foto salvata è dritta come la mostrano browser e telefoni. L'originale
- * è largo 480 e alto 320, rosso nella metà sinistra e blu nella destra.
+ * Orientamento EXIF della foto profilo (#492): la foto salvata è dritta come la mostrano browser e telefoni.
+ * L'originale è largo 480 e alto 320, rosso nella metà sinistra e blu nella destra.
  */
-@Tag("unit")
 @Tag("issue-492")
+@Tag("unit")
 @DisplayName("Foto profilo dell'OPT: orientamento EXIF")
 class FotoOrientamentoExifTest {
 
     private static final int ROSSO = 0xFF0000;
     private static final int BLU = 0x0000FF;
+    private static final int LARGHEZZA = 480;
+    private static final int ALTEZZA = 320;
+    /** Un valore che l'EXIF non prevede: gli orientamenti vanno da 1 a 8. */
+    private static final int ORIENTAMENTO_SCONOSCIUTO = 9;
+    // a b
+    // c d
+    private static final int A = 1;
+    private static final int B = 2;
+    private static final int C = 3;
+    private static final int D = 4;
+
+    /** Il JPEG originale si codifica una volta sola: i test lo leggono senza modificarlo. */
+    private static final byte[] BANDE_ROSSA_E_BLU = bandeRossaEBlu();
 
     @ParameterizedTest(name = "orientamento 6, byte {0}")
     @ValueSource(booleans = {true, false})
     @DisplayName("Con l'orientamento 6 la foto ruota di 90 gradi in senso orario: il rosso va in alto")
     void ruotaInSensoOrario(boolean motorola) throws IOException {
-        BufferedImage foto = salvata(conOrientamento(bandeRossaEBlu(), 6, motorola));
+        BufferedImage foto = salvata(conOrientamento(BANDE_ROSSA_E_BLU, 6, motorola));
 
         assertThat(colore(foto, 150, 20)).isEqualTo(ROSSO);
         assertThat(colore(foto, 40, 170)).isEqualTo(BLU);
@@ -52,7 +66,7 @@ class FotoOrientamentoExifTest {
     @DisplayName("Gli altri orientamenti: nessuno, 180 gradi e 90 gradi in senso antiorario")
     void altriOrientamenti(int orientamento, String altoDestra, String altoSinistra, String bassoSinistra,
             String bassoDestra) throws IOException {
-        BufferedImage foto = salvata(conOrientamento(bandeRossaEBlu(), orientamento, true));
+        BufferedImage foto = salvata(conOrientamento(BANDE_ROSSA_E_BLU, orientamento, true));
 
         assertThat(colore(foto, 170, 20)).isEqualTo(rgb(altoDestra));
         assertThat(colore(foto, 20, 20)).isEqualTo(rgb(altoSinistra));
@@ -63,44 +77,43 @@ class FotoOrientamentoExifTest {
     @Test
     @DisplayName("Senza EXIF la foto resta com'è, e i metadati non arrivano nel file salvato")
     void senzaExif() throws IOException {
-        byte[] originale = conOrientamento(bandeRossaEBlu(), 6, true);
+        byte[] originale = conOrientamento(BANDE_ROSSA_E_BLU, 6, true);
         byte[] salvata = FotoProfiloOpt.normalizza(originale).contenuto();
 
         assertThat(FotoProfiloOpt.orientamentoExif(salvata)).isEqualTo(1);
         assertThat(new String(salvata, StandardCharsets.ISO_8859_1)).doesNotContain("Exif");
-        BufferedImage foto = salvata(bandeRossaEBlu());
+        BufferedImage foto = salvata(BANDE_ROSSA_E_BLU);
         assertThat(colore(foto, 20, 96)).isEqualTo(ROSSO);
         assertThat(colore(foto, 170, 96)).isEqualTo(BLU);
     }
 
-    @Test
-    @DisplayName("Le otto trasformazioni EXIF su un quadrato di due pixel per lato")
-    void ottoTrasformazioni() {
-        // a b
-        // c d
-        int a = 1;
-        int b = 2;
-        int c = 3;
-        int d = 4;
-        int[][] attesi = {
-            {a, b, c, d}, {b, a, d, c}, {d, c, b, a}, {c, d, a, b},
-            {a, c, b, d}, {c, a, d, b}, {d, b, c, a}, {b, d, a, c}
-        };
-        for (int orientamento = 1; orientamento <= 8; orientamento++) {
-            BufferedImage risultato = FotoProfiloOpt.orienta(quadrato(a, b, c, d), orientamento);
-            assertThat(pixel(risultato)).as("orientamento %d", orientamento).containsExactly(attesi[orientamento - 1]);
-        }
+    @ParameterizedTest(name = "orientamento {0}")
+    @CsvSource({
+        "1, 1, 2, 3, 4", "2, 2, 1, 4, 3", "3, 4, 3, 2, 1", "4, 3, 4, 1, 2",
+        "5, 1, 3, 2, 4", "6, 3, 1, 4, 2", "7, 4, 2, 3, 1", "8, 2, 4, 1, 3"
+    })
+    @DisplayName("Le otto trasformazioni EXIF su un quadrato di due pixel per lato: a=1, b=2, c=3, d=4")
+    void ottoTrasformazioni(int orientamento, int altoSinistra, int altoDestra, int bassoSinistra,
+            int bassoDestra) {
+        BufferedImage risultato = FotoProfiloOpt.orienta(quadrato(A, B, C, D), orientamento);
+
+        assertThat(pixel(risultato)).containsExactly(altoSinistra, altoDestra, bassoSinistra, bassoDestra);
+    }
+
+    @ParameterizedTest(name = "primi {0} byte")
+    @ValueSource(ints = {4, 8, 12, 20, 30, 37})
+    @DisplayName("Un segmento EXIF troncato vale come nessun orientamento")
+    void exifTroncato(int taglio) {
+        byte[] troncato = Arrays.copyOf(conOrientamento(BANDE_ROSSA_E_BLU, 6, true), taglio);
+
+        assertThat(FotoProfiloOpt.orientamentoExif(troncato)).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("Un segmento EXIF rovinato o troncato vale come nessun orientamento")
-    void exifRovinato() throws IOException {
-        byte[] jpeg = conOrientamento(bandeRossaEBlu(), 6, true);
-        for (int taglio : new int[] {4, 8, 12, 20, 30, 37}) {
-            byte[] troncato = Arrays.copyOf(jpeg, taglio);
-            assertThat(FotoProfiloOpt.orientamentoExif(troncato)).as("primi %d byte", taglio).isEqualTo(1);
-        }
-        byte[] valoreSconosciuto = conOrientamento(bandeRossaEBlu(), 9, true);
+    @DisplayName("Un orientamento EXIF fuori dai valori previsti vale come nessun orientamento")
+    void exifConValoreSconosciuto() {
+        byte[] valoreSconosciuto = conOrientamento(BANDE_ROSSA_E_BLU, ORIENTAMENTO_SCONOSCIUTO, true);
+
         assertThat(FotoProfiloOpt.orientamentoExif(valoreSconosciuto)).isEqualTo(1);
     }
 
@@ -108,15 +121,19 @@ class FotoOrientamentoExifTest {
         return ImageIO.read(new ByteArrayInputStream(FotoProfiloOpt.normalizza(jpeg).contenuto()));
     }
 
-    private static byte[] bandeRossaEBlu() throws IOException {
-        var immagine = new BufferedImage(480, 320, BufferedImage.TYPE_INT_RGB);
-        for (int x = 0; x < 480; x++) {
-            for (int y = 0; y < 320; y++) {
-                immagine.setRGB(x, y, x < 240 ? ROSSO : BLU);
+    private static byte[] bandeRossaEBlu() {
+        var immagine = new BufferedImage(LARGHEZZA, ALTEZZA, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < LARGHEZZA; x++) {
+            for (int y = 0; y < ALTEZZA; y++) {
+                immagine.setRGB(x, y, x < LARGHEZZA / 2 ? ROSSO : BLU);
             }
         }
         var uscita = new ByteArrayOutputStream();
-        ImageIO.write(immagine, "jpeg", uscita);
+        try {
+            ImageIO.write(immagine, "jpeg", uscita);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         return uscita.toByteArray();
     }
 

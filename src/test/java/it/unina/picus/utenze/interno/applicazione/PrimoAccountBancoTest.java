@@ -3,13 +3,8 @@ package it.unina.picus.utenze.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,13 +31,12 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -53,8 +47,8 @@ import it.unina.picus.utenze.web.OperatoriDiProva;
  * variabile {@code PICUS_BANCO_INIZIALE_EMAIL}, riceve il link monouso che esiste già per OPT e Operatori e, dopo
  * l'attivazione, entra nell'area del Banco. Nessuna password passa dalla configurazione.
  *
- * <p>{@link InvioEmail} è lo stesso spy dei test della #154, così il contesto Spring resta condiviso. Nel contesto la
- * variabile è vuota: il componente non agisce all'avvio e i test lo chiamano direttamente.</p>
+ * <p>Le email arrivano a {@link PostaDiProva}, la posta di prova comune, così il contesto Spring resta condiviso. Nel
+ * contesto la variabile è vuota: il componente non agisce all'avvio e i test lo chiamano direttamente.</p>
  */
 @IntegrazionePostgresql
 @ExtendWith(OutputCaptureExtension.class)
@@ -63,7 +57,7 @@ class PrimoAccountBancoTest {
 
     private static final String EMAIL = "primo.banco@picus.test";
     private static final String ALTRA_EMAIL = "altro.banco@picus.test";
-    private static final String PASSWORD = "Password-del-primo-Banco-1";
+    private static final String PASSWORD = "Password-della-prima-entrata-1";
 
     @Autowired
     private MockMvc mvc;
@@ -80,8 +74,8 @@ class PrimoAccountBancoTest {
     @Autowired
     private PlatformTransactionManager transazioni;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private OperatoriDiProva prove;
 
@@ -148,7 +142,7 @@ class PrimoAccountBancoTest {
 
             assertThat(prove.conta("select count(*) from utenze_account where ruolo = 'BANCO'")).isEqualTo(1);
             assertThat(prove.conta("select count(*) from utenze_account where email = ?", EMAIL)).isZero();
-            verify(posta, never()).inviaLinkAttivazione(eq(EMAIL), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(EMAIL)).isEmpty();
         }
 
         @Test
@@ -174,7 +168,7 @@ class PrimoAccountBancoTest {
             assertThat(avviaInsieme(EMAIL, ALTRA_EMAIL)).containsExactlyInAnyOrder(true, false);
 
             assertThat(prove.conta("select count(*) from utenze_account where ruolo = 'BANCO'")).isEqualTo(1);
-            verify(posta, times(1)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).hasSize(1);
         }
 
         @Test
@@ -183,7 +177,7 @@ class PrimoAccountBancoTest {
             assertThat(avviaInsieme(EMAIL, EMAIL)).containsExactlyInAnyOrder(true, false);
 
             assertThat(prove.conta("select count(*) from utenze_account where ruolo = 'BANCO'")).isEqualTo(1);
-            verify(posta, times(1)).inviaLinkAttivazione(eq(EMAIL), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(EMAIL)).hasSize(1);
         }
 
         /**

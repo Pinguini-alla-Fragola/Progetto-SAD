@@ -18,10 +18,9 @@ class ReferenteOptTest {
     void ripulisceIValori() {
         ReferenteOpt referente = ReferenteOpt.da("  Maria  Grazia ", " De\tLucá ", null).orElseThrow();
 
-        assertThat(referente.nome()).isEqualTo("Maria Grazia");
-        assertThat(referente.cognome()).isEqualTo("De Lucá");
-        assertThat(referente.nomeCompleto()).isEqualTo("Maria Grazia De Lucá");
-        assertThat(referente.telefono()).isNull();
+        assertThat(referente).extracting(ReferenteOpt::nome, ReferenteOpt::cognome, ReferenteOpt::nomeCompleto,
+                        ReferenteOpt::telefono)
+                .containsExactly("Maria Grazia", "De Lucá", "Maria Grazia De Lucá", null);
     }
 
     @Test
@@ -80,7 +79,7 @@ class ReferenteOptTest {
         String ottanta = "A".repeat(ReferenteOpt.LUNGHEZZA_MASSIMA);
 
         assertThat(ReferenteOpt.da("  " + ottanta + "  ", "Rossi", null).orElseThrow().nome())
-                .hasSize(ReferenteOpt.LUNGHEZZA_MASSIMA);
+                .as("ottanta caratteri dopo aver tolto gli spazi ai lati").hasSize(ReferenteOpt.LUNGHEZZA_MASSIMA);
         assertThatThrownBy(() -> ReferenteOpt.da("Mario", ottanta + "a", null))
                 .isInstanceOfSatisfying(ProfiloNonValidoException.class, errore -> assertThat(errore.campi())
                         .containsEntry(ReferenteOpt.CAMPO_COGNOME, "Usa al massimo 80 caratteri"));

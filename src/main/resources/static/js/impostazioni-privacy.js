@@ -1,5 +1,6 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { leggiAOgniApertura } from './apertura-impostazioni.js';
+import { leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
 import { confermaOperazione } from './conferma.js';
 import { formattaDataOra } from './formato-data.js';
 
@@ -38,8 +39,12 @@ const mostraStato = (nodo, { testo, tono }) => {
     else delete nodo.dataset.tono;
 };
 
-/** Collega la scheda «Privacy dei dati» delle impostazioni del Banco. */
-export function initPrivacyBanco() {
+/**
+ * Collega la scheda «Privacy dei dati» delle impostazioni del Banco.
+ *
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
+ */
+export function initPrivacyBanco({ segui = iscrivi } = {}) {
     const pannello = byId('impostazioni-privacy');
     if (!pannello) return undefined;
     const leva = byId('leva-privacy');
@@ -94,7 +99,7 @@ export function initPrivacyBanco() {
         esito.textContent = '';
         riprova.hidden = true;
         try {
-            const letta = await api(ENDPOINT, { condividi: false });
+            const letta = await api(ENDPOINT, { condividi: false, sblocco: true });
             if (attuale()) mostra(letta);
         } catch (errore) {
             if (attuale()) nonLetta(errore.message);
@@ -106,7 +111,7 @@ export function initPrivacyBanco() {
     /** Dopo un 409 mostra l'impostazione in vigore e lo dice, se nel frattempo non è cominciata un'altra lettura. */
     const rileggiDopoConflitto = async attuale => {
         try {
-            const letta = await api(ENDPOINT, { condividi: false });
+            const letta = await api(ENDPOINT, { condividi: false, sblocco: true });
             if (!attuale()) return;
             mostra(letta);
             esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
@@ -122,6 +127,7 @@ export function initPrivacyBanco() {
         try {
             const salvata = await api(ENDPOINT, {
                 method: 'PUT',
+                sblocco: true,
                 // La revisione letta: se un altro account del Banco l'ha cambiata nel frattempo, il server risponde 409.
                 body: { oscuramentoAttivo: attivare, versioneRecord: impostazione.versioneRecord }
             });
@@ -146,5 +152,17 @@ export function initPrivacyBanco() {
     });
     riprova.addEventListener('click', () => void leggi());
 
+    // Un altro account del Banco ha cambiato l'impostazione: si rilegge senza interrompere una scelta in corso.
+    const rileggi = async ({ automatica } = {}) => {
+        if (inCorso || !impostazione) return;
+        const attuale = turnoAttuale();
+        try {
+            const letta = await api(ENDPOINT, { condividi: false, sblocco: true, automatica });
+            if (attuale() && !inCorso) mostra(letta);
+        } catch {
+            // Resta lo stato di prima: la prossima apertura lo rilegge.
+        }
+    };
+    seguiImpostazioni(pannello, rileggi, segui);
     return leggiAOgniApertura(pannello, leggi);
 }

@@ -1,15 +1,11 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -53,6 +49,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.ResultMatcher;
 
 import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
@@ -224,9 +221,10 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
                 .andExpect(jsonPath("$.erogatoreAssegnatoId").value(destinatario.toString()));
 
-        assertAll("richiesta su PostgreSQL",
-                () -> assertEquals("IN_PROGRAMMAZIONE", dati.stato(richiestaId)),
-                () -> assertEquals(destinatario, dati.erogatoreAssegnato(richiestaId)));
+        assertSoftly(softly -> { // richiesta su PostgreSQL
+            softly.assertThat(dati.stato(richiestaId)).isEqualTo("IN_PROGRAMMAZIONE");
+            softly.assertThat(dati.erogatoreAssegnato(richiestaId)).isEqualTo(destinatario);
+        });
     }
 
     @ParameterizedTest(name = "AC2 - risponde anche l''operatore {0} interpellato")
@@ -371,7 +369,7 @@ class RispostaDisponibilitaIntegrazioneTest {
         assertConflittoSenzaDatiDellaPratica(rispondi(come(destinatario), contattoId, false));
 
         assertEsitoVisibileEPersistito(richiestaId, contattoId, "NON_DISPONIBILE");
-        assertEquals(1, dati.contatti(richiestaId), "nessun contatto in più su PostgreSQL");
+        assertThat(dati.contatti(richiestaId)).as("nessun contatto in più su PostgreSQL").isEqualTo(1);
         come(banco).get("/api/richieste/{id}/contatti", richiestaId).andExpect(jsonPath("$", hasSize(1)));
     }
 
@@ -402,9 +400,10 @@ class RispostaDisponibilitaIntegrazioneTest {
                         boolean disponibile = i % 2 == 0;
                         esiti.add(esecutore.submit(() -> rispondi(sessione, contattoId, disponibile).andReturn()));
                     }
-                    attendiRisposteFermeSulLock(processoDelBlocco, INVII_CONCORRENTI);
-                    assertEquals("IN_ATTESA", dati.esitoContatto(contattoId),
-                            "nessuna risposta registrata prima del rilascio del lock");
+                    AttesaLock.attendiInCoda(jdbc, processoDelBlocco, INVII_CONCORRENTI,
+                            "risposte sul lock della richiesta");
+                    assertThat(dati.esitoContatto(contattoId))
+                            .as("nessuna risposta registrata prima del rilascio del lock").isEqualTo("IN_ATTESA");
                 } finally {
                     blocco.rollback();
                 }
@@ -424,14 +423,14 @@ class RispostaDisponibilitaIntegrazioneTest {
                 }
             }
 
-            assertEquals(1, accettate, "una sola risposta deve essere accettata");
-            assertEquals(INVII_CONCORRENTI - 1, inConflitto, "tutte le altre devono ricevere 409 Conflict");
+            assertThat(accettate).as("una sola risposta deve essere accettata").isEqualTo(1);
+            assertThat(inConflitto).as("tutte le altre devono ricevere 409 Conflict").isEqualTo(INVII_CONCORRENTI - 1);
             assertEsitoVisibileEPersistito(richiestaId, contattoId,
                     disponibileAccettato ? "DISPONIBILE" : "NON_DISPONIBILE");
         } finally {
             esecutore.shutdownNow();
         }
-        assertEquals(1, dati.contatti(richiestaId), "nessun contatto in più su PostgreSQL");
+        assertThat(dati.contatti(richiestaId)).as("nessun contatto in più su PostgreSQL").isEqualTo(1);
         come(banco).get("/api/richieste/{id}/contatti", richiestaId).andExpect(jsonPath("$", hasSize(1)));
         assertRichiestaPresaInCaricoSenzaErogatore(richiestaId);
     }
@@ -459,34 +458,38 @@ class RispostaDisponibilitaIntegrazioneTest {
         SessioneDiProva opt = come(destinatario);
 
         String daRispondere = paginaContatto(opt);
-        assertAll(
-                () -> assertTrue(daRispondere.contains("Puoi erogare «" + nomeMisura + "»?")),
-                () -> assertTrue(daRispondere.contains("<span data-etichetta>Sono disponibile</span>")),
-                () -> assertTrue(daRispondere.contains("<span data-etichetta>Non disponibile</span>")),
-                () -> assertTrue(daRispondere.contains("Lo stesso della tua sede"), "vicinanza dal contatto"),
-                () -> assertTrue(daRispondere.contains(">Da dare</span>")),
-                () -> assertTrue(daRispondere.contains("Data da definire"), "tagliando provvisorio"),
-                () -> assertTrue(daRispondere.contains("Cosa succede adesso")),
-                () -> assertFalse(daRispondere.contains(DESCRIZIONE_RISERVATA), "dati minimi (ADR-003)"),
-                () -> assertFalse(daRispondere.contains("OPT titolare"), "nessun dato della OPT titolare"),
-                () -> assertFalse(nascosto(daRispondere, "sezione-azioni")));
+        assertSoftly(softly -> {
+            softly.assertThat(daRispondere).contains("Puoi erogare «" + nomeMisura + "»?");
+            softly.assertThat(daRispondere).contains("<span data-etichetta>Sono disponibile</span>");
+            softly.assertThat(daRispondere).contains("<span data-etichetta>Non disponibile</span>");
+            softly.assertThat(daRispondere).as("vicinanza dal contatto").contains("Lo stesso della tua sede");
+            softly.assertThat(daRispondere).contains(">Da dare</span>");
+            softly.assertThat(daRispondere).as("tagliando provvisorio").contains("Data da definire");
+            softly.assertThat(daRispondere).contains("Cosa succede adesso");
+            softly.assertThat(daRispondere).as("passo iniziale").contains("data-passo=\"daRispondere\"");
+            softly.assertThat(daRispondere).as("dati minimi (ADR-003)").doesNotContain(DESCRIZIONE_RISERVATA);
+            softly.assertThat(daRispondere).as("nessun dato della OPT titolare").doesNotContain("OPT titolare");
+            softly.assertThat(nascosto(daRispondere, "sezione-azioni")).isFalse();
+        });
 
         rispondi(opt, contattoId, true).andExpect(status().isOk());
         String disponibile = paginaContatto(opt);
-        assertAll(
-                () -> assertTrue(disponibile.contains("Hai dato la tua disponibilità.")),
-                () -> assertTrue(disponibile.contains(">Disponibile</span>")),
-                () -> assertTrue(nascosto(disponibile, "sezione-azioni")),
-                () -> assertFalse(nascosto(disponibile, "appuntamento-contatto")));
+        assertSoftly(softly -> {
+            softly.assertThat(disponibile).contains("data-passo=\"DISPONIBILE\"");
+            softly.assertThat(disponibile).contains(">Disponibile</span>");
+            softly.assertThat(nascosto(disponibile, "sezione-azioni")).isTrue();
+            softly.assertThat(nascosto(disponibile, "appuntamento-contatto")).isFalse();
+        });
 
         come(banco).post("/api/contatti-disponibilita/{id}/assegnazione", null, contattoId)
                 .andExpect(status().isOk());
         String assegnato = paginaContatto(opt);
-        assertAll(
-                () -> assertTrue(assegnato.contains("Il Banco ti ha assegnato la richiesta.")),
-                () -> assertFalse(nascosto(assegnato, "assegnazione-contatto")),
-                () -> assertTrue(nascosto(assegnato, "appuntamento-contatto"),
-                        "il tagliando vero sta nella pagina della richiesta"));
+        assertSoftly(softly -> {
+            softly.assertThat(assegnato).contains("data-passo=\"assegnato\"");
+            softly.assertThat(nascosto(assegnato, "assegnazione-contatto")).isFalse();
+            softly.assertThat(nascosto(assegnato, "appuntamento-contatto"))
+                    .as("il tagliando vero sta nella pagina della richiesta").isTrue();
+        });
     }
 
     @ParameterizedTest(name = "#92 - con la richiesta in stato {0} la risposta riceve 409 e il contatto resta in attesa")
@@ -502,9 +505,10 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(jsonPath("$.rispondibile").value(false));
         assertConflittoSenzaDatiDellaPratica(rispondi(come(destinatario), contattoId, true));
 
-        assertAll("dati su PostgreSQL",
-                () -> assertEquals("IN_ATTESA", dati.esitoContatto(contattoId)),
-                () -> assertEquals(stato, dati.stato(richiestaId)));
+        assertSoftly(softly -> { // dati su PostgreSQL
+            softly.assertThat(dati.esitoContatto(contattoId)).isEqualTo("IN_ATTESA");
+            softly.assertThat(dati.stato(richiestaId)).isEqualTo(stato);
+        });
     }
 
     // ------------------------------------------------------------------ #92: percorso della UI
@@ -663,39 +667,14 @@ class RispostaDisponibilitaIntegrazioneTest {
         try (PreparedStatement blocca = connessione.prepareStatement("select id from richieste where id = ? for update")) {
             blocca.setObject(1, richiesta);
             try (ResultSet riga = blocca.executeQuery()) {
-                assertTrue(riga.next(), "la richiesta da bloccare esiste");
+                assertThat(riga.next()).as("la richiesta da bloccare esiste").isTrue();
             }
         }
         try (Statement interrogazione = connessione.createStatement();
              ResultSet processo = interrogazione.executeQuery("select pg_backend_pid()")) {
-            assertTrue(processo.next());
+            assertThat(processo.next()).isTrue();
             return processo.getInt(1);
         }
-    }
-
-    /**
-     * Attende che le transazioni in attesa dietro il lock siano almeno quelle indicate. La
-     * prima aspetta direttamente il processo del blocco, le successive si accodano dietro la
-     * prima: per questo la catena delle attese si segue in modo ricorsivo.
-     */
-    private void attendiRisposteFermeSulLock(int processoDelBlocco, int attese) throws InterruptedException {
-        long scadenza = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        int inAttesa;
-        do {
-            inAttesa = jdbc.queryForObject("""
-                    with recursive in_attesa(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_attesa b on b.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_attesa
-                    """, Integer.class, processoDelBlocco);
-            if (inAttesa >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        } while (System.nanoTime() < scadenza);
-        fail("dopo 30 secondi solo " + inAttesa + " risposte su " + attese + " attendono il lock della richiesta");
     }
 
     // ------------------------------------------------------------------ verifiche ricorrenti
@@ -744,8 +723,8 @@ class RispostaDisponibilitaIntegrazioneTest {
 
     /** Due verifiche distinte: l'esito mostrato al Banco e quello registrato su PostgreSQL. */
     private void assertEsitoVisibileEPersistito(UUID richiesta, UUID contatto, String esito) throws Exception {
-        assertEquals(esito, esitoVistoDalBanco(richiesta, contatto), "esito mostrato al Banco");
-        assertEquals(esito, dati.esitoContatto(contatto), "esito registrato su PostgreSQL");
+        assertThat(esitoVistoDalBanco(richiesta, contatto)).as("esito mostrato al Banco").isEqualTo(esito);
+        assertThat(dati.esitoContatto(contatto)).as("esito registrato su PostgreSQL").isEqualTo(esito);
     }
 
     /**
@@ -772,7 +751,7 @@ class RispostaDisponibilitaIntegrazioneTest {
         String corpo = risposta.getResponse().getContentAsString(StandardCharsets.UTF_8);
         for (String datoDellaPratica : List.of(richiestaId.toString(), contattoId.toString(),
                 titolare.toString(), destinatario.toString(), DESCRIZIONE_RISERVATA)) {
-            assertFalse(corpo.contains(datoDellaPratica), "il 409 non deve contenere " + datoDellaPratica);
+            assertThat(corpo).as("il 409 non deve contenere " + datoDellaPratica).doesNotContain(datoDellaPratica);
         }
     }
 
@@ -781,9 +760,10 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("PRESA_IN_CARICO"))
                 .andExpect(jsonPath("$.erogatoreAssegnatoId").doesNotExist());
-        assertAll("richiesta su PostgreSQL",
-                () -> assertEquals("PRESA_IN_CARICO", dati.stato(richiesta)),
-                () -> assertNull(dati.erogatoreAssegnato(richiesta)));
+        assertSoftly(softly -> { // richiesta su PostgreSQL
+            softly.assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+            softly.assertThat(dati.erogatoreAssegnato(richiesta)).isNull();
+        });
     }
 
     private void assertContattoInAttesaERichiestaPresaInCarico() throws Exception {

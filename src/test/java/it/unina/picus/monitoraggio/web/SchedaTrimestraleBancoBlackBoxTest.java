@@ -2,13 +2,7 @@ package it.unina.picus.monitoraggio.web;
 
 import static it.unina.picus.shared.ClientHttp.assertDiniegoSenzaCorpo;
 import static it.unina.picus.shared.ClientHttp.assertNonAutenticatoSenzaDati;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -17,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -45,6 +40,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -54,11 +50,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
-import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
-import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.shared.BlackBoxPostgresTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ScenarioAccessi;
@@ -86,6 +79,9 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  *       del profilo passano dalle rotte HTTP reali, con login e token CSRF ({@link ClientHttp}).</li>
  *   <li>Ogni test che legge totali usa un trimestre riservato solo a lui, fra il 2001 e il 2019; gli elenchi si
  *       filtrano per identificativo e le «attese» non si confrontano mai in valore assoluto.</li>
+ *   <li>Il primo invio vale solo per l'ultimo trimestre concluso: per inviare e aprire il modulo di un trimestre
+ *       riservato, la suite porta per quella sola richiesta il calendario del monitoraggio
+ *       ({@link CalendarioMonitoraggioDiProva}) al trimestre successivo, poi lo riporta all'orologio di sistema.</li>
  *   <li>La finestra delle rettifiche è uno stato condiviso: la classe gira su un solo thread e la ripristina dopo
  *       ogni test.</li>
  *   <li>«Senza registrazione» e «invariata» si verificano rileggendo dalle rotte prima e dopo il tentativo.</li>
@@ -97,6 +93,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 @Tag("issue-368")
 @DisplayName("#368 · Scheda trimestrale dell'operatore e riepilogo del Banco")
 @Execution(ExecutionMode.SAME_THREAD)
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     private static final String SCHEDE = "/api/monitoraggio/schede";
@@ -128,6 +125,12 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     private WebApplicationContext web;
     @Autowired
     private JdbcTemplate jdbc;
+    /** Orologio dell'applicazione: il test calcola i trimestri con lo stesso istante di riferimento del servizio. */
+    @Autowired
+    private Clock orologio;
+    /** Calendario del monitoraggio: sposta solo il trimestre «appena concluso», per una richiesta alla volta. */
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
 
     private ClientHttp http;
     private final Map<UUID, MockHttpSession> sessioni = new HashMap<>();
@@ -138,11 +141,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     @BeforeEach
     void prepara() throws Exception {
         http = new ClientHttp(web);
-        scenario.capacita(Capacita.SCHEDE_TRIMESTRALI, CompilazioneSchede.class);
-        scenario.capacita(Capacita.CONSULTAZIONE_SCHEDE, ConsultazioneSchede.class);
-        scenario.capacita(Capacita.RIEPILOGO_TRIMESTRI, RiepilogoTrimestri.class);
         MockHttpServletResponse finestra = esegui(scenario.banco(), get(FINESTRA));
-        assertEquals(200, finestra.getStatus(), "il Banco legge la finestra delle rettifiche");
+        assertThat(finestra.getStatus()).as("il Banco legge la finestra delle rettifiche").isEqualTo(200);
         finestraIniziale = JsonPath.read(finestra.getContentAsString(), "$.correzioniAbilitate");
         scadenzaIniziale = JsonPath.read(finestra.getContentAsString(), "$.scadenzaCorrezioni");
     }
@@ -163,11 +163,11 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         Account operatore = operatore(tipo);
         Map<String, String> anagrafica = anagraficaDelProfilo(operatore);
 
-        MockHttpServletResponse modulo = esegui(operatore, get(modulo(SENZA_TOTALI)));
-        assertEquals(200, modulo.getStatus());
-        assertEquals("OPERATORE", JsonPath.read(modulo.getContentAsString(), "$.tipo"));
-        assertEquals(anagrafica, JsonPath.read(modulo.getContentAsString(), "$.anagrafica"),
-                "il modulo propone l'anagrafica registrata dal Banco");
+        MockHttpServletResponse modulo = apriModulo(operatore, SENZA_TOTALI);
+        assertThat(modulo.getStatus()).isEqualTo(200);
+        assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.tipo")).isEqualTo("OPERATORE");
+        assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.anagrafica"))
+                .as("il modulo propone l'anagrafica registrata dal Banco").isEqualTo(anagrafica);
 
         Map<String, Object> corpo = corpo(new int[] {6, 2, 3, 5, 4, 1, 2, 3, 3, 1, 2, 3, 0});
         imposta(corpo, "inquadramento.contratto", "PART_TIME_DETERMINATO");
@@ -176,16 +176,17 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         imposta(corpo, "inquadramento.costoOrario", new BigDecimal("23.45"));
         imposta(corpo, "ore", new BigDecimal("120.75"));
         MockHttpServletResponse inviata = invia(operatore, SENZA_TOTALI, corpo);
-        assertEquals(201, inviata.getStatus(), inviata.getContentAsString());
+        assertThat(inviata.getStatus()).as(inviata.getContentAsString()).isEqualTo(201);
         String id = JsonPath.read(inviata.getContentAsString(), "$.id");
-        assertTrue(inviata.getHeader("Location").endsWith(SCHEDE + "/" + id), "Location della scheda creata");
+        assertThat(inviata.getHeader("Location")).as("Location della scheda creata").endsWith(SCHEDE + "/" + id);
 
         String delTitolare = leggiScheda(operatore, id);
         String delBanco = leggiScheda(scenario.banco(), id);
-        assertEquals(delTitolare, delBanco, "titolare e Banco leggono la stessa scheda");
+        assertThat(delBanco).as("titolare e Banco leggono la stessa scheda").isEqualTo(delTitolare);
         assertSchedaConDati(delBanco, corpo);
-        assertEquals(anagrafica, JsonPath.read(delBanco, "$.anagrafica"), "l'anagrafica è quella del titolare");
-        assertEquals(1, ((Number) JsonPath.read(delBanco, "$.versione")).intValue());
+        assertThat(JsonPath.<Object>read(delBanco, "$.anagrafica"))
+                .as("l'anagrafica è quella del titolare").isEqualTo(anagrafica);
+        assertThat(((Number) JsonPath.read(delBanco, "$.versione")).intValue()).isEqualTo(1);
     }
 
     static Stream<Arguments> identitaNelCorpo() {
@@ -219,11 +220,11 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         if (esito.getStatus() == 201) {
             String id = JsonPath.read(esito.getContentAsString(), "$.id");
-            assertEquals(titolare, JsonPath.read(leggiScheda(scenario.banco(), id), "$.anagrafica"),
-                    "la scheda registrata porta l'anagrafica del titolare, non quella del corpo");
+            assertThat(JsonPath.<Object>read(leggiScheda(scenario.banco(), id), "$.anagrafica"))
+                    .as("la scheda registrata porta l'anagrafica del titolare, non quella del corpo")
+                    .isEqualTo(titolare);
         } else {
-            assertTrue(esito.getStatus() >= 400 && esito.getStatus() < 500,
-                    "atteso un rifiuto 4xx oppure 201, ricevuto " + esito.getStatus());
+            assertThat(esito.getStatus()).as("atteso un rifiuto 4xx oppure 201").isBetween(400, 499);
             assertNessunaScheda(operatore, SENZA_TOTALI);
         }
         assertNessunaScheda(altro, SENZA_TOTALI);
@@ -241,9 +242,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo);
 
-        assertEquals(201, esito.getStatus(), esito.getContentAsString());
-        assertEquals(contratto, JsonPath.read(esito.getContentAsString(), "$.inquadramento.contratto"));
-        assertEquals(livello, JsonPath.read(esito.getContentAsString(), "$.inquadramento.livello"));
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
+        assertThat(JsonPath.<Object>read(esito.getContentAsString(), "$.inquadramento.contratto")).isEqualTo(contratto);
+        assertThat(JsonPath.<Object>read(esito.getContentAsString(), "$.inquadramento.livello")).isEqualTo(livello);
     }
 
     @ParameterizedTest(name = "{0} senza livello: dipendente={1}")
@@ -263,8 +264,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
             assertRifiutoSoloSu(esito, 400, "inquadramento.livello");
             assertNessunaScheda(operatore, SENZA_TOTALI);
         } else {
-            assertEquals(201, esito.getStatus(), esito.getContentAsString());
-            assertNull(JsonPath.read(esito.getContentAsString(), "$.inquadramento.livello"));
+            assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
+            assertThat(JsonPath.<Object>read(esito.getContentAsString(), "$.inquadramento.livello")).isNull();
         }
     }
 
@@ -283,8 +284,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo);
 
-        assertEquals(201, esito.getStatus(), esito.getContentAsString());
-        assertEquals(valore, JsonPath.read(esito.getContentAsString(), "$." + campo));
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
+        assertThat(JsonPath.<Object>read(esito.getContentAsString(), "$." + campo)).isEqualTo(valore);
     }
 
     @ParameterizedTest(name = "{0} = {1}")
@@ -316,7 +317,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo);
 
         if (accettato) {
-            assertEquals(201, esito.getStatus(), esito.getContentAsString());
+            assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
             String id = JsonPath.read(esito.getContentAsString(), "$.id");
             assertDecimale(new BigDecimal(valore), JsonPath.read(leggiScheda(operatore, id), "$." + campo));
         } else {
@@ -329,23 +330,47 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     @DisplayName("C1 · L'ultimo trimestre concluso (ora di Roma) è accettato; il trimestre in corso e uno futuro sono "
             + "rifiutati senza registrazione")
     void periodiDiInvio() throws Exception {
-        LocalDate oggi = LocalDate.now(ROMA);
-        int[] inCorso = {oggi.getYear(), (oggi.getMonthValue() - 1) / 3 + 1};
+        LocalDate oggi = oggiARoma();
+        try {
+            verificaPeriodiDiInvio(oggi);
+        } catch (AssertionError errore) {
+            LocalDate dopo = oggiARoma();
+            if (trimestre(dopo) == trimestre(oggi) && dopo.getYear() == oggi.getYear()) {
+                throw errore;
+            }
+            // Il trimestre è cambiato durante la prova, con l'orologio dell'applicazione: si ripete con quello nuovo.
+            // Ripiego temporaneo: va tolto quando il contesto comune avrà un Clock regolabile, rimandato a una PR
+            // successiva (vedi la sezione sulle criticità rimandate nella descrizione della PR 525), che rende il test deterministico.
+            verificaPeriodiDiInvio(dopo);
+        }
+    }
+
+    /** Data di oggi a Roma secondo l'orologio dell'applicazione, lo stesso che decide quali trimestri sono conclusi. */
+    private LocalDate oggiARoma() {
+        return LocalDate.now(orologio.withZone(ROMA));
+    }
+
+    private static int trimestre(LocalDate data) {
+        return (data.getMonthValue() - 1) / 3 + 1;
+    }
+
+    private void verificaPeriodiDiInvio(LocalDate oggi) throws Exception {
+        int[] inCorso = {oggi.getYear(), trimestre(oggi)};
         int[] ultimoConcluso = inCorso[1] == 1 ? new int[] {inCorso[0] - 1, 4} : new int[] {inCorso[0], inCorso[1] - 1};
         int[] futuro = inCorso[1] == 4 ? new int[] {inCorso[0] + 1, 1} : new int[] {inCorso[0], inCorso[1] + 1};
 
         Account rifiutato = operatore(TipoErogatore.INTERNO_BANCO);
         for (int[] nonConcluso : List.of(inCorso, futuro)) {
             MockHttpServletResponse esito = invia(rifiutato, nonConcluso, corpo(BASE));
-            assertEquals(400, esito.getStatus(), "trimestre " + nonConcluso[0] + "/" + nonConcluso[1]);
+            assertThat(esito.getStatus()).as("trimestre " + nonConcluso[0] + "/" + nonConcluso[1]).isEqualTo(400);
         }
-        assertEquals(0, totaleMie(rifiutato), "nessuna scheda per trimestri non conclusi");
+        assertThat(totaleMie(rifiutato)).as("nessuna scheda per trimestri non conclusi").isEqualTo(0);
 
         Account accettato = operatore(TipoErogatore.INTERNO_BANCO);
         MockHttpServletResponse esito = invia(accettato, ultimoConcluso, corpo(BASE));
-        assertEquals(201, esito.getStatus(), esito.getContentAsString());
-        assertEquals(ultimoConcluso[0], (int) JsonPath.read(esito.getContentAsString(), "$.trimestre.anno"));
-        assertEquals(ultimoConcluso[1], (int) JsonPath.read(esito.getContentAsString(), "$.trimestre.numero"));
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
+        assertThat((int) JsonPath.read(esito.getContentAsString(), "$.trimestre.anno")).isEqualTo(ultimoConcluso[0]);
+        assertThat((int) JsonPath.read(esito.getContentAsString(), "$.trimestre.numero")).isEqualTo(ultimoConcluso[1]);
     }
 
     @Test
@@ -358,9 +383,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpServletResponse secondo = invia(operatore, SENZA_TOTALI, corpo(new int[] {9, 9, 9, 8, 1, 2, 2, 2, 3,
                 1, 1, 1, 1}));
 
-        assertEquals(409, secondo.getStatus(), secondo.getContentAsString());
-        assertEquals(prima, leggiScheda(operatore, id), "la prima scheda non cambia");
-        assertEquals(1, totaleMie(operatore));
+        assertThat(secondo.getStatus()).as(secondo.getContentAsString()).isEqualTo(409);
+        assertThat(leggiScheda(operatore, id)).as("la prima scheda non cambia").isEqualTo(prima);
+        assertThat(totaleMie(operatore)).isEqualTo(1);
     }
 
     @Test
@@ -372,7 +397,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo);
 
-        assertEquals(201, esito.getStatus(), esito.getContentAsString());
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
         assertSchedaConDati(esito.getContentAsString(), corpo);
     }
 
@@ -383,22 +408,23 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         Account operatore = operatore(TipoErogatore.INTERNO_BANCO);
         jdbc.update("update utenze_profili_operatore set codice_fiscale = null where account_id = ?", operatore.id());
 
-        MockHttpServletResponse modulo = esito(operatore, get(modulo(SENZA_TOTALI)));
-        assertEquals(200, modulo.getStatus(), "il modulo si apre anche senza codice fiscale");
-        assertNull(JsonPath.read(modulo.getContentAsString(), "$.anagrafica.codiceFiscale"));
+        MockHttpServletResponse modulo = apriModulo(operatore, SENZA_TOTALI);
+        assertThat(modulo.getStatus()).as("il modulo si apre anche senza codice fiscale").isEqualTo(200);
+        assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.anagrafica.codiceFiscale")).isNull();
 
         Map<String, Object> corpo = corpo(BASE);
         MockHttpServletResponse rifiutato = invia(operatore, SENZA_TOTALI, corpo);
-        assertEquals(409, rifiutato.getStatus(), rifiutato.getContentAsString());
+        assertThat(rifiutato.getStatus()).as(rifiutato.getContentAsString()).isEqualTo(409);
         String messaggio = JsonPath.read(rifiutato.getContentAsString(), "$.messaggio");
-        assertTrue(messaggio.toLowerCase(Locale.ROOT).contains("codice fiscale"),
-                "il messaggio deve indicare il codice fiscale: " + messaggio);
+        assertThat(messaggio.toLowerCase(Locale.ROOT))
+                .as("il messaggio deve indicare il codice fiscale: " + messaggio).contains("codice fiscale");
         assertNessunaScheda(operatore, SENZA_TOTALI);
 
         jdbc.update("update utenze_profili_operatore set codice_fiscale = ? where account_id = ?",
                 codiceFiscale(), operatore.id());
         MockHttpServletResponse accettato = invia(operatore, SENZA_TOTALI, corpo);
-        assertEquals(201, accettato.getStatus(), "controllo positivo: con il codice lo stesso corpo è accettato");
+        assertThat(accettato.getStatus())
+                .as("controllo positivo: con il codice lo stesso corpo è accettato").isEqualTo(201);
     }
 
     @Test
@@ -412,10 +438,10 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         jdbc.update("update utenze_profili_operatore set codice_fiscale = null where account_id = ?", operatore.id());
 
         for (Account lettore : List.of(operatore, scenario.banco())) {
-            assertEquals(codice, JsonPath.read(leggiScheda(lettore, id), "$.anagrafica.codiceFiscale"));
+            assertThat(JsonPath.<Object>read(leggiScheda(lettore, id), "$.anagrafica.codiceFiscale")).isEqualTo(codice);
             MockHttpServletResponse excel = esito(lettore, get(SCHEDE + "/" + id + "/excel"));
-            assertEquals(200, excel.getStatus());
-            assertTrue(testoExcel(excel.getContentAsByteArray()).contains(codice), "il codice resta nell'Excel");
+            assertThat(excel.getStatus()).isEqualTo(200);
+            assertThat(testoExcel(excel.getContentAsByteArray())).as("il codice resta nell'Excel").contains(codice);
         }
     }
 
@@ -431,7 +457,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         assertRifiutoSoloSu(invia(operatore, SENZA_TOTALI, corpo(numeri)), 400, "attivita.eta");
         assertNessunaScheda(operatore, SENZA_TOTALI);
-        assertEquals(201, invia(operatore, SENZA_TOTALI, corpo(BASE)).getStatus(), "la scheda quadrata è accettata");
+        assertThat(invia(operatore, SENZA_TOTALI, corpo(BASE)).getStatus())
+                .as("la scheda quadrata è accettata").isEqualTo(201);
     }
 
     static Stream<Arguments> limitiDiCuiENuclei() {
@@ -456,8 +483,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo(numeri));
 
         if (oltre == 0) {
-            assertEquals(201, esito.getStatus(), esito.getContentAsString());
-            assertEquals(limite, (int) JsonPath.read(esito.getContentAsString(), "$." + campo));
+            assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
+            assertThat((int) JsonPath.read(esito.getContentAsString(), "$." + campo)).isEqualTo(limite);
         } else {
             assertRifiutoSoloSu(esito, 400, campo);
             assertNessunaScheda(operatore, SENZA_TOTALI);
@@ -474,7 +501,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo(numeri));
 
-        assertEquals(201, esito.getStatus(), esito.getContentAsString());
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
         assertAttivita(esito.getContentAsString(), numeri);
     }
 
@@ -491,9 +518,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo);
 
-        assertEquals(400, esito.getStatus(), esito.getContentAsString());
-        assertEquals(Set.of("attivita.eta", "attivita.diCui.paesiTerzi", "attivita.nuclei.serviziPrivati", "ore",
-                "inquadramento.costoOrario", "inquadramento.livello"), campiErrore(esito).keySet());
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(400);
+        assertThat(campiErrore(esito)).containsOnlyKeys("attivita.eta", "attivita.diCui.paesiTerzi", "attivita.nuclei.serviziPrivati", "ore",
+                "inquadramento.costoOrario", "inquadramento.livello");
         assertNessunaScheda(operatore, SENZA_TOTALI);
     }
 
@@ -535,7 +562,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo(numeri));
 
-        assertEquals(201, esito.getStatus(), esito.getContentAsString());
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(201);
         assertAttivita(esito.getContentAsString(), numeri);
     }
 
@@ -563,11 +590,11 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         String id = inviaOk(operatore, trimestre, corpo(numeri));
 
         String scheda = leggiScheda(scenario.banco(), id);
-        assertEquals(7, (int) JsonPath.read(scheda, "$.attivita.eta.da30a64"));
-        assertEquals(3, (int) JsonPath.read(scheda, "$.attivita.eta.da65"));
+        assertThat((int) JsonPath.read(scheda, "$.attivita.eta.da30a64")).isEqualTo(7);
+        assertThat((int) JsonPath.read(scheda, "$.attivita.eta.da65")).isEqualTo(3);
         String quadro = riepilogo(trimestre);
-        assertEquals(7L, voce(quadro, "operatori", "ETA_30_64"));
-        assertEquals(3L, voce(quadro, "operatori", "ETA_DA_65"));
+        assertThat(voce(quadro, "operatori", "ETA_30_64")).isEqualTo(7L);
+        assertThat(voce(quadro, "operatori", "ETA_DA_65")).isEqualTo(3L);
     }
 
     @Test
@@ -609,13 +636,13 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
             String id = caso.getValue().getKey();
             int[] numeri = caso.getValue().getValue();
             List<Map<String, Object>> righe = righeInviate(trimestre, "operatori", operatore);
-            assertEquals(1, righe.size(), "una sola riga dell'operatore nel trimestre");
-            assertEquals(id, righe.get(0).get("schedaId"), "il trimestre mostra la propria scheda");
+            assertThat(righe).as("una sola riga dell'operatore nel trimestre").hasSize(1);
+            assertThat(righe.get(0).get("schedaId")).as("il trimestre mostra la propria scheda").isEqualTo(id);
             String dettaglio = leggiScheda(scenario.banco(), id);
-            assertEquals(trimestre[0], (int) JsonPath.read(dettaglio, "$.trimestre.anno"));
-            assertEquals(trimestre[1], (int) JsonPath.read(dettaglio, "$.trimestre.numero"));
+            assertThat((int) JsonPath.read(dettaglio, "$.trimestre.anno")).isEqualTo(trimestre[0]);
+            assertThat((int) JsonPath.read(dettaglio, "$.trimestre.numero")).isEqualTo(trimestre[1]);
             String quadro = riepilogo(trimestre);
-            assertEquals(1L, numero(quadro, "$.operatori.ricevute"));
+            assertThat(numero(quadro, "$.operatori.ricevute")).isEqualTo(1L);
             assertVociOperatori(quadro, numeri);
         }
         assertDecimale(new BigDecimal("15"), tipologia(riepilogo(primo), "PSICOLOGO").get("ore"));
@@ -660,29 +687,29 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         inviaOk(secondaOpt, trimestre, corpoOpt(numeriSecondaOpt));
 
         String quadro = riepilogo(trimestre);
-        assertEquals(3L, numero(quadro, "$.operatori.ricevute"));
-        assertEquals(2L, numero(quadro, "$.opt.ricevute"));
+        assertThat(numero(quadro, "$.operatori.ricevute")).isEqualTo(3L);
+        assertThat(numero(quadro, "$.opt.ricevute")).isEqualTo(2L);
         int[] operatori = new int[13];
         for (int i = 0; i < 13; i++) {
             operatori[i] = numeriInterno[i] + numeriEsterno[i] + numeriSecondoPsicologo[i];
         }
         assertVociOperatori(quadro, operatori);
         for (int i = 0; i < 13; i++) {
-            assertEquals(numeriOpt[i] + numeriSecondaOpt[i], voce(quadro, "opt", VOCI.get(i)),
-                    "OPT · " + VOCI.get(i));
+            assertThat(voce(quadro, "opt", VOCI.get(i)))
+                    .as("OPT · " + VOCI.get(i)).isEqualTo(numeriOpt[i] + numeriSecondaOpt[i]);
         }
 
         // 12,5 ore × 20,40 € + 3 ore × 10 € = 255 € + 30 €
         Map<String, Object> psicologo = tipologia(quadro, "PSICOLOGO");
-        assertEquals(2L, ((Number) psicologo.get("schede")).longValue());
+        assertThat(((Number) psicologo.get("schede")).longValue()).isEqualTo(2L);
         assertDecimale(new BigDecimal("15.5"), psicologo.get("ore"));
         assertDecimale(new BigDecimal("285.00"), psicologo.get("costo"));
         Map<String, Object> assistente = tipologia(quadro, "ASSISTENTE_SOCIALE");
-        assertEquals(1L, ((Number) assistente.get("schede")).longValue());
+        assertThat(((Number) assistente.get("schede")).longValue()).isEqualTo(1L);
         assertDecimale(new BigDecimal("7.25"), assistente.get("ore"));
         assertDecimale(new BigDecimal("232.00"), assistente.get("costo"));
         Map<String, Object> mediatore = tipologia(quadro, "MEDIATORE_SOCIO_CULTURALE");
-        assertEquals(0L, ((Number) mediatore.get("schede")).longValue());
+        assertThat(((Number) mediatore.get("schede")).longValue()).isEqualTo(0L);
         assertDecimale(BigDecimal.ZERO, mediatore.get("ore"));
         assertDecimale(BigDecimal.ZERO, mediatore.get("costo"));
     }
@@ -697,21 +724,21 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         String quadro = riepilogo(vuoto);
 
-        assertEquals(0L, numero(quadro, "$.operatori.ricevute"));
-        assertEquals(0L, numero(quadro, "$.opt.ricevute"));
+        assertThat(numero(quadro, "$.operatori.ricevute")).isEqualTo(0L);
+        assertThat(numero(quadro, "$.opt.ricevute")).isEqualTo(0L);
         for (String voce : VOCI) {
-            assertEquals(0L, voce(quadro, "operatori", voce), "operatori · " + voce);
-            assertEquals(0L, voce(quadro, "opt", voce), "OPT · " + voce);
+            assertThat(voce(quadro, "operatori", voce)).as("operatori · " + voce).isEqualTo(0L);
+            assertThat(voce(quadro, "opt", voce)).as("OPT · " + voce).isEqualTo(0L);
         }
         for (String tipologia : List.of("ASSISTENTE_SOCIALE", "PSICOLOGO", "MEDIATORE_SOCIO_CULTURALE")) {
             Map<String, Object> riga = tipologia(quadro, tipologia);
-            assertEquals(0L, ((Number) riga.get("schede")).longValue(), tipologia);
+            assertThat(((Number) riga.get("schede")).longValue()).as(tipologia).isEqualTo(0L);
             assertDecimale(BigDecimal.ZERO, riga.get("ore"));
             assertDecimale(BigDecimal.ZERO, riga.get("costo"));
         }
         for (String tipo : List.of("operatori", "opt")) {
             MockHttpServletResponse invii = esito(scenario.banco(), get(invii(vuoto, tipo, "inviate")));
-            assertEquals(0L, numero(invii.getContentAsString(), "$.totale"), "nessun invio " + tipo);
+            assertThat(numero(invii.getContentAsString(), "$.totale")).as("nessun invio " + tipo).isEqualTo(0L);
         }
     }
 
@@ -727,16 +754,16 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse rettifica = rettifica(operatore, id, 1, corpo(nuovi));
 
-        assertEquals(200, rettifica.getStatus(), rettifica.getContentAsString());
-        assertEquals(2, (int) JsonPath.read(rettifica.getContentAsString(), "$.versione"));
-        assertNotNull(JsonPath.read(rettifica.getContentAsString(), "$.rettificataIl"));
+        assertThat(rettifica.getStatus()).as(rettifica.getContentAsString()).isEqualTo(200);
+        assertThat((int) JsonPath.read(rettifica.getContentAsString(), "$.versione")).isEqualTo(2);
+        assertThat(JsonPath.<Object>read(rettifica.getContentAsString(), "$.rettificataIl")).isNotNull();
         String quadro = riepilogo(trimestre);
-        assertEquals(1L, numero(quadro, "$.operatori.ricevute"), "la rettifica non è una seconda scheda");
+        assertThat(numero(quadro, "$.operatori.ricevute")).as("la rettifica non è una seconda scheda").isEqualTo(1L);
         assertVociOperatori(quadro, nuovi);
         List<Map<String, Object>> righe = righeInviate(trimestre, "operatori", operatore);
-        assertEquals(1, righe.size(), "una sola riga per l'operatore");
-        assertEquals(id, righe.get(0).get("schedaId"));
-        assertNotNull(righe.get(0).get("rettificataIl"));
+        assertThat(righe).as("una sola riga per l'operatore").hasSize(1);
+        assertThat(righe.get(0).get("schedaId")).isEqualTo(id);
+        assertThat(righe.get(0).get("rettificataIl")).isNotNull();
     }
 
     @Test
@@ -755,15 +782,15 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         imposta(dopo, "ore", new BigDecimal("5"));
         imposta(dopo, "inquadramento.costoOrario", new BigDecimal("30"));
 
-        assertEquals(200, rettifica(operatore, id, 1, dopo).getStatus());
+        assertThat(rettifica(operatore, id, 1, dopo).getStatus()).isEqualTo(200);
 
         String quadro = riepilogo(trimestre);
         Map<String, Object> psicologo = tipologia(quadro, "PSICOLOGO");
-        assertEquals(0L, ((Number) psicologo.get("schede")).longValue());
+        assertThat(((Number) psicologo.get("schede")).longValue()).isEqualTo(0L);
         assertDecimale(BigDecimal.ZERO, psicologo.get("ore"));
         assertDecimale(BigDecimal.ZERO, psicologo.get("costo"));
         Map<String, Object> mediatore = tipologia(quadro, "MEDIATORE_SOCIO_CULTURALE");
-        assertEquals(1L, ((Number) mediatore.get("schede")).longValue());
+        assertThat(((Number) mediatore.get("schede")).longValue()).isEqualTo(1L);
         assertDecimale(new BigDecimal("5"), mediatore.get("ore"));
         assertDecimale(new BigDecimal("150"), mediatore.get("costo"));
     }
@@ -781,7 +808,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         impostaFinestra(true, null);
         int versione = 1;
         if (caso == RettificaRifiutata.VERSIONE_SUPERATA) {
-            assertEquals(200, rettifica(operatore, id, 1, corpo(BASE)).getStatus());
+            assertThat(rettifica(operatore, id, 1, corpo(BASE)).getStatus()).isEqualTo(200);
         }
         if (caso == RettificaRifiutata.FINESTRA_CHIUSA) {
             impostaFinestra(false, null);
@@ -798,10 +825,10 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         if (caso == RettificaRifiutata.NON_QUADRATA) {
             assertRifiutoSoloSu(esito, 400, "attivita.eta");
         } else {
-            assertEquals(409, esito.getStatus(), esito.getContentAsString());
+            assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(409);
         }
-        assertEquals(schedaPrima, leggiScheda(operatore, id), "scheda invariata");
-        assertEquals(quadroPrima, riepilogo(trimestre), "totali invariati");
+        assertThat(leggiScheda(operatore, id)).as("scheda invariata").isEqualTo(schedaPrima);
+        assertThat(riepilogo(trimestre)).as("totali invariati").isEqualTo(quadroPrima);
     }
 
     @Test
@@ -817,17 +844,17 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse profilo = esegui(operatore, put(PROFILO).contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("nome", nuovoNome, "cognome", nuovoCognome))));
-        assertEquals(200, profilo.getStatus(), profilo.getContentAsString());
+        assertThat(profilo.getStatus()).as(profilo.getContentAsString()).isEqualTo(200);
 
         assertAnagraficaOriginale(operatore, id, originale, nuovoNome, nuovoCognome);
         impostaFinestra(true, null);
-        assertEquals(200, rettifica(operatore, id, 1, corpo(new int[] {5, 1, 1, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0}))
-                .getStatus());
+        assertThat(rettifica(operatore, id, 1, corpo(new int[] {5, 1, 1, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0}))
+                .getStatus()).isEqualTo(200);
         assertAnagraficaOriginale(operatore, id, originale, nuovoNome, nuovoCognome);
 
-        String modulo = esito(operatore, get(modulo(new int[] {2009, 2}))).getContentAsString();
-        assertEquals(nuovoNome, JsonPath.read(modulo, "$.anagrafica.nome"));
-        assertEquals(nuovoCognome, JsonPath.read(modulo, "$.anagrafica.cognome"));
+        String modulo = apriModulo(operatore, new int[] {2009, 2}).getContentAsString();
+        assertThat(JsonPath.<Object>read(modulo, "$.anagrafica.nome")).isEqualTo(nuovoNome);
+        assertThat(JsonPath.<Object>read(modulo, "$.anagrafica.cognome")).isEqualTo(nuovoCognome);
     }
 
     // =================================================================================== C4 · accessi
@@ -864,7 +891,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         };
 
         assertDiniegoSenzaCorpo(esito);
-        assertEquals(prima, leggiScheda(titolare, id), "la scheda resta invariata");
+        assertThat(leggiScheda(titolare, id)).as("la scheda resta invariata").isEqualTo(prima);
     }
 
     @Test
@@ -874,10 +901,10 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         String id = inviaOk(titolare, new int[] {2010, 2}, corpo(BASE));
 
         for (Account lettore : List.of(titolare, scenario.banco())) {
-            assertEquals(200, esito(lettore, get(SCHEDE + "/" + id)).getStatus());
+            assertThat(esito(lettore, get(SCHEDE + "/" + id)).getStatus()).isEqualTo(200);
             MockHttpServletResponse excel = esito(lettore, get(SCHEDE + "/" + id + "/excel"));
-            assertEquals(200, excel.getStatus());
-            assertTrue(excel.getContentAsByteArray().length > 0, "Excel non vuoto");
+            assertThat(excel.getStatus()).isEqualTo(200);
+            assertThat(excel.getContentAsByteArray()).as("Excel non vuoto").isNotEmpty();
         }
     }
 
@@ -920,7 +947,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         };
 
         switch (chiamante) {
-            case BANCO -> assertEquals(200, esito.getStatus(), esito.getContentAsString());
+            case BANCO -> assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(200);
             case ANONIMO -> assertNonAutenticatoSenzaDati(esito);
             default -> assertDiniegoSenzaCorpo(esito);
         }
@@ -938,10 +965,10 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         String miePrimo = esito(primo, get(SCHEDE + "/mie?dimensione=100")).getContentAsString();
         String mieSecondo = esito(secondo, get(SCHEDE + "/mie?dimensione=100")).getContentAsString();
 
-        assertEquals(Set.of(a1, a2), Set.copyOf(JsonPath.<List<String>>read(miePrimo, "$.elementi[*].id")));
-        assertEquals(2L, numero(miePrimo, "$.totale"));
-        assertEquals(Set.of(b1), Set.copyOf(JsonPath.<List<String>>read(mieSecondo, "$.elementi[*].id")));
-        assertEquals(1L, numero(mieSecondo, "$.totale"));
+        assertThat(Set.copyOf(JsonPath.<List<String>>read(miePrimo, "$.elementi[*].id"))).isEqualTo(Set.of(a1, a2));
+        assertThat(numero(miePrimo, "$.totale")).isEqualTo(2L);
+        assertThat(Set.copyOf(JsonPath.<List<String>>read(mieSecondo, "$.elementi[*].id"))).isEqualTo(Set.of(b1));
+        assertThat(numero(mieSecondo, "$.totale")).isEqualTo(1L);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -956,9 +983,10 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         for (String suffisso : List.of("", "/excel")) {
             MockHttpServletResponse suAltrui = esito(estraneo, get(SCHEDE + "/" + altrui + suffisso));
             MockHttpServletResponse suInesistente = esito(estraneo, get(SCHEDE + "/" + inesistente + suffisso));
-            assertNotEquals(200, suAltrui.getStatus(), "la scheda altrui non si legge");
-            assertEquals(suAltrui.getStatus(), suInesistente.getStatus(), "stesso stato" + suffisso);
-            assertEquals(suAltrui.getContentAsString(), suInesistente.getContentAsString(), "stesso corpo" + suffisso);
+            assertThat(suAltrui.getStatus()).as("la scheda altrui non si legge").isNotEqualTo(200);
+            assertThat(suInesistente.getStatus()).as("stesso stato" + suffisso).isEqualTo(suAltrui.getStatus());
+            assertThat(suInesistente.getContentAsString())
+                    .as("stesso corpo" + suffisso).isEqualTo(suAltrui.getContentAsString());
         }
     }
 
@@ -984,10 +1012,10 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse esito = esito(account, get(pagina).accept(MediaType.TEXT_HTML));
 
-        assertEquals(403, esito.getStatus(), pagina);
+        assertThat(esito.getStatus()).as(pagina).isEqualTo(403);
         String corpo = esito.getContentAsString();
-        assertFalse(corpo.contains("id=\"monitoraggio-banco\""), "nessun quadro del Banco");
-        assertFalse(corpo.contains("id=\"scheda-trimestrale\""), "nessun modulo della scheda");
+        assertThat(corpo).as("nessun quadro del Banco").doesNotContain("id=\"monitoraggio-banco\"");
+        assertThat(corpo).as("nessun modulo della scheda").doesNotContain("id=\"scheda-trimestrale\"");
     }
 
     @Test
@@ -996,22 +1024,23 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     void moduliDelleDashboard() throws Exception {
         String operatore = paginaOk(operatore(TipoErogatore.INTERNO_BANCO), "/operatore/dashboard");
         String formOperatore = form(operatore);
-        assertTrue(formOperatore.contains("data-tipo=\"OPERATORE\""), "modulo OPERATORE");
+        assertThat(formOperatore).as("modulo OPERATORE").contains("data-tipo=\"OPERATORE\"");
         for (String campo : List.of("luogoNascita", "dataNascita", "tipologia", "contratto", "livello", "costoOrario",
                 "ore")) {
-            assertTrue(formOperatore.contains("name=\"" + campo + "\""), "campo " + campo + " nel modulo operatore");
+            assertThat(formOperatore).as("campo " + campo + " nel modulo operatore").contains("name=\"" + campo + "\"");
         }
 
         String formOpt = form(paginaOk(scenario.opt(ScenarioAccessi.COMUNE_RICHIESTA), "/opt/dashboard"));
-        assertTrue(formOpt.contains("data-tipo=\"OPT\""), "modulo OPT");
+        assertThat(formOpt).as("modulo OPT").contains("data-tipo=\"OPT\"");
         for (String campo : List.of("luogoNascita", "dataNascita", "tipologia", "contratto", "livello", "costoOrario",
                 "ore")) {
-            assertFalse(formOpt.contains("name=\"" + campo + "\""), "nessun campo " + campo + " nel modulo OPT");
+            assertThat(formOpt)
+                    .as("nessun campo " + campo + " nel modulo OPT").doesNotContain("name=\"" + campo + "\"");
         }
 
         String banco = paginaOk(scenario.banco(), "/banco/dashboard");
-        assertTrue(banco.contains("id=\"monitoraggio-banco\""), "il Banco ha il quadro del monitoraggio");
-        assertFalse(banco.contains("id=\"scheda-trimestrale\""), "il Banco non compila");
+        assertThat(banco).as("il Banco ha il quadro del monitoraggio").contains("id=\"monitoraggio-banco\"");
+        assertThat(banco).as("il Banco non compila").doesNotContain("id=\"scheda-trimestrale\"");
     }
 
     // =================================================================================== supporto: account
@@ -1099,13 +1128,43 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     private MockHttpServletResponse invia(Account account, int[] trimestre, Map<String, Object> corpo)
             throws Exception {
-        return esegui(account, post(SCHEDE + "?anno=" + trimestre[0] + "&trimestre=" + trimestre[1])
-                .contentType(MediaType.APPLICATION_JSON).content(json(corpo)));
+        return nelTrimestre(trimestre, () -> esegui(account,
+                post(SCHEDE + "?anno=" + trimestre[0] + "&trimestre=" + trimestre[1])
+                        .contentType(MediaType.APPLICATION_JSON).content(json(corpo))));
+    }
+
+    /** Il modulo di un trimestre riservato, aperto quando quel trimestre è l'ultimo concluso. */
+    private MockHttpServletResponse apriModulo(Account account, int[] trimestre) throws Exception {
+        return nelTrimestre(trimestre, () -> esegui(account, get(modulo(trimestre))));
+    }
+
+    /**
+     * Esegue una richiesta con il calendario del monitoraggio nel trimestre dopo quello indicato, che così è l'ultimo
+     * concluso; i trimestri in corso o futuri restano tali con l'orologio di sistema.
+     */
+    private MockHttpServletResponse nelTrimestre(int[] trimestre, Richiesta richiesta) throws Exception {
+        LocalDate oggi = oggiARoma();
+        boolean concluso = trimestre[0] < oggi.getYear()
+                || trimestre[0] == oggi.getYear() && trimestre[1] < trimestre(oggi);
+        if (concluso) {
+            calendario.dopo(trimestre[0], trimestre[1]);
+        }
+        try {
+            return richiesta.esegui();
+        } finally {
+            calendario.ripristina();
+        }
+    }
+
+    /** Una richiesta HTTP della suite. */
+    @FunctionalInterface
+    private interface Richiesta {
+        MockHttpServletResponse esegui() throws Exception;
     }
 
     private String inviaOk(Account account, int[] trimestre, Map<String, Object> corpo) throws Exception {
         MockHttpServletResponse esito = invia(account, trimestre, corpo);
-        assertEquals(201, esito.getStatus(), "invio preparatorio: " + esito.getContentAsString());
+        assertThat(esito.getStatus()).as("invio preparatorio: " + esito.getContentAsString()).isEqualTo(201);
         return JsonPath.read(esito.getContentAsString(), "$.id");
     }
 
@@ -1117,33 +1176,33 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     private String leggiScheda(Account account, String id) throws Exception {
         MockHttpServletResponse esito = esito(account, get(SCHEDE + "/" + id));
-        assertEquals(200, esito.getStatus(), "lettura della scheda");
+        assertThat(esito.getStatus()).as("lettura della scheda").isEqualTo(200);
         return esito.getContentAsString();
     }
 
     private String riepilogo(int[] trimestre) throws Exception {
         MockHttpServletResponse esito = esito(scenario.banco(), get(TRIMESTRI + "/" + trimestre[0] + "/" + trimestre[1]));
-        assertEquals(200, esito.getStatus(), "quadro del trimestre");
+        assertThat(esito.getStatus()).as("quadro del trimestre").isEqualTo(200);
         return esito.getContentAsString();
     }
 
     private List<Map<String, Object>> righeInviate(int[] trimestre, String tipo, Account account) throws Exception {
         MockHttpServletResponse esito = esito(scenario.banco(), get(invii(trimestre, tipo, "inviate")));
-        assertEquals(200, esito.getStatus());
+        assertThat(esito.getStatus()).isEqualTo(200);
         List<Map<String, Object>> righe = JsonPath.read(esito.getContentAsString(), "$.elementi");
         return righe.stream().filter(riga -> account.id().toString().equals(riga.get("id"))).toList();
     }
 
     private long totaleMie(Account account) throws Exception {
         MockHttpServletResponse esito = esito(account, get(SCHEDE + "/mie?dimensione=100"));
-        assertEquals(200, esito.getStatus());
+        assertThat(esito.getStatus()).isEqualTo(200);
         return numero(esito.getContentAsString(), "$.totale");
     }
 
     /** Apre o chiude la finestra delle rettifiche degli operatori dalle Impostazioni del Banco. */
     private void impostaFinestra(boolean aperta, String scadenza) throws Exception {
         MockHttpServletResponse attuale = esegui(scenario.banco(), get(FINESTRA));
-        assertEquals(200, attuale.getStatus());
+        assertThat(attuale.getStatus()).isEqualTo(200);
         long revisione = ((Number) JsonPath.read(attuale.getContentAsString(), "$.versioneRecord")).longValue();
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("correzioniAbilitate", aperta);
@@ -1151,19 +1210,19 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         corpo.put("versioneRecord", revisione);
         MockHttpServletResponse esito = esegui(scenario.banco(), put(FINESTRA)
                 .contentType(MediaType.APPLICATION_JSON).content(json(corpo)));
-        assertEquals(200, esito.getStatus(), "finestra delle rettifiche: " + esito.getContentAsString());
+        assertThat(esito.getStatus()).as("finestra delle rettifiche: " + esito.getContentAsString()).isEqualTo(200);
     }
 
     private String paginaOk(Account account, String pagina) throws Exception {
         MockHttpServletResponse esito = esito(account, get(pagina).accept(MediaType.TEXT_HTML));
-        assertEquals(200, esito.getStatus(), pagina);
+        assertThat(esito.getStatus()).as(pagina).isEqualTo(200);
         return esito.getContentAsString();
     }
 
     /** Il modulo della scheda trimestrale della pagina, dall'apertura alla chiusura del form. */
     private static String form(String pagina) {
         int inizio = pagina.indexOf("id=\"scheda-trimestrale\"");
-        assertTrue(inizio >= 0, "la pagina contiene il modulo della scheda trimestrale");
+        assertThat(inizio).as("la pagina contiene il modulo della scheda trimestrale").isNotNegative();
         int apertura = pagina.lastIndexOf("<form", inizio);
         int chiusura = pagina.indexOf("</form>", inizio);
         return pagina.substring(apertura, chiusura);
@@ -1221,7 +1280,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         for (int i = 0; i < parti.length - 1; i++) {
             nodo = (Map<String, Object>) nodo.get(parti[i]);
         }
-        assertNotNull(nodo.remove(parti[parti.length - 1]), "campo da omettere presente: " + percorso);
+        assertThat(nodo.remove(parti[parti.length - 1])).as("campo da omettere presente: " + percorso).isNotNull();
     }
 
     private static String json(Object valore) {
@@ -1255,22 +1314,23 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     /** Rifiuto con un solo campo segnalato, quello indicato. */
     private static void assertRifiutoSoloSu(MockHttpServletResponse esito, int stato, String campo) throws Exception {
-        assertEquals(stato, esito.getStatus(), esito.getContentAsString());
-        assertEquals(Set.of(campo), campiErrore(esito).keySet(), "campo segnalato");
+        assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(stato);
+        assertThat(campiErrore(esito)).as("campo segnalato").containsOnlyKeys(campo);
     }
 
     /** Nessuna scheda del trimestre per l'account: il modulo non ha una scheda inviata. */
     private void assertNessunaScheda(Account account, int[] trimestre) throws Exception {
-        MockHttpServletResponse modulo = esito(account, get(modulo(trimestre)));
-        assertEquals(200, modulo.getStatus());
-        assertNull(JsonPath.read(modulo.getContentAsString(), "$.inviata"), "nessuna scheda registrata");
+        MockHttpServletResponse modulo = apriModulo(account, trimestre);
+        assertThat(modulo.getStatus()).isEqualTo(200);
+        assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.inviata"))
+                .as("nessuna scheda registrata").isNull();
     }
 
     private static void assertAttivita(String scheda, int[] numeri) {
         for (int i = 0; i < CAMPI.size(); i++) {
             Object letto = JsonPath.read(scheda, "$." + CAMPI.get(i));
-            assertNotNull(letto, CAMPI.get(i) + " non deve essere vuoto");
-            assertEquals(numeri[i], ((Number) letto).intValue(), CAMPI.get(i));
+            assertThat(letto).as(CAMPI.get(i) + " non deve essere vuoto").isNotNull();
+            assertThat(((Number) letto).intValue()).as(CAMPI.get(i)).isEqualTo(numeri[i]);
         }
     }
 
@@ -1278,7 +1338,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     private static void assertSchedaConDati(String scheda, Map<String, Object> corpo) {
         Map<String, Object> inquadramento = (Map<String, Object>) corpo.get("inquadramento");
         for (String campo : List.of("luogoNascita", "dataNascita", "tipologia", "contratto", "livello")) {
-            assertEquals(inquadramento.get(campo), JsonPath.read(scheda, "$.inquadramento." + campo), campo);
+            assertThat(JsonPath.<Object>read(scheda, "$.inquadramento." + campo))
+                    .as(campo).isEqualTo(inquadramento.get(campo));
         }
         assertDecimale((BigDecimal) inquadramento.get("costoOrario"), JsonPath.read(scheda, "$.inquadramento.costoOrario"));
         assertDecimale((BigDecimal) corpo.get("ore"), JsonPath.read(scheda, "$.ore"));
@@ -1293,14 +1354,14 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     private static void assertDecimale(BigDecimal atteso, Object letto) {
-        assertNotNull(letto, "valore decimale atteso " + atteso);
-        assertEquals(0, atteso.compareTo(new BigDecimal(String.valueOf(letto))),
-                "atteso " + atteso + ", letto " + letto);
+        assertThat(letto).as("valore decimale atteso " + atteso).isNotNull();
+        assertThat(atteso.compareTo(new BigDecimal(String.valueOf(letto))))
+                .as("atteso " + atteso + ", letto " + letto).isEqualTo(0);
     }
 
     private static void assertVociOperatori(String quadro, int[] numeri) {
         for (int i = 0; i < VOCI.size(); i++) {
-            assertEquals(numeri[i], voce(quadro, "operatori", VOCI.get(i)), "operatori · " + VOCI.get(i));
+            assertThat(voce(quadro, "operatori", VOCI.get(i))).as("operatori · " + VOCI.get(i)).isEqualTo(numeri[i]);
         }
     }
 
@@ -1314,7 +1375,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     private static Map<String, Object> tipologia(String quadro, String tipologia) {
         List<Map<String, Object>> righe = JsonPath.read(quadro, "$.tipologie[?(@.tipologia == '" + tipologia + "')]");
-        assertEquals(1, righe.size(), "una riga per " + tipologia);
+        assertThat(righe).as("una riga per " + tipologia).hasSize(1);
         return righe.get(0);
     }
 
@@ -1323,14 +1384,14 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
             String nuovoNome, String nuovoCognome) throws Exception {
         for (Account lettore : List.of(operatore, scenario.banco())) {
             String scheda = leggiScheda(lettore, id);
-            assertEquals(originale.get("nome"), JsonPath.read(scheda, "$.anagrafica.nome"));
-            assertEquals(originale.get("cognome"), JsonPath.read(scheda, "$.anagrafica.cognome"));
+            assertThat(JsonPath.<Object>read(scheda, "$.anagrafica.nome")).isEqualTo(originale.get("nome"));
+            assertThat(JsonPath.<Object>read(scheda, "$.anagrafica.cognome")).isEqualTo(originale.get("cognome"));
             MockHttpServletResponse excel = esito(lettore, get(SCHEDE + "/" + id + "/excel"));
-            assertEquals(200, excel.getStatus());
+            assertThat(excel.getStatus()).isEqualTo(200);
             String testo = testoExcel(excel.getContentAsByteArray());
-            assertTrue(testo.contains(originale.get("nome")) && testo.contains(originale.get("cognome")),
-                    "l'Excel conserva nome e cognome dell'invio");
-            assertFalse(testo.contains(nuovoNome) || testo.contains(nuovoCognome), "l'Excel non usa il profilo nuovo");
+            assertThat(testo).as("l'Excel conserva nome e cognome dell'invio")
+                    .contains(originale.get("nome"), originale.get("cognome"));
+            assertThat(testo).as("l'Excel non usa il profilo nuovo").doesNotContain(nuovoNome, nuovoCognome);
         }
     }
 
@@ -1345,9 +1406,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
                 }
             }
         }
-        if (testo.isEmpty()) {
-            fail("il file scaricato non è un xlsx leggibile");
-        }
+        assertThat(testo).as("il file scaricato non è un xlsx leggibile").isNotEmpty();
         return testo.toString();
     }
 }

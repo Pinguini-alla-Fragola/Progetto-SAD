@@ -1,10 +1,6 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -40,9 +36,7 @@ import jakarta.servlet.Filter;
  *
  * <p>Prima di attribuire un esito a una risorsa, i test verificano con {@link #richiediEndpointConsegnato}
  * che la stessa richiesta abbia un handler reale: la sicurezza risponde {@code 401} anche a un URL senza
- * controller, quindi un {@code 401} da solo non dimostra che la risorsa sia protetta. Un endpoint di una
- * capacità non ancora consegnata usa {@link #richiediEndpointDellaCapacita}: la sospensione dipende dallo stato
- * dichiarato in {@link Capacita}, non dalla presenza dell'handler.</p>
+ * controller, quindi un {@code 401} da solo non dimostra che la risorsa sia protetta.</p>
  *
  * <p>I dinieghi e gli errori si verificano sul corpo completo: {@link #assertNonAutenticatoSenzaDati} per il
  * {@code 401}, {@link #assertDiniegoSenzaCorpo} per il {@code 403} e {@link #assertErrorePubblico} per gli
@@ -123,22 +117,6 @@ public final class ClientHttp {
     }
 
     /**
-     * Collega l'endpoint allo stato di consegna dichiarato in {@link Capacita}: se la capacità non è ancora
-     * consegnata il caso si sospende, senza guardare il mapping; se è consegnata l'endpoint deve avere un
-     * handler, altrimenti il test fallisce con {@link #richiediEndpointConsegnato}.
-     *
-     * @param capacita capacità che comprende l'endpoint
-     * @param richiesta richiesta che il test esegue
-     * @throws Exception errore imprevisto del mapping
-     */
-    public void richiediEndpointDellaCapacita(Capacita capacita, MockHttpServletRequestBuilder richiesta)
-            throws Exception {
-        assumeTrue(capacita.consegnata(),
-                () -> "capacità " + capacita + " non ancora consegnata: caso sospeso (" + descrivi(richiesta) + ")");
-        richiediEndpointConsegnato(richiesta);
-    }
-
-    /**
      * Fa fallire il test se l'endpoint di una capacità già consegnata non ha un handler: è una regressione.
      *
      * @param richiesta richiesta che il test esegue
@@ -146,7 +124,7 @@ public final class ClientHttp {
      */
     public void richiediEndpointConsegnato(MockHttpServletRequestBuilder richiesta) throws Exception {
         boolean esposto = mappato(richiesta);
-        assertTrue(esposto, () -> "endpoint consegnato ma senza handler (regressione): " + descrivi(richiesta));
+        assertThat(esposto).as(() -> "endpoint consegnato ma senza handler (regressione): " + descrivi(richiesta)).isTrue();
     }
 
     /**
@@ -170,13 +148,13 @@ public final class ClientHttp {
      */
     public static void assertNonAutenticatoSenzaDati(MockHttpServletResponse risposta) throws Exception {
         assertStatoSenzaCorpo(risposta, 401, "UNAUTHORIZED");
-        assertNull(risposta.getHeader("Location"), "una API non deve rimandare al login");
+        assertThat(risposta.getHeader("Location")).as("una API non deve rimandare al login").isNull();
     }
 
     private static void assertStatoSenzaCorpo(MockHttpServletResponse risposta, int stato, String nome)
             throws Exception {
-        assertEquals(stato, risposta.getStatus(), "atteso " + nome + " (" + stato + ")");
-        assertEquals("", risposta.getContentAsString(), "il " + stato + " delle API ha il corpo vuoto");
+        assertThat(risposta.getStatus()).as("atteso " + nome + " (" + stato + ")").isEqualTo(stato);
+        assertThat(risposta.getContentAsString()).as("il " + stato + " delle API ha il corpo vuoto").isEqualTo("");
     }
 
     /**
@@ -192,12 +170,13 @@ public final class ClientHttp {
      */
     public static void assertErrorePubblico(MockHttpServletResponse risposta, int stato, String codice,
             String messaggio) throws Exception {
-        assertEquals(stato, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(stato);
         Map<String, Object> errore = JsonPath.read(risposta.getContentAsString(), "$");
-        assertEquals(Set.of("codice", "messaggio", "campi"), errore.keySet(), "solo i campi pubblici dell'errore");
-        assertEquals(codice, errore.get("codice"));
-        assertEquals(messaggio, errore.get("messaggio"));
-        assertEquals(Map.of(), errore.get("campi"), "nessun campo nell'errore");
+        assertThat(errore.keySet()).as("solo i campi pubblici dell'errore").isEqualTo(Set.of("codice", "messaggio", "campi"));
+        assertThat(errore).as("codice, messaggio e nessun campo nell'errore")
+                .containsEntry("codice", codice)
+                .containsEntry("messaggio", messaggio)
+                .containsEntry("campi", Map.of());
     }
 
     private String descrivi(MockHttpServletRequestBuilder richiesta) {
@@ -215,7 +194,7 @@ public final class ClientHttp {
         MvcResult esito = mvc.perform(get(TOKEN_CSRF).accept(MediaType.APPLICATION_JSON)).andReturn();
         Csrf csrf = estraiCsrf(esito);
         MockHttpSession sessione = (MockHttpSession) esito.getRequest().getSession(false);
-        assertNotNull(sessione, "il token CSRF deve essere legato a una sessione");
+        assertThat(sessione).as("il token CSRF deve essere legato a una sessione").isNotNull();
         return new SessioneAnonima(sessione, csrf);
     }
 
@@ -257,7 +236,7 @@ public final class ClientHttp {
     public MockHttpSession accedi(Account account) throws Exception {
         SessioneAnonima anonima = sessioneAnonima();
         MockHttpServletResponse esito = esegui(login(anonima, account.email(), ScenarioAccessi.PASSWORD));
-        assertEquals(204, esito.getStatus(), "le credenziali di prova devono essere accettate");
+        assertThat(esito.getStatus()).as("le credenziali di prova devono essere accettate").isEqualTo(204);
         return anonima.sessione(); // MockHttpSession conserva l'oggetto anche dopo il cambio di identificativo
     }
 
@@ -265,8 +244,8 @@ public final class ClientHttp {
         String corpo = esito.getResponse().getContentAsString();
         Matcher header = CAMPO_HEADER.matcher(corpo);
         Matcher token = CAMPO_TOKEN.matcher(corpo);
-        assertEquals(200, esito.getResponse().getStatus(), TOKEN_CSRF + " deve essere pubblico");
-        assertTrue(header.find() && token.find(), "risposta di " + TOKEN_CSRF + " senza headerName o token");
+        assertThat(esito.getResponse().getStatus()).as(TOKEN_CSRF + " deve essere pubblico").isEqualTo(200);
+        assertThat(header.find() && token.find()).as("risposta di " + TOKEN_CSRF + " senza headerName o token").isTrue();
         return new Csrf(header.group(1), token.group(1));
     }
 }

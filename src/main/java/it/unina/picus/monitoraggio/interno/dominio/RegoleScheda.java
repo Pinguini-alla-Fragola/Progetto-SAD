@@ -5,6 +5,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.AttivitaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DestinatariRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DiCuiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.EtaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.InquadramentoRicevuto;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.NucleiRicevuti;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 
@@ -43,12 +49,12 @@ public final class RegoleScheda {
      * @param tipo tipo di scheda di chi la invia
      * @param ricevuti dati ricevuti, anche incompleti
      * @param oggi giorno corrente a Roma, per la data di nascita
-     * @return gli stessi dati, con il luogo di nascita senza spazi ai bordi e ore e costo con due decimali
+     * @return i dati controllati, con il luogo di nascita senza spazi ai bordi e ore e costo con due decimali
      * @throws DatiSchedaNonValidiException con un messaggio per ogni campo da correggere
      */
-    public static DatiScheda verifica(TipoScheda tipo, DatiScheda ricevuti, LocalDate oggi) {
+    public static DatiScheda verifica(TipoScheda tipo, DatiRicevuti ricevuti, LocalDate oggi) {
         ErroriCampi errori = new ErroriCampi();
-        DatiScheda dati = ricevuti == null ? new DatiScheda(null, null, null) : ricevuti;
+        DatiRicevuti dati = ricevuti == null ? DatiRicevuti.NESSUNO : ricevuti;
         Inquadramento inquadramento = null;
         BigDecimal ore = null;
         if (tipo == TipoScheda.OPERATORE) {
@@ -58,12 +64,12 @@ public final class RegoleScheda {
         } else {
             soloAttivita(dati, errori);
         }
-        Attivita attivita = attivita(dati.attivita(), errori);
+        verificaAttivita(dati.attivita(), errori);
         errori.lancia();
-        return new DatiScheda(inquadramento, ore, attivita);
+        return new DatiScheda(inquadramento, ore, attivita(dati.attivita()));
     }
 
-    private static void soloAttivita(DatiScheda dati, ErroriCampi errori) {
+    private static void soloAttivita(DatiRicevuti dati, ErroriCampi errori) {
         if (dati.inquadramento() != null) {
             errori.aggiungi("inquadramento", "Le OPT non indicano inquadramento e dati personali.");
         }
@@ -72,8 +78,8 @@ public final class RegoleScheda {
         }
     }
 
-    private static Inquadramento inquadramento(Inquadramento ricevuto, LocalDate oggi, ErroriCampi errori) {
-        Inquadramento dati = ricevuto == null ? new Inquadramento(null, null, null, null, null, null) : ricevuto;
+    private static Inquadramento inquadramento(InquadramentoRicevuto ricevuto, LocalDate oggi, ErroriCampi errori) {
+        InquadramentoRicevuto dati = ricevuto == null ? InquadramentoRicevuto.NESSUNO : ricevuto;
         String luogo = luogo(dati.luogoNascita(), errori);
         dataNascita(dati.dataNascita(), oggi, errori);
         if (dati.tipologia() == null) {
@@ -121,34 +127,48 @@ public final class RegoleScheda {
         return valore.setScale(2);
     }
 
-    private static Attivita attivita(Attivita ricevuta, ErroriCampi errori) {
-        Attivita attivita = ricevuta == null ? Attivita.VUOTA : ricevuta;
-        Nuclei nuclei = attivita.nuclei() == null ? Nuclei.VUOTI : attivita.nuclei();
-        Destinatari destinatari = attivita.destinatari() == null ? Destinatari.VUOTI : attivita.destinatari();
-        FasceEta eta = attivita.eta() == null ? FasceEta.VUOTE : attivita.eta();
-        DiCui diCui = attivita.diCui() == null ? DiCui.VUOTI : attivita.diCui();
-        nuclei(nuclei, errori);
+    private static void verificaAttivita(AttivitaRicevuta attivita, ErroriCampi errori) {
+        nuclei(attivita.nuclei(), errori);
+        DestinatariRicevuti destinatari = attivita.destinatari();
+        EtaRicevuta eta = attivita.eta();
+        DiCuiRicevuti diCui = attivita.diCui();
         boolean totaleNoto = numeri(errori, DESTINATARI, List.of("donne", "uomini"),
                 destinatari.donne(), destinatari.uomini());
         boolean etaNota = numeri(errori, ETA, List.of("minori", "da18a29", "da30a64", "da65"),
                 eta.minori(), eta.da18a29(), eta.da30a64(), eta.da65());
         boolean diCuiNoti = numeri(errori, DI_CUI, List.of("disabilita", "paesiTerzi", "stranieriMinoranze",
                 "senzaDimora"), diCui.disabilita(), diCui.paesiTerzi(), diCui.stranieriMinoranze(), diCui.senzaDimora());
-        if (totaleNoto && etaNota && eta.somma() != destinatari.totale()) {
+        if (!totaleNoto) {
+            return;
+        }
+        int totale = destinatari.donne() + destinatari.uomini();
+        int somma = etaNota ? eta.minori() + eta.da18a29() + eta.da30a64() + eta.da65() : 0;
+        if (etaNota && somma != totale) {
             errori.aggiungi("attivita.eta", String.format(Locale.ITALY,
-                    "Le fasce d'età fanno %,d: devono fare %,d, come donne più uomini.", eta.somma(), destinatari.totale()));
+                    "Le fasce d'età fanno %,d: devono fare %,d, come donne più uomini.", somma, totale));
         }
-        if (totaleNoto && diCuiNoti) {
-            String oltre = String.format(Locale.ITALY, "Non può superare i destinatari finali (%,d).", destinatari.totale());
-            nonOltre(errori, DI_CUI + "disabilita", diCui.disabilita(), destinatari.totale(), oltre);
-            nonOltre(errori, DI_CUI + "paesiTerzi", diCui.paesiTerzi(), destinatari.totale(), oltre);
-            nonOltre(errori, DI_CUI + "stranieriMinoranze", diCui.stranieriMinoranze(), destinatari.totale(), oltre);
-            nonOltre(errori, DI_CUI + "senzaDimora", diCui.senzaDimora(), destinatari.totale(), oltre);
+        if (diCuiNoti) {
+            String oltre = String.format(Locale.ITALY, "Non può superare i destinatari finali (%,d).", totale);
+            nonOltre(errori, DI_CUI + "disabilita", diCui.disabilita(), totale, oltre);
+            nonOltre(errori, DI_CUI + "paesiTerzi", diCui.paesiTerzi(), totale, oltre);
+            nonOltre(errori, DI_CUI + "stranieriMinoranze", diCui.stranieriMinoranze(), totale, oltre);
+            nonOltre(errori, DI_CUI + "senzaDimora", diCui.senzaDimora(), totale, oltre);
         }
-        return new Attivita(nuclei, destinatari, eta, diCui);
     }
 
-    private static void nuclei(Nuclei nuclei, ErroriCampi errori) {
+    /** L'attività controllata: ogni numero c'è, perché un numero mancante ha già fermato la verifica. */
+    private static Attivita attivita(AttivitaRicevuta ricevuta) {
+        NucleiRicevuti nuclei = ricevuta.nuclei();
+        DestinatariRicevuti destinatari = ricevuta.destinatari();
+        EtaRicevuta eta = ricevuta.eta();
+        DiCuiRicevuti diCui = ricevuta.diCui();
+        return new Attivita(new Nuclei(nuclei.incontrati(), nuclei.serviziPubblici(), nuclei.serviziPrivati()),
+                new Destinatari(destinatari.donne(), destinatari.uomini()),
+                new FasceEta(eta.minori(), eta.da18a29(), eta.da30a64(), eta.da65()),
+                new DiCui(diCui.disabilita(), diCui.paesiTerzi(), diCui.stranieriMinoranze(), diCui.senzaDimora()));
+    }
+
+    private static void nuclei(NucleiRicevuti nuclei, ErroriCampi errori) {
         boolean noti = numeri(errori, NUCLEI, List.of("incontrati", "serviziPubblici", "serviziPrivati"),
                 nuclei.incontrati(), nuclei.serviziPubblici(), nuclei.serviziPrivati());
         if (noti) {

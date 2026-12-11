@@ -7,7 +7,8 @@ le anomalie, correggerle e verificare l’aggiornamento su una copia del databas
 
 ## Procedura
 
-Prima dell'upgrade fare un backup e provare il ripristino su una copia. Eseguire
+Prima dell'upgrade fare un backup e provare il ripristino su una copia, con la
+procedura di [Backup e ripristino](esercizio-e-privacy.md#backup-e-ripristino). Eseguire
 il controllo in sola lettura [preflight-richieste.sql](../scripts/db/preflight-richieste.sql),
 utilizzabile da V6 in poi, prima su quella copia e poi con le scritture applicative
 sospese. Lo script contiene metacomandi del client `psql` e va eseguito così:
@@ -118,3 +119,21 @@ riesce a concordare un altro indirizzo, rinviare l'upgrade e coinvolgere il PO.
 Ripetere il controllo finché non restituisce zero righe, poi aggiornare la
 copia e infine il database condiviso. Non modificare V43 e non usare
 `flyway repair` per aggirare il controllo.
+
+## Migrazioni che eliminano dati
+
+Queste migrazioni cancellano tabelle o colonne e i dati che contengono non si
+recuperano dall'applicazione. Prima di aggiornare un'installazione che non le
+ha ancora applicate, fare il backup e provarne il ripristino su una copia; se
+quei dati servono ancora, esportarli dal backup prima di aggiornare.
+
+| Versione | Cosa si perde |
+| --- | --- |
+| V66 | La tabella `catalogo_fasce_offerta`: le fasce di disponibilità delle misure pubblicate dalle OPT. Data e ora si concordano ora con le proposte di appuntamento. |
+| V69 | La colonna `codice_fiscale` dei profili OPT. Il codice fiscale degli operatori resta. |
+| V71 | Le schede e i conteggi del monitoraggio trimestrale nel modello precedente e le categorie configurate dal Banco (sette tabelle `monitoraggio_*`). Erano dati di prova (decisione del 7 dicembre 2026). |
+| V75 | La colonna `orari_apertura` dei profili OPT. |
+| V76 | La colonna `referente_email` dei profili OPT: gli avvisi arrivano all'email di accesso. |
+
+Una nuova migrazione con `drop table` o `drop column` aggiunge la sua riga a
+questa tabella nella stessa PR.

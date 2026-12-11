@@ -29,17 +29,17 @@ scarica la nuova versione in background e la installa al riavvio.
 
 ### macOS
 
-Apri il `.dmg` e trascina PICUS in Applicazioni. Al primo avvio macOS lo
-blocca: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli «Apri
-comunque» accanto al messaggio su PICUS. Se macOS dice che l’app è
-danneggiata, togli il blocco del download dal Terminale:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/PICUS.app
-```
+Apri il `.dmg`, trascina PICUS in Applicazioni e aprilo da lì. Al primo avvio
+macOS lo blocca perché l’app non è firmata da uno sviluppatore registrato da
+Apple: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli «Apri
+comunque» accanto al messaggio su PICUS. La versione 1.0.0 per Mac non era
+firmata e macOS la dice danneggiata: spostala nel Cestino e installa al suo
+posto il `.dmg` di una versione più recente dalla release `app-ultima`.
 
 Quando esce una nuova versione, PICUS lo dice e apre il download del nuovo
 `.dmg`: si installa come la prima volta e chiede di nuovo «Apri comunque».
+Nell’app per Mac si entra con la password: le passkey richiederebbero
+l’account Apple Developer a pagamento.
 
 ### Linux
 
@@ -107,13 +107,20 @@ se `app-ultima` è pubblica ma ha perso `versione.json` o ne ha uno non
 leggibile, per esempio per un caricamento interrotto: l’errore indica i comandi
 per ripristinarlo dalla release della versione giusta prima di rieseguire. Alla
 fine il workflow controlla che le release siano pubblicate con tutti i file e che le
-app leggano la nuova versione dall’indirizzo pubblico. Le release delle app non diventano
-«Latest», che resta alla release dello sprint. Nelle pull request che toccano
-`app/` lo stesso workflow costruisce gli installer di prova (l’APK è firmato
-con una chiave di prova) e li lascia tra gli artefatti dell’esecuzione. Il
-riepilogo mostra l’impronta dell’APK di prova: aggiunta a
-`PICUS_APP_ANDROID_IMPRONTE` di un ambiente di prova, accanto a quella della
-chiave del team, permette di provare le passkey prima del rilascio.
+app leggano la nuova versione dall’indirizzo pubblico. Il workflow non chiede di
+segnare le release delle app come «Latest», ma finché le release dello sprint
+sono pre-release GitHub mostra comunque come «Latest» l’ultima release delle app.
+
+Nelle pull request che toccano `app/` lo stesso workflow costruisce gli
+installer di prova e li lascia tra gli artefatti dell’esecuzione. L’APK di
+prova è firmato con una chiave nuova a ogni esecuzione, quindi le passkey non
+funzionano: per provarle prima del rilascio si costruisce l’APK di release in
+locale (`npm run sincronizza` in `app/mobile`, poi `./gradlew assembleRelease`
+in `app/mobile/android`) con la chiave del team nelle variabili
+`PICUS_ANDROID_KEYSTORE` (percorso del `.jks`),
+`PICUS_ANDROID_KEYSTORE_PASSWORD`, `PICUS_ANDROID_KEY_ALIAS` e
+`PICUS_ANDROID_KEY_PASSWORD`. Sul Mac il workflow controlla anche che l’app sia
+firmata ad hoc e che si avvii.
 
 ## Chiave dell’app Android
 
@@ -147,6 +154,52 @@ L’indirizzo aperto dalle app e quello degli aggiornamenti stanno in
 `app/configurazione.json`. Cambiarli richiede nuovi installer, e le passkey
 valgono solo sul dominio esatto: con un dominio nuovo vanno registrate di
 nuovo.
+
+## Restare connessi
+
+Le app restano connesse dopo l’accesso come il browser
+([ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie del
+dispositivo resta nel profilo dell’app anche dopo la chiusura completa. L’app
+desktop salva i cookie sul disco prima di uscire, l’app Android ogni volta che
+va in secondo piano; su iPhone li conserva la WebView di sistema. Disinstallare
+l’app, o cancellarne i dati, fa chiedere di nuovo l’accesso.
+
+## Notifiche sul telefono e sul computer
+
+Le notifiche della campanella arrivano anche fuori da PICUS:
+
+- **Android**: anche ad app chiusa, con Firebase Cloud Messaging. Al primo
+  accesso l’app chiede il permesso delle notifiche e registra sul server il
+  token del telefono (`PUT /api/account/dispositivo/notifiche`). Il token è
+  legato al dispositivo di «Resta connesso»: uscita, revoca, cambio delle
+  credenziali o scadenza lo tolgono. L’avviso porta solo il tipo della notifica,
+  per esempio «Nuova proposta di appuntamento», e la pagina da aprire: il tocco
+  la apre e segna la notifica come letta. Android mostra gli avvisi nel canale
+  «Notifiche di PICUS», che l’utente può regolare dalle impostazioni dell’app.
+- **Computer**: mentre l’app desktop è aperta e la finestra è in secondo piano,
+  una notifica nuova diventa un avviso del sistema.
+- **iPhone**: no. Le notifiche push su iOS richiedono l’account sviluppatore
+  Apple a pagamento; con l’Apple ID gratuito l’app non include il plugin.
+
+Servono due file del progetto Firebase (console Firebase, piano gratuito):
+
+1. **`google-services.json`** dell’app Android `it.unina.picus.app`
+   (Impostazioni progetto, Le tue app). Non è un segreto, ma resta fuori dal
+   repository: un amministratore lo salva nel secret di GitHub Actions
+   `PICUS_GOOGLE_SERVICES_JSON`, incollandone il contenuto. Il rilascio senza il
+   secret si ferma; l’APK di prova si costruisce lo stesso, senza notifiche push.
+2. **Chiave dell’account di servizio** (Impostazioni progetto, Account di
+   servizio, «Genera nuova chiave privata»). È un segreto: resta solo sul
+   server, leggibile dall’utente del container (uid 10001), e il suo percorso va
+   in `PICUS_FIREBASE_CREDENZIALI`. Senza la variabile, o con un file che non si
+   legge, PICUS parte lo stesso e non invia avvisi. Il server deve raggiungere
+   `fcm.googleapis.com` e `oauth2.googleapis.com`.
+
+Il server invia ogni notifica una volta sola, dopo il commit. Una notifica già
+letta, o più vecchia di un’ora (per esempio dopo un fermo), resta solo nella
+campanella; Firebase riceve la stessa scadenza (`android.ttl`) e non consegna
+l’avviso a un telefono che si riaccende dopo. Il server dimentica un token solo
+quando Firebase risponde `UNREGISTERED` o «token di registrazione non valido».
 
 ## Sviluppo
 

@@ -17,6 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -28,13 +29,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.monitoraggio.interno.applicazione.FileScaricabile;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
@@ -42,9 +47,11 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * #363-#366 · La scheda trimestrale sul modello del committente, via HTTP e su PostgreSQL: modulo, invio e rettifica di
  * operatori e OPT, quadro del trimestre del Banco e download in Excel. Gli accessi negati non restituiscono dati.
  *
- * <p>Il secondo trimestre 2026 è concluso per ogni data in cui girano i test; il primo del 2099 non lo è ancora.</p>
+ * <p>Il calendario del monitoraggio parte da agosto 2026: il secondo trimestre 2026 è l'ultimo concluso, il solo che si
+ * invia per la prima volta; il primo del 2099 non è ancora concluso.</p>
  */
 @IntegrazionePostgresql
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @DisplayName("#363-#366 Scheda trimestrale di operatori e OPT e quadro del Banco")
 class SchedeTrimestraliIntegrazioneTest {
 
@@ -68,6 +75,8 @@ class SchedeTrimestraliIntegrazioneTest {
     private MockMvc mvc;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
 
     private DatiSintetici dati;
     private UUID banco;
@@ -78,6 +87,7 @@ class SchedeTrimestraliIntegrazioneTest {
 
     @BeforeEach
     void prepara() {
+        calendario.dopo(2026, 2);
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         banco = dati.banco("Banco monitoraggio");
@@ -90,6 +100,7 @@ class SchedeTrimestraliIntegrazioneTest {
 
     @AfterEach
     void ripristina() {
+        calendario.ripristina();
         jdbc.update("delete from registro_operazioni where account_id in (?, ?, ?, ?, ?)", banco, marco, anna, optA, optB);
         dati.svuota();
     }
@@ -103,6 +114,9 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.tipo").value("OPERATORE"))
                 .andExpect(jsonPath("$.trimestre.anno").value(2026))
                 .andExpect(jsonPath("$.trimestre.numero").value(2))
+                .andExpect(jsonPath("$.ultimoConcluso.anno").value(2026))
+                .andExpect(jsonPath("$.ultimoConcluso.numero").value(2))
+                .andExpect(jsonPath("$.inviati").isEmpty())
                 .andExpect(jsonPath("$.anagrafica.nome").value("Marco"))
                 .andExpect(jsonPath("$.anagrafica.cognome").value("Esposito"))
                 .andExpect(jsonPath("$.anagrafica.codiceFiscale").value(CODICE_FISCALE))
@@ -121,7 +135,10 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.attivita.eta.da65").value(8))
                 .andExpect(jsonPath("$.anagrafica.cognome").value("Esposito"));
         come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "2"))
-                .andExpect(jsonPath("$.inviata.id").value(id.toString()));
+                .andExpect(jsonPath("$.inviata.id").value(id.toString()))
+                .andExpect(jsonPath("$.inviati.length()").value(1))
+                .andExpect(jsonPath("$.inviati[0].anno").value(2026))
+                .andExpect(jsonPath("$.inviati[0].numero").value(2));
         come(marco, get(SCHEDE + "/mie"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totale").value(1))
@@ -134,6 +151,7 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(0))
                 .andExpect(jsonPath("$.elementi").isEmpty());
 
+        calendario.dopo(2026, 3);
         come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "3"))
                 .andExpect(jsonPath("$.inviata").value(nullValue()))
                 .andExpect(jsonPath("$.inquadramento.luogoNascita").value("Napoli"))
@@ -152,11 +170,63 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.campi.trimestre").value("Scegli un trimestre già concluso."));
         come(marco, json(post(SCHEDE), schedaOperatore(25)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.anno").exists())
-                .andExpect(jsonPath("$.campi.trimestre").exists());
+                .andExpect(jsonPath("$.campi.anno").isString())
+                .andExpect(jsonPath("$.campi.trimestre").isString());
         come(marco, get(SCHEDE + "/modulo").param("anno", "2099").param("trimestre", "1"))
                 .andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("select count(*) from monitoraggio_schede", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Un trimestre precedente all'ultimo concluso non si compila: niente modulo né invio se non è stato "
+            + "inviato, mentre quello già inviato si riapre")
+    void trimestrePrecedenteNonSiCompila() throws Exception {
+        String nonCompilabile = "Si compila solo il trimestre appena concluso: i trimestri precedenti si inviano solo "
+                + "mentre il Banco tiene aperte le rettifiche.";
+        UUID inviata = invia(marco, 2026, 2, schedaOperatore(24));
+        calendario.dopo(2026, 3);
+
+        come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "1"), schedaOperatore(25)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.trimestre").value(nonCompilabile));
+        come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), ATTIVITA_OPT))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.trimestre").value(nonCompilabile));
+        come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.trimestre").value(nonCompilabile));
+        come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inviata.id").value(inviata.toString()))
+                .andExpect(jsonPath("$.ultimoConcluso.numero").value(3));
+        come(marco, get(SCHEDE + "/modulo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trimestre.numero").value(3))
+                .andExpect(jsonPath("$.inviati[0].numero").value(2));
+        assertThat(jdbc.queryForObject("select count(*) from monitoraggio_schede", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Con le rettifiche aperte per il suo tipo di scheda si recupera un trimestre passato rimasto senza "
+            + "scheda; il trimestre in corso resta chiuso")
+    void trimestrePassatoSiRecuperaConLeRettificheAperte() throws Exception {
+        calendario.dopo(2026, 3);
+        apriRettifiche("/api/monitoraggio/configurazione-schede");
+
+        come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inviata").doesNotExist())
+                .andExpect(jsonPath("$.rettifica.aperta").value(true))
+                .andExpect(jsonPath("$.primo.anno").value(Trimestre.ANNO_MINIMO));
+        come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "1"), schedaOperatore(24)))
+                .andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("select anno * 10 + trimestre from monitoraggio_schede", Integer.class))
+                .isEqualTo(20261);
+        come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "1"), ATTIVITA_OPT))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.trimestre").isString());
+        come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "4"), schedaOperatore(24)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -169,14 +239,14 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi['attivita.eta']")
                         .value("Le fasce d'età fanno 57: devono fare 58, come donne più uomini."))
-                .andExpect(jsonPath("$.campi['attivita.diCui.senzaDimora']").exists());
+                .andExpect(jsonPath("$.campi['attivita.diCui.senzaDimora']").isString());
         come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), "{" + INQUADRAMENTO + "}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi['attivita.nuclei.incontrati']").value("Indica un numero, anche 0."));
         come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"),
                 "{\"firma\":\"Marco\"," + schedaOperatore(24).substring(1)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.scheda").exists());
+                .andExpect(jsonPath("$.campi.scheda").isString());
         come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"),
                 schedaOperatore(24).replace("\"incontrati\":24", "\"incontrati\":2.5")))
                 .andExpect(status().isBadRequest())
@@ -213,8 +283,8 @@ class SchedeTrimestraliIntegrazioneTest {
     void optInviaIConteggi() throws Exception {
         come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), schedaOperatore(24)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.inquadramento").exists())
-                .andExpect(jsonPath("$.campi.ore").exists());
+                .andExpect(jsonPath("$.campi.inquadramento").isString())
+                .andExpect(jsonPath("$.campi.ore").isString());
 
         come(optA, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "2"))
                 .andExpect(jsonPath("$.tipo").value("OPT"))
@@ -265,7 +335,7 @@ class SchedeTrimestraliIntegrazioneTest {
 
         come(marco, json(put(SCHEDE + "/" + scheda), schedaOperatore(30)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.versione").exists());
+                .andExpect(jsonPath("$.campi.versione").isString());
         come(anna, json(put(SCHEDE + "/" + scheda).param("versione", "1"), schedaOperatore(30)))
                 .andExpect(status().isForbidden());
         come(banco, json(put(SCHEDE + "/" + scheda).param("versione", "1"), schedaOperatore(30)))
@@ -307,7 +377,12 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.tipologie[0].schede").value(1))
                 .andExpect(jsonPath("$.tipologie[0].ore").value(126.5))
                 .andExpect(jsonPath("$.tipologie[0].costo").value(2327.6))
-                .andExpect(jsonPath("$.tipologie[1].schede").value(0));
+                .andExpect(jsonPath("$.tipologie[1].schede").value(0))
+                .andExpect(jsonPath("$.operatori.destinatari").value(58))
+                .andExpect(jsonPath("$.opt.destinatari").value(9))
+                .andExpect(jsonPath("$.complessive.schede").value(1))
+                .andExpect(jsonPath("$.complessive.ore").value(126.5))
+                .andExpect(jsonPath("$.complessive.costo").value(2327.6));
 
         come(banco, get(TRIMESTRE + "/invii"))
                 .andExpect(status().isOk())
@@ -326,7 +401,7 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.elementi[0].nome").value("Marco Esposito"));
         come(banco, get(TRIMESTRE + "/invii").param("tipo", "banco"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.tipo").exists());
+                .andExpect(jsonPath("$.campi.tipo").isString());
         come(banco, get("/api/monitoraggio/trimestri/2026/5")).andExpect(status().isBadRequest());
     }
 
@@ -334,7 +409,12 @@ class SchedeTrimestraliIntegrazioneTest {
     @DisplayName("#472 Il Banco legge gli anni con almeno una scheda, dal più recente, per scegliere il trimestre; "
             + "operatori e OPT no")
     void anniConSchede() throws Exception {
-        come(banco, get(ANNI)).andExpect(status().isOk()).andExpect(jsonPath("$.anni.length()").value(0));
+        Trimestre ultimo = new Trimestre(2026, 2);
+        come(banco, get(ANNI)).andExpect(status().isOk()).andExpect(jsonPath("$.anni.length()").value(0))
+                .andExpect(jsonPath("$.primo.anno").value(2000))
+                .andExpect(jsonPath("$.primo.numero").value(1))
+                .andExpect(jsonPath("$.ultimoConcluso.anno").value(ultimo.anno()))
+                .andExpect(jsonPath("$.ultimoConcluso.numero").value(ultimo.numero()));
 
         invia(marco, 2025, 4, schedaOperatore(24));
         invia(optA, 2026, 2, ATTIVITA_OPT);
@@ -348,6 +428,20 @@ class SchedeTrimestraliIntegrazioneTest {
         come(marco, get(ANNI)).andExpect(status().isForbidden()).andExpect(content().string(""));
         come(optA, get(ANNI)).andExpect(status().isForbidden());
         mvc.perform(get(ANNI)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Il trimestre in corso non si consulta: quadro, invii e download rispondono 400 sul campo trimestre")
+    void trimestreInCorsoRifiutato() throws Exception {
+        calendario.ripristina();
+        Trimestre inCorso = Trimestre.di(LocalDate.now(OraDiRoma.FUSO));
+        String indirizzo = ANNI + "/" + inCorso.anno() + "/" + inCorso.numero();
+        for (String percorso : List.of("", "/invii", "/totali.xlsx", "/schede.zip")) {
+            come(banco, get(indirizzo + percorso))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.trimestre").value("Scegli un trimestre già concluso."));
+        }
+        come(marco, get(indirizzo)).andExpect(status().isForbidden()).andExpect(content().string(""));
     }
 
     @Test
@@ -377,14 +471,20 @@ class SchedeTrimestraliIntegrazioneTest {
         assertThat(vociZip(zip)).containsExactly("operatori/Marco Esposito.xlsx", "opt/OPT Aurora.xlsx");
     }
 
+    /** Invia la scheda di un trimestre quando è l'ultimo concluso, poi riporta il calendario ad agosto 2026. */
     private UUID invia(UUID autore, int anno, int trimestre, String corpo) throws Exception {
-        String risposta = come(autore, json(post(SCHEDE).param("anno", String.valueOf(anno))
-                .param("trimestre", String.valueOf(trimestre)), corpo))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", containsString(SCHEDE + "/")))
-                .andExpect(jsonPath("$.versione").value(1))
-                .andReturn().getResponse().getContentAsString();
-        return UUID.fromString(JsonPath.read(risposta, "$.id"));
+        calendario.dopo(anno, trimestre);
+        try {
+            String risposta = come(autore, json(post(SCHEDE).param("anno", String.valueOf(anno))
+                    .param("trimestre", String.valueOf(trimestre)), corpo))
+                    .andExpect(status().isCreated())
+                    .andExpect(header().string("Location", containsString(SCHEDE + "/")))
+                    .andExpect(jsonPath("$.versione").value(1))
+                    .andReturn().getResponse().getContentAsString();
+            return UUID.fromString(JsonPath.read(risposta, "$.id"));
+        } finally {
+            calendario.dopo(2026, 2);
+        }
     }
 
     private void apriRettifiche(String regole) throws Exception {

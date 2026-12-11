@@ -40,9 +40,8 @@ public interface ArchivioSchede {
      * @param id scheda bloccata con {@link #bloccaPerRettifica}
      * @param dati dati rettificati, già controllati
      * @param istante istante della rettifica
-     * @return la nuova versione in vigore
      */
-    VersioneScheda rettifica(UUID id, DatiScheda dati, Instant istante);
+    void rettifica(UUID id, DatiScheda dati, Instant istante);
 
     /**
      * @param autoreId account che compila le schede
@@ -80,6 +79,12 @@ public interface ArchivioSchede {
      */
     List<Integer> anniPerAutore(UUID autoreId);
 
+    /**
+     * @param autoreId account titolare
+     * @return i trimestri di cui l'account ha inviato la scheda, dal più recente
+     */
+    List<Trimestre> trimestriPerAutore(UUID autoreId);
+
     /** {@return gli anni con almeno una scheda di qualunque autore, dal più recente} */
     List<Integer> anni();
 
@@ -89,6 +94,13 @@ public interface ArchivioSchede {
      * @return schede del trimestre di quel tipo con i loro dati, in ordine di invio
      */
     List<Scheda> schedeDelTrimestre(Trimestre trimestre, TipoScheda tipo);
+
+    /**
+     * @param trimestre trimestre rendicontato
+     * @param tipo tipo di scheda
+     * @return schede del trimestre di quel tipo, senza i loro numeri: bastano all'elenco degli invii
+     */
+    List<SchedaInElenco> inElencoDelTrimestre(Trimestre trimestre, TipoScheda tipo);
 
     /**
      * @param trimestre trimestre rendicontato

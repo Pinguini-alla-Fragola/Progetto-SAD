@@ -1,14 +1,12 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -17,7 +15,7 @@ import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.shared.ModelloEmailLink.Dato;
 import it.unina.picus.shared.ModelloEmailLink.Introduzione;
 import it.unina.picus.shared.ModelloEmailLink.Testi;
-import jakarta.mail.BodyPart;
+import jakarta.mail.MessagingException;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.internet.MimeMessage;
@@ -27,10 +25,14 @@ Impaginazione comune delle email di PICUS: un solo modello costruisce oggetto, H
 logo allegato, le regole per il telefono e per il tema scuro e una riga d'anteprima; il testo semplice ripete le stesse
 frasi senza il titolo, che è già nell'oggetto.
 */
+@Tag("unit")
 @DisplayName("Impaginazione comune delle email")
 class ModelloEmailLinkTest {
 
     private static final String LINK = "https://picus.test/attiva#token=abc";
+
+    /** Firma di 8 byte con cui inizia ogni file PNG. */
+    private static final byte[] FIRMA_PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
     private static final Testi TESTI = new Testi("Attiva il tuo account PICUS",
             "Scegli la password per entrare la prima volta.", "Attiva il tuo account", "Scegli la password",
@@ -46,32 +48,32 @@ class ModelloEmailLinkTest {
     void htmlConLogoAnteprimaEPulsante() {
         Contenuto email = esempio();
 
-        assertEquals("Attiva il tuo account PICUS", email.oggetto());
-        assertTrue(email.html().contains("src=\"cid:picus-logo\""), "logo assente");
-        assertTrue(email.html().contains("Scegli la password per entrare la prima volta."), "anteprima assente");
-        assertTrue(email.html().contains(">Attiva il tuo account</h1>"), "titolo assente");
-        assertTrue(email.html().contains("href=\"" + LINK + "\""), "link assente");
-        assertTrue(email.html().contains(">Scegli la password</a>"), "pulsante assente");
-        assertTrue(email.html().contains("<strong"), "nome non in evidenza");
-        assertTrue(email.html().contains("Parrocchia San Gennaro</strong> è pronto."));
-        assertTrue(email.html().contains("Email dell’account"));
-        assertTrue(email.html().contains("segreteria@parrocchia.it"));
-        assertTrue(email.html().contains("Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette."));
-        assertFalse(email.html().contains("Note importanti"), "il riquadro giallo non c'è più");
+        assertThat(email.oggetto()).isEqualTo("Attiva il tuo account PICUS");
+        assertThat(email.html())
+                .as("logo, anteprima, titolo, link, pulsante, nome in evidenza, dati e piede")
+                .contains("src=\"cid:picus-logo\"",
+                        "Scegli la password per entrare la prima volta.",
+                        ">Attiva il tuo account</h1>",
+                        "href=\"" + LINK + "\"",
+                        ">Scegli la password</a>",
+                        "<strong",
+                        "Parrocchia San Gennaro</strong> è pronto.",
+                        "Email dell’account",
+                        "segreteria@parrocchia.it",
+                        "Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.")
+                .as("il riquadro giallo non c'è più")
+                .doesNotContain("Note importanti");
     }
 
     @Test
     @DisplayName("L'HTML dichiara il tema scuro e ha le regole per il telefono e per il tema scuro")
     void htmlConTemaScuroETelefono() {
-        String html = esempio().html();
-
-        assertTrue(html.contains("<meta name=\"color-scheme\" content=\"light dark\">"));
-        assertTrue(html.contains("@media only screen and (max-width: 480px)"));
-        assertTrue(html.contains("@media (prefers-color-scheme: dark)"));
-        // colori di PICUS: carta chiara e blu ardesia, e nel tema scuro il blu chiaro dell'app
-        assertTrue(html.contains("#253f4c"));
-        assertTrue(html.contains("#f5f3ed"));
-        assertTrue(html.contains("#8ccbe0"));
+        assertThat(esempio().html()).contains(
+                "<meta name=\"color-scheme\" content=\"light dark\">",
+                "@media only screen and (max-width: 480px)",
+                "@media (prefers-color-scheme: dark)",
+                // colori di PICUS: carta chiara e blu ardesia, e nel tema scuro il blu chiaro dell'app
+                "#253f4c", "#f5f3ed", "#8ccbe0");
     }
 
     @Test
@@ -81,25 +83,23 @@ class ModelloEmailLinkTest {
         Contenuto email = ModelloEmailLink.componi(TESTI, new Introduzione("L’account di ", "<script>x</script>",
                 " è pronto."), List.of(new Dato("Email", "a&b@picus.test")), link);
 
-        assertFalse(email.html().contains("<script>"));
-        assertTrue(email.html().contains("&lt;script&gt;x&lt;/script&gt;"));
-        assertTrue(email.html().contains("a&amp;b@picus.test"));
-        assertTrue(email.html().contains("token=a&amp;x=&quot;b&quot;"));
-        assertFalse(email.html().contains("x=\"b\""));
+        assertThat(email.html())
+                .contains("&lt;script&gt;x&lt;/script&gt;", "a&amp;b@picus.test", "token=a&amp;x=&quot;b&quot;")
+                .doesNotContain("<script>", "x=\"b\"");
     }
 
     @Test
     @DisplayName("Il testo semplice parte dalla frase, senza titolo, e ha link, dati, note e piede")
     void testoSemplice() {
-        String testo = esempio().testo();
-
-        assertTrue(testo.startsWith("L’account PICUS di Parrocchia San Gennaro è pronto.\n\n"), testo);
-        assertFalse(testo.contains("Attiva il tuo account\n"), "il titolo ripete l'oggetto");
-        assertTrue(testo.contains("Scegli la password:\n" + LINK + "\n"), testo);
-        assertTrue(testo.contains("Email dell’account: segreteria@parrocchia.it\n"), testo);
-        assertTrue(testo.contains("Il link vale 72 ore e una sola volta.\n"), testo);
-        assertTrue(testo.contains("Non aspettavi questa email? Puoi ignorarla.\n"), testo);
-        assertTrue(testo.endsWith("Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.\n"));
+        assertThat(esempio().testo())
+                .startsWith("L’account PICUS di Parrocchia San Gennaro è pronto.\n\n")
+                .contains("Scegli la password:\n" + LINK + "\n",
+                        "Email dell’account: segreteria@parrocchia.it\n",
+                        "Il link vale 72 ore e una sola volta.\n",
+                        "Non aspettavi questa email? Puoi ignorarla.\n")
+                .endsWith("Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.\n")
+                .as("il titolo ripete l'oggetto")
+                .doesNotContain("Attiva il tuo account\n");
     }
 
     @Test
@@ -108,9 +108,9 @@ class ModelloEmailLinkTest {
         Contenuto email = ModelloEmailLink.componi(TESTI, Introduzione.semplice("Il tuo account PICUS è pronto."),
                 List.of(), LINK);
 
-        assertTrue(email.testo().startsWith("Il tuo account PICUS è pronto.\n\n"));
-        assertFalse(email.html().contains("<strong"));
-        assertFalse(email.testo().contains(": \n"), "nessun dato vuoto");
+        assertThat(email.testo()).startsWith("Il tuo account PICUS è pronto.\n\n")
+                .as("nessun dato vuoto").doesNotContain(": \n");
+        assertThat(email.html()).doesNotContain("<strong");
     }
 
     @Test
@@ -122,24 +122,25 @@ class ModelloEmailLinkTest {
         ModelloEmailLink.scrivi(helper, esempio());
         messaggio.saveChanges();
 
-        assertEquals("Attiva il tuo account PICUS", messaggio.getSubject());
+        assertThat(messaggio.getSubject()).isEqualTo("Attiva il tuo account PICUS");
         List<Part> parti = new ArrayList<>();
         raccogli(messaggio, parti);
+        assertThat(parti).extracting(Part::getContentType)
+                .anySatisfy(tipo -> assertThat(tipo).startsWith("text/plain"))
+                .anySatisfy(tipo -> assertThat(tipo).startsWith("text/html"));
         Part logo = parti.stream().filter(p -> "<picus-logo>".equals(contentId(p))).findFirst().orElse(null);
-        assertNotNull(logo, "logo non allegato");
-        assertTrue(logo.getContentType().startsWith("image/png"), logo.getContentType());
-        byte[] png = logo.getInputStream().readAllBytes();
-        assertTrue(png.length > 8 && png[1] == 'P' && png[2] == 'N' && png[3] == 'G', "non è un PNG");
-        assertTrue(parti.stream().anyMatch(p -> tipo(p).startsWith("text/plain")));
-        assertTrue(parti.stream().anyMatch(p -> tipo(p).startsWith("text/html")));
+        assertThat(logo).as("logo allegato").isNotNull();
+        assertThat(logo.getContentType()).startsWith("image/png");
+        assertThat(logo.getInputStream().readAllBytes()).as("firma PNG").hasSizeGreaterThan(FIRMA_PNG.length)
+                .startsWith(FIRMA_PNG);
     }
 
+    /** Aggiunge a {@code parti} la parte e, se è composta, tutte le sue sottoparti. */
     private static void raccogli(Part parte, List<Part> parti) throws Exception {
         parti.add(parte);
         if (parte.getContent() instanceof Multipart multipart) {
             for (int i = 0; i < multipart.getCount(); i++) {
-                BodyPart figlia = multipart.getBodyPart(i);
-                raccogli(figlia, parti);
+                raccogli(multipart.getBodyPart(i), parti);
             }
         }
     }
@@ -148,16 +149,8 @@ class ModelloEmailLinkTest {
         try {
             String[] valori = parte.getHeader("Content-ID");
             return valori == null ? null : valori[0];
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static String tipo(Part parte) {
-        try {
-            return parte.getContentType();
-        } catch (Exception e) {
-            return "";
+        } catch (MessagingException e) {
+            throw new IllegalStateException(e);
         }
     }
 }

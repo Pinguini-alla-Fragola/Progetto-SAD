@@ -7,31 +7,26 @@
     alla volta. Ogni elenco va tenuto uguale al grafo degli import della sua entry: lo verifica precarica-moduli.test.mjs.
 */-->
 
-<!--/* Dashboard del Banco, delle OPT e degli operatori: entry area.js. */-->
+<!--/* Dashboard del Banco, delle OPT e degli operatori: entry area.js, parte comune. */-->
 <th:block th:fragment="dashboard">
-    <link rel="modulepreload" th:href="@{/js/account-banco.js}">
     <link rel="modulepreload" th:href="@{/js/aggiornamenti.js}">
     <link rel="modulepreload" th:href="@{/js/apertura-comunicazione.js}">
-    <link rel="modulepreload" th:href="@{/js/apertura-impostazioni.js}">
-    <link rel="modulepreload" th:href="@{/js/area-banco.js}">
     <link rel="modulepreload" th:href="@{/js/area-client.js}">
     <link rel="modulepreload" th:href="@{/js/avvio-dashboard.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-annullamento-area.js}">
-    <link rel="modulepreload" th:href="@{/js/avvisi-disponibilita-area.js}">
-    <link rel="modulepreload" th:href="@{/js/avvisi-operativi.js}">
-    <link rel="modulepreload" th:href="@{/js/azioni-account-banco.js}">
-    <link rel="modulepreload" th:href="@{/js/calendario-appuntamenti.js}">
     <link rel="modulepreload" th:href="@{/js/campi-testo.js}">
+    <link rel="modulepreload" th:href="@{/js/controlli-scelta.js}">
+    <link rel="modulepreload" th:href="@{/js/selettore.js}">
+    <link rel="modulepreload" th:href="@{/js/campo-data.js}">
+    <link rel="modulepreload" th:href="@{/js/pannello-scelta.js}">
+    <link rel="modulepreload" th:href="@{/js/fuso-roma.js}">
     <link rel="modulepreload" th:href="@{/js/campo-comune.js}">
     <link rel="modulepreload" th:href="@{/js/campo-password.js}">
-    <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
-    <link rel="modulepreload" th:href="@{/js/coda-banco.js}">
     <link rel="modulepreload" th:href="@{/js/communication-view.js}">
     <link rel="modulepreload" th:href="@{/js/comunicazioni.js}">
     <link rel="modulepreload" th:href="@{/js/conferma.js}">
     <link rel="modulepreload" th:href="@{/js/contatori.js}">
     <link rel="modulepreload" th:href="@{/js/dom.js}">
-    <link rel="modulepreload" th:href="@{/js/elenco-comunicazioni.js}">
     <link rel="modulepreload" th:href="@{/js/elenco-destinatari.js}">
     <link rel="modulepreload" th:href="@{/js/elenco-paginato.js}">
     <link rel="modulepreload" th:href="@{/js/esiti-form.js}">
@@ -39,63 +34,95 @@
     <link rel="modulepreload" th:href="@{/js/focus-righe.js}">
     <link rel="modulepreload" th:href="@{/js/formato-data.js}">
     <link rel="modulepreload" th:href="@{/js/funzioni-inattive.js}">
-    <link rel="modulepreload" th:href="@{/js/fuso-roma.js}">
-    <link rel="modulepreload" th:href="@{/js/importazione-opt.js}">
-    <link rel="modulepreload" th:href="@{/js/impostazioni-monitoraggio.js}">
-    <link rel="modulepreload" th:href="@{/js/impostazioni-privacy.js}">
+    <link rel="modulepreload" th:href="@{/js/barra-schede.js}">
+    <link rel="modulepreload" th:href="@{/js/gesto-menu.js}">
+    <link rel="modulepreload" th:href="@{/js/lettura-recente.js}">
     <link rel="modulepreload" th:href="@{/js/list-state.js}">
     <link rel="modulepreload" th:href="@{/js/list-view.js}">
-    <link rel="modulepreload" th:href="@{/js/mappa-dati.js}">
-    <link rel="modulepreload" th:href="@{/js/mappa-sedi.js}">
     <link rel="modulepreload" th:href="@{/js/navigazione.js}">
-    <link rel="modulepreload" th:href="@{/js/notifiche-comunicazioni.js}">
-    <link rel="modulepreload" th:href="@{/js/nuova-opt.js}">
-    <link rel="modulepreload" th:href="@{/js/offerte-comune.js}">
-    <link rel="modulepreload" th:href="@{/js/offerte-lato-banco.js}">
-    <link rel="modulepreload" th:href="@{/js/offerte-lato-opt.js}">
-    <link rel="modulepreload" th:href="@{/js/offerte-opt.js}">
-    <link rel="modulepreload" th:href="@{/js/operatori.js}">
     <link rel="modulepreload" th:href="@{/js/pagina.js}">
     <link rel="modulepreload" th:href="@{/js/pannello-contenuti.js}">
     <link rel="modulepreload" th:href="@{/js/pannello-laterale.js}">
+    <link rel="modulepreload" th:href="@{/js/passkey-account.js}">
     <link rel="modulepreload" th:href="@{/js/passkey.js}">
     <link rel="modulepreload" th:href="@{/js/periodo-monitoraggio.js}">
-    <link rel="modulepreload" th:href="@{/js/profilo-operatore.js}">
-    <link rel="modulepreload" th:href="@{/js/profilo-opt.js}">
     <link rel="modulepreload" th:href="@{/js/registro-errori.js}">
-    <link rel="modulepreload" th:href="@{/js/ricerca-scelte.js}">
     <link rel="modulepreload" th:href="@{/js/richieste-area.js}">
+    <link rel="modulepreload" th:href="@{/js/scelte.js}">
+    <link rel="modulepreload" th:href="@{/js/stati-richiesta.js}">
+    <link rel="modulepreload" th:href="@{/js/workspace.js}">
+</th:block>
+
+<!--/* Dashboard del Banco: le sezioni del ruolo (dashboard-banco.js, importato da avvio-dashboard.js) e i moduli che
+     importano, oltre a quelli della parte comune. */-->
+<th:block th:fragment="dashboard-banco">
+    <link rel="modulepreload" th:href="@{/js/account-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/anagrafica-opt-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/apertura-impostazioni.js}">
+    <link rel="modulepreload" th:href="@{/js/area-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/azioni-account-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
+    <link rel="modulepreload" th:href="@{/js/coda-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/dashboard-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/importazione-opt.js}">
+    <link rel="modulepreload" th:href="@{/js/impostazioni-monitoraggio.js}">
+    <link rel="modulepreload" th:href="@{/js/impostazioni-privacy.js}">
+    <link rel="modulepreload" th:href="@{/js/nuova-opt.js}">
+    <link rel="modulepreload" th:href="@{/js/offerte-comune.js}">
+    <link rel="modulepreload" th:href="@{/js/offerte-lato-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/offerte-opt.js}">
+    <link rel="modulepreload" th:href="@{/js/operatori.js}">
+    <link rel="modulepreload" th:href="@{/js/ricerca-scelte.js}">
     <link rel="modulepreload" th:href="@{/js/richieste-nuove.js}">
     <link rel="modulepreload" th:href="@{/js/rubrica-banco.js}">
     <link rel="modulepreload" th:href="@{/js/sblocco-impostazioni.js}">
     <link rel="modulepreload" th:href="@{/js/sblocco-passkey.js}">
-    <link rel="modulepreload" th:href="@{/js/scelte.js}">
-    <link rel="modulepreload" th:href="@{/js/workspace.js}">
+</th:block>
+
+<!--/* Dashboard delle OPT e degli operatori: le sezioni dei ruoli (dashboard-persone.js) e i moduli che importano,
+     oltre a quelli della parte comune. */-->
+<th:block th:fragment="dashboard-persone">
+    <link rel="modulepreload" th:href="@{/js/avvisi-disponibilita-area.js}">
+    <link rel="modulepreload" th:href="@{/js/avvisi-operativi.js}">
+    <link rel="modulepreload" th:href="@{/js/calendario-appuntamenti.js}">
+    <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
+    <link rel="modulepreload" th:href="@{/js/dashboard-persone.js}">
+    <link rel="modulepreload" th:href="@{/js/foto-opt.js}">
+    <link rel="modulepreload" th:href="@{/js/notifiche-comunicazioni.js}">
+    <link rel="modulepreload" th:href="@{/js/offerte-comune.js}">
+    <link rel="modulepreload" th:href="@{/js/offerte-lato-opt.js}">
+    <link rel="modulepreload" th:href="@{/js/profilo-operatore.js}">
+    <link rel="modulepreload" th:href="@{/js/profilo-opt.js}">
 </th:block>
 
 <!--/* Pagina di una richiesta: entry pagina-richiesta.js. La mappa arriva con un import dinamico, solo se serve. */-->
 <th:block th:fragment="richiesta">
     <link rel="modulepreload" th:href="@{/js/accordo.js}">
     <link rel="modulepreload" th:href="@{/js/aggiornamenti.js}">
-    <link rel="modulepreload" th:href="@{/js/apertura-comunicazione.js}">
     <link rel="modulepreload" th:href="@{/js/area-client.js}">
     <link rel="modulepreload" th:href="@{/js/attesa-contatto.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-operativi.js}">
     <link rel="modulepreload" th:href="@{/js/campi-testo.js}">
+    <link rel="modulepreload" th:href="@{/js/controlli-scelta.js}">
+    <link rel="modulepreload" th:href="@{/js/selettore.js}">
+    <link rel="modulepreload" th:href="@{/js/campo-data.js}">
+    <link rel="modulepreload" th:href="@{/js/pannello-scelta.js}">
     <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
-    <link rel="modulepreload" th:href="@{/js/communication-view.js}">
     <link rel="modulepreload" th:href="@{/js/conferma.js}">
+    <link rel="modulepreload" th:href="@{/js/contatti-erogatori.js}">
     <link rel="modulepreload" th:href="@{/js/coordinamento-richiesta.js}">
     <link rel="modulepreload" th:href="@{/js/dettaglio-richiesta.js}">
     <link rel="modulepreload" th:href="@{/js/dom.js}">
-    <link rel="modulepreload" th:href="@{/js/elenco-comunicazioni.js}">
     <link rel="modulepreload" th:href="@{/js/elenco-paginato.js}">
     <link rel="modulepreload" th:href="@{/js/esiti-form.js}">
     <link rel="modulepreload" th:href="@{/js/eventi-area.js}">
     <link rel="modulepreload" th:href="@{/js/focus-righe.js}">
     <link rel="modulepreload" th:href="@{/js/formato-data.js}">
-    <link rel="modulepreload" th:href="@{/js/funzioni-inattive.js}">
+    <link rel="modulepreload" th:href="@{/js/foto-opt.js}">
     <link rel="modulepreload" th:href="@{/js/fuso-roma.js}">
+    <link rel="modulepreload" th:href="@{/js/barra-schede.js}">
+    <link rel="modulepreload" th:href="@{/js/gesto-menu.js}">
+    <link rel="modulepreload" th:href="@{/js/lettura-recente.js}">
     <link rel="modulepreload" th:href="@{/js/list-state.js}">
     <link rel="modulepreload" th:href="@{/js/list-view.js}">
     <link rel="modulepreload" th:href="@{/js/mappa-dati.js}">
@@ -110,6 +137,7 @@
     <link rel="modulepreload" th:href="@{/js/registro-errori.js}">
     <link rel="modulepreload" th:href="@{/js/richieste-area.js}">
     <link rel="modulepreload" th:href="@{/js/scelte.js}">
+    <link rel="modulepreload" th:href="@{/js/stati-richiesta.js}">
 </th:block>
 
 <!--/* Pagina di una comunicazione: entry pagina-comunicazione.js. */-->
@@ -118,15 +146,46 @@
     <link rel="modulepreload" th:href="@{/js/area-client.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-email.js}">
     <link rel="modulepreload" th:href="@{/js/campi-testo.js}">
+    <link rel="modulepreload" th:href="@{/js/controlli-scelta.js}">
+    <link rel="modulepreload" th:href="@{/js/selettore.js}">
+    <link rel="modulepreload" th:href="@{/js/campo-data.js}">
+    <link rel="modulepreload" th:href="@{/js/pannello-scelta.js}">
+    <link rel="modulepreload" th:href="@{/js/fuso-roma.js}">
     <link rel="modulepreload" th:href="@{/js/campo-comune.js}">
     <link rel="modulepreload" th:href="@{/js/dettaglio-comunicazione.js}">
     <link rel="modulepreload" th:href="@{/js/elenco-destinatari.js}">
     <link rel="modulepreload" th:href="@{/js/dom.js}">
     <link rel="modulepreload" th:href="@{/js/eventi-area.js}">
     <link rel="modulepreload" th:href="@{/js/formato-data.js}">
+    <link rel="modulepreload" th:href="@{/js/barra-schede.js}">
+    <link rel="modulepreload" th:href="@{/js/gesto-menu.js}">
+    <link rel="modulepreload" th:href="@{/js/lettura-recente.js}">
     <link rel="modulepreload" th:href="@{/js/menu-laterale.js}">
     <link rel="modulepreload" th:href="@{/js/pagina.js}">
     <link rel="modulepreload" th:href="@{/js/registro-errori.js}">
+</th:block>
+
+<!--/* Testata dell'area riservata: entry dei frammenti azioni-testata (menu dell'account) e centro-notifiche, che
+     stanno nel corpo della pagina. Precaricate qui partono insieme all'entry della pagina. */-->
+<th:block th:fragment="testata">
+    <link rel="modulepreload" th:href="@{/js/aggiornamenti.js}">
+    <link rel="modulepreload" th:href="@{/js/apertura-comunicazione.js}">
+    <link rel="modulepreload" th:href="@{/js/area-client.js}">
+    <link rel="modulepreload" th:href="@{/js/avvio-centro-notifiche.js}">
+    <link rel="modulepreload" th:href="@{/js/avvio-menu-account.js}">
+    <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
+    <link rel="modulepreload" th:href="@{/js/centro-notifiche.js}">
+    <link rel="modulepreload" th:href="@{/js/contatori.js}">
+    <link rel="modulepreload" th:href="@{/js/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/esiti-form.js}">
+    <link rel="modulepreload" th:href="@{/js/eventi-area.js}">
+    <link rel="modulepreload" th:href="@{/js/formato-data.js}">
+    <link rel="modulepreload" th:href="@{/js/lettura-recente.js}">
+    <link rel="modulepreload" th:href="@{/js/menu-account.js}">
+    <link rel="modulepreload" th:href="@{/js/notifiche-sistema.js}">
+    <link rel="modulepreload" th:href="@{/js/pannello-testata.js}">
+    <link rel="modulepreload" th:href="@{/js/registro-errori.js}">
+    <link rel="modulepreload" th:href="@{/js/richieste-nuove.js}">
 </th:block>
 </body>
 </html>

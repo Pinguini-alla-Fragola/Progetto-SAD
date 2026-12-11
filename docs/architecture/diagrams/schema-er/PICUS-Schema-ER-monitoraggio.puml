@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V71.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V79.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -33,22 +33,13 @@ hide empty members
 
 title <size:20><b>PICUS · Schema ER · Monitoraggio</b></size>
 
-entity monitoraggio_configurazione <<Monitoraggio>> {
-  id : smallint [PK]
+entity monitoraggio_finestre_rettifica <<Monitoraggio>> {
+  tipo : varchar(16) [PK]
   --
   correzioni_abilitate : boolean
   scadenza_correzioni : timestamptz [facoltativo]
   versione_record : bigint
-  .. rettifiche delle schede delle OPT ..
-}
-
-entity monitoraggio_rettifiche_schede <<Monitoraggio>> {
-  id : smallint [PK]
-  --
-  correzioni_abilitate : boolean
-  scadenza_correzioni : timestamptz [facoltativo]
-  versione_record : bigint
-  .. rettifiche delle schede degli operatori ..
+  .. una riga per OPERATORE e una per OPT ..
 }
 
 entity monitoraggio_schede <<Monitoraggio>> {

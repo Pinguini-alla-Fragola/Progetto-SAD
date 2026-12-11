@@ -6,6 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, prossimoGiro, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { conEventi } from './supporto/documento-eventi.mjs';
 import { descriviPrivacy, initPrivacyBanco } from '../../main/resources/static/js/impostazioni-privacy.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
@@ -38,7 +40,7 @@ function serverPrivacy(iniziale = {}) {
 
 function paginaPrivacy(t, server, { visibile = false } = {}) {
     const chiamate = [];
-    const ascoltatori = new Map();
+    const iscrizioni = [];
     const sezione = nodo('section', 'impostazioni');
     const nodi = {
         pannello: nodo('section', 'impostazioni-privacy', { hidden: !visibile }),
@@ -53,19 +55,15 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
     nodi.leva.setAttribute('aria-checked', 'false');
     nodi.pannello.closest = selettore => (selettore === '.area-panel' ? sezione : null);
     const perId = new Map(Object.values(nodi).map(n => [n.id, n]));
-    const documento = {
+    const documento = conEventi({
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
         body: new NodoFinto('body'),
-        activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
-    };
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+        activeElement: null
+    });
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             const metodo = opzioni.method ?? 'GET';
             const corpo = opzioni.body ? JSON.parse(opzioni.body) : undefined;
@@ -73,15 +71,8 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
             return server.rispondi(metodo, corpo);
         }
     });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
-    const attendi = async () => {
-        for (let i = 0; i < 3; i++) await new Promise(setImmediate);
-    };
+    // Tre giri bastano a lettura, risposta e disegno della scheda.
+    const attendi = () => attendiGiri(3);
     const pubblicaEAttendi = async (evento, dettaglio) => {
         pubblica(evento, dettaglio, documento);
         await attendi();
@@ -93,7 +84,7 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
     /** Clic sull'interruttore; con un valore risponde al dialog di conferma che si apre. */
     const clic = async (pulsante, risposta) => {
         const azione = pulsante.dispatch('click');
-        await new Promise(setImmediate);
+        await prossimoGiro();
         if (risposta) {
             const dialog = documento._dialog;
             assert.ok(dialog?.open, 'si apre il dialog di conferma');
@@ -106,7 +97,15 @@ function paginaPrivacy(t, server, { visibile = false } = {}) {
     const letture = () => chiamate.filter(({ metodo }) => metodo === 'GET').length;
     return {
         ...nodi, sezione, chiamate, documento, letture, mostraScheda, pubblicaEAttendi, clic,
-        avvia: () => initPrivacyBanco()
+        avvia: () => initPrivacyBanco({
+            segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+        }),
+        iscrizioni,
+        /** Un altro account del Banco ha cambiato le impostazioni. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        }
     };
 }
 
@@ -215,6 +214,26 @@ test('se un altro account l’ha cambiata nel frattempo rilegge e mostra l’imp
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
 });
 
+test('una scelta fatta da un altro account del Banco compare da sola, senza messaggi, solo con la scheda visibile', async t => {
+    const server = serverPrivacy();
+    const pagina = paginaPrivacy(t, server);
+    await pagina.avvia();
+    assert.deepEqual(pagina.iscrizioni.map(({ argomento }) => argomento), ['impostazioni']);
+    await pagina.segnale();
+    assert.equal(pagina.letture(), 0, 'con la scheda nascosta una novità non legge nulla');
+
+    await pagina.mostraScheda();
+    Object.assign(server.stato, { oscuramentoAttivo: false, versioneRecord: 4, aggiornataIl: '2026-12-05T11:15:00Z' });
+    await pagina.segnale();
+    assert.equal(pagina.letture(), 2);
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.esito.textContent, '');
+
+    // La scelta successiva parte dalla revisione riletta, senza conflitto.
+    await pagina.clic(pagina.leva);
+    assert.deepEqual(pagina.chiamate.at(-1).corpo, { oscuramentoAttivo: true, versioneRecord: 4 });
+});
+
 test('se dopo il conflitto la rilettura non riesce resta solo «Riprova»', async t => {
     const server = serverPrivacy({ oscuramentoAttivo: false });
     const pagina = paginaPrivacy(t, server, { visibile: true });
@@ -269,20 +288,13 @@ test('un salvataggio rifiutato lascia l’impostazione com’era e l’interrutt
     assert.equal(pagina.letture(), 1, 'nessuna rilettura fuori dal conflitto');
 });
 
-/** Risposta che il test consegna quando vuole, per una lettura o un salvataggio lenti. */
-function rispostaInSospeso() {
-    let consegna;
-    const risposta = new Promise(risolvi => { consegna = risolvi; });
-    return { risposta, consegna };
-}
-
 test('una lettura di un’apertura precedente ancora in corso non vale per la nuova, che rilegge e riattiva l’interruttore', async t => {
     const server = serverPrivacy({ oscuramentoAttivo: false });
     const lenta = rispostaInSospeso();
     server.risposte.lettura = () => lenta.risposta;
     const pagina = paginaPrivacy(t, server, { visibile: true });
     void pagina.avvia();
-    await new Promise(setImmediate);
+    await prossimoGiro();
     assert.equal(pagina.leva.disabled, true);
 
     // Si esce e si rientra: la nuova apertura legge subito, senza aspettare quella vecchia.
@@ -294,8 +306,7 @@ test('una lettura di un’apertura precedente ancora in corso non vale per la nu
     assert.equal(pagina.leva.getAttribute('aria-busy'), null);
 
     lenta.consegna(Response.json({ oscuramentoAttivo: true, servizioDisponibile: true, versioneRecord: 1, aggiornataIl: null }));
-    await new Promise(setImmediate);
-    await new Promise(setImmediate);
+    await attendiGiri(2);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'false', 'il risultato superato si scarta');
     assert.equal(pagina.leva.disabled, false);
 
@@ -310,7 +321,7 @@ test('un salvataggio di un’apertura precedente non cambia quella nuova né il 
     const lento = rispostaInSospeso();
     server.risposte.salvataggio = () => lento.risposta;
     const salvataggio = pagina.leva.dispatch('click');
-    await new Promise(setImmediate);
+    await prossimoGiro();
     assert.equal(pagina.leva.disabled, true);
 
     server.risposte.salvataggio = null;
@@ -319,7 +330,7 @@ test('un salvataggio di un’apertura precedente non cambia quella nuova né il 
 
     lento.consegna(Response.json({ messaggio: 'Le impostazioni sono bloccate.' }, { status: 400 }));
     await salvataggio;
-    await new Promise(setImmediate);
+    await prossimoGiro();
     assert.equal(pagina.esito.textContent, '', 'l’errore della vecchia apertura non compare');
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
     assert.equal(pagina.leva.disabled, false);
@@ -330,13 +341,13 @@ test('se mentre si conferma la disattivazione comincia un’altra apertura, la s
     const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
     const azione = pagina.leva.dispatch('click');
-    await new Promise(setImmediate);
+    await prossimoGiro();
     await pagina.pubblicaEAttendi(EVENTI.IMPOSTAZIONI_SBLOCCATE, null);
     const dialog = pagina.documento._dialog;
     dialog.returnValue = 'conferma';
     await dialog.dispatch('close');
     await azione;
-    await new Promise(setImmediate);
+    await prossimoGiro();
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
     assert.equal(server.stato.oscuramentoAttivo, true);
 });

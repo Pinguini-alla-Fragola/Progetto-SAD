@@ -17,6 +17,86 @@ chiedi un nuovo link da `/attiva` usando lo stesso indirizzo. Un indirizzo
 non valido o già assegnato a un altro ruolo ferma l’avvio. Lo stack demo usa
 gli account di prova.
 
+## Backup e ripristino
+
+Il database PostgreSQL è l'unica copia di richieste, account, comunicazioni e
+loro allegati, registro delle operazioni e monitoraggio. Lo storico del
+servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
+volume `storico-stato` del container `picus-stato`. Lo scenario
+[QS-05B](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
+massimo 24 ore di dati e di riprendere il servizio entro 8 ore.
+
+**Backup.** Con lo stack avviato, dalla radice del repository e con lo stesso
+`COMPOSE_FILE` usato per l'avvio:
+
+```console
+sh scripts/db/backup.sh /percorso/dei/backup
+```
+
+Sul VPS demo lo stack si comanda con `/opt/picus-demo/compose`, che lo script
+usa al posto di `docker compose` se lo indica `PICUS_COMPOSE`:
+
+```console
+PICUS_COMPOSE=/opt/picus-demo/compose sh scripts/db/backup.sh /percorso/dei/backup
+```
+
+Lo script ricava il database attivo dalla configurazione effettiva di Compose:
+`PICUS_HEALTH_DATABASE` di `picus-db`, che sul VPS demo è il database scelto al
+rilascio (`PICUS_VPS_DB_NAME`), altrimenti `picus`. Si ferma se la
+configurazione non si legge o se il container avviato usa un database diverso
+(`picus` quando il container non ha la variabile). Esegue
+`pg_dump --format=custom` dentro il container del database, quindi non legge
+password, e controlla con `pg_restore --list` che il dump sia leggibile prima di
+tenerlo. Il nome del dump contiene il database, per esempio
+`picus-picus-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è avviato copia anche il
+suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
+che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
+sono leggibili solo dall'utente che esegue lo script, il lavoro in corso sta in
+una cartella temporanea che sparisce anche se lo script si interrompe, e
+`picus/` riceve un `.gitignore` che esclude tutto (`/backup/`, la cartella
+predefinita, è comunque escluso dal repository). Cancella i backup di `picus/`
+più vecchi di `PICUS_BACKUP_GIORNI` giorni (14 se non è impostata; 0 li
+conserva tutti). Equivale a:
+
+```console
+docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=DATABASE > picus-DATABASE-AAAAMMGG.dump
+docker compose cp picus-stato:/var/lib/picus-stato storico-stato-AAAAMMGG
+```
+
+Per rispettare le 24 ore pianificare il backup almeno una volta al giorno sul
+server, con `cron` o un timer di systemd che esegue lo script dalla cartella
+del repository. La cartella dei backup va copiata ogni giorno fuori dal server
+(un altro host o uno spazio di archiviazione con accesso ristretto): i dump
+contengono dati personali e vanno protetti come il database. Il backup va fatto
+anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
+[migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).
+
+**Ripristino.** Si ripristina su un database vuoto, con la webapp ferma.
+`DATABASE` è il database attivo, quello che il backup stampa e mette nel nome
+del dump (`picus` nello stack standard; sul VPS demo usare
+`/opt/picus-demo/compose` al posto di `docker compose`):
+
+```console
+docker compose stop picus-webapp
+docker compose exec -T picus-db dropdb --username=picus --force DATABASE
+docker compose exec -T picus-db createdb --username=picus DATABASE
+docker compose exec -T picus-db pg_restore --username=picus --dbname=DATABASE --no-owner --exit-on-error < picus-DATABASE-AAAAMMGG.dump
+docker compose up -d
+```
+
+Se il database non si può ricreare, `pg_restore --clean --if-exists` sostituisce
+gli oggetti del dump in quello esistente. Il dump porta con sé la tabella di
+Flyway: all'avvio la webapp applica solo le migrazioni successive al backup.
+Per lo storico del servizio di stato fermare `picus-stato`, ricopiare la
+cartella con `docker compose cp storico-stato-AAAAMMGG/. picus-stato:/var/lib/picus-stato`
+e riavviarlo.
+
+**Prova di ripristino.** Almeno una volta al mese, e dopo ogni cambio della
+procedura, ripristinare l'ultimo backup su una copia separata (un altro
+progetto Compose, per esempio `docker compose -p picus-prova`) e seguire la
+verifica di QS-05B: un referente OPT accede, apre una richiesta recuperata e ne
+invia una nuova. Annotare la data del backup e il tempo impiegato.
+
 ## Password di PostgreSQL in esercizio
 
 Per cambiare la password sul volume esistente, coordina l’aggiornamento anche
@@ -132,8 +212,14 @@ fino al» o «exp» in una descrizione che parla di una carta, o subito dopo il
 numero della carta, diventano «[Scadenza carta 1]». Le date complete restano
 leggibili. Il container:
 
-- si costruisce dal sorgente pubblicato, al commit fissato in
-  `docker-compose.yml`; la build scarica il modello una sola volta;
+- si costruisce con `oscuramento/Dockerfile` dal sorgente pubblicato, al commit
+  fissato in `docker-compose.yml`; la build scarica il modello una sola volta,
+  al commit di Hugging Face della revisione `v1.5.0` indicato in
+  `MODEL_REVISION`, così un tag spostato a monte non cambia il modello;
+- parte dall'immagine `python:3.11-slim` fissata per digest in
+  `oscuramento/Dockerfile` e seguita da Dependabot come le altre immagini; la
+  build aggiorna i pacchetti di Debian e gli strumenti Python della base. Il
+  processo gira come utente non privilegiato `app` (uid 10001);
 - non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
   accesso a internet: la descrizione non lascia l'installazione;
 - risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
@@ -149,8 +235,17 @@ Se passi i profili direttamente a Docker Compose con `--profile`, includi
 anche senza: finché il modello non è pronto vale quanto detto sopra per il
 servizio non disponibile.
 
+Il controllo di salute del container analizza una frase di prova ogni minuto,
+così il modello resta in memoria. Su un server piccolo, dopo una pausa o una
+build che occupa la memoria, il sistema toglie dalla cache le librerie e i
+pesi del modello, e la prima analisi può richiedere 15 secondi invece di
+pochi decimi. Il controllo fallisce se la risposta supera 20 secondi, così il
+container risulta sano solo quando un invio arriva in tempo: se riduci
+`PICUS_OSCURAMENTO_TIMEOUT`, tienila sopra 25 secondi. Ogni controllo compare
+nel log di `picus-oscuramento` come una `POST /analyze`.
+
 Con l'oscuramento attivo, se all'invio il servizio non risponde entro
-`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5 secondi), è spento o risponde in
+`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 30 secondi), è spento o risponde in
 modo non valido, PICUS non crea la richiesta e risponde `503` con codice
 `RICHIESTA_NON_REGISTRATA` e un messaggio che invita a riprovare, senza
 citare il controllo. Il rifiuto
@@ -211,11 +306,15 @@ lettura sopra la scelta della password: chi ha il link ha ricevuto l'email a
 quell'indirizzo. Un link scaduto, già usato o inventato risponde solo
 `{"valido": false}`, senza dati dell'account.
 
-I link spediti prima di questo cambio portano ancora il token nella query
-string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
-dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
-configurare il proxy in modo che non registri la query string di `/attiva` e
-`/recupera`, oppure che ne mascheri il parametro `token`.
+## Avvisi dopo un cambio delle credenziali
+
+Quando a un account si aggiunge o si toglie una passkey, quando la password
+viene reimpostata con il link di recupero e quando il Banco cambia l'email di
+accesso di un account già attivato, il titolare riceve un'email di avviso; per
+il cambio di email va al vecchio indirizzo. L'avviso parte dopo il commit e
+non porta token né azioni da confermare: il pulsante apre solo la pagina di
+accesso. Se l'invio fallisce l'operazione resta valida e il log registra solo
+il tipo di avviso e la causa, senza indirizzo.
 
 ## Avvisi email delle comunicazioni
 
@@ -245,7 +344,8 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 
 | Richiesta | Chiave | Soglia | Proprietà |
 | --- | --- | --- | --- |
-| Login | email digitata | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Login | email digitata e indirizzo IP | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Login, da tutte le origini | email digitata | oltre 50 tentativi falliti in un'ora, attesa da 1 a 30 secondi che raddoppia a ogni tentativo | - |
 | Login, recupero e attivazione, in tutto | indirizzo IP | 60 ogni 5 minuti | `picus.utenze.ingressi.max-richieste` |
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
@@ -287,12 +387,15 @@ all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
 aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
 e un client non può dichiarare un indirizzo diverso dal proprio.
 
-Il limite del proxy sul corpo delle richieste deve essere almeno 32 KB per le
-POST delle passkey (`/api/auth/passkey/`, `/api/utenze/passkey/` e
-`/api/impostazioni/sblocco/passkey/`), così ogni
-corpo valido arriva all'applicazione: con nginx, per esempio, il valore
-predefinito di `client_max_body_size` (1 MB) basta. Oltre i 32 KB risponde
-l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
+L'applicazione limita il corpo di ogni richiesta che non sia un modulo HTML o
+un caricamento multipart, prima di leggerlo come JSON: 16 KB per accesso e link
+(`/login`, `/api/auth/`), 32 KB per le passkey (`/api/auth/passkey/`,
+`/api/utenze/passkey/` e `/api/impostazioni/sblocco/passkey/`), 256 KB per
+tutte le altre richieste. Oltre il limite risponde 413 con il corpo JSON comune
+degli errori. Il parser JSON ha comunque limiti propri (8 MB per documento).
+Il limite del proxy deve essere almeno 256 KB, così ogni corpo valido arriva
+all'applicazione: con nginx, per esempio, il valore predefinito di
+`client_max_body_size` (1 MB) basta per queste richieste. Se il proxy ha un
 limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
@@ -308,6 +411,10 @@ intestazioni, dal thread della richiesta. Gli eventi sono:
 - `richieste`, `contatti`, `notifiche` e `comunicazioni`, con il dato
   `{"id":"…"}` quando la modifica riguarda una sola risorsa e `{}` quando ne
   riguarda più d’una;
+- `utenze` (account, profili e passkey), `catalogo` (misure e offerte delle
+  OPT), `monitoraggio` (schede inviate e rettifiche aperte o chiuse),
+  `impostazioni` (impostazioni del Banco) e `registro` (registro delle
+  operazioni, solo al Banco), con lo stesso dato;
 - `battito`, ogni 25 secondi, solo per tenere aperta la connessione;
 - `sostituito`, con id `sostituito`, quando un flusso più recente della stessa
   sessione o dello stesso account supera il limite e prende il posto di questo.
@@ -369,16 +476,44 @@ l'ha rimossa, purché le sue credenziali siano ancora le ultime: altrimenti la
 rimozione non avviene e risponde 401. Il cambio della password da una sessione
 aperta, invece, non elimina le passkey (regola confermata dal PO).
 
+## Resta connesso sul dispositivo
+
+Ogni accesso riuscito, con password o con passkey, tiene connesso il
+dispositivo senza un'opzione da scegliere
+(#532, [ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie
+`PICUS_RESTA_CONNESSO` riapre la sua area senza ripetere l'accesso, fino a
+30 giorni dall'ultimo utilizzo (`PICUS_UTENZE_RESTA_CONNESSO_DURATA`, formato
+ISO-8601, per esempio `P30D`). Il cookie è `Secure` come quello della sessione
+(`PICUS_COOKIE_SECURE`): in esercizio PICUS va servito in HTTPS, anche dietro
+il proxy. Nel database (tabella `utenze_accessi_persistenti`, migrazione V80)
+c'è una riga per dispositivo con la sola impronta del segreto; le righe
+scadute si eliminano una volta al giorno. L'uscita dimentica il dispositivo
+e chiude tutte le sessioni aperte da lui, anche nelle altre schede,
+la revoca dell'utenza tutti quelli dell'account; un cambio o recupero della
+password, la riattivazione o la rimozione di una passkey da un altro
+dispositivo li rendono inutilizzabili. Per disconnettere tutti i dispositivi
+di un account basta quindi reimpostarne la password.
+
 ## Impostazioni del Banco protette
 
-Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
-(rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
-con la password delle impostazioni. La password non
-sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
-Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
-BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
-troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
-variabile vuota, la protezione è spenta e il log lo segnala.
+Le impostazioni del Banco (rettifiche, privacy dei dati, registro delle
+operazioni e passkey del Banco) si aprono solo dopo una conferma con la
+password delle impostazioni, `PICUS_IMPOSTAZIONI_PASSWORD`, obbligatoria in
+esercizio. La password non sta nel codice né nel database: all'avvio se ne
+tiene solo l'impronta BCrypt. Deve avere almeno 12 caratteri e al più 72 byte
+in UTF-8, il limite di BCrypt (una lettera accentata vale 2 byte); una
+password fatta solo di spazi, troppo corta o troppo lunga ferma l'avvio.
+
+Senza la variabile, o con la variabile vuota, PICUS non si avvia e il log
+spiega cosa impostare. Solo per sviluppo e demo si può spegnere la protezione
+in modo esplicito con `PICUS_IMPOSTAZIONI_PROTEZIONE=spenta`: i profili `demo`
+e `mailpit` lo fanno già quando la password manca, e l'avvio lo segnala nel
+log. Ogni altro valore diverso da `attiva` o `spenta` ferma l'avvio. Con la
+password impostata la protezione è sempre attiva.
+
+Ogni modulo dichiara quali dei propri percorsi sono impostazioni del Banco,
+nelle sue regole HTTP: un percorso aggiunto lì risponde con il codice
+`IMPOSTAZIONI_BLOCCATE` finché le impostazioni non sono sbloccate.
 
 Al posto della password delle impostazioni il Banco può confermare con una
 passkey del proprio account, con verifica dell'utente (impronta, volto o PIN

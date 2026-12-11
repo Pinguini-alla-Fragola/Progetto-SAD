@@ -8,7 +8,4 @@ package it.unina.picus.monitoraggio.interno.dominio;
  * @param stranieriMinoranze stranieri e minoranze
  * @param senzaDimora persone senza dimora
  */
-public record DiCui(Integer disabilita, Integer paesiTerzi, Integer stranieriMinoranze, Integer senzaDimora) {
-
-    static final DiCui VUOTI = new DiCui(null, null, null, null);
-}
+public record DiCui(int disabilita, int paesiTerzi, int stranieriMinoranze, int senzaDimora) {}

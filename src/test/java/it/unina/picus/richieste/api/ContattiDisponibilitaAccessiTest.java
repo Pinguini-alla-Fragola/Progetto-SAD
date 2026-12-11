@@ -1,7 +1,6 @@
 package it.unina.picus.richieste.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.util.Arrays;
@@ -64,12 +63,12 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
 
         DettaglioContatto dettaglio = scenario.contatti().consultaContatto(interpellato, contatto.id());
 
-        assertEquals(contatto.id(), dettaglio.contatto().id());
-        assertEquals(interpellato.id(), dettaglio.contatto().erogatoreId());
-        assertEquals(EsitoContatto.IN_ATTESA, dettaglio.contatto().esito());
-        assertEquals(scenario.misura(), dettaglio.misuraId());
-        assertEquals(TipoDestinatario.PERSONA, dettaglio.tipoDestinatario());
-        assertEquals(ScenarioAccessi.COMUNE_RICHIESTA, dettaglio.comuneCodice());
+        assertThat(dettaglio.contatto().id()).isEqualTo(contatto.id());
+        assertThat(dettaglio.contatto().erogatoreId()).isEqualTo(interpellato.id());
+        assertThat(dettaglio.contatto().esito()).isEqualTo(EsitoContatto.IN_ATTESA);
+        assertThat(dettaglio.misuraId()).isEqualTo(scenario.misura());
+        assertThat(dettaglio.tipoDestinatario()).isEqualTo(TipoDestinatario.PERSONA);
+        assertThat(dettaglio.comuneCodice()).isEqualTo(ScenarioAccessi.COMUNE_RICHIESTA);
     }
 
     @Test
@@ -78,8 +77,9 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         Set<String> campi = Arrays.stream(DettaglioContatto.class.getRecordComponents())
                 .map(c -> c.getName()).collect(Collectors.toSet());
 
-        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"), campi,
-                "i dati minimi per valutare la disponibilità sono cambiati: rivedere QS-01A e #28");
+        assertThat(campi)
+                .as("i dati minimi per valutare la disponibilità sono cambiati: rivedere QS-01A e #28")
+                .isEqualTo(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"));
     }
 
     @Test
@@ -97,22 +97,24 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
 
         MockHttpServletResponse risposta = http.esegui(lettura.session(http.accedi(destinatario)));
 
-        assertEquals(200, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(200);
         String json = risposta.getContentAsString();
         Map<String, Object> corpo = JsonPath.read(json, "$");
         Map<String, Object> datiContatto = JsonPath.read(json, "$.contatto");
-        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"), corpo.keySet(),
-                "solo i campi consentiti");
-        assertEquals(Set.of("id", "richiestaId", "erogatoreId", "ambito", "esito", "inviatoIl"), datiContatto.keySet(),
-                "solo i campi consentiti del contatto");
-        assertEquals(contatto.contattoId().toString(), datiContatto.get("id"));
-        assertEquals(destinatario.id().toString(), datiContatto.get("erogatoreId"));
-        assertEquals("IN_ATTESA", datiContatto.get("esito"));
-        assertEquals(contatto.misuraId(), ((Number) corpo.get("misuraId")).longValue());
-        assertEquals(contatto.nomeMisura(), corpo.get("nomeMisura"));
-        assertEquals(ScenarioAccessi.COMUNE_RICHIESTA, corpo.get("comuneCodice"));
-        assertFalse(json.contains(titolare.id().toString()), "nessun titolare");
-        assertFalse(json.contains(ScenarioAccessi.DESCRIZIONE), "nessuna descrizione");
+        assertThat(corpo)
+                .as("solo i campi consentiti")
+                .containsOnlyKeys("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato");
+        assertThat(datiContatto)
+                .as("solo i campi consentiti del contatto")
+                .containsOnlyKeys("id", "richiestaId", "erogatoreId", "ambito", "esito", "inviatoIl");
+        assertThat(datiContatto.get("id")).isEqualTo(contatto.contattoId().toString());
+        assertThat(datiContatto.get("erogatoreId")).isEqualTo(destinatario.id().toString());
+        assertThat(datiContatto.get("esito")).isEqualTo("IN_ATTESA");
+        assertThat(((Number) corpo.get("misuraId")).longValue()).isEqualTo(contatto.misuraId());
+        assertThat(corpo.get("nomeMisura")).isEqualTo(contatto.nomeMisura());
+        assertThat(corpo.get("comuneCodice")).isEqualTo(ScenarioAccessi.COMUNE_RICHIESTA);
+        assertThat(json).as("nessun titolare").doesNotContain(titolare.id().toString());
+        assertThat(json).as("nessuna descrizione").doesNotContain(ScenarioAccessi.DESCRIZIONE);
 
         MockHttpServletResponse negata = http.esegui(get(CONSULTA_CONTATTO, contatto.contattoId())
                 .session(http.accedi(estraneo)).accept(MediaType.APPLICATION_JSON));
@@ -130,8 +132,9 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         ContattoDisponibilita risposta =
                 scenario.contatti().rispondiDisponibilita(interpellato, contatto.id(), true);
 
-        assertEquals(EsitoContatto.DISPONIBILE, risposta.esito());
-        assertEquals(StatoRichiesta.PRESA_IN_CARICO, scenario.istantanea(contatto.richiestaId()).richiesta().stato());
+        assertThat(risposta.esito()).isEqualTo(EsitoContatto.DISPONIBILE);
+        assertThat(scenario.istantanea(contatto.richiestaId()).richiesta().stato())
+                .isEqualTo(StatoRichiesta.PRESA_IN_CARICO);
     }
 
     @ParameterizedTest(name = "CA-02 · {0} interpellato non apre il dettaglio completo della richiesta")
@@ -142,7 +145,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         ContattoDisponibilita contatto = scenario.richiestaConContatto(titolare, interpellato);
 
         assertNegatoSenzaModifiche(contatto.richiestaId(),
-                () -> scenario.invio().consultaRichiesta(interpellato.identita(), contatto.richiestaId()));
+                () -> scenario.consultazione().consultaRichiesta(interpellato.identita(), contatto.richiestaId()));
     }
 
     @ParameterizedTest(name = "CA-02 · le altre pratiche della richiedente restano riservate a {0}")
@@ -154,7 +157,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         UUID altra = scenario.richiestaCreata(titolare);
 
         assertNegatoSenzaModifiche(altra,
-                () -> scenario.invio().consultaRichiesta(interpellato.identita(), altra));
+                () -> scenario.consultazione().consultaRichiesta(interpellato.identita(), altra));
     }
 
     @ParameterizedTest(name = "CA-02 · {0} interpellato non annulla un'altra pratica della richiedente")
@@ -182,7 +185,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         assertNegato(() -> scenario.contatti().consultaContatto(estraneo, contatto.id()));
         assertNegatoSenzaModifiche(contatto.richiestaId(),
                 () -> scenario.contatti().rispondiDisponibilita(estraneo, contatto.id(), true));
-        assertEquals(EsitoContatto.IN_ATTESA, esitoPerIlBanco(contatto));
+        assertThat(esitoPerIlBanco(contatto)).isEqualTo(EsitoContatto.IN_ATTESA);
     }
 
     @ParameterizedTest(name = "CA-02 · {0} interpellato non consulta né risponde al contatto di un altro candidato")
@@ -196,18 +199,19 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         // #49: un contatto per volta. A risponde prima che il Banco interpelli B.
         ContattoDisponibilita contattoA = scenario.interpella(id, candidatoA);
         scenario.contatti().rispondiDisponibilita(candidatoA, contattoA.id(), false);
-        assertEquals(EsitoContatto.NON_DISPONIBILE, esitoPerIlBanco(contattoA), "risposta legittima di A");
+        assertThat(esitoPerIlBanco(contattoA)).as("risposta legittima di A").isEqualTo(EsitoContatto.NON_DISPONIBILE);
         ContattoDisponibilita contattoB = scenario.interpella(id, candidatoB);
 
         // stessa richiesta, ma il contatto ricevuto da A non autorizza il contatto di B
         assertNegato(() -> scenario.contatti().consultaContatto(candidatoA, contattoB.id()));
         assertNegatoSenzaModifiche(id,
                 () -> scenario.contatti().rispondiDisponibilita(candidatoA, contattoB.id(), true));
-        assertEquals(EsitoContatto.IN_ATTESA, esitoPerIlBanco(contattoB), "il diniego non modifica il contatto di B");
+        assertThat(esitoPerIlBanco(contattoB))
+                .as("il diniego non modifica il contatto di B").isEqualTo(EsitoContatto.IN_ATTESA);
 
         // controllo positivo: B risponde al proprio contatto
         scenario.contatti().rispondiDisponibilita(candidatoB, contattoB.id(), true);
-        assertEquals(EsitoContatto.DISPONIBILE, esitoPerIlBanco(contattoB), "risposta legittima di B");
+        assertThat(esitoPerIlBanco(contattoB)).as("risposta legittima di B").isEqualTo(EsitoContatto.DISPONIBILE);
     }
 
     @Test
@@ -221,7 +225,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
                 () -> scenario.contatti().rispondiDisponibilita(titolare, contatto.id(), true));
         assertNegatoSenzaModifiche(contatto.richiestaId(),
                 () -> scenario.contatti().rispondiDisponibilita(scenario.banco(), contatto.id(), true));
-        assertEquals(EsitoContatto.IN_ATTESA, esitoPerIlBanco(contatto));
+        assertThat(esitoPerIlBanco(contatto)).isEqualTo(EsitoContatto.IN_ATTESA);
     }
 
     private EsitoContatto esitoPerIlBanco(ContattoDisponibilita contatto) {

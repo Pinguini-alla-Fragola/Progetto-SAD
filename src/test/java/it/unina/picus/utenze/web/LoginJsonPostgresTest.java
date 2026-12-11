@@ -1,9 +1,8 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,7 +11,6 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,7 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import it.unina.picus.utenze.web.IntegrazionePostgresBase;
 
 /*Robustezza del login JSON {@code POST /api/auth/login} (#25, #104) con la catena di sicurezza
 reale e PostgreSQL reale: qualunque corpo o formato non valido produce lo stesso {@code 401}
@@ -36,7 +33,8 @@ che copre gli esiti per ruolo, la revoca, il blocco e il CSRF.
 Ogni test usa email uniche e azzera il limitatore, così i test non dipendono dall'ordine.
 */
 @DisplayName("Robustezza del login JSON su PostgreSQL (#25)")
-class LoginJsonPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class LoginJsonPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";
@@ -108,8 +106,8 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
                 .contentType("application/json;charset=UTF-8")
                 .content(credenziali(email, PASSWORD))).andReturn();
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertTrue(autenticata(esito));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(esito)).isTrue();
     }
 
     // valori delle credenziali
@@ -121,8 +119,8 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = accedi("  " + email.toUpperCase(Locale.ROOT) + " ", PASSWORD);
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertTrue(autenticata(esito));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(esito)).isTrue();
     }
 
     @Test
@@ -147,8 +145,8 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
 
         assertErroreGenerico(accedi(email, password + "x"));
         MvcResult riuscito = accedi(email, password);
-        assertEquals(204, riuscito.getResponse().getStatus());
-        assertTrue(autenticata(riuscito));
+        assertThat(riuscito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(riuscito)).isTrue();
     }
 
     // blocco e informazioni rivelate
@@ -163,9 +161,23 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult bloccato = accedi(inesistente, "x");
 
-        assertEquals(429, bloccato.getResponse().getStatus());
-        assertEquals(ERRORE_BLOCCO, bloccato.getResponse().getContentAsString());
-        assertFalse(autenticata(bloccato));
+        assertThat(bloccato.getResponse().getStatus()).isEqualTo(429);
+        assertThat(bloccato.getResponse().getContentAsString()).isEqualTo(ERRORE_BLOCCO);
+        assertThat(autenticata(bloccato)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Gli errori da un indirizzo non bloccano il titolare che accede da un altro")
+    void bloccoPerIndirizzo() throws Exception {
+        String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);
+        for (int i = 0; i < LimitatoreAccessi.MAX_FALLIMENTI; i++) {
+            assertErroreGenerico(accediDa("198.51.100.1", email, "x"));
+        }
+
+        assertThat(accediDa("198.51.100.1", email, PASSWORD).getResponse().getStatus()).isEqualTo(429);
+        MvcResult titolare = accediDa("203.0.113.7", email, PASSWORD);
+        assertThat(titolare.getResponse().getStatus()).isEqualTo(204);
+        assertThat(autenticata(titolare)).isTrue();
     }
 
     // bug noti, da riattivare quando saranno corretti
@@ -182,14 +194,13 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @Disabled("Bug #119: l'unicità dell'email in persistenza distingue le maiuscole e il login risponde 500")
     @DisplayName("Due email che differiscono solo per le maiuscole non possono coesistere")
     void emailEquivalentiNonCoesistono() throws Exception {
         String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);
 
-        assertThrows(DataIntegrityViolationException.class,
-                () -> inserisci(UUID.randomUUID(), email.toUpperCase(Locale.ROOT), "ATTIVO", PASSWORD));
-        assertEquals(204, accedi(email, PASSWORD).getResponse().getStatus());
+        assertThatThrownBy(() -> inserisci(UUID.randomUUID(), email.toUpperCase(Locale.ROOT), "ATTIVO", PASSWORD))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(accedi(email, PASSWORD).getResponse().getStatus()).isEqualTo(204);
     }
 
     // supporto
@@ -203,12 +214,20 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
                 .andReturn();
     }
 
+    private MvcResult accediDa(String indirizzo, String email, String password) throws Exception {
+        return mvc.perform(login().with(r -> {
+            r.setRemoteAddr(indirizzo);
+            return r;
+        }).contentType(MediaType.APPLICATION_JSON).content(credenziali(email, password))).andReturn();
+    }
+
     private void assertErroreGenerico(MvcResult esito) throws Exception {
-        assertEquals(401, esito.getResponse().getStatus());
-        assertEquals(ERRORE_GENERICO, esito.getResponse().getContentAsString());
-        assertTrue(MediaType.APPLICATION_JSON.isCompatibleWith(
-                MediaType.parseMediaType(esito.getResponse().getContentType())));
-        assertFalse(autenticata(esito), "sessione autenticata dopo un accesso respinto");
+        assertThat(esito.getResponse().getStatus()).isEqualTo(401);
+        assertThat(esito.getResponse().getContentAsString()).isEqualTo(ERRORE_GENERICO);
+        assertThat(MediaType.APPLICATION_JSON.isCompatibleWith(
+                MediaType.parseMediaType(esito.getResponse().getContentType())))
+                .isTrue();
+        assertThat(autenticata(esito)).as("sessione autenticata dopo un accesso respinto").isFalse();
     }
 
     private String nuovoAccount(String ruolo, String stato, String password) {

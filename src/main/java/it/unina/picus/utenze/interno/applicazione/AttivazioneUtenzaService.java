@@ -3,20 +3,21 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
-import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -33,31 +34,34 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 public class AttivazioneUtenzaService {
 
     private final AccountRepository accounts;
+    private final AccountBloccati bloccati;
     private final TokenAttivazioneRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final Duration durataValidita;
     private final Clock clock;
+    private final ConsumoTokenMonouso consumo;
+    private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
 
-    @Autowired
-    public AttivazioneUtenzaService(
-            AccountRepository accounts,
-            TokenAttivazioneRepository tokens,
-            PasswordEncoder passwordEncoder,
-            @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita) {
-        this(accounts, tokens, passwordEncoder, durataValidita, Clock.systemUTC());
-    }
-
+    @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, link, password, transazioni, eventi e tempo
     AttivazioneUtenzaService(
             AccountRepository accounts,
+            AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
-            Duration durataValidita,
+            PlatformTransactionManager transazioni,
+            ApplicationEventPublisher eventi,
+            @Value("${picus.utenze.attivazione.validita}") Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
+        this.bloccati = Objects.requireNonNull(bloccati);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
         this.durataValidita = Objects.requireNonNull(durataValidita);
         this.clock = Objects.requireNonNull(clock);
+        this.consumo = new ConsumoTokenMonouso(accounts, clock);
+        this.transazione = new TransactionTemplate(transazioni);
+        this.eventi = Objects.requireNonNull(eventi);
     }
 
     /** Dati per consegnare il link. Il token in chiaro non compare mai nel testo del record, così non finisce nei log. */
@@ -88,15 +92,12 @@ public class AttivazioneUtenzaService {
             throw new IllegalStateException("L'account non è in stato IN_ATTESA_DI_ATTIVAZIONE");
         }
 
-        List<TokenAttivazioneJpa> precedenti = tokens.findAttiviByAccountIdForUpdate(account.getId());
+        // L'account è già bloccato: l'aggiornamento chiude i link precedenti senza caricarli uno per uno.
         Instant ora = Instant.now(clock);
-        for (TokenAttivazioneJpa vecchio : precedenti) {
-            vecchio.segnaComeUsato(ora);
-        }
-        if (!precedenti.isEmpty()) {
-            tokens.saveAllAndFlush(precedenti);
-        }
-
+        UUID accountId = account.getId();
+        tokens.invalidaTokenAttiviPerAccount(accountId, ora);
+        // Nuovo account o nuovo invito: il Banco vede l'uno e la data dell'altro nell'elenco degli account.
+        eventi.publishEvent(new AccountAggiornato(accountId));
         return creaToken(account, ora, false);
     }
 
@@ -113,26 +114,12 @@ public class AttivazioneUtenzaService {
         return preparaTokenAttivazione(account);
     }
 
+    /** Prima l'account, poi i suoi token: ruolo e stato si controllano sotto il lock dell'account. */
     private AccountJpa bloccaAccountPerReinvio(UUID accountId, RuoloUtente ruoloAtteso) {
-        if (accountId == null) {
-            throw new UtenzaNonTrovataException("Identificativo account obbligatorio.");
-        }
         Objects.requireNonNull(ruoloAtteso, "ruoloAtteso obbligatorio");
-
-        // 1. Punto unico di serializzazione: prima AccountJpa, poi TokenAttivazioneJpa
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
-
-        // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-        if (!account.haRuolo(ruoloAtteso)) {
-            throw new OperazioneUtenzaNonConsentitaException(
-                    "Il reinvio dell'invito è consentito solo per account con ruolo " + ruoloAtteso.name() + ".");
-        }
-        if (!account.isInAttesaDiAttivazione()) {
-            throw new OperazioneUtenzaNonConsentitaException("L'account non è in attesa di attivazione.");
-        }
-
-        return account;
+        return bloccati.perOperazione(accountId, ruoloAtteso,
+                "Il reinvio dell'invito è consentito solo per account con ruolo " + ruoloAtteso.name() + ".",
+                AccountJpa::isInAttesaDiAttivazione, "L'account non è in attesa di attivazione.");
     }
 
     /**
@@ -196,60 +183,41 @@ public class AttivazioneUtenzaService {
      */
     @Transactional(readOnly = true)
     public Optional<String> emailDaAttivare(String tokenInChiaro) {
-        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            return Optional.empty();
-        }
-        Instant ora = Instant.now(clock);
-        return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
-                .filter(t -> !t.isUsato() && !t.isScaduto(ora))
-                .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(AccountJpa::isInAttesaDiAttivazione)
+        return consumo.leggiValido(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione)
                 .map(AccountJpa::getEmail);
     }
 
     /**
-     * Consuma il token monouso in modo atomico (ordine lock: prima account, poi token),
-     * rilegge stato e scadenza sotto lock, imposta l'hash BCrypt della nuova password
-     * e attiva l'account.
+     * Consuma il token monouso in modo atomico (ordine lock: prima account, poi token, vedi
+     * {@link ConsumoTokenMonouso}), imposta l'hash BCrypt della nuova password e attiva l'account.
+     *
+     * <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
+     * una connessione né il lock dell'account.</p>
      */
+    @Transactional(propagation = Propagation.SUPPORTS)
     public void attivaAccount(String tokenInChiaro, String nuovaPassword) {
         PoliticaPassword.verifica(nuovaPassword);
+        String hash = passwordEncoder.encode(nuovaPassword);
+        transazione.executeWithoutResult(stato -> {
+            var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
+                    AttivazioneUtenzaService::linkNonValido);
+            // Le parole del contesto sono dell'account: si controllano quando il link dice quale è.
+            PoliticaPassword.verifica(nuovaPassword, link.account().getEmail(), link.account().getNome());
+            ConsumoTokenMonouso.consuma(link, tokens);
+            link.account().attivaConPassword(hash);
+            accounts.saveAndFlush(link.account());
+            eventi.publishEvent(new AccountAggiornato(link.account().getId()));
+        });
+    }
 
-        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {
-            throw new TokenAttivazioneNonValidoException("Link di attivazione non valido o mancante.");
-        }
-
-        String hash = TokenMonouso.impronta(tokenInChiaro.strip());
-
-        // 1. Risoluzione senza lock per individuare l'account da serializzare. Si legge solo l'identificativo: se il
-        //    token fosse già caricato, la lettura con lock restituirebbe la copia in memoria con lo stato di prima e
-        //    un link appena sostituito da un reinvio attiverebbe comunque l'account.
-        UUID accountId = tokens.findAccountIdByTokenHash(hash)
-                .orElseThrow(() -> new TokenAttivazioneNonValidoException("Link di attivazione non valido."));
-
-        // 2. Ordine unico di lock: prima AccountJpa, poi TokenAttivazioneJpa
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new TokenAttivazioneNonValidoException("Account associato non trovato."));
-
-        TokenAttivazioneJpa token = tokens.findByTokenHashForUpdate(hash)
-                .orElseThrow(() -> new TokenAttivazioneNonValidoException("Link di attivazione non valido."));
-
-        // 3. Rilegge l'istante corrente dopo aver acquisito entrambi i lock
-        Instant ora = Instant.now(clock);
-
-        // 4. Verifica stato account, validità, scadenza e uso sotto lock
-        if (!account.isInAttesaDiAttivazione()) {
-            throw new TokenAttivazioneNonValidoException("L'account non è più attivabile.");
-        }
-
-        if (token.isUsato() || token.isScaduto(ora)) {
-            throw new TokenAttivazioneNonValidoException("Il link di attivazione è scaduto o è già stato utilizzato.");
-        }
-
-        token.segnaComeUsato(ora);
-        account.attivaConPassword(passwordEncoder.encode(nuovaPassword));
-        tokens.saveAndFlush(token);
-        accounts.saveAndFlush(account);
+    private static TokenAttivazioneNonValidoException linkNonValido(ConsumoTokenMonouso.Rifiuto rifiuto) {
+        return new TokenAttivazioneNonValidoException(switch (rifiuto) {
+            case MANCANTE -> "Link di attivazione non valido o mancante.";
+            case SCONOSCIUTO -> "Link di attivazione non valido.";
+            case SENZA_ACCOUNT -> "Account associato non trovato.";
+            case ACCOUNT_NON_IDONEO -> "L'account non è più attivabile.";
+            case SCADUTO_O_USATO -> "Il link di attivazione è scaduto o è già stato utilizzato.";
+        });
     }
 
     /**
@@ -293,6 +261,7 @@ public class AttivazioneUtenzaService {
         attivi.stream()
                 .filter(token -> token.isDaImportazioneOpt() || token.getOrdineEmissione() < inviato.getOrdineEmissione())
                 .forEach(token -> token.segnaComeUsato(ora));
+        eventi.publishEvent(new AccountAggiornato(accountId));
     }
 
     /**

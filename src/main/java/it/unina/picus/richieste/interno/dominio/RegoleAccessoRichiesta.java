@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 import it.unina.picus.richieste.api.RichiesteApi;
@@ -117,7 +118,7 @@ public final class RegoleAccessoRichiesta {
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     * @see InvioRichiesteApi#codaBanco
+     * @see ConsultazioneRichiesteApi#codaBanco
      * @see CoordinamentoRichiesteApi#cercaErogatoriOrdinati
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
@@ -130,7 +131,7 @@ public final class RegoleAccessoRichiesta {
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è una OPT
      * @see InvioRichiesteApi#invia
-     * @see InvioRichiesteApi#elencoRichiesteOpt
+     * @see ConsultazioneRichiesteApi#elencoRichiesteOpt
      */
     public static void verificaOpt(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_OPT, "Operazione riservata alle OPT");
@@ -154,7 +155,7 @@ public final class RegoleAccessoRichiesta {
      * @param soggetti titolare ed erogatore letti dalla richiesta salvata
      * @throws SecurityException se l'identità è incompleta o l'attore non ha relazione con la richiesta
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
-     * @see InvioRichiesteApi#consultaRichiesta
+     * @see ConsultazioneRichiesteApi#consultaRichiesta
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Soggetti soggetti) {
         ControlloAccesso.richiedi(puoConsultare(attore, soggetti), "Accesso negato alla richiesta");

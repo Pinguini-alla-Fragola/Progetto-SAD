@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
@@ -52,5 +53,19 @@ public class ReinvioInvitoBanco {
         // la email è già partita: se la registrazione dell'esito ha un errore transitorio si ripete solo quella
         RiprovaTransitoria.esegui(() -> conclusione.concludi(accountId, invito, esito != Esito.NON_RIUSCITO));
         return esito;
+    }
+
+    /**
+     * Come {@link #reinvia}, per l'account appena riportato in attesa di attivazione: se nel frattempo è stato
+     * attivato o revocato non ha più bisogno del link e non se ne invia nessuno.
+     *
+     * @return esito della consegna, oppure {@code null} se l'account non è più in attesa di attivazione
+     */
+    Esito reinviaSeInAttesa(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruoloAtteso) {
+        try {
+            return reinvia(attore, accountId, ruoloAtteso);
+        } catch (OperazioneUtenzaNonConsentitaException e) {
+            return null;
+        }
     }
 }

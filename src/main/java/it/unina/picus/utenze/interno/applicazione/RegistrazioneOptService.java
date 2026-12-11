@@ -78,7 +78,7 @@ public class RegistrazioneOptService {
                 // I fogli di calcolo possono eliminare lo zero iniziale di un codice ISTAT.
                 .or(() -> codice.matches("[0-9]{5}") ? catalogo.codiceComuneCanonico("0" + codice) : Optional.empty())
                 .orElseThrow(() -> new DatiOptNonValidiException(
-                        "comuneCodice", ConflittiAnagraficaOpt.COMUNE_NON_VALIDO));
+                        "comune", ConflittiAnagraficaOpt.COMUNE_NON_VALIDO));
         return new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.email());
     }
 

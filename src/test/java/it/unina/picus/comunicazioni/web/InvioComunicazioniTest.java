@@ -2,9 +2,7 @@ package it.unina.picus.comunicazioni.web;
 
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.campi;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.inviata;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.nio.charset.StandardCharsets;
@@ -132,15 +130,15 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
 
         Map<String, Object> voceOpt = voce(elenco, opt);
         Map<String, Object> voceOperatore = voce(elenco, operatore);
-        assertEquals("OPT", voceOpt.get("tipo"));
-        assertEquals("OPERATORE", voceOperatore.get("tipo"));
-        assertTrue(elenco.stream().noneMatch(account -> banco.id().toString().equals(account.get("id"))),
-                "il Banco non è tra i destinatari");
-        assertTrue(elenco.stream().allMatch(account -> List.of("OPT", "OPERATORE").contains(account.get("tipo"))),
-                "solo OPT e operatori");
+        assertThat(voceOpt.get("tipo")).isEqualTo("OPT");
+        assertThat(voceOperatore.get("tipo")).isEqualTo("OPERATORE");
+        assertThat(elenco).as("il Banco non è tra i destinatari").extracting(account -> account.get("id"))
+                .doesNotContain(banco.id().toString());
+        assertThat(elenco).as("solo OPT e operatori").extracting(account -> account.get("tipo"))
+                .allMatch(tipo -> List.of("OPT", "OPERATORE").contains(tipo));
         List<String> nomi = elenco.stream().map(account -> ((String) account.get("nome")).toLowerCase(Locale.ITALIAN))
                 .toList();
-        assertEquals(nomi.stream().sorted().toList(), nomi, "in ordine di nome");
+        assertThat(nomi).as("in ordine di nome").isEqualTo(nomi.stream().sorted().toList());
     }
 
     @Test
@@ -149,7 +147,7 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
         var risposta = comunicazioni.esegui(scenario.banco(), get(ComunicazioniHttp.DESTINATARI)
                 .param("tipo", "SCONOSCIUTO").accept(MediaType.APPLICATION_JSON));
 
-        assertEquals(400, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(400);
     }
 
     private static Map<String, Object> voce(List<Map<String, Object>> elenco, Account account) {
@@ -178,9 +176,9 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
             }
             case GRUPPO_OPT -> {
                 List<UUID> selezionabili = comunicazioni.destinatari(banco, tipo.name());
-                assertTrue(selezionabili.containsAll(List.of(optA.id(), optB.id())), "le OPT nuove sono selezionabili");
-                assertFalse(selezionabili.contains(interno.id()) || selezionabili.contains(esterno.id()),
-                        "gli operatori non sono selezionabili per un gruppo di OPT");
+                assertThat(selezionabili).as("le OPT nuove sono selezionabili").contains(optA.id(), optB.id());
+                assertThat(selezionabili).as("gli operatori non sono selezionabili per un gruppo di OPT")
+                        .doesNotContain(interno.id(), esterno.id());
                 gruppo = List.of(comunicazioni.scegli(banco, tipo.name(), optA));
                 ricevono = List.of(optA);
                 esclusi = List.of(optB, interno);
@@ -191,10 +189,10 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
             }
             case GRUPPO_OPERATORI -> {
                 List<UUID> selezionabili = comunicazioni.destinatari(banco, tipo.name());
-                assertTrue(selezionabili.containsAll(List.of(interno.id(), esterno.id(), terzo.id())),
-                        "operatori interni ed esterni pagati dal Banco sono selezionabili");
-                assertFalse(selezionabili.contains(optA.id()) || selezionabili.contains(optB.id()),
-                        "le OPT non sono selezionabili per un gruppo di operatori");
+                assertThat(selezionabili).as("operatori interni ed esterni pagati dal Banco sono selezionabili")
+                        .contains(interno.id(), esterno.id(), terzo.id());
+                assertThat(selezionabili).as("le OPT non sono selezionabili per un gruppo di operatori")
+                        .doesNotContain(optA.id(), optB.id());
                 gruppo = List.of(comunicazioni.scegli(banco, tipo.name(), interno),
                         comunicazioni.scegli(banco, tipo.name(), esterno));
                 ricevono = List.of(interno, esterno);
@@ -202,8 +200,8 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
             }
             case GRUPPO_OPT_E_OPERATORI -> {
                 List<UUID> selezionabili = comunicazioni.destinatari(banco, null);
-                assertTrue(selezionabili.containsAll(List.of(optA.id(), optB.id(), interno.id(), esterno.id())),
-                        "nell'elenco unico ci sono OPT e operatori");
+                assertThat(selezionabili).as("nell'elenco unico ci sono OPT e operatori")
+                        .contains(optA.id(), optB.id(), interno.id(), esterno.id());
                 gruppo = List.of(comunicazioni.scegli(banco, null, optA), comunicazioni.scegli(banco, null, interno));
                 ricevono = List.of(optA, interno);
                 esclusi = List.of(optB, esterno);
@@ -219,25 +217,27 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
         Inviata inviata = inviata(comunicazioni.invia(banco, modalita,
                 campi(titolo, contenuto, tipo.name(), tipo.name().startsWith("GRUPPO") ? gruppo : null)));
 
-        assertEquals(tipo.name(), inviata.destinatariTipo());
-        assertEquals(titolo, inviata.titolo());
+        assertThat(inviata.destinatariTipo()).isEqualTo(tipo.name());
+        assertThat(inviata.titolo()).isEqualTo(titolo);
         if (tipo.name().startsWith("GRUPPO")) {
-            assertEquals(gruppo.size(), inviata.destinatari(), "un destinatario per ogni account del gruppo");
+            assertThat(inviata.destinatari())
+                    .as("un destinatario per ogni account del gruppo").isEqualTo(gruppo.size());
         } else {
-            assertTrue(inviata.destinatari() >= ricevono.size(), "almeno gli account attivi creati dal test");
+            assertThat(inviata.destinatari()).as("almeno gli account attivi creati dal test")
+                    .isGreaterThanOrEqualTo(ricevono.size());
         }
 
         for (Account destinatario : ricevono) {
             verificaRicevuta(destinatario, inviata.id(), prima.get(destinatario));
             Map<String, Object> letta = comunicazioni.consultaOk(destinatario, inviata.id());
-            assertEquals(contenuto, letta.get("contenuto"));
-            assertEquals(titolo, letta.get("titolo"));
-            assertEquals(tipo.name(), letta.get("destinatariTipo"));
+            assertThat(letta.get("contenuto")).isEqualTo(contenuto);
+            assertThat(letta.get("titolo")).isEqualTo(titolo);
+            assertThat(letta.get("destinatariTipo")).isEqualTo(tipo.name());
         }
         for (Account escluso : esclusi) {
             verificaNonRicevuta(escluso, inviata.id(), prima.get(escluso));
         }
-        assertTrue(comunicazioni.inviate(banco).contiene(inviata.id()), "il Banco la trova tra le inviate");
+        assertThat(comunicazioni.inviate(banco).contiene(inviata.id())).as("il Banco la trova tra le inviate").isTrue();
     }
 
     @ParameterizedTest(name = "via {0}")
@@ -254,17 +254,19 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
         Inviata inviata = inviata(comunicazioni.invia(banco, modalita,
                 campi(TITOLO_SCADENZA, CONTENUTO_SCADENZA, TipoDestinatari.TUTTI_GLI_OPERATORI.name(), null)));
 
-        assertEquals(TipoDestinatari.TUTTI_GLI_OPERATORI.name(), inviata.destinatariTipo());
-        assertTrue(inviata.destinatari() >= operatori.size(), "almeno gli operatori creati dal test");
+        assertThat(inviata.destinatariTipo()).isEqualTo(TipoDestinatari.TUTTI_GLI_OPERATORI.name());
+        assertThat(inviata.destinatari())
+                .as("almeno gli operatori creati dal test").isGreaterThanOrEqualTo(operatori.size());
         for (Account operatore : operatori) {
             verificaRicevuta(operatore, inviata.id(), prima.get(operatore));
             Map<String, Object> letta = comunicazioni.consultaOk(operatore, inviata.id());
-            assertEquals(TITOLO_SCADENZA, letta.get("titolo"));
-            assertEquals(CONTENUTO_SCADENZA, letta.get("contenuto"));
-            assertEquals(TipoDestinatari.TUTTI_GLI_OPERATORI.name(), letta.get("destinatariTipo"));
+            assertThat(letta.get("titolo")).isEqualTo(TITOLO_SCADENZA);
+            assertThat(letta.get("contenuto")).isEqualTo(CONTENUTO_SCADENZA);
+            assertThat(letta.get("destinatariTipo")).isEqualTo(TipoDestinatari.TUTTI_GLI_OPERATORI.name());
         }
         verificaNonRicevuta(opt, inviata.id(), prima.get(opt));
-        assertTrue(comunicazioni.inviate(banco).contiene(inviata.id()), "il Banco vede l'avviso tra le inviate");
+        assertThat(comunicazioni.inviate(banco).contiene(inviata.id()))
+                .as("il Banco vede l'avviso tra le inviate").isTrue();
     }
 
     @Test
@@ -274,38 +276,39 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
 
         MockHttpServletResponse pagina = comunicazioni.paginaHtml(banco, DASHBOARD_BANCO);
 
-        assertEquals(200, pagina.getStatus());
-        assertTrue(MediaType.TEXT_HTML.isCompatibleWith(MediaType.parseMediaType(pagina.getContentType())),
-                "la dashboard è una pagina HTML");
+        assertThat(pagina.getStatus()).isEqualTo(200);
+        assertThat(MediaType.TEXT_HTML.isCompatibleWith(MediaType.parseMediaType(pagina.getContentType())))
+                .as("la dashboard è una pagina HTML").isTrue();
         String markup = COMMENTO.matcher(pagina.getContentAsString(StandardCharsets.UTF_8)).replaceAll("");
 
         List<Map<String, String>> script = tag(markup, "script").stream()
                 .filter(attributi -> INGRESSO_DASHBOARD.equals(attributi.get("src"))).toList();
-        assertEquals(1, script.size(), "un solo script della dashboard carica " + INGRESSO_DASHBOARD);
-        assertEquals("module", script.get(0).get("type"), "lo script è un modulo JavaScript");
+        assertThat(script).as("un solo script della dashboard carica " + INGRESSO_DASHBOARD).hasSize(1);
+        assertThat(script.get(0).get("type")).as("lo script è un modulo JavaScript").isEqualTo("module");
         // comunicazioni.js arriva dagli import del modulo d'ingresso, precaricato insieme agli altri.
         List<Map<String, String>> precaricati = tag(markup, "link").stream()
                 .filter(attributi -> "modulepreload".equals(attributi.get("rel"))
                         && MODULO_COMUNICAZIONI.equals(attributi.get("href"))).toList();
-        assertEquals(1, precaricati.size(), "la dashboard precarica " + MODULO_COMUNICAZIONI + " una volta");
-        assertTrue(tag(markup, "script").stream().noneMatch(attributi -> MODULO_COMUNICAZIONI.equals(attributi.get("src"))),
-                "comunicazioni.js non ha più uno script proprio: lo avvia il modulo d'ingresso");
+        assertThat(precaricati).as("la dashboard precarica " + MODULO_COMUNICAZIONI + " una volta").hasSize(1);
+        assertThat(tag(markup, "script")).as("comunicazioni.js non ha più uno script proprio: lo avvia il modulo d'ingresso")
+                .extracting(attributi -> attributi.get("src")).doesNotContain(MODULO_COMUNICAZIONI);
 
         List<MatchResult> form = FORM.matcher(markup).results()
                 .filter(trovato -> "comunicazione".equals(attributi(trovato.group(1)).get("id"))).toList();
-        assertEquals(1, form.size(), "un solo form id=comunicazione");
+        assertThat(form).as("un solo form id=comunicazione").hasSize(1);
         List<MatchResult> promemoria = FORM.matcher(markup).results()
                 .filter(trovato -> "comunicazione-promemoria".equals(attributi(trovato.group(1)).get("id"))).toList();
-        assertEquals(1, promemoria.size(), "un solo form id=comunicazione-promemoria per l'avviso di scadenza");
-        assertEquals(1, tag(promemoria.get(0).group(2), "section").stream()
-                .filter(attributi -> attributi.containsKey("data-promemoria-messaggio")).count(),
-                "il form del promemoria mostra il testo del modello di scadenza");
+        assertThat(promemoria).as("un solo form id=comunicazione-promemoria per l'avviso di scadenza").hasSize(1);
+        assertThat(tag(promemoria.get(0).group(2), "section"))
+                .as("il form del promemoria mostra il testo del modello di scadenza")
+                .filteredOn(attributi -> attributi.containsKey("data-promemoria-messaggio")).hasSize(1);
 
         MockHttpServletResponse modulo = comunicazioni.risorsaStatica(banco, MODULO_COMUNICAZIONI);
-        assertEquals(200, modulo.getStatus(), "il modulo caricato dalla pagina è disponibile");
+        assertThat(modulo.getStatus()).as("il modulo caricato dalla pagina è disponibile").isEqualTo(200);
         MediaType tipo = MediaType.parseMediaType(modulo.getContentType());
-        assertTrue(List.of("text/javascript", "application/javascript").contains(tipo.getType() + "/" + tipo.getSubtype()),
-                () -> "content type JavaScript, ottenuto " + tipo);
+        assertThat(List.of("text/javascript", "application/javascript"))
+                .as(() -> "content type JavaScript, ottenuto " + tipo)
+                .contains(tipo.getType() + "/" + tipo.getSubtype());
     }
 
     /** Attributi di ogni tag di apertura con quel nome. */
@@ -342,18 +345,19 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
     /** Ricevuta: l'id è nella prima pagina delle ricevute, il totale e il contatore aumentano di uno. */
     private void verificaRicevuta(Account destinatario, UUID id, Prima prima) throws Exception {
         ComunicazioniHttp.Pagina ricevute = comunicazioni.ricevute(destinatario);
-        assertTrue(ricevute.contiene(id), () -> destinatario.ruolo() + " selezionato deve trovarla tra le ricevute");
-        assertEquals(prima.ricevute() + 1, ricevute.totale(), "una comunicazione in più tra le ricevute");
-        assertEquals(prima.daConfermare() + 1, comunicazioni.daConfermare(destinatario),
-                "notifica in app per il destinatario");
+        assertThat(ricevute.contiene(id))
+                .as(() -> destinatario.ruolo() + " selezionato deve trovarla tra le ricevute").isTrue();
+        assertThat(ricevute.totale()).as("una comunicazione in più tra le ricevute").isEqualTo(prima.ricevute() + 1);
+        assertThat(comunicazioni.daConfermare(destinatario))
+                .as("notifica in app per il destinatario").isEqualTo(prima.daConfermare() + 1);
     }
 
     /** Non ricevuta: l'id non è tra le ricevute, totale e contatore invariati. */
     private void verificaNonRicevuta(Account escluso, UUID id, Prima prima) throws Exception {
         ComunicazioniHttp.Pagina ricevute = comunicazioni.ricevute(escluso);
-        assertFalse(ricevute.contiene(id), () -> escluso.ruolo() + " non selezionato non deve riceverla");
-        assertEquals(prima.ricevute(), ricevute.totale(), "ricevute invariate per chi non è selezionato");
-        assertEquals(prima.daConfermare(), comunicazioni.daConfermare(escluso),
-                "nessuna notifica a chi non è selezionato");
+        assertThat(ricevute.contiene(id)).as(() -> escluso.ruolo() + " non selezionato non deve riceverla").isFalse();
+        assertThat(ricevute.totale()).as("ricevute invariate per chi non è selezionato").isEqualTo(prima.ricevute());
+        assertThat(comunicazioni.daConfermare(escluso))
+                .as("nessuna notifica a chi non è selezionato").isEqualTo(prima.daConfermare());
     }
 }

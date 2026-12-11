@@ -4,34 +4,36 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.yubico.webauthn.data.ByteArray;
 
 @Tag("unit")
+@DisplayName("Contesto del browser nella cerimonia delle passkey")
 class ContestoBrowserPasskeyTest {
 
     private static ByteArray dati(String json) {
         return new ByteArray(json.getBytes(StandardCharsets.UTF_8));
     }
 
-    @Test
-    void laPaginaDiPrimoLivelloEAmmessa() {
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("{\"type\":\"webauthn.get\"}"))).isTrue();
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("{\"crossOrigin\":false}"))).isTrue();
+    @ParameterizedTest(name = "ammessa: {0}")
+    @ValueSource(strings = {"{\"type\":\"webauthn.get\"}", "{\"crossOrigin\":false}"})
+    @DisplayName("La pagina di primo livello è ammessa")
+    void laPaginaDiPrimoLivelloEAmmessa(String datiClient) {
+        assertThat(ContestoBrowserPasskey.primoLivello(dati(datiClient))).isTrue();
     }
 
-    @Test
-    void unFrameDiAltraOrigineERifiutato() {
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("{\"crossOrigin\":true}"))).isFalse();
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("{\"crossOrigin\":\"false\"}"))).isFalse();
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("{\"topOrigin\":\"https://altro.it\"}"))).isFalse();
-    }
-
-    @Test
-    void datiIllegibiliSonoRifiutati() {
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("non json"))).isFalse();
-        assertThat(ContestoBrowserPasskey.primoLivello(dati("[]"))).isFalse();
+    @ParameterizedTest(name = "rifiutata: {0}")
+    @ValueSource(strings = {
+            // frame di altra origine
+            "{\"crossOrigin\":true}", "{\"crossOrigin\":\"false\"}", "{\"topOrigin\":\"https://altro.it\"}",
+            // dati illeggibili
+            "non json", "[]"})
+    @DisplayName("Un frame di altra origine o dati illeggibili sono rifiutati")
+    void frameDiAltraOrigineODatiIllegibiliSonoRifiutati(String datiClient) {
+        assertThat(ContestoBrowserPasskey.primoLivello(dati(datiClient))).isFalse();
     }
 }

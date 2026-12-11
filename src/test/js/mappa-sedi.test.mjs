@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { prossimoGiro } from './supporto/ambiente.mjs';
 
 import { CENTRO_PICUS, raggruppaSedi, statoGruppo, distanziaSovrapposti, urlPosizioniOpt,
     caricaPosizioniOpt, OPT_PER_BLOCCO_POSIZIONI, BLOCCHI_POSIZIONI_IN_PARALLELO } from '../../main/resources/static/js/mappa-sedi.js';
@@ -21,10 +22,10 @@ test('interni sul Banco, esterni sul municipio del loro comune, OPT nella propri
             candidato('i1', 'INTERNO_BANCO', 'napoli'),
             candidato('i1', 'INTERNO_BANCO', 'napoli', 'CENTRO_PICUS_A_DISTANZA'),
             candidato('e1', 'ESTERNO_PAGATO_BANCO', 'napoli'),
-            candidato('e2', 'ESTERNO_PAGATO_BANCO', '063049', 'COMUNE_LIMITROFO'),
-            candidato('e3', 'ESTERNO_PAGATO_BANCO', '063059', 'COMUNE_LIMITROFO'),
+            candidato('e2', 'ESTERNO_PAGATO_BANCO', 'napoli', 'COMUNE_LIMITROFO'),
+            candidato('e3', 'ESTERNO_PAGATO_BANCO', 'portici', 'COMUNE_LIMITROFO'),
             candidato('o1', 'OPT', 'napoli'),
-            candidato('o2', 'OPT', '063059', 'COMUNE_LIMITROFO')
+            candidato('o2', 'OPT', 'portici', 'COMUNE_LIMITROFO')
         ],
         posizioniOpt: new Map([['o1', { accountId: 'o1', indirizzo: 'Via Toledo 156', latitudine: 40.8413, longitudine: 14.2488, fotoVersione: 7 }]]),
         municipi,
@@ -35,7 +36,7 @@ test('interni sul Banco, esterni sul municipio del loro comune, OPT nella propri
     assert.deepEqual(perId.get('banco').lonLat, CENTRO_PICUS.lonLat);
     assert.equal(perId.get('banco').voci.length, 2, 'entrambi gli ambiti dell’operatore interno');
     assert.deepEqual(perId.get('municipio:napoli').voci.map(v => v.candidato.erogatore.accountId), ['e1', 'e2'],
-        'codice di catalogo e codice ISTAT dello stesso comune finiscono sullo stesso municipio');
+        'gli esterni dello stesso comune finiscono sullo stesso municipio');
     assert.deepEqual(perId.get('municipio:napoli').lonLat, municipi['063049']);
     assert.equal(perId.get('municipio:portici').titolo, 'Municipio di Portici');
     assert.deepEqual(perId.get('opt:o1').lonLat, [14.2488, 40.8413]);
@@ -47,12 +48,12 @@ test('interni sul Banco, esterni sul municipio del loro comune, OPT nella propri
 
 test('un esterno che lavora in più comuni vicini compare sul municipio di ognuno, con il comune della voce', () => {
     const suPiuComuni = candidato('e1', 'ESTERNO_PAGATO_BANCO', 'napoli');
-    suPiuComuni.erogatore.altriComuni = ['portici', '063049'];
+    suPiuComuni.erogatore.altriComuni = ['portici', 'napoli'];
     const sedi = raggruppaSedi({ candidati: [suPiuComuni], municipi, comune: chiave => comuni.get(chiave) });
     const perId = new Map(sedi.map(s => [s.id, s]));
 
     assert.deepEqual([...perId.keys()], ['banco', 'municipio:napoli', 'municipio:portici'],
-        'il codice ISTAT di Napoli non crea un secondo municipio');
+        'il comune ripetuto tra gli altri non crea un secondo municipio');
     assert.deepEqual(perId.get('municipio:napoli').voci.map(v => [v.candidato.erogatore.accountId, v.comuneVoce]),
         [['e1', 'napoli']]);
     assert.deepEqual(perId.get('municipio:portici').voci.map(v => [v.candidato.erogatore.accountId, v.comuneVoce]),
@@ -97,7 +98,7 @@ test('le sedi di molte OPT si leggono a blocchi corti, poche richieste alla volt
         url.push(indirizzo);
         aperte++;
         massimoAperte = Math.max(massimoAperte, aperte);
-        await new Promise(fine => setTimeout(fine, 1));
+        await prossimoGiro();
         aperte--;
         return new URLSearchParams(indirizzo.split('?')[1]).getAll('id').map(accountId => ({ accountId }));
     });
@@ -105,7 +106,8 @@ test('le sedi di molte OPT si leggono a blocchi corti, poche richieste alla volt
     assert.equal(posizioni.size, 205);
     assert.equal(url.length, Math.ceil(205 / OPT_PER_BLOCCO_POSIZIONI));
     assert.ok(url.every(u => u.length < 2048), 'ogni URL resta sotto i 2 KB');
-    assert.ok(massimoAperte <= BLOCCHI_POSIZIONI_IN_PARALLELO);
+    assert.ok(massimoAperte > 1, 'i blocchi si chiedono in parallelo');
+    assert.ok(massimoAperte <= BLOCCHI_POSIZIONI_IN_PARALLELO, 'mai più richieste aperte del limite');
 });
 
 test('se un blocco di sedi non risponde si tengono gli altri e il dato è segnalato come parziale', async () => {
@@ -117,7 +119,9 @@ test('se un blocco di sedi non risponde si tengono gli altri e il dato è segnal
     });
     assert.equal(parziale, true);
     assert.equal(posizioni.size, 90 - OPT_PER_BLOCCO_POSIZIONI);
-    assert.ok(posizioni.has('opt-0') && posizioni.has('opt-89') && !posizioni.has('opt-50'));
+    assert.ok(posizioni.has('opt-0'), 'il primo blocco resta');
+    assert.ok(posizioni.has('opt-89'), 'l’ultimo blocco resta');
+    assert.equal(posizioni.has('opt-50'), false, 'il blocco senza risposta manca');
 });
 
 test('senza OPT non parte nessuna richiesta di sedi', async () => {

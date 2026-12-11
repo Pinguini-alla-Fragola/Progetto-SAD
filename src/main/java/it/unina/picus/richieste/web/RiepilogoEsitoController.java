@@ -2,7 +2,6 @@ package it.unina.picus.richieste.web;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -13,17 +12,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
-import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
-import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.OraDiRoma;
@@ -37,20 +35,12 @@ import it.unina.picus.utenze.api.UtenzeApi;
  */
 @RestController
 class RiepilogoEsitoController {
-    private static final Set<StatoRichiesta> ESITI =
-            Set.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);
-
-    private final InvioRichiesteApi richieste;
-    private final DisponibilitaService disponibilita;
-    private final ServizioAnnullamentoRichieste annullamento;
+    private final ServizioVistaPratica viste;
     private final UtenzeApi utenze;
     private final ConsultazioneCatalogoApi catalogo;
 
-    RiepilogoEsitoController(InvioRichiesteApi richieste, DisponibilitaService disponibilita,
-            ServizioAnnullamentoRichieste annullamento, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {
-        this.richieste = richieste;
-        this.disponibilita = disponibilita;
-        this.annullamento = annullamento;
+    RiepilogoEsitoController(ServizioVistaPratica viste, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {
+        this.viste = viste;
         this.utenze = utenze;
         this.catalogo = catalogo;
     }
@@ -66,29 +56,24 @@ class RiepilogoEsitoController {
     @GetMapping(value = "/api/richieste/{id}/esito", produces = MediaType.APPLICATION_JSON_VALUE)
     RiepilogoEsito riepilogo(IdentitaAutenticata attore, @PathVariable UUID id) {
         ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, "Archivio riservato al Banco");
-        var dettaglio = richieste.consultaRichiesta(attore, id);
+        var vista = viste.vista(attore, id);
+        var dettaglio = vista.dettaglio();
         var sintesi = dettaglio.richiesta();
-        if (!ESITI.contains(sintesi.stato())) {
+        if (!StatiPratica.di(sintesi.stato()).esito()) {
             throw new ConflittoRichiestaException("La richiesta non è ancora conclusa");
         }
-        long erogatori = disponibilita.elencoContatti(attore, id).stream()
-                .map(ContattoDisponibilita::erogatoreId).distinct().count();
-        AutoreAnnullamento autore = sintesi.stato() == StatoRichiesta.ANNULLATA
-                ? annullamento.autoreAnnullamento(attore, id).orElse(null) : null;
+        long erogatori = vista.contatti().stream().map(ContattoDisponibilita::erogatoreId).distinct().count();
         return new RiepilogoEsito(sintesi.id(), sintesi.nomeMisura(), sintesi.stato(),
                 comuneConProvincia(dettaglio.comuneCodice()), dettaglio.tipoDestinatario(), dettaglio.personeNucleo(),
                 nomeAccount(dettaglio.titolareId()), sintesi.inviataIl(), dettaglio.esitoIl(),
                 giorniTra(sintesi.inviataIl(), dettaglio.esitoIl()), erogatori,
                 nomeAccount(dettaglio.erogatoreAssegnatoId()), appuntamentoDi(dettaglio.accordo()),
-                referenteDi(dettaglio.accordo()), autore, dettaglio.motivoAnnullamento(),
-                dettaglio.statoPrimaAnnullamento());
+                referenteDi(dettaglio.accordo()), vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),
+                dettaglio.statoPrimaAnnullamento(), sintesi.etichettaStato(), sintesi.tappa());
     }
 
     private String comuneConProvincia(String codice) {
-        return catalogo.cercaComune(codice)
-                .map(comune -> comune.siglaProvincia() == null || comune.siglaProvincia().isBlank() ? comune.nome()
-                        : comune.nome() + " (" + comune.siglaProvincia() + ")")
-                .orElse(codice);
+        return catalogo.cercaComune(codice).map(PresentazionePratica::comuneConProvincia).orElse(codice);
     }
 
     private String nomeAccount(UUID accountId) {
@@ -146,11 +131,14 @@ class RiepilogoEsitoController {
      * @param autore chi ha annullato, solo per le annullate e se registrato
      * @param motivo motivo dell'annullamento, se indicato
      * @param statoPrimaAnnullamento stato da cui la richiesta è stata annullata, se noto
+     * @param etichettaStato nome dell'esito mostrato all'utente
+     * @param tappa tappa a cui la richiesta è arrivata prima di concludersi, se nota
      */
     public record RiepilogoEsito(UUID richiestaId, String nomeMisura, StatoRichiesta stato, String comune,
             TipoDestinatario tipoDestinatario, Integer personeNucleo, String optRichiedente, Instant inviataIl,
             Instant esitoIl, Long giorniAllEsito, long erogatoriContattati, String erogatore, Appuntamento appuntamento,
-            Referente referente, AutoreAnnullamento autore, String motivo, StatoRichiesta statoPrimaAnnullamento) {}
+            Referente referente, AutoreAnnullamento autore, String motivo, StatoRichiesta statoPrimaAnnullamento,
+            String etichettaStato, Integer tappa) {}
 
     /**
      * Referente dell'appuntamento in presenza.
