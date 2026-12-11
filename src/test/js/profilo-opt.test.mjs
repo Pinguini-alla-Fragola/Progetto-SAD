@@ -418,3 +418,33 @@ test('una sede o un referente cambiati altrove si rileggono da soli, ma non sopr
     assert.equal(p.campi.telefono.value, '081 000 0000');
     assert.equal(p.campo.value, 'Via Toledo 10');
 });
+
+test('un segnale arrivato con il cursore nel profilo si recupera con una sola lettura quando il fuoco esce dal modulo',
+    async t => {
+        const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+        const chiamate = [];
+        let aggiorna;
+        collegaProfiloOpt(p.doc, {
+            ...p.orologio,
+            api: async (...argomenti) => {
+                chiamate.push(argomenti);
+                return { sede: 'Via Toledo 10', nome: 'Anna', cognome: 'Esposito', telefono: '081 555 0123' };
+            },
+            segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
+        });
+        const esci = async verso => {
+            p.doc.activeElement = verso;
+            await p.modulo.dispatch('focusout', { relatedTarget: verso });
+        };
+
+        p.doc.activeElement = p.campi.telefono;
+        await aggiorna({ automatica: true, segnale: true });
+        assert.equal(chiamate.length, 0, 'con il cursore nel modulo non si rilegge');
+        await esci(p.campi.nome);
+        assert.equal(chiamate.length, 0, 'passare da un campo all’altro non è uscire dal modulo');
+
+        await esci(null);
+        assert.deepEqual(chiamate, [['/api/opt/profilo', { automatica: true }]]);
+        assert.equal(p.campo.value, 'Via Toledo 10');
+        assert.equal(p.campi.cognome.value, 'Esposito');
+    });
