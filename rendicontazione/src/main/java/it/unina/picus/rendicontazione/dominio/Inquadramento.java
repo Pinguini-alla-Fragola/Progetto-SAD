@@ -1,0 +1,18 @@
+package it.unina.picus.rendicontazione.dominio;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Dati che l'operatore dichiara una volta e che la scheda successiva propone di nuovo, già controllati da
+ * {@link RegoleScheda}: manca al più il livello.
+ *
+ * @param luogoNascita comune o stato di nascita
+ * @param dataNascita data di nascita
+ * @param tipologia figura professionale
+ * @param contratto tipologia contrattuale
+ * @param livello livello di inquadramento; facoltativo per i contratti non dipendenti
+ * @param costoOrario costo orario lordo in euro, con al massimo due decimali
+ */
+public record Inquadramento(String luogoNascita, LocalDate dataNascita, TipologiaOperatore tipologia,
+        TipologiaContratto contratto, Livello livello, BigDecimal costoOrario) {}
