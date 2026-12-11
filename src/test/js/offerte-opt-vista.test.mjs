@@ -20,9 +20,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
+import { PRIMA_LETTURA_ENTRO } from '../../main/resources/static/js/aggiornamenti.js';
 
 const CSRF = { headerName: 'X-CSRF-TOKEN', token: 'csrf-168' };
 const MISURE = [
@@ -43,11 +45,6 @@ class OpzioneFinta extends NodoFinto {
         this.textContent = testo;
         this.value = String(valore);
     }
-}
-
-/** Attende che le promesse avviate senza attesa (gestori di change) abbiano finito. */
-async function attendiCoda(giri = 10) {
-    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
 }
 
 /**
@@ -156,15 +153,7 @@ function installaAmbiente(t, { body, nodi, server }) {
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
     };
-    const precedenti = ['document', 'Option'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
-    Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
-    Object.defineProperty(globalThis, 'Option', { value: OpzioneFinta, configurable: true });
-    t.after(() => {
-        for (const [nome, descrittore] of precedenti) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { document: doc, Option: OpzioneFinta });
     t.mock.method(globalThis, 'fetch', server.fetch);
     // Elenchi e token sono memorizzati dai moduli condivisi: ogni test parte da una pagina nuova.
     dimenticaElenchi();
@@ -185,7 +174,6 @@ function costruisciVistaOpt() {
     body.dataset = { utente: 'opt-a', area: 'opt' };
     const lista = new NodoFinto('div', { id: 'offerta-opt' });
     const esitoLista = new NodoFinto('p', { id: 'offerta-opt-esito', classe: 'picus-esito' });
-    const aggiorna = new NodoFinto('button', { id: 'offerta-opt-aggiorna' });
 
     const form = new NodoFinto('form', { id: 'dichiara-offerta' });
     const campi = new NodoFinto('fieldset', { classe: 'campi-form modulo' });
@@ -209,9 +197,9 @@ function costruisciVistaOpt() {
     campi.append(riquadroMisure, etichettaModalita, invio);
     form.append(campi);
     form.elements = { tramiteProfessionista: modalita };
-    body.append(esitoLista, aggiorna, lista, form);
+    body.append(esitoLista, lista, form);
 
-    const nodi = new Map([[lista.id, lista], [esitoLista.id, esitoLista], [aggiorna.id, aggiorna], [form.id, form]]);
+    const nodi = new Map([[lista.id, lista], [esitoLista.id, esitoLista], [form.id, form]]);
     return { body, nodi, lista, esitoLista, form, campi, riquadroMisure, misure, modalita, salva, conteggio, esitoForm };
 }
 
@@ -278,8 +266,17 @@ async function preparaVistaOpt(t, server) {
     const { initOfferteLatoOpt } = await import(
         '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
     );
-    await initOfferteLatoOpt();
-    return interfacciaOpt(dom, doc);
+    const iscrizioni = [];
+    await initOfferteLatoOpt({ segui: seguiSubito(iscrizioni) });
+    return { ...interfacciaOpt(dom, doc), iscrizioni };
+}
+
+/** Aggiornamenti finti: la prima lettura parte subito e le iscrizioni restano a disposizione del test. */
+function seguiSubito(iscrizioni) {
+    return (argomento, aggiorna, { primaLettura } = {}) => {
+        iscrizioni.push({ argomento, aggiorna });
+        return primaLettura?.();
+    };
 }
 
 const offerteIniziali = () => ({ 'opt-a': [
@@ -309,6 +306,25 @@ test('lato OPT: mostra l’offerta corrente e abilita il modulo con le sole misu
     assert.equal(ui.salva.disabled, true, 'senza misure scelte non c’è niente da salvare');
     assert.equal(ui.conteggio.textContent, 'Nessuna misura selezionata');
     assert.deepEqual(server.comandi(), [], 'il caricamento non modifica l’offerta');
+});
+
+test('lato OPT: una novità del catalogo rilegge offerta e misure senza messaggi né modulo spento', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    assert.deepEqual(ui.iscrizioni.map(({ argomento }) => argomento), ['catalogo']);
+
+    // Il Banco disattiva M01 e riattiva M03 da un'altra scheda.
+    server.misure[0].attiva = false;
+    server.misure[2].attiva = true;
+    await ui.iscrizioni[0].aggiorna({ automatica: true, segnale: true });
+
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2);
+    assert.match(ui.riga(1).textContent, /Disattivata/);
+    assert.match(ui.riga(3).textContent, /Attiva/);
+    assert.deepEqual(ui.scelte().map(([id]) => id), ['2', '3'], 'il modulo offre le misure attive di adesso');
+    assert.equal(ui.campi.disabled, false);
+    const automatiche = server.chiamate.filter(c => new Headers(c.headers).get('X-Lettura-Automatica'));
+    assert.ok(automatiche.length > 0, 'le letture dicono al server che sono automatiche');
 });
 
 test('lato OPT: dichiara una misura attiva con la modalità scelta e la mostra nell’offerta', async t => {
@@ -362,12 +378,12 @@ test('lato OPT: più misure spuntate partono insieme in un solo comando con la s
 test('lato OPT: durante il salvataggio il modulo è fermo e una spunta arrivata nell’attesa non va persa', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [] } });
     const ui = await preparaVistaOpt(t, server);
-    let rilascia;
-    server.trattieni.set('/api/catalogo/offerte-opt/misure', new Promise(resolve => { rilascia = resolve; }));
+    const { risposta: salvataggioLento, consegna: rilascia } = rispostaInSospeso();
+    server.trattieni.set('/api/catalogo/offerte-opt/misure', salvataggioLento);
 
     await ui.spunta('1');
     const invio = ui.invia();
-    await attendiCoda();
+    await attendiGiri();
     assert.equal(ui.campi.disabled, true, 'caselle, modalità e pulsante sono fermi finché il server non risponde');
     assert.equal(ui.form.getAttribute('aria-busy'), 'true');
     assert.equal(ui.salva.disabled, true);
@@ -555,7 +571,7 @@ function interfacciaBanco(dom) {
         scegli: async valore => {
             select.value = valore;
             await select.dispatch('change');
-            await attendiCoda();
+            await attendiGiri();
         },
         consulta: () => form.dispatch('submit', { preventDefault() {} })
     };
@@ -574,7 +590,7 @@ async function preparaVistaBanco(t, server, { schedaVisibile = true } = {}) {
         '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
     );
     initOfferteLatoBanco();
-    await attendiCoda();
+    await attendiGiri();
     return interfacciaBanco(dom);
 }
 
@@ -591,7 +607,7 @@ test('lato Banco: le organizzazioni si leggono dalla rubrica solo quando la sche
     assert.deepEqual(ui.select.options.map(o => o.value), ['']);
 
     mostraSchedaOfferte(globalThis.document);
-    await attendiCoda();
+    await attendiGiri();
 
     assert.deepEqual(server.chiamate.filter(c => c.url.startsWith('/api/utenze/rubrica')).map(c => c.url),
         ['/api/utenze/rubrica?ruolo=OPT&pagina=0&dimensione=100']);
@@ -618,7 +634,7 @@ test('lato Banco: senza la rubrica l’errore è mostrato, e gli omonimi arrivan
         { id: 'opt-c', nome: 'OPT Gamma', riferimento: '', stato: 'ATTIVO', omonimo: false }
     ];
     mostraSchedaOfferte(globalThis.document);
-    await attendiCoda();
+    await attendiGiri();
 
     assert.equal(ui.esito.textContent, '');
     assert.deepEqual(ui.select.options.map(o => o.textContent),
@@ -693,15 +709,15 @@ test('lato Banco: una risposta tardiva non sostituisce l’offerta dell’organi
         'opt-a': [{ misuraId: 1, tramiteProfessionista: false }],
         'opt-b': [{ misuraId: 2, tramiteProfessionista: true }]
     } });
-    let rilascia;
-    server.trattieni.set('/api/catalogo/offerte-opt/opt-a', new Promise(resolve => { rilascia = resolve; }));
+    const { risposta: lettaTardi, consegna: rilascia } = rispostaInSospeso();
+    server.trattieni.set('/api/catalogo/offerte-opt/opt-a', lettaTardi);
     const ui = await preparaVistaBanco(t, server);
 
     ui.select.value = 'opt-a';
     await ui.select.dispatch('change');
     await ui.scegli('opt-b');
     rilascia();
-    await attendiCoda();
+    await attendiGiri();
 
     assert.deepEqual(ui.codiciVoci(), ['M02']);
     assert.equal(ui.esito.textContent, 'OPT Beta: 1 misura dichiarata.');
@@ -743,22 +759,13 @@ function aggiungiCorniceDashboard(body, area, sezione) {
 
 /** window, location e history minimi per la navigazione; il promemoria periodico non parte davvero. */
 function installaBrowser(t) {
-    const valori = {
+    sostituisciGlobali(t, {
         window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), scrollTo() {} },
         location: { hash: '' },
         history: { pushState() {} }
-    };
-    const precedenti = Object.keys(valori).map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
-    for (const [nome, valore] of Object.entries(valori)) {
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-    }
-    t.after(() => {
-        for (const [nome, descrittore] of precedenti) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
-    t.mock.timers.enable({ apis: ['setInterval'] });
+    // Il promemoria periodico e l'attesa della prima lettura avanzano solo quando il test lo chiede.
+    t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
 }
 
 async function avviaDashboardDi(t, dom, server, area, sezione, primaDellAvvio = () => {}) {
@@ -768,7 +775,7 @@ async function avviaDashboardDi(t, dom, server, area, sezione, primaDellAvvio = 
     primaDellAvvio(doc);
     const { avviaDashboard } = await import('../../main/resources/static/js/avvio-dashboard.js');
     avviaDashboard();
-    await attendiCoda(20);
+    await attendiGiri(20);
     return doc;
 }
 
@@ -777,6 +784,9 @@ test('avvio della dashboard OPT: il modulo dell’offerta si attiva e la dichiar
     const dom = costruisciVistaOpt();
     const doc = await avviaDashboardDi(t, dom, server, 'opt', 'offerta');
     const ui = interfacciaOpt(dom, doc);
+    // Senza flusso degli aggiornamenti la prima lettura parte comunque, entro il tempo massimo.
+    t.mock.timers.tick(PRIMA_LETTURA_ENTRO);
+    await attendiGiri(20);
 
     assert.equal(ui.campi.disabled, false, 'l’avvio della dashboard abilita il modulo dell’offerta');
     assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 1);

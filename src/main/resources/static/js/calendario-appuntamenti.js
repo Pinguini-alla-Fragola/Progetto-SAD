@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { iscrivi } from './aggiornamenti.js';
 import { el, elSvg } from './dom.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
 
 /*
@@ -253,7 +254,7 @@ export class CalendarioAppuntamenti {
     #espanso = false;
     #appuntamenti = [];
     #letto = null;
-    #lettura = 0;
+    #letture = new LetturaRecente();
     #inCorso = null;
     #nonLetto = false;
     #fallito = null;
@@ -333,34 +334,43 @@ export class CalendarioAppuntamenti {
     /**
      * Rilegge gli appuntamenti del mese mostrato.
      *
-     * @param {{automatica?: boolean}} [opzioni] con {@code automatica} la lettura segue un segnale del server
+     * @param {{automatica?: boolean, rilancia?: boolean}} [opzioni] con {@code automatica} la lettura segue un segnale
+     *     del server; con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
      */
-    async aggiorna({ automatica = false } = {}) {
+    async aggiorna({ automatica = false, rilancia } = {}) {
         const periodo = periodoDelMese(this.#scelto);
-        const numero = ++this.#lettura;
+        const lettura = this.#letture.avvia();
         this.#inCorso = periodo;
         const tabella = this.#parte('giorni');
         tabella?.setAttribute('aria-busy', 'true');
+        let errore = null;
         try {
             const righe = await this.#leggi(PERCORSO + '?dal=' + periodo.dal + '&al=' + periodo.al,
-                { condividi: false, automatica });
-            if (numero !== this.#lettura) return;
+                { condividi: false, automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
             this.#appuntamenti = (Array.isArray(righe) ? righe : []).map(conGiornoEOra);
             this.#letto = periodo;
             this.#nonLetto = false;
             this.#fallito = null;
             this.#esito('');
         } catch (causa) {
-            if (numero !== this.#lettura) return;
-            this.#nonLetto = true;
-            // L'avviso vale per il mese non letto; una sessione scaduta invece vale per tutti i mesi.
-            this.#fallito = causa?.stato === 401 ? null : periodo;
-            registraErrore('Calendario degli appuntamenti non disponibile', causa);
-            this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
+            if (!lettura.attuale()) return;
+            this.#meseNonLetto(periodo, causa, rilancia);
+            errore = causa;
         } finally {
-            if (numero === this.#lettura) this.#fineLettura();
+            if (lettura.attuale()) this.#fineLettura();
         }
         this.disegna();
+        if (errore && rilancia) throw errore;
+    }
+
+    /** L'avviso vale per il mese non letto; una sessione scaduta invece vale per tutti i mesi. */
+    #meseNonLetto(periodo, causa, rilancia) {
+        this.#nonLetto = true;
+        this.#fallito = causa?.stato === 401 ? null : periodo;
+        // Chi chiede di rilanciare l'errore lo registra da sé.
+        if (!rilancia) registraErrore('Calendario degli appuntamenti non disponibile', causa);
+        this.#esito(causa?.stato === 401 ? causa.message : NON_LETTI);
     }
 
     #fineLettura() {
@@ -385,7 +395,7 @@ export class CalendarioAppuntamenti {
         }
         if (this.#pronto()) {
             if (this.#inCorso && !stessoPeriodo(this.#inCorso, this.#letto)) {
-                this.#lettura++;
+                this.#letture.annulla();
                 this.#fineLettura();
             }
             return Promise.resolve();
@@ -531,15 +541,14 @@ export class CalendarioAppuntamenti {
 }
 
 /**
- * Avvia la sezione «Calendario» della dashboard, se c'è, e la iscrive agli aggiornamenti delle richieste.
- *
- * @returns {Promise<void>} la prima lettura
+ * Avvia la sezione «Calendario» della dashboard, se c'è, e la iscrive agli aggiornamenti delle richieste, che fanno
+ * anche la prima lettura quando sono pronti.
  */
 export function avviaCalendario(documento = document) {
     const radice = documento.querySelector('[data-calendario]');
-    if (!radice) return Promise.resolve();
+    if (!radice) return;
     const calendario = new CalendarioAppuntamenti(radice);
     calendario.disegna();
-    iscrivi('richieste', ({ automatica }) => calendario.aggiorna({ automatica }));
-    return calendario.aggiorna();
+    iscrivi('richieste', ({ automatica, rilancia }) => calendario.aggiorna({ automatica, rilancia }),
+        { primaLettura: true });
 }

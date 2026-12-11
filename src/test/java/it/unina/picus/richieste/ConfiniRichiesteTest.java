@@ -2,6 +2,7 @@ package it.unina.picus.richieste;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
 /** Confini interni del modulo richieste: l'invio passa dall'oscuramento e l'applicazione non scrive SQL. */
+@Tag("unit")
 @DisplayName("Architettura: confini interni del modulo richieste")
 class ConfiniRichiesteTest {
 

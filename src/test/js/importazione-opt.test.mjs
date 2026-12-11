@@ -4,7 +4,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { initImportazioneOpt, riepilogoVerifica } from '../../main/resources/static/js/importazione-opt.js';
 
 test('riepilogo del controllo: conta gli esiti previsti e dice quando non c’è niente da importare', () => {
@@ -39,7 +40,7 @@ function prepara(t, risposte) {
     form.reset = () => { file.files = []; };
     const rapporto = Object.assign(new NodoFinto('div', { id: 'rapporto-csv' }), { hidden: true });
 
-    const globali = {
+    sostituisciGlobali(t, {
         document: {
             activeElement: null,
             createElement: tag => new NodoFinto(tag),
@@ -47,14 +48,9 @@ function prepara(t, risposte) {
             getElementById: id => ({ csv: form, 'rapporto-csv': rapporto })[id] ?? null
         },
         FormData: class { append(nome, valore) { this[nome] = valore; } },
-        Option: class extends NodoFinto { constructor(testo, valore) { super('option'); this.textContent = testo; this.value = valore; } },
+        Option: OpzioneFinta,
         CustomEvent: class { constructor(tipo, opzioni) { Object.assign(this, { type: tipo }, opzioni); } }
-    };
-    for (const [nome, valore] of Object.entries(globali)) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-        t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
-    }
+    });
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
@@ -68,7 +64,7 @@ function prepara(t, risposte) {
     const scegli = async nome => {
         file.files = nome ? [{ name: nome, size: 120 }] : [];
         await file.dispatch('change');
-        for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve));
+        await attendiGiri();
     };
     return { form, fieldset, file, nomeFile, pronto, invio, esito, rapporto, chiamate, mutazioni, scegli };
 }
@@ -121,16 +117,16 @@ test('un file illeggibile: il motivo del server compare sul campo e l’importaz
 });
 
 test('la risposta di un controllo superato da un file scelto dopo non conta', async t => {
-    let primo;
+    const primo = rispostaInSospeso();
     let chiamata = 0;
     const ui = prepara(t, {
         '/api/opt/importazioni/verifica': () => (++chiamata === 1
-            ? new Promise(resolve => { primo = resolve; })
+            ? primo.risposta
             : Response.json({ righe: [{ numeroRiga: 2, esito: 'SCARTATA', motivi: ['Email non valida'] }] }))
     });
     const primoControllo = ui.scegli('vecchio.csv');
     await ui.scegli('nuovo.csv');
-    primo(Response.json(PREVISTE));
+    primo.consegna(Response.json(PREVISTE));
     await primoControllo;
 
     assert.match(ui.pronto.textContent, /^Su 1 riga: 0 nuove/);

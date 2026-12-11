@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.stato.api.GestioneManutenzioni;
 import it.unina.picus.stato.api.StatoPubblico.Manutenzione;
+import it.unina.picus.stato.api.VersioneManutenzione;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -39,9 +40,14 @@ class GestioneManutenzioniController {
         return ResponseEntity.status(HttpStatus.CREATED).body(pubblicata);
     }
 
+    /**
+     * Sostituisce i dati della manutenzione. Con {@code precedente}, i dati come li ha letti il client, una versione
+     * cambiata nel frattempo riceve {@code 409} invece di essere sovrascritta; senza, la modifica vale comunque.
+     */
     @PutMapping("/{id}")
     Manutenzione modifica(@PathVariable String id, @RequestBody RichiestaManutenzione r) {
-        return gestione.modifica(id, r.titolo(), r.motivo(), r.componenti(), r.istanteInizio(), r.istanteFine());
+        return gestione.modifica(id, r.titolo(), r.motivo(), r.componenti(), r.istanteInizio(), r.istanteFine(),
+                r.versionePrecedente());
     }
 
     @PostMapping("/{id}/aggiornamenti")
@@ -57,13 +63,19 @@ class GestioneManutenzioniController {
 
     /** Gli istanti restano JSON grezzo: un numero (secondi o millisecondi Unix) non deve passare per una data. */
     record RichiestaManutenzione(String titolo, String motivo, List<String> componenti, JsonNode inizio,
-                                 JsonNode fine) {
+                                 JsonNode fine, Precedente precedente) {
         Instant istanteInizio() {
             return istante("inizio", inizio);
         }
 
         Instant istanteFine() {
             return istante("fine", fine);
+        }
+
+        VersioneManutenzione versionePrecedente() {
+            if (precedente == null) return null;
+            return new VersioneManutenzione(precedente.titolo(), precedente.motivo(), precedente.componenti(),
+                    istante("precedente.inizio", precedente.inizio()), istante("precedente.fine", precedente.fine()));
         }
 
         private static Instant istante(String campo, JsonNode valore) {
@@ -77,5 +89,9 @@ class GestioneManutenzioniController {
                 throw new IllegalArgumentException(campo + " non è una data ISO 8601 con offset", e);
             }
         }
+    }
+
+    /** La manutenzione come l'ha letta il client, con le date nello stesso formato della richiesta. */
+    record Precedente(String titolo, String motivo, List<String> componenti, JsonNode inizio, JsonNode fine) {
     }
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
 
 globalThis.document = { addEventListener() {}, getElementById() { return null; } };
 const area = await import('../../main/resources/static/js/nuova-opt.js');
@@ -54,15 +55,10 @@ function preparaModulo(t, rispondi = () => Response.json({ messaggio: 'Organizza
         querySelectorAll: () => [comune],
         reset() { this.svuotato = true; this.dispatchEvent(new Event('reset')); }
     });
-    const globali = {
+    sostituisciGlobali(t, {
         document: { createElement: () => controllo() },
         FormData: class { *[Symbol.iterator]() { yield ['comune', comune.value]; } }
-    };
-    for (const [nome, valore] of Object.entries(globali)) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-        t.after(() => precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]);
-    }
+    });
     const richieste = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
         richieste.push({ url, body: opzioni.body });

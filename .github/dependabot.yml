@@ -44,6 +44,15 @@ updates:
       timezone: Europe/Rome
     open-pull-requests-limit: 0
 
+  # Oscuramento (#257): base Python del Dockerfile che ricostruisce RizzoPII.
+  - package-ecosystem: docker
+    directory: /oscuramento
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:
@@ -63,6 +72,15 @@ updates:
 
   - package-ecosystem: gradle
     directory: /app/mobile/android
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  # Dipendenze dei test degli script Python (scripts/requirements-test.txt).
+  - package-ecosystem: pip
+    directory: /scripts
     schedule:
       interval: weekly
       day: monday

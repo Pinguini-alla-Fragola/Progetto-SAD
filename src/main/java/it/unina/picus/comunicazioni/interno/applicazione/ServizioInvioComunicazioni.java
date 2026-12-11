@@ -93,6 +93,7 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
                 comunicazione.inviataIl());
         codaEmail.accoda(comunicazione.id(), account, comunicazione.inviataIl());
         eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));
+        eventi.publishEvent(NotificheRegistrate.EVENTO);
         // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
         Destinatari riceventi = Destinatari.account(account);
         segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazione.id(),

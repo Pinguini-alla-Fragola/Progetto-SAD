@@ -13,7 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -22,10 +21,10 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
  * Coda degli inviti delle OPT importate: una riga scartata non ferma il giro e l'ultimo tentativo automatico non
- * lascia righe morte. Il controllo periodico è spostato a un'ora, così solo il test prenota le righe.
+ * lascia righe morte. Il controllo periodico gira una volta all'ora ({@code application.properties} dei test), così solo il test
+ * prenota le righe.
  */
 @IntegrazionePostgresql
-@TestPropertySource(properties = "picus.utenze.importazione.intervallo-consegna-inviti=PT1H")
 @DisplayName("Coda degli inviti delle OPT importate su PostgreSQL")
 class CodaInvitiImportazioneOptPostgresTest {
 

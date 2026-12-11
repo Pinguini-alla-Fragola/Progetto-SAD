@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 
 const avviso = (tipo, contattoId, registratoIl) => ({ id: tipo + '-' + contattoId, tipo, richiestaId: 'r-' + contattoId, contattoId, registratoIl });
 const dettaglio = (id, esito, { inviatoIl = '2026-10-01T08:00:00Z', assegnato = false, rispondibile = esito === 'IN_ATTESA', tipo = 'PERSONA' } = {}) => ({
@@ -38,14 +39,7 @@ function installaDocumento(t) {
     };
     // Le opzioni della dimensione di pagina nell'elenco.
     const Option = function Option(testo, valore) { return Object.assign(new NodoFinto('option'), { textContent: testo, value: valore }); };
-    for (const [nome, valore] of Object.entries({ document: doc, Option })) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-        t.after(() => {
-            if (precedente) Object.defineProperty(globalThis, nome, precedente);
-            else delete globalThis[nome];
-        });
-    }
+    sostituisciGlobali(t, { document: doc, Option });
     return { doc, box, stato, badge, conteggio };
 }
 
@@ -162,7 +156,7 @@ test('«Sono disponibile» invia la risposta, sposta la domanda tra le risposte 
     const [si] = box.querySelectorAll('.domanda-disponibilita button');
 
     await si.dispatch('click');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await prossimoGiro();
     await caricaAvvisi();
 
     assert.deepEqual(risposte, [{ id: 'c1', disponibile: true }]);
@@ -174,10 +168,45 @@ test('«Sono disponibile» invia la risposta, sposta la domanda tra le risposte 
     assert.equal(doc.activeElement?.id, 'titolo-risposte', 'il fuoco va al titolo delle risposte');
 });
 
+test('dopo una risposta il fuoco va alla domanda che prende il suo posto, senza far saltare la pagina', async t => {
+    const { box, doc } = installaDocumento(t);
+    serverFinto(t, {
+        avvisi: ['k1', 'k2', 'k3'].map((id, i) => avviso('RICHIESTA_DISPONIBILITA', id, `2026-10-0${i + 1}T08:00:00Z`)),
+        contatti: ['k1', 'k2', 'k3'].map((id, i) => dettaglio(id, 'IN_ATTESA', { inviatoIl: `2026-10-0${i + 1}T08:00:00Z` }))
+    });
+    const { caricaAvvisi } = await modulo();
+    await caricaAvvisi();
+    const titoloDi = id => box.querySelector(`[data-contatto="${id}"] .domanda-titolo`);
+    // Le righe si ridisegnano a ogni lettura: si osservano focus e scorrimento di tutti i nodi.
+    const fuochi = [];
+    const scorrimenti = [];
+    const focus = NodoFinto.prototype.focus;
+    t.mock.method(NodoFinto.prototype, 'focus', function (opzioni) { fuochi.push([this.textContent, opzioni]); focus.call(this); });
+    t.mock.method(NodoFinto.prototype, 'scrollIntoView', function (opzioni) { scorrimenti.push([this.textContent, opzioni]); });
+    const rispondiA = async (id, indice) => {
+        await box.querySelector(`[data-contatto="${id}"]`).querySelectorAll('button')[indice].dispatch('click');
+        await prossimoGiro();
+    };
+
+    // k2 è in mezzo: il suo posto lo prende k3.
+    await rispondiA('k2', 0);
+    assert.equal(doc.activeElement, titoloDi('k3'), 'il fuoco va alla domanda successiva');
+
+    // k3 è l'ultima: resta la precedente.
+    await rispondiA('k3', 1);
+    assert.equal(doc.activeElement, titoloDi('k1'), 'senza una successiva il fuoco va alla precedente');
+    assert.deepEqual(fuochi, [['Ascolto k3', { preventScroll: true }], ['Ascolto k1', { preventScroll: true }]]);
+    assert.deepEqual(scorrimenti, [['Ascolto k3', { block: 'nearest' }], ['Ascolto k1', { block: 'nearest' }]],
+        'la domanda resta in vista, senza salti');
+
+    // Nessuna domanda aperta: il titolo delle risposte.
+    await rispondiA('k1', 0);
+    assert.equal(doc.activeElement?.id, 'titolo-risposte');
+});
+
 test('la risposta arrivata durante il polling non viene coperta dalla lettura partita prima', async t => {
     const { box, doc } = installaDocumento(t);
     let trattenuta = null;
-    let rilascia;
     serverFinto(t, {
         avvisi: [avviso('RICHIESTA_DISPONIBILITA', 'g1', '2026-10-01T08:00:00Z')],
         contatti: [dettaglio('g1', 'IN_ATTESA')],
@@ -186,12 +215,13 @@ test('la risposta arrivata durante il polling non viene coperta dalla lettura pa
     const { caricaAvvisi } = await modulo();
     await caricaAvvisi();
     // Il polling legge «In attesa», ma la sua risposta arriva solo dopo che la POST ha salvato «Disponibile».
-    trattenuta = new Promise(resolve => { rilascia = resolve; });
+    const { risposta: letturaTrattenuta, consegna: rilascia } = rispostaInSospeso();
+    trattenuta = letturaTrattenuta;
     const polling = caricaAvvisi();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await prossimoGiro();
     const [si] = box.querySelectorAll('.domanda-disponibilita button');
     const risposta = si.dispatch('click');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await prossimoGiro();
     trattenuta = null;
     rilascia();
     await Promise.all([polling, risposta]);

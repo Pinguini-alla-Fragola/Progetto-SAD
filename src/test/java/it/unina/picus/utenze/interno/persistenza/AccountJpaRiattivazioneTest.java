@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.persistenza;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import java.time.Instant;
 
@@ -17,19 +18,31 @@ import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 class AccountJpaRiattivazioneTest {
 
     private static final Instant REVOCA = Instant.parse("2026-12-01T10:00:00Z");
+    private static final Instant RIATTIVAZIONE = REVOCA.plusSeconds(60);
 
     @Test
-    @DisplayName("La revoca registra quando è avvenuta; la riattivazione la cancella e cambia la versione delle credenziali")
+    @DisplayName("La revoca registra quando è avvenuta")
+    void revocaRegistraIlMomento() {
+        AccountJpa account = attivo();
+
+        account.revoca(REVOCA);
+
+        assertThat(account.getRevocatoIl()).isEqualTo(REVOCA);
+    }
+
+    @Test
+    @DisplayName("La riattivazione cancella la revoca e cambia la versione delle credenziali")
     void riattivaUnAccountAttivo() {
         AccountJpa account = attivo();
         long versione = account.getVersioneCredenziali();
         account.revoca(REVOCA);
-        assertThat(account.getRevocatoIl()).isEqualTo(REVOCA);
 
         assertThat(account.riattiva()).isEqualTo(StatoUtenza.ATTIVO);
-        assertThat(account.isAttivo()).isTrue();
-        assertThat(account.getRevocatoIl()).isNull();
-        assertThat(account.getVersioneCredenziali()).isGreaterThan(versione);
+        assertSoftly(s -> {
+            s.assertThat(account.isAttivo()).as("attivo").isTrue();
+            s.assertThat(account.getRevocatoIl()).as("data di revoca").isNull();
+            s.assertThat(account.getVersioneCredenziali()).as("versione delle credenziali").isGreaterThan(versione);
+        });
     }
 
     @Test
@@ -43,30 +56,54 @@ class AccountJpaRiattivazioneTest {
     }
 
     @Test
-    @DisplayName("Si riattiva solo un account revocato e si revoca una volta sola")
-    void transizioniNonAmmesse() {
+    @DisplayName("Si riattiva solo un account revocato")
+    void riattivaSoloUnRevocato() {
         AccountJpa account = attivo();
+
         assertThatThrownBy(account::riattiva).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Si revoca una volta sola")
+    void revocaUnaVoltaSola() {
+        AccountJpa account = attivo();
         account.revoca(REVOCA);
+
         assertThatThrownBy(() -> account.revoca(REVOCA)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
-    @DisplayName("Il limite dei dati scaduti resta dopo la riattivazione e non torna mai indietro")
-    void limiteDeiDatiScaduti() {
+    @DisplayName("Il limite dei dati scaduti non c'è finché non si segna e resta dopo la riattivazione")
+    void limiteDeiDatiScadutiDopoLaRiattivazione() {
         AccountJpa account = attivo();
-        assertThat(account.getDatiScadutiFinoA()).isNull();
-        Instant riattivazione = REVOCA.plusSeconds(60);
+        assertThat(account.getDatiScadutiFinoA()).as("account mai revocato").isNull();
 
         account.revoca(REVOCA);
-        account.segnaDatiScadutiFinoA(riattivazione);
+        account.segnaDatiScadutiFinoA(RIATTIVAZIONE);
         account.riattiva();
-        assertThat(account.getDatiScadutiFinoA()).isEqualTo(riattivazione);
+
+        assertThat(account.getDatiScadutiFinoA()).isEqualTo(RIATTIVAZIONE);
+    }
+
+    @Test
+    @DisplayName("Il limite dei dati scaduti non torna mai indietro, ma va avanti")
+    void limiteDeiDatiScadutiSoloInAvanti() {
+        AccountJpa account = attivo();
+        account.segnaDatiScadutiFinoA(RIATTIVAZIONE);
 
         account.segnaDatiScadutiFinoA(REVOCA);
-        assertThat(account.getDatiScadutiFinoA()).isEqualTo(riattivazione);
-        account.segnaDatiScadutiFinoA(riattivazione.plusSeconds(1));
-        assertThat(account.getDatiScadutiFinoA()).isEqualTo(riattivazione.plusSeconds(1));
+        assertThat(account.getDatiScadutiFinoA()).as("un limite precedente non conta").isEqualTo(RIATTIVAZIONE);
+
+        account.segnaDatiScadutiFinoA(RIATTIVAZIONE.plusSeconds(1));
+        assertThat(account.getDatiScadutiFinoA()).as("un limite successivo sostituisce il precedente")
+                .isEqualTo(RIATTIVAZIONE.plusSeconds(1));
+    }
+
+    @Test
+    @DisplayName("Il limite dei dati scaduti è obbligatorio")
+    void limiteDeiDatiScadutiObbligatorio() {
+        AccountJpa account = attivo();
+
         assertThatThrownBy(() -> account.segnaDatiScadutiFinoA(null)).isInstanceOf(NullPointerException.class);
     }
 
@@ -79,7 +116,7 @@ class AccountJpaRiattivazioneTest {
 
         account.revoca(REVOCA);
         assertThatThrownBy(() -> account.cambiaEmail("altra@picus.test")).isInstanceOf(IllegalStateException.class);
-        assertThat(account.getEmail()).isEqualTo("nuova.email@picus.test");
+        assertThat(account.getEmail()).as("dopo la revoca").isEqualTo("nuova.email@picus.test");
     }
 
     private static AccountJpa attivo() {

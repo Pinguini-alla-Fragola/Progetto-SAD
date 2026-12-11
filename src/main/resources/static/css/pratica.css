@@ -40,7 +40,8 @@
 .menu-altro-voci [role="menuitem"][aria-disabled="true"] { color: var(--color-slate-600); cursor: default; }
 .menu-altro-voci [role="menuitem"] small { display: block; color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
 .menu-altro-voci hr { margin: .25rem .5rem; border: 0; border-top: 1px solid var(--color-line); }
-.menu-altro-esito { position: absolute; top: calc(100% + .375rem); right: 0; z-index: 20; margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-deep); color: var(--color-white); font-size: .875rem; white-space: nowrap; }
+/* L'esito va a capo e resta nello schermo: sul telefono l'identificativo intero è più largo della pagina */
+.menu-altro-esito { position: absolute; top: calc(100% + .375rem); right: 0; z-index: 20; width: max-content; max-width: min(22rem, calc(100vw - 2rem)); margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-deep); color: var(--color-white); font-size: .875rem; overflow-wrap: anywhere; }
 .menu-altro-esito[hidden] { display: none; }
 
 .pratica-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; }
@@ -254,6 +255,8 @@
     .riepilogo-blocco + .riepilogo-blocco { padding-top: 1.125rem; border-top: 1px solid var(--color-line); }
     .due-campi { grid-template-columns: minmax(0, 1fr); }
     .btn-azione { min-height: 2.75rem; }
+    /* Le tappe stringono: lo spazio a destra stacca un nome dal successivo («Creata», «Presa in carico»). */
+    .tappe li { padding-right: .5rem; font-size: .8125rem; }
 }
 
 @media (max-width: 1250px) {

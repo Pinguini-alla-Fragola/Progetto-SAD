@@ -45,30 +45,36 @@ class VerificaDiagrammiTest(unittest.TestCase):
 
         self.assertEqual(scelti, {modificato, nuovo})
 
-    def test_aggiornamento_sostituisce_l_anteprima_solo_con_svg_valido(self):
+    def aggiorna_con(self, svg_generato):
+        """Esegue verifica_diagrammi.py --aggiorna su a.dot, con un renderer finto che scrive svg_generato."""
         sorgente = Path("a.dot")
-        anteprima = self.svg("a.svg", "<text>Prima</text>")
         (self.root / sorgente).touch()
 
-        def render(content):
-            def scrivi(_sorgente, svg, _opzioni):
-                svg.write_text(content, encoding="utf-8")
-            return scrivi
+        def renderizza(_sorgente, svg, _opzioni):
+            svg.write_text(svg_generato, encoding="utf-8")
 
         with (
             patch.object(verifica.sys, "argv", ["verifica_diagrammi.py", "--aggiorna"]),
             patch.object(verifica, "percorsi_git", return_value={sorgente}),
             patch.object(verifica, "diagrammi_da_verificare", return_value={sorgente}),
+            patch.object(verifica, "renderizza", side_effect=renderizza),
             redirect_stdout(io.StringIO()),
             redirect_stderr(io.StringIO()),
         ):
-            with patch.object(verifica, "renderizza", side_effect=render("<invalido>")):
-                self.assertEqual(verifica.main(), 1)
-            self.assertIn("Prima", anteprima.read_text(encoding="utf-8"))
-            svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Dopo</text></svg>'
-            with patch.object(verifica, "renderizza", side_effect=render(svg)):
-                self.assertEqual(verifica.main(), 0)
-            self.assertEqual(anteprima.read_text(encoding="utf-8"), svg)
+            return verifica.main()
+
+    def test_aggiornamento_non_sostituisce_l_anteprima_con_svg_non_valido(self):
+        anteprima = self.svg("a.svg", "<text>Prima</text>")
+
+        self.assertEqual(self.aggiorna_con("<invalido>"), 1)
+        self.assertIn("Prima", anteprima.read_text(encoding="utf-8"))
+
+    def test_aggiornamento_sostituisce_l_anteprima_con_svg_valido(self):
+        anteprima = self.svg("a.svg", "<text>Prima</text>")
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Dopo</text></svg>'
+
+        self.assertEqual(self.aggiorna_con(svg), 0)
+        self.assertEqual(anteprima.read_text(encoding="utf-8"), svg)
 
     def test_mermaid_rileva_transizione_senza_etichetta_rimossa(self):
         freccia = '<path data-et="edge" data-id="edge0" d="M0 0 L10 0" marker-end="url(#fine)"/>'
@@ -101,9 +107,10 @@ class VerificaDiagrammiTest(unittest.TestCase):
         generato = self.svg("generato.svg", "<text>Diagramma MVC</text>")
         self.svg("diagramma.svg", "<text>Diagramma MVC</text>")
 
-        verifica.verifica_anteprime(
+        # Nessuna eccezione: l'anteprima SVG coincide e il PNG è integro.
+        self.assertIsNone(verifica.verifica_anteprime(
             Path("diagramma.mmd"), generato, {Path("diagramma.svg"), Path("diagramma.png")}
-        )
+        ))
 
     def test_png_con_idat_corrotto_e_crc_errato(self):
         file = self.png()

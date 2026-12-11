@@ -2,12 +2,7 @@ package it.unina.picus.comunicazioni.web;
 
 import static it.unina.picus.shared.ClientHttp.assertDiniegoSenzaCorpo;
 import static it.unina.picus.shared.ClientHttp.assertNonAutenticatoSenzaDati;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -44,8 +39,6 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockPart;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.context.WebApplicationContext;
@@ -53,12 +46,13 @@ import org.springframework.web.context.WebApplicationContext;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazioni;
+import it.unina.picus.comunicazioni.interno.applicazione.GiriAvvisiEmail;
 import it.unina.picus.comunicazioni.web.PostaDiProvaAvvisi.Email;
 import it.unina.picus.shared.BlackBoxPostgresTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ClientHttp.SessioneAnonima;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
@@ -81,13 +75,11 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  * <h2>Confine esterno</h2>
  * <p>Il server di posta è sostituito da {@link PostaDiProvaAvvisi} attraverso il bean pubblico
  * {@code JavaMailSender}; {@code spring.mail.host} valorizzato e nessun profilo {@code dev}/{@code test} attivo fanno
- * scegliere a PICUS la spedizione SMTP reale, che costruisce le email come in esercizio. Il controllo periodico
- * della coda è ridotto a un secondo con {@code picus.comunicazioni.avvisi-email.intervallo}. Le attese fra i
- * tentativi automatici (1, 2, 4 e 8 minuti) restano quelle del servizio: il test le attraversa facendo avanzare
- * {@link OrologioDiProva}, che sostituisce il bean pubblico {@code Clock} nel solo contesto della suite. L'orologio
- * parte avanti rispetto a quello di sistema, così gli avvisi della suite non sono ancora dovuti per il lavoro
- * periodico degli altri contesti sullo stesso database. Il contesto si chiude a fine classe, così il suo lavoro
- * periodico non tratta gli avvisi delle suite eseguite dopo.</p>
+ * scegliere a PICUS la spedizione SMTP reale, che costruisce le email come in esercizio. Il primo giro di consegna
+ * parte al commit dell'invio; i giri successivi il test li esegue da sé ({@link GiriAvvisiEmail}) invece di aspettare
+ * il controllo periodico. Le attese fra i tentativi automatici (1, 2, 4 e 8 minuti) restano quelle del servizio: il
+ * test le attraversa facendo avanzare {@link OrologioDiProva}, che sostituisce il bean pubblico {@code Clock} nel solo
+ * contesto della suite.</p>
  *
  * <h2>Approccio</h2>
  * <ul>
@@ -95,7 +87,8 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  *       e si leggono solo dalle rotte HTTP, con login reale e token CSRF ({@link ClientHttp}).</li>
  *   <li>Robustezza: ogni lettura è filtrata per identificativo della comunicazione o per indirizzo email del test,
  *       mai su elenchi condivisi; «senza modifiche» confronta i conteggi degli effetti prima e dopo.</li>
- *   <li>L'esito asincrono della spedizione si attende con polling e timeout esplicito ({@link #ENTRO}).</li>
+ *   <li>L'esito asincrono della spedizione si attende con polling e timeout esplicito (un numero massimo di giri espliciti
+ *       ({@link #GIRI_MASSIMI}), dopo che i giri in corso sono finiti: nessuna attesa a tempo.</li>
  *   <li>La capacità della #261 si richiede prima di preparare i dati: se manca il test fallisce, perché è
  *       consegnata.</li>
  * </ul>
@@ -122,25 +115,21 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 @Tag("US-261")
 @DisplayName("#261 · Avvisi email delle comunicazioni del Banco")
 @Import({PostaDiProvaAvvisi.Configurazione.class, OrologioDiProva.Configurazione.class})
-@TestPropertySource(properties = {
-        "spring.mail.host=posta.picus.test",
-        "picus.comunicazioni.avvisi-email.intervallo=PT1S"})
-@DirtiesContext(classMode = ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = "spring.mail.host=posta.picus.test")
 @Execution(ExecutionMode.SAME_THREAD)
 class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
 
-    /** Attesa massima dell'esito asincrono di una spedizione: il ciclo parte al commit dell'invio. */
-    private static final Duration ENTRO = Duration.ofSeconds(15);
-    /** Intervallo fra due letture durante l'attesa. */
-    private static final Duration PASSO = Duration.ofMillis(100);
-    /** Finestra in cui gli effetti di una ripetizione devono restare invariati: tre cicli del lavoro periodico. */
-    private static final Duration FINESTRA_STABILE = Duration.ofSeconds(3);
+    /**
+     * Giri espliciti oltre a quello partito al commit prima di dichiarare mancato uno stato atteso: un giro si ferma
+     * al primo rifiuto del server di posta, quindi ogni destinatario può chiederne uno.
+     */
+    private static final int GIRI_MASSIMI = 5;
+    /** Giri espliciti dopo i quali gli effetti di una ripetizione devono restare invariati. */
+    private static final int GIRI_DI_VERIFICA = 3;
     /** Tentativi automatici di un giro, dal contratto della #261. */
     private static final int TENTATIVI_MASSIMI = 5;
     /** Avanzamento dell'orologio di prova: supera l'attesa più lunga fra due tentativi (8 minuti). */
     private static final Duration OLTRE_L_ATTESA_PIU_LUNGA = Duration.ofMinutes(8).plusSeconds(5);
-    /** Dopo un avanzamento senza progressi l'orologio avanza di nuovo: più di un ciclo del lavoro periodico. */
-    private static final Duration RIAVANZA_DOPO = Duration.ofSeconds(3);
 
     private static final String INVIO = "/api/comunicazioni";
     private static final String CONSULTA = "/api/comunicazioni/{id}";
@@ -221,28 +210,33 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         UUID id = invia(banco, tipo, selezionati, marcatore());
 
         List<Map<String, Object>> avvisi = attendiAvvisi(banco, id, tuttiTrattati());
-        assertEquals(ids(selezionati), avvisi.stream().map(avviso -> avviso.get("destinatarioId")).collect(
-                Collectors.toSet()), "un avviso email per ogni destinatario selezionato e per nessun altro");
+        assertThat(avvisi.stream().map(avviso -> avviso.get("destinatarioId")).collect(Collectors.toSet()))
+                .as("un avviso email per ogni destinatario selezionato e per nessun altro").isEqualTo(ids(selezionati));
         for (Account destinatario : selezionati) {
             Map<String, Object> avviso = avvisoDi(avvisi, destinatario);
-            assertEquals("INVIATO", avviso.get("stato"), "avviso accettato dal server di posta");
-            assertEquals(1, ((Number) avviso.get("tentativi")).intValue());
-            assertEquals(destinatario.nome(), avviso.get("nomeVisualizzato"));
+            assertThat(avviso.get("stato")).as("avviso accettato dal server di posta").isEqualTo("INVIATO");
+            assertThat(((Number) avviso.get("tentativi")).intValue()).isEqualTo(1);
+            assertThat(avviso.get("nomeVisualizzato")).isEqualTo(destinatario.nome());
             List<Email> ricevute = posta.per(destinatario.email());
-            assertEquals(1, ricevute.size(), () -> destinatario.ruolo() + ": una sola email al recapito dell'account");
-            assertEquals(List.of(destinatario.email()), ricevute.get(0).to(),
-                    "il campo To è il recapito del destinatario");
-            assertEquals(List.of(destinatario.email()), ricevute.get(0).consegna(),
-                    "nessuna copia in Cc o Ccn: l'email raggiunge solo il destinatario");
-            assertEquals(1, notificheDi(destinatario, id), () -> destinatario.ruolo() + ": una notifica in app");
-            assertEquals(nonLettePrima.get(destinatario.id()) + 1, nonLette(destinatario),
-                    "la notifica in app è tra le non lette");
+            assertThat(ricevute)
+                    .as(() -> destinatario.ruolo() + ": una sola email al recapito dell'account").hasSize(1);
+            assertThat(ricevute.get(0).to())
+                    .as("il campo To è il recapito del destinatario").isEqualTo(List.of(destinatario.email()));
+            assertThat(ricevute.get(0).consegna())
+                    .as("nessuna copia in Cc o Ccn: l'email raggiunge solo il destinatario")
+                    .isEqualTo(List.of(destinatario.email()));
+            assertThat(notificheDi(destinatario, id))
+                    .as(() -> destinatario.ruolo() + ": una notifica in app").isEqualTo(1);
+            assertThat(nonLette(destinatario))
+                    .as("la notifica in app è tra le non lette").isEqualTo(nonLettePrima.get(destinatario.id()) + 1);
         }
         for (Account escluso : esclusi) {
-            assertEquals(List.of(), posta.per(escluso.email()), () -> escluso.ruolo() + " escluso: nessuna email");
+            assertThat(posta.per(escluso.email()))
+                    .as(() -> escluso.ruolo() + " escluso: nessuna email").isEqualTo(List.of());
             if (!escluso.equals(banco)) {
-                assertEquals(0, notificheDi(escluso, id), () -> escluso.ruolo() + " escluso: nessuna notifica");
-                assertEquals(nonLettePrima.get(escluso.id()), nonLette(escluso), "non lette invariate");
+                assertThat(notificheDi(escluso, id))
+                        .as(() -> escluso.ruolo() + " escluso: nessuna notifica").isEqualTo(0);
+                assertThat(nonLette(escluso)).as("non lette invariate").isEqualTo(nonLettePrima.get(escluso.id()));
             }
         }
     }
@@ -264,22 +258,23 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         attendiAvvisi(banco, id, tuttiTrattati());
         for (Account destinatario : List.of(opt, operatore)) {
             List<Email> ricevute = posta.per(destinatario.email());
-            assertEquals(1, ricevute.size());
+            assertThat(ricevute).hasSize(1);
             Email email = ricevute.get(0);
             String testo = email.testoCompleto();
-            assertFalse(email.testi().isEmpty(), "l'email ha un testo con l'avviso");
-            assertFalse(testo.contains(marcatore), "né titolo, né testo, né nome dell'allegato nell'email");
-            assertEquals(List.of(), email.allegati(), "nessun allegato nell'email");
-            assertTrue(email.file().stream().noneMatch(nome -> nome.contains(marcatore) || nome.endsWith(".txt")),
-                    () -> "l'allegato della comunicazione non è tra le parti dell'email: " + email.file());
+            assertThat(email.testi()).as("l'email ha un testo con l'avviso").isNotEmpty();
+            assertThat(testo).as("né titolo, né testo, né nome dell'allegato nell'email").doesNotContain(marcatore);
+            assertThat(email.allegati()).as("nessun allegato nell'email").isEqualTo(List.of());
+            assertThat(email.file()).as("l'allegato della comunicazione non è tra le parti dell'email")
+                    .noneMatch(nome -> nome.contains(marcatore) || nome.endsWith(".txt"));
             Set<String> link = linkDi(email);
-            assertEquals(1, link.size(), () -> "un solo link, a PICUS: " + link);
+            assertThat(link).as(() -> "un solo link, a PICUS: " + link).hasSize(1);
             String indirizzo = link.iterator().next();
-            assertTrue(indirizzo.startsWith(senzaBarraFinale(baseUrl) + "/"), () -> "link fuori da PICUS: " + indirizzo);
+            assertThat(indirizzo)
+                    .as(() -> "link fuori da PICUS: " + indirizzo).startsWith(senzaBarraFinale(baseUrl) + "/");
             URI uri = URI.create(indirizzo);
-            assertNull(uri.getRawQuery(), "nessun parametro nel link: niente token");
-            assertNull(uri.getRawFragment(), "nessun frammento nel link: niente token");
-            assertFalse(indirizzo.toLowerCase(Locale.ROOT).contains("token"), "nessun token nel link");
+            assertThat(uri.getRawQuery()).as("nessun parametro nel link: niente token").isNull();
+            assertThat(uri.getRawFragment()).as("nessun frammento nel link: niente token").isNull();
+            assertThat(indirizzo.toLowerCase(Locale.ROOT)).as("nessun token nel link").doesNotContain("token");
         }
     }
 
@@ -302,10 +297,9 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         SessioneAnonima anonima = http.sessioneAnonima();
         MockHttpServletResponse apertura = http.esegui(get(percorso).session(anonima.sessione())
                 .accept(MediaType.TEXT_HTML));
-        assertEquals(302, apertura.getStatus(), "senza accesso il link porta al login");
-        assertTrue(URI.create(apertura.getRedirectedUrl()).getPath().equals(LOGIN_FORM),
-                () -> "atteso il login, ricevuto " + apertura.getRedirectedUrl());
-        assertFalse(apertura.getContentAsString().contains(marcatore));
+        assertThat(apertura.getStatus()).as("senza accesso il link porta al login").isEqualTo(302);
+        assertThat(URI.create(apertura.getRedirectedUrl()).getPath()).as("atteso il login").isEqualTo(LOGIN_FORM);
+        assertThat(apertura.getContentAsString()).doesNotContain(marcatore);
 
         if (attore == Attore.NON_AUTENTICATO) {
             assertNonAutenticatoSenzaDati(http.esegui(get(CONSULTA, id).accept(MediaType.APPLICATION_JSON)));
@@ -324,9 +318,9 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("username", chi.email())
                 .param("password", ScenarioAccessi.PASSWORD));
-        assertEquals(302, accesso.getStatus(), "credenziali di prova accettate");
+        assertThat(accesso.getStatus()).as("credenziali di prova accettate").isEqualTo(302);
         URI ritorno = URI.create(accesso.getRedirectedUrl());
-        assertEquals(percorso, ritorno.getRawPath(), "dopo l'accesso si torna alla pagina del link");
+        assertThat(ritorno.getRawPath()).as("dopo l'accesso si torna alla pagina del link").isEqualTo(percorso);
 
         MockHttpServletRequestBuilder pagina = get(ritorno.getRawPath()).accept(MediaType.TEXT_HTML);
         if (ritorno.getRawQuery() != null) {
@@ -336,14 +330,15 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpServletResponse risposta = http.esegui(pagina.session(anonima.sessione()));
         String html = risposta.getContentAsString(StandardCharsets.UTF_8);
         if (attore == Attore.NON_DESTINATARIO) {
-            assertEquals(403, risposta.getStatus(), "un account non destinatario non consulta la comunicazione");
-            assertFalse(html.contains(marcatore), "nessun dato della comunicazione nel diniego");
+            assertThat(risposta.getStatus())
+                    .as("un account non destinatario non consulta la comunicazione").isEqualTo(403);
+            assertThat(html).as("nessun dato della comunicazione nel diniego").doesNotContain(marcatore);
             assertDiniegoSenzaCorpo(api(chi, get(CONSULTA, id)));
         } else {
-            assertEquals(200, risposta.getStatus(), () -> attore + " consulta la comunicazione dal link");
-            assertTrue(html.contains("data-comunicazione-id=\"" + id + "\""), "pagina della comunicazione del link");
-            assertTrue(html.contains("Titolo " + marcatore), "titolo consultabile in PICUS");
-            assertTrue(html.contains("Testo riservato " + marcatore), "testo consultabile in PICUS");
+            assertThat(risposta.getStatus()).as(() -> attore + " consulta la comunicazione dal link").isEqualTo(200);
+            assertThat(html).as("pagina della comunicazione del link").contains("data-comunicazione-id=\"" + id + "\"");
+            assertThat(html).as("titolo consultabile in PICUS").contains("Titolo " + marcatore);
+            assertThat(html).as("testo consultabile in PICUS").contains("Testo riservato " + marcatore);
         }
     }
 
@@ -365,26 +360,27 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         List<Map<String, Object>> avvisi = attendiAvvisi(banco, id, elenco ->
                 elenco.size() == 2 && "INVIATO".equals(statoDi(elenco, riuscito))
                         && tentativiDi(elenco, guasto) >= 1 && "IN_CODA".equals(statoDi(elenco, guasto)));
-        assertTrue(posta.rifiutatePer(guasto.email()) >= 1, "il server di posta ha rifiutato l'email");
-        assertEquals(List.of(), posta.per(guasto.email()), "nessuna email accettata per il destinatario guasto");
-        assertEquals(1, posta.per(riuscito.email()).size());
-        assertEquals(1, tentativiDi(avvisi, guasto), "un solo tentativo prima dell'attesa crescente");
+        assertThat(posta.rifiutatePer(guasto.email())).as("il server di posta ha rifiutato l'email").isPositive();
+        assertThat(posta.per(guasto.email()))
+                .as("nessuna email accettata per il destinatario guasto").isEqualTo(List.of());
+        assertThat(posta.per(riuscito.email())).hasSize(1);
+        assertThat(tentativiDi(avvisi, guasto)).as("un solo tentativo prima dell'attesa crescente").isEqualTo(1);
 
         // La comunicazione e la notifica in app non dipendono dall'email.
         Map<String, Object> consultata = json(api(guasto, get(CONSULTA, id)), 200);
-        assertEquals("Titolo " + marcatore, consultata.get("titolo"));
-        assertEquals("Testo riservato " + marcatore, consultata.get("contenuto"));
-        assertEquals(1, notificheDi(guasto, id), "notifica in app presente nonostante l'errore email");
-        assertEquals(1, notificheDi(riuscito, id));
+        assertThat(consultata.get("titolo")).isEqualTo("Titolo " + marcatore);
+        assertThat(consultata.get("contenuto")).isEqualTo("Testo riservato " + marcatore);
+        assertThat(notificheDi(guasto, id)).as("notifica in app presente nonostante l'errore email").isEqualTo(1);
+        assertThat(notificheDi(riuscito, id)).isEqualTo(1);
 
         // Il Banco legge l'invio in app (destinatari, riscontri) separato dall'esito email.
         Map<String, Object> inviata = json(api(banco, get(CONSULTA, id)), 200);
-        assertEquals(2, ((Number) inviata.get("destinatari")).intValue(), "invio in app a entrambi");
+        assertThat(((Number) inviata.get("destinatari")).intValue()).as("invio in app a entrambi").isEqualTo(2);
         List<Map<String, Object>> riscontri = riscontri(banco, id);
-        assertEquals(ids(List.of(guasto, riuscito)), riscontri.stream().map(r -> r.get("destinatarioId"))
-                .collect(Collectors.toSet()), "entrambi tra i riscontri dell'invio in app");
-        assertEquals("IN_CODA", statoDi(avvisi, guasto), "esito email del destinatario guasto: non partita");
-        assertEquals("INVIATO", statoDi(avvisi, riuscito), "esito email del destinatario raggiunto");
+        assertThat(riscontri.stream().map(r -> r.get("destinatarioId")).collect(Collectors.toSet()))
+                .as("entrambi tra i riscontri dell'invio in app").isEqualTo(ids(List.of(guasto, riuscito)));
+        assertThat(statoDi(avvisi, guasto)).as("esito email del destinatario guasto: non partita").isEqualTo("IN_CODA");
+        assertThat(statoDi(avvisi, riuscito)).as("esito email del destinatario raggiunto").isEqualTo("INVIATO");
     }
 
     @Test
@@ -403,42 +399,48 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         List<Map<String, Object>> esauriti = esaurisciTentativi(banco, id, guasto, riuscito);
 
         // Il Banco vede l'email non partita, distinta dall'invio in app che resta a entrambi.
-        assertEquals("NON_RIUSCITO", statoDi(esauriti, guasto));
-        assertEquals(TENTATIVI_MASSIMI, tentativiDi(esauriti, guasto));
-        assertEquals("INVIATO", statoDi(esauriti, riuscito));
-        assertEquals(TENTATIVI_MASSIMI, posta.rifiutatePer(guasto.email()), "un rifiuto del server per tentativo");
-        assertEquals(List.of(), posta.per(guasto.email()));
-        assertEquals("Titolo " + marcatore, json(api(guasto, get(CONSULTA, id)), 200).get("titolo"),
-                "la comunicazione resta consultabile dal destinatario non raggiunto via email");
-        assertEquals(2, ((Number) json(api(banco, get(CONSULTA, id)), 200).get("destinatari")).intValue());
-        assertEquals(ids(List.of(guasto, riuscito)), riscontri(banco, id).stream()
-                .map(riscontro -> riscontro.get("destinatarioId")).collect(Collectors.toSet()));
+        assertThat(statoDi(esauriti, guasto)).isEqualTo("NON_RIUSCITO");
+        assertThat(tentativiDi(esauriti, guasto)).isEqualTo(TENTATIVI_MASSIMI);
+        assertThat(statoDi(esauriti, riuscito)).isEqualTo("INVIATO");
+        assertThat(posta.rifiutatePer(guasto.email()))
+                .as("un rifiuto del server per tentativo").isEqualTo(TENTATIVI_MASSIMI);
+        assertThat(posta.per(guasto.email())).isEqualTo(List.of());
+        assertThat(json(api(guasto, get(CONSULTA, id)), 200).get("titolo"))
+                .as("la comunicazione resta consultabile dal destinatario non raggiunto via email")
+                .isEqualTo("Titolo " + marcatore);
+        assertThat(((Number) json(api(banco, get(CONSULTA, id)), 200).get("destinatari")).intValue()).isEqualTo(2);
+        assertThat(riscontri(banco, id).stream().map(riscontro -> riscontro.get("destinatarioId")).collect(Collectors.toSet()))
+                .as("riscontri dell'invio dopo la ripetizione").isEqualTo(ids(List.of(guasto, riuscito)));
 
         posta.ripristinaPer(guasto.email());
         Effetti prima = effetti(guasto, riuscito);
-        assertEquals(Map.of(guasto.id(), 1L, riuscito.id(), 1L), prima.ricevute(),
-                "una sola comunicazione ricevuta da ciascun destinatario riservato");
-        assertEquals(Map.of(guasto.id(), 1L, riuscito.id(), 1L), prima.notifiche(), "una notifica per destinatario");
-        assertEquals(Map.of(guasto.id(), 0, riuscito.id(), 1), prima.email());
+        assertThat(prima.ricevute())
+                .as("una sola comunicazione ricevuta da ciascun destinatario riservato")
+                .isEqualTo(Map.of(guasto.id(), 1L, riuscito.id(), 1L));
+        assertThat(prima.notifiche())
+                .as("una notifica per destinatario").isEqualTo(Map.of(guasto.id(), 1L, riuscito.id(), 1L));
+        assertThat(prima.email()).isEqualTo(Map.of(guasto.id(), 0, riuscito.id(), 1));
 
         Map<String, Object> primaRipetizione = json(api(banco, post(RIPETIZIONE, id)), 200);
-        assertEquals(1, ((Number) primaRipetizione.get("rimessiInCoda")).intValue(), "l'avviso non riuscito torna in coda");
+        assertThat(((Number) primaRipetizione.get("rimessiInCoda")).intValue())
+                .as("l'avviso non riuscito torna in coda").isEqualTo(1);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> rimessi = (List<Map<String, Object>>) primaRipetizione.get("avvisi");
-        assertEquals("IN_CODA", statoDi(rimessi, guasto));
-        assertEquals(0, tentativiDi(rimessi, guasto), "un nuovo giro di tentativi");
-        assertEquals("INVIATO", statoDi(rimessi, riuscito), "l'avviso già riuscito resta com'è");
+        assertThat(statoDi(rimessi, guasto)).isEqualTo("IN_CODA");
+        assertThat(tentativiDi(rimessi, guasto)).as("un nuovo giro di tentativi").isEqualTo(0);
+        assertThat(statoDi(rimessi, riuscito)).as("l'avviso già riuscito resta com'è").isEqualTo("INVIATO");
 
         List<Map<String, Object>> consegnati = attendiAvvisi(banco, id,
                 elenco -> "INVIATO".equals(statoDi(elenco, guasto)));
-        assertEquals(1, tentativiDi(consegnati, guasto));
+        assertThat(tentativiDi(consegnati, guasto)).isEqualTo(1);
         List<Email> ricevute = posta.per(guasto.email());
-        assertEquals(1, ricevute.size(), "una email al destinatario prima non raggiunto");
-        assertEquals(List.of(guasto.email()), ricevute.get(0).to());
-        assertEquals(List.of(guasto.email()), ricevute.get(0).consegna());
+        assertThat(ricevute).as("una email al destinatario prima non raggiunto").hasSize(1);
+        assertThat(ricevute.get(0).to()).isEqualTo(List.of(guasto.email()));
+        assertThat(ricevute.get(0).consegna()).isEqualTo(List.of(guasto.email()));
 
         Map<String, Object> secondaRipetizione = json(api(banco, post(RIPETIZIONE, id)), 200);
-        assertEquals(0, ((Number) secondaRipetizione.get("rimessiInCoda")).intValue(), "nulla da recuperare");
+        assertThat(((Number) secondaRipetizione.get("rimessiInCoda")).intValue())
+                .as("nulla da recuperare").isEqualTo(0);
 
         Map<UUID, Integer> emailAttese = new LinkedHashMap<>(prima.email());
         emailAttese.put(guasto.id(), 1);
@@ -463,12 +465,12 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
 
         for (int volta = 1; volta <= 2; volta++) {
             Map<String, Object> ripetizione = json(api(banco, post(RIPETIZIONE, id)), 200);
-            assertEquals(Set.of("rimessiInCoda", "avvisi"), ripetizione.keySet());
-            assertEquals(0, ((Number) ripetizione.get("rimessiInCoda")).intValue(),
-                    "nessun avviso ha esaurito i tentativi: nulla da rimettere in coda");
+            assertThat(ripetizione).containsOnlyKeys("rimessiInCoda", "avvisi");
+            assertThat(((Number) ripetizione.get("rimessiInCoda")).intValue())
+                    .as("nessun avviso ha esaurito i tentativi: nulla da rimettere in coda").isEqualTo(0);
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> avvisi = (List<Map<String, Object>>) ripetizione.get("avvisi");
-            assertEquals("INVIATO", statoDi(avvisi, riuscito), "l'avviso già riuscito resta com'è");
+            assertThat(statoDi(avvisi, riuscito)).as("l'avviso già riuscito resta com'è").isEqualTo("INVIATO");
         }
 
         restaUguale(() -> effetti(guasto, riuscito), prima,
@@ -499,10 +501,10 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
             }
             case BANCO -> {
                 List<Map<String, Object>> avvisi = avvisi(banco, id);
-                assertEquals(ids(List.of(opt, operatore)), avvisi.stream().map(a -> a.get("destinatarioId"))
-                        .collect(Collectors.toSet()));
-                assertEquals(0, ((Number) json(api(banco, post(RIPETIZIONE, id)), 200).get("rimessiInCoda"))
-                        .intValue());
+                assertThat(avvisi.stream().map(a -> a.get("destinatarioId"))
+                        .collect(Collectors.toSet())).isEqualTo(ids(List.of(opt, operatore)));
+                assertThat(((Number) json(api(banco, post(RIPETIZIONE, id)), 200).get("rimessiInCoda"))
+                        .intValue()).isEqualTo(0);
             }
             default -> {
                 Account chi = switch (attore) {
@@ -514,7 +516,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
                 assertDiniegoSenzaCorpo(api(chi, post(RIPETIZIONE, id)));
             }
         }
-        assertEquals(prima, effetti(opt, operatore), "nessun effetto su comunicazioni, notifiche ed email");
+        assertThat(effetti(opt, operatore)).as("nessun effetto su comunicazioni, notifiche ed email").isEqualTo(prima);
     }
 
     @Test
@@ -533,8 +535,8 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
             assertNegato(() -> avvisi.elenco(chi.identita(), id));
             assertNegato(() -> avvisi.ripeti(chi.identita(), id));
         }
-        assertEquals(2, avvisi.elenco(banco.identita(), id).size(), "controllo positivo: il Banco legge gli avvisi");
-        assertEquals(prima, effetti(opt, operatore), "nessun effetto dai tentativi negati");
+        assertThat(avvisi.elenco(banco.identita(), id)).as("controllo positivo: il Banco legge gli avvisi").hasSize(2);
+        assertThat(effetti(opt, operatore)).as("nessun effetto dai tentativi negati").isEqualTo(prima);
     }
 
     @Test
@@ -549,33 +551,34 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
 
         MockHttpServletResponse paginaBanco = http.esegui(get(PAGINA, id).session(sessione(banco))
                 .accept(MediaType.TEXT_HTML));
-        assertEquals(200, paginaBanco.getStatus());
+        assertThat(paginaBanco.getStatus()).isEqualTo(200);
         String html = paginaBanco.getContentAsString(StandardCharsets.UTF_8);
-        assertTrue(html.contains("data-comunicazione-id=\"" + id + "\""), "pagina della comunicazione inviata");
-        assertTrue(Pattern.compile("<script\\b[^>]*src=\"" + Pattern.quote(MODULO_PAGINA) + "\"[^>]*type=\"module\"")
-                .matcher(html).find(), "la pagina carica il modulo della comunicazione");
-        assertTrue(html.contains("data-conferme"), "sezione delle conferme, dove il modulo aggiunge gli esiti email");
-        assertTrue(html.contains("data-avviso-email"), "riga «Avviso anche via email» del Banco");
+        assertThat(html).as("pagina della comunicazione inviata").contains("data-comunicazione-id=\"" + id + "\"");
+        assertThat(Pattern.compile("<script\\b[^>]*src=\"" + Pattern.quote(MODULO_PAGINA) + "\"[^>]*type=\"module\"")
+                .matcher(html).find()).as("la pagina carica il modulo della comunicazione").isTrue();
+        assertThat(html)
+                .as("sezione delle conferme, dove il modulo aggiunge gli esiti email").contains("data-conferme");
+        assertThat(html).as("riga «Avviso anche via email» del Banco").contains("data-avviso-email");
 
         MockHttpServletResponse paginaOpt = http.esegui(get(PAGINA, id).session(sessione(opt))
                 .accept(MediaType.TEXT_HTML));
-        assertEquals(200, paginaOpt.getStatus());
+        assertThat(paginaOpt.getStatus()).isEqualTo(200);
         String htmlOpt = paginaOpt.getContentAsString(StandardCharsets.UTF_8);
-        assertFalse(htmlOpt.contains("data-conferme") || htmlOpt.contains("data-avviso-email"),
-                "esiti email e conferme sono solo nella pagina del Banco");
+        assertThat(htmlOpt).as("esiti email e conferme sono solo nella pagina del Banco")
+                .doesNotContain("data-conferme", "data-avviso-email");
 
         String pagina = statica(banco, MODULO_PAGINA);
-        assertTrue(pagina.contains("./dettaglio-comunicazione.js"), "il modulo della pagina avvia il dettaglio");
+        assertThat(pagina).as("il modulo della pagina avvia il dettaglio").contains("./dettaglio-comunicazione.js");
         String dettaglio = statica(banco, "/js/dettaglio-comunicazione.js");
-        assertTrue(dettaglio.contains("./avvisi-email.js"), "il dettaglio usa il modulo degli avvisi email");
+        assertThat(dettaglio).as("il dettaglio usa il modulo degli avvisi email").contains("./avvisi-email.js");
         String avvisi = statica(banco, "/js/avvisi-email.js");
-        assertTrue(avvisi.contains("/avvisi-email") && avvisi.contains("/ripetizione"),
-                "il modulo legge gli esiti e chiede la ripetizione sulle rotte del server");
+        assertThat(avvisi).as("il modulo legge gli esiti e chiede la ripetizione sulle rotte del server")
+                .contains("/avvisi-email", "/ripetizione");
     }
 
     private String statica(Account attore, String percorso) throws Exception {
         MockHttpServletResponse risposta = http.esegui(get(percorso).session(sessione(attore)).accept(MediaType.ALL));
-        assertEquals(200, risposta.getStatus(), () -> percorso + " non servito");
+        assertThat(risposta.getStatus()).as(() -> percorso + " non servito").isEqualTo(200);
         return risposta.getContentAsString(StandardCharsets.UTF_8);
     }
 
@@ -591,32 +594,33 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         Account operatore = scenario.operatore(TipoErogatore.ESTERNO_PAGATO_BANCO);
         UUID id = invia(banco, "GRUPPO_OPT_E_OPERATORI", List.of(opt, operatore), marcatore());
         List<Map<String, Object>> avvisi = attendiAvvisi(banco, id, tuttiTrattati());
-        assertEquals("INVIATO", statoDi(avvisi, opt));
-        assertEquals("INVIATO", statoDi(avvisi, operatore));
+        assertThat(statoDi(avvisi, opt)).isEqualTo("INVIATO");
+        assertThat(statoDi(avvisi, operatore)).isEqualTo("INVIATO");
 
-        assertNull(confermataIl(banco, id, opt), "l'email inviata non è una conferma");
-        assertNull(confermataIl(banco, id, operatore), "l'email inviata non è una conferma");
+        assertThat(confermataIl(banco, id, opt)).as("l'email inviata non è una conferma").isNull();
+        assertThat(confermataIl(banco, id, operatore)).as("l'email inviata non è una conferma").isNull();
 
         // Aprire la comunicazione dal link dell'email non è la conferma esplicita della #56.
         String percorso = URI.create(unicoLink(posta.per(opt.email()).get(0))).getRawPath();
-        assertEquals(200, http.esegui(get(percorso).session(sessione(opt)).accept(MediaType.TEXT_HTML)).getStatus());
-        assertNull(json(api(opt, get(CONSULTA, id)), 200).get("confermataIl"));
-        assertNull(confermataIl(banco, id, opt), "aprire il link non conferma la lettura");
+        assertThat(http.esegui(get(percorso).session(sessione(opt)).accept(MediaType.TEXT_HTML)).getStatus())
+                .isEqualTo(200);
+        assertThat(json(api(opt, get(CONSULTA, id)), 200).get("confermataIl")).isNull();
+        assertThat(confermataIl(banco, id, opt)).as("aprire il link non conferma la lettura").isNull();
 
         MockHttpServletResponse conferma = api(opt, post(CONFERMA, id));
         String esitoConferma = conferma.getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(200, conferma.getStatus(), () -> "conferma esplicita non accettata: " + esitoConferma);
+        assertThat(conferma.getStatus()).as(() -> "conferma esplicita non accettata: " + esitoConferma).isEqualTo(200);
 
-        assertNotNull(confermataIl(banco, id, opt), "la conferma risulta dopo l'azione esplicita");
-        assertNull(confermataIl(banco, id, operatore), "chi non ha confermato resta senza conferma");
-        assertEquals("INVIATO", statoDi(avvisi(banco, id), opt), "l'avviso email resta un canale distinto");
+        assertThat(confermataIl(banco, id, opt)).as("la conferma risulta dopo l'azione esplicita").isNotNull();
+        assertThat(confermataIl(banco, id, operatore)).as("chi non ha confermato resta senza conferma").isNull();
+        assertThat(statoDi(avvisi(banco, id), opt)).as("l'avviso email resta un canale distinto").isEqualTo("INVIATO");
     }
 
     // ================================================================== supporto
 
     /** Capacità della #261, richiesta prima di preparare i dati. */
     private AvvisiEmailComunicazioni avvisiEmail() {
-        return scenario.capacita(Capacita.AVVISI_EMAIL_COMUNICAZIONI, AvvisiEmailComunicazioni.class);
+        return scenario.contratto(AvvisiEmailComunicazioni.class);
     }
 
     private static String marcatore() {
@@ -658,7 +662,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> allegati =
                 (List<Map<String, Object>>) json(api(banco, get(CONSULTA, id)), 200).get("dettagliAllegati");
-        assertEquals(1, allegati.size(), "l'allegato è nella comunicazione in PICUS");
+        assertThat(allegati).as("l'allegato è nella comunicazione in PICUS").hasSize(1);
         return id;
     }
 
@@ -671,9 +675,9 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     private List<Map<String, Object>> avvisi(Account banco, UUID id) throws Exception {
         MockHttpServletResponse risposta = api(banco, get(AVVISI, id));
         String corpo = risposta.getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(200, risposta.getStatus(), () -> "avvisi email non leggibili dal Banco: " + corpo);
+        assertThat(risposta.getStatus()).as(() -> "avvisi email non leggibili dal Banco: " + corpo).isEqualTo(200);
         List<Map<String, Object>> avvisi = JsonPath.read(corpo, "$");
-        avvisi.forEach(avviso -> assertEquals(CAMPI_AVVISO, avviso.keySet()));
+        avvisi.forEach(avviso -> assertThat(avviso.keySet()).isEqualTo(CAMPI_AVVISO));
         return avvisi;
     }
 
@@ -681,15 +685,18 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         return elenco -> !elenco.isEmpty() && elenco.stream().noneMatch(avviso -> "IN_CODA".equals(avviso.get("stato")));
     }
 
+    /**
+     * Aspetta la fine dei giri in corso, poi esegue giri espliciti finché gli avvisi non arrivano allo stato atteso,
+     * al più {@link #GIRI_MASSIMI}. Senza avanzare l'orologio un giro tratta solo gli avvisi già dovuti.
+     */
     private List<Map<String, Object>> attendiAvvisi(Account banco, UUID id,
             Predicate<List<Map<String, Object>>> condizione) throws Exception {
-        long fine = System.nanoTime() + ENTRO.toNanos();
+        DatiSintetici.attendiQuiete();
         List<Map<String, Object>> ultimi = avvisi(banco, id);
-        while (!condizione.test(ultimi)) {
-            if (System.nanoTime() > fine) {
-                fail("avvisi email non arrivati allo stato atteso entro " + ENTRO + ": " + ultimi);
-            }
-            Thread.sleep(PASSO.toMillis());
+        for (int giri = 0; !condizione.test(ultimi); giri++) {
+            assertThat(giri).as("avvisi email non arrivati allo stato atteso dopo %d giri: %s", GIRI_MASSIMI, ultimi)
+                    .isLessThan(GIRI_MASSIMI);
+            GiriAvvisiEmail.esegui(web);
             ultimi = avvisi(banco, id);
         }
         return ultimi;
@@ -707,7 +714,8 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         for (int tentativo = 2; tentativo <= TENTATIVI_MASSIMI; tentativo++) {
             int atteso = tentativo;
             avvisi = attendiAvanzando(banco, id, elenco -> tentativoRegistrato(elenco, guasto, atteso));
-            assertEquals(tentativo, posta.rifiutatePer(guasto.email()), "tentativo " + tentativo + " rifiutato");
+            assertThat(posta.rifiutatePer(guasto.email()))
+                    .as("tentativo " + tentativo + " rifiutato").isEqualTo(tentativo);
         }
         return avvisi;
     }
@@ -720,26 +728,15 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     /**
-     * Fa avanzare l'orologio oltre l'attesa più lunga e aspetta la condizione. Se nel frattempo l'esito del tentativo
-     * precedente è stato registrato dopo l'avanzamento, l'avviso non è ancora dovuto: l'orologio avanza di nuovo.
+     * Fa avanzare l'orologio oltre l'attesa più lunga, a giri fermi, ed esegue i giri fino alla condizione. Con i giri
+     * fermi l'esito del tentativo precedente è già registrato, quindi l'avanzamento rende dovuto un solo tentativo.
      */
     private List<Map<String, Object>> attendiAvanzando(Account banco, UUID id,
             Predicate<List<Map<String, Object>>> condizione) throws Exception {
-        long fine = System.nanoTime() + ENTRO.toNanos();
-        long prossimoAvanzamento = 0;
-        List<Map<String, Object>> ultimi = avvisi(banco, id);
-        while (!condizione.test(ultimi)) {
-            if (System.nanoTime() > fine) {
-                fail("tentativo non registrato entro " + ENTRO + ": " + ultimi);
-            }
-            if (System.nanoTime() >= prossimoAvanzamento) {
-                orologio.avanza(OLTRE_L_ATTESA_PIU_LUNGA);
-                prossimoAvanzamento = System.nanoTime() + RIAVANZA_DOPO.toNanos();
-            }
-            Thread.sleep(PASSO.toMillis());
-            ultimi = avvisi(banco, id);
-        }
-        return ultimi;
+        DatiSintetici.attendiQuiete();
+        orologio.avanza(OLTRE_L_ATTESA_PIU_LUNGA);
+        GiriAvvisiEmail.esegui(web);
+        return attendiAvvisi(banco, id, condizione);
     }
 
     private static Map<String, Object> avvisoDi(List<Map<String, Object>> avvisi, Account account) {
@@ -759,7 +756,7 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
 
     private List<Map<String, Object>> riscontri(Account banco, UUID id) throws Exception {
         MockHttpServletResponse risposta = api(banco, get(RISCONTRI, id));
-        assertEquals(200, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(200);
         return JsonPath.read(risposta.getContentAsString(), "$");
     }
 
@@ -829,14 +826,17 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         T leggi() throws Exception;
     }
 
-    /** Verifica che il valore resti uguale per tutta la finestra: fallisce appena cambia. */
-    private static <T> void restaUguale(Lettura<T> lettura, T atteso, String messaggio) throws Exception {
-        long fine = System.nanoTime() + FINESTRA_STABILE.toNanos();
-        do {
-            assertEquals(atteso, lettura.leggi(), messaggio);
-            Thread.sleep(PASSO.toMillis());
-        } while (System.nanoTime() < fine);
-        assertEquals(atteso, lettura.leggi(), messaggio);
+    /**
+     * Verifica che il valore resti uguale dopo {@link #GIRI_DI_VERIFICA} giri espliciti del lavoro di consegna, a giri
+     * in corso finiti: fallisce appena cambia.
+     */
+    private <T> void restaUguale(Lettura<T> lettura, T atteso, String messaggio) throws Exception {
+        assertThat(lettura.leggi()).as(messaggio).isEqualTo(atteso);
+        DatiSintetici.attendiQuiete();
+        for (int giro = 0; giro < GIRI_DI_VERIFICA; giro++) {
+            GiriAvvisiEmail.esegui(web);
+            assertThat(lettura.leggi()).as(messaggio).isEqualTo(atteso);
+        }
     }
 
     private static Set<String> linkDi(Email email) {
@@ -852,13 +852,13 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
 
     private String unicoLink(Email email) {
         Set<String> link = linkDi(email);
-        assertEquals(1, link.size(), () -> "un solo link nell'email: " + link);
+        assertThat(link).as(() -> "un solo link nell'email: " + link).hasSize(1);
         return link.iterator().next();
     }
 
     private static Map<String, Object> json(MockHttpServletResponse risposta, int stato) throws Exception {
         String corpo = risposta.getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(stato, risposta.getStatus(), () -> "stato inatteso, corpo: " + corpo);
+        assertThat(risposta.getStatus()).as(() -> "stato inatteso, corpo: " + corpo).isEqualTo(stato);
         return JsonPath.read(corpo, "$");
     }
 

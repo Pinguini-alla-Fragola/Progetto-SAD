@@ -79,6 +79,7 @@ class ServizioSollecitoLettura implements SollecitoLettura {
         codaEmail.rimettiInCodaNonConfermati(comunicazioneId, destinatariOra, istante);
         if (sollecitati > 0) {
             eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));
+            eventi.publishEvent(NotificheRegistrate.EVENTO);
         }
         return sollecitati;
     }

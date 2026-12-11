@@ -1,6 +1,7 @@
 package it.unina.picus.app;
 
 import android.os.Bundle;
+import android.webkit.CookieManager;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -10,7 +11,8 @@ import com.getcapacitor.BridgeActivity;
 
 /**
  * Apre PICUS nella WebView di Capacitor e aggiunge quello che il sito da solo non può fare:
- * passkey, download dei file, tasto Indietro e avviso di una nuova versione dell'app.
+ * passkey, download dei file, tasto Indietro, avviso di una nuova versione dell'app, salvataggio dei cookie quando
+ * l'app va in secondo piano e notifiche sul telefono ({@link NotifichePicus}).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -18,6 +20,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NotifichePicus.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (getBridge() == null) {
@@ -39,6 +42,16 @@ public class MainActivity extends BridgeActivity {
         if (controlloVersione != null) {
             controlloVersione.controllaSeServe();
         }
+    }
+
+    /**
+     * La WebView scrive i cookie sul disco solo ogni tanto: se l'app viene chiusa subito dopo l'accesso, il cookie di
+     * accesso persistente andrebbe perso. Si salvano ogni volta che l'app passa in secondo piano.
+     */
+    @Override
+    public void onPause() {
+        CookieManager.getInstance().flush();
+        super.onPause();
     }
 
     @Override

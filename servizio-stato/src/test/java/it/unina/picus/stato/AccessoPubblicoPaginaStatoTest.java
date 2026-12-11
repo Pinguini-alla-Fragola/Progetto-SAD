@@ -74,7 +74,8 @@ class AccessoPubblicoPaginaStatoTest {
         assertThat(pagina.statusCode()).as("pagina da " + percorso).isEqualTo(200);
 
         List<String> risorse = ClientStato.risorseDellaPagina(pagina.body());
-        assertThat(risorse).as("risorse della pagina").contains("stato.css", "stato.js", "stato.json");
+        assertThat(risorse).as("risorse della pagina").extracting(risorsa -> URI.create(risorsa).getPath())
+            .contains("stato.css", "stato.js", "stato.json");
         for (String risorsa : risorse) {
             URI indirizzo = pagina.uri().resolve(risorsa);
             HttpResponse<String> risposta = client.apri(indirizzo);
@@ -82,7 +83,7 @@ class AccessoPubblicoPaginaStatoTest {
                 .as("%s dalla pagina aperta su %s (risolto in %s)", risorsa, percorso, indirizzo.getPath())
                 .isEqualTo(200);
             assertThat(risposta.headers().firstValue("Content-Type")).as("tipo di " + risorsa)
-                .hasValueSatisfying(tipo -> assertThat(tipo).startsWith(tipoAtteso(risorsa)));
+                .hasValueSatisfying(tipo -> assertThat(tipo).startsWith(tipoAtteso(indirizzo.getPath())));
         }
     }
 

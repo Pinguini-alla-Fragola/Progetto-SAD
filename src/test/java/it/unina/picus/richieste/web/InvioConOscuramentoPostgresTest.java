@@ -9,24 +9,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import javax.sql.DataSource;
 
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,26 +27,26 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
- * #257 da capo a fondo: invio via HTTP, servizio di riconoscimento simulato sulla rete locale, PostgreSQL 17 in
- * Docker. Il database riceve solo il testo oscurato; se il servizio non risponde non nasce nessuna richiesta.
+ * #257 da capo a fondo: invio via HTTP, servizio di riconoscimento simulato sulla rete locale ({@link RizzoPiiDiProva},
+ * lo stesso di {@link OscuramentoPrimaDellaPersistenzaIntegrazioneTest}, con cui condivide il contesto), PostgreSQL 17
+ * in Docker. Il database riceve solo il testo oscurato; se il servizio non risponde non nasce nessuna richiesta.
  */
 @IntegrazionePostgresql
+@Import(RizzoPiiDiProva.Configurazione.class)
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("Invio con la descrizione oscurata su PostgreSQL (#257)")
 class InvioConOscuramentoPostgresTest {
@@ -63,12 +55,6 @@ class InvioConOscuramentoPostgresTest {
     private static final String RISPOSTA = """
             {"segments":[{"t":"La misura serve a "},{"label":"FULLNAME","ph":"[FULLNAME_1]","src":"modello"},
             {"t":" per il trasporto, tel. 333 1234567"}],"mapping":{}}""";
-    private static final AtomicReference<String> CORPO = new AtomicReference<>(RISPOSTA);
-    private static final AtomicInteger STATO = new AtomicInteger(200);
-    private static final AtomicInteger STATO_SALUTE = new AtomicInteger(200);
-    private static final AtomicReference<String> RICEVUTO = new AtomicReference<>();
-    private static final HttpServer SERVIZIO = avviaServizio();
-
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -80,48 +66,9 @@ class InvioConOscuramentoPostgresTest {
     private UUID titolare;
     private UUID banco;
 
-    private static HttpServer avviaServizio() {
-        try {
-            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            server.createContext("/analyze", InvioConOscuramentoPostgresTest::rispondi);
-            server.createContext("/health", scambio -> {
-                scambio.sendResponseHeaders(STATO_SALUTE.get(), -1);
-                scambio.close();
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static void rispondi(HttpExchange scambio) throws IOException {
-        RICEVUTO.set(new String(scambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-        byte[] corpo = CORPO.get().getBytes(StandardCharsets.UTF_8);
-        scambio.getResponseHeaders().add("Content-Type", "application/json");
-        scambio.sendResponseHeaders(STATO.get(), corpo.length);
-        try (var uscita = scambio.getResponseBody()) {
-            uscita.write(corpo);
-        }
-    }
-
-    @DynamicPropertySource
-    static void indirizzoDelServizio(DynamicPropertyRegistry proprieta) {
-        proprieta.add("picus.oscuramento.url",
-                () -> "http://127.0.0.1:" + SERVIZIO.getAddress().getPort());
-    }
-
-    @AfterAll
-    static void fermaServizio() {
-        SERVIZIO.stop(0);
-    }
-
     @BeforeEach
     void prepara() {
-        CORPO.set(RISPOSTA);
-        STATO.set(200);
-        STATO_SALUTE.set(200);
-        RICEVUTO.set(null);
+        RizzoPiiDiProva.azzera(RISPOSTA);
         oscuramentoIniziale();
         var dati = new DatiSintetici(jdbc);
         dati.svuota();
@@ -182,7 +129,7 @@ class InvioConOscuramentoPostgresTest {
         mvc.perform(get("/api/richieste/{id}", id).with(user(titolare.toString()).roles("OPT")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description").value(attesa));
-        assertThat(RICEVUTO.get()).contains("\"text\":\"" + DESCRIZIONE + "\"", "\"include_mapping\":false");
+        assertThat(RizzoPiiDiProva.ultimoRicevuto()).contains("\"text\":\"" + DESCRIZIONE + "\"", "\"include_mapping\":false");
         assertThat(occorrenze("Mario")).isZero();
         assertThat(occorrenze("1234567")).isZero();
         assertThat(log.getAll()).doesNotContain("Mario", "1234567");
@@ -195,7 +142,7 @@ class InvioConOscuramentoPostgresTest {
 
         String primo = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
         assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
@@ -205,8 +152,8 @@ class InvioConOscuramentoPostgresTest {
     @Test
     @DisplayName("Servizio in errore: 503, nessuna richiesta e nessun testo nel log")
     void servizioInErrore(CapturedOutput log) throws Exception {
-        STATO.set(503);
-        CORPO.set("{\"error\":\"loading\"}");
+        RizzoPiiDiProva.stato(503);
+        RizzoPiiDiProva.corpo("{\"error\":\"loading\"}");
 
         invia(DESCRIZIONE, null)
                 .andExpect(status().isServiceUnavailable())
@@ -222,7 +169,7 @@ class InvioConOscuramentoPostgresTest {
     @Test
     @DisplayName("Risposta incoerente: 503 e nessuna richiesta")
     void rispostaIncoerente() throws Exception {
-        CORPO.set("{\"segments\":[{\"t\":\"Altro testo \"},{\"label\":\"FULLNAME\",\"ph\":\"[FULLNAME_1]\"}]}");
+        RizzoPiiDiProva.corpo("{\"segments\":[{\"t\":\"Altro testo \"},{\"label\":\"FULLNAME\",\"ph\":\"[FULLNAME_1]\"}]}");
 
         invia(DESCRIZIONE, UUID.randomUUID().toString()).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
@@ -235,8 +182,8 @@ class InvioConOscuramentoPostgresTest {
     void ritentoGiaRegistrato() throws Exception {
         String riferimento = UUID.randomUUID().toString();
         invia(DESCRIZIONE, riferimento).andExpect(status().isCreated());
-        STATO.set(503);
-        CORPO.set("{\"error\":\"loading\"}");
+        RizzoPiiDiProva.stato(503);
+        RizzoPiiDiProva.corpo("{\"error\":\"loading\"}");
 
         invia(DESCRIZIONE, riferimento)
                 .andExpect(status().isServiceUnavailable())
@@ -250,7 +197,7 @@ class InvioConOscuramentoPostgresTest {
     @Test
     @DisplayName("Corpo JSON null dal servizio: 503 previsto e nessuna richiesta")
     void rispostaNull() throws Exception {
-        CORPO.set("null");
+        RizzoPiiDiProva.corpo("null");
 
         invia(DESCRIZIONE, UUID.randomUUID().toString()).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
@@ -266,7 +213,7 @@ class InvioConOscuramentoPostgresTest {
                 .andReturn().getResponse().getContentAsString();
 
         invia(DESCRIZIONE.replace("Mario Rossi", "Anna Bianchi"), riferimento).andExpect(status().isConflict());
-        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
         assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
@@ -279,11 +226,14 @@ class InvioConOscuramentoPostgresTest {
     @DisplayName("Il ritento della stessa descrizione resta lo stesso invio anche se l'oscuramento cambia")
     void stessaDescrizioneOscurataInModoDiverso() throws Exception {
         String riferimento = UUID.randomUUID().toString();
-        invia(DESCRIZIONE, riferimento).andExpect(status().isCreated());
-        CORPO.set("{\"segments\":[{\"t\":\"" + DESCRIZIONE + "\"}]}");
+        String primo = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        RizzoPiiDiProva.corpo("{\"segments\":[{\"t\":\"" + DESCRIZIONE + "\"}]}");
 
-        invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful());
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
 
+        assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
         assertThat(righe()).isEqualTo(1);
     }
 
@@ -298,11 +248,11 @@ class InvioConOscuramentoPostgresTest {
             misuraBloccata.setAutoCommit(false);
             int pid = bloccaMisura(misuraBloccata);
             primo = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
-            attendi("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))", pid);
+            AttesaLock.attendiInCoda(jdbc, pid, 1, "invii sul lock della misura");
 
-            STATO.set(503);
+            RizzoPiiDiProva.stato(503);
             secondo = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
-            attendi("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and wait_event = 'advisory'");
+            AttesaLock.attendiAdvisoryLock(jdbc);
             assertThat(secondo).as("il rifiuto aspetta la fine del primo invio").isNotDone();
             misuraBloccata.rollback();
         } finally {
@@ -322,12 +272,12 @@ class InvioConOscuramentoPostgresTest {
     @DisplayName("Dopo il rifiuto certo un invio con lo stesso riferimento non registra più la richiesta")
     void riferimentoChiusoDalRifiuto() throws Exception {
         String riferimento = UUID.randomUUID().toString();
-        STATO.set(503);
+        RizzoPiiDiProva.stato(503);
         invia(DESCRIZIONE, riferimento).andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
 
         // Il primo tentativo, con l'oscuramento più lento, arriva alla registrazione dopo il rifiuto del secondo.
-        STATO.set(200);
-        CORPO.set(RISPOSTA);
+        RizzoPiiDiProva.stato(200);
+        RizzoPiiDiProva.corpo(RISPOSTA);
         invia(DESCRIZIONE, riferimento).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
         assertThat(righe()).isZero();
@@ -347,7 +297,7 @@ class InvioConOscuramentoPostgresTest {
             misuraBloccata.setAutoCommit(false);
             int pid = bloccaMisura(misuraBloccata);
             invio = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
-            attendi("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))", pid);
+            AttesaLock.attendiInCoda(jdbc, pid, 1, "invii sul lock della misura");
 
             privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
             assertThat(invio).as("l'invio è ancora fermo prima dell'inserimento").isNotDone();
@@ -362,11 +312,11 @@ class InvioConOscuramentoPostgresTest {
         assertThat(risposta.getStatus()).isEqualTo(201);
         assertThat(jdbc.queryForObject("select description from richieste", String.class))
                 .isEqualTo("La misura serve a [Persona 1] per il trasporto, tel. [Telefono 1]");
-        assertThat(RICEVUTO.get()).contains(DESCRIZIONE);
+        assertThat(RizzoPiiDiProva.ultimoRicevuto()).contains(DESCRIZIONE);
         assertThat(occorrenze("Mario")).isZero();
         assertThat(log.getAll()).contains("Oscuramento riattivato durante un invio").doesNotContain("Mario", "1234567");
 
-        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         assertThat((String) JsonPath.read(ritento, "$.id"))
                 .isEqualTo(JsonPath.read(risposta.getContentAsString(), "$.id"));
@@ -384,10 +334,11 @@ class InvioConOscuramentoPostgresTest {
         jdbc.update("update richieste set impronta_descrizione = null");
         privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
 
-        String ritento = invia("  " + DESCRIZIONE + "  ", riferimento).andExpect(status().is2xxSuccessful())
+        String ritento = invia("  " + DESCRIZIONE + "  ", riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
-        assertThat(RICEVUTO.get()).as("il ritento passa comunque dall'oscuramento").contains(DESCRIZIONE);
+        assertThat(RizzoPiiDiProva.ultimoRicevuto()).as("il ritento passa comunque dall'oscuramento")
+                .contains(DESCRIZIONE);
 
         invia(DESCRIZIONE.replace("Mario Rossi", "Anna Bianchi"), riferimento).andExpect(status().isConflict());
         assertThat(righe()).isEqualTo(1);
@@ -420,15 +371,6 @@ class InvioConOscuramentoPostgresTest {
         });
     }
 
-    /** Attende che la query conti almeno un processo del database in attesa di un lock. */
-    private void attendi(String conteggio, Object... argomenti) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (jdbc.queryForObject(conteggio, Integer.class, argomenti) < 1) {
-            assertThat(System.nanoTime()).as("processo in attesa: %s", conteggio).isLessThan(limite);
-            Thread.sleep(20);
-        }
-    }
-
     @Test
     @DisplayName("Senza descrizione il servizio non è chiamato")
     void senzaDescrizione() throws Exception {
@@ -437,7 +379,7 @@ class InvioConOscuramentoPostgresTest {
                         .with(user(titolare.toString()).roles("OPT")).with(csrf()))
                 .andExpect(status().isCreated());
 
-        assertThat(RICEVUTO.get()).isNull();
+        assertThat(RizzoPiiDiProva.ultimoRicevuto()).isNull();
         assertThat(righe()).isEqualTo(1);
     }
 
@@ -491,7 +433,7 @@ class InvioConOscuramentoPostgresTest {
     void moduloPerLaOpt() throws Exception {
         modulo().andExpect(status().isOk()).andExpect(jsonPath("$.descrizioneCompilabile").value(true));
 
-        STATO_SALUTE.set(503);
+        RizzoPiiDiProva.statoSalute(503);
         modulo().andExpect(jsonPath("$.descrizioneCompilabile").value(false));
         privacy("BANCO", banco, null).andExpect(jsonPath("$.servizioDisponibile").value(false));
 
@@ -502,21 +444,21 @@ class InvioConOscuramentoPostgresTest {
     @Test
     @DisplayName("Con l'oscuramento disattivato la descrizione si salva come scritta, senza interrogare il servizio")
     void oscuramentoDisattivato() throws Exception {
-        STATO.set(503);
-        STATO_SALUTE.set(503);
+        RizzoPiiDiProva.stato(503);
+        RizzoPiiDiProva.statoSalute(503);
         privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}").andExpect(status().isOk());
         String riferimento = UUID.randomUUID().toString();
 
         String primo = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(RICEVUTO.get()).isNull();
+        assertThat(RizzoPiiDiProva.ultimoRicevuto()).isNull();
         assertThat(jdbc.queryForObject("select description from richieste", String.class)).isEqualTo(DESCRIZIONE);
 
         // Il ritento resta riconosciuto anche dopo che il Banco riattiva l'oscuramento.
-        STATO.set(200);
+        RizzoPiiDiProva.stato(200);
         privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
-        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
         assertThat(righe()).isEqualTo(1);

@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { communicationRows } from '../../main/resources/static/js/communication-view.js';
 import { indirizzoComunicazione } from '../../main/resources/static/js/apertura-comunicazione.js';
 
@@ -14,11 +15,7 @@ const comunicazione = (dati = {}) => ({
 });
 
 function prepara(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { createElement: tag => new NodoFinto(tag) }, configurable: true, writable: true
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag) });
 }
 
 const parti = riga => {

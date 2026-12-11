@@ -9,8 +9,8 @@ export const API_APERTURA_CODA = '/api/richieste/coda/apertura';
 /** Evento pubblicato dopo l'apertura della Coda, con il nuovo numero in {@code detail.nuove}. */
 export const CODA_APERTA = 'richieste:coda-aperta';
 
-/** Voci «Richieste» del menu laterale, nella dashboard e nelle pagine delle richieste. */
-const VOCI_RICHIESTE = '.area-nav a[href$="#richieste"], .menu-laterale a[href$="#richieste"]';
+/** Voci «Richieste» del menu laterale e della barra del telefono, nella dashboard e nelle pagine delle richieste. */
+const VOCI_RICHIESTE = '.area-nav a[href$="#richieste"], .menu-laterale a[href$="#richieste"], .barra-schede a[href$="#richieste"]';
 
 function testoAccessibile(numero) {
     return numero === 1 ? '1 richiesta nuova' : numero + ' richieste nuove';
@@ -55,7 +55,7 @@ export function avviaRichiesteNuove(doc = document, { leggi = api } = {}) {
         aperture += 1;
         mostra(evento.detail.nuove);
     });
-    iscrivi('richieste', aggiorna);
-    void aggiorna();
+    // La prima lettura parte quando il server segue già la pagina, così all'apertura il numero si legge una volta.
+    iscrivi('richieste', aggiorna, { primaLettura: true });
     return aggiorna;
 }

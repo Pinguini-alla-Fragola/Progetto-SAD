@@ -33,32 +33,37 @@ class AccessiImpostazioniBancoTest {
     void soloBancoSbloccato() {
         var bloccate = new AccessiImpostazioniBanco(richiesta -> false).soloBancoSbloccato();
         var sbloccate = new AccessiImpostazioniBanco(richiesta -> true).soloBancoSbloccato();
-        assertThat(esito(bloccate, BANCO).isGranted()).isFalse();
-        assertThat(esito(sbloccate, BANCO).isGranted()).isTrue();
-        assertThat(esito(sbloccate, OPT).isGranted()).isFalse();
-        assertThat(esito(sbloccate, ANONIMO).isGranted()).isFalse();
+
+        assertThat(esito(bloccate, BANCO).isGranted()).as("Banco senza sblocco").isFalse();
+        assertThat(esito(sbloccate, BANCO).isGranted()).as("Banco con sblocco").isTrue();
+        assertThat(esito(sbloccate, OPT).isGranted()).as("altro account con sblocco").isFalse();
+        assertThat(esito(sbloccate, ANONIMO).isGranted()).as("anonimo con sblocco").isFalse();
     }
 
     @Test
     @DisplayName("Passkey dell'account: ogni account autenticato, il Banco solo con lo sblocco")
     void ogniAccountBancoSbloccato() {
         var bloccate = new AccessiImpostazioniBanco(richiesta -> false).ogniAccountBancoSbloccato();
-        assertThat(esito(bloccate, OPT).isGranted()).isTrue();
-        assertThat(esito(bloccate, BANCO).isGranted()).isFalse();
-        assertThat(esito(bloccate, ANONIMO).isGranted()).isFalse();
         var sbloccate = new AccessiImpostazioniBanco(richiesta -> true).ogniAccountBancoSbloccato();
-        assertThat(esito(sbloccate, BANCO).isGranted()).isTrue();
+
+        assertThat(esito(bloccate, OPT).isGranted()).as("altro account senza sblocco").isTrue();
+        assertThat(esito(bloccate, BANCO).isGranted()).as("Banco senza sblocco").isFalse();
+        assertThat(esito(bloccate, ANONIMO).isGranted()).as("anonimo senza sblocco").isFalse();
+        assertThat(esito(sbloccate, BANCO).isGranted()).as("Banco con sblocco").isTrue();
     }
 
     @Test
     @DisplayName("Il gestore degli accessi negati riconosce solo i rifiuti dello sblocco")
     void negatoDalloSblocco() {
         var rifiuto = esito(new AccessiImpostazioniBanco(richiesta -> false).soloBancoSbloccato(), BANCO);
+
         assertThat(AccessiImpostazioniBanco.negatoDalloSblocco(new AuthorizationDeniedException("negato", rifiuto)))
-                .isTrue();
+                .as("rifiuto dello sblocco").isTrue();
         assertThat(AccessiImpostazioniBanco.negatoDalloSblocco(
-                new AuthorizationDeniedException("negato", new AuthorizationDecision(false)))).isFalse();
-        assertThat(AccessiImpostazioniBanco.negatoDalloSblocco(new AccessDeniedException("csrf"))).isFalse();
+                new AuthorizationDeniedException("negato", new AuthorizationDecision(false))))
+                .as("altro rifiuto di autorizzazione").isFalse();
+        assertThat(AccessiImpostazioniBanco.negatoDalloSblocco(new AccessDeniedException("csrf")))
+                .as("accesso negato senza decisione").isFalse();
     }
 
     private static AuthorizationResult esito(AuthorizationManager<RequestAuthorizationContext> regola,

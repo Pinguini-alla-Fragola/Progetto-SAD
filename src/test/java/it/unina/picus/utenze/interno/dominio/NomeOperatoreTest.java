@@ -45,6 +45,7 @@ class NomeOperatoreTest {
             "Salvatore Di Costanzo|Salvatore|Di Costanzo",
             "  Marco   Esposito |Marco|Esposito",
             "Operatore|Operatore|''"})
+    @DisplayName("Il nome dell'account si divide alla prima parola: il resto è il cognome")
     void divideIlNomeDellAccount(String nomeAccount, String nome, String cognome) {
         assertThat(NomeOperatore.dividi(nomeAccount)).isEqualTo(new NomeOperatore(nome, cognome));
     }

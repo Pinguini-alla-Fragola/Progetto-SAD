@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Timestamp;
@@ -7,28 +8,19 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * Gli avvisi di annullamento già registrati ricevono destinatario, invio, OPT e appuntamento della richiesta (V68),
  * così l'elenco li filtra e li cerca come quelli nuovi; gli altri avvisi restano senza.
  */
-@Testcontainers
+@Tag("integrazione")
 @DisplayName("Migrazione dei riferimenti dell'elenco degli annullamenti su database PostgreSQL esistente")
 class MigrazioneElencoAnnullamentiTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     private static final Instant INVIATA = Instant.parse("2026-10-01T09:00:00Z");
     private static final Instant APPUNTAMENTO = Instant.parse("2026-11-28T16:36:00Z");
@@ -36,11 +28,8 @@ class MigrazioneElencoAnnullamentiTest {
     @Test
     @DisplayName("Da V66 all'ultima versione gli avvisi storici hanno i riferimenti, compreso l'appuntamento saltato")
     void avvisiStoriciConRiferimenti() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        String url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "66").migrate();
+        var database = PostgresqlCondiviso.databaseAllaVersione("66");
+        JdbcTemplate jdbc = database.jdbc();
         UUID opt = opt(jdbc, "OPT sintetica");
         UUID erogatore = opt(jdbc, "OPT erogatrice");
         long misura = jdbc.queryForObject("select id from catalogo_misure order by id limit 1", Long.class);
@@ -63,7 +52,7 @@ class MigrazioneElencoAnnullamentiTest {
         UUID secondo = avviso(jdbc, conAppuntamento, erogatore, "RICHIESTA_ANNULLATA");
         UUID rifiuto = avviso(jdbc, conAppuntamento, opt, "RICHIESTA_RIFIUTATA");
 
-        assertThat(flyway(url, null).migrate().success).isTrue();
+        assertThat(database.flyway(null).migrate().success).isTrue();
 
         Map<String, Object> nucleo = riferimenti(jdbc, primo);
         assertThat(nucleo.get("tipo_destinatario")).isEqualTo("NUCLEO");
@@ -101,19 +90,5 @@ class MigrazioneElencoAnnullamentiTest {
                 select tipo_destinatario, inviata_il, titolare_id, appuntamento_il
                   from comunicazioni_avvisi_operativi where id = ?
                 """, avviso);
-    }
-
-    private static Flyway flyway(String url, String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
-    }
-
-    private static DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 }

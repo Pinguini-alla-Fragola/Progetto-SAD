@@ -1,27 +1,22 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * Un database fermo al monitoraggio a categorie, con schede, conteggi e rettifiche aperte, passa al modello del
  * committente: i vecchi dati di prova spariscono, le regole delle rettifiche restano.
  */
-@Testcontainers
+@Tag("integrazione")
 @DisplayName("Migrazione del monitoraggio al modello del committente su database PostgreSQL esistente")
 class MigrazioneSchedeTrimestraliTest {
 
@@ -34,17 +29,11 @@ class MigrazioneSchedeTrimestraliTest {
         "monitoraggio_rettifiche_schede"
     };
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
-
     @Test
     @DisplayName("Da V66 all'ultima versione le schede a categorie lasciano il posto alla scheda unica")
     void schedeACategorieSostituite() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        String url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, MONITORAGGIO_A_CATEGORIE).migrate();
+        var database = PostgresqlCondiviso.databaseAllaVersione(MONITORAGGIO_A_CATEGORIE);
+        JdbcTemplate jdbc = database.jdbc();
         UUID operatore = account(jdbc, "OPERATORE");
         jdbc.update("""
                 insert into utenze_profili_operatore (account_id, tipologia, comune_codice)
@@ -75,7 +64,7 @@ class MigrazioneSchedeTrimestraliTest {
         jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = true, versione_record = 5"
                 + " where id = 1");
 
-        assertThat(flyway(url, null).migrate().success).isTrue();
+        assertThat(database.flyway(null).migrate().success).isTrue();
 
         for (String tabella : TABELLE_RIMOSSE) {
             assertThat(jdbc.queryForObject("select to_regclass(?) is null", Boolean.class, tabella))
@@ -107,19 +96,5 @@ class MigrazioneSchedeTrimestraliTest {
                 values (?, ?, 'accesso-non-previsto-nei-test', ?, ?, 'ATTIVO')
                 """, id, id + "@picus.test", ruolo + " sintetico", ruolo);
         return id;
-    }
-
-    private static Flyway flyway(String url, String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
-    }
-
-    private static DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 }

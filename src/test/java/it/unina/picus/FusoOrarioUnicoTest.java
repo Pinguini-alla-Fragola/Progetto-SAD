@@ -4,6 +4,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import java.time.ZoneId;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import it.unina.picus.shared.OraDiRoma;
 
 /** L'ora italiana ha una sola definizione: {@link OraDiRoma#FUSO}. */
+@Tag("unit")
 @DisplayName("Architettura: un solo fuso orario")
 class FusoOrarioUnicoTest {
 
