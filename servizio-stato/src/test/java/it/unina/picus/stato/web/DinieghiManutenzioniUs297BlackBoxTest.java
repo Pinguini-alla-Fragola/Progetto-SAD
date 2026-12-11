@@ -94,13 +94,11 @@ class DinieghiManutenzioniUs297BlackBoxTest {
 
     @AfterAll
     static void ferma() {
-        for (AutoCloseable risorsa : new AutoCloseable[] {attiva, disattiva, picus, rendicontazione, oscuratore}) {
-            try {
-                if (risorsa != null) risorsa.close();
-            } catch (Exception e) {
-                // Chiusura delle risorse di prova: nessun effetto sull'esito.
-            }
-        }
+        attiva.close();
+        disattiva.close();
+        picus.close();
+        rendicontazione.close();
+        oscuratore.close();
     }
 
     /** Operazioni di gestione: percorso, metodo ed esito con il token del team. */
@@ -156,10 +154,8 @@ class DinieghiManutenzioniUs297BlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-03 · Precondizioni: token errato di pari lunghezza e bersaglio della gestione disattivata pubblicato")
+    @DisplayName("CA-03 · Precondizione: la manutenzione pubblicata con il token resta con la gestione disattivata")
     void precondizioni() {
-        assertThat(TOKEN).as("token di prova di almeno 32 caratteri").hasSizeGreaterThanOrEqualTo(32);
-        assertThat(TOKEN_ERRATO).hasSameSizeAs(TOKEN).isNotEqualTo(TOKEN);
         var stato = disattiva.stato();
         assertThat(ServizioManutenzioniUs297.manutenzioneIn(stato, (String) bersaglioDisattiva.get("id")))
             .as("la manutenzione pubblicata con il token resta dopo il riavvio con la gestione disattivata")

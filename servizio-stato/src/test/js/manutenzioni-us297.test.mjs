@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
+import { sostituisciGlobale } from '../../../../src/test/js/supporto/ambiente.mjs';
 import { disegna } from '../../main/resources/static/stato/stato.js';
 
 const INDEX = new URL('../../main/resources/pagina-stato/index.html', import.meta.url);
@@ -46,15 +47,7 @@ function pagina() {
 }
 
 function conDocumento(t) {
-    const originale = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        configurable: true, writable: true,
-        value: { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) }
-    });
-    t.after(() => {
-        if (originale) Object.defineProperty(globalThis, 'document', originale);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) });
 }
 
 /** Schede di manutenzione di un contenitore (lo storico le raggruppa per giorno). */

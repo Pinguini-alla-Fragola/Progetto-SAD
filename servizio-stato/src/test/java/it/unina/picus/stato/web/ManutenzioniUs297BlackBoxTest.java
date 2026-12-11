@@ -57,6 +57,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @DisplayName("#297 · Manutenzioni programmate: pubblicazione, stato in corso e storico")
 class ManutenzioniUs297BlackBoxTest {
+    /**
+     * Distanza dall'inizio o dalla fine previsti nelle prove dei passaggi automatici: basta a pubblicare e a rileggere
+     * lo stato prima del passaggio, e tiene breve l'attesa reale.
+     */
+    private static final Duration ATTESA_DEL_PASSAGGIO = Duration.ofSeconds(3);
+
     @TempDir
     static Path cartella;
 
@@ -78,13 +84,10 @@ class ManutenzioniUs297BlackBoxTest {
 
     @AfterAll
     static void ferma() {
-        for (AutoCloseable risorsa : new AutoCloseable[] {servizio, picus, rendicontazione, oscuratore}) {
-            try {
-                if (risorsa != null) risorsa.close();
-            } catch (Exception e) {
-                // Chiusura delle risorse di prova: nessun effetto sull'esito.
-            }
-        }
+        servizio.close();
+        picus.close();
+        rendicontazione.close();
+        oscuratore.close();
     }
 
     // CA-01 · Pubblicazione e aggiornamento
@@ -320,7 +323,7 @@ class ManutenzioniUs297BlackBoxTest {
     @Test
     @DisplayName("CA-02 · La manutenzione inizia all'ora prevista senza che nessuno scriva")
     void iniziaDaSola() {
-        Instant inizio = adesso().plusSeconds(8);
+        Instant inizio = adesso().plus(ATTESA_DEL_PASSAGGIO);
         String id = (String) servizio.pubblica("Parte da sola US-297 sintetico", "Intervento sintetico",
             List.of("rendicontazione"), inizio, inizio.plus(Duration.ofHours(1))).get("id");
         try {
@@ -340,7 +343,7 @@ class ManutenzioniUs297BlackBoxTest {
     @DisplayName("CA-02 · La manutenzione finisce all'ora prevista e passa nello storico senza che nessuno scriva")
     void finisceDaSola() {
         Instant ora = adesso();
-        Instant fine = ora.plusSeconds(8);
+        Instant fine = ora.plus(ATTESA_DEL_PASSAGGIO);
         String id = (String) servizio.pubblica("Finisce da sola US-297 sintetico", "Intervento breve sintetico",
             List.of("rendicontazione"), ora.minus(Duration.ofMinutes(1)), fine).get("id");
         assertThat(statoComponente(servizio.stato(), "rendicontazione")).isEqualTo("IN_MANUTENZIONE");

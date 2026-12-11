@@ -2,19 +2,11 @@ package it.unina.picus.stato.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import com.jayway.jsonpath.JsonPath;
 
 /**
  * US-296 · Servizio di stato avviato con la gestione degli incidenti, usato dall'esterno come farebbe il team con
@@ -31,8 +23,6 @@ final class ServizioGestioneUs296 implements AutoCloseable {
 
     private final ServizioStatoAvviato servizio;
     private final Path archivioIncidenti;
-    private final HttpClient client = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY)
-            .followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(5)).build();
 
     private ServizioGestioneUs296(ServizioStatoAvviato servizio, Path archivioIncidenti) {
         this.servizio = servizio;
@@ -46,12 +36,7 @@ final class ServizioGestioneUs296 implements AutoCloseable {
     static ServizioGestioneUs296 avvia(Path cartellaStorico, Path archivioIncidenti, String token,
                                        ComponenteFinto picus, ComponenteFinto rendicontazione,
                                        ComponenteFinto oscuratore) {
-        try {
-            Files.createDirectories(cartellaStorico);
-            Files.createDirectories(archivioIncidenti.getParent());
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cartelle di prova non create", e);
-        }
+        ServizioStatoAvviato.cartelle(cartellaStorico, archivioIncidenti.getParent());
         var servizio = ServizioStatoAvviato.avvia(cartellaStorico, picus, rendicontazione, oscuratore, Map.of(
                 "STATO_GESTIONE_TOKEN", token,
                 "STATO_ARCHIVIO_INCIDENTI", archivioIncidenti.toString()));
@@ -62,22 +47,12 @@ final class ServizioGestioneUs296 implements AutoCloseable {
 
     /** POST con corpo JSON (o senza corpo se {@code corpo} è null) e l'intestazione Authorization indicata, o nessuna. */
     HttpResponse<String> post(String percorso, String autorizzazione, String corpo) {
-        var richiesta = HttpRequest.newBuilder(servizio.indirizzo(percorso)).timeout(Duration.ofSeconds(10));
-        if (autorizzazione != null) richiesta.header("Authorization", autorizzazione);
-        if (corpo != null) {
-            richiesta.header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(corpo));
-        } else {
-            richiesta.POST(HttpRequest.BodyPublishers.noBody());
-        }
-        return invia(richiesta.build());
+        return servizio.invia("POST", percorso, autorizzazione, corpo);
     }
 
     /** GET con l'intestazione Authorization indicata. */
     HttpResponse<String> get(String percorso, String autorizzazione) {
-        var richiesta = HttpRequest.newBuilder(servizio.indirizzo(percorso)).timeout(Duration.ofSeconds(10)).GET();
-        if (autorizzazione != null) richiesta.header("Authorization", autorizzazione);
-        return invia(richiesta.build());
+        return servizio.invia("GET", percorso, autorizzazione, null);
     }
 
     /** Apre un incidente con il token del team, verifica il 201 e restituisce l'incidente della risposta. */
@@ -130,28 +105,11 @@ final class ServizioGestioneUs296 implements AutoCloseable {
 
     /** Byte correnti del file degli incidenti; vuoto se il file non esiste ancora. */
     byte[] archivio() {
-        try {
-            return Files.exists(archivioIncidenti) ? Files.readAllBytes(archivioIncidenti) : new byte[0];
-        } catch (IOException e) {
-            throw new UncheckedIOException("Archivio degli incidenti non leggibile dalla prova", e);
-        }
+        return ServizioStatoAvviato.byteDi(archivioIncidenti);
     }
 
     static Map<String, Object> json(HttpResponse<String> risposta) {
-        assertThat(risposta.headers().firstValue("Content-Type")).as("tipo della risposta")
-                .hasValueSatisfying(tipo -> assertThat(tipo).startsWith("application/json"));
-        return JsonPath.read(risposta.body(), "$");
-    }
-
-    private HttpResponse<String> invia(HttpRequest richiesta) {
-        try {
-            return client.send(richiesta, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new AssertionError("Il servizio di stato non risponde a " + richiesta.uri(), e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError("Richiesta interrotta: " + richiesta.uri(), e);
-        }
+        return ServizioStatoAvviato.json(risposta);
     }
 
     @Override

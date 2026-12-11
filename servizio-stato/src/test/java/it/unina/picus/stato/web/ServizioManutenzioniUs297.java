@@ -2,14 +2,8 @@ package it.unina.picus.stato.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -18,8 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
-
-import com.jayway.jsonpath.JsonPath;
 
 /**
  * #309 · Servizio di stato avviato con la gestione delle manutenzioni (#307), usato dall'esterno come farebbe il team
@@ -39,8 +31,6 @@ final class ServizioManutenzioniUs297 implements AutoCloseable {
 
     private final ServizioStatoAvviato servizio;
     private final Path archivioManutenzioni;
-    private final HttpClient client = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY)
-        .followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(5)).build();
 
     private ServizioManutenzioniUs297(ServizioStatoAvviato servizio, Path archivioManutenzioni) {
         this.servizio = servizio;
@@ -54,12 +44,7 @@ final class ServizioManutenzioniUs297 implements AutoCloseable {
     static ServizioManutenzioniUs297 avvia(Path cartellaStorico, Path archivioManutenzioni, String token,
                                            ComponenteFinto picus, ComponenteFinto rendicontazione,
                                            ComponenteFinto oscuratore) {
-        try {
-            Files.createDirectories(cartellaStorico);
-            Files.createDirectories(archivioManutenzioni.getParent());
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cartelle di prova non create", e);
-        }
+        ServizioStatoAvviato.cartelle(cartellaStorico, archivioManutenzioni.getParent());
         var servizio = ServizioStatoAvviato.avvia(cartellaStorico, picus, rendicontazione, oscuratore, Map.of(
             "STATO_GESTIONE_TOKEN", token,
             "STATO_ARCHIVIO_MANUTENZIONI", archivioManutenzioni.toString()));
@@ -70,12 +55,12 @@ final class ServizioManutenzioniUs297 implements AutoCloseable {
 
     /** POST con corpo JSON (o senza corpo se null) e l'intestazione Authorization indicata, o nessuna. */
     HttpResponse<String> post(String percorso, String autorizzazione, String corpo) {
-        return invia("POST", percorso, autorizzazione, corpo);
+        return servizio.invia("POST", percorso, autorizzazione, corpo);
     }
 
     /** PUT con corpo JSON e l'intestazione Authorization indicata, o nessuna. */
     HttpResponse<String> put(String percorso, String autorizzazione, String corpo) {
-        return invia("PUT", percorso, autorizzazione, corpo);
+        return servizio.invia("PUT", percorso, autorizzazione, corpo);
     }
 
     /** Pubblica una manutenzione con il token del team, verifica il 201 e restituisce la manutenzione della risposta. */
@@ -175,41 +160,15 @@ final class ServizioManutenzioniUs297 implements AutoCloseable {
 
     /** Byte correnti del file delle manutenzioni; vuoto se il file non esiste ancora. */
     byte[] archivio() {
-        try {
-            return Files.exists(archivioManutenzioni) ? Files.readAllBytes(archivioManutenzioni) : new byte[0];
-        } catch (IOException e) {
-            throw new UncheckedIOException("Archivio delle manutenzioni non leggibile dalla prova", e);
-        }
+        return ServizioStatoAvviato.byteDi(archivioManutenzioni);
     }
 
     static Map<String, Object> json(HttpResponse<String> risposta) {
-        assertThat(risposta.headers().firstValue("Content-Type")).as("tipo della risposta")
-            .hasValueSatisfying(tipo -> assertThat(tipo).startsWith("application/json"));
-        return JsonPath.read(risposta.body(), "$");
+        return ServizioStatoAvviato.json(risposta);
     }
 
     static Instant istante(Map<String, Object> oggetto, String campo) {
         return ServizioStatoAvviato.istante(oggetto, campo);
-    }
-
-    private HttpResponse<String> invia(String metodo, String percorso, String autorizzazione, String corpo) {
-        var richiesta = HttpRequest.newBuilder(servizio.indirizzo(percorso)).timeout(Duration.ofSeconds(10));
-        if (autorizzazione != null) richiesta.header("Authorization", autorizzazione);
-        if (corpo != null) {
-            richiesta.header("Content-Type", "application/json")
-                .method(metodo, HttpRequest.BodyPublishers.ofString(corpo));
-        } else {
-            richiesta.method(metodo, HttpRequest.BodyPublishers.noBody());
-        }
-        var costruita = richiesta.build();
-        try {
-            return client.send(costruita, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new AssertionError("Il servizio di stato non risponde a " + costruita.uri(), e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError("Richiesta interrotta: " + costruita.uri(), e);
-        }
     }
 
     @Override
