@@ -80,8 +80,12 @@ public record StatoPubblico(
         }
     }
 
-    /** Intervallo di disservizio di un episodio; {@code a} manca finché il disservizio è in corso. */
-    public record Intervallo(Instant da, Instant a) {
+    /**
+     * Intervallo di disservizio di un episodio con la sua gravità, uno dei valori di {@link Impatto}: l'impatto
+     * dell'episodio è il più grave dei suoi intervalli, mentre la durata dei disservizi rilevanti si misura sui soli
+     * intervalli rilevanti o critici. {@code a} manca finché il disservizio è in corso.
+     */
+    public record Intervallo(Instant da, Instant a, String impatto) {
     }
 
     /** Manutenzione programmata; {@code stato} è uno dei valori di {@link StatoManutenzione}. */

@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -51,7 +52,10 @@ class RegistroDisservizi {
     static final int EPISODI_CONCLUSI = 200;
     /** Aggiornamenti conservati per episodio: il primo e i più recenti. */
     static final int AGGIORNAMENTI = 100;
-    /** Intervalli conservati per episodio: oltre, i due più vecchi si uniscono e la durata cresce di poco. */
+    /**
+     * Intervalli conservati per episodio. Una ricaduta che non ci sta più (con il posto per un aggravamento) apre un
+     * episodio nuovo: gli intervalli restano esatti e l'episodio ha dimensione limitata.
+     */
     static final int MASSIMO_INTERVALLI = 100;
     private static final Set<String> IMPATTI =
             Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
@@ -161,10 +165,14 @@ class RegistroDisservizi {
      * interruzioni da {@code iniziatoIl} a {@code risoltoIl}.
      */
     static List<Intervallo> intervalli(Incidente e) {
-        return e.intervalli() != null ? e.intervalli() : List.of(new Intervallo(e.iniziatoIl(), e.risoltoIl()));
+        return e.intervalli() != null ? e.intervalli()
+                : List.of(new Intervallo(e.iniziatoIl(), e.risoltoIl(), e.impatto()));
     }
 
-    /** Intervalli ordinati e senza sovrapposizioni: uno aperto copre tutto ciò che viene dopo il suo inizio. */
+    /**
+     * Intervalli ordinati; quelli della stessa gravità che si sovrappongono diventano uno solo, e uno aperto copre tutto
+     * ciò che viene dopo il suo inizio. Gravità diverse restano separate: la pagina conta i minuti per gravità.
+     */
     private static List<Intervallo> unione(List<Intervallo> intervalli) {
         var risultato = new ArrayList<Intervallo>();
         for (var corrente : intervalli.stream().sorted(Comparator.comparing(Intervallo::da)).toList()) {
@@ -173,11 +181,10 @@ class RegistroDisservizi {
                 continue;
             }
             var ultimo = risultato.getLast();
-            if (ultimo.a() == null) continue;
-            if (corrente.da().isAfter(ultimo.a())) {
+            if (!Objects.equals(ultimo.impatto(), corrente.impatto()) || ultimo.a() != null && corrente.da().isAfter(ultimo.a())) {
                 risultato.add(corrente);
-            } else if (corrente.a() == null || corrente.a().isAfter(ultimo.a())) {
-                risultato.set(risultato.size() - 1, new Intervallo(ultimo.da(), corrente.a()));
+            } else if (ultimo.a() != null && (corrente.a() == null || corrente.a().isAfter(ultimo.a()))) {
+                risultato.set(risultato.size() - 1, new Intervallo(ultimo.da(), corrente.a(), ultimo.impatto()));
             }
         }
         return List.copyOf(risultato);
@@ -201,7 +208,8 @@ class RegistroDisservizi {
                 && e.aggiornamenti() != null && !e.aggiornamenti().isEmpty()
                 && e.aggiornamenti().stream().allMatch(a -> a != null && a.pubblicatoIl() != null && a.testo() != null)
                 && (e.intervalli() == null || !e.intervalli().isEmpty() && e.intervalli().stream()
-                        .allMatch(i -> i != null && i.da() != null && (i.a() == null || !i.a().isBefore(i.da()))));
+                        .allMatch(i -> i != null && i.da() != null && (i.a() == null || !i.a().isBefore(i.da()))
+                                && (i.impatto() == null || IMPATTI.contains(i.impatto()))));
     }
 
     void rileva(ComponenteMonitorato servizio, Esito esito, Instant quando) {
@@ -209,7 +217,7 @@ class RegistroDisservizi {
         var aperto = eventi.stream().filter(e -> e.risoltoIl() == null && e.componenti().contains(servizio.id()))
                 .findFirst();
         if (stato == StatoServizio.OPERATIVO) {
-            aperto.ifPresent(e -> aggiorna(e, e.impatto(), quando, true, "La sonda ha rilevato il ripristino.", null));
+            aperto.ifPresent(e -> aggiorna(e, e.impatto(), quando, true, "La sonda ha rilevato il ripristino.", null, null));
             return;
         }
         if (stato != StatoServizio.DEGRADATO && stato != StatoServizio.NON_DISPONIBILE) return;
@@ -222,30 +230,36 @@ class RegistroDisservizi {
         if (recente.isPresent()) {
             var riaperto = recente.get();
             aggiorna(riaperto, impattoPiuGrave(riaperto.impatto(), impatto), quando, false,
-                    "Il disservizio si è ripresentato. " + testo, inizio);
+                    "Il disservizio si è ripresentato. " + testo, inizio, impatto);
         } else if (aperto.isEmpty()) {
             eventi.add(new Incidente(UUID.randomUUID().toString(), "Disservizio di " + servizio.nome(), impatto,
                     List.of(servizio.id()), inizio, null, List.of(new Aggiornamento(quando, testo)),
-                    List.of(new Intervallo(inizio, null))));
+                    List.of(new Intervallo(inizio, null, impatto))));
             modificato = true;
         } else if (aperto.get().impatto().equals("MINORE") && stato == StatoServizio.NON_DISPONIBILE) {
-            aggiorna(aperto.get(), impatto, quando, false, testo, null);
+            // L'aggravamento chiude il tratto del rallentamento e ne apre uno critico o rilevante da questo campione.
+            aggiorna(aperto.get(), impatto, quando, false, testo, quando, impatto);
         }
     }
 
-    /** L'ultimo episodio del componente concluso al più {@link #RIAPERTURA} prima dell'inizio della ricaduta. */
+    /**
+     * L'ultimo episodio del componente concluso al più {@link #RIAPERTURA} prima dell'inizio della ricaduta, se ha
+     * ancora posto per la ricaduta e per un suo aggravamento.
+     */
     private Optional<Incidente> risoltoDaPoco(String componente, Instant inizio) {
         var limite = inizio.minus(RIAPERTURA);
         return eventi.stream().filter(e -> e.risoltoIl() != null && componente(e).equals(componente)
-                && !e.risoltoIl().isBefore(limite)).max(Comparator.comparing(Incidente::risoltoIl));
+                && !e.risoltoIl().isBefore(limite)).max(Comparator.comparing(Incidente::risoltoIl))
+                .filter(e -> intervalli(e).size() + 2 <= MASSIMO_INTERVALLI);
     }
 
     /**
-     * Aggiunge un aggiornamento all'episodio. Con {@code risolto} chiude l'intervallo in corso; con {@code ricaduta}
-     * l'episodio concluso si riapre con un nuovo intervallo da quell'istante.
+     * Aggiunge un aggiornamento all'episodio. Con {@code risolto} chiude l'intervallo in corso. Con {@code apri} si
+     * apre da quell'istante un intervallo di gravità {@code impattoIntervallo}: dopo un ripristino è la ricaduta, con
+     * un intervallo ancora in corso è l'aggravamento, che chiude quello precedente.
      */
     private void aggiorna(Incidente evento, String impatto, Instant quando, boolean risolto, String testo,
-                          Instant ricaduta) {
+                          Instant apri, String impattoIntervallo) {
         // Un aggiustamento dell'orologio non può invertire l'ordine degli estremi pubblicati.
         Instant precedente = evento.aggiornamenti().getLast().pubblicatoIl();
         Instant fine = quando.isBefore(precedente) ? precedente : quando;
@@ -255,17 +269,24 @@ class RegistroDisservizi {
         var intervalli = new ArrayList<>(intervalli(evento));
         var ultimo = intervalli.getLast();
         if (risolto && ultimo.a() == null) {
-            intervalli.set(intervalli.size() - 1, new Intervallo(ultimo.da(), fine.isBefore(ultimo.da()) ? ultimo.da() : fine));
-        } else if (ricaduta != null && ultimo.a() != null) {
-            intervalli.add(new Intervallo(ricaduta.isBefore(ultimo.a()) ? ultimo.a() : ricaduta, null));
-        }
-        while (intervalli.size() > MASSIMO_INTERVALLI) {
-            intervalli.set(0, new Intervallo(intervalli.get(0).da(), intervalli.get(1).a()));
-            intervalli.remove(1);
+            intervalli.set(intervalli.size() - 1, chiuso(ultimo, fine));
+        } else if (apri != null) {
+            Instant da;
+            if (ultimo.a() == null) {
+                da = apri.isBefore(ultimo.da()) ? ultimo.da() : apri;
+                intervalli.set(intervalli.size() - 1, chiuso(ultimo, da));
+            } else {
+                da = apri.isBefore(ultimo.a()) ? ultimo.a() : apri;
+            }
+            intervalli.add(new Intervallo(da, null, impattoIntervallo));
         }
         eventi.set(eventi.indexOf(evento), new Incidente(evento.id(), evento.titolo(), impatto, evento.componenti(),
                 evento.iniziatoIl(), risolto ? fine : null, List.copyOf(aggiornamenti), unione(intervalli)));
         modificato = true;
+    }
+
+    private static Intervallo chiuso(Intervallo aperto, Instant fine) {
+        return new Intervallo(aperto.da(), fine.isBefore(aperto.da()) ? aperto.da() : fine, aperto.impatto());
     }
 
     /** Tiene per ogni componente i {@link #EPISODI_CONCLUSI} episodi conclusi più recenti. */

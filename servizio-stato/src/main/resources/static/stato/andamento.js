@@ -97,22 +97,26 @@ function intervalloNelGiorno(inizio, fine, giorno) {
 }
 
 /**
- * Gli intervalli di disservizio di un incidente. Un episodio delle sonde riaperto dopo un breve ripristino ne ha più
- * d'uno; senza `intervalli` (incidenti del team, archivi precedenti) l'incidente dura da `iniziatoIl` a `risoltoIl`.
- * Un intervallo ancora aperto dura fino ad `adesso`.
+ * Gli intervalli di disservizio di un incidente, ciascuno con la sua gravità. Un episodio delle sonde riaperto dopo
+ * un breve ripristino o aggravato ne ha più d'uno; senza `intervalli` (incidenti del team, archivi precedenti)
+ * l'incidente dura da `iniziatoIl` a `risoltoIl` con il suo impatto. Un intervallo ancora aperto dura fino ad `adesso`.
  */
 function intervalliIncidente(incidente, adesso) {
     const intervalli = incidente.intervalli?.length ? incidente.intervalli
         : [{ da: incidente.iniziatoIl, a: incidente.risoltoIl }];
-    return intervalli.map(({ da, a }) => ({ da, fine: a ? Date.parse(a) : adesso }));
+    return intervalli.map(({ da, a, impatto }) => ({
+        da, fine: a ? Date.parse(a) : adesso, impatto: impatto ?? incidente.impatto
+    }));
 }
 
 /** Incidenti (con i tratti che cadono nel giorno) e manutenzioni dello stesso servizio o globali. */
 function eventiNelGiorno(dati, idComponente, giorno, adesso) {
     const pertinente = evento => !evento.componenti?.length || evento.componenti.includes(idComponente);
     const incidenti = (dati?.incidenti ?? []).filter(pertinente).flatMap(incidente => {
-        const tratti = intervalliIncidente(incidente, adesso)
-            .map(({ da, fine }) => intervalloNelGiorno(da, fine, giorno)).filter(Boolean);
+        const tratti = intervalliIncidente(incidente, adesso).flatMap(({ da, fine, impatto }) => {
+            const tratto = intervalloNelGiorno(da, fine, giorno);
+            return tratto ? [{ ...tratto, impatto }] : [];
+        });
         return tratti.length ? [{ incidente, tratti }] : [];
     });
     const manutenzioni = (dati?.manutenzioni ?? []).filter(intervento => {
@@ -133,10 +137,13 @@ function durataUnione(tratti) {
     return totale;
 }
 
-/** Solo gli intervalli effettivi dei disservizi rilevanti e critici, senza i minuti operativi fra una ricaduta e l'altra. */
+/**
+ * Solo i tratti rilevanti e critici: niente minuti operativi fra una ricaduta e l'altra, né i minuti di rallentamento
+ * di un episodio che poi si è aggravato.
+ */
 function durataRilevante(incidenti) {
-    return durataUnione(incidenti.filter(({ incidente }) => ['RILEVANTE', 'CRITICO'].includes(incidente.impatto))
-        .flatMap(({ tratti }) => tratti));
+    return durataUnione(incidenti.flatMap(({ tratti }) => tratti)
+        .filter(({ impatto }) => ['RILEVANTE', 'CRITICO'].includes(impatto)));
 }
 
 function durata(ms) {
