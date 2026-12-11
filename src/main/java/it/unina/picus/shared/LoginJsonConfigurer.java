@@ -16,6 +16,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -51,6 +52,10 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
         filtro.setAuthenticationConverter(this::leggiCredenziali);
         filtro.setSessionAuthenticationStrategy(http.getSharedObject(SessionAuthenticationStrategy.class));
         filtro.setSecurityContextRepository(http.getSharedObject(SecurityContextRepository.class));
+        RememberMeServices restaConnesso = http.getSharedObject(RememberMeServices.class);
+        if (restaConnesso != null) {
+            filtro.setRememberMeServices(restaConnesso);
+        }
         filtro.setAuthenticationSuccessHandler((request, response, authentication) ->
                 response.setStatus(HttpStatus.NO_CONTENT.value()));
         filtro.setAuthenticationFailureHandler(this::scriviErrore);

@@ -1,45 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// Il modulo collega da solo i <select data-campo-comune> della pagina: qui la pagina non ne ha.
-globalThis.document = { querySelectorAll: () => [] };
-globalThis.MutationObserver ??= class { observe() {} };
-const { collegaCampoComune } = await import('../../main/resources/static/js/campo-comune.js');
-delete globalThis.document;
-
-function creaElemento(tag) {
-    const attributi = new Map();
-    const eventi = new Map();
-    const classi = new Set();
-    return {
-        tagName: tag.toUpperCase(),
-        children: [],
-        dataset: {},
-        value: '',
-        textContent: '',
-        hidden: false,
-        id: '',
-        classList: { add: c => classi.add(c), contains: c => classi.has(c) },
-        get options() { return this.children.filter(figlio => figlio.tagName === 'OPTION'); },
-        setAttribute(nome, valore) { attributi.set(nome, String(valore)); },
-        getAttribute(nome) { return attributi.get(nome) ?? null; },
-        hasAttribute(nome) { return attributi.has(nome); },
-        removeAttribute(nome) { attributi.delete(nome); },
-        toggleAttribute(nome, attivo) { if (attivo) attributi.set(nome, ''); else attributi.delete(nome); },
-        addEventListener(nome, fn) { eventi.set(nome, [...(eventi.get(nome) ?? []), fn]); },
-        dispatchEvent(evento) {
-            evento.stopPropagation ??= () => {};
-            evento.preventDefault ??= () => {};
-            for (const fn of eventi.get(evento.type) ?? []) fn(evento);
-        },
-        append(...nodi) { this.children.push(...nodi.filter(nodo => typeof nodo === 'object')); },
-        replaceChildren(...nodi) { this.children = []; this.append(...nodi); },
-        before(nodo) { this.precedente = nodo; },
-        closest: () => null,
-        select() {},
-        scrollIntoView() {}
-    };
-}
+import { NodoFinto, OpzioneFinta, OsservatoreFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
+import { collegaCampoComune } from '../../main/resources/static/js/campo-comune.js';
 
 const CAMPIONE = [
     { codice: 'napoli', nome: 'Napoli', territorio: 'Città metropolitana di Napoli (NA)' },
@@ -50,34 +14,32 @@ const CAMPIONE = [
     { codice: '063074', nome: 'Forìo', territorio: 'Città metropolitana di Napoli (NA)' }
 ];
 
+/** Collega il campo al <select> dei comuni di prova, dentro un modulo come nella pagina. */
 function preparaCampo(t, opzioni) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { createElement: creaElemento, querySelector: () => null },
-        configurable: true
+    sostituisciGlobali(t, {
+        document: { createElement: tag => new NodoFinto(tag), querySelector: () => null },
+        MutationObserver: OsservatoreFinto
     });
-    t.after(() => precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document);
-
-    const select = creaElemento('select');
-    select.id = 'comune';
-    const vuota = creaElemento('option');
-    select.append(vuota);
-    for (const comune of CAMPIONE) {
-        const opzione = creaElemento('option');
-        opzione.value = comune.codice;
-        opzione.textContent = `${comune.nome} — ${comune.territorio}`;
-        select.append(opzione);
-    }
+    const select = new NodoFinto('select', { id: 'comune' });
+    select.append(new OpzioneFinta('', ''));
+    for (const comune of CAMPIONE) select.append(new OpzioneFinta(`${comune.nome} — ${comune.territorio}`, comune.codice));
+    new NodoFinto('form').append(select);
     const cambi = [];
     select.addEventListener('change', () => cambi.push(select.value));
     collegaCampoComune(select, opzioni);
-    const [input, elenco] = select.precedente.children;
+    // Il campo con ricerca entra nel modulo subito prima del <select>.
+    const [input, elenco] = select.parentElement.firstElementChild.children;
     return { select, input, elenco, cambi };
 }
 
+const evento = (tipo, proprieta = {}) => Object.assign(new Event(tipo), proprieta);
+const emetti = (nodo, tipo) => nodo.dispatchEvent(evento(tipo));
+const premi = (input, key) => input.dispatchEvent(evento('keydown', { key }));
+/** Il dito (o il mouse) si appoggia su una voce dell'elenco, prima del click. */
+const tocca = nodo => emetti(nodo, 'pointerdown');
 const scrivi = (input, testo) => {
     input.value = testo;
-    input.dispatchEvent({ type: 'input' });
+    emetti(input, 'input');
 };
 const voci = elenco => elenco.children.filter(nodo => nodo.getAttribute('role') === 'option');
 
@@ -91,12 +53,26 @@ test('filtra per nome distinguendo la provincia e sceglie da tastiera', t => {
     ]);
     assert.equal(voci(elenco)[0].getAttribute('aria-selected'), 'true');
 
-    input.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
-    input.dispatchEvent({ type: 'keydown', key: 'Enter' });
+    premi(input, 'ArrowDown');
+    premi(input, 'Enter');
     assert.equal(select.value, '061078');
     assert.equal(input.value, 'San Nicola la Strada');
     assert.equal(elenco.hidden, true);
     assert.deepEqual(cambi, ['061078']);
+});
+
+test('appena aperto l’elenco entra nello schermo; mentre si scrive non lo si sposta di nuovo', t => {
+    const { input, elenco } = preparaCampo(t);
+    const scorrimenti = [];
+    elenco.scrollIntoView = opzioni => scorrimenti.push(opzioni);
+
+    scrivi(input, 'San');
+    scrivi(input, 'San Nicola');
+    assert.deepEqual(scorrimenti, [{ block: 'nearest' }]);
+
+    premi(input, 'Escape');
+    scrivi(input, 'Aver');
+    assert.equal(scorrimenti.length, 2, 'riaperto, torna in vista');
 });
 
 test('la ricerca ignora gli accenti e un nome scritto per intero vale come scelta', t => {
@@ -105,7 +81,7 @@ test('la ricerca ignora gli accenti e un nome scritto per intero vale come scelt
     assert.deepEqual(voci(elenco).map(voce => voce.children[0].textContent), ['Forìo']);
 
     scrivi(input, 'Aversa');
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
     assert.equal(select.value, '061005');
 });
 
@@ -124,7 +100,7 @@ test('una ricerca senza riscontri lo segnala e non lascia un comune selezionato'
 test('un testo parziale o ambiguo non diventa una selezione uscendo dal campo', t => {
     const { select, input, cambi } = preparaCampo(t);
     scrivi(input, 'San Nicola');
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
 
     assert.equal(select.value, '', 'nel modulo non viaggia alcun codice');
     assert.equal(input.value, 'San Nicola', 'il testo resta visibile per correggerlo');
@@ -136,14 +112,14 @@ test('modificare il testo dopo una scelta azzera il codice che verrebbe inviato'
     const modifiche = [];
     select.addEventListener('input', () => modifiche.push(select.value));
     scrivi(input, 'Aversa');
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
     assert.equal(select.value, '061005');
 
     scrivi(input, 'Avers');
     assert.equal(select.value, '');
     assert.deepEqual(modifiche, [''], 'il modulo viene avvisato che la scelta precedente non vale più');
 
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
     assert.equal(select.value, '', 'un nome incompleto non ripristina la scelta');
     assert.deepEqual(cambi, ['061005']);
 });
@@ -152,77 +128,74 @@ test('filtro: vuoto dice «Tutti», mentre lo si usa invita a scrivere e svuotat
     const { select, input } = preparaCampo(t, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
     assert.equal(input.placeholder, 'Tutti');
 
-    input.dispatchEvent({ type: 'focus' });
-    input.dispatchEvent({ type: 'click' });
+    emetti(input, 'focus');
+    emetti(input, 'click');
     assert.equal(input.placeholder, 'Digita il comune', 'aperto, il filtro non dice già «Tutti»');
     scrivi(input, 'Aversa');
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
     assert.equal(select.value, '061005');
 
-    input.dispatchEvent({ type: 'focus' });
+    emetti(input, 'focus');
     scrivi(input, '');
     assert.equal(input.placeholder, 'Digita il comune');
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
     assert.deepEqual([select.value, input.placeholder], ['', 'Tutti'], 'cancellato il nome, il filtro torna su tutti');
 });
 
 test('filtro: il segnaposto segue l’elenco, quindi Esc torna a «Tutti» senza uscire dal campo', t => {
     const { select, input } = preparaCampo(t, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
 
-    input.dispatchEvent({ type: 'focus' });
+    emetti(input, 'focus');
     assert.equal(input.placeholder, 'Tutti', 'il solo focus non apre l’elenco');
-    input.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
+    premi(input, 'ArrowDown');
     assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder], ['true', 'Digita il comune']);
 
-    input.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    premi(input, 'Escape');
     assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder, select.value], ['false', 'Tutti', '']);
 
-    input.dispatchEvent({ type: 'click' });
+    emetti(input, 'click');
     assert.deepEqual([input.getAttribute('aria-expanded'), input.placeholder], ['true', 'Digita il comune'],
         'riaperto con un clic, invita di nuovo a scrivere');
 });
 
 test('senza un segnaposto per la ricerca il campo dice sempre lo stesso', t => {
     const { input } = preparaCampo(t);
-    input.dispatchEvent({ type: 'focus' });
+    emetti(input, 'focus');
     assert.equal(input.placeholder, 'Scrivi o scegli il comune');
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'blur');
     assert.equal(input.placeholder, 'Scrivi o scegli il comune');
 });
 
 test('a elenco chiuso Freccia su evidenzia l’ultimo comune e Freccia giù il primo (#494)', t => {
     const { select, input, elenco } = preparaCampo(t);
 
-    input.dispatchEvent({ type: 'keydown', key: 'ArrowUp' });
+    premi(input, 'ArrowUp');
     assert.equal(elenco.hidden, false);
     const elencate = voci(elenco);
     assert.equal(elencate.at(-1).getAttribute('aria-selected'), 'true');
     assert.equal(elencate.filter(voce => voce.getAttribute('aria-selected') === 'true').length, 1);
-    input.dispatchEvent({ type: 'keydown', key: 'Enter' });
-    assert.equal(select.value, '063074');
+    premi(input, 'Enter');
+    assert.equal(select.value, '063074', 'Invio sceglie l’ultimo comune, Forìo');
 
-    input.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    premi(input, 'Escape');
     input.value = '';
     select.value = '';
-    input.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
-    input.dispatchEvent({ type: 'keydown', key: 'Enter' });
-    assert.equal(select.value, 'napoli');
+    premi(input, 'ArrowDown');
+    premi(input, 'Enter');
+    assert.equal(select.value, 'napoli', 'Freccia giù a elenco chiuso parte dal primo comune');
 });
 
 // iPhone: il tocco su una voce toglie il focus al campo prima del click, anche con pointerdown annullato.
-
-const premi = nodo => nodo.dispatchEvent({ type: 'pointerdown' });
-
 test('su iPhone il comune toccato si sceglie anche se il campo perde il focus prima del click', t => {
     const { select, input, elenco, cambi } = preparaCampo(t);
-    input.dispatchEvent({ type: 'click' });
+    emetti(input, 'click');
     const aversa = voci(elenco).find(voce => voce.children[0].textContent === 'Aversa');
 
-    premi(aversa);
-    input.dispatchEvent({ type: 'blur' });
+    tocca(aversa);
+    emetti(input, 'blur');
     assert.equal(elenco.hidden, false, 'l’elenco resta sotto il dito fino al click');
 
-    aversa.dispatchEvent({ type: 'click' });
+    emetti(aversa, 'click');
     assert.deepEqual([select.value, input.value, elenco.hidden], ['061005', 'Aversa', true]);
     assert.deepEqual(cambi, ['061005']);
 });
@@ -231,55 +204,55 @@ test('scorrere l’elenco o uscirne con il mouse premuto non è una scelta: usce
     const { select, input, elenco } = preparaCampo(t);
     scrivi(input, 'San Nicola');
 
-    premi(voci(elenco)[1]);
-    elenco.dispatchEvent({ type: 'pointercancel' });
-    input.dispatchEvent({ type: 'blur' });
+    tocca(voci(elenco)[1]);
+    emetti(elenco, 'pointercancel');
+    emetti(input, 'blur');
     assert.deepEqual([elenco.hidden, select.value, input.value], [true, '', 'San Nicola'], 'scorrendo con il dito');
 
     scrivi(input, 'San Nicola');
-    premi(voci(elenco)[1]);
-    elenco.dispatchEvent({ type: 'pointerleave', pointerType: 'touch' });
-    input.dispatchEvent({ type: 'blur' });
+    tocca(voci(elenco)[1]);
+    elenco.dispatchEvent(evento('pointerleave', { pointerType: 'touch' }));
+    emetti(input, 'blur');
     assert.equal(elenco.hidden, false, 'il dito sollevato lascia l’elenco prima del click: si aspetta il click');
 
     scrivi(input, 'San Nicola');
-    premi(voci(elenco)[1]);
-    elenco.dispatchEvent({ type: 'pointerleave', pointerType: 'mouse' });
-    input.dispatchEvent({ type: 'blur' });
+    tocca(voci(elenco)[1]);
+    elenco.dispatchEvent(evento('pointerleave', { pointerType: 'mouse' }));
+    emetti(input, 'blur');
     assert.deepEqual([elenco.hidden, select.value], [true, ''], 'premuto su un comune e rilasciato fuori');
 });
 
 test('dopo una pressione su un comune la tastiera torna al campo: Tab esce e chiude l’elenco', t => {
     const { select, input, elenco } = preparaCampo(t);
-    input.dispatchEvent({ type: 'click' });
-    premi(voci(elenco)[0]);
-    input.dispatchEvent({ type: 'keydown', key: 'Tab' });
-    input.dispatchEvent({ type: 'blur' });
+    emetti(input, 'click');
+    tocca(voci(elenco)[0]);
+    premi(input, 'Tab');
+    emetti(input, 'blur');
     assert.deepEqual([elenco.hidden, select.value], [true, '']);
 });
 
 test('se lo scorrimento annulla il tocco dopo che il campo ha perso il focus, l’elenco si chiude', t => {
     const { select, input, elenco } = preparaCampo(t);
     scrivi(input, 'San Nicola');
-    premi(voci(elenco)[1]);
-    input.dispatchEvent({ type: 'blur' });
+    tocca(voci(elenco)[1]);
+    emetti(input, 'blur');
     assert.equal(elenco.hidden, false, 'finché il gesto è in corso si aspetta il click');
-    elenco.dispatchEvent({ type: 'pointercancel' });
+    emetti(elenco, 'pointercancel');
     assert.deepEqual([elenco.hidden, select.value, input.value], [true, '', 'San Nicola'], 'scorrendo con il dito');
 
     scrivi(input, 'Aversa');
-    premi(voci(elenco)[0]);
-    input.dispatchEvent({ type: 'blur' });
-    elenco.dispatchEvent({ type: 'pointerleave', pointerType: 'mouse' });
+    tocca(voci(elenco)[0]);
+    emetti(input, 'blur');
+    elenco.dispatchEvent(evento('pointerleave', { pointerType: 'mouse' }));
     assert.deepEqual([elenco.hidden, select.value], [true, '061005'], 'il nome scritto per intero vale come scelta');
 });
 
 test('se il campo riprende il focus durante il tocco, lo scorrimento non chiude l’elenco', t => {
     const { input, elenco } = preparaCampo(t);
-    input.dispatchEvent({ type: 'click' });
-    premi(voci(elenco)[0]);
-    input.dispatchEvent({ type: 'blur' });
-    input.dispatchEvent({ type: 'focus' });
-    elenco.dispatchEvent({ type: 'pointercancel' });
+    emetti(input, 'click');
+    tocca(voci(elenco)[0]);
+    emetti(input, 'blur');
+    emetti(input, 'focus');
+    emetti(elenco, 'pointercancel');
     assert.equal(elenco.hidden, false);
 });

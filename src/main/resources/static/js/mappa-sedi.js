@@ -6,6 +6,7 @@
 import { ultimiContatti, ultimoContatto } from './contatti-erogatori.js';
 import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
 import { registraErrore } from './registro-errori.js';
+import { urlFotoOpt } from './foto-opt.js';
 
 /** Sede del Banco Alimentare Campania, che ospita il Centro PICUS: è sempre nello stesso punto. */
 export const CENTRO_PICUS = Object.freeze({
@@ -18,8 +19,7 @@ export const CENTRO_PICUS = Object.freeze({
 export const URL_MUNICIPI = '/dati/municipi-campania.json';
 const URL_POSIZIONI_OPT = '/api/erogatori/opt/posizioni';
 
-export const urlFotoOpt = (id, versione) =>
-    `/api/erogatori/opt/${encodeURIComponent(id)}/foto?v=${encodeURIComponent(versione)}`;
+export { urlFotoOpt };
 
 export const urlPosizioniOpt = ids =>
     URL_POSIZIONI_OPT + '?' + ids.map(id => 'id=' + encodeURIComponent(id)).join('&');

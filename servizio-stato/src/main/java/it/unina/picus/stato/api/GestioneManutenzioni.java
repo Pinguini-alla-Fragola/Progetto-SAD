@@ -22,11 +22,13 @@ public interface GestioneManutenzioni {
     /**
      * Modifica una manutenzione. Prima dell'inizio cambia tutto; durante la manutenzione solo la fine.
      *
+     * @param precedente la versione letta da chi modifica; {@code null} la modifica senza confronto
      * @throws ManutenzioneNonTrovataException  se la manutenzione non esiste
-     * @throws OperazioneNonConsentitaException se è conclusa o si tocca altro che la fine mentre è in corso
+     * @throws OperazioneNonConsentitaException se è conclusa, se si tocca altro che la fine mentre è in corso o se
+     *                                          è cambiata rispetto a {@code precedente}
      */
     Manutenzione modifica(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
-                          Instant fine);
+                          Instant fine, VersioneManutenzione precedente);
 
     /**
      * Aggiunge un messaggio a una manutenzione non conclusa.

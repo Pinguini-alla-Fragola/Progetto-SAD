@@ -1,11 +1,14 @@
 /*
  * #366, #472 · Quadro del trimestre del Banco: scelta di anno e trimestre, righe dei totali nell'ordine del modello,
  * stato e colonne di ogni invio, prima lettura quando la sezione si vede, scelta tra operatori e OPT, promemoria a chi
- * manca e pannello di una scheda. Il DOM è quello del frammento di banco/dashboard.html, ridotto ai nodi che il codice cerca. Dati sintetici.
+ * manca e pannello di una scheda. Il DOM è quello del frammento di banco/dashboard.html, ridotto ai nodi che il codice
+ * cerca. Dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
+import { attendiGiri, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import { GRUPPI } from '../../main/resources/static/js/scheda-voci.js';
 import { indirizzoNotifica } from '../../main/resources/static/js/centro-notifiche.js';
@@ -40,7 +43,7 @@ const ANNA = { id: '00000000-0000-4000-8000-000000000552', nome: 'Anna Russo', r
 const OPT_A = { id: '00000000-0000-4000-8000-000000000553', nome: 'OPT sintetica A', riferimento: 'OPT-0042',
     omonimo: false, tipologia: null, schedaId: null, inviataIl: null, rettificataIl: null };
 
-const attendi = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
+const attendi = () => attendiGiri(8);
 
 test('una tabella dei totali per gruppo, nell’ordine del modello, con il totale dei destinatari e zero se manca', () => {
     const [nuclei, destinatari, eta, diCui] = GRUPPI.map(gruppo => righeTotali(RIEPILOGO, gruppo));
@@ -137,7 +140,6 @@ function quadroBanco(t, opzioni = {}) {
         { elements: { namedItem: nome => campiPromemoria[nome] ?? null } });
     const perId = new Map([radice, titolo, anno, esito, avvisoAnni, invii, sezione, formPromemoria]
         .map(nodo => [nodo.id, nodo]));
-    const ascoltatori = new Map();
     const documento = {
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
@@ -146,58 +148,61 @@ function quadroBanco(t, opzioni = {}) {
         querySelector: () => null,
         body: new NodoFinto('body'),
         activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     const chiamate = [];
+    /** Per ogni chiamata, l'indirizzo e il segnale con cui la lettura si annulla. */
+    const segnali = [];
     /** Indirizzi che rispondono 503, come un servizio momentaneamente giù. */
     const guasti = new Set();
     const trattenute = new Set();
     const inAttesa = [];
     const risposte = new Map();
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async url => {
-            chiamate.push(url);
-            const indirizzo = new URL(url, 'https://picus.test');
-            if (trattenute.has(indirizzo.pathname)) await new Promise(continua => inAttesa.push(continua));
-            if (risposte.has(indirizzo.pathname)) return Response.json(risposte.get(indirizzo.pathname));
-            if (guasti.has(indirizzo.pathname)) {
-                return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 });
-            }
-            if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json(PERIODI);
-            if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
-                const [annoChiesto, numero] = indirizzo.pathname.split('/').slice(4, 6).map(Number);
-                const trimestre = { anno: annoChiesto, numero };
-                if (indirizzo.pathname.endsWith('/invii')) {
-                    const elementi = indirizzo.searchParams.get('tipo') === 'opt' ? [OPT_A] : [MARCO, ANNA];
-                    return Response.json({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
-                }
-                if (annoChiesto === 2025) {
-                    // Nel 2025 hanno inviato tutti: non c'è nessuno a cui ricordarlo.
-                    return Response.json({ ...RIEPILOGO, trimestre, operatori: { ...RIEPILOGO.operatori, ricevute: 4 },
-                        opt: { ...RIEPILOGO.opt, ricevute: 2 } });
-                }
-                return Response.json({ ...RIEPILOGO, trimestre });
-            }
-            if (indirizzo.pathname === `/api/monitoraggio/schede/${SCHEDA}`) {
-                return Response.json({ id: SCHEDA, tipo: 'OPERATORE', trimestre: RIEPILOGO.trimestre, anagrafica: null,
-                    inquadramento: null, ore: null, attivita: { destinatari: { donne: 31, uomini: 27 } } });
-            }
-            return Response.json({ messaggio: 'Non trovato' }, { status: 404 });
+    sostituisciGlobale(t, 'document', documento);
+    sostituisciGlobale(t, 'fetch', async (url, opzioni = {}) => {
+        chiamate.push(url);
+        segnali.push([url, opzioni.signal]);
+        const indirizzo = new URL(url, 'https://picus.test');
+        if (trattenute.has(indirizzo.pathname)) await new Promise(continua => inAttesa.push(continua));
+        if (risposte.has(indirizzo.pathname)) return Response.json(risposte.get(indirizzo.pathname));
+        if (guasti.has(indirizzo.pathname)) {
+            return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 });
         }
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
+        if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json(PERIODI);
+        if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
+            const [annoChiesto, numero] = indirizzo.pathname.split('/').slice(4, 6).map(Number);
+            const trimestre = { anno: annoChiesto, numero };
+            if (indirizzo.pathname.endsWith('/invii')) {
+                const elementi = indirizzo.searchParams.get('tipo') === 'opt' ? [OPT_A] : [MARCO, ANNA];
+                return Response.json({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
+            }
+            if (annoChiesto === 2025) {
+                // Nel 2025 hanno inviato tutti: non c'è nessuno a cui ricordarlo.
+                return Response.json({ ...RIEPILOGO, trimestre, operatori: { ...RIEPILOGO.operatori, ricevute: 4 },
+                    opt: { ...RIEPILOGO.opt, ricevute: 2 } });
+            }
+            return Response.json({ ...RIEPILOGO, trimestre });
         }
+        if (indirizzo.pathname === `/api/monitoraggio/schede/${SCHEDA}`) {
+            return Response.json({ id: SCHEDA, tipo: 'OPERATORE', trimestre: RIEPILOGO.trimestre, anagrafica: null,
+                inquadramento: null, ore: null, attivita: { destinatari: { donne: 31, uomini: 27 } } });
+        }
+        return Response.json({ messaggio: 'Non trovato' }, { status: 404 });
     });
-    initMonitoraggioBanco(documento, { creaPannello: () => pannello, ...opzioni });
+    const iscrizioni = [];
+    initMonitoraggioBanco(documento, {
+        creaPannello: () => pannello,
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; },
+        ...opzioni
+    });
     return {
-        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, guasti, campiPromemoria, trattenute, risposte,
+        iscrizioni,
+        /** Una scheda inviata o rettificata: il server segnala il monitoraggio. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        },
+        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, segnali, guasti, campiPromemoria, trattenute, risposte,
         rilascia: async () => {
             for (const continua of inAttesa.splice(0)) continua();
             await attendi();
@@ -443,6 +448,44 @@ test('una riga ancora in pagina durante il cambio di trimestre apre la scheda co
     assert.ok(quadro.chiamate.some(url => url.startsWith('/api/monitoraggio/trimestri/2026/2/invii')));
 });
 
+test('cambiando periodo il riepilogo ancora in viaggio si annulla e la sua risposta tardiva non si mostra', async t => {
+    const quadro = quadroBanco(t);
+    quadro.trattenute.add(TRIMESTRE);
+    await quadro.mostra();
+    const [, primo] = quadro.segnali.find(([url]) => url === TRIMESTRE);
+
+    quadro.anno.value = '2025';
+    await quadro.anno.dispatch('change');
+    await attendi();
+    assert.equal(primo.aborted, true, 'la lettura del periodo precedente non serve più');
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+
+    await quadro.rilascia();
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2025');
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4', 'il 2026 arrivato dopo non prende il posto');
+    assert.equal(quadro.esito.textContent, '');
+});
+
+test('una scheda aperta dopo un’altra annulla la lettura della prima e ne mostra solo le voci', async t => {
+    const quadro = quadroBanco(t);
+    await quadro.mostra();
+    quadro.trattenute.add(`/api/monitoraggio/schede/${SCHEDA}`);
+    const righe = quadro.invii.querySelectorAll('.riga-apri');
+    // Il click attende la lettura trattenuta: qui non si aspetta, si lascia solo partire.
+    void righe[0].dispatch('click');
+    await attendi();
+    void righe[0].dispatch('click');
+    await attendi();
+    const letture = quadro.segnali.filter(([url]) => url === `/api/monitoraggio/schede/${SCHEDA}`);
+    assert.equal(letture.length, 2);
+    assert.equal(letture[0][1].aborted, true);
+    assert.equal(letture[1][1].aborted, false);
+    await quadro.rilascia();
+    assert.equal(quadro.pannello.aperture, 2);
+    assert.ok(!JSON.stringify(quadro.pannello.contenuto.corpo.at(-1).textContent).includes('Caricamento'),
+        'la seconda apertura mostra le voci arrivate');
+});
+
 test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza svuotarsi (#483)', async t => {
     const quadro = quadroBanco(t);
     await quadro.mostra();
@@ -465,49 +508,53 @@ test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza sv
     assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
 });
 
+test('una scheda inviata mentre il quadro è aperto aggiorna numeri e invii da sola', async t => {
+    const quadro = quadroBanco(t);
+    assert.deepEqual(quadro.iscrizioni.map(({ argomento }) => argomento), ['monitoraggio']);
+    await quadro.segnale();
+    assert.deepEqual(quadro.chiamate, [], 'prima della prima apertura una novità non legge nulla');
+
+    await quadro.mostra();
+    const inviiLetti = () => quadro.chiamate.filter(url => url.startsWith(`${TRIMESTRE}/invii`)).length;
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, operatori: { ...RIEPILOGO.operatori, ricevute: 4 } });
+    await quadro.segnale();
+
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+    assert.equal(inviiLetti(), 2, 'anche l’elenco degli invii si rilegge');
+    assert.equal(quadro.esito.textContent, '');
+});
+
 /** Apre il quadro con l'indirizzo dato, senza periodo nelle opzioni; restituisce gli indirizzi sostituiti. */
 function conIndirizzo(t, indirizzo) {
     const url = new URL(indirizzo, 'https://picus.test');
     const sostituiti = [];
-    const originali = Object.fromEntries(['location', 'history']
-        .map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'location', {
-        configurable: true, writable: true, value: { pathname: url.pathname, search: url.search, hash: url.hash }
-    });
-    Object.defineProperty(globalThis, 'history', {
-        configurable: true, writable: true,
-        value: { state: { voce: 1 }, replaceState: (stato, titolo, nuovo) => sostituiti.push([stato, nuovo]) }
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
+    sostituisciGlobali(t, {
+        location: { pathname: url.pathname, search: url.search, hash: url.hash },
+        history: { state: { voce: 1 }, replaceState: (stato, titolo, nuovo) => sostituiti.push([stato, nuovo]) }
     });
     return { quadro: quadroBanco(t), sostituiti };
 }
 
-test('l’indirizzo di un’altra vista resta com’è: il monitoraggio non tocca vista e frammento', async t => {
-    const { quadro, sostituiti } = conIndirizzo(t, '/banco/dashboard?vista=archivio#richieste');
-    await quadro.mostra();
-    assert.deepEqual(sostituiti, [], 'senza anno né trimestre l’indirizzo non cambia');
-    assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
-});
+const CASI_INDIRIZZO = [
+    { caso: 'l’indirizzo di un’altra vista resta com’è: il monitoraggio non tocca vista e frammento',
+        indirizzo: '/banco/dashboard?vista=archivio#richieste', sostituiti: [], titolo: '3º trimestre 2026' },
+    { caso: 'dall’indirizzo si tolgono solo anno e trimestre, gli altri parametri e il frammento restano',
+        indirizzo: '/banco/dashboard?vista=archivio&anno=2025&trimestre=2&ordine=recenti#rendicontazione',
+        sostituiti: [[{ voce: 1 }, '/banco/dashboard?vista=archivio&ordine=recenti#rendicontazione']],
+        titolo: '2º trimestre 2025' },
+    { caso: 'anno e trimestre di un periodo non concluso si tolgono e il quadro apre l’ultimo concluso',
+        indirizzo: '/banco/dashboard?anno=2026&trimestre=4#rendicontazione',
+        sostituiti: [[{ voce: 1 }, '/banco/dashboard#rendicontazione']], titolo: '3º trimestre 2026' }
+];
 
-test('dall’indirizzo si tolgono solo anno e trimestre, gli altri parametri e il frammento restano', async t => {
-    const { quadro, sostituiti } = conIndirizzo(t,
-        '/banco/dashboard?vista=archivio&anno=2025&trimestre=2&ordine=recenti#rendicontazione');
-    await quadro.mostra();
-    assert.deepEqual(sostituiti, [[{ voce: 1 }, '/banco/dashboard?vista=archivio&ordine=recenti#rendicontazione']]);
-    assert.equal(quadro.titolo.textContent, '2º trimestre 2025');
-});
-
-test('anno e trimestre di un periodo non concluso si tolgono e il quadro apre l’ultimo concluso', async t => {
-    const { quadro, sostituiti } = conIndirizzo(t, '/banco/dashboard?anno=2026&trimestre=4#rendicontazione');
-    await quadro.mostra();
-    assert.deepEqual(sostituiti, [[{ voce: 1 }, '/banco/dashboard#rendicontazione']]);
-    assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
-});
+for (const { caso, indirizzo, sostituiti: attesi, titolo } of CASI_INDIRIZZO) {
+    test(caso, async t => {
+        const { quadro, sostituiti } = conIndirizzo(t, indirizzo);
+        await quadro.mostra();
+        assert.deepEqual(sostituiti, attesi, 'indirizzo sostituito nella cronologia');
+        assert.equal(quadro.titolo.textContent, titolo);
+    });
+}
 
 test('la notifica di completamento apre il quadro sul suo trimestre (#485)', async t => {
     const notifica = { tipo: 'SCHEDE_TRIMESTRE_COMPLETE', anno: 2025, trimestre: 2 };

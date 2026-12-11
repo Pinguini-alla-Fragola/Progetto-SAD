@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
+import { attendiChe, sostituisciGlobali } from '../../../../src/test/js/supporto/ambiente.mjs';
 
 const MODULO = new URL('../../main/resources/static/gestione/gestione.js', import.meta.url);
 const SORGENTE = '../stato/stato.json';
@@ -53,15 +54,6 @@ function modulo(campi) {
     return { form, contenitore };
 }
 
-/** Attende una condizione cedendo il turno al ciclo degli eventi; fallisce oltre il limite. */
-async function attendi(descrizione, condizione, timeoutMs = 2_000) {
-    const limite = Date.now() + timeoutMs;
-    while (!condizione()) {
-        if (Date.now() > limite) assert.fail(`Entro ${timeoutMs} ms non si è verificato: ${descrizione}`);
-        await new Promise(fatto => setImmediate(fatto));
-    }
-}
-
 /**
  * Carica una nuova istanza di gestione.js con la chiave già nella sessione. risposte decide l'esito di ogni chiamata
  * di gestione dal metodo e dal percorso; le letture di stato.json restituiscono sempre i dati indicati.
@@ -86,7 +78,7 @@ async function apriGestione(t, { manutenzioni = [IN_CORSO], risposte = () => ({ 
     const sessione = new Map([['picus-stato-chiave', CHIAVE]]);
     const chiamate = [];
     const letture = [];
-    const sostituti = {
+    sostituisciGlobali(t, {
         document: documento,
         sessionStorage: {
             getItem: chiave => sessione.get(chiave) ?? null,
@@ -105,23 +97,13 @@ async function apriGestione(t, { manutenzioni = [IN_CORSO], risposte = () => ({ 
             const { status, corpo } = risposte(metodo, url);
             return corpo === undefined ? new Response(null, { status }) : Response.json(corpo, { status });
         }
-    };
-    const originali = Object.fromEntries(Object.keys(sostituti).map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
-    for (const [nome, valore] of Object.entries(sostituti)) {
-        Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
-    }
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
 
     const istanza = new URL(MODULO);
     istanza.searchParams.set('us297', `${process.pid}-${Date.now()}-${Math.random()}`);
     const esportati = await import(istanza.href);
     const elenco = nodo('[data-manutenzioni]');
-    await attendi('primo disegno delle manutenzioni', () => elenco.children.length > 0);
+    await attendiChe(() => elenco.children.length > 0, 'primo disegno delle manutenzioni');
     return {
         esportati, chiamate, letture, sessione, elenco, pubblicazione,
         esito: nodo('[data-esito]'), gestione: nodo('[data-gestione]'), chiaveModulo: nodo('[data-chiave-modulo]')
@@ -166,7 +148,7 @@ test('CA-01 · pubblicazione: POST con la chiave del team, servizi, motivo e fin
     const lettureIniziali = g.letture.length;
 
     await form.dispatch('submit');
-    await attendi('esito della pubblicazione', () => !g.esito.hidden && g.esito.textContent !== '');
+    await attendiChe(() => !g.esito.hidden && g.esito.textContent !== '', 'esito della pubblicazione');
 
     assert.deepEqual(g.chiamate, [{
         url: 'manutenzioni', metodo: 'POST', autorizzazione: `Bearer ${CHIAVE}`,
@@ -177,7 +159,7 @@ test('CA-01 · pubblicazione: POST con la chiave del team, servizi, motivo e fin
     }]);
     assert.equal(g.esito.textContent, 'Manutenzione pubblicata.');
     assert.equal(g.esito.dataset.tono, 'ok');
-    await attendi('rilettura di stato.json', () => g.letture.length > lettureIniziali);
+    await attendiChe(() => g.letture.length > lettureIniziali, 'rilettura di stato.json');
 });
 
 test('CA-01 · senza servizi scelti o con un\'ora inesistente la pagina non invia nulla', async t => {
@@ -229,7 +211,7 @@ test('CA-01 · modifica durante l\'intervento: PUT che allunga la fine e rimanda
 
     form.elements.fine.value = '2026-12-10T23:00';
     await form.dispatch('submit');
-    await attendi('esito della modifica', () => g.esito.textContent !== '');
+    await attendiChe(() => g.esito.textContent !== '', 'esito della modifica');
 
     assert.equal(g.chiamate.length, 1);
     const [chiamata] = g.chiamate;
@@ -237,8 +219,12 @@ test('CA-01 · modifica durante l\'intervento: PUT che allunga la fine e rimanda
     assert.equal(chiamata.autorizzazione, `Bearer ${CHIAVE}`);
     assert.deepEqual(chiamata.corpo, {
         titolo: 'Migrazione (sintetico)', motivo: 'Cambio di server (sintetico)',
-        componenti: ['rendicontazione', 'picus'], inizio: '2026-12-10T19:58:30Z', fine: '2026-12-10T23:00:00+01:00'
-    }, 'inizio e servizi non toccati restano quelli registrati, così il backend accetta la sola modifica della fine');
+        componenti: ['rendicontazione', 'picus'], inizio: '2026-12-10T19:58:30Z', fine: '2026-12-10T23:00:00+01:00',
+        precedente: {
+            titolo: 'Migrazione (sintetico)', motivo: 'Cambio di server (sintetico)',
+            componenti: ['rendicontazione', 'picus'], inizio: '2026-12-10T19:58:30Z', fine: '2026-12-10T21:00:00Z'
+        }
+    }, 'inizio e servizi non toccati restano quelli registrati e la versione letta accompagna la modifica');
     assert.equal(g.esito.textContent, 'Manutenzione modificata.');
 });
 
@@ -252,7 +238,7 @@ test('CA-02 · chiusura dalla lista del team: POST su /chiusura, senza corpo se 
     chiusura.querySelector('textarea').value = '   ';
 
     await chiusura.dispatch('submit');
-    await attendi('esito della chiusura', () => g.esito.textContent !== '');
+    await attendiChe(() => g.esito.textContent !== '', 'esito della chiusura');
 
     assert.deepEqual(g.chiamate, [{
         url: `manutenzioni/${IN_CORSO.id}/chiusura`, metodo: 'POST', autorizzazione: `Bearer ${CHIAVE}`, corpo: undefined
@@ -268,7 +254,7 @@ test('CA-03 · chiave rifiutata (401): la pagina lo dice, dimentica la chiave e 
     const lettureIniziali = g.letture.length;
 
     await aggiornamento.dispatch('submit');
-    await attendi('esito del diniego', () => g.esito.textContent !== '');
+    await attendiChe(() => g.esito.textContent !== '', 'esito del diniego');
 
     assert.equal(g.chiamate.length, 1, 'una sola richiesta, nessun nuovo tentativo');
     assert.equal(g.esito.textContent, 'Chiave non valida o gestione disattivata. Inseriscila di nuovo.');
@@ -288,7 +274,7 @@ test('CA-03 · errore del backend (409): la pagina mostra il suo messaggio e man
     aggiornamento.querySelector('textarea').value = 'Nota (sintetico)';
 
     await aggiornamento.dispatch('submit');
-    await attendi('esito dell\'errore', () => g.esito.textContent !== '');
+    await attendiChe(() => g.esito.textContent !== '', 'esito dell\'errore');
 
     assert.equal(g.esito.textContent, 'Durante la manutenzione si può cambiare solo la fine');
     assert.equal(g.sessione.get('picus-stato-chiave'), CHIAVE);

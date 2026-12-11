@@ -212,14 +212,14 @@ fino al» o «exp» in una descrizione che parla di una carta, o subito dopo il
 numero della carta, diventano «[Scadenza carta 1]». Le date complete restano
 leggibili. Il container:
 
-- si costruisce dal sorgente pubblicato, al commit fissato in
-  `docker-compose.yml`; la build scarica il modello una sola volta, al commit
-  di Hugging Face della revisione `v1.5.0` indicato in `MODEL_REVISION`, così
-  un tag spostato a monte non cambia il modello;
-- parte dall'immagine `python:3.11-slim` scelta dal Dockerfile a monte, che non
-  la fissa per digest: due build in giorni diversi possono avere pacchetti di
-  sistema diversi. Il processo gira come utente non privilegiato `app`
-  (uid 10001);
+- si costruisce con `oscuramento/Dockerfile` dal sorgente pubblicato, al commit
+  fissato in `docker-compose.yml`; la build scarica il modello una sola volta,
+  al commit di Hugging Face della revisione `v1.5.0` indicato in
+  `MODEL_REVISION`, così un tag spostato a monte non cambia il modello;
+- parte dall'immagine `python:3.11-slim` fissata per digest in
+  `oscuramento/Dockerfile` e seguita da Dependabot come le altre immagini; la
+  build aggiorna i pacchetti di Debian e gli strumenti Python della base. Il
+  processo gira come utente non privilegiato `app` (uid 10001);
 - non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
   accesso a internet: la descrizione non lascia l'installazione;
 - risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
@@ -235,8 +235,17 @@ Se passi i profili direttamente a Docker Compose con `--profile`, includi
 anche senza: finché il modello non è pronto vale quanto detto sopra per il
 servizio non disponibile.
 
+Il controllo di salute del container analizza una frase di prova ogni minuto,
+così il modello resta in memoria. Su un server piccolo, dopo una pausa o una
+build che occupa la memoria, il sistema toglie dalla cache le librerie e i
+pesi del modello, e la prima analisi può richiedere 15 secondi invece di
+pochi decimi. Il controllo fallisce se la risposta supera 20 secondi, così il
+container risulta sano solo quando un invio arriva in tempo: se riduci
+`PICUS_OSCURAMENTO_TIMEOUT`, tienila sopra 25 secondi. Ogni controllo compare
+nel log di `picus-oscuramento` come una `POST /analyze`.
+
 Con l'oscuramento attivo, se all'invio il servizio non risponde entro
-`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5 secondi), è spento o risponde in
+`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 30 secondi), è spento o risponde in
 modo non valido, PICUS non crea la richiesta e risponde `503` con codice
 `RICHIESTA_NON_REGISTRATA` e un messaggio che invita a riprovare, senza
 citare il controllo. Il rifiuto
@@ -402,6 +411,10 @@ intestazioni, dal thread della richiesta. Gli eventi sono:
 - `richieste`, `contatti`, `notifiche` e `comunicazioni`, con il dato
   `{"id":"…"}` quando la modifica riguarda una sola risorsa e `{}` quando ne
   riguarda più d’una;
+- `utenze` (account, profili e passkey), `catalogo` (misure e offerte delle
+  OPT), `monitoraggio` (schede inviate e rettifiche aperte o chiuse),
+  `impostazioni` (impostazioni del Banco) e `registro` (registro delle
+  operazioni, solo al Banco), con lo stesso dato;
 - `battito`, ogni 25 secondi, solo per tenere aperta la connessione;
 - `sostituito`, con id `sostituito`, quando un flusso più recente della stessa
   sessione o dello stesso account supera il limite e prende il posto di questo.
@@ -462,6 +475,24 @@ comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
 l'ha rimossa, purché le sue credenziali siano ancora le ultime: altrimenti la
 rimozione non avviene e risponde 401. Il cambio della password da una sessione
 aperta, invece, non elimina le passkey (regola confermata dal PO).
+
+## Resta connesso sul dispositivo
+
+Ogni accesso riuscito, con password o con passkey, tiene connesso il
+dispositivo senza un'opzione da scegliere
+(#532, [ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie
+`PICUS_RESTA_CONNESSO` riapre la sua area senza ripetere l'accesso, fino a
+30 giorni dall'ultimo utilizzo (`PICUS_UTENZE_RESTA_CONNESSO_DURATA`, formato
+ISO-8601, per esempio `P30D`). Il cookie è `Secure` come quello della sessione
+(`PICUS_COOKIE_SECURE`): in esercizio PICUS va servito in HTTPS, anche dietro
+il proxy. Nel database (tabella `utenze_accessi_persistenti`, migrazione V80)
+c'è una riga per dispositivo con la sola impronta del segreto; le righe
+scadute si eliminano una volta al giorno. L'uscita dimentica il dispositivo
+e chiude tutte le sessioni aperte da lui, anche nelle altre schede,
+la revoca dell'utenza tutti quelli dell'account; un cambio o recupero della
+password, la riattivazione o la rimozione di una passkey da un altro
+dispositivo li rendono inutilizzabili. Per disconnettere tutti i dispositivi
+di un account basta quindi reimpostarne la password.
 
 ## Impostazioni del Banco protette
 

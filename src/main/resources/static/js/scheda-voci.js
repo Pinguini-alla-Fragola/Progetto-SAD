@@ -71,22 +71,29 @@ export function leggiChiaveTrimestre(chiave) {
 }
 
 /**
- * I trimestri conclusi, dal più recente: quelli che si possono inviare, dal più recente fino al primo ammesso. Entrambi
- * gli estremi li dà il server.
+ * Periodi che chi compila può aprire: l'ultimo trimestre concluso, il solo che si invia per la prima volta, e quelli già
+ * inviati, che si riaprono per leggerli o rettificarli. Mentre il Banco tiene aperte le rettifiche si aprono anche i
+ * trimestri precedenti rimasti senza scheda, per recuperarli. Tutto arriva dal server con il modulo.
  *
  * @param {{anno: number, numero: number}} ultimo ultimo trimestre concluso
- * @param {{anno: number, numero: number}} primo primo trimestre che si può inviare
+ * @param {Array<{anno: number, numero: number}>} inviati trimestri già inviati
+ * @param {{anno: number, numero: number}|null} primo con le rettifiche aperte, il primo trimestre recuperabile
  */
-export function trimestriConclusi(ultimo, primo) {
-    const elenco = [];
-    const valore = ({ anno, numero }) => anno * 4 + numero;
-    let corrente = { anno: ultimo.anno, numero: ultimo.numero };
-    while (valore(corrente) >= valore(primo)) {
-        elenco.push(corrente);
-        corrente = corrente.numero === 1 ? { anno: corrente.anno - 1, numero: 4 }
-            : { anno: corrente.anno, numero: corrente.numero - 1 };
-    }
-    return elenco;
+export function periodiApribili(ultimo, inviati = [], primo = null) {
+    const chiavi = new Set([chiaveTrimestre(ultimo), ...inviati.map(chiaveTrimestre)]);
+    const ordine = ({ anno, numero }) => anno * 4 + numero;
+    const recuperabile = trimestre => primo !== null && ordine(trimestre) >= ordine(primo) && ordine(trimestre) <= ordine(ultimo);
+    const apribile = trimestre => chiavi.has(chiaveTrimestre(trimestre)) || recuperabile(trimestre);
+    const anniInviati = inviati.map(({ anno }) => anno);
+    const anniRecupero = primo ? Array.from({ length: ultimo.anno - primo.anno + 1 }, (_, i) => ultimo.anno - i) : [];
+    const anni = [...new Set([ultimo.anno, ...anniInviati, ...anniRecupero])].sort((a, b) => b - a);
+    /** Il trimestre mostrato scegliendo un anno: lo stesso numero se si apre, altrimenti il più recente dell'anno. */
+    const nellAnno = (anno, numero) => {
+        if (apribile({ anno, numero })) return { anno, numero };
+        const numeri = [4, 3, 2, 1].filter(n => apribile({ anno, numero: n }));
+        return numeri.length ? { anno, numero: numeri[0] } : { anno: ultimo.anno, numero: ultimo.numero };
+    };
+    return { anni, apribile, inviato: trimestre => inviati.some(t => chiaveTrimestre(t) === chiaveTrimestre(trimestre)), nellAnno };
 }
 
 export const formattaNumero = valore => valore == null ? '—' : NUMERO.format(Number(valore));
@@ -169,7 +176,6 @@ export function campoDelModulo(percorso) {
     if (parti[0] === 'attivita' && parti.length === 3) return nomeVoce(parti[1], parti[2]);
     if (parti[0] === 'inquadramento' && parti.length === 2) return parti[1];
     if (percorso === 'ore') return 'ore';
-    if (percorso === 'anno' || percorso === 'trimestre') return 'periodo';
     return 'invio';
 }
 

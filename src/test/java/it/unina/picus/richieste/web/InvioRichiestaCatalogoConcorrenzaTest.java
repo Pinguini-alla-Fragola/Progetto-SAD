@@ -40,6 +40,7 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -235,7 +236,7 @@ class InvioRichiestaCatalogoConcorrenzaTest {
                         .as("Il primo worker doveva acquisire il lock e segnalare il proprio pid")
                         .isTrue();
                 futuroSecondo = pool.submit(secondo);
-                attendiInCoda(pidPrimo.get());
+                AttesaLock.attendiInCoda(jdbc, pidPrimo.get(), 1, "comandi dietro al primo");
             } finally {
                 rilasciaPrimo.countDown();
             }
@@ -250,22 +251,6 @@ class InvioRichiestaCatalogoConcorrenzaTest {
                 pool.shutdownNow();
             }
         }
-    }
-
-    private void attendiInCoda(int pidBloccante) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        int inCoda = 0;
-        while (System.nanoTime() < limite) {
-            inCoda = jdbc.queryForObject("""
-                    select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))
-                    """, Integer.class, pidBloccante);
-            if (inCoda >= 1) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError("Atteso almeno 1 worker in coda su pg_blocking_pids per pid "
-                + pidBloccante + ", trovati " + inCoda);
     }
 
     private boolean misuraAttiva(long misuraId) {

@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -12,17 +13,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,33 +26,23 @@ import tools.jackson.databind.json.JsonMapper;
  * su PostgreSQL 17 reale: unicità dei codici ISTAT, integrità dei riferimenti esistenti,
  * corrispondenza catalogo-geometrie ISTAT 2026 (compresi multipoligoni) e regole di adiacenza.
  */
-@Testcontainers
+@Tag("integrazione")
 @DisplayName("Migrazione V27 del catalogo territoriale della Campania su PostgreSQL")
 class MigrazioneCatalogoCampaniaTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     private static final Instant ORA = Instant.parse("2026-11-20T10:00:00Z");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private String url;
+    private PostgresqlCondiviso.Database database;
     private JdbcTemplate jdbc;
-
-    @BeforeEach
-    void nuovoDatabase() {
-        String nome = "picus_campania_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        url = "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-        jdbc = new JdbcTemplate(sorgente(url));
-    }
 
     @Test
     @DisplayName("Installazione su PostgreSQL vuoto: 550 comuni ISTAT univoci, 1508 adiacenze e corrispondenza 1-a-1 con GeoJSON")
     void installazioneSuDatabaseVuotoECorrispondenzaGeometrie() throws Exception {
-        var esito = flyway(null).migrate();
+        usa(PostgresqlCondiviso.databaseVuoto("campania"));
+        var esito = database.flyway(null).migrate();
         assertThat(esito.success).isTrue();
-        assertThat(flyway(null).info().pending()).isEmpty();
+        assertThat(database.flyway(null).info().pending()).isEmpty();
 
         List<Map<String, Object>> righe = jdbc.queryForList("""
                 select codice, nome, codice_istat, provincia, sigla_provincia, citta_metropolitana
@@ -127,7 +112,7 @@ class MigrazioneCatalogoCampaniaTest {
     @Test
     @DisplayName("Aggiornamento da schema V26 già popolato: conserva account, richieste e profili collegando i codici storici")
     void aggiornamentoDaSchemaV26Popolato() {
-        flyway("26").migrate();
+        usa(PostgresqlCondiviso.databaseAllaVersione("26"));
         long m01 = jdbc.queryForObject("select id from catalogo_misure where codice = 'M01'", Long.class);
         UUID optNapoli = inserisciOpt("OPT Napoli", "napoli");
         UUID opPortici = inserisciOperatore("Operatore Portici", "portici");
@@ -135,9 +120,9 @@ class MigrazioneCatalogoCampaniaTest {
         UUID richiestaNapoli = inserisciRichiesta(optNapoli, m01, "napoli", opPortici);
         UUID richiestaPortici = inserisciRichiesta(optNapoli, m01, "portici", opPozzuoli);
 
-        var esito = flyway(null).migrate();
+        var esito = database.flyway(null).migrate();
         assertThat(esito.success).isTrue();
-        assertThat(flyway(null).info().pending()).isEmpty();
+        assertThat(database.flyway(null).info().pending()).isEmpty();
 
         assertThat(conta("select count(*) from catalogo_comuni")).isEqualTo(550);
         assertThat(jdbc.queryForObject("""
@@ -170,18 +155,9 @@ class MigrazioneCatalogoCampaniaTest {
                 """, String.class, richiestaAversa)).isEqualTo("Aversa");
     }
 
-    private Flyway flyway(String versione) {
-        var config = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versione != null) {
-            config.target(versione);
-        }
-        return config.load();
-    }
-
-    private DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
+    private void usa(PostgresqlCondiviso.Database nuovo) {
+        database = nuovo;
+        jdbc = nuovo.jdbc();
     }
 
     private int conta(String sql) {

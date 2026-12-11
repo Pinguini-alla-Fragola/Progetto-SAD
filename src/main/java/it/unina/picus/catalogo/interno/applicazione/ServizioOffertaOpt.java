@@ -25,6 +25,7 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     private final OffertaTerritoriale offerta;
     private final MisuraRepository misure;
     private final UtenzeApi utenze;
+    private final SegnaliCatalogo segnali;
 
     /**
      * Collega l'offerta ai dati di catalogo e alle identità organizzative.
@@ -32,11 +33,14 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
      * @param offerta porta di persistenza delle dichiarazioni
      * @param misure porta di persistenza delle misure, usata per il lock condiviso
      * @param utenze contratto di consultazione e verifica delle utenze
+     * @param segnali segnali per chi legge l'offerta
      */
-    public ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze) {
+    ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze,
+            SegnaliCatalogo segnali) {
         this.offerta = offerta;
         this.misure = misure;
         this.utenze = utenze;
+        this.segnali = segnali;
     }
 
     /** {@inheritDoc} */
@@ -62,6 +66,7 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
                 .orElseThrow(MisuraNonOffribileException::new);
         bloccaProfiloOpt(optId, misuraId);
         offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
+        segnali.offerta(optId);
     }
 
     /**
@@ -83,6 +88,7 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
             bloccaProfiloOpt(optId, misuraId);
             offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
         }
+        segnali.offerta(optId);
     }
 
     /**
@@ -98,6 +104,7 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
         if (!offerta.ritiraOffertaOpt(optId, misuraId)) {
             throw new OffertaNonTrovataException("Offerta corrente non trovata");
         }
+        segnali.offerta(optId);
     }
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {

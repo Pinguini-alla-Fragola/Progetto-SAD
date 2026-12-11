@@ -1,7 +1,5 @@
 import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
-import { el } from './dom.js';
-import { formattaDataOra } from './formato-data.js';
 import { registraErrore } from './registro-errori.js';
 
 /** Chi chiama mentre una lettura è in corso ne riceve il risultato; le opzioni valgono per chi la fa partire. */
@@ -150,10 +148,4 @@ let letturaDashboard;
 export function letturaAvvisiDashboard() {
     letturaDashboard ??= creaLetturaAvvisi();
     return letturaDashboard;
-}
-
-export function oraAvviso(avviso) {
-    const orario = el('time', formattaDataOra(avviso.registratoIl), 'picus-meta');
-    orario.dateTime = avviso.registratoIl;
-    return orario;
 }

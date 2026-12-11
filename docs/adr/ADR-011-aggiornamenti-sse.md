@@ -17,7 +17,8 @@ la pagina si riallinei senza duplicati.
 
 Ogni scheda visibile apre un flusso Server-Sent Events su `GET /api/eventi`.
 Il flusso porta solo segnali: l’argomento cambiato (`richieste`, `contatti`,
-`notifiche`, `comunicazioni`) e, quando c’è, l’id della risorsa. Il browser
+`notifiche`, `comunicazioni`, `utenze`, `catalogo`, `monitoraggio`,
+`impostazioni`, `registro`) e, quando c’è, l’id della risorsa. Il browser
 rilegge i dati con le API che usa già, quindi i permessi restano dove sono e
 il flusso non espone dati.
 
@@ -61,4 +62,7 @@ dati. PICUS gira come una sola istanza (vincolo dichiarato in
 con più istanze servirebbe un canale comune, per esempio LISTEN/NOTIFY di
 PostgreSQL. Il browser (#441) rilegge a
 ogni segnale e torna alle letture ogni 60 secondi solo mentre il flusso è
-interrotto. Catalogo, offerte, schede e registro restano fuori per ora.
+interrotto. Dal 10 dicembre 2026 i segnali coprono anche account, profili e
+passkey, catalogo e offerte, schede trimestrali, impostazioni e registro: un
+modulo scritto e non salvato non si rilegge mai sopra quello che si sta
+scrivendo.

@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { PannelloLaterale, SCHERMO_AFFIANCATO } from '../../main/resources/static/js/pannello-laterale.js';
 import { rigaCompatta, tappePannello, appuntamentoPannello, datiPannello, fattiPannello, esitoPannello }
     from '../../main/resources/static/js/pannello-contenuti.js';
@@ -32,7 +33,6 @@ class DialogFinto extends NodoFinto {
 }
 
 function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     const body = new NodoFinto('body');
     const documento = {
         activeElement: null,
@@ -45,11 +45,7 @@ function installaDocumento(t) {
         createElementNS: (_, tag) => new NodoFinto(tag)
     };
     documento.activeElement = body;
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', documento);
     return documento;
 }
 

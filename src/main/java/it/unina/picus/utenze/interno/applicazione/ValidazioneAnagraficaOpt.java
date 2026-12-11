@@ -62,6 +62,28 @@ final class ValidazioneAnagraficaOpt {
     }
 
     /**
+     * Controlla e normalizza la denominazione di un'OPT, con le regole della registrazione.
+     *
+     * @param valore denominazione inserita dal Banco
+     * @return denominazione senza spazi ai lati
+     * @throws DatiOptNonValidiException se manca, è troppo lunga o contiene caratteri non ammessi
+     */
+    static String nome(String valore) {
+        return NOME.applica(valore);
+    }
+
+    /**
+     * Controlla e normalizza il codice del comune di un'OPT, con le regole della registrazione.
+     *
+     * @param valore codice inserito dal Banco
+     * @return codice in minuscolo, senza spazi ai lati
+     * @throws DatiOptNonValidiException se manca o è troppo lungo
+     */
+    static String comune(String valore) {
+        return COMUNE.applica(valore);
+    }
+
+    /**
      * Controlla e normalizza un indirizzo email di OPT, con le stesse regole di registrazione e importazione.
      *
      * @param valore indirizzo inserito dal Banco

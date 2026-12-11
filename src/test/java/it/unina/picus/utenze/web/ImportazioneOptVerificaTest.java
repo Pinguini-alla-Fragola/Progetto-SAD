@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -48,19 +47,19 @@ class ImportazioneOptVerificaTest extends ImportazioneOptBlackBox {
         MockHttpServletResponse risposta = esegui(caricamento(VERIFICA, sessione, http.csrf(sessione),
                 file.getBytes(StandardCharsets.UTF_8)));
 
-        assertEquals(200, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(200);
         Map<Integer, EsitoRiga> previsti = report(risposta);
         assertEsito("CREATA", previsti, 2);
         assertEsito("INVARIATA", previsti, 3);
         assertEsito("AGGIORNATA", previsti, 4);
         assertScartata(previsti, 5);
-        assertEquals(prima, istantanea(), "il controllo non crea né modifica account");
-        assertEquals(voci, vociRegistro(scenario.banco()), "il controllo non entra nel registro delle operazioni");
+        assertThat(istantanea()).as("il controllo non crea né modifica account").isEqualTo(prima);
+        assertThat(vociRegistro(scenario.banco())).as("il controllo non entra nel registro delle operazioni").isEqualTo(voci);
         assertInviiInvariati(invii);
 
         Map<Integer, EsitoRiga> importati = importa(file);
-        assertEquals(esiti(previsti), esiti(importati), "l'importazione conferma gli esiti previsti");
-        assertEquals(previsti.get(5).motivi(), importati.get(5).motivi(), "stessi motivi per la riga scartata");
+        assertThat(esiti(importati)).as("l'importazione conferma gli esiti previsti").isEqualTo(esiti(previsti));
+        assertThat(importati.get(5).motivi()).as("stessi motivi per la riga scartata").isEqualTo(previsti.get(5).motivi());
         attendiUnInvito(nuova);
     }
 
@@ -73,10 +72,10 @@ class ImportazioneOptVerificaTest extends ImportazioneOptBlackBox {
         MockHttpServletResponse risposta = esegui(caricamento(VERIFICA, sessione, http.csrf(sessione),
                 "colonna\nvalore\n".getBytes(StandardCharsets.UTF_8)));
 
-        assertEquals(400, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(400);
         String messaggio = JsonPath.read(risposta.getContentAsString(StandardCharsets.UTF_8), "$.messaggio");
-        assertFalse(messaggio.isBlank(), "il motivo del rifiuto va mostrato sul campo del file");
-        assertEquals(prima, istantanea());
+        assertThat(messaggio).as("il motivo del rifiuto va mostrato sul campo del file").isNotBlank();
+        assertThat(istantanea()).isEqualTo(prima);
     }
 
     @ParameterizedTest(name = "{0}")

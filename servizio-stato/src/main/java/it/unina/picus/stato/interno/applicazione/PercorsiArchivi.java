@@ -19,12 +19,12 @@ record PercorsiArchivi(Path storico, Path incidenti, Path manutenzioni) {
     private static final String NOME_MANUTENZIONI = "manutenzioni.json";
 
     PercorsiArchivi {
-        var tutti = List.of(storico, incidenti, manutenzioni, RegistroDisservizi.archivio(storico));
+        var tutti = scrivibili(storico, incidenti, manutenzioni);
         var visti = new HashSet<Path>();
         for (Path archivio : tutti) {
             Path assoluto = archivio.toAbsolutePath().normalize();
             visti.add(assoluto);
-            visti.add(ArchivioElencoSuFile.temporaneo(assoluto));
+            visti.add(ScritturaAtomica.temporaneo(assoluto));
         }
         if (visti.size() != tutti.size() * 2) {
             throw new IllegalArgumentException("stato.archivio, stato.gestione.archivio-incidenti e "
@@ -32,6 +32,15 @@ record PercorsiArchivi(Path storico, Path incidenti, Path manutenzioni) {
                     + RegistroDisservizi.archivio(storico).getFileName() + ", dove il servizio registra i disservizi "
                     + "rilevati dalle sonde");
         }
+    }
+
+    /** Tutti i file in cui il servizio scrive, compreso quello dei disservizi automatici accanto allo storico. */
+    List<Path> scrivibili() {
+        return scrivibili(storico, incidenti, manutenzioni);
+    }
+
+    private static List<Path> scrivibili(Path storico, Path incidenti, Path manutenzioni) {
+        return List.of(storico, incidenti, manutenzioni, RegistroDisservizi.archivio(storico));
     }
 
     /** Gli archivi senza percorso esplicito stanno accanto allo storico giornaliero. */

@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
@@ -8,6 +9,7 @@ import { datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta } from 
 import {
     collegaModificaEmail, confermaRiattivazione, descriviConservazione, sezioneModificaEmail
 } from './azioni-account-banco.js';
+import { collegaModificaAnagrafica, sezioneModificaAnagrafica } from './anagrafica-opt-banco.js';
 
 const STATI_ACCOUNT = { ATTIVO: 'Attivo', IN_ATTESA_DI_ATTIVAZIONE: 'Da attivare', REVOCATO: 'Revocato' };
 const VOCI_STATO = [['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'Da attivare'], ['REVOCATO', 'Revocati']];
@@ -158,7 +160,7 @@ class VistaAccountBanco {
     /** Ultimo esito per account: sopravvive alle riletture che sostituiscono le righe. */
     esitiAccount = new Map();
 
-    constructor(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso }) {
+    constructor(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso, collegaComune }) {
         Object.assign(this, { utenti, conferma, leggiAccount, aggiornaOfferte, adesso });
         const ospite = utenti.closest?.('[role="tabpanel"]') ?? utenti.parentElement;
         this.dettaglio = new PannelloLaterale({
@@ -168,11 +170,18 @@ class VistaAccountBanco {
         this.esitoDettaglio = el('p', null, 'account-esito');
         this.esitoDettaglio.setAttribute('role', 'status');
         this.sezioneEmail = sezioneModificaEmail();
+        this.sezioneAnagrafica = sezioneModificaAnagrafica(utenti.ownerDocument?.getElementById('nuova-opt-comune'));
         this.elenco = this.creaElenco();
         this.moduloEmail = collegaModificaEmail(this.sezioneEmail, {
             accountAperto: () => (this.idAperto ? this.datiAttuali(this.idAperto) : null),
             conferma,
             dopoCambio: (id, esito) => this.dopoCambioEmail(id, esito)
+        });
+        this.moduloAnagrafica = collegaModificaAnagrafica(this.sezioneAnagrafica, {
+            accountAperto: () => (this.idAperto ? this.datiAttuali(this.idAperto) : null),
+            conferma,
+            dopoCambio: (id, esito) => this.dopoCambioAnagrafica(id, esito),
+            ...(collegaComune ? { collegaComune } : {})
         });
     }
 
@@ -287,6 +296,7 @@ class VistaAccountBanco {
             datiPannello([['Creato da', dati.creatoDa], ['Creato il', data(dati.creatoIl) && GIORNO_ANNO.format(data(dati.creatoIl))]])
         ];
         if (!revocato) {
+            if (dati.ruolo === 'OPT') corpo.push(this.sezioneAnagrafica);
             corpo.push(this.sezioneEmail, rigaAzione('Revoca l’accesso', 'L’account non potrà più entrare. Puoi riattivarlo dopo.',
                 this.pulsanteAzione('Revoca', 'btn-ghost btn-ghost-danger btn-sm', id, 'revoca')));
         }
@@ -321,7 +331,10 @@ class VistaAccountBanco {
     apriDettaglio(id, pulsante) {
         const dati = this.datiAttuali(id);
         if (!dati) return;
-        if (this.idAperto !== id) this.moduloEmail.chiudi();
+        if (this.idAperto !== id) {
+            this.moduloEmail.chiudi();
+            this.moduloAnagrafica.chiudi();
+        }
         this.idAperto = id;
         this.datiAperti = dati;
         this.firmaAperta = JSON.stringify([dati, this.inCorso(id)]);
@@ -334,6 +347,7 @@ class VistaAccountBanco {
         this.idAperto = null;
         this.datiAperti = null;
         this.moduloEmail.chiudi();
+        this.moduloAnagrafica.chiudi();
         const attivo = document.activeElement;
         if (!attivo || attivo === document.body || this.dettaglio.elemento?.contains?.(attivo)) {
             (pulsante ?? this.controlloStabile())?.focus();
@@ -396,6 +410,13 @@ class VistaAccountBanco {
         return esito?.erroreInvio ? 'errore' : 'ok';
     }
 
+    dopoCambioAnagrafica(id, esito) {
+        const dati = this.datiAttuali(id);
+        if (dati && esito?.nome) Object.assign(dati, { nome: esito.nome, comune: esito.comune, comuneCodice: esito.comuneCodice });
+        this.impostaEsito(id, 'ok', esito?.messaggio || 'Denominazione e comune aggiornati.');
+        void this.aggiornaAccountBanco();
+    }
+
     dopoCambioEmail(id, esito) {
         const dati = this.datiAttuali(id);
         if (dati && esito?.email) dati.email = esito.email;
@@ -406,9 +427,10 @@ class VistaAccountBanco {
 
 /**
  * Collega l'elenco Account del Banco: righe compatte che aprono il dettaglio in un pannello laterale, dove stanno le
- * azioni (rinvio del link, revoca, riattivazione, cambio email). Le pagine arrivano da {@code GET /api/utenze/account},
- * la prima subito. Revoche, reinvii ed esiti restano allineati anche quando una rilettura sostituisce le righe o
- * arriva in ritardo.
+ * azioni (rinvio del link, revoca, riattivazione, cambio email, denominazione e comune di un'OPT). Le pagine arrivano da {@code GET /api/utenze/account}:
+ * la prima quando il server segue già la pagina, le altre da sole quando un account cambia, anche se lo attiva chi
+ * ha ricevuto il link o lo cambia un altro account del Banco. Revoche, reinvii ed esiti restano allineati anche quando
+ * una rilettura sostituisce le righe o arriva in ritardo.
  *
  * @param {HTMLElement | null} utenti contenitore dell'elenco
  * @returns {() => Promise<void>} rilegge la pagina mostrata, per chi crea o importa account
@@ -419,11 +441,15 @@ export function collegaElencoAccountBanco(
         conferma = confermaOperazione,
         leggiAccount = leggiPaginaAccount,
         aggiornaOfferte = () => aggiornaOptOfferteBanco(),
-        adesso = () => new Date()
+        adesso = () => new Date(),
+        segui = iscrivi,
+        collegaComune
     } = {}
 ) {
     if (!utenti) return async () => {};
-    const vista = new VistaAccountBanco(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso });
-    void vista.elenco.carica();
+    const vista = new VistaAccountBanco(utenti, { conferma, leggiAccount, aggiornaOfferte, adesso, collegaComune });
+    segui('utenze', occasione => vista.elenco.aggiorna(occasione), {
+        primaLettura: ({ rilancia } = {}) => vista.elenco.carica(false, { rilancia })
+    });
     return vista.aggiornaAccountBanco;
 }

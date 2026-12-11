@@ -7,6 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { collegaSbloccoImpostazioni, messaggioSblocco } from '../../main/resources/static/js/sblocco-impostazioni.js';
 import { ErroreHttp, api, usaChiaveSblocco } from '../../main/resources/static/js/area-client.js';
 import { EVENTI, ascolta, pubblica } from '../../main/resources/static/js/eventi-area.js';
@@ -17,15 +19,6 @@ const INTESTAZIONE = 'X-Sblocco-Impostazioni';
 const PASSWORD = 'impostazioni-di-prova-42';
 const RICHIUSE = /^Le impostazioni si sono richiuse, per esempio perché le hai aperte in un’altra scheda\. Quello che non hai salvato è ancora qui/;
 const BLOCCATE = 'Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni o con una passkey.';
-
-const attendi = () => new Promise(setImmediate);
-
-/** Risposta che il test consegna quando vuole, per simulare una conferma lenta. */
-function rispostaInSospeso() {
-    let consegna;
-    const risposta = new Promise(risolvi => { consegna = risolvi; });
-    return { risposta, consegna };
-}
 
 /**
  * Server dello sblocco: ogni sblocco riuscito dà una chiave nuova che sostituisce la precedente; le impostazioni
@@ -70,7 +63,6 @@ function nodo(tag, attributi = {}, campi = {}) {
 /** Pagina con il pannello di sblocco e le impostazioni bloccate, come la compone il server. */
 function paginaSblocco(t, server) {
     const chiamate = [];
-    const ascoltatori = new Map();
     const ascoltatoriFinestra = new Map();
     const sezione = nodo('section', { id: 'impostazioni' }, { className: 'area-panel' });
     const altraSezione = nodo('section', { id: 'richieste' }, { className: 'area-panel' });
@@ -104,14 +96,11 @@ function paginaSblocco(t, server) {
         defaultView: {
             addEventListener: (nome, gestore) => ascoltatoriFinestra.set(nome, [...(ascoltatoriFinestra.get(nome) ?? []), gestore])
         },
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             const metodo = opzioni.method ?? 'GET';
             const corpo = opzioni.body ? JSON.parse(opzioni.body) : undefined;
@@ -120,17 +109,9 @@ function paginaSblocco(t, server) {
             return server.rispondi(metodo, url, corpo, chiave);
         }
     });
-    t.after(() => {
-        usaChiaveSblocco(null);
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    t.after(() => usaChiaveSblocco(null));
 
-    const asincrono = async () => {
-        for (let i = 0; i < 4; i++) await attendi();
-    };
+    const asincrono = () => attendiGiri(4);
     const sblocca = async (password = PASSWORD) => {
         campo.value = password;
         await form.dispatch('submit');
@@ -225,7 +206,7 @@ test('la password giusta apre le impostazioni e da lì ogni richiesta porta la c
     assert.deepEqual(pagina.chiamate.at(-1), {
         metodo: 'POST', url: `${URL_SBLOCCO}/password`, corpo: { password: PASSWORD }, chiave: null, keepalive: false
     });
-    assert.deepEqual(await api(REGOLE), { correzioniAbilitate: false });
+    assert.deepEqual(await api(REGOLE, { sblocco: true }), { correzioniAbilitate: false });
     assert.equal(pagina.chiamate.at(-1).chiave, 'chiave-1');
 });
 
@@ -244,22 +225,14 @@ test('uscire dalla sezione richiude, annulla la chiave sul server e smette di ma
     assert.deepEqual(annullamento, { metodo: 'DELETE', url: URL_SBLOCCO, corpo: undefined, chiave: 'chiave-1', keepalive: false });
     assert.equal(server.stato.chiave, null);
 
-    await assert.rejects(api(REGOLE), { codice: 'IMPOSTAZIONI_BLOCCATE' });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { codice: 'IMPOSTAZIONI_BLOCCATE' });
     assert.equal(pagina.chiamate.at(-1).chiave, null);
     assert.equal(pagina.esito.textContent, '', 'al ritorno il pannello è pulito, senza messaggi di errore');
 });
 
 test('tornando nella sezione bloccata si rilegge lo stato, senza chiave', async t => {
     const pagina = paginaSblocco(t, serverSblocco());
-    const originali = Object.fromEntries(['navigator', 'PublicKeyCredential'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: { credentials: { get() {} } } });
-    Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, writable: true, value: class {} });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { navigator: { credentials: { get() {} } }, PublicKeyCredential: class {} });
     pagina.pannello.append(nodo('button', { 'data-sblocco-usa-passkey': '' }, { hidden: true, disabled: true }));
     pagina.collega();
     await pagina.mostraSezione(pagina.sezione);
@@ -291,7 +264,7 @@ test('il 403 dopo lo sblocco riporta il pannello; il nuovo sblocco riprende dal 
     // Un'altra scheda apre le impostazioni: la chiave di questa non vale più.
     server.stato.chiave = 'chiave-di-un-altra-scheda';
     pagina.salva.focus();
-    await assert.rejects(api(REGOLE), { stato: 403 });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { stato: 403 });
     pagina.esitoRegole.textContent = `Salvataggio non riuscito. ${BLOCCATE}`;
     await pagina.asincrono();
 
@@ -313,7 +286,7 @@ test('il 403 tardivo di una richiesta partita prima dello sblocco non richiude l
     server.risposte[`GET ${REGOLE}`] = () => lenta.risposta;
     const pagina = paginaSblocco(t, server);
     pagina.collega();
-    const vecchia = api(REGOLE).catch(causa => causa);
+    const vecchia = api(REGOLE, { sblocco: true }).catch(causa => causa);
     await pagina.asincrono();
     delete server.risposte[`GET ${REGOLE}`];
     await pagina.sblocca();
@@ -340,7 +313,7 @@ test('uno sblocco che risponde dopo l’uscita dalla sezione si annulla subito e
     await pagina.asincrono();
     assert.equal(pagina.contenuto.hidden, true);
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'DELETE').map(({ chiave }) => chiave), ['chiave-tardiva']);
-    await assert.rejects(api(REGOLE), { stato: 403 });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { stato: 403 });
     assert.equal(pagina.chiamate.at(-1).chiave, null, 'la chiave tardiva non parte con le richieste');
     assert.equal(pagina.campo.value, '');
 });
@@ -370,7 +343,7 @@ test('uno sblocco partito prima di uscire e tornare non apre la nuova apertura: 
     assert.equal(pagina.pannello.hidden, false);
     assert.equal(sbloccate.length, 0, 'i moduli delle impostazioni non leggono nulla');
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'DELETE').map(({ chiave }) => chiave), ['chiave-tardiva']);
-    await assert.rejects(api(REGOLE), { stato: 403 });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { stato: 403 });
     assert.equal(pagina.chiamate.at(-1).chiave, null, 'la chiave tardiva non parte con le richieste');
 });
 
@@ -412,7 +385,7 @@ test('nella nuova apertura vale il nuovo sblocco: il tentativo vecchio non mostr
     assert.equal(pagina.esito.textContent, '');
     assert.equal(pagina.campo.getAttribute('aria-invalid'), null);
     assert.equal(pagina.conferma.disabled, false);
-    assert.deepEqual(await api(REGOLE), { correzioniAbilitate: false });
+    assert.deepEqual(await api(REGOLE, { sblocco: true }), { correzioniAbilitate: false });
     assert.equal(pagina.chiamate.at(-1).chiave, 'chiave-1');
 });
 

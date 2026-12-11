@@ -10,9 +10,11 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Limite breve e limite giornaliero sulla stessa email digitata (SEC-110). */
+@Tag("unit")
 @DisplayName("Limiti per email: 3 ogni 5 minuti e 10 nelle 24 ore")
 class LimitiPerEmailTest {
 

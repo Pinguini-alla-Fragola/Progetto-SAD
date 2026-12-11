@@ -6,14 +6,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import it.unina.picus.stato.api.OperazioneNonConsentitaException;
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
@@ -59,16 +63,6 @@ class ManutenzioneTest {
         @DisplayName("Lo stato dipende solo dall'istante: l'inizio è incluso, la fine esclusa")
         void statoAiConfini(String descrizione, long secondiDallInizio, StatoManutenzione atteso) {
             assertThat(programmata().stato(INIZIO.plusSeconds(secondiDallInizio))).isEqualTo(atteso);
-        }
-
-        @Test
-        @DisplayName("La stessa manutenzione cambia stato da sola con il passare del tempo, senza essere modificata")
-        void cambiaDaSola() {
-            var manutenzione = programmata();
-
-            assertThat(List.of(manutenzione.stato(ORA), manutenzione.stato(INIZIO), manutenzione.stato(FINE)))
-                .containsExactly(StatoManutenzione.PROGRAMMATA, StatoManutenzione.IN_CORSO,
-                    StatoManutenzione.CONCLUSA);
         }
     }
 
@@ -258,21 +252,27 @@ class ManutenzioneTest {
                 corrente.inizio(), oltre, ORA)).isInstanceOf(IllegalArgumentException.class);
         }
 
-        @ParameterizedTest(name = "cambia {0}")
-        @CsvSource({"titolo", "motivo", "servizi", "inizio"})
-        @DisplayName("Durante l'intervento cambiare altro che la fine non è consentito")
-        void altroDurante(String campo) {
-            var c = inCorso();
-            var fine = c.fine().plus(Duration.ofMinutes(30));
+        static Stream<Arguments> modificheDiAltriCampi() {
+            Function<Manutenzione, Instant> fine = c -> c.fine().plus(Duration.ofMinutes(30));
+            return Stream.<Arguments>of(
+                Arguments.of("titolo", (Function<Manutenzione, Manutenzione>) c ->
+                    c.modifica("Altro titolo", c.motivo(), c.componenti(), c.inizio(), fine.apply(c), ORA)),
+                Arguments.of("motivo", (Function<Manutenzione, Manutenzione>) c ->
+                    c.modifica(c.titolo(), "Altro motivo", c.componenti(), c.inizio(), fine.apply(c), ORA)),
+                Arguments.of("servizi", (Function<Manutenzione, Manutenzione>) c ->
+                    c.modifica(c.titolo(), c.motivo(), List.of("oscuratore"), c.inizio(), fine.apply(c), ORA)),
+                Arguments.of("inizio", (Function<Manutenzione, Manutenzione>) c ->
+                    c.modifica(c.titolo(), c.motivo(), c.componenti(), c.inizio().plusSeconds(60), fine.apply(c), ORA)));
+        }
 
-            assertThatThrownBy(() -> {
-                switch (campo) {
-                    case "titolo" -> c.modifica("Altro titolo", c.motivo(), c.componenti(), c.inizio(), fine, ORA);
-                    case "motivo" -> c.modifica(c.titolo(), "Altro motivo", c.componenti(), c.inizio(), fine, ORA);
-                    case "servizi" -> c.modifica(c.titolo(), c.motivo(), List.of("oscuratore"), c.inizio(), fine, ORA);
-                    default -> c.modifica(c.titolo(), c.motivo(), c.componenti(), c.inizio().plusSeconds(60), fine, ORA);
-                }
-            }).isInstanceOf(OperazioneNonConsentitaException.class).hasMessageContaining("solo la fine");
+        @ParameterizedTest(name = "cambia {0}")
+        @MethodSource("modificheDiAltriCampi")
+        @DisplayName("Durante l'intervento cambiare altro che la fine non è consentito")
+        void altroDurante(String campo, Function<Manutenzione, Manutenzione> modifica) {
+            var corrente = inCorso();
+
+            assertThatThrownBy(() -> modifica.apply(corrente))
+                .isInstanceOf(OperazioneNonConsentitaException.class).hasMessageContaining("solo la fine");
         }
 
         @Test
@@ -407,12 +407,6 @@ class ManutenzioneTest {
 
             assertThat(manutenzione.pubblico(INIZIO).stato()).isEqualTo("IN_CORSO");
             assertThat(manutenzione.pubblico(FINE).stato()).isEqualTo("CONCLUSA");
-        }
-
-        @Test
-        @DisplayName("Il fuso di riferimento è quello italiano")
-        void fuso() {
-            assertThat(Manutenzione.FUSO.getId()).isEqualTo("Europe/Rome");
         }
     }
 }

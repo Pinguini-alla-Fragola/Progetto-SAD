@@ -12,21 +12,25 @@ function testoAccessibile(numero) {
  * Il conteggio si aggiorna all'apertura della pagina, quando si entra nella sezione e a ogni segnale sulle
  * comunicazioni (#441), così una comunicazione arrivata nel frattempo compare senza ricaricare la pagina.
  */
-function avvia(voce) {
+function avvia(voce, altre) {
     const aggiorna = inSerie(async ({ automatica }) => {
         const { daConfermare } = await api('/api/comunicazioni/da-confermare', { automatica });
-        mostraContatoreVoce(voce, daConfermare, testoAccessibile(daConfermare));
+        for (const mostrata of [voce, ...altre]) mostraContatoreVoce(mostrata, daConfermare, testoAccessibile(daConfermare));
     }, 'Contatore delle comunicazioni non disponibile');
     voce.addEventListener('click', aggiorna);
     document.addEventListener('comunicazioni:ricezione-confermata', aggiorna);
     window.addEventListener('hashchange', () => {
         if (location.hash === voce.hash) void aggiorna();
     });
-    iscrivi('comunicazioni', aggiorna);
-    void aggiorna();
+    // La prima lettura parte quando il server segue già la pagina, così all'apertura il contatore si legge una volta.
+    iscrivi('comunicazioni', aggiorna, { primaLettura: true });
 }
 
-/** Il contatore delle comunicazioni da confermare accanto alla voce del menu. */
-export function avviaNotificheComunicazioni(voce = document.querySelector('.area-nav a[href="#comunicazioni"]')) {
-    if (voce) avvia(voce);
+/**
+ * Il contatore delle comunicazioni da confermare accanto alla voce del menu e, sul telefono, alla voce della barra
+ * in basso (barra-schede.js), che al tocco passa per la voce del menu.
+ */
+export function avviaNotificheComunicazioni(voce = document.querySelector('.area-nav a[href="#comunicazioni"]'),
+    altre = [...document.querySelectorAll('.barra-schede a[href="#comunicazioni"]')]) {
+    if (voce) avvia(voce, altre);
 }

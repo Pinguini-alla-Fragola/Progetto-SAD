@@ -16,6 +16,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,7 @@ import java.util.UUID;
 /**
  * Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
  * al Banco vanno a tutti i suoi account attivi. Ogni notifica registrata segnala ai destinatari collegati di rileggere
- * la campanella, dopo il commit.
+ * la campanella e fa partire gli avvisi ai dispositivi, dopo il commit.
  */
 @Service
 @Transactional(readOnly = true)
@@ -41,14 +42,16 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     private final DestinatariAvvisi destinatari;
     private final UtenzeApi utenze;
     private final SegnalazioniApi segnalazioni;
+    private final ApplicationEventPublisher eventi;
 
     ServizioAvvisiOperativi(ArchivioAvvisi archivio, Clock clock, DestinatariAvvisi destinatari, UtenzeApi utenze,
-            SegnalazioniApi segnalazioni) {
+            SegnalazioniApi segnalazioni, ApplicationEventPublisher eventi) {
         this.archivio = archivio;
         this.clock = clock;
         this.destinatari = destinatari;
         this.utenze = utenze;
         this.segnalazioni = segnalazioni;
+        this.eventi = eventi;
     }
 
     @Override
@@ -152,6 +155,7 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
 
     private void segnalaNotifiche(Destinatari destinatariNotifica) {
         segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatariNotifica);
+        eventi.publishEvent(NotificheRegistrate.EVENTO);
     }
 
     private List<UUID> accountDelBanco() {

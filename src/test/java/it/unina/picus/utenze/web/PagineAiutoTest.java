@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -52,7 +54,9 @@ import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
 class PagineAiutoTest {
     private static final SpringTemplateEngine MOTORE = motore();
     private static final List<String> AREE = List.of("banco", "opt", "operatore");
-    /** Dashboard di un'area, con la scheda facoltativa e la sezione: {@code /banco/dashboard?vista=archivio#richieste}. */
+    /**
+     * Dashboard di un'area, con la scheda facoltativa e la sezione: {@code /banco/dashboard?vista=archivio#richieste}.
+     */
     private static final Pattern COLLEGAMENTO =
         Pattern.compile("/([a-z]+)/dashboard(?:\\?vista=([a-z-]+))?#([a-z-]+)");
 
@@ -66,9 +70,9 @@ class PagineAiutoTest {
         void manualeCollegato(RuoloUtente ruolo) {
             List<Element> link = linkAiuto(menu(ruolo, ContenutoAiuto.VOCI));
 
-            assertThat(link).hasSize(1);
-            assertThat(link.getFirst().getAttributeValue("href")).isEqualTo("/aiuto/manuale");
-            assertThat(DocumentoHtml.testo(link.getFirst())).isEqualTo("Manuale d’uso");
+            assertThat(link).singleElement()
+                .extracting(a -> a.getAttributeValue("href"), DocumentoHtml::testo)
+                .containsExactly("/aiuto/manuale", "Manuale d’uso");
         }
 
         @Test
@@ -93,7 +97,7 @@ class PagineAiutoTest {
                 .containsExactly("/aiuto/manuale", "/aiuto/privacy-policy");
             assertThat(linkAiuto(menu)).extracting(DocumentoHtml::testo)
                 .containsExactly("Manuale d’uso", "Privacy policy");
-            assertThat(menu.conClasse("badge-anteprima")).isEmpty();
+            assertThat(menu.conClasse("badge-anteprima")).as("nessun «In arrivo»").isEmpty();
         }
 
         private static DocumentoHtml menu(RuoloUtente ruolo, List<VoceAiuto> voci) {
@@ -123,7 +127,7 @@ class PagineAiutoTest {
 
             assertThat(pagina.tutti("title")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso · PICUS");
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
-            assertThat(pagina.conClasse("manuale-versione")).isEmpty();
+            assertThat(pagina.conClasse("manuale-versione")).as("nessuna versione").isEmpty();
             Element aggiornamento = pagina.conClasse("manuale-aggiornamento").getFirst();
             assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 7 dicembre 2026");
             assertThat(DocumentoHtml.dentro(aggiornamento, "time"))
@@ -188,8 +192,8 @@ class PagineAiutoTest {
                 .filter(p -> DocumentoHtml.haClasse(p, "manuale-esempio"))
                 .toList();
 
-            assertThat(delRuolo).isNotEmpty();
-            assertThat(esempi).isNotEmpty();
+            assertThat(delRuolo).as("sezioni del ruolo").isNotEmpty();
+            assertThat(esempi).as("esempi nelle sezioni del ruolo").isNotEmpty();
             assertThat(sezioni).extracting(s -> s.getAttributeValue("id"))
                 .noneMatch(id -> AREE.stream().filter(altra -> !altra.equals(area)).anyMatch(id::startsWith));
         }
@@ -201,15 +205,17 @@ class PagineAiutoTest {
             String area = area(ruolo);
             String dashboard = risorsa("templates/" + area + "/dashboard.html");
 
-            assertThat(collegamenti(ruolo)).isNotEmpty().allSatisfy(href -> {
-                Matcher parti = COLLEGAMENTO.matcher(href);
-                assertThat(parti.matches()).as(href).isTrue();
-                assertThat(parti.group(1)).as(href).isEqualTo(area);
-                assertThat(dashboard).as(href).contains("id=\"" + parti.group(3) + "\"");
-                if (parti.group(2) != null) {
-                    assertThat(dashboard).as(href).contains("data-vista=\"" + parti.group(2) + "\"");
-                }
+            List<String> collegamenti = collegamenti(ruolo);
+            assertThat(collegamenti).isNotEmpty().allSatisfy(href -> assertThat(href).matches(COLLEGAMENTO));
+            List<MatchResult> parti = collegamenti.stream().map(COLLEGAMENTO::matcher).filter(Matcher::matches)
+                .map(Matcher::toMatchResult).toList();
+
+            assertThat(parti).allSatisfy(parte -> {
+                assertThat(parte.group(1)).as("area di %s", parte.group()).isEqualTo(area);
+                assertThat(dashboard).as("sezione di %s", parte.group()).contains("id=\"" + parte.group(3) + "\"");
             });
+            assertThat(parti).filteredOn(parte -> parte.group(2) != null).allSatisfy(parte -> assertThat(dashboard)
+                .as("scheda di %s", parte.group()).contains("data-vista=\"" + parte.group(2) + "\""));
         }
 
         @Test
@@ -254,8 +260,15 @@ class PagineAiutoTest {
                     e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         }
 
-        /** Il manuale come lo prepara il controller per un account del ruolo, reso dal template vero. */
+        /** Il manuale di ogni ruolo si rende una volta sola: i test lo leggono senza modificarlo. */
+        private static final Map<RuoloUtente, DocumentoHtml> MANUALI = new ConcurrentHashMap<>();
+
         private static DocumentoHtml manuale(RuoloUtente ruolo) {
+            return MANUALI.computeIfAbsent(ruolo, Manuale::rendiManuale);
+        }
+
+        /** Il manuale come lo prepara il controller per un account del ruolo, reso dal template vero. */
+        private static DocumentoHtml rendiManuale(RuoloUtente ruolo) {
             var modello = new ExtendedModelMap();
             String vista = new AiutoController()
                 .contenuto("manuale", new IdentitaAutenticata(UUID.randomUUID(), ruolo), modello);
@@ -271,8 +284,9 @@ class PagineAiutoTest {
     }
 
     private static TestataAccount testata(RuoloUtente ruolo, List<VoceAiuto> voci) {
-        return new TestataAccount("Account di prova", "AP", null, "Ruolo di prova", area(ruolo), SezioneAccount.di(ruolo),
-            "PINGUINI_ALLA_FRAGOLA", "CHIARO", OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI, voci);
+        return new TestataAccount("Account di prova", "AP", null, "Ruolo di prova", area(ruolo),
+            SezioneAccount.di(ruolo), "PINGUINI_ALLA_FRAGOLA", "CHIARO", OpzioniInterfaccia.TEMI,
+            OpzioniInterfaccia.ASPETTI, voci);
     }
 
     private static String rendi(String vista, Map<String, Object> variabili) {
